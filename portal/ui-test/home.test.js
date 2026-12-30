@@ -211,3 +211,19 @@ test('on a tablet the words say tablet', () => {
     globalThis.screen = { width: 740, height: 360 }; assert.match(words(), /reach this phone/);
   } finally { globalThis.screen = was; }
 });
+
+test('the same one as before? is asked only about two of his own, while the old one is out of reach', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../ui/home.js'), 'utf8').replace(/\r/g, ''), i = src.indexOf('const HandKeys');
+  const K = new Function(src.slice(i, src.indexOf('/*KEYS END*/')) + ';return HandKeys')();
+  const q = { id: 'new', old: 'old', name: 'Laptop' }, now = { id: 'new', name: 'Laptop', kind: 'computer', mine: true, state: 'online' }, was = { ...now, id: 'old', state: 'offline' };
+  assert.strictEqual(K.asks(q, [was, now]), true);
+  assert.strictEqual(K.asks(q, [{ ...was, state: 'online' }, now]), false);
+  assert.strictEqual(K.asks(q, [{ ...was, mine: false }, now]), false);
+  assert.strictEqual(K.asks(q, [now]), false);
+  assert.strictEqual(K.asks({ ...q, old: 'new' }, [now]), false);
+  assert.strictEqual(K.asks(null, [was, now]), false);
+  const say = H.render({ ...H.fresh(), view: 'same', twin: q, devices: [was, now], folders: [] });
+  assert.match(say, /data-act="sameyes"/); assert.match(say, /data-act="sameno"/); assert.doesNotMatch(say, /added again/);
+  assert.match(H.render({ ...H.fresh(), view: 'same', twin: { ...q, name: '<b>' }, devices: [was, { ...now, name: '<b>' }], folders: [{ with: [{ id: 'old' }] }] }), /&lt;b&gt;.*added again/s);
+  assert.strictEqual(H.parent({ ...H.fresh(), view: 'same', devices: [was, now] }), 'room');
+});

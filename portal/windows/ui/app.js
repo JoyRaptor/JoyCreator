@@ -110,6 +110,14 @@ const HandKeys = (() => {
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
     + `<div class="lock"><i></i><span>Slide to hand over the keys</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
     + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
+  // Paired anew while one of his own of that name is out of reach: the same machine with a new key, or a second one. Only he knows.
+  // Asked after he said that the new one is his, never of somebody else's device that happens to be called the same.
+  const same = (d, q) => `<div class="hk same" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> the same one as before?</h2>`
+    + `<svg class="twin" viewBox="0 0 300 104" aria-hidden="true">${d.kind === 'phone' ? '<g class="was"><rect x="52" y="8" width="46" height="88" rx="9"/></g><path class="to" d="M122 52h54"/><path d="M178 44l8 8-8 8"/><g style="stroke:' + E(q.tone) + '"><rect x="206" y="8" width="46" height="88" rx="9"/><path d="M223 87h12"/></g>' : '<g class="was"><rect x="12" y="16" width="98" height="62" rx="8"/><path d="M4 92h114"/></g><path class="to" d="M130 50h30"/><path d="M162 42l8 8-8 8"/><g style="stroke:' + E(q.tone) + '"><rect x="190" y="16" width="98" height="62" rx="8"/><path d="M182 92h114"/></g>'}</svg>`
+    + `<p>Yes takes the old one off your list. Your files stay.${q.folders ? ' Folders you sync with it have to be added again.' : ''}</p>`
+    + `<div class="end"><button type="button" class="sure" data-act="sameyes">Yes, replace the old one</button><button type="button" class="nope" data-act="sameno">No, keep both</button></div></div>`;
+  // Is there still something to ask? The new one is his, and the old one is still there and still out of reach.
+  const asks = (q, devices) => { const at = id => (devices || []).find(d => d.id === id), old = q && at(q.old), d = q && at(q.id); return !!(old && d && old.mine && q.old !== q.id && old.state !== 'online'); };
   // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
   function listen(done) {
     let q = null;
@@ -130,10 +138,12 @@ const HandKeys = (() => {
     // From a keyboard or a screen reader there is nothing to slide.
     addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk')); });
   }
-  return { html, listen };
+  return { html, same, asks, listen };
 })();
 /*KEYS END*/
 HandKeys.listen(() => { if (S.pair) act.own('1'); draw(); });
+// The new one is his, and one of his own of that name is out of reach: is it the same machine? (event `same_again`)
+const askSame = () => { const q = S.twin; if (S.pair || !q || !(S.given === q.id || byId(q.id)?.mine) || !HandKeys.asks(q, S.devices)) return; S.pair = { ...q, step: 'same' }; };
 const devW = { phone: .47, computer: 1.6 };
 // Its own wallpaper when it has sent one; the drawn picture otherwise.
 const walls = {};
@@ -305,6 +315,7 @@ Object.assign(P, {
     const p = S.pair || {};
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
     if (p.step === 'done') return `<div data-key="hk-${X(p.id)}" data-keep>${HandKeys.html({ ...byId(p.id), id: p.id, name: p.name }, 'computer')}</div>`;
+    if (p.step === 'same') return `<div data-key="hs-${X(p.id)}" data-keep>${HandKeys.same({ kind: 'computer', ...byId(p.id), id: p.id, name: p.name }, { tone: colorOf(p.id), folders: !!keeps?.data.folders.some(f => (f.with || []).some(w => w.id === p.old)) })}</div>`;
     return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>${p.again ? 'On your phone, open Joy Portal, tap this PC, and point it here.' : 'Open Joy Portal on the other device, choose Add a device, and point it here.'}</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
   },
 });
@@ -352,7 +363,8 @@ const act = {
   folder(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) run('open_folder', { name: v.name }); },
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
-  mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { act.own('0'); },
+  mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { S.twin = null; act.own('0'); },
+  sameno() { S.pair = S.twin = null; }, sameyes() { const q = S.twin; S.pair = S.twin = null; if (HandKeys.asks(q, S.devices)) run('forget', { id: q.old, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, ''); refresh(); }); },
   sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); },
   forgetall(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: true }).then(r => { if (r) S.gone = [`${n} is gone here. Your other devices take it off when they are next connected.`, wentWith(r, '')].filter(Boolean).join(' '); refresh(); }); }, gone() { S.gone = ''; },
   use(id) { const c = S.clips.find(c => c.id === id); if (!(c && clipJob(c))) run('clip_use', { id }); }, pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
@@ -372,7 +384,7 @@ const act = {
   add() { S.pair = { step: 'code' }; run('pair_open').then(d => { if (!S.pair || S.pair.step !== 'code') return; if (!d) { S.pair = null; return draw(); } S.pair.ticket = d.ticket; S.pair.qr = d.qr.startsWith('data:image/') ? d.qr : d.qr.includes('<svg') ? 'data:image/svg+xml,' + encodeURIComponent(d.qr) : ''; draw(); }); },
   ticket() { const t = document.createElement('textarea'); t.value = S.pair.ticket; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); S.pair.copied = 1; },
   yes() { S.pair.said = 1; run('pair_answer', { yes: true }).then(r => { if (r === null) { S.pair = null; draw(); } }); }, no() { S.pair = null; run('pair_answer', { yes: false }); },
-  unpair() { const p = S.pair; S.pair = null; if (p && p.step !== 'done') run('pair_close'); }, own(v) { if (!S.pair) return; const { id, later } = S.pair; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); if (!later) { S.sel = id; S.panel = 'dev'; } },
+  unpair() { const p = S.pair; S.pair = null; if (p?.step === 'same') S.twin = null; else if (p && p.step !== 'done') run('pair_close'); }, own(v) { if (!S.pair) return; const { id, later } = S.pair; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); if (!later) { S.sel = id; S.panel = 'dev'; } if (v === '1') { S.given = id; askSame(); } },
   far: id => run('far_open', { to: id }),
   open: v => strip({ on: v === 'edge', halo: v === 'halo' }), side: v => strip({ side: v }), screen: v => strip({ screen: v }),
   unmsg(k) { const i = texts.findIndex(m => m.key === +k); if (i >= 0) texts.splice(i, 1); },
@@ -980,6 +992,7 @@ const on = {
   job(j) { const o = S.jobs.get(j.job) || { beat: 0 }, moved = j.done > (o.done || 0) || j.state === 'moving' && !o.beat; S.jobs.set(j.job, { ...o, ...j, name: o.from && o.name || j.name, beat: moved ? performance.now() : o.beat, end: live(j) ? 0 : o.end || performance.now() }); if (o.state === j.state) { for (const e of $$('[data-jp]')) if (e.dataset.jp === String(j.job)) e.textContent = pct(j); for (const e of $$('[data-jl]')) if (e.dataset.jl === String(j.job)) e.style.setProperty('--p', part(j)); const k = o.to || o.from, e = k && $(`.dev[data-id="${k}"]`); if (e) { e.style.setProperty('--p', part(j)); const i = $('[data-pct]', e); if (i) i.textContent = pct(j); else draw(); } } else draw(); },
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },
+  same_again({ id, old, name }) { S.twin = { id, old, name }; askSame(); draw(); },
   just_now({ to, items }) { if (S.sel === to && !S.browse) { S.take[to] = items; draw(); } }, browse({ to, path, items }) { if (S.sel === to && S.browse && path === S.path) { S.take[to] = items; draw(); } },
   clip_text({ id, text }) { wholeText(id, text); },
   clip_picture({ id, jpeg }) { S.thumbs[id] = jpeg; draw(); },

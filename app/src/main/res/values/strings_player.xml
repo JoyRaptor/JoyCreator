@@ -63,4 +63,44 @@
     <string name="player_trash_title">Move “%1$s” to Trash?</string>
     <string name="player_trash_message">You can bring it back from Trash.</string>
     <string name="player_trash_asked">I asked on the player: say yes there to delete it</string>
+    <!-- PLAY-g4 (owner's picks 12-29): the buttons on screen, their hover names and what they say -->
+    <string name="player_close">Close</string>
+    <string name="player_key_loop">Play it round and round</string>
+    <string name="player_key_loop_off">Stop at the end again</string>
+    <string name="player_key_speed">Playing speed</string>
+    <string name="player_key_turn">Turn the player on its side, or upright</string>
+    <string name="player_key_fill">Fill the screen</string>
+    <string name="player_key_fit">Show the whole film</string>
+    <string name="player_key_captions">Captions</string>
+    <string name="player_key_captions_off">Captions off</string>
+    <string name="player_key_small">Small window over other apps</string>
+    <!-- %1$s: speed, e.g. "2" -->
+    <string name="player_speed_pick">Play at %1$s×</string>
+    <string name="player_loop_on">Round and round</string>
+    <string name="player_loop_off">Stops at the end</string>
+    <string name="player_words_listening">Listening to the words</string>
+    <!-- %1$d: percent -->
+    <string name="player_words_listening_percent">Listening to the words, %1$d%%</string>
+    <string name="player_words_ready">Captions on</string>
+    <string name="player_words_none">I heard no words in this one</string>
+    <string name="player_words_failed">I couldn\'t hear the words in this one</string>
+    <string name="player_small_no">Android doesn\'t allow a small window here</string>
+    <!-- How the player looks, as Joybot sets it and says it -->
+    <string name="player_look_same">It is already like that.</string>
+    <string name="player_look_ambient_on">The film\'s light glows around it.</string>
+    <string name="player_look_ambient_off">No light around the film.</string>
+    <string name="player_look_graffiti_on">Graffiti around the film.</string>
+    <string name="player_look_graffiti_off">Black around the film.</string>
+    <string name="player_look_slanted_on">Slanted play buttons.</string>
+    <string name="player_look_slanted_off">A round play button.</string>
+    <string name="player_look_old_wave_on">The old sound wave.</string>
+    <string name="player_look_old_wave_off">The Studio\'s coloured sound wave.</string>
+    <string name="player_look_scissors_on">The scissors are on the player: tap them for the edit tools.</string>
+    <string name="player_look_scissors_off">The scissors are off the player. The edit tools stay here with me.</string>
+    <string name="player_look_middle_on">Play is in the middle of the film, as before.</string>
+    <string name="player_look_middle_off">Play is at the foot again, off the film.</string>
+    <string name="player_look_fill_on">The film fills the screen.</string>
+    <string name="player_look_fill_off">The whole film shows.</string>
+    <string name="player_look_captions_on">Captions on.</string>
+    <string name="player_look_captions_off">Captions off.</string>
 </resources>

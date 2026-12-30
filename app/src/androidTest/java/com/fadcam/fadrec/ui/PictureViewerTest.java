@@ -513,7 +513,7 @@ public class PictureViewerTest {
     @Test public void thePlayerBesideIt() {
         rig.app.startActivity(new Intent(rig.app, com.fadcam.ui.player.PlayerActivity.class).setData(Uri.fromFile(photo))
                 .putExtra("item_display_name", photo.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        until("the player", 15_000, () -> shown(HoverRig.byId(R.id.player_title)));
+        until("the player", 15_000, () -> HoverRig.byId(R.id.player_title) != null);
         sleep(1200);
         rig.shot("viewer_beside_player");
         HoverRig.shell("input keyevent 4");

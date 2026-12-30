@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 320 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 25 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 73 |
-| Library/files/safety | 21 |
+| Library/files/safety | 22 |
 | App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **319** |
+| **Total** | **320** |
 
-**Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 150.
+**Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -254,12 +254,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (21)
+## Library/files/safety (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| WIKI-tall | Wikipedia card on a 1080x2520 film with a picture: the credit still breaks an address after "?" with a phone's real letters (emulator run 52647434394); the 12-29 mend holds for the other shapes. Check too whether such a card is told it lacks its credit. Fix on surface/wiki-credit-tall | 1 | Surface, 12-29 | the Surface |
+| DATE-odd | Dates at their edges: the item sheet may show a day in 1970 for an item with no date (read, not tested); the Details sheet reads only a film's creation_time, not Apple's creation date tag that carries the zone; the "NaN, NaN" place mend is proven in the harness only (the phone's reader does not hand on "not a number" in the test); a card with no date says "Not known", English only | 1 | Surface, 12-29 | the Surface |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| PLAY-g4 | Owner 12-27, 12-29: our player's look is the weakest of four: play sits in the middle of the film every time; the others keep options along the top and bottom. An options page first, built after his picks (revises D1 of 12-10; Joybot upper right). **12-29:** options page made, the picks are in the card, being built | 3 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
+| PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device **Done 12-24:** the three moved roots seen on a device (cloud emulator `fileb_roots` 51562766010, 14 of 14): each comes into the folder when the Library opens, and after the app is wiped each is still there once and the caption style is back in the app. The old FadCam recordings stay an owner question in the FILE-1 card; Bring in works for them today | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
@@ -1304,3 +1307,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 FLD-d3 landed, 5 to 2 (phone speed and the owner's picks left). Total 318
 - 2026-12-29 new row: STU-blurlate +2. Total 320
 - 2026-12-29 REC-killflag mended, 2 to 1 (a real phone left). Total 319
+- 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
+- 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320

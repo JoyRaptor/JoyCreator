@@ -67,6 +67,9 @@ public final class PlayerHands {
         /** 0 clears it. */
         @NonNull Result sleepTimer(int minutes);
         @NonNull Result setSpeed(float speed);
+        /** How the player looks (PLAY-g4): one part of it, on or off now. */
+        boolean look(@NonNull LookPart part);
+        @NonNull Result setLook(@NonNull LookPart part, boolean on);
 
         // ── PTK-1, the player toolkit; PTK-r (12-18): edits are a recipe on the original ──
         /** True when the file has a picture (a sound file gets the sound tools only). */

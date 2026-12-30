@@ -86,6 +86,10 @@ public final class JoyToast {
 
     @NonNull public JoyToast kind(@NonNull JoyBanner.Kind k) { kind = k; return this; }
 
+    private float lift;
+    /** This much higher than usual, for a screen with a bar of its own at the bottom (the omnibar). */
+    @NonNull public JoyToast lift(float dp) { lift = dp; return this; }
+
     /** A button on the banner (Undo): the black pill with the cyan outline. */
     @NonNull public JoyToast action(@NonNull CharSequence label, @NonNull Runnable tap) { action = label; onAction = tap; return this; }
     /** LIB-x1: the app's screen in front now, or null when the app is away (a service then keeps quiet). */
@@ -165,7 +169,7 @@ public final class JoyToast {
 
     private void banner(@NonNull Activity a) {
         JoyBanner.show(a, words, kind, duration == LENGTH_LONG ? JoyBanner.LONG_MS : JoyBanner.SHORT_MS, first, onFirst, action, onAction,
-                action2, onAction2, 0f);
+                action2, onAction2, lift);
     }
 
     private void stock() {

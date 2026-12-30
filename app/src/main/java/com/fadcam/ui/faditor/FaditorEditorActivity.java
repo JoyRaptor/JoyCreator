@@ -9866,7 +9866,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         //                 With keyframes ON, the drag drops/updates a keyframe at the playhead
         //                 and raises/lowers it (the blue envelope tracks the drag).
         toolMute.setOnTouchListener(new View.OnTouchListener() {
-            float lastY;
+            float downX, lastY;
             float curVolume;
             boolean dragging;
             boolean longPressFired;
@@ -9884,6 +9884,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        com.fadcam.ui.faditor.tools.SwipeUpHorizontalScrollView.keepUpwardDrag(v);
+                        downX = e.getRawX();
                         lastY = e.getRawY();
                         curVolume = volumeDragBaseline();
                         dragging = false;
@@ -9893,8 +9895,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     case MotionEvent.ACTION_MOVE: {
                         if (longPressFired) return true;
                         float dy = lastY - e.getRawY(); // up = positive = louder
-                        if (!dragging && Math.abs(dy) > slop) {
+                        // More up or down than sideways: a sideways finger is scrolling the strip.
+                        if (!dragging && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(e.getRawX() - downX)) {
                             dragging = true;
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
                             v.removeCallbacks(longPress); // it's a drag, not a hold/tap
                             volumeEditBefore = selectedVolumeState();
                             showVolumeDragHud();
@@ -9939,7 +9943,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         //  • DRAG ↕     → raise/lower the selected clip's opacity live.
         //                 With keyframes ON, the drag drops/updates a keyframe at the playhead.
         toolOpacity.setOnTouchListener(new View.OnTouchListener() {
-            float lastY;
+            float downX, lastY;
             float curOpacity;
             boolean dragging;
             boolean longPressFired;
@@ -9956,6 +9960,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        com.fadcam.ui.faditor.tools.SwipeUpHorizontalScrollView.keepUpwardDrag(v);
+                        downX = e.getRawX();
                         lastY = e.getRawY();
                         curOpacity = opacityDragBaseline();
                         dragging = false;
@@ -9965,8 +9971,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     case MotionEvent.ACTION_MOVE: {
                         if (longPressFired) return true;
                         float dy = lastY - e.getRawY();
-                        if (!dragging && Math.abs(dy) > slop) {
+                        if (!dragging && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(e.getRawX() - downX)) {
                             dragging = true;
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
                             v.removeCallbacks(longPress);
                             // With the drawer open its session records the step on close;
                             // with it shut, this drag is its own step (before 11-24: none).

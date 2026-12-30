@@ -122,7 +122,8 @@ final class SaveRun {
         }
         result.saved++;
         phone.saved(to);
-        if (i.move && !phone.delete(i.from)) result.stayed++;
+        // An original that grew while it was copied is still being written: what came after is only there, so it stays.
+        if (i.move && (phone.size(i.from) != size || !phone.delete(i.from))) result.stayed++;
     }
 
     private long copy(Item i, File half, Phone phone) throws IOException {

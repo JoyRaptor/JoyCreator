@@ -33,7 +33,7 @@ public final class PlayerEditIdeas {
                     .priority(81).build());
         }
         int p = 80;
-        for (String entry : QuickEdits.chatRow(picture)) {
+        for (String entry : QuickEdits.chatRow(picture, hasSound())) {
             if (entry.startsWith("group:")) out.add(group(entry.substring(6), p--));
             else out.add(tool(QuickEdits.byId(entry), p--));
         }
@@ -44,7 +44,7 @@ public final class PlayerEditIdeas {
     public static List<Idea> groupRow(@NonNull String group) {
         List<Idea> out = new ArrayList<>();
         int p = 50;
-        for (QuickEdit e : QuickEdits.group(group, hasPicture())) out.add(tool(e, p--));
+        for (QuickEdit e : QuickEdits.group(group, hasPicture(), hasSound())) out.add(tool(e, p--));
         return out;
     }
 
@@ -100,6 +100,11 @@ public final class PlayerEditIdeas {
                              int priority) {
         return Idea.of("ptk_tidy_" + choice, Idea.Kind.DIRECT, label).say(say).hint(hint)
                 .step(Idea.Step.of("player_edit_tidy", "choice", choice)).priority(priority).build();
+    }
+
+    private static boolean hasSound() {
+        PlayerHands.Video v = PlayerHands.open();
+        return v == null || v.hasSound();
     }
 
     private static boolean hasPicture() {

@@ -22,6 +22,7 @@ import java.util.Map;
 final class PieceScan {
     private static final long NO_LENGTH_US = 2_000_000L;
     private static final int LENGTHS_LISTED = 0x100;
+    private static final long NOT_YET = Long.MAX_VALUE;
 
     private final Boxes boxes;
     private long ticks = 1000;
@@ -31,6 +32,7 @@ final class PieceScan {
     private int count;
     private long[] at = new long[256], bytes = new long[256], startUs = new long[256], lengthUs = new long[256];
     private long nextUs, oldUs;
+    private long clockUs = NOT_YET;                             // the earliest start of any track: the film counts from it
     private boolean moves;                                      // the pieces' own start times have been seen to move on
     private long soundAt = -1, soundEndUs;                      // a piece with only sound waits for its picture
     private final Map<Integer, Long> clocks = new HashMap<>();  // ticks in a second, by track
@@ -44,7 +46,7 @@ final class PieceScan {
             return of(in.getChannel());
         } catch (IOException e) {
             FLog.w("PieceScan", "a film could not be opened", e);
-            return new FilmPieces(0, new long[0], new long[0], new long[0], new long[0], 0, 1000, false);
+            return new FilmPieces(0, new long[0], new long[0], new long[0], new long[0], 0, 1000, false, 0);
         }
     }
 
@@ -64,7 +66,7 @@ final class PieceScan {
             FLog.w("PieceScan", "a film could not be read to its end", e);
             whole = false;
         }
-        return new FilmPieces(s.count, s.at, s.bytes, s.startUs, s.lengthUs, s.oldUs, s.ticks, whole);
+        return new FilmPieces(s.count, s.at, s.bytes, s.startUs, s.lengthUs, s.oldUs, s.ticks, whole, s.clockUs == NOT_YET ? 0 : s.clockUs);
     }
 
     // ---- what holds for the whole film
@@ -125,6 +127,10 @@ final class PieceScan {
             if (!b.is("traf")) continue;
             Part p = part(b);
             if (p.track <= 0) continue;
+            if (count == 0) {                                   // up to the first picture
+                Long clock = clocks.get(p.track);
+                clockUs = Math.min(clockUs, p.start < 0 || clock == null ? 0 : us(p.start, clock));
+            }
             if (first == null || first.ticks == 0) first = p;
             if (oldFirst == 0) oldFirst = p.oldTicks;
             if (p.track != picture) continue;
@@ -137,11 +143,11 @@ final class PieceScan {
         if (picture != 0 && shown == null && first != null && first.start >= 0) {
             if (soundAt < 0) soundAt = moof.at;                 // sound and picture take turns: you jump to a picture
             Long clock = clocks.get(first.track);
-            if (clock != null) soundEndUs = Math.max(soundEndUs, (first.start + first.ticks) * 1_000_000L / clock);
+            if (clock != null) soundEndUs = Math.max(soundEndUs, us(first.start + first.ticks, clock) - clockUs);
             return;
         }
         if (by != null && by.start >= 0) {
-            long starts = us(by.start);
+            long starts = Math.max(0, us(by.start) - clockUs);
             if (count == 0) {
                 nextUs = starts;
             } else if (moves || starts > startUs[count - 1]) {  // a writer that leaves them all at 0 says nothing
@@ -154,7 +160,10 @@ final class PieceScan {
         add(moof.at, moof.size() + (data != null && data.is("mdat") ? data.size() : 0), plays > 0 ? plays : NO_LENGTH_US);
     }
 
-    private long us(long t) { return t * 1_000_000L / ticks; }
+    private long us(long t) { return us(t, ticks); }
+
+    /** A clock that counts from 1970 would not fit when multiplied first. */
+    private static long us(long t, long second) { return t / second * 1_000_000L + t % second * 1_000_000L / second; }
 
     private void add(long place, long size, long plays) {
         if (count == at.length) {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Joybot's look" in his settings (cc.joycreator.joybot.LookPicker) -->
+<resources>
+    <item name="joybot_look_row" type="id" />
+    <string name="joybot_look_title">Joybot\'s look</string>
+    <string name="joybot_look_clay">Clay</string>
+    <string name="joybot_look_drawn">Line drawing</string>
+    <string name="joybot_look_own">Your own</string>
+    <string name="joybot_look_when">He changes the next time he comes on the screen.</string>
+</resources>

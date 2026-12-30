@@ -27,6 +27,10 @@ public class Transcript {
     @NonNull
     public final java.util.Map<Integer,String> paragraphSpeakers = new java.util.HashMap<>();
 
+    // Made once: a 20 minute talk has 3000 words, and this runs when its editor opens.
+    private static final java.util.regex.Pattern NOT_A_TO_Z = java.util.regex.Pattern.compile("[^a-z]"),
+            PHRASE_END = java.util.regex.Pattern.compile(".*[,;.!?]\\W*$"), SENTENCE_END = java.util.regex.Pattern.compile(".*[.!?]\\W*$");
+
     private static final java.util.Set<String> FILLERS = new java.util.HashSet<>(
             java.util.Arrays.asList(
                     "um", "uh", "umm", "uhh", "erm", "er", "ah", "hmm",
@@ -207,16 +211,16 @@ public class Transcript {
         boolean apart = true;   // the word before ends a phrase (comma, full stop), is a hesitation, or there is none
         for (int i = 0; i < words.size(); i++) {
             TranscriptWord w = words.get(i);
-            String norm = w.text.toLowerCase().replaceAll("[^a-z]", "");
+            String norm = NOT_A_TO_Z.matcher(w.text.toLowerCase()).replaceAll("");
             boolean filler = FILLERS.contains(norm);
             boolean repeat = prevKept != null && prevKept.equals(norm) && STUMBLES.contains(norm);
-            boolean endsPhrase = w.text.matches(".*[,;.!?]\\W*$");
+            boolean endsPhrase = PHRASE_END.matcher(w.text).matches();
             boolean asideLike = norm.equals("like") && apart && endsPhrase;
             apart = endsPhrase || filler;
             if (filler || repeat || asideLike) {
                 if (!w.struck) out.add(i);
             } else if (!w.struck) {
-                prevKept = w.text.matches(".*[.!?]\\W*$") ? null : norm;   // a new sentence may start with the same word
+                prevKept = SENTENCE_END.matcher(w.text).matches() ? null : norm;   // a new sentence may start with the same word
             }
         }
         return out;

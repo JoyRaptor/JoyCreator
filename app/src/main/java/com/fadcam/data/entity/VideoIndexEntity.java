@@ -8,7 +8,7 @@ import androidx.room.PrimaryKey;
 
 /**
  * One take in the list. The columns are those the database on people's phones has had from the start, used or not
- * (thumbnail_path, is_temporary): with others Android would throw the list away, and every film would be measured again.
+ * (is_temporary; thumbnail_path holds something else now): with others Android would throw the list away, and every film would be measured again.
  */
 @Entity(tableName = "video_index",
         indices = {@Index(value = "uri_string", unique = true), @Index("category"), @Index("last_modified")})
@@ -27,7 +27,8 @@ public class VideoIndexEntity {
     @ColumnInfo(name = "shot_subtype") public String shotSubtype;
     @ColumnInfo(name = "camera_subtype") public String cameraSubtype;
     @ColumnInfo(name = "faditor_subtype") public String faditorSubtype;
-    @ColumnInfo(name = "thumbnail_path") public String thumbnailPath;
+    /** The film's size and date when its length was measured ({@link com.fadcam.ui.library.VideoLengthRule#of}); else nobody knows. */
+    @ColumnInfo(name = "thumbnail_path") public String durationOf;
     @ColumnInfo(name = "is_temporary") public boolean isTemporary;
     @ColumnInfo(name = "indexed_at") public long indexedAt;
 }

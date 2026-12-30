@@ -212,8 +212,6 @@ private const val PREF_LAYERS_OPEN = "layers_open"
 /** M5.6 (owner 2026-10-11): the tilt pad on screen, and tipping the paper with the phone. Both off until chosen. */
 private const val PREF_TILT_PAD = "tilt_pad"
 private const val PREF_TILT_PHONE = "tilt_phone"
-/** UI-JBRAND: the group last open in Joybot's panel. */
-private const val PREF_MENU_GROUP = "menu_group"
 /** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
 private const val KIDS_HOLD_MS = 2000L
 private const val KIDS_HINT = "To leave Kids, hold this down for two seconds."
@@ -654,15 +652,15 @@ open class JoyBrushActivity : Activity() {
         fingerModes.start()
     }
 
-    /** The modes, in Joybot's panel: tap one to be in it. Kids is left by a two-second hold. */
-    private fun addFingerModeRows(box: LinearLayout, anchor: View) {
+    /** The modes, in Joybot's chat: tap one to be in it. Kids is left by a two-second hold. */
+    private fun addFingerModeRows(box: LinearLayout, leave: (() -> Unit) -> Unit) {
         val now = fingerModes.modes
         for (m in now.modes) {
             val on = m.id == now.currentId
             val row = menuRow(m.name + if (on) "  ✓" else "", cc.joycreator.joybrush.android.fingers.FingerSentences.about(m)) {
-                if (on && fingerModes.inKids) toast(KIDS_HINT) else { popovers.close(); fingerModes.switchTo(m.id) }
+                if (on && fingerModes.inKids) toast(KIDS_HINT) else leave { fingerModes.switchTo(m.id) }
             }
-            if (fingerModes.inKids && !on) holdToLeave(row) { popovers.close(); fingerModes.switchTo(m.id) }
+            if (fingerModes.inKids && !on) holdToLeave(row) { leave { fingerModes.switchTo(m.id) } }
             box.addView(row)
             if (on) box.addView(drawerText(cc.joycreator.joybrush.android.fingers.FingerSentences.about(m), 11f).apply { setTextColor(kit.p.drawerDim) },
                 LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), 0, dp(10), dp(6)) })
@@ -972,6 +970,7 @@ open class JoyBrushActivity : Activity() {
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
         cameraShot = savedInstanceState?.getString("camera_shot")?.let(::File)
+        keptView = savedInstanceState?.getFloatArray("view"); keptViewOf = savedInstanceState?.getString("view_of")
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1261,6 +1260,10 @@ open class JoyBrushActivity : Activity() {
         // and a clear are history events, NOT this: they must not be able to pay — or cancel — a
         // debt a stroke owes.
         canvas.onStrokeEnded = {
+            if (afterStroke.isNotEmpty()) {
+                val held = ArrayList(afterStroke); afterStroke.clear()
+                ui.post { if (!destroyed) held.forEach { it() } }   // after the stroke's own undo step
+            }
             saves.strokeFinished()
             requestOverdueStrokeSave()
             // D.02c Decision 3: a colour joins the history when a stroke is FINISHED with it (not on every live change in the
@@ -1412,6 +1415,10 @@ open class JoyBrushActivity : Activity() {
         outState.putBoolean("touched", touched)
         outState.putString("staged_to_save", stagedToSave)
         outState.putString("camera_shot", cameraShot?.path)
+        // The place on the page: Android may end the app while it is behind another, and coming back must not move it.
+        // A kept place not yet put back (still loading) is kept again.
+        val place = keptView ?: if (::canvas.isInitialized && !loadingDrawing) canvas.view.let { floatArrayOf(it.zoom, it.rotation, it.panX, it.panY) } else null
+        if (place != null) { outState.putFloatArray("view", place); outState.putString("view_of", keptViewOf ?: workingPath()) }
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -1508,8 +1515,9 @@ open class JoyBrushActivity : Activity() {
             val neutral = face("joybot_neutral"); val smile = face("joybot_smile")
             if (neutral != null && smile != null) faces = neutral to smile
             tag = "joybot_button"   // big pop-ups (the app's dialog kit, JoybotOpen.BUTTON_TAG): he flies out of here
-            // UI-JBRAND "Joybot's corner": his panel, the menu on top and the ask box under it. The ⋯ button is gone.
-            setOnClickListener { moreMenu(this) }
+            // BOT-g1 (owner, 12-27): his chat, with every row of the old menu in it ([menuCard]). Over the lock screen the chat
+            // may not open (it holds what was said before), so there the same rows stand in a panel.
+            setOnClickListener { if (lockedSketch) lockedMenu(this) else openJoybotChat() }
             // JB-0.06's hidden door moved here with the ⋯ button: hold Joybot for the pen diagnostics.
             setOnLongClickListener { toggleDiagnostics(); true }
         }
@@ -1570,6 +1578,9 @@ open class JoyBrushActivity : Activity() {
         column = LayerColumnView(kit, columnHost)
         column.visibility = View.GONE
         column.onPlaced = { placeStrip() }   // TAB-b: floated off the edge or docked again
+        column.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->   // a layer more or less: the strip under it
+            if (top != oldTop || bottom != oldBottom) strip.post { placeStrip() }
+        }
         overlays.addView(column, FrameLayout.LayoutParams(column.widthPx, WRAP, Gravity.TOP or Gravity.END).apply {
             topMargin = kit.dpi(TOP_RESERVE_DP)
             bottomMargin = kit.dpi(8f)
@@ -1760,16 +1771,28 @@ open class JoyBrushActivity : Activity() {
             val room = sheetTop - kit.dpi(6f) - strip.height
             if (top > room) top = maxOf(highest, room)
         }
-        // A strip on the right steps aside for the open layer column rather than sit on it.
-        val end = if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
+        // A strip on the right shares the edge with the open layer column: under it when there is room, else beside it.
+        val columnTakes = column.edgeInsetPx(columnOpen)
+        var end = 0
+        if (placement.edge == StripPlacement.Edge.RIGHT && columnTakes > 0) {
+            val o = overlaysView
+            val gap = kit.dp(6f)
+            val lowest = popovers.sheetTopPx()?.let { it - o.paddingTop - gap } ?: ((o.height - o.paddingTop - o.paddingBottom).toFloat() - kit.dp(8f))
+            val columnTop = column.top - o.paddingTop + column.translationY
+            val stand = StripPlacement.besideColumn(top.toFloat(), strip.height.toFloat(), kit.dp(TOP_RESERVE_DP), lowest,
+                columnTop - gap, columnTop + column.height + gap)
+            top = Math.round(stand.top)
+            if (stand.aside) end = columnTakes
+        }
         if (lp.gravity != g || lp.topMargin != top || lp.marginEnd != end) {
             lp.gravity = g
             lp.topMargin = top
             lp.marginEnd = end
             strip.layoutParams = lp
         }
-        // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
-        if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = column.edgeInsetPx(columnOpen))
+        // The tilt pad takes the bottom corner on the side the strip is not on; on the right it steps aside of the open layer column.
+        val padLeft = placement.edge == StripPlacement.Edge.RIGHT
+        if (::tiltPad.isInitialized) tiltPad.dock(left = padLeft, endInsetPx = if (padLeft) 0 else columnTakes)
         // On the Invisible backing the strip's marks read the picture where the strip now sits.
         if (kit.stripInvisible) checkIcons()
     }
@@ -2131,9 +2154,6 @@ open class JoyBrushActivity : Activity() {
         setTextColor(kit.p.drawerDim); cc.joycreator.joybrush.android.chrome.JbType.heading(this, title, kit.look)
     }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(10), dp(10), dp(2)) })
 
-    /** UI-JBRAND: the group open in Joybot's panel, kept between openings. */
-    private var menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH
-
     /**
      * JBR-d: Joybot's chat inside JoyBrush where the window has a panel's place (the app's RoomChat, as in the other
      * rooms), else his own screen; null when the app installed no host (then the chat screen, as before).
@@ -2215,97 +2235,45 @@ open class JoyBrushActivity : Activity() {
         if (chat != null) { chatMade = true; chat.open(joybotBtn, i); backWatch.sync() } else startActivity(i)
     }
 
-    /**
-     * The ask box at the foot of Joybot's panel (UI-JBRAND "Joybot's corner": the menu on top, the chat under it). Typing
-     * and Send open his chat with the words in its box, ready to send; the chat itself is the Joybot lanes' (BOT-4/BOT-6).
-     */
-    private fun addAskBox(box: LinearLayout) {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val field = android.widget.EditText(this).apply {
-            hint = "Ask Joybot…"
-            textSize = 14f
-            setTextColor(kit.p.drawerInk)
-            setHintTextColor(kit.p.drawerDim)
-            kit.words(this)
-            isSingleLine = true
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
-            background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(kit.ink(0.08f)) }
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            kit.label(this, "Ask Joybot to add layers, frames, set the brush or draw a shape")
-        }
-        fun send() { val t = field.text.toString(); popovers.close(); openJoybotChat(t) }
-        field.setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { send(); true } else false }
-        row.addView(field, LinearLayout.LayoutParams(0, WRAP, 1f))
-        row.addView(drawerText("Send", 14f).apply {
-            gravity = Gravity.CENTER
-            setTextColor(kit.p.roomEnd)
-            setPadding(dp(10), 0, dp(6), 0)
-            minHeight = dp(40)
-            kit.label(this, "Open Joybot's chat with these words")
-            setOnClickListener { send() }
-        }, LinearLayout.LayoutParams(WRAP, WRAP))
-        box.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(10), dp(8), dp(4)) })
-    }
-
-    /**
-     * The Look sheet (UI-JBRAND "Look settings"): the calls the owner makes on the phone, one row each, default first,
-     * every one live with no restart.
-     */
-    private fun lookSheet(anchor: View) {
-        val look = kit.look
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        menuHeading(box, "Look")
-        val shown = cc.joycreator.joybrush.android.chrome.JbLook.Setting.values().toList()
-        for (setting in shown) {
-            val now = look.get(setting)
-            box.addView(menuRow("${setting.title}: ${now.label}",
-                "${setting.title}. Tap for the next: ${setting.choices.joinToString(", ") { it.label }}") {
-                look.next(setting)
-                // Switching to Invisible: the strip's marks read the picture straight away.
-                strip.invalidateMarks()
-                checkIcons()
-                lookSheet(anchor)
-            })
-        }
-        box.addView(menuRow("Back", "Back to Joybot's menu") { moreMenu(anchor) })
-        popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
-    }
-
     /** JBX-11: whether the ⋯ menu's Advanced fold is open (kept while the menu redraws itself). */
     private var moreAdvancedOpen = false
 
+    /** The rows over the lock screen, where Joybot's chat may not open: the same rows, in a panel under his button. */
+    private fun lockedMenu(anchor: View, open: cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group? = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH) {
+        popovers.close()
+        val rows = menuCard(open, { lockedMenu(anchor, it) }, { it() })
+        popovers.show(scrollingBelow(rows, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
+    }
+
     /**
-     * The ⋯ menu (JBX-11, launch triage): about 25 rows grouped under small headings, Drawing, Files, Pen,
-     * Watercolour and Layers, with the switches kept only to compare old and new engines behind a closed Advanced
-     * fold. No row was dropped; the destructive row stays last.
+     * Everything the old ⋯ menu held, as a part of Joybot's conversation (BOT-g1; the groups are UI-JBRAND's): the group tiles,
+     * four to a row, and under them the rows of the [open] one (none yet: only the tiles). A tile calls [show] with its group, the
+     * open one's with null. A row that changes a setting stays and shows its new choice; one that happens on the drawing asks
+     * [leave] to put the chat away first. The destructive row stays last.
      */
-    private fun moreMenu(anchor: View) {
-        if (menuGroup == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH)
-            menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.of(prefs.getString(PREF_MENU_GROUP, null))
+    private fun menuCard(open: cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group?, show: (cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group?) -> Unit, leave: (() -> Unit) -> Unit): View {
+        val anchor: View = joybotBtn
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val again = { show(open) }
+        /** A row whose work is on the drawing. */
+        fun goRow(text: String, label: String, dot: Int? = null, icon: Int? = null, action: () -> Unit) = menuRow(text, label, dot, icon) { leave(action) }
         fun heading(title: String) = menuHeading(box, title)
         val wetSheet = prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET)
-        // UI-JBRAND (owner, 12-04): Joybot's panel. The group tiles on top (four to a row, the chosen one inverts), the
-        // chosen group's rows under them, and the ask box at the foot. Every row of the old ⋯ menu has one home here.
-        if (lockedSketch && menuGroup == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES) menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH
-        val open = menuGroup
-        box.addView(cc.joycreator.joybrush.android.chrome.MenuTilesView(kit, open, lockedSketch) { g ->
-            menuGroup = g
-            prefs.edit().putString(PREF_MENU_GROUP, g.id).apply()
-            popovers.close(); moreMenu(anchor)
-        }, LinearLayout.LayoutParams(MATCH, WRAP))
+        box.addView(cc.joycreator.joybrush.android.chrome.MenuTilesView(kit, open, lockedSketch) { g -> show(if (g == open) null else g) },
+            LinearLayout.LayoutParams(MATCH, WRAP))
         // Whichever group is open: a grown-up looking for the way out of Kids looks here.
         if (fingerModes.inKids) box.addView(menuRow("Kids is on: hold here to leave", KIDS_HINT) {}.also { row ->
-            holdToLeave(row) { popovers.close(); fingerModes.switchTo(cc.joycreator.joybrush.core.input.FingerModes.DRAW) } })
+            holdToLeave(row) { leave { fingerModes.switchTo(cc.joycreator.joybrush.core.input.FingerModes.DRAW) } } })
         if (!lockedSketch && workingFile()?.let { cc.joycreator.joybrush.android.library.EarlierVersions.any(it) } == true) {
-            box.addView(menuRow("Earlier versions…", "Go back to how this drawing looked earlier; what is on the page now is kept too") { earlierVersions(anchor) })
+            box.addView(goRow("Earlier versions…", "Go back to how this drawing looked earlier; what is on the page now is kept too") { earlierVersions(anchor) })
         }
+        if (open == null) return box
         heading(open.title)
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH) {
             // Every brush's advanced settings (also: hold the brush in the drawer).
             val inHand = tools.current?.brushId?.let { id -> brushes.firstOrNull { it.id == id } }
             if (inHand != null) {
-                box.addView(menuRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open",
+                box.addView(goRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open",
                     icon = com.fadcam.studiokit.R.drawable.ic_brush_settings) {  // ICON-a: the crossed brush and wrench
                     openSettings(inHand)
                 })
@@ -2317,10 +2285,11 @@ open class JoyBrushActivity : Activity() {
                 if (linesOn) "Eligible strokes from this brush stay editable with Select. Tap to use pixels"
                 else "This brush uses pixels. Tap to keep eligible strokes as editable lines") {
                 if (canvas.preset?.id == linesBrushId) setEditableLines(!linesOn)
+                again()
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
-            addFingerModeRows(box, anchor)
+            addFingerModeRows(box, leave)
             // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
             if (!lockedSketch) {
                 val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
@@ -2328,11 +2297,11 @@ open class JoyBrushActivity : Activity() {
                 val sdk = android.os.Build.VERSION.SDK_INT
                 box.addView(menuRow(sketchRow.rowTitle(sdk) + if (sketchOn) "  ✓" else "", sketchRow.rowAbout(sdk, sketchOn)) {
                     cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(this, !sketchOn)
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
             }
             unibrush?.let { controller ->
-                box.addView(menuRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
+                box.addView(goRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
                     controller.openStabilizer()
                 })
             }
@@ -2376,15 +2345,15 @@ open class JoyBrushActivity : Activity() {
                 box.addView(menuRow("${slot.label}: ${now.label}", "Tap to change what ${slot.label.lowercase()} does") {
                     val next = penTricksNow().cycled(slot)
                     fingerModes.change { it.copy(penButtons = next.encode()) }
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
             }
         }
-        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.TILT) addTiltRows(box)
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.TILT) addTiltRows(box, leave)
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PAINT) {
             // The wash's two tastes (2026-11-11), wet sheet only: how even it is laid and how much paper grain shows in it.
             if (wetSheet) {
-                if (canvas.washIsWet) box.addView(menuRow("Dry the wash now",
+                if (canvas.washIsWet) box.addView(goRow("Dry the wash now",
                     "Wet watercolour dries where it lies, like a hair dryer. Left alone it dries by itself in a few minutes") {
                     popovers.close(); canvas.dryWashNow()
                 })
@@ -2393,21 +2362,21 @@ open class JoyBrushActivity : Activity() {
                     "How evenly a quick watercolour stroke wets the paper: perfectly even, or with the faint scallops of a hand-laid wash. Tap to change") {
                     prefs.edit().putString(PREF_WASH_WAVE, when (wave) { "even" -> "little"; "little" -> "wavy"; else -> "even" }).apply()
                     applyWashTaste()
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
                 val lift = prefs.getString(PREF_WASH_LIFT, "little") ?: "little"
                 box.addView(menuRow("Wash lifts: ${mapOf("hardly" to "Hardly", "little" to "A little", "more" to "More", "full" to "Fully (as before)")[lift] ?: "A little"}",
                     "How much paint a wet brush takes back when it goes over a wash that is still wet. Tap to change; the next stroke takes it") {
                     prefs.edit().putString(PREF_WASH_LIFT, when (lift) { "hardly" -> "little"; "little" -> "more"; "more" -> "full"; else -> "hardly" }).apply()
                     applyWashTaste()
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
                 val grain = prefs.getString(PREF_WASH_GRAIN, "half") ?: "half"
                 box.addView(menuRow("Paper grain in washes: ${mapOf("none" to "None", "half" to "Half", "full" to "Full")[grain] ?: "Half"}",
                     "How strongly the paper's fine tooth shows in watercolour painted while zoomed out. Tap to change") {
                     prefs.edit().putString(PREF_WASH_GRAIN, when (grain) { "none" -> "half"; "half" -> "full"; else -> "none" }).apply()
                     applyWashTaste()
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
             }
             // Paper fibres (2026-11-17), wet sheet only: watercolour is drawn into thirsty paper along its fibres. Off = as before.
@@ -2417,7 +2386,7 @@ open class JoyBrushActivity : Activity() {
                     "Wet watercolour creeps into thirsty paper along its fibres and pores: feathered edges on rice paper, crisp ones on sized watercolour paper. Tap to change; the next wash on dry paper takes it") {
                     prefs.edit().putString(PREF_PAPER_FIBRES, when (fibres) { "off" -> "on"; "on" -> "strong"; else -> "off" }).apply()
                     applyWashTaste()
-                    popovers.close(); moreMenu(anchor)
+                    again()
                 })
             }
             // Water detail (2026-11-10): full-resolution water, or water on 2 x 2 pixel cells that runs about four times as fast.
@@ -2427,7 +2396,7 @@ open class JoyBrushActivity : Activity() {
                 else "Water beads in the paper's finest grain, and runs slowly on big washes. Tap for fast water") {
                 prefs.edit().putBoolean(PREF_FAST_WATER, !fastWater).apply()
                 canvas.setMediaFastWater(!fastWater)
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             // Water speed (ledger C7): how fast running water may travel; above Normal the sheet takes more steps a frame.
             val waterSpeed = prefs.getFloat(PREF_WATER_SPEED, 1f).toDouble()
@@ -2436,7 +2405,7 @@ open class JoyBrushActivity : Activity() {
                 val next = cc.joycreator.joybrush.core.media.WetSheetMath.nextSpeed(waterSpeed)
                 prefs.edit().putFloat(PREF_WATER_SPEED, next.toFloat()).apply()
                 cc.joycreator.joybrush.androidkit.gl.media.WetSheet.flowSpeed = next
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             // Paint detail (MED-b 2026-12-18, a trial): realistic paint's working planes in 16-bit floats, faster for big oil and knives.
             val fastPaint = prefs.getBoolean(PREF_FAST_PAINT, false)
@@ -2445,7 +2414,7 @@ open class JoyBrushActivity : Activity() {
                 else "Oil and knives mix in full detail. Tap to try fast paint: big brushes about a quarter faster") {
                 prefs.edit().putBoolean(PREF_FAST_PAINT, !fastPaint).apply()
                 canvas.setMediaFastPaint(!fastPaint)
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             // Running water (ATL-e step 1 2026-12-19, a trial): a tilted wash's bead slope read in one tap, about a tenth faster.
             val quickTilt = prefs.getBoolean(PREF_QUICK_TILT, false)
@@ -2454,7 +2423,7 @@ open class JoyBrushActivity : Activity() {
                 else "Drips on a tilted page in full. Tap to try quick running water: about a tenth faster, from the next wash") {
                 prefs.edit().putBoolean(PREF_QUICK_TILT, !quickTilt).apply()
                 canvas.setMediaQuickTilt(!quickTilt)
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             // Running water detail (W1-MEDa 2026-12-22, a trial; owner 12-16: parked, wants to see it live): drips on 2 x 2 cells.
             val coarseRun = prefs.getBoolean(PREF_COARSE_RUN, false)
@@ -2463,42 +2432,42 @@ open class JoyBrushActivity : Activity() {
                 else "Drips run in full detail. Tap to try coarser running water: faster drips with softer edges, full detail again once they settle") {
                 prefs.edit().putBoolean(PREF_COARSE_RUN, !coarseRun).apply()
                 canvas.setMediaCoarseRun(!coarseRun)
-                popovers.close(); moreMenu(anchor)
+                again()
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES && !lockedSketch) {
-            box.addView(menuRow("Share a picture…", "Send this drawing as a picture to another app: a message, an email, your photos") { startSharePicture() })
-            box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
-            box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
+            box.addView(goRow("Share a picture…", "Send this drawing as a picture to another app: a message, an email, your photos") { startSharePicture() })
+            box.addView(goRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
+            box.addView(goRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             // FLD-f step 1: what was drawn over other apps with the floating recorder.
             if (cc.joycreator.joybrush.android.library.ScreenDrawings.installed()) {
-                box.addView(menuRow("Open a screen drawing…", "A copy of something you drew over another app with the floating recorder, with its layers and pages. The screen drawing stays as it is") { screenDrawings(anchor) })
+                box.addView(goRow("Open a screen drawing…", "A copy of something you drew over another app with the floating recorder, with its layers and pages. The screen drawing stays as it is") { screenDrawings(anchor) })
             }
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
-            box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
-            box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
-            box.addView(menuRow("Crop or resize the page…", "Drag the page's edges, or type its size; what is cut stays with the drawing, hidden") { cropPage() })
+            box.addView(goRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
+            box.addView(goRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+            box.addView(goRow("Crop or resize the page…", "Drag the page's edges, or type its size; what is cut stays with the drawing, hidden") { cropPage() })
             // EVD-q: a plain New is the screen's size at once; the sizes are one row away.
-            box.addView(menuRow("New drawing", "Start a new drawing the size of this screen; this one is kept as it is") {
+            box.addView(goRow("New drawing", "Start a new drawing the size of this screen; this one is kept as it is") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
             })
-            box.addView(menuRow("New at size…", "Start a new drawing at a size you pick: a photo's size, a square post, a video frame or A4") {
+            box.addView(goRow("New at size…", "Start a new drawing at a size you pick: a photo's size, a square post, a video frame or A4") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.atSize(this))
             })
-            box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+            box.addView(goRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
             // EVD-i: a lecture: the screen records with the person's voice while they draw; the pill under the top bar stops it.
             if (JbScreenRecorder.installed()) {
                 if (JbScreenRecorder.state(this) == JbScreenRecorder.IDLE) {
-                    box.addView(menuRow("Record the screen…", "Record a video of the screen and your voice while you draw. Android asks you to allow it first; the red pill at the top stops it") { startScreenRecording() })
+                    box.addView(goRow("Record the screen…", "Record a video of the screen and your voice while you draw. Android asks you to allow it first; the red pill at the top stops it") { startScreenRecording() })
                 } else {
-                    box.addView(menuRow("Stop recording", "Stop the screen recording; the video goes to your Library", dot = kit.p.stateDestroy) { JbScreenRecorder.stop(this) })
+                    box.addView(goRow("Stop recording", "Stop the screen recording; the video goes to your Library", dot = kit.p.stateDestroy) { JbScreenRecorder.stop(this) })
                 }
             }
             // FILE-a (brief §0 3b): the Library picture is the last view unless the person pins one; one row, its words say
             // which way it goes now.
-            workingFile()?.name?.let { file -> coverRow(box, file) }
+            workingFile()?.name?.let { file -> coverRow(box, file, leave) }
             // W1-P026: pin the parts and open the drawing in Avatar Studio (board/PuppetPinsOverlay, handoff/AvatarExport).
-            box.addView(menuRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
+            box.addView(goRow(getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_row), getString(cc.joycreator.joybrush.android.R.string.jb_puppet_menu_label)) {
                 cc.joycreator.joybrush.android.board.PuppetPinsOverlay.open(this, kit, boardOverlay.parent.parent as android.view.ViewGroup, canvas, workingFile(), joybotEnv.drawingName() ?: canvas.boardDocument?.name ?: "New character", overlaysView)
             })
 
@@ -2507,7 +2476,7 @@ open class JoyBrushActivity : Activity() {
             // W1-P037: the Text tool from Joybot's panel too (the same pop-up as the strip's Text button: one chooser,
             // looks picked by their moving pictures).
             if (cc.joycreator.joybrush.android.text.JbTextLooks.installed()) {
-                box.addView(menuRow("Words…", "Type words and pick a TitleScreen look by its picture; they land as paint you can move") {
+                box.addView(goRow("Words…", "Type words and pick a TitleScreen look by its picture; they land as paint you can move") {
                     openText()
                 })
             }
@@ -2516,11 +2485,11 @@ open class JoyBrushActivity : Activity() {
                 "What Flatten does with hidden layers. Tap to change: Ask, Keep, Discard") {
                 val next = when (flattenPref) { "ask" -> "keep"; "keep" -> "discard"; else -> "ask" }
                 prefs.edit().putString(PREF_FLATTEN_HIDDEN, next).apply()
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             // The one destructive row carries the one colour allowed to mean "something is lost", as a dot: red TEXT over a
             // see-through panel was hard to read on the Note 9. Undo brings the drawing back.
-            box.addView(menuRow("Clear drawing", "Empty every layer. Undo brings it all back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearDrawing() })
+            box.addView(goRow("Clear drawing", "Empty every layer. Undo brings it all back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearDrawing() })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.SCREEN) {
             // TAB-1 K11: only where the brush panels can stand open (a wide window).
@@ -2529,20 +2498,29 @@ open class JoyBrushActivity : Activity() {
                 box.addView(menuRow("Paper beside panels: ${if (aside) "On" else "Off"}",
                     "On: the drawing steps aside for the standing brush panels instead of lying under them") {
                     prefs.edit().putBoolean(PREF_PAPER_ASIDE, !aside).apply()
-                    popovers.close()
                     fitPaperBesidePanels()
+                    again()
                 })
             }
 
-            box.addView(menuRow("Put everything back", "Move the tool strip and the reference picture back to where they started") { putEverythingBack() })
+            box.addView(goRow("Put everything back", "Move the tool strip and the reference picture back to where they started") { putEverythingBack() })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LOOK) {
-            box.addView(menuRow("Look…", "How JoyBrush looks: headings, the chosen mark, the size button, the strip's backing, the edge. Each changes at once") { lookSheet(anchor) })
+            // The Look settings (UI-JBRAND): the calls the owner makes on the phone, one row each, default first, every one live.
+            for (setting in cc.joycreator.joybrush.android.chrome.JbLook.Setting.values()) {
+                box.addView(menuRow("${setting.title}: ${kit.look.get(setting).label}",
+                    "${setting.title}. Tap for the next: ${setting.choices.joinToString(", ") { it.label }}") {
+                    kit.look.next(setting)
+                    strip.invalidateMarks()   // switching to Invisible: the strip's marks read the picture straight away
+                    checkIcons()
+                    again()
+                })
+            }
             // Kept to compare the old engines with the new ones; not for every day.
             box.addView(menuRow(if (moreAdvancedOpen) "Advanced  ⌄" else "Advanced  ›",
                 if (moreAdvancedOpen) "Hide the switches kept to compare old and new engines" else "Show the switches kept to compare old and new engines") {
                 moreAdvancedOpen = !moreAdvancedOpen
-                popovers.close(); moreMenu(anchor)
+                again()
             })
             if (moreAdvancedOpen) {
                 val outer = box
@@ -2557,7 +2535,7 @@ open class JoyBrushActivity : Activity() {
                         else "Pencil, watercolour and oil work in a patch near the pen (water stops at its edge). Tap for the new atlas") {
                         prefs.edit().putString(PREF_PAINT_ENGINE, if (atlasOn) "window" else "atlas").apply()
                         canvas.setMediaAtlas(!atlasOn)
-                        popovers.close(); moreMenu(anchor)
+                        again()
                     })
                     // Watercolour's engine (2026-11-10): the wet sheet, or the layer's own squares as before, kept to compare.
                     box.addView(menuRow(if (wetSheet) "Watercolour: Wet sheet (new)" else "Watercolour: In the layer (old)",
@@ -2565,7 +2543,7 @@ open class JoyBrushActivity : Activity() {
                         else "Wet watercolour lives in the layer's squares, as before. Tap for the new wet sheet") {
                         prefs.edit().putBoolean(PREF_WET_SHEET, !wetSheet).apply()
                         canvas.setWetSheet(!wetSheet)
-                        popovers.close(); moreMenu(anchor)
+                        again()
                     })
                     // The owner's watercolour comparison (October 18): steps through the ways the water trades work for speed.
                     val water = WaterTest.of(prefs.getString(PREF_WATER_TEST, null))
@@ -2573,14 +2551,13 @@ open class JoyBrushActivity : Activity() {
                         val next = WaterTest.next(water.id)
                         prefs.edit().putString(PREF_WATER_TEST, next.id).apply()
                         canvas.mediaWaterAB = next.ab
-                        popovers.close(); moreMenu(anchor)
+                        again()
                     })
                 }
                 outer.addView(advanced, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = dp(8) })
             }
         }
-        if (!lockedSketch) addAskBox(box)   // the chat holds what was said before: not for whoever picks up a locked phone
-        popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
+        return box
     }
 
     /** Test: a sheet of test strokes on the drawing with the brush in hand, above the sheet that covers the lower screen. */
@@ -2941,10 +2918,11 @@ open class JoyBrushActivity : Activity() {
         if (::tiltPad.isInitialized) tiltPad.water.keepsWater = canvas.mediaKeepsWater
     }
 
-    /** The water gauge shows on the tilt pad while a watercolour brush is in hand, at its Water step. */
+    /** The tilt pad shows while the brush in hand lays paint that runs, and its water gauge with a watercolour brush, at its Water step. */
     private fun showWaterGauge() {
         if (!::tiltPad.isInitialized) return
         val media = canvas.preset?.media?.takeIf { it.medium == cc.joycreator.joybrush.core.brush.MEDIUM_WET }
+        tiltPad.setRuns(canvas.preset?.media?.runsDownhill == true)
         tiltPad.water.setBrush(media?.wetness)
         // A brush the tuning cannot reach (a Unibrush family member keeps its own settings) shows its water but is not scrubbed.
         tiltPad.water.isEnabled = media != null && brushes.any { it.id == canvas.preset?.id }
@@ -2961,14 +2939,15 @@ open class JoyBrushActivity : Activity() {
     }
 
     /** The two switches, in the ⋯ menu beside the other things set once and rarely touched. */
-    private fun addTiltRows(box: LinearLayout) {
+    private fun addTiltRows(box: LinearLayout, leave: (() -> Unit) -> Unit) {
         val padOn = prefs.getBoolean(PREF_TILT_PAD, false)
         box.addView(menuRow(if (padOn) "Tilt pad  ✓" else "Tilt pad",
-            "A small pad in the corner: drag its puck to tip the paper so wet paint runs downhill, double-tap to level it") {
+            "A small pad in the corner while you hold a brush whose paint runs (watercolour, or oil with thinner): drag its puck to tip the paper, double-tap to level it") { leave {
             prefs.edit().putBoolean(PREF_TILT_PAD, !padOn).apply()
             tiltPad.setWanted(!padOn)
             applyTiltMode()
-        })
+            if (!padOn && canvas.preset?.media?.runsDownhill != true) toast("The tilt pad shows when you pick up a watercolour brush.")
+        } })
         if (paperTilt.phoneTiltAvailable) {
             val phoneOn = paperTilt.phoneTilt
             // Off, then level = lying flat on a table, then level = the way it is held when switched on (the old way).
@@ -2976,7 +2955,7 @@ open class JoyBrushActivity : Activity() {
             box.addView(menuRow(if (!phoneOn) "Tilt with phone: Off" else if (flat) "Tilt with phone: Flat is level" else "Tilt with phone: My hold is level",
                 if (!phoneOn) "Tip the phone to tip the paper so wet paint runs downhill. Tap to turn on"
                 else if (flat) "Lying flat on a table the paint stays put; tipped, it runs downhill. Tap to take the way you hold it as level instead"
-                else "The way you held the phone when this was switched on counts as level. Tap to turn off") {
+                else "The way you held the phone when this was switched on counts as level. Tap to turn off") { leave {
                 val on = !phoneOn || flat          // Off -> flat -> hold -> Off
                 val nextFlat = !phoneOn
                 prefs.edit().putBoolean(PREF_TILT_PHONE, on).putString(PREF_TILT_LEVEL, if (nextFlat) "flat" else "hold")
@@ -2984,8 +2963,7 @@ open class JoyBrushActivity : Activity() {
                 paperTilt.phoneTilt = false        // so switching on again takes the pose anew
                 paperTilt.flatIsLevel = nextFlat
                 applyTiltMode()
-                popovers.close()
-            })
+            } })
         }
     }
 
@@ -3224,14 +3202,17 @@ open class JoyBrushActivity : Activity() {
         override fun fingersUndo(id: Long) = fingerModes.undoChange(id)
         override fun fingerModes() = this@JoyBrushActivity.fingerModes.modes.modes.map { it.name }
         override fun fingerMode() = this@JoyBrushActivity.fingerModes.modes.current.name
-        override fun openFingerSettings() = openFingerSettings(0)
-        /** The chat that asked is only just closing: the panel waits until this window is in front, or it would shut again. */
-        private fun openFingerSettings(tries: Int) {
+        /** BOT-g1: the old menu's rows, for his conversation. */
+        override fun menu(open: String?, show: (String?) -> Unit, close: () -> Unit): View? {
+            if (lockedSketch) return null
+            val g = open?.let { cc.joycreator.joybrush.android.chrome.JbMenuGroups.of(it) }
+            return menuCard(g, { if (!destroyed) show(it?.id) }, { act -> close(); whenInFront(act) })
+        }
+        /** The chat is only just closing: what is asked for on the drawing waits until this window is in front. */
+        private fun whenInFront(act: () -> Unit, tries: Int = 0) {
             if (destroyed) return
-            if (tries < 40 && (!hasWindowFocus() || !joybotBtn.isLaidOut)) { joybotBtn.postDelayed({ openFingerSettings(tries + 1) }, 50); return }
-            popovers.close()
-            menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN
-            moreMenu(joybotBtn)
+            if (tries < 80 && (!hasWindowFocus() || !joybotBtn.isLaidOut)) { joybotBtn.postDelayed({ whenInFront(act, tries + 1) }, 50); return }
+            act()
         }
         override fun guides(): GuideSettings = guides
         override fun setGuides(next: GuideSettings) { popovers.close(); guides = next; guidesChanged() }
@@ -4417,8 +4398,8 @@ open class JoyBrushActivity : Activity() {
                                     if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
                                     else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
                                 }
-                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove)
-                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove)
+                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove, exportNote.before(dest.uri))
+                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove, exportNote.before(dest.uri))
                             } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
                             if (dest.target.paperTwin) dest.uri.path?.let { p ->
                                 File(p.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER)
@@ -4537,15 +4518,12 @@ open class JoyBrushActivity : Activity() {
         val temp = File(cacheDir, COPY_TEMP)
         try {
             JbArchive.save(temp, contents)
-            val out = contentResolver.openOutputStream(uri, "wt")
-                ?: throw JbArchiveException("the file you chose could not be opened for writing")
-            exportNote.writing(uri, temp.length())
-            try {
-                out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
-            } catch (e: Exception) {
-                removeCutOff(uri)   // a half-written copy would look like a finished one
-                throw e
-            }
+            val length = temp.length()
+            // A copy saved over an older one: the older one stays until the new one is all there.
+            cc.joycreator.joybrush.android.board.ExportWrite.write(temp,
+                { contentResolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, length) } },
+                { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(contentResolver, uri) },
+                { removeCutOff(uri); true }, exportNote.before(uri))
         } finally {
             // Whatever happened, the temporary is not left lying around: it is a whole drawing
             // sitting in a cache directory, and the next copy would overwrite it anyway.
@@ -4701,9 +4679,21 @@ open class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
-        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport()
+        if (loaded) ui.post { if (!destroyed) { fitBigPage(); putViewBack(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport()
             // Something the last screen had to say about the drawing it opened here (a damaged screen drawing).
             intent?.getStringExtra(EXTRA_OPEN_NOTE)?.let { intent.removeExtra(EXTRA_OPEN_NOTE); toast(it) } } }
+    }
+
+    private var keptView: FloatArray? = null
+    private var keptViewOf: String? = null
+
+    private fun putViewBack() {
+        val place = keptView ?: return
+        val same = keptViewOf == workingPath()
+        keptView = null; keptViewOf = null
+        if (!same || place.size != 4) return
+        canvas.view.let { it.zoom = place[0]; it.rotation = place[1]; it.panX = place[2]; it.panY = place[3] }
+        canvas.requestRender()
     }
 
     /**
@@ -4721,11 +4711,11 @@ open class JoyBrushActivity : Activity() {
             canvas.onViewMoved?.invoke()
             return
         }
-        val pw = canvas.pageWidth; val ph = canvas.pageHeight
-        if (!cc.joycreator.joybrush.android.picture.PageFit.wanted(pw, ph, w, h)) return
         val v = canvas.view
         if (v.zoom != 1f || v.panX != 0f || v.panY != 0f || v.rotation != 0f) return
-        fitPage(w, h)
+        val p = canvas.pageRect
+        if (cc.joycreator.joybrush.android.picture.PageFit.open(v, p.x, p.y, p.w, p.h, w, h)) fitPage(w, h)
+        else if (v.panX != 0f || v.panY != 0f) { canvas.requestRender(); canvas.onViewMoved?.invoke() }
     }
 
     /** JBO-6: how the last fit left the view; while nobody has moved it, the phone turning fits the page again. */
@@ -4967,8 +4957,11 @@ open class JoyBrushActivity : Activity() {
         val part = File(target.parentFile, target.name + ".part")
         try {
             (contentResolver.openInputStream(uri) ?: throw JbArchiveException("the file could not be read")).use { input ->
-                part.outputStream().use { input.copyTo(it) }
+                part.outputStream().use { input.copyTo(it); it.fd.sync() }
             }
+            // A half-copied file has its document near the front and no end: refused here, not listed as a broken drawing.
+            if (!cc.joycreator.joybrush.androidkit.io.DrawingVersions.isWhole(part))
+                throw JbArchiveException("that file is not all there; copy it again")
             if (!part.renameTo(target)) throw JbArchiveException("the drawing could not be put in place")
         } catch (e: Exception) {
             part.delete()
@@ -5116,13 +5109,12 @@ open class JoyBrushActivity : Activity() {
      * with one pinned the row offers to go back to the last view. The picture itself is redrawn when the person leaves
      * the drawing (that save always makes it), so nothing is saved here.
      */
-    private fun coverRow(box: LinearLayout, file: String) {
+    private fun coverRow(box: LinearLayout, file: String, leave: (() -> Unit) -> Unit) {
         val lib = cc.joycreator.joybrush.android.library.DrawingLibrary
         val pinned = lib.hasCover(this, file)
         box.addView(menuRow(if (pinned) "Library picture: back to the last view" else "Use this view as the Library picture",
             if (pinned) "The Library shows the part of the drawing you last looked at again"
-            else "The Library shows this view of the drawing from now on, wherever you look later") {
-            popovers.close()
+            else "The Library shows this view of the drawing from now on, wherever you look later") { leave {
             val view = if (pinned) null else cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
             Thread {
                 val ok = lib.setCover(this, file, view)
@@ -5131,7 +5123,7 @@ open class JoyBrushActivity : Activity() {
                     toast(if (pinned) "The Library picture will follow your last view again." else "The Library will show this view once you leave the drawing.")
                 }
             }.start()
-        })
+        } })
     }
 
     private fun earlierVersions(anchor: View) {
@@ -5640,7 +5632,11 @@ open class JoyBrushActivity : Activity() {
         layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)
     }
 
+    private val afterStroke = ArrayList<() -> Unit>()
+
     private fun layDownPictures(made: List<cc.joycreator.joybrush.android.picture.PictureImport.Prepared>, asked: Int) {
+        // A layer cannot be added under the pen: it goes down when the stroke ends.
+        if (canvas.strokeInProgress) { afterStroke += { layDownPictures(made, asked) }; return }
         val s = selection
         val good = made.filter { it.clip != null }
         val tag = "JoyBrushImport"
@@ -5776,13 +5772,15 @@ open class JoyBrushActivity : Activity() {
         val resolver = applicationContext.contentResolver
         fileIo.execute {
             val problem = try {
-                (resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("it could not be opened"))
-                    .use { out -> staged.inputStream().use { it.copyTo(out) } }
+                exportNote.begin(uri)
+                cc.joycreator.joybrush.android.board.ExportWrite.write(staged,
+                    { resolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, staged.length()) } },
+                    { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(resolver, uri) },
+                    { android.provider.DocumentsContract.deleteDocument(resolver, uri) }, exportNote.before(uri))
                 null
             } catch (e: Exception) {
-                runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }   // no half file
                 e.message ?: "it could not be written"
-            }
+            } finally { exportNote.end(uri) }
             if (problem == null) cc.joycreator.joybrush.android.board.FolderExport.discard(staged)
             ui.post {
                 if (problem == null) toast("Saved where you chose.")

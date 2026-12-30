@@ -10,6 +10,7 @@ pub mod browse;
 pub mod clipboard;
 pub mod dropzone;
 pub mod field;
+pub mod files;
 pub mod focus;
 pub mod gamepad;
 mod image;

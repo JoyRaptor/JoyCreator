@@ -307,6 +307,10 @@ impl Engine for Real {
         }
     }
 
+    fn drop_ticket(&self, paths: Vec<PathBuf>) -> Option<String> {
+        self.engine.read().unwrap_or_else(|e| e.into_inner()).as_ref()?.drop_ticket(paths)
+    }
+
     fn set_wallpaper(&self, jpeg: Vec<u8>) {
         if let Some(engine) = &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
             engine.set_wallpaper(jpeg);

@@ -103,3 +103,51 @@ fn small_pictures_go_by_short_name_and_leave_with_their_folder() {
     n.ok("files_home", json!({}));
     assert_eq!(kept(), 0);
 }
+
+#[test]
+fn without_a_bin_nothing_is_changed() {
+    let a = Device::new("Desk");
+    fs::write(a.shell.share.join("mine.txt"), "1").unwrap();
+    let n = a.start();
+    assert_eq!(n.ok("files_home", json!({}))["can"], json!([]));
+    let share = a.shell.share.to_string_lossy();
+    n.refused("files_new_folder", json!({"path": share, "name": "New"}));
+    n.refused("files_put", json!({"from": [a.shell.share.join("mine.txt").to_string_lossy()], "to": share, "how": "copy"}));
+    assert_eq!(fs::read_dir(&a.shell.share).unwrap().count(), 1);
+}
+
+#[test]
+fn files_are_put_and_taken_back_and_a_drop_from_outside_needs_its_ticket() {
+    let a = Device::new("Desk");
+    let bin = a.dir.path().join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    fs::create_dir_all(a.inbox()).unwrap();
+    *a.shell.bin.lock().unwrap() = Some(bin.clone());
+    let (mine, outside) = (a.shell.share.join("mine.txt"), a.dir.path().join("outside.txt"));
+    fs::write(&mine, "mine").unwrap();
+    fs::write(&outside, "outside").unwrap();
+    let n = a.start();
+    assert!(n.engine.drop_ticket(vec![outside.clone()]).is_none(), "no file page was opened yet");
+    assert!(n.ok("files_home", json!({}))["can"].as_array().unwrap().contains(&json!("undo")));
+
+    let text = |p: &std::path::Path| p.to_string_lossy().into_owned();
+    let put = |args: Value| {
+        let job = n.ok("files_put", args)["job"].clone();
+        n.event("files_job", |d| d["job"] == job && d["state"] == "done")
+    };
+    let done = put(json!({"from": [text(&mine)], "to": text(&a.inbox()), "how": "copy"}));
+    let copy = a.inbox().join("mine.txt");
+    assert_eq!(fs::read_to_string(&copy).unwrap(), "mine");
+    assert_eq!(n.ok("files_undo", json!({"undo": done["undo"]}))["back"], 1);
+    assert!(mine.is_file() && !copy.exists() && bin.join("mine.txt").is_file());
+
+    // A page cannot name what lies outside; the window's ticket can, once.
+    let to = text(&a.shell.share);
+    n.refused("files_put", json!({"from": [text(&outside)], "to": to, "how": "copy"}));
+    let ticket = n.engine.drop_ticket(vec![outside.clone()]).unwrap();
+    put(json!({"ticket": ticket, "to": to, "how": "copy"}));
+    assert_eq!(fs::read_to_string(a.shell.share.join("outside.txt")).unwrap(), "outside");
+    assert!(outside.is_file());
+    n.refused("files_put", json!({"ticket": ticket, "to": to, "how": "copy"}));
+    assert!(a.dir.path().join("data").join("files-jobs").is_dir());
+}

@@ -104,6 +104,11 @@ public interface JoyFs {
 
     void mkdirs(String relDir) throws IOException;
 
+    /** Which folder this is, on this device; null when that can't be told. Two folders never have the same. */
+    default String place() {
+        return null;
+    }
+
     /** Delete a file, or a folder and everything in it. */
     boolean delete(String rel) throws IOException;
 }

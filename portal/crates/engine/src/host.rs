@@ -314,6 +314,10 @@ pub trait Host: Send + Sync {
     fn folders(&self) -> Vec<(String, PathBuf)> {
         Vec::new()
     }
+    /// The system's own bin and shortcuts. `None`: this device's own file pages only show, and change nothing.
+    fn file_shell(&self) -> Option<Arc<dyn crate::FileShell>> {
+        None
+    }
     /// The newest files in the allowed folders, newest first.
     fn just_now(&self) -> Result<Vec<Item>, String> {
         not_here()

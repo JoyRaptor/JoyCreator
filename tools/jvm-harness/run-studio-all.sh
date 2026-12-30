@@ -166,6 +166,7 @@ STUDIO_SUITES="$STUDIO_SUITES fleet-edges" # adding a phone at the edges: late, 
 STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
 STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result is used at once and stored behind, whole, within a memory limit (own line)
 STUDIO_SUITES="$STUDIO_SUITES cutandheal" # reorder, heal, a cut near a transition or in a looped clip, a silence cut: transitions, struck words, titles, Undo (own line)
+STUDIO_SUITES="$STUDIO_SUITES aikey" # the AI key is never kept unlocked: saved, left over by an earlier build, stopped half way (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

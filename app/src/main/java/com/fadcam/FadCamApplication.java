@@ -53,6 +53,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     /** Chores of the app itself. An export's own process ran them too, over the same files at the same moment. */
     private void onceAtStart() {
+        new Thread(() -> com.fadcam.ui.faditor.ai.AiKey.onStart(this), "ai-key-start").start();   // a key an older version left unlocked: locked away or removed
         cc.joycreator.quiet.OldReports.onAppStart(this);         // usage reports an older version still kept: deleted once, before any detector
         cc.joycreator.record.AfterKill.onAppStart(this);         // a take the app died in: it no longer says it films
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written

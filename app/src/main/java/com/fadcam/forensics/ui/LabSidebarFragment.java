@@ -101,6 +101,11 @@ public class LabSidebarFragment extends DialogFragment {
             showPinboardChoices(view, checked);
             send(resultKey, "pinboard_toggled", checked);
         });
+        // Added 12-29: the way back to Joy Creator's own pages. Unticked, this side menu closes and the next menu is ours.
+        bindTick(view, R.id.row_lab_classic_pages, R.id.row_lab_classic_pages_tick, DetectChoice.classicPages(requireContext()), checked -> {
+            DetectChoice.setClassicPages(requireContext(), checked);
+            if (!checked) dismiss();
+        });
     }
 
     private interface Ticked {

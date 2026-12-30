@@ -145,7 +145,7 @@ public final class StudioCharacter {
         // the standing picture: the take's first frame, posed by whatever poser is installed
         float s = PICTURE_SIDE / (float) Math.max(doc.w, doc.h);
         int w = Math.max(1, Math.round(doc.w * s)), h = Math.max(1, Math.round(doc.h * s));
-        if (!assetsDir.exists() && !assetsDir.mkdirs()) return null;
+        if (!assetsDir.exists() && !assetsDir.mkdirs()) throw new java.io.IOException("no folder for the picture: " + assetsDir);   // a full phone: the person hears why
         File png = new File(assetsDir, "character-" + uid + ".png");
         // dropped again: the new picture is a new file and the old one stays as it was, so Studio's Undo of the drop can
         // give the items already using it their old picture back (Claude X6 M17, Codex X6 C9)

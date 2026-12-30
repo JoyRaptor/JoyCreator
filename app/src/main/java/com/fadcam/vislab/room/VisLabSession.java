@@ -1278,7 +1278,10 @@ public final class VisLabSession {
         return app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Run on the main thread and return the result; from another thread, wait. Long: the work is done late all the same, and Joybot would say it wasn't. */
+    /**
+     * Run on the main thread and return the result; from another thread, wait. Work not begun after a minute is called off, and only
+     * then said not to be done; work that has begun is waited for, so Joybot never says it wasn't done when it was.
+     */
     private static <T> T onMain(@NonNull Callable<T> work) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             try {
@@ -1287,10 +1290,19 @@ public final class VisLabSession {
                 throw new IllegalStateException(e);
             }
         }
-        FutureTask<T> task = new FutureTask<>(work);
+        final java.util.concurrent.atomic.AtomicInteger state = new java.util.concurrent.atomic.AtomicInteger();   // 1 begun, 2 called off
+        FutureTask<T> task = new FutureTask<>(() -> {
+            if (!state.compareAndSet(0, 1)) throw new IllegalStateException("called off");
+            return work.call();
+        });
         new Handler(Looper.getMainLooper()).post(task);
         try {
-            return task.get(20, TimeUnit.SECONDS);
+            try {
+                return task.get(60, TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException late) {
+                if (state.compareAndSet(0, 2)) throw late;
+                return task.get();
+            }
         } catch (Exception e) {
             throw new IllegalStateException("MusicScape did not answer in time", e);
         }

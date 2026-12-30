@@ -362,7 +362,11 @@ public class JoybotProductionTest extends JoybotRoomChecks {
         ChatAssistantActivity c = chat();
         Emu.sleep(3000);
         shot("waits");
-        tap(c, "Carry on");
+        // he may salute just then, over the button, and take the finger himself (BOT-cover): the person taps again
+        for (int i = 0; i < 4 && !standing().running() && !standing().finished(); i++) {
+            tap(c, "Carry on");
+            until(5000, () -> { try { return standing().running(); } catch (Exception e) { return false; } });
+        }
         check(until(300_000, () -> { try { return standing().finished(); } catch (Exception e) { return false; } }), "it goes on to the end (" + standing().waits() + ")");
         check(Collections.frequency(heard, "part 1") == 3, "part 1 is not done again");
         check(film() != null, "the film is there");

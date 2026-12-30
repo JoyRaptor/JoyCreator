@@ -467,7 +467,7 @@ final class SoundWalkRig {
                     RectF r = (RectF) get(row, "caretRect");
                     int[] o = new int[2];
                     strip().getLocationOnScreen(o);
-                    return new float[]{o[0] + r.centerX(), o[1] + r.centerY() + (Float) get(rows, "lastAudioTopPx")};
+                    return new float[]{o[0] + r.centerX() - (Float) get(strip(), "scrollOffsetPx"), o[1] + r.centerY() + (Float) get(rows, "lastAudioTopPx")};
                 }
             }
             return null;
@@ -546,9 +546,10 @@ final class SoundWalkRig {
             if (look(v -> says(v, "Tap to type an exact percentage"), 1500) != null) return;
             float[] at = bar(c);
             doubleTapAt(at[0], at[1]);
-            Emu.sleep(2000);
+            // Long enough for a slow emulator: two more taps on a drawer that is just coming would put it away again.
+            if (look(v -> says(v, "Tap to type an exact percentage"), 8000) != null) { Emu.sleep(1000); return; }
         }
-        see("the sound's drawer", v -> says(v, "Tap to type an exact percentage"), 3000);
+        throw new AssertionError("two taps on " + c.getLabel() + " do not open its drawer");
     }
 
     /** The drawer put away the way a person does: Back. */

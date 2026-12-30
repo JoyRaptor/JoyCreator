@@ -7,6 +7,7 @@ Until 12-30 one assumption made the whole class a SKIP, though its other methods
     class_result.py one <output file> <class> [device state]   its line for classes.txt, then one line for each method left out or failed
     class_result.py each <output file> <class,class#method,...> [device state]   the same for a run of several classes in one go
     class_result.py total <classes.txt>                         "pass" or "fail", then the count in words
+    one and each take a list of known faults at their end:      --known tools/cloud/known-red.txt (how it reads: in that file)
 
 A run fails when a class failed, and when no class ran at all: a run that proved nothing may not read as green. A class that did
 not run beside others that did is counted by itself, as in tools/jvm-harness/run-studio-all.sh.
@@ -66,6 +67,34 @@ def plural(n, word):
     return "%d %s%s" % (n, word, "" if n == 1 else "s")
 
 
+def failing(stack):
+    """What a method said failed: the lines of its log that begin with FAIL, else the message itself."""
+    head = re.split(r"\n\s+at |\nCaused by: ", stack, maxsplit=1)[0]
+    lines = [" ".join(line.split()) for line in head.split("\n") if re.match(r"\s*FAIL\b", line)]
+    return lines or [first_words(stack)]
+
+
+def known_faults(text):
+    """{class#method: (words, reason)} of tools/cloud/known-red.txt. A line that cannot be read stops everything: it must not be passed over."""
+    listed = {}
+    for line in text.splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        words = [" ".join(w.split()) for w in parts[1].split(" ;; ")] if len(parts) == 4 else []
+        if len(parts) != 4 or not all(parts) or not all(words) or not re.fullmatch(r"[\w.]+#\w+", parts[0]) or parts[0] in listed:
+            raise ValueError("known faults: this line cannot be read, or stands there twice: " + line)
+        listed[parts[0]] = (words, parts[2])
+    return listed
+
+
+def is_known(listed, name, m, text):
+    """The listed fault and no other: each line that failed holds listed words. A method that never ended left its words outside itself."""
+    words = listed.get("%s#%s" % (name, m[0]), ([],))[0]
+    said = failing(m[2]) if m[1] is not None else [" ".join(text.split())]
+    return bool(words) and all(any(w in line for w in words) for line in said)
+
+
 def left_out(out):
     return ["     left out: %s: %s" % (m[0], reason(m[1], m[2])) for m in out]
 
@@ -83,8 +112,9 @@ def quiet(name, ran, out):
     return ["PASS %s (%s)" % (name, plural(len(ran), "method"))]
 
 
-def one(text, name, device="device", did=None, planned=None):
-    """The lines of one class; did: its methods, when the output holds other classes too."""
+def one(text, name, device="device", did=None, planned=None, listed=None):
+    """The lines of one class; did: its methods, when the output holds other classes too; listed: the known faults."""
+    listed = listed or {}
     if did is None:
         did, planned = methods(text)
     ran = [m for m in did if m[1] == 0]
@@ -92,8 +122,16 @@ def one(text, name, device="device", did=None, planned=None):
     broke = [m for m in did if m[1] is not None and m[1] not in (0, -3, -4)]
     cut = [m for m in did if m[1] is None]         # it began and never ended
     left = left_out(out)
-    failed = ["     failed: %s: %s" % (m[0], (first_words(m[2]) or "no message")[:200]) for m in broke]
+    failed = ["     failed: %s: %s" % (m[0], ("; ".join(failing(m[2])) or "no message")[:200]) for m in broke]
     counts = "%s run, %d left out" % (plural(len(ran) + len(broke), "method"), len(out))
+
+    mended = [m[0] for m in ran if "%s#%s" % (name, m[0]) in listed]
+    if mended:
+        return (["FAIL %s (mended: turn this check round; %s)" % (name, counts)]
+                + ["     mended: %s: it passes now, so its line must go from the list of known faults" % m for m in mended] + failed + left)
+    # Known faults only, on an emulator that still lives, and no method that was never reached.
+    if (broke or cut) and device == "device" and (planned is None or len(did) >= planned) and all(is_known(listed, name, m, text) for m in broke + cut):
+        return ["KNOWN FAULT, still there: %s#%s: %s" % (name, m[0], listed["%s#%s" % (name, m[0])][1]) for m in broke + cut] + left
 
     well = re.search(r"^OK \(", text, re.M) and not re.search(r"^FAILURES!!!", text, re.M)
     if broke or cut or not well:
@@ -113,7 +151,7 @@ def one(text, name, device="device", did=None, planned=None):
     return quiet(name, ran, out)
 
 
-def each(text, asked, device="device"):
+def each(text, asked, device="device", listed=None):
     """The lines of every class of one run: `am instrument -e class a.One,a.Two#method`. The classes asked for come first, in their
     order; one that was never heard of is NOT RUN. What belongs to no class (the run's own end) is a FAIL of the run."""
     did, planned = methods(text, by_class=True)
@@ -126,7 +164,9 @@ def each(text, asked, device="device"):
         bad = [m for m in own if m[1] is None or m[1] not in (0, -3, -4)]
         if bad:
             told = True
-        lines += one(text, name, device, own) if bad else quiet(name, ran, out)
+        mended = any("%s#%s" % (name, m[0]) in (listed or {}) for m in ran)
+        # (a break ends the whole run: whoever was not reached then is told of below, so it is no known fault here)
+        lines += one(text, name, device, own, planned - len(did) + len(own) if planned is not None else None, listed) if bad or mended else quiet(name, ran, out)
     if not told:
         end = one(text, "the run", device, [m[1:] for m in did], planned)[0]
         if end.startswith("FAIL "):
@@ -141,15 +181,23 @@ def total(text):
     for k, w in (("PARTLY RUN", "partly run"), ("FAIL", "failed"), ("NOT RUN", "not run")):
         if n[k]:
             words.append("%d %s" % (n[k], w))
+    known = len(re.findall(r"^KNOWN FAULT, still there: ", text, re.M))
+    if known:
+        words.insert(1, plural(known, "known fault"))
     if n["FAIL"] or not ran:
         return "fail: %s%s" % (", ".join(words), "" if n["FAIL"] else ". Nothing ran, so nothing was proved")
     return "pass: " + ", ".join(words)
 
 
 def main(args):
+    listed = None
+    if len(args) > 2 and args[0] in ("one", "each") and args[-2] == "--known":
+        with open(args[-1], encoding="utf-8") as f:
+            listed = known_faults(f.read())
+        args = args[:-2]
     if len(args) in (3, 4) and args[0] in ("one", "each"):
         with open(args[1], encoding="utf-8", errors="replace") as f:
-            print("\n".join((one if args[0] == "one" else each)(f.read(), *args[2:])))
+            print("\n".join((one if args[0] == "one" else each)(f.read(), *args[2:], listed=listed)))
     elif len(args) == 2 and args[0] == "total":
         with open(args[1], encoding="utf-8", errors="replace") as f:
             print(total(f.read()))

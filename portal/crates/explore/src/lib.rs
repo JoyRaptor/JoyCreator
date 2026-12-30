@@ -13,18 +13,22 @@
 //! folder of the program's own under a limit.
 
 pub mod disk;
+pub mod hands;
 pub mod index;
 pub mod kinds;
 pub mod list;
 pub mod places;
 pub mod preview;
+pub mod put;
 pub mod shape;
 
 use disk::{Disk, RealDisk};
+use hands::{Hands, Shell};
 use index::Index;
 use list::{Ask, Item, Page};
 use places::{Fault, Place, Places};
 use preview::{Cache, Maker, Want};
+use put::{How, Report, Run, Work};
 use serde_json::{Value, json};
 use shape::Shape;
 use std::collections::HashMap;
@@ -62,7 +66,20 @@ struct Inner {
     /// Shapes and lengths already read, by path, size and time of change.
     shapes: Mutex<HashMap<(PathBuf, u64, i64), Option<Shape>>>,
     previews: RwLock<Option<Arc<Previews>>>,
+    /// What changing a disk needs; none until the host turns it on.
+    work: RwLock<Option<Arc<Work>>>,
+    /// The jobs under way, each with the flag that stops it.
+    running: Mutex<HashMap<String, Arc<AtomicBool>>>,
+    /// Things from outside his folders that he dropped in: each list is good for one use, until a time.
+    tickets: Mutex<HashMap<String, (Vec<PathBuf>, i64)>>,
 }
+
+/// How long a drop from outside may wait to be put somewhere.
+const TICKET_MS: i64 = 120_000;
+/// How many folders of the tree are told at a time when nothing else is asked.
+const TREE_PAGE: usize = 200;
+/// The most things of a folder looked at to tell whether it has folders in it.
+const PEEK: usize = 256;
 
 /// The store of previews, who makes them, and what waits to be made.
 struct Previews {
@@ -125,6 +142,9 @@ impl Explore {
                 walking: AtomicBool::new(false),
                 shapes: Mutex::default(),
                 previews: RwLock::new(None),
+                work: RwLock::new(None),
+                running: Mutex::default(),
+                tickets: Mutex::default(),
             }),
         }
     }
@@ -176,6 +196,54 @@ impl Explore {
             );
         }
         self
+    }
+
+    /// Turns changing on: copying, moving, renaming, making a folder and
+    /// taking them back. `dir` is the program's own folder for the diaries
+    /// of its jobs; one that lies in a folder of his is not used, and nothing
+    /// can be changed then. `shell` is the system's bin and shortcuts, where
+    /// the host has them. Jobs that were cut by the last ending are tidied now.
+    pub fn writes(
+        self,
+        dir: impl Into<PathBuf>,
+        hands: Arc<dyn Hands>,
+        shell: Option<Arc<dyn Shell>>,
+    ) -> Self {
+        let dir = dir.into();
+        if !self.inner.in_places(&dir) {
+            let work = Work {
+                disk: self.inner.disk.clone(),
+                hands,
+                shell,
+                dir,
+            };
+            put::recover(&work);
+            write(&self.inner.work, Some(Arc::new(work)));
+        }
+        self
+    }
+
+    /// For things dropped in from outside his folders, which only the
+    /// window itself can know of: the host hands their paths over and gets a
+    /// ticket for the page, good for one `files_put` within two minutes.
+    /// A page can never name a path outside his folders by itself.
+    pub fn ticket(&self, paths: Vec<PathBuf>) -> String {
+        let id = put::fresh_id();
+        let mut tickets = self.inner.tickets.lock().unwrap_or_else(|e| e.into_inner());
+        let now = now_ms();
+        tickets.retain(|_, (_, until)| *until >= now);
+        tickets.insert(id.clone(), (paths, now + TICKET_MS));
+        id
+    }
+
+    /// Whether a job is under way.
+    pub fn working(&self) -> bool {
+        !self
+            .inner
+            .running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_empty()
     }
 
     /// Replaces the folders the explorer may show. What was remembered of the old ones is dropped.
@@ -362,9 +430,27 @@ impl Inner {
                     .collect();
                 Ok(json!({
                     "folders": folders, "recent": self.items(&page.items), "more": page.more, "after": page.mark,
-                    "cut": page.cut, "as_of": index.as_of,
+                    "cut": page.cut, "as_of": index.as_of, "can": self.can(),
                 }))
             }
+            "files_put" => self.put(args, &places, me),
+            "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
+            "files_undo" => {
+                let work = self.work()?;
+                put::undo(&work, args["undo"].as_str().unwrap_or_default())
+            }
+            "files_cancel" => {
+                let running = self.running.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(stop) = running.get(args["job"].as_str().unwrap_or_default()) {
+                    stop.store(true, Ordering::Relaxed);
+                }
+                Ok(json!({}))
+            }
+            "files_jobs" => {
+                let running = self.running.lock().unwrap_or_else(|e| e.into_inner());
+                Ok(json!({"jobs": running.keys().collect::<Vec<_>>()}))
+            }
+            "files_folders" => self.folders(args, &places),
             "files_list" => {
                 let ask = ask(args)?;
                 match args["path"].as_str() {
@@ -508,6 +594,312 @@ impl Inner {
     }
 
     /// Makes what waits, the one asked last first, until nothing waits.
+    fn work(&self) -> Result<Arc<Work>, Fault> {
+        read(&self.work).ok_or_else(|| "Nothing can be changed here yet".to_string())
+    }
+
+    /// What can be done on this device; what is missing is not shown.
+    fn can(&self) -> Vec<&'static str> {
+        match read(&self.work) {
+            None => Vec::new(),
+            Some(work) if work.shell.is_some() => {
+                vec!["move", "copy", "rename", "new_folder", "undo", "link"]
+            }
+            Some(_) => vec!["move", "copy", "rename", "new_folder", "undo"],
+        }
+    }
+
+    fn changed(&self, dir: &Path) {
+        if let Some(tell) = read(&self.tell) {
+            tell(
+                "files_changed",
+                json!({"device": self.here, "path": dir.to_string_lossy()}),
+            );
+        }
+    }
+
+    /// `files_put`: checks what was asked, decides how, and begins the job behind the answer.
+    fn put(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let disk = &*self.disk;
+        let path_of = |v: &Value| {
+            v.as_str()
+                .or_else(|| v["path"].as_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+        let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
+        if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let mut sources = Vec::new();
+        if let Some(ticket) = args["ticket"].as_str() {
+            let unknown = || "That drop is no longer known".to_string();
+            let (paths, until) = self
+                .tickets
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(ticket)
+                .ok_or_else(unknown)?;
+            if now_ms() > until {
+                return Err(unknown());
+            }
+            for path in paths {
+                let real = disk.real(&path).map_err(|_| "That is no longer there")?;
+                if real
+                    .file_name()
+                    .is_none_or(|n| places::ours(&n.to_string_lossy()))
+                {
+                    return Err("That cannot be brought in".into());
+                }
+                sources.push(real);
+            }
+        }
+        for from in args["from"].as_array().into_iter().flatten() {
+            let (real, place) = places.resolve(disk, &path_of(from))?;
+            if real == place.path {
+                return Err("A whole place cannot be moved or copied".into());
+            }
+            sources.push(real);
+        }
+        if sources.is_empty() {
+            return Err("Nothing was given to put there".into());
+        }
+        if sources.len() > list::PAGE {
+            return Err("That is too many at once".into());
+        }
+        let how = match args["how"].as_str() {
+            Some(word) => How::of(word).ok_or("That is not a way to put something")?,
+            // As Windows does when nothing is held down: within a drive it moves, to another it copies.
+            None if sources.iter().all(|s| work.hands.one_volume(s, &dest)) => How::Move,
+            None => How::Copy,
+        };
+        if how == How::Link && work.shell.is_none() {
+            return Err("Shortcuts cannot be made here yet".into());
+        }
+        let id = put::fresh_id();
+        let stop = Arc::new(AtomicBool::new(false));
+        self.running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id.clone(), stop.clone());
+        let (me, job) = (me.clone(), id.clone());
+        std::thread::spawn(move || me.run_put(&work, &job, &sources, &dest, how, &stop));
+        Ok(json!({"job": id, "how": how.word()}))
+    }
+
+    /// The job itself, on its own thread: tells how far it is, and at its end what it did.
+    fn run_put(
+        &self,
+        work: &Work,
+        id: &str,
+        sources: &[PathBuf],
+        dest: &Path,
+        how: How,
+        stop: &AtomicBool,
+    ) {
+        let tell = read(&self.tell);
+        let total: u64 = sources
+            .iter()
+            .map(|s| match self.disk.seen(s) {
+                Ok(seen) if seen.dir => put::weigh(&*self.disk, s).1,
+                Ok(seen) => seen.size,
+                Err(_) => 0,
+            })
+            .sum();
+        let say = |state: &str, name: &str, done: u64, end: Option<&Report>| {
+            let Some(tell) = &tell else { return };
+            let mut told = json!({
+                "job": id, "what": how.word(), "to": dest.to_string_lossy(), "name": name,
+                "done": done, "total": total, "state": state,
+            });
+            if let Some(report) = end {
+                let failed: Vec<Value> = report
+                    .failed
+                    .iter()
+                    .map(|(path, why)| json!({"path": path, "why": why}))
+                    .collect();
+                told["count"] = report.done.into();
+                told["kept_both"] = json!(report.kept_both);
+                told["failed"] = failed.into();
+                if report.done > 0 {
+                    told["undo"] = id.into();
+                }
+            }
+            tell("files_job", told);
+        };
+        let mut done = 0u64;
+        let mut last: Option<std::time::Instant> = None;
+        let mut tick = |name: &str, more: u64| {
+            done += more;
+            if last.is_none_or(|at| at.elapsed().as_millis() >= 150) {
+                last = Some(std::time::Instant::now());
+                say("moving", name, done, None);
+            }
+        };
+        let report = match Run::begin(work, id, how.word(), stop, &mut tick) {
+            Ok(mut run) => {
+                for source in sources {
+                    run.one(source, dest, how, None, false);
+                }
+                run.end()
+            }
+            Err(why) => Report {
+                failed: vec![(dest.to_string_lossy().into_owned(), why)],
+                ..Report::default()
+            },
+        };
+        self.running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id);
+        let state = if report.stopped {
+            "stopped"
+        } else if report.done == 0 {
+            "failed"
+        } else {
+            "done"
+        };
+        self.changed(dest);
+        if how == How::Move {
+            let mut told = Vec::new();
+            for up in sources.iter().filter_map(|s| s.parent()) {
+                if up != dest && !told.contains(&up) {
+                    told.push(up);
+                    self.changed(up);
+                }
+            }
+        }
+        say(state, "", done, Some(&report));
+    }
+
+    /// `files_new_folder` and `files_rename`: one small change, answered at once.
+    fn name(&self, cmd: &str, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let disk = &*self.disk;
+        let name = args["name"].as_str().unwrap_or_default();
+        put::good_name(name)?;
+        let (real, place) = places.resolve(disk, args["path"].as_str().unwrap_or_default())?;
+        let id = put::fresh_id();
+        let stop = AtomicBool::new(false);
+        let mut quiet = |_: &str, _: u64| {};
+        let mut run = Run::begin(&work, &id, cmd, &stop, &mut quiet)?;
+        let up = if cmd == "files_new_folder" {
+            if !disk.seen(&real).is_ok_and(|s| s.dir && !s.link) {
+                run.end();
+                return Err("That is not a folder".into());
+            }
+            run.new_dir(&real, name);
+            real.clone()
+        } else {
+            let Some(up) = real.parent().filter(|_| real != place.path) else {
+                run.end();
+                return Err("A whole place cannot be renamed here".into());
+            };
+            run.one(&real, up, How::Move, Some(name), false);
+            up.to_path_buf()
+        };
+        let report = run.end();
+        if let Some((_, why)) = report.failed.first() {
+            return Err(why.clone());
+        }
+        let to = report.last.ok_or("That could not be done")?;
+        let seen = disk.seen(&to).map_err(|e| put::why(&e))?;
+        let kind = if seen.dir {
+            kinds::FOLDER
+        } else if kinds::needs_look(&seen.name) {
+            list::looked(disk, &to, &seen.name)
+        } else {
+            kinds::of(&seen.name, None)
+        };
+        let item = Item {
+            name: seen.name.clone(),
+            path: to,
+            dir: seen.dir,
+            size: seen.size,
+            at: seen.at,
+            kind,
+            away: seen.away,
+        };
+        self.changed(&up);
+        let item = self.items(&[item]).pop();
+        Ok(json!({
+            "item": item, "undo": id, "name": seen.name, "kept_both": !report.kept_both.is_empty(),
+        }))
+    }
+
+    /// `files_folders`: only the folders right under one, for the tree.
+    fn folders(&self, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let disk = &*self.disk;
+        let shown = |seen: &disk::Seen| {
+            seen.dir && !seen.link && !seen.hidden && !places::unseen(&seen.name)
+        };
+        // Whether a folder has folders of its own. One too big to tell quickly is said to have.
+        let inside = |dir: &Path| {
+            let (mut looked, mut found) = (0, false);
+            let _ = disk.each(dir, &mut |seen| {
+                looked += 1;
+                found = shown(&seen);
+                !found && looked < PEEK
+            });
+            found || looked >= PEEK
+        };
+        let entry = |path: &Path, name: &str| json!({"path": path.to_string_lossy(), "name": name, "inside": inside(path), "on": [self.here]});
+        let Some(path) = args["path"].as_str().filter(|p| !p.is_empty()) else {
+            let folders: Vec<Value> = places
+                .all()
+                .iter()
+                .map(|p| entry(&p.path, &p.name))
+                .collect();
+            return Ok(json!({"folders": folders, "levels": [], "hidden": 0}));
+        };
+        let (real, place) = places.resolve(disk, path)?;
+        let (mut names, mut hidden) = (Vec::new(), 0u64);
+        disk.each(&real, &mut |seen| {
+            if shown(&seen) {
+                names.push(seen.name);
+            } else if seen.dir {
+                hidden += 1;
+            }
+            true
+        })
+        .map_err(|e| put::why(&e))?;
+        names.sort_by_key(|name| name.to_lowercase());
+        // A screenful at a time: whether each has folders of its own costs a look into it.
+        let total = names.len();
+        let count = match args["count"].as_u64() {
+            Some(n) if n > 0 => usize::try_from(n).unwrap_or(list::PAGE).min(list::PAGE),
+            _ => TREE_PAGE,
+        };
+        let first = match args["after"].as_str().map(str::to_lowercase) {
+            Some(after) => names.partition_point(|name| name.to_lowercase() <= after),
+            None => 0,
+        };
+        let page = &names[first..total.min(first + count)];
+        let more = first + page.len() < total;
+        let folders: Vec<Value> = page
+            .iter()
+            .map(|name| entry(&real.join(name), name))
+            .collect();
+        // The path cut into its parts, from the place down, so that a page never cuts one itself.
+        let mut levels = vec![json!({"name": place.name, "path": place.path.to_string_lossy()})];
+        let mut at = place.path.clone();
+        for part in real
+            .strip_prefix(&place.path)
+            .into_iter()
+            .flat_map(Path::components)
+        {
+            at.push(part);
+            levels.push(
+                json!({"name": part.as_os_str().to_string_lossy(), "path": at.to_string_lossy()}),
+            );
+        }
+        Ok(json!({
+            "folders": folders, "levels": levels, "hidden": hidden, "total": total, "more": more,
+            "after": page.last(),
+        }))
+    }
+
     fn make_previews(&self, previews: &Previews) {
         loop {
             let job = {

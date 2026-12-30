@@ -1,0 +1,121 @@
+//! What changes a disk, behind small traits, apart from what reads it.
+//!
+//! [`Hands`] is the little the engine needs to copy, move, rename and make a
+//! folder. None of it can overwrite: a new file or folder is only made where
+//! nothing is, and the engine renames only onto a name it has just taken
+//! itself. Tests wrap it to make a disk full, locked or cut at any step.
+//!
+//! [`Shell`] is what only the system's own shell can do: the bin, and a
+//! shortcut. The host brings it (Windows' Recycle Bin and `.lnk` on the PC,
+//! the Trash on a Mac); without one, those two things are said to be
+//! impossible rather than done another way.
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+/// A new file being written.
+pub trait Sink: Send {
+    /// Adds bytes at the end.
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()>;
+    /// Hands everything to the disk and gives the file the time `at`
+    /// (milliseconds since 1970), as the original had it.
+    fn finish(self: Box<Self>, at: i64) -> io::Result<()>;
+}
+
+/// The few ways the engine changes a disk.
+pub trait Hands: Send + Sync {
+    /// Makes an empty file. Fails where anything of that name is.
+    fn new_file(&self, path: &Path) -> io::Result<Box<dyn Sink>>;
+    /// Makes a folder. Fails where anything of that name is.
+    fn new_dir(&self, path: &Path) -> io::Result<()>;
+    /// Gives a thing another name or folder on the same volume.
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    /// Removes a file. Only ever asked for a file the engine made itself, or
+    /// the original of a move whose copy has been checked.
+    fn remove_file(&self, path: &Path) -> io::Result<()>;
+    /// Removes a folder, which must be empty.
+    fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    /// Whether two existing places lie on one volume, so that a move between
+    /// them is a renaming and not a copy.
+    fn one_volume(&self, a: &Path, b: &Path) -> bool {
+        one_volume(a, b)
+    }
+}
+
+/// What only the system's shell can do.
+pub trait Shell: Send + Sync {
+    /// Puts a file or folder into the system's bin, from where the person
+    /// can bring it back.
+    fn bin(&self, path: &Path) -> io::Result<()>;
+    /// Makes a shortcut to `target` in the folder `dir` and says where it is.
+    /// Never over something that is there.
+    fn shortcut(&self, target: &Path, dir: &Path) -> io::Result<PathBuf>;
+}
+
+#[cfg(windows)]
+fn one_volume(a: &Path, b: &Path) -> bool {
+    // The drive or the share a real path begins with.
+    let top = |p: &Path| {
+        p.components()
+            .next()
+            .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+    };
+    let (a, b) = (top(a), top(b));
+    a.is_some() && a == b
+}
+
+#[cfg(unix)]
+fn one_volume(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::metadata(a), std::fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev(),
+        _ => false,
+    }
+}
+
+#[cfg(not(any(windows, unix)))]
+fn one_volume(_: &Path, _: &Path) -> bool {
+    false
+}
+
+/// The real disk.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RealHands;
+
+struct RealSink(std::fs::File);
+
+impl Sink for RealSink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
+        io::Write::write_all(&mut self.0, bytes)
+    }
+
+    fn finish(self: Box<Self>, at: i64) -> io::Result<()> {
+        if let Ok(ms) = u64::try_from(at) {
+            let when = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms);
+            self.0.set_modified(when)?;
+        }
+        self.0.sync_all()
+    }
+}
+
+impl Hands for RealHands {
+    fn new_file(&self, path: &Path) -> io::Result<Box<dyn Sink>> {
+        Ok(Box::new(RealSink(std::fs::File::create_new(path)?)))
+    }
+
+    fn new_dir(&self, path: &Path) -> io::Result<()> {
+        std::fs::create_dir(path)
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        std::fs::rename(from, to)
+    }
+
+    fn remove_file(&self, path: &Path) -> io::Result<()> {
+        std::fs::remove_file(path)
+    }
+
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        std::fs::remove_dir(path)
+    }
+}

@@ -500,7 +500,7 @@ const Joy = {
     if (m.line) { const i = this.lines.findIndex(l => l.id === m.line.id); if (i < 0) this.lines.push(m.line); else this.lines[i] = m.line; }
     if (m.ideas) this.ideas = m.ideas;
     if (m.busy != null) { this.busy = m.busy; if (m.busy) Him.do('think'); else if (Him.want === 'think') Him.do('idle'); }
-    if (m.line?.who === 'bot' && m.line.text) this.talk(m.line.text);
+    if (this.on && m.line?.who === 'bot' && m.line.text) this.talk(m.line.text);
     if (m.model != null) this.model = m.model;
     this.draw();
   },
@@ -947,7 +947,8 @@ const on = {
     now.stop = window.takeChord(window, k => { now.keys = k; draw(); }, k => { now.keys = k; draw(); cmd('key_listened', { keys: k }).catch(() => {}); });
     draw();
   },
-  show({ panel, id }) { if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
+  // A page of the window would open behind his chat, so the chat goes first (LOOK.md).
+  show({ panel, id }) { if (Joy.on && panel !== 'set') Joy.close(); if (panel === 'add') act.add(); else if (panel === 'dev' && byId(id)) act.dev(id); else if (panel) act.panel(panel); draw(); },
   job(j) { const o = S.jobs.get(j.job) || { beat: 0 }, moved = j.done > (o.done || 0) || j.state === 'moving' && !o.beat; S.jobs.set(j.job, { ...o, ...j, name: o.from && o.name || j.name, beat: moved ? performance.now() : o.beat, end: live(j) ? 0 : o.end || performance.now() }); if (o.state === j.state) { for (const e of $$('[data-jp]')) if (e.dataset.jp === String(j.job)) e.textContent = pct(j); for (const e of $$('[data-jl]')) if (e.dataset.jl === String(j.job)) e.style.setProperty('--p', part(j)); const k = o.to || o.from, e = k && $(`.dev[data-id="${k}"]`); if (e) { e.style.setProperty('--p', part(j)); const i = $('[data-pct]', e); if (i) i.textContent = pct(j); else draw(); } } else draw(); },
   pair_number({ number, name }) { S.pair = { step: 'number', number, name }; draw(); },
   async paired({ id }) { await refresh(); S.pair = { step: 'done', id, name: byId(id)?.name || 'The new device' }; draw(); },

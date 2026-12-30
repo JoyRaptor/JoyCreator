@@ -330,12 +330,27 @@ final class StateWalkMaskHand implements AutoCloseable {
         Look.sleep(900);
     }
 
+    /**
+     * A tool on the strip, swiped into sight and touched. Choosing something else puts the strip in another order and back at its start,
+     * a moment after the choice: a tool brought into sight before that is past the screen's edge again, so it is looked at until it stays.
+     */
     void tool(String label) {
+        Look.sleep(1500);
         View t = look.waitFor("the tool " + label, v -> Look.says(v, label, true), 8000);
-        Look.main(() -> t.requestRectangleOnScreen(new Rect(0, 0, t.getWidth(), t.getHeight()), true));
-        Look.sleep(1200);
-        View hit = t;
-        while (!hit.hasOnClickListeners() && hit.getParent() instanceof ViewGroup) hit = (View) hit.getParent();
+        View cell = t;
+        while (!cell.hasOnClickListeners() && cell.getParent() instanceof ViewGroup) cell = (View) cell.getParent();
+        View hit = cell;
+        boolean[] seen = {false};
+        for (int i = 0, stayed = 0; i < 12 && stayed < 2; i++) {
+            Look.main(() -> {
+                Rect r = new Rect();
+                seen[0] = hit.isAttachedToWindow() && hit.getGlobalVisibleRect(r) && r.width() >= hit.getWidth();
+                if (!seen[0]) hit.requestRectangleOnScreen(new Rect(0, 0, hit.getWidth(), hit.getHeight()), true);
+            });
+            stayed = seen[0] ? stayed + 1 : 0;
+            Look.sleep(700);
+        }
+        if (!seen[0]) throw new AssertionError("the tool " + label + " could not be brought into sight");
         look.tap(hit);
         Look.sleep(2000);
     }

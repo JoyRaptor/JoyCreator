@@ -146,51 +146,94 @@ public final class FleetEdgeTest {
         known(Character.isHighSurrogate(cut.charAt(cut.length() - 1)), "a name cut short can end on half a letter");
     }
 
-    /** Known. One answer naming a count that cannot be does not stop the line for good. */
-    static void countThatCannotBe() throws Exception {
-        String key = "cd".repeat(32);
-        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
-            cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
-            boolean[] odd = {false};
-            HttpServer between = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            between.createContext("/", x -> {
+    /** Somebody between the two phones: it passes requests on, and can answer one itself with words of its own, unsigned. */
+    static final class Between implements AutoCloseable {
+        final HttpServer web;
+        /** The counts of the signed requests that came by, in order. */
+        final List<Long> counts = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        /** What it answers itself, with a 401, and to how many of the next requests. */
+        volatile String say;
+        volatile int times;
+
+        Between(FleetJoinTest.Cam cam) throws Exception {
+            web = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            web.createContext("/", x -> {
                 Map<String, String> q = new HashMap<>();
                 String raw = x.getRequestURI().getRawQuery(), path = x.getRequestURI().getPath();
                 if (raw != null) for (String kv : raw.split("&")) {
                     int i = kv.indexOf('=');
                     q.put(kv.substring(0, i), java.net.URLDecoder.decode(kv.substring(i + 1), "UTF-8"));
                 }
-                String way = x.getRequestMethod() + " " + path;
-                FleetHost.Reply r = cam.host.answer("POST".equals(x.getRequestMethod()), way + (raw == null ? "" : "?" + raw), path, q,
-                        x.getRequestHeaders().getFirst("X-Joy-Phone"), cam.now());
-                if (odd[0]) {
-                    odd[0] = false;
-                    r = new FleetHost.Reply(401, ("count " + cam.guard.run + " 999999999999999").getBytes("UTF-8"));
+                String way = x.getRequestMethod() + " " + path, pass = x.getRequestHeaders().getFirst("X-Joy-Phone");
+                if (pass != null && pass.matches("\\S+ \\d+ [0-9a-f]{64}")) counts.add(Long.parseLong(pass.split(" ")[1]));
+                FleetHost.Reply r;
+                if (times > 0) {
+                    times--;
+                    r = new FleetHost.Reply(401, say.getBytes("UTF-8"));
+                } else {
+                    r = cam.host.answer("POST".equals(x.getRequestMethod()), way + (raw == null ? "" : "?" + raw), path, q, pass, cam.now());
                 }
                 x.sendResponseHeaders(r.code, r.body.length);
                 x.getResponseBody().write(r.body);
                 x.close();
             });
-            between.start();
-            try {
-                FleetLine line = new FleetLine("127.0.0.1", between.getAddress().getPort(), BASE, key);
-                check(new String(line.get("/fleet/about")).contains("name"), "the line works");
-                odd[0] = true;
-                boolean now = false, later = false;
-                try {
-                    now = new String(line.get("/fleet/about")).contains("name");
-                } catch (java.io.IOException e) {
-                    // this one request may be lost
-                }
-                try {
-                    later = new String(line.get("/fleet/about")).contains("name");
-                } catch (java.io.IOException e) {
-                    // stays false
-                }
-                known(!now && !later, "after one answer naming a count that cannot be, the line gets no more answers");
-            } finally {
-                between.stop(0);
+            web.start();
+        }
+
+        int port() { return web.getAddress().getPort(); }
+
+        long last() { return counts.get(counts.size() - 1); }
+
+        @Override
+        public void close() { web.stop(0); }
+    }
+
+    static boolean works(FleetLine line) {
+        try {
+            return new String(line.get("/fleet/about")).contains("name");
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
+    /** An answer that is not signed, naming a count or a run: it stops nothing for good and moves nothing by itself. */
+    static void countThatCannotBe() throws Exception {
+        String key = "cd".repeat(32);
+        for (String odd : new String[]{"999999999999999", "999999999999998", "1000000000000"}) {
+            try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone"); Between b = new Between(cam)) {
+                cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
+                FleetLine line = new FleetLine("127.0.0.1", b.port(), BASE, key);
+                check(works(line), "the line works");
+                b.say = "count " + cam.guard.run + " " + odd;
+                b.times = 1;
+                works(line);                                        // this one request may be lost
+                check(works(line) && works(line), "after one answer naming a count that cannot be (" + odd.length() + " figures) the line goes on by itself");
+                check(b.last() < 1000, "and the count is where it was, got " + b.last());
             }
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone"); Between b = new Between(cam)) {
+            cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
+            FleetLine line = new FleetLine("127.0.0.1", b.port(), BASE, key);
+            check(works(line) && b.last() == 1, "the line works, and its count stands at one");
+            b.say = "count " + cam.guard.run + " 5000";
+            b.times = 2;
+            check(!works(line), "a request answered only by somebody in between is lost");
+            check(works(line) && b.last() == 3, "and what was said there moved the count nowhere: the next request is the third, got " + b.last());
+            b.times = 1;
+            check(works(line) && b.last() == 5001 && cam.guard.high(BASE) == 5001,
+                    "a count named in between is kept only once the camera's own locked answer came for it, got " + b.last());
+            check(works(line) && b.last() == 5002, "and the line goes on from there");
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone"); Between b = new Between(cam)) {
+            cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
+            FleetLine line = new FleetLine("127.0.0.1", b.port(), BASE, key);
+            check(works(line) && works(line), "the line works");
+            b.say = "run " + "9".repeat(32);
+            b.times = 1;
+            works(line);                                            // this one request may be lost
+            int before = b.counts.size();
+            check(works(line) && b.counts.size() - before == 1 && b.last() == 4,
+                    "a run word made up in between is not kept: the next request goes through at once, on the next count, got " + b.last());
         }
     }
 

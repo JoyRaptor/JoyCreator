@@ -355,7 +355,7 @@ final class PortalOmnibar extends LinearLayout {
     void tell(String words) {
         told = words;
         main.removeCallbacks(forget);
-        main.postDelayed(forget, 1600);
+        main.postDelayed(forget, 2000);
         label();
     }
 

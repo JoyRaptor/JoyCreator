@@ -78,6 +78,9 @@ round() {
     for i in $(seq 1 25); do   # until film is being written
         f=$(films | head -1); [ -n "$f" ] && [ "$(adb shell "stat -c %s '$f'" | tr -d '\r')" -gt 100000 ] && break; sleep 1
     done
+    # Asked early on: the question opens the app's door, and then the Library looks at the film. Asked right before the death, the
+    # film would be known already as it is at its end, and there would be nothing new left to find afterwards.
+    woke=$(step woke | grep -o "woke .*, camera work [a-z]*")
     settle 12
     # A take that has ended by itself before the death (this emulator's camera can stop) shows nothing about a death in a take.
     taking=$(filming); ended=$(adb logcat -d | grep -oE "RecorderSays.*(dual_camera_lost|record_did_not_start|record_picture_gone|camera_lost)" | head -1)
@@ -90,7 +93,6 @@ round() {
         round "$1" "$2" "$3" "$4" again; return
     fi
     want="woke $rec, camera work old"; [ "$rec" = session ] && want="woke ours, camera work ours"
-    woke=$(step woke | grep -o "woke .*, camera work [a-z]*")
     ok "$r filmed with the recorder meant" "$([ "$woke" = "$want" ] && echo yes)" "meant '$want', the app says '$woke'"
     ok "$r in a take at the death" "$([ "$taking" = yes ] && [ -z "$ended" ] && echo yes)" "the app said it films just before: $taking${ended:+; the take had been ended by the recorder: $ended}"
     pid=$(alive); how=$(kill_app "$pid" "$death")

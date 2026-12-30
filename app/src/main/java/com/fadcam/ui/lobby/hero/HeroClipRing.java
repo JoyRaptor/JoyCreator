@@ -197,26 +197,33 @@ public final class HeroClipRing {
      */
     @Nullable
     static String hardwareEncoder(@NonNull MediaFormat f) {
+        return hardwareEncoder(f.getInteger(MediaFormat.KEY_WIDTH), f.getInteger(MediaFormat.KEY_HEIGHT));
+    }
+
+    /** The same for a clip of this size; every room's lobby clip asks here ({@link HeroEncoderRule}). */
+    @Nullable
+    public static String hardwareEncoder(int w, int h) {
+        java.util.List<HeroEncoderRule.Encoder> all = new java.util.ArrayList<>();
         for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
-            if (!info.isEncoder() || !isHardware(info)) continue;
+            if (!info.isEncoder()) continue;
             for (String type : info.getSupportedTypes()) {
                 if (!type.equalsIgnoreCase(MIME)) continue;
-                try {
-                    MediaCodecInfo.VideoCapabilities v = info.getCapabilitiesForType(MIME).getVideoCapabilities();
-                    if (v == null || v.isSizeSupported(f.getInteger(MediaFormat.KEY_WIDTH),
-                            f.getInteger(MediaFormat.KEY_HEIGHT))) return info.getName();
-                } catch (RuntimeException ignored) { }
+                all.add(new HeroEncoderRule.Encoder() {
+                    @Override public String name() { return info.getName(); }
+
+                    @Override public Boolean hardware() {
+                        return android.os.Build.VERSION.SDK_INT >= 29 ? Boolean.valueOf(info.isHardwareAccelerated()) : null;
+                    }
+
+                    @Override public boolean takes(int cw, int ch) {
+                        MediaCodecInfo.VideoCapabilities v = info.getCapabilitiesForType(MIME).getVideoCapabilities();
+                        return v == null || v.isSizeSupported(cw, ch);
+                    }
+                });
             }
         }
-        return null;
+        return HeroEncoderRule.pick(all, w, h);
     }
-
-    private static boolean isHardware(@NonNull MediaCodecInfo info) {
-        if (android.os.Build.VERSION.SDK_INT >= 29) return info.isHardwareAccelerated();
-        String n = info.getName().toLowerCase(java.util.Locale.ROOT);
-        return !(n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw."));
-    }
-
     /** Whatever the encoder has finished, into memory; frames older than the kept span go (from a keyframe on). */
     private void drain() {
         MediaCodec mc = codec;

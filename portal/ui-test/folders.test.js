@@ -83,7 +83,7 @@ test('two versions of a note: only what is different, with a line around it', ()
   assert.deepStrictEqual(F.differs('a\r\nb', 'a\nb\nc'), []);
   assert.deepStrictEqual(F.differs('x\nx', 'x'), [{ t: 'x', own: false }, { t: 'x', own: true }]);
   const st = s({ texts: { 'f:a.md': '<b>one</b>', 'f:b.md': 'two' }, folders: [f({ doubles: [{ main: 'a.md', other: 'b.md', from: 'Laptop', times_ms: [1, 2], sizes: [1, 2], shown: 'q' }] })] });
-  assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="own" style="[^"]*">&lt;b(>|&gt;)one/);
+  assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="fo-own" style="[^"]*">&lt;b(>|&gt;)one/);
 });
 
 test('two texts as one: what is only here, what is only there, and the changed words', () => {

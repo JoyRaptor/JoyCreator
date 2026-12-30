@@ -12,10 +12,10 @@ public class JoyBrushLookWhyBTest extends JoyBrushLookWhy {
     public void times() throws Exception {
         newDrawing("jb-look-why-b");
         popUp();
-        LookQuiet.hold("why", true);
+        cc.joycreator.textlab.LookQuiet.hold("why", true);
         Emu.sleep(20_000);
         time("the pop-up open, the little pictures held");
-        LookQuiet.hold("why", false);
+        cc.joycreator.textlab.LookQuiet.hold("why", false);
         allDrawn();
         time("the pop-up open, the little pictures done, the marked one moving");
         shot("end");

@@ -6,8 +6,6 @@ import org.json.JSONObject;
 
 import java.io.File;
 
-import cc.joycreator.joybrush.core.text.TextStamp;
-import cc.joycreator.textlab.LookQuiet;
 import cc.joycreator.textlab.StudioTextLab;
 import cc.joycreator.textlab.TextLookShelf;
 import cc.joycreator.textlab.TitleLook;
@@ -17,7 +15,8 @@ abstract class JoyBrushLookWhy extends JoyBrushLooks {
     /** From a renderer that has drawn nothing (it is let go after 20 s without work). */
     void time(String what) throws Exception {
         Object canvas = get(jb, "canvas");
-        double em = TextStamp.INSTANCE.letterPx(((Integer) call(canvas, "getHeight")) / ((Float) call(call(canvas, "getView"), "getZoom")).doubleValue());
+        double em = ((Integer) call(canvas, "getHeight")) / ((Float) call(call(canvas, "getView"), "getZoom")).doubleValue() * 0.1;   // (TextStamp.letterPx)
+        em = Math.max(24.0, Math.min(400.0, em));
         String key = "asset:textlab/looks/gold-crown.text.json";
         JSONObject look = TextLookShelf.load(app, key);
         TitleLook t = TitleLook.of(key, "Gold Crown", look.toString());

@@ -436,6 +436,8 @@ impl Inner {
             "files_put" => self.put(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
             "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
+            "files_open" => self.open(args, &places),
+            "files_drag" => self.drag(args, &places),
             "files_undo" => {
                 let work = self.work()?;
                 put::undo(&work, args["undo"].as_str().unwrap_or_default())
@@ -601,21 +603,98 @@ impl Inner {
 
     /// What can be done on this device; what is missing is not shown.
     fn can(&self) -> Vec<&'static str> {
-        match read(&self.work) {
-            None => Vec::new(),
-            Some(work) if work.shell.is_some() => {
-                vec![
-                    "move",
-                    "copy",
-                    "rename",
-                    "new_folder",
-                    "undo",
-                    "link",
-                    "bin",
-                ]
+        let Some(work) = read(&self.work) else {
+            return Vec::new();
+        };
+        let mut can = vec!["move", "copy", "rename", "new_folder", "undo"];
+        if let Some(shell) = &work.shell {
+            can.extend(["link", "bin", "drag"]);
+            if shell.opens() {
+                can.push("open");
             }
-            Some(_) => vec!["move", "copy", "rename", "new_folder", "undo"],
         }
+        can
+    }
+
+    /// `files_open`: the system's own opening of one file of his. Never a
+    /// folder, never a link, and never something that would run.
+    fn open(&self, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let shell = self
+            .work()?
+            .shell
+            .clone()
+            .filter(|shell| shell.opens())
+            .ok_or("Files cannot be opened from here yet")?;
+        let (real, _) = self.changeable(places, args["path"].as_str().unwrap_or_default())?;
+        let seen = self
+            .disk
+            .seen(&real)
+            .map_err(|_| "That is no longer there")?;
+        if seen.dir {
+            return Err("That is a folder".into());
+        }
+        if seen.link {
+            return Err("A link is left where it is".into());
+        }
+        // Both are asked: our list of endings, and the system about this very file.
+        if put::runs(&seen.name) || shell.runs(&real) {
+            return Err("That is a program or a script. The explorer does not run things; open it from Windows if you mean to".into());
+        }
+        shell.open(&real).map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => "No program is set up to open that".to_string(),
+            _ => "Windows could not open that".to_string(),
+        })?;
+        Ok(json!({"ok": true}))
+    }
+
+    /// `files_drag`: what he drags out of the window to another program.
+    /// Changes nothing. Every path is checked and answered as the real one;
+    /// one that may not go and nothing is handed over. The other program
+    /// only ever gets a copy: `effect` says so, and the window must hold to it
+    /// whatever the other program answers.
+    fn drag(&self, args: &Value, places: &Places) -> Result<Value, Fault> {
+        self.work()?;
+        let disk = &*self.disk;
+        let Some(items) = args["items"].as_array().filter(|i| !i.is_empty()) else {
+            return Err("Nothing was given to drag".into());
+        };
+        if items.len() > list::PAGE {
+            return Err("That is too many at once".into());
+        }
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for item in items {
+            let path = item
+                .as_str()
+                .or_else(|| item["path"].as_str())
+                .unwrap_or_default();
+            let (real, place) = self.changeable(places, path)?;
+            if real == place.path {
+                return Err("A whole place cannot be dragged out".into());
+            }
+            let seen = disk.seen(&real).map_err(|_| "That is no longer there")?;
+            if seen.link {
+                return Err("A link is left where it is".into());
+            }
+            if seen.dir {
+                // A copy of a kept folder would carry its inner workings along,
+                // and two folders would then claim to be the same one.
+                match put::holds_ours(disk, &real) {
+                    Some(false) => {}
+                    Some(true) => {
+                        return Err("A folder that is kept the same on his devices, or holds one, cannot be dragged out yet".into());
+                    }
+                    None => return Err("That folder is too big to drag out yet".into()),
+                }
+            }
+            if !paths.contains(&real) {
+                paths.push(real);
+            }
+        }
+        let paths: Vec<String> = paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
+        Ok(json!({"paths": paths, "effect": "copy"}))
     }
 
     /// `files_bin_ask` says what would go and changes nothing; `files_bin`

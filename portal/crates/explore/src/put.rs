@@ -153,6 +153,85 @@ pub fn good_name(name: &str) -> Result<(), Fault> {
     Ok(())
 }
 
+/// Endings of files that run when they are opened, or that lead somewhere
+/// else and run that. Never opened from the explorer, whatever is inside.
+const RUNS: [&str; 62] = [
+    "exe",
+    "com",
+    "bat",
+    "cmd",
+    "ps1",
+    "psm1",
+    "psd1",
+    "ps1xml",
+    "psc1",
+    "vbs",
+    "vbe",
+    "js",
+    "jse",
+    "wsf",
+    "wsh",
+    "wsc",
+    "msi",
+    "msp",
+    "mst",
+    "scr",
+    "lnk",
+    "url",
+    "reg",
+    "hta",
+    "jar",
+    "pif",
+    "cpl",
+    "msc",
+    "scf",
+    "inf",
+    "ins",
+    "isp",
+    "application",
+    "appref-ms",
+    "gadget",
+    "appx",
+    "appxbundle",
+    "msix",
+    "msixbundle",
+    "appinstaller",
+    "py",
+    "pyw",
+    "pyc",
+    "sh",
+    "bash",
+    "command",
+    "app",
+    "apk",
+    "dll",
+    "sys",
+    "drv",
+    "ocx",
+    "chm",
+    "hlp",
+    "shb",
+    "shs",
+    "sct",
+    "website",
+    "library-ms",
+    "search-ms",
+    "settingcontent-ms",
+    "diagcab",
+];
+
+/// Whether a file of this name runs when it is opened, by its ending alone.
+/// Dots and spaces at the end are not part of a name to Windows, and neither
+/// is what follows a colon, so they do not hide an ending here either.
+pub fn runs(name: &str) -> bool {
+    let name = name.split(':').next().unwrap_or_default();
+    let name = name.trim_end_matches(['.', ' ']).to_lowercase();
+    match name.rsplit_once('.') {
+        Some((_, ending)) => RUNS.contains(&ending),
+        None => false,
+    }
+}
+
 /// A new id: sixteen letters nobody can guess from the last one.
 pub fn fresh_id() -> String {
     static COUNT: AtomicU64 = AtomicU64::new(0);

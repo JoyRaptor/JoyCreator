@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">Назад</string>
     <string name="smart_detection_tip_menu">Меню Smart Detection</string>
     <string name="smart_detection_tip_select_all">Выбрать всё</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Старое и новое</string>
+    <string name="detect_choice_wall">Новая стена фотографий</string>
+    <string name="detect_choice_wall_note">Проба, в стиле Library</string>
+    <string name="detect_choice_pages">Классические страницы</string>
+    <string name="detect_choice_pages_note">Прежние сводка, экспорт, меню и сведения об изображении</string>
+    <string name="detect_do_save">Сохранить</string>
+    <string name="detect_do_save_tip">Сохранить эти изображения</string>
+    <string name="detect_save_copy">Копировать в Downloads</string>
+    <string name="detect_save_copy_note">В %1$s. В Detect они тоже останутся.</string>
+    <string name="detect_save_move">Переместить в Downloads</string>
+    <string name="detect_save_move_note">В %1$s. Из Detect они уйдут.</string>
+    <string name="detect_save_folder">Копировать в папку</string>
+    <string name="detect_save_folder_note">Вы выбираете, в какую</string>
 </resources>

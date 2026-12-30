@@ -16,6 +16,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
@@ -31,7 +33,9 @@ import java.util.zip.InflaterInputStream;
  *
  * <p>Writes fsync a sibling temporary file and use the same-filesystem rename used by Android's
  * Linux filesystems for atomic replacement. If replacement fails, the previous complete chunk
- * remains readable.
+ * remains readable. A chunk is only ever read under its final name, so a reader never sees a
+ * half-written one. A temporary file that a killed app left behind is never read; opening the
+ * cache deletes it once it is {@link #SIDE_FILE_STALE_MS} old and no write of this process owns it.
  * Corrupt or incomplete chunks are cache misses. The disk quota is enforced least-recently-viewed
  * using the successful read time; analysis can regenerate an evicted chunk while LiveFlow covers
  * the gap.
@@ -45,6 +49,10 @@ public final class FlowCache {
     private static final int DIGEST_BYTES = 32;
     private static final int MAX_RAW_BYTES = 256 * 1024 * 1024;
     private static final float VECTOR_SCALE = 16f;
+    /** No write of one chunk takes this long; an older temporary file belongs to a killed app. */
+    static final long SIDE_FILE_STALE_MS = 10L * 60 * 1000;
+    // Temporary files that a write of this process is filling right now, in any cache instance.
+    private static final Set<File> WRITING = ConcurrentHashMap.newKeySet();
 
     private final File directory;
     private final long maxBytes;
@@ -66,6 +74,7 @@ public final class FlowCache {
         if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
             throw new IOException("could not create flow cache " + directory);
         }
+        deleteAbandonedSideFiles();
         enforceQuota();
     }
 
@@ -186,14 +195,27 @@ public final class FlowCache {
         byte[] digest = key.digest();
         File file = fileFor(digest);
         if (!file.isFile()) return null;
+        byte[] chunk;
         try {
-            Pair pair = read(file, digest);
+            chunk = bytes(file);
+        } catch (IOException unreadable) {
+            // Could not be opened or read just now. That says nothing about what is in it: a miss,
+            // and the file stays.
+            return null;
+        }
+        try {
+            Pair pair = read(chunk, digest);
             if (pair.forward.width != key.width || pair.forward.height != key.height
                     || pair.forward.fromPtsUs != key.fromPtsUs
                     || pair.forward.toPtsUs != key.toPtsUs) return null;
             file.setLastModified(System.currentTimeMillis());
             return pair;
         } catch (IOException | RuntimeException badChunk) {
+            // Read in full and still short or damaged: it is not a stored result. Clear it away,
+            // so that the next write is not refused where a rename cannot replace a file. Losing
+            // a good chunk that another writer moved in at this instant only costs working it
+            // out again.
+            file.delete();
             return null;
         }
     }
@@ -205,12 +227,16 @@ public final class FlowCache {
         });
     }
 
-    void put(Key key, Pair pair, CommitGate commit) throws IOException {
+    static void requireMatch(Key key, Pair pair) {
         if (pair.forward.width != key.width || pair.forward.height != key.height
                 || pair.forward.fromPtsUs != key.fromPtsUs
                 || pair.forward.toPtsUs != key.toPtsUs) {
             throw new IllegalArgumentException("pair does not match key");
         }
+    }
+
+    void put(Key key, Pair pair, CommitGate commit) throws IOException {
+        requireMatch(key, pair);
         byte[] digest = key.digest();
         byte[] raw = encode(pair);
         CRC32 crc = new CRC32();
@@ -219,6 +245,7 @@ public final class FlowCache {
 
         File target = fileFor(digest);
         File temp = File.createTempFile(target.getName() + ".", ".tmp", directory);
+        WRITING.add(temp);
         boolean moved = false;
         try {
             try (FileOutputStream stream = new FileOutputStream(temp);
@@ -237,14 +264,26 @@ public final class FlowCache {
             moved = commit.renameIfCurrent(temp, target);
         } finally {
             if (!moved) temp.delete();
+            WRITING.remove(temp);
         }
         if (!moved) return;
         target.setLastModified(System.currentTimeMillis());
         enforceQuota();
     }
 
-    private Pair read(File file, byte[] expectedDigest) throws IOException {
-        DataInputStream in = new DataInputStream(new FileInputStream(file));
+    private static byte[] bytes(File file) throws IOException {
+        long length = file.length();
+        if (length > MAX_RAW_BYTES) throw new IOException("chunk too large to be one");
+        try (FileInputStream in = new FileInputStream(file)) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream((int) length + 1);
+            byte[] buffer = new byte[64 * 1024];
+            for (int count; (count = in.read(buffer)) != -1; ) bytes.write(buffer, 0, count);
+            return bytes.toByteArray();
+        }
+    }
+
+    private Pair read(byte[] chunk, byte[] expectedDigest) throws IOException {
+        DataInputStream in = new DataInputStream(new ByteArrayInputStream(chunk));
         try {
             if (in.readInt() != MAGIC || in.readInt() != VERSION) throw new IOException("header");
             byte[] digest = new byte[DIGEST_BYTES];
@@ -254,7 +293,7 @@ public final class FlowCache {
             long expectedCrc = in.readInt() & 0xffffffffL;
             int compressedLength = in.readInt();
             if (rawLength <= 0 || rawLength > MAX_RAW_BYTES
-                    || compressedLength <= 0 || compressedLength > file.length()) {
+                    || compressedLength <= 0 || compressedLength > chunk.length) {
                 throw new IOException("length");
             }
             byte[] compressed = new byte[compressedLength];
@@ -367,6 +406,16 @@ public final class FlowCache {
         StringBuilder name = new StringBuilder(DIGEST_BYTES * 2 + 5);
         for (byte b : digest) name.append(String.format("%02x", b & 0xff));
         return new File(directory, name.append(".flow").toString());
+    }
+
+    /** Temporary files are named {@code <chunk>.flow.<number>.tmp}; see {@link #put}. */
+    private void deleteAbandonedSideFiles() {
+        File[] sides = directory.listFiles((dir, name) -> name.endsWith(".tmp") && name.contains(".flow."));
+        if (sides == null) return;
+        long now = System.currentTimeMillis();
+        for (File side : sides) {
+            if (!WRITING.contains(side) && now - side.lastModified() > SIDE_FILE_STALE_MS) side.delete();
+        }
     }
 
     private void enforceQuota() {

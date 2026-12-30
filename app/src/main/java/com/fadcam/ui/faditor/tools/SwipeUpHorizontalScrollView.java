@@ -5,9 +5,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewParent;
 import android.widget.HorizontalScrollView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
@@ -62,6 +65,7 @@ public class SwipeUpHorizontalScrollView extends HorizontalScrollView {
 
     private float downX, downY;
     private boolean firedForGesture;   // normal-mode swipe-up fired
+    private boolean upIsTheCells;      // the cell under the finger is dragged up and down itself
     private boolean dragging;          // edit-mode drag in progress
     private boolean longPressArmed;    // edit-mode long-press timer running
     private final int slop;
@@ -81,6 +85,20 @@ public class SwipeUpHorizontalScrollView extends HorizontalScrollView {
 
     public void setOnSwipeUpListener(@Nullable OnSwipeUpListener l) {
         this.swipeUpListener = l;
+    }
+
+    /**
+     * A cell that is itself dragged up and down (Volume, Opacity) calls this on its DOWN: an upward move of this finger is the
+     * cell's, not the swipe-up. Asked for at the DOWN, because a quick finger crosses the swipe's distance in one move, which this
+     * view sees before the cell does. Sideways scrolling stays the strip's. Lasts until the finger is lifted.
+     */
+    public static void keepUpwardDrag(@NonNull View cell) {
+        for (ViewParent p = cell.getParent(); p != null; p = p.getParent()) {
+            if (p instanceof SwipeUpHorizontalScrollView) {
+                ((SwipeUpHorizontalScrollView) p).upIsTheCells = true;
+                return;
+            }
+        }
     }
 
     public void setEditDragDelegate(@Nullable EditDragDelegate d) {
@@ -158,9 +176,10 @@ public class SwipeUpHorizontalScrollView extends HorizontalScrollView {
                 downX = ev.getX();
                 downY = ev.getY();
                 firedForGesture = false;
+                upIsTheCells = false;   // the cell under the finger gets its DOWN after this and may ask for it
                 break;
             case MotionEvent.ACTION_MOVE:
-                if (!firedForGesture) {
+                if (!firedForGesture && !upIsTheCells) {
                     float dx = ev.getX() - downX;
                     float dy = ev.getY() - downY;
                     if (dy < -minUp && Math.abs(dy) > Math.abs(dx) + slop) {

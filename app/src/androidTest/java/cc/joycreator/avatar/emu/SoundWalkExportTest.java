@@ -12,7 +12,8 @@ import java.util.List;
 
 /**
  * STATE: getting the sound out. A project with one sound at half and cut at 5 s, left and opened again, exported by the Export
- * button as sound only, as one file a lane, and from the playhead to the end: the same sounds, at the same levels and moments.
+ * button as sound only and as one file a lane: the same sounds, at the same levels and moments. From the playhead to the end is
+ * joined by our FFmpeg, an ARM library that does not run on an Intel emulator, so that one is a test of its own.
  */
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkExportTest {
@@ -20,15 +21,7 @@ public final class SoundWalkExportTest {
         SoundWalkRig w = new SoundWalkRig("export");
         w.open(w.project());
         double[] set = {0.5};
-        w.step("song at half, cut at 5 s; left and opened again", () -> {
-            w.pick(w.sound("song"));
-            w.volumeBar(0.5);
-            w.tap(R.id.volume_drawer_close);
-            set[0] = w.sound("song").getVolumeLevel();
-            w.cutOff("song", 5);
-            w.leaveAndReopen();
-            w.say("INFO  " + w.told());
-        });
+        w.step("song at half, cut at 5 s; left and opened again", () -> set[0] = halfAndCut(w));
         w.step("sound only", () -> {
             SoundWalkRig.Film f = new SoundWalkRig.Film(w.export("sound", () -> w.tick("Export audio only")), false);
             w.say("INFO  sound only is " + f);
@@ -57,6 +50,16 @@ public final class SoundWalkExportTest {
             if (sum[0] != null) song(w, sum[0], set[0], 0);
             if (sum[1] != null) w.level(sum[1], "hum", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, 1, 0.5, 2, 4.8, 5.2, 7);
         });
+        w.end();
+    }
+
+    @Test public void playheadToEnd() throws Exception {
+        org.junit.Assume.assumeFalse("SKIPPED: our FFmpeg is an ARM library and does not run translated",
+                android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        SoundWalkRig w = new SoundWalkRig("export-range");
+        w.open(w.project());
+        double[] set = {0.5};
+        w.step("song at half, cut at 5 s; left and opened again", () -> set[0] = halfAndCut(w));
         w.step("from the playhead at 3 s to the end", () -> {
             w.goTo(3);
             SoundWalkRig.Film f = new SoundWalkRig.Film(w.export("range", () -> w.tap("Playhead to end")), false);
@@ -66,6 +69,17 @@ public final class SoundWalkExportTest {
             w.level(f, "hum", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, 1, 0.5, 1.8, 2.2, 4.5);
         });
         w.end();
+    }
+
+    private static double halfAndCut(SoundWalkRig w) throws Exception {
+        w.pick(w.sound("song"));
+        w.volumeBar(0.5);
+        w.tap(R.id.volume_drawer_close);
+        double set = w.sound("song").getVolumeLevel();
+        w.cutOff("song", 5);
+        w.leaveAndReopen();
+        w.say("INFO  " + w.told());
+        return set;
     }
 
     /** Song at the level set until 5 s of the project, in a file that begins {@code late} seconds in. */

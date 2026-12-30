@@ -432,8 +432,15 @@ final class SoundWalkRig {
     void type(String words) throws Exception {
         View f = see("a text field", v -> v instanceof EditText, 8000);
         ui(() -> { ((EditText) f).setText(words); return null; });
-        Emu.sleep(500);
-        tap("=OK");
+        // The keyboard comes up slowly here and pushes the box up: a touch on where OK was lands beside the box and puts it away.
+        View ok = see("OK", v -> says(v, "=OK"), 5000);
+        Rect at = place(ok), before = null;
+        for (int i = 0; i < 12 && !at.equals(before); i++) {
+            Emu.sleep(600);
+            before = at;
+            at = place(ok);
+        }
+        tap(ok);
         Emu.sleep(800);
     }
 
@@ -447,6 +454,10 @@ final class SoundWalkRig {
 
     /** A second sound's row opens folded to a thin line: its little arrow is tapped, as a person has to. */
     private void unfold(AudioClip c) throws Exception {
+        for (int go = 0; go < 3; go++) if (!unfoldOnce(c)) return;
+    }
+
+    private boolean unfoldOnce(AudioClip c) throws Exception {
         float[] arrow = ui(() -> {
             Object rows = get(strip(), "layerRowRenderer");
             for (Object row : (List<?>) get(rows, "rows")) {
@@ -461,10 +472,11 @@ final class SoundWalkRig {
             }
             return null;
         });
-        if (arrow == null) return;
+        if (arrow == null) return false;
         say("INFO  " + walk + ": " + c.getLabel() + "'s row is folded; its arrow is tapped");
         tapAt(arrow[0], arrow[1]);
         Emu.sleep(1200);
+        return true;
     }
 
     /** Where a sound's bar shows on the screen; the playhead is taken to its middle first when it does not. */
@@ -551,6 +563,8 @@ final class SoundWalkRig {
     void set(String pill, String value) throws Exception {
         tap(see(pill, v -> says(v, pill) && says(v, "Tap to type"), 5000));
         type(value);
+        View now = look(v -> says(v, pill) && says(v, "Tap to type"), 3000);
+        say("INFO  " + walk + ": " + pill + ", typed " + value + ", reads " + (now instanceof TextView ? ui(() -> ((TextView) now).getText()) : "nothing"));
     }
 
     /** The sound's level by the Volume tool: its drawer opened by a tap, a tap on the bar where the level lies. */
@@ -700,17 +714,13 @@ final class SoundWalkRig {
         int rate = RATE;
         long lengthMs;
         int pictures;
-        final List<Bitmap> looks = new ArrayList<>();
+        /** The pictures near the moments looked at, by their own time in the file (us). */
+        final java.util.TreeMap<Long, Bitmap> looks = new java.util.TreeMap<>();
 
         Film(File f, boolean picture) throws Exception {
             MediaMetadataRetriever m = new MediaMetadataRetriever();
             m.setDataSource(f.getPath());
             lengthMs = Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-            if (picture) for (double s : LOOKED_AT) for (int off = -1; off <= 1; off++) {
-                Bitmap b = m.getFrameAtTime(Math.round((s + off / (double) FPS) * 1e6), MediaMetadataRetriever.OPTION_CLOSEST);
-                looks.add(b == null ? null : Bitmap.createScaledBitmap(b, 96, 54, true).copy(Bitmap.Config.ARGB_8888, false));
-            }
-            m.release();
             MediaExtractor x = new MediaExtractor();
             x.setDataSource(f.getPath());
             int sound = -1;
@@ -719,9 +729,19 @@ final class SoundWalkRig {
                 if (mime.startsWith("audio/") && sound < 0) sound = i;
                 if (!mime.startsWith("video/")) continue;
                 x.selectTrack(i);
-                while (x.getSampleTime() >= 0) { pictures++; if (!x.advance()) break; }
+                while (x.getSampleTime() >= 0) {
+                    pictures++;
+                    for (double s : LOOKED_AT) if (Math.abs(x.getSampleTime() / 1e6 - s) < 0.31) looks.put(x.getSampleTime(), null);
+                    if (!x.advance()) break;
+                }
                 x.unselectTrack(i);
             }
+            if (!picture) looks.clear();
+            for (Long t : new ArrayList<>(looks.keySet())) {
+                Bitmap b = m.getFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST);
+                looks.put(t, b == null ? null : Bitmap.createScaledBitmap(b, 96, 54, true).copy(Bitmap.Config.ARGB_8888, false));
+            }
+            m.release();
             if (sound >= 0) hear(x, sound);
             x.release();
         }
@@ -828,17 +848,25 @@ final class SoundWalkRig {
     }
 
     /** The picture and the timing are as in the untouched film. */
-    void samePicture(Film was, Film now, String when) {
+    void samePicture(Film was, Film now, String when) throws Exception {
         check(Math.abs(now.lengthMs - was.lengthMs) <= LENGTH_TOLERANCE_MS && Math.abs(now.pictures - was.pictures) <= 2,
                 when + ": as long as before (" + was.lengthMs + " ms, " + was.pictures + " pictures; now " + now.lengthMs + " ms, " + now.pictures + ")");
         StringBuilder s = new StringBuilder();
         boolean ok = true;
         for (int i = 0; i < LOOKED_AT.length; i++) {
-            // The emulator's encoder leaves out a picture now and then, not always the same one: one earlier or later counts too.
-            double d = 255;
-            for (int off = 0; off < 3; off++) d = Math.min(d, differs(was.looks.get(3 * i + off), now.looks.get(3 * i + 1)));
-            ok &= d <= PICTURE_TOLERANCE;
-            s.append(String.format(Locale.US, " %.2f s: %.1f", LOOKED_AT[i], d));
+            // The emulator's encoder leaves out a picture now and then, not always the same one: the nearest that both films have.
+            Long one = null, two = null;
+            for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
+                if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - LOOKED_AT[i]) < 0.31
+                        && (one == null || Math.abs(t / 1e6 - LOOKED_AT[i]) < Math.abs(one / 1e6 - LOOKED_AT[i]))) { one = t; two = u; }
+            }
+            double d = one == null ? 255 : differs(was.looks.get(one), now.looks.get(two));
+            s.append(String.format(Locale.US, " %.2f s: %.1f", one == null ? LOOKED_AT[i] : one / 1e6, d));
+            if (d <= PICTURE_TOLERANCE) continue;
+            ok = false;
+            if (one == null || was.looks.get(one) == null || now.looks.get(two) == null) continue;
+            Emu.save(was.looks.get(one), new File(out, String.format(Locale.US, "%02d-was-%.2f.png", ++shots, one / 1e6)));
+            Emu.save(now.looks.get(two), new File(out, String.format(Locale.US, "%02d-now-%.2f.png", ++shots, two / 1e6)));
         }
         check(ok, when + ": the same pictures (mean difference of 255, at most " + PICTURE_TOLERANCE + "):" + s);
     }

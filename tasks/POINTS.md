@@ -1316,6 +1316,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
 - 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320
 - 2026-12-29 new rows: FLEET-edges +2, PRIV-backup +1. Total 323
-- 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1 and STU-hunt9 +1: +2
-- 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1, STU-hunt9 +1 and STU-playhead +1: +3
 - 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1, STU-hunt9 +1, STU-playhead +1, and STU-loopstill +1: +4

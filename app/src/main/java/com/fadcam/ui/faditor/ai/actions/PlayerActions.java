@@ -6,6 +6,7 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
+import com.fadcam.ui.player.LookPart;
 import com.fadcam.ui.player.PlayerHands;
 
 import java.util.ArrayList;
@@ -79,7 +80,7 @@ final class PlayerActions {
                 .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
                         + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Trash."
                         + " It comes from the original file, without the edits made on the player.")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save this frame (camera button), or Joybot")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's camera button, or Joybot › Save this frame")
                 .choice("as", false, "png (default, lossless) or jpg (smaller)", java.util.Arrays.asList("png", "jpg"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Picture kind = "jpg".equalsIgnoreCase(a.str("as"))
@@ -91,7 +92,7 @@ final class PlayerActions {
                 .help("Saves the sound of the video that is playing as M4A (default: the video's own sound copied as it is"
                         + " when it can be, no quality lost) or MP3, beside the video in the Library (\"Trip - sound.m4a\")."
                         + " Undo puts it in Trash. It is the original file's sound, without the edits made on the player.")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save the sound (note button), the Library's long-press sheet, or Joybot")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save the sound, the Library's long-press sheet, or Joybot")
                 .choice("as", false, "m4a (default) or mp3", java.util.Arrays.asList("m4a", "mp3"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Sound kind = "mp3".equalsIgnoreCase(a.str("as"))
@@ -144,11 +145,41 @@ final class PlayerActions {
 
         r.add(ActionSpec.of("player_speed", "Set the playing speed")
                 .help("How fast the video plays: 0.25 to 4 (1 is normal).")
-                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › speed")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's speed button (1×), or Joybot")
                 .number("speed", true, "0.25 to 4", 0.25, 4.0)
                 .build(), (c, a) -> {
                     float s = (float) (double) a.num("speed");
                     return done(onMain(() -> video().setSpeed(s)), "speed change");
+                });
+
+        r.add(ActionSpec.of("player_look", "Change how the player looks")
+                .help("Sets one part of the video player's look, for every video from now on. part: ambient (the film's own light"
+                        + " glows around it), graffiti (off = black around the film), slanted (the slanted play buttons; off = a round"
+                        + " one in the row), old_wave (the old sound wave; off = the Studio's coloured one), scissors (the edit tools'"
+                        + " button on the player), middle (the earlier look: play in the middle of the film, black around it, the"
+                        + " old wave; off = the new look), fill (the film fills the screen), captions (what is said, as text). on: on, off or"
+                        + " toggle. Without a part it shows the person all of these as buttons.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Player look…")
+                .choice("part", false, "Which part of the look", java.util.Arrays.asList("ambient", "graffiti", "slanted", "old_wave",
+                        "scissors", "middle", "fill", "captions"))
+                .text("on", false, "on, off or toggle")
+                .build(), (c, a) -> {
+                    LookPart part = LookPart.of(lower(a.str("part")));
+                    String on = lower(a.str("on"));
+                    PlayerHands.FollowUp row = PlayerHands.FollowUp.group(com.fadcam.ui.faditor.ai.joybot.PlayerIdeas.LOOK);
+                    if (part == null) {
+                        return ActionResult.unchanged(onMain(() -> {
+                            video();
+                            PlayerHands.followUp(row);
+                            return "What should change? It stays like that for every video.";
+                        }));
+                    }
+                    return done(onMain(() -> {
+                        PlayerHands.Video v = video();
+                        PlayerHands.Result r0 = v.setLook(part, "toggle".equals(on) ? !v.look(part) : !"off".equals(on));
+                        PlayerHands.followUp(row);                          // the next one is a tap away
+                        return r0;
+                    }), "player look");
                 });
 
         r.add(ActionSpec.of("player_undo", "Undo the last player change")

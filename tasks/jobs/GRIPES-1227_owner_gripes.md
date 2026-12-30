@@ -105,3 +105,6 @@ changes its rotation": 107 degrees on the old build). In Motion nothing could be
   four-colour wave is the default). Being built on `claude/player-look`.
 - **Seen, not done:** with the screen off, an edited film goes on as the original (its echo back): `PlayerVideo.handOffToScreenOff`
   hands over the file, not the version that plays.
+- **PLAY-g4, built 12-29.** To the picks above. The look it had stays a choice: Joybot, Player look…, The earlier look; or Settings, Video player,
+  As it was before, "Play in the middle of the video". On gives play in the middle, black around it and the old wave, each still
+  changeable on its own; off gives back what was set before. `PlayerLookTest`, `SettingsPagesTest`. Open: PLAY-wave, PLAY-g4-phone.

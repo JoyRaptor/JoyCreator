@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Under the player's bar and buttons (PLAY-g4): dark enough for them on a white film, then gone with no edge. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="90" android:startColor="#E0050507" android:centerColor="#A6050507" android:centerY="0.55" android:endColor="#00050507" />
+</shape>

@@ -30,7 +30,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
 TESTS="StereoGainTest"
-[ -f tools/jvm-harness/PreviewAudioTest.java ] && TESTS="$TESTS PreviewAudioTest"
+[ -f tools/jvm-harness/PreviewAudioTest.java ] && TESTS="$TESTS PreviewAudioTest" || echo "NOT RUN: PreviewAudioTest: its file is not there"
 FILES=""; for t in $TESTS; do FILES="$FILES tools/jvm-harness/$t.java"; done
 javac @"$ARGS" $FILES || exit 1
 for t in $TESTS; do

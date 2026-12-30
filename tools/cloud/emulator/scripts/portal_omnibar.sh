@@ -98,6 +98,8 @@ bar -e page APP -e profile blender -e name Blender -e press Orbit; see "app_orbi
 bar -e page APP -e profile obs -e name "OBS\\ Studio" -e press Live; see "sure"
 bar -e page TASKBAR -e icons yes; see "taskbar_icons"
 bar -e page TASKBAR -e icons yes -e open 2; see "taskbar_two"
+bar -e page TASKBAR -e icons yes -e same yes -e folders pink; see "taskbar_pink_folders"
+bar -e page TASKBAR -e icons yes; drag 500 $Y 150 $Y 400; see "taskbar_further"
 bar -e page TASKBAR -e icons yes -e same yes; see "taskbar_same"
 bar -e page FAVORITES -e icons yes -e favs 3; see "favorites_three"
 for p in list programs key change; do bar -e page APP -e sheet $p; see "sheet_$p"; done
@@ -122,6 +124,9 @@ PY
 bar -e page KEYS; dump; set -- $(sign); echo "sign at $1 $2"
 adb shell input tap $1 $2; settle 1; shot "sign_first_touch"; settle 3; see "sign_keyboard_out"
 set -- $(sign); echo "sign at $1 $2"; adb shell input tap $1 $2; settle 1; shot "sign_other_way"
+bar -e page KEYS -e screen FFFFFF; dump; set -- $(sign); adb shell input tap $1 $2; settle 1; shot "message_on_white"; settle 1; shot "message_on_white_later"
+bar -e page KEYS -e screen busy; dump; set -- $(sign); adb shell input tap $1 $2; settle 1; shot "message_on_busy"
+bar -e page KEYS; dump; set -- $(sign); adb shell input tap $1 $2; settle 4; set -- $(sign)
 arrow() { python3 - <<'PY'
 import xml.etree.ElementTree as ET, re
 b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if n.get("content-desc") == "Hide the keyboard"]

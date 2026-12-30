@@ -105,6 +105,7 @@ public final class OmnibarLookActivity extends Activity {
             if (!page.isEmpty()) keys.go(PortalKeys.Page.valueOf(page));
             for (int i = 0; i < Integer.parseInt(extra("favs", "0")); i++) keys.favor(open.get(i));
             if (!extra("icons", "").isEmpty()) icons(apps);
+            bar.colours(extra("folders", "").isEmpty() ? null : new int[]{0xFFFF4F9A, 0xFFB14DFF, 0xFF38C8FF});
             // An hour ahead: "Sure?" then stays long enough for a picture, and the program in front has settled.
             long later = SystemClock.uptimeMillis() + 3_600_000;
             for (String touch : extra("press", "").split(",")) {

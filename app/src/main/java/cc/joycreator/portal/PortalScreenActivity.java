@@ -136,6 +136,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     private String field = "none";
     /** The omnibar: only for a computer new enough to speak of its windows. The plain strip stands in for others. */
     private PortalOmnibar omni;
+    /** The computer's own colours, for its folders on the omnibar; null until they are known. */
+    private int[] folders;
     private PortalProfiles profiles;
     private View tab;
     private boolean omniOn, omniOut, omniRight, turning;
@@ -835,6 +837,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 return typingOn;
             }
         });
+        omni.colours(folders);
         omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
         omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
         omni.pinkNames(getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false));
@@ -1250,6 +1253,10 @@ public final class PortalScreenActivity extends AppCompatActivity
             int own = Color.parseColor(stops.optString(stops.length() / 2));
             top.name.setTextColor(own);
             map.colour(own);
+            int[] all = new int[stops.length()];
+            for (int i = 0; i < all.length; i++) all[i] = Color.parseColor(stops.optString(i));
+            folders = all;
+            if (omni != null) omni.colours(all);
         } catch (IllegalArgumentException e) {
             FLog.w("Portal", "not a colour");
         }

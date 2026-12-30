@@ -77,6 +77,8 @@ final class PortalOmnibar extends LinearLayout {
         boolean writing();
     }
 
+    /** Windows' own program for folders. */
+    private static final String FILES = "explorer";
     private static final int TALL = 46, LABEL = 44, GAP = 4;
     private static final String SURE = "Sure?";
 
@@ -96,7 +98,7 @@ final class PortalOmnibar extends LinearLayout {
     private final PortalKeySign typing;
     private final PortalTouchLight light;
     private ViewGroup lit;
-    private final Map<String, Bitmap> icons = new HashMap<>();
+    private final Map<String, PortalProgramPic> icons = new HashMap<>();
     private final PortalKeyFeed feed;
     boolean reversed;
     private boolean secret, taking, wasSecret;
@@ -344,8 +346,16 @@ final class PortalOmnibar extends LinearLayout {
     // ---------------------------------------------------------------- showing
 
     void icon(String app, Bitmap picture) {
-        icons.put(app, picture);
-        for (int i = 0; i < row.getChildCount(); i++) row.getChildAt(i).invalidate();
+        PortalProgramPic made = FILES.equals(app) ? null : PortalProgramPic.of(picture);
+        if (made == null) return;
+        icons.put(app, made);
+        show();
+    }
+
+    /** The computer's own colours, for its folders. */
+    void colours(int[] stops) {
+        icons.put(FILES, PortalProgramPic.folder(stops));
+        show();
     }
 
     /** What stands in the box is a password: nothing keeps or shows it. */
@@ -472,11 +482,24 @@ final class PortalOmnibar extends LinearLayout {
                 if (n > 1) each = (left - (n - 1) * dp(GAP) - add) / (n - 1);
             }
         }
+        // Names as long as there is room for all. Then only the pictures, as Windows does, but for two of a kind.
+        int names = (n - 1) * dp(GAP) + add;
+        for (int i = 0; i < n; i++) {
+            Cap cap = (Cap) row.getChildAt(i);
+            if (!cap.key.icon.isEmpty()) names += cap.named();
+        }
+        for (int i = 0; i < n; i++) {
+            Cap cap = (Cap) row.getChildAt(i);
+            boolean twice = false;
+            for (int j = 0; j < n; j++) twice |= j != i && ((Cap) row.getChildAt(j)).key.icon.equals(cap.key.icon);
+            cap.bare(!cap.key.icon.isEmpty() && names > left && !twice && icons.get(cap.key.icon) != null);
+        }
         int all = 0;
         int[] w = new int[n];
         for (int i = 0; i < n; i++) {
             Cap cap = (Cap) row.getChildAt(i);
-            w[i] = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.max(cap.named(), Math.min(each, dp(132)))
+            w[i] = cap.bare ? six : add > 0 && i == n - 1 ? add
+                    : !cap.key.icon.isEmpty() ? names > left ? cap.named() : Math.max(cap.named(), Math.min(each, dp(132)))
                     : fixed > 0 ? Math.max(each, Math.min(dp(84), cap.meant())) : each;
         }
         if (fixed > 0) peek(w, left, 0);
@@ -604,13 +627,16 @@ final class PortalOmnibar extends LinearLayout {
         else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
     }
 
-    /** Held: the keys of a program and favorites open what can be done with them; others tell what they send. */
+    /** Held: the keys of a program and favorites open what can be done with them; others tell what they send, a window its name. */
     private void held(Cap cap) {
         PortalKeys.Key k = cap.key;
         String sends = PortalKeys.shortcut(k);
         if (k.what == PortalKeys.Do.ENTRY && k.app || k.what == PortalKeys.Do.FAVORITE) {
             cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             host.more(k);
+        } else if (k.what == PortalKeys.Do.WINDOW) {
+            cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            tell(k.sub);
         } else if (!sends.isEmpty()) {
             cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             tell(sends.equals(k.entry.desc) ? sends : sends + "  " + k.entry.desc);
@@ -728,7 +754,8 @@ final class PortalOmnibar extends LinearLayout {
                 again();
             } else {
                 Cap cap = under;
-                spent = !PortalKeys.shortcut(cap.key).isEmpty() || cap.key.what == PortalKeys.Do.FAVORITE;
+                spent = !PortalKeys.shortcut(cap.key).isEmpty() || cap.key.what == PortalKeys.Do.FAVORITE
+                        || cap.key.what == PortalKeys.Do.WINDOW;
                 if (spent) held(cap);
             }
         }
@@ -902,7 +929,9 @@ final class PortalOmnibar extends LinearLayout {
         PortalKeys.Key key;
         /** Beside the cross of an empty place: what belongs there. */
         String invites = "";
-        private Bitmap icon;
+        private PortalProgramPic icon;
+        /** Its picture alone, without the name. */
+        boolean bare;
         private int wears = PLAIN;
         private float mostName = Float.MAX_VALUE, mostSub = Float.MAX_VALUE, mostPair = Float.MAX_VALUE;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -919,7 +948,7 @@ final class PortalOmnibar extends LinearLayout {
             paint.setTextAlign(Paint.Align.CENTER);
         }
 
-        void set(PortalKeys.Key k, @Nullable Bitmap picture) {
+        void set(PortalKeys.Key k, @Nullable PortalProgramPic picture) {
             boolean same = key != null && key.label.equals(k.label) && key.sub.equals(k.sub) && key.lit == k.lit
                     && icon == picture && key.icon.equals(k.icon);
             key = k;
@@ -934,6 +963,12 @@ final class PortalOmnibar extends LinearLayout {
                         : R.string.portal_omni_armed, said);
             }
             setContentDescription(said);
+            invalidate();
+        }
+
+        void bare(boolean on) {
+            if (bare == on) return;
+            bare = on;
             invalidate();
         }
 
@@ -1054,6 +1089,7 @@ final class PortalOmnibar extends LinearLayout {
             else if (wears == SENDS) face(c, 0xFF9A45FF, 0xFF3A6BF5);
             else if (wears == ENTER) face(c, 0xFF6B34CE, 0xFF2857C4);
             else if (wears == LETS) face(c, 0xFF63203F, 0xFF3D1229);
+            else if (program && icon != null) face(c, front ? icon.topFront : icon.top, front ? icon.bottomFront : icon.bottom);
             else if (front) face(c, 0xFF463B75, 0xFF2D2552);
             else face(c, 0xFF2C254A, 0xFF1B1634);
             paint.setStyle(Paint.Style.STROKE);
@@ -1123,7 +1159,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** Beside the icon: from here on there are words. */
         private float words() {
-            return 31 * dp;
+            return 43 * dp;
         }
 
         /** How wide it must be for its name to be whole, on two lines where one is long; not wider than two words need. */
@@ -1140,18 +1176,20 @@ final class PortalOmnibar extends LinearLayout {
             return Math.round(words() + Math.max(34 * dp, Math.min(84 * dp, best)) + 8 * dp);
         }
 
-        /** A program or a window: its icon, and beside it its name, on two lines where one is too short. */
+        /** A program or a window: its icon, and beside it, unless it stands alone, its name, on two lines where one is too short. */
         private void program(Canvas c) {
-            float side = 20 * dp, y = face.centerY(), left = 7 * dp;
+            float side = 30 * dp, y = face.centerY(), left = bare ? (getWidth() - side) / 2 : 7 * dp;
             at.set(left, y - side / 2, left + side, y + side / 2);
             if (icon != null) {
                 paint.setColor(0xFF000000);              // whole: a picture takes the paint's see-through too
-                c.drawBitmap(icon, null, at, paint);
+                c.drawBitmap(icon.bitmap, null, at, paint);
             } else {
+                at.inset(2 * dp, 2 * dp);
                 paint.setColor(0xFF574A8C);
-                c.drawRoundRect(at, 5 * dp, 5 * dp, paint);
-                text(c, key.sub.isEmpty() ? "?" : key.sub.substring(0, 1), at.centerX(), y, like(12, 14), PortalSkin.INK);
+                c.drawRoundRect(at, 7 * dp, 7 * dp, paint);
+                text(c, key.sub.isEmpty() ? "?" : key.sub.substring(0, 1), at.centerX(), y, like(14, 16), PortalSkin.INK);
             }
+            if (bare) return;
             String name = key.sub.trim();
             float room = getWidth() - words() - 5 * dp, size = called(), small = .86f;
             paint.setTextAlign(Paint.Align.LEFT);

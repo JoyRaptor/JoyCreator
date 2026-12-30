@@ -1974,6 +1974,11 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
+            if (tto.hasMask()) {
+                com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);
+                if (cut != null) sb.append("mask").append(cut.toJson()).append('|');
+            }
             if (tto.hasStyleSpans() && tto.getStyleSpans() != null) sb.append(tto.getStyleSpans().hashCode());
             sb.append(';');
         }
@@ -2149,12 +2154,17 @@ public final class FxLivePreviewController {
                 float cx = tto.animatedCenterX(playheadMs) * videoW;
                 float cy = tto.animatedCenterY(playheadMs) * videoH;
                 float rot = tto.animatedRotation(playheadMs);
+                // STU-maskwhere: the film's cut (CompositeExportOverlay.drawTextItem), in the same frame.
+                com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut = !tto.hasMask() ? null
+                        : com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, tto.getCompositing(),
+                                tto.maskLinkPose(), playheadMs, videoW, videoH, 0f, 0f);
                 canvas.save();
                 canvas.rotate(rot, cx, cy);
                 TextBoxRenderer.draw(canvas, tto, shown,
                         cx - sz[0] / 2f, cy - sz[1] / 2f, fontPx, playheadMs,
                         timeline.getTotalDurationMs(), true, alpha);
                 canvas.restore();
+                if (cut != null) com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
             }
             SpriteOverlayItem sso = v.item.getSprite();
             if (sso != null && belowSpriteIds.contains(sso.getId()) && sso.isVisibleAt(playheadMs)) {

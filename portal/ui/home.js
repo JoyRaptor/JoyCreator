@@ -3,7 +3,7 @@
 /*KEYS: the same lines on the phone's page (portal/ui/home.js) and the PC's (portal/windows/ui/app.js); a test compares them.
 Handing over the keys. "Mine" opens this device to another one, so it is asked in plain words and given with the hand: a key is slid
 across, and what it opens lights up on its way. `here` is this device: only what it really gives is named (door.rs, Rights::MINE;
-a phone can be neither seen nor controlled). Files stay lit: a device that is not his may send those too. */
+a phone's screen can be asked for, never taken). Files stay lit: a device that is not his may send those too. */
 const HandKeys = (() => {
   const E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const I = {
@@ -13,12 +13,20 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['phone', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
-    + `<div class="lock"><i></i><span>Slide to hand over the keys</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
+    + `<div class="lock"><i></i><span>Slide to hand over</span>${ic(d.kind === 'phone' ? 'phone' : 'computer')}<button type="button" class="key" aria-label="It’s mine, hand over the keys">${ic('key')}</button></div>`
     + `<button type="button" class="nope" data-act="notmine">Not mine</button></div>`;
+  // Paired anew while one of his own of that name is out of reach: the same machine with a new key, or a second one. Only he knows.
+  // Asked after he said that the new one is his, never of somebody else's device that happens to be called the same.
+  const same = (d, q) => `<div class="hk same" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> the same one as before?</h2>`
+    + `<svg class="twin" viewBox="0 0 300 104" aria-hidden="true">${d.kind === 'phone' ? '<g class="was"><rect x="52" y="8" width="46" height="88" rx="9"/></g><path class="to" d="M122 52h54"/><path d="M178 44l8 8-8 8"/><g style="stroke:' + E(q.tone) + '"><rect x="206" y="8" width="46" height="88" rx="9"/><path d="M223 87h12"/></g>' : '<g class="was"><rect x="12" y="16" width="98" height="62" rx="8"/><path d="M4 92h114"/></g><path class="to" d="M130 50h30"/><path d="M162 42l8 8-8 8"/><g style="stroke:' + E(q.tone) + '"><rect x="190" y="16" width="98" height="62" rx="8"/><path d="M182 92h114"/></g>'}</svg>`
+    + `<p>Yes takes the old one off your list. Your files stay.${q.folders ? ' Folders you sync with it have to be added again.' : ''}</p>`
+    + `<div class="end"><button type="button" class="sure" data-act="sameyes">Yes, replace the old one</button><button type="button" class="nope" data-act="sameno">No, keep both</button></div></div>`;
+  // Is there still something to ask? The new one is his, and the old one is still there and still out of reach.
+  const asks = (q, devices) => { const at = id => (devices || []).find(d => d.id === id), old = q && at(q.old), d = q && at(q.id); return !!(old && d && old.mine && q.old !== q.id && old.state !== 'online'); };
   // done(id) once the key has arrived. A slide let go before the end gives nothing: the key goes home and the lights go out.
   function listen(done) {
     let q = null;
@@ -39,7 +47,7 @@ const HandKeys = (() => {
     // From a keyboard or a screen reader there is nothing to slide.
     addEventListener('click', e => { const k = !e.detail && e.target.closest && e.target.closest('.hk .key'); if (k) give(k.closest('.hk')); });
   }
-  return { html, listen };
+  return { html, same, asks, listen };
 })();
 /*KEYS END*/
 
@@ -214,6 +222,10 @@ const HandKeys = (() => {
       const d = s.devices.find(x => x.id === s.ownId);
       return HandKeys.html(d || { id: s.ownId, name: 'that device' }, 'phone');
     },
+    same(s) {
+      const q = s.twin || {}, d = s.devices.find(x => x.id === q.id) || { id: q.id, name: q.name };
+      return HandKeys.same(d, { tone: paint.main(d.color), folders: (s.folders || []).some(f => (f.with || []).some(w => w.id === q.old)) });
+    },
     omni(s) { return root.PortalReal.omniView(Object.assign({}, s.real, seen_(s), tiles()), Date.now()); },
     // This phone's own part of Files: the folders that are the same on his devices, each on the wires of those that keep it.
     kept(s) {
@@ -230,7 +242,7 @@ const HandKeys = (() => {
 
   // How many columns of squares fit, and how wide one is.
   const tiles = () => { const w = Math.min(root.innerWidth || 412, 900), n = Math.max(2, Math.min(6, Math.floor(w / 114))); return { columns: n, column: (w - 24 - (n - 1) * 8) / n }; };
-  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'The keys', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
+  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'The keys', same: 'Added', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
 
   // Where a tap on the big title, or Android's back, goes. 'room' is home; 'leave' is out of Joy Portal.
   function parent(s) {
@@ -649,7 +661,9 @@ const HandKeys = (() => {
     },
     yes() { state.answered = true; draw(); ask('pair_answer', { yes: true }).catch(fail); },
     no() { ask('pair_answer', { yes: false }).catch(fail); ACT.home(); },
-    notmine() { go('room'); },
+    notmine() { state.twin = null; go('room'); },
+    sameno() { state.twin = null; go('room'); },
+    sameyes() { const q = state.twin; state.twin = null; go('room'); if (HandKeys.asks(q, state.devices)) ask('forget', { id: q.old, everywhere: false }).then(r => { left_(wentWith(r, '')); devices(); }, fail); },
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
     mine(id) { const d = state.devices.find(x => x.id === id); if (!d) return; if (!d.mine) { state.ownId = id; go('own'); return; } ask('set_mine', { id, mine: false }).then(devices, fail); },
     forgetyes(id, everywhere) { const d = state.devices.find(x => x.id === id); ask('forget', { id, everywhere: !!everywhere }).then(r => { left_([everywhere && d ? `${d.name} is gone here. Your other devices take it off when they are next connected.` : '', wentWith(r, everywhere ? '' : d && d.name)].filter(Boolean).join(' ')); devices(); }, fail); },
@@ -702,7 +716,13 @@ const HandKeys = (() => {
     if (m === 'wall') ask('app_pick_wallpaper').catch(fail);
     if (m === 'ownwall') ask('app_own_wallpaper').catch(fail);
   });
-  HandKeys.listen(id => { ask('set_mine', { id, mine: true }).then(devices, fail); if (state.view === 'own') go('room'); });
+  HandKeys.listen(id => { state.given = id; ask('set_mine', { id, mine: true }).then(devices, fail); if (state.view === 'own') go(twin(id) ? 'same' : 'room'); });
+  // Known before or after he answered "Is it yours?": the question comes right after that answer, or when it is known.
+  const twin = id => state.twin && state.twin.id === id && HandKeys.asks(state.twin, state.devices);
+  portal.on('same_again', d => {
+    state.twin = { id: d.id, old: d.old, name: d.name };
+    if (state.view === 'room' && (state.given === d.id || state.devices.some(x => x.id === d.id && x.mine)) && twin(d.id)) go('same');
+  });
   // The backing's color comes from Joy Creator's own picker, the one of the whole app. Without it the browser's opens, as on a PC.
   let swatch = null;
   document.addEventListener('click', e => {

@@ -406,6 +406,21 @@ public class RoomIconsTest {
         SystemClock.sleep(3000);
         main(() -> { OverlayNavUtil.show(m, new HomePageFragment(), "test"); return null; });
         until("the page", 8000, () -> main(() -> m.findViewById(R.id.home_page_look) != null && m.findViewById(R.id.home_page_look).isShown()));
+        for (HomeShortcut s : HomeShortcut.all()) {
+            if (s.room == null) continue;
+            main(() -> {                    // as a finger brings it into sight
+                View b = m.findViewById(R.id.home_page_look).findViewWithTag(s);
+                b.requestRectangleOnScreen(new Rect(0, 0, b.getWidth(), b.getHeight()), true);
+                return null;
+            });
+            SystemClock.sleep(300);
+            main(() -> {
+                View b = m.findViewById(R.id.home_page_look).findViewWithTag(s);
+                Rect seen = new Rect();
+                assertTrue(s + " can be reached", b.getGlobalVisibleRect(seen) && seen.height() == b.getHeight());
+                return null;
+            });
+        }
         main(() -> m.findViewById(R.id.home_page_look).findViewWithTag(HomeShortcut.ROOM_JOYBRUSH).performClick());
         SystemClock.sleep(1200);
         rig.shot("page_room");

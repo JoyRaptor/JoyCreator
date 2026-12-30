@@ -21,6 +21,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         Log.init(this);                                          // the debug log, if the person switched it on
         com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
+        cc.joycreator.rooms.RoomWatch.install(this);             // never two editors on one project, whichever way they opened
         com.fadcam.ui.window.DarkBars.install(this);             // no pale strip at the bottom of the Note 9
         com.fadcam.ui.library.LibraryArrivals.install(this);   // LIB-x2: a finished export shows in the Library at once
         com.fadcam.ui.dialogkit.JoyToast.watchScreens(this);  // LIB-x1: a recording's notice knows which screen is up

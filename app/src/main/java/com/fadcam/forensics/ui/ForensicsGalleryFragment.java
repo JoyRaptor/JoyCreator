@@ -34,7 +34,6 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.data.local.ForensicsDatabase;
@@ -44,7 +43,6 @@ import com.fadcam.ui.InputActionBottomSheetFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.picker.OptionItem;
 import com.fadcam.ui.picker.PickerBottomSheetFragment;
-import com.fadcam.service.FileOperationService;
 import com.fadcam.utils.RealtimeMediaInvalidationCoordinator;
 import com.fadcam.utils.TrashManager;
 import com.google.android.material.chip.Chip;
@@ -568,23 +566,20 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
 
     @NonNull
     private String getGalleryDestinationLabel() {
-        return "Downloads/" + Constants.RECORDING_DIRECTORY;
+        return cc.joycreator.files.SaveFiles.where();          // where SaveFiles really puts them
     }
 
     private void queueBatchSaveToGallery(boolean moveFiles) {
         List<ForensicsSnapshotWithMedia> selectedRows = adapter.getSelectedRows();
         int queued = 0;
+        // 12-29: one job for all of them, the same as the Library's and our wall's (was FadCam's file service, one start each).
+        cc.joycreator.files.SaveFiles.Wanted all = new cc.joycreator.files.SaveFiles.Wanted();
         for (ForensicsSnapshotWithMedia row : selectedRows) {
             if (row == null || row.imageUri == null || row.imageUri.isEmpty()) continue;
-            Uri source = Uri.parse(row.imageUri);
-            String fileName = deriveEvidenceName(row);
-            if (moveFiles) {
-                FileOperationService.startMoveToGallery(requireContext(), source, fileName, fileName);
-            } else {
-                FileOperationService.startCopyToGallery(requireContext(), source, fileName, fileName);
-            }
+            all.add(Uri.parse(row.imageUri), deriveEvidenceName(row), 0, moveFiles);
             queued++;
         }
+        cc.joycreator.files.SaveFiles.save(requireContext(), all);
         JoyToast.warn(requireContext(), getString(R.string.records_batch_save_queued, queued), Toast.LENGTH_SHORT).show();
     }
 
@@ -1047,7 +1042,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         if (selectedRows.isEmpty() || !isAdded()) return;
         final android.content.Context context = requireContext().getApplicationContext();
         new Thread(() -> {                      // its own thread: leaving the screen must not stop it halfway
-            final int done = MomentDelete.toTrash(context, selectedRows);
+            final int done = MomentDelete.toTrash(context, selectedRows).pictures.size();    // 12-29: it now tells which, for our wall's undo
             uiHandler.post(() -> {
                 if (!isAdded() || getView() == null) return;
                 adapter.clearSelection();

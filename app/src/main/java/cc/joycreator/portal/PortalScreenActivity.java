@@ -679,6 +679,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (omniOn) {
             omni.setTranslationY((float) Math.min(0, omni.getHeight() - px));
             place();
+            if (picW > 0) omni.slid(pictureNow());
             return;
         }
         strip.setTranslationY((float) Math.min(0, strip.getHeight() - px));

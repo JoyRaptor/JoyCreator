@@ -142,6 +142,7 @@ public final class OmnibarLookActivity extends Activity {
                 s.height = lying ? -1 : root.getWidth() * 9 / 16;
                 s.width = lying ? root.getHeight() * 16 / 9 : -1;
                 screen.setLayoutParams(s);
+                root.post(() -> look(screen));
                 root.postDelayed(() -> look(screen), 300);
             });
         });

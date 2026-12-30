@@ -242,6 +242,16 @@ final class PortalOmnibar extends LinearLayout {
             small.getPixels(all, 0, w, 0, 0, w, h);
             ink.behind(all, w, h, at.left, at.top, at.width(), at.height());
         }
+        again();
+    }
+
+    /** The bar or the picture moved: the names and signs go with it at once and do not wait for the next look. */
+    void slid(RectF at) {
+        ink.slid(at.left, at.top, at.width(), at.height());
+        again();
+    }
+
+    private void again() {
         where.invalidate();
         typing.invalidate();
         away.invalidate();

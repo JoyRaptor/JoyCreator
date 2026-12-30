@@ -19,6 +19,11 @@ final class PortalInk {
         seen = pixels;
         this.across = across;
         this.down = down;
+        slid(left, top, wide, tall);
+    }
+
+    /** The same picture, lying somewhere else by now. */
+    void slid(float left, float top, float wide, float tall) {
         this.left = left;
         this.top = top;
         this.wide = wide;

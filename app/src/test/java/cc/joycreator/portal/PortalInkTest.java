@@ -37,6 +37,16 @@ public class PortalInkTest {
         is(new PortalInk.Tone(), 20, 0, 0);
     }
 
+    @Test public void aPictureThatSlidAwayLeavesTheWall() {
+        PortalInk.Tone t = new PortalInk.Tone();
+        page(0xFFFFFFFF, 0xFFFFFFFF);
+        is(t, 20, 1, 0);
+        ink.slid(0, -500, 100, 100);
+        is(t, 20, 0, 0);
+        ink.slid(0, 0, 100, 100);
+        is(t, 20, 1, 0);
+    }
+
     @Test public void middleGrayDoesNotFlicker() {
         PortalInk.Tone t = new PortalInk.Tone();
         page(0xFFFFFFFF, 0xFFFFFFFF);

@@ -64,6 +64,7 @@ on:
       msaa: { type: string, default: '4' }
       api: { type: string, default: '30' }
       request_id: { type: string, default: call }
+      part: { type: string, default: '' }   # a caller that runs several lists in one run names each (one artifact per list)
   push:
     # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
     # cancelling each other: 15 of the last 60 avatar runs).
@@ -129,6 +130,7 @@ jobs:
           if [ "$shape" = pixel_4 ]; then shape=""; else shape="-$shape"; fi
           [ "$API" = 30 ] || shape="$shape-api$API"
           [ "${{ inputs.tests || 'all' }}" = all ] && shape="$shape-shard$SHARD"   # one artifact per shard
+          [ -n "${{ inputs.part }}" ] && shape="$shape-${{ inputs.part }}"
           echo "shape=$shape" >> "$GITHUB_OUTPUT"
           echo "Testing $(git rev-parse HEAD)"
 

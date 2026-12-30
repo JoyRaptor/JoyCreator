@@ -43,17 +43,17 @@ public final class StateWalkSpeedCutTest {
             same(h, "3-split", cut, before, at);
             h.look.step("4-undone-and-done-again", () -> {
                 h.undoTo(fast);
-                h.same("undone", h.preview(1400, "4-undone"), before[3]);
+                h.same("undone", f.preview("4-undone", 3, 1400), before[3]);
                 h.redoTo(all);
                 if (f.timeline().getTotalDurationMs() != length) throw new AssertionError("done again: " + f.told());
-                h.same("done again", h.preview(1400, "4-redone"), before[3]);
+                h.same("done again", f.preview("4-redone", 3, 1400), before[3]);
             });
             h.leaveAndReopen();
             h.look.step("5-reopened-as-long", () -> {
                 f.order("reopened", "AAAAB");
                 if (f.timeline().getTotalDurationMs() != length) throw new AssertionError("reopened: " + f.told() + ", before " + length);
             });
-            same(h, "5-reopened", h.previews("5-reopened", 700, 1400), new Bitmap[]{before[1], before[3]}, new long[]{700, 1400});
+            same(h, "5-reopened", f.previews("5-reopened", 3, 700, 1400), new Bitmap[]{before[1], before[3]}, new long[]{700, 1400});
             h.look.step("6-the-film-is-the-preview", () -> h.filmIsThePreview(h.export(), "6-film", at, before));
             h.end();
         }

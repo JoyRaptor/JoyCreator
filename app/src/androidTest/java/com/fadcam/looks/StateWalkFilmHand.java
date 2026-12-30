@@ -13,7 +13,6 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
 import java.io.File;
@@ -48,10 +47,10 @@ final class StateWalkFilmHand {
     }
 
     private static Clip clip(String film, int variant, int ms) throws Exception {
-        File f = new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + ".mp4");
+        File f = new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + "2.mp4");
         if (!f.exists()) {
             File part = new File(f.getPath() + ".part");
-            MotionFootageTransitionTest.filmBouncing(part, FPS, ms * FPS / 1000, variant, 1);
+            StateWalkFilmMaker.make(part, FPS, ms * FPS / 1000, variant == 1);
             if (!part.renameTo(f)) throw new AssertionError("the test's film " + film + " was not made");
         }
         Clip c = new Clip(Uri.fromFile(f), ms);
@@ -353,7 +352,7 @@ final class StateWalkFilmHand {
     /** The two films the test made: every frame there and in its place, or nothing after this can be trusted. */
     void ownFilms() {
         for (char film : new char[]{'A', 'B'}) h.look.step("0-own-film-" + film, () -> {
-            List<Seen> seen = frames(new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + ".mp4").getPath(), 0, 5000, new ArrayList<>());
+            List<Seen> seen = frames(new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + "2.mp4").getPath(), 0, 5000, new ArrayList<>());
             List<String> wrong = new ArrayList<>();
             for (int i = 0; i < seen.size(); i++) if (seen.get(i).film != film || Math.abs(seen.get(i).frame - i) > 0.6) wrong.add(i + " is " + seen.get(i));
             if (seen.size() != (film == 'A' ? A_MS : B_MS) * FPS / 1000 || !wrong.isEmpty()) throw new AssertionError(seen.size() + " frames; " + wrong);

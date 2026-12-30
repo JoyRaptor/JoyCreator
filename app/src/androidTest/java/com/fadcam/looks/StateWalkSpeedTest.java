@@ -20,7 +20,7 @@ public final class StateWalkSpeedTest {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-speed")) {
             StateWalkFilmHand f = new StateWalkFilmHand(h);
             h.open(StateWalkFilmHand.project("speed"));
-            Bitmap before = h.preview(3000, "0-before");
+            Bitmap before = f.preview("0-before", 2, 3000);
             int none = h.steps();
             f.speed(0, "2x", 2f);
             h.look.step("1-one-step-and-half-as-long", () -> {
@@ -38,10 +38,10 @@ public final class StateWalkSpeedTest {
             h.look.step("3-undone-and-done-again", () -> {
                 h.undoTo(none);
                 long_(f, 7000);
-                h.same("undone", h.preview(3000, "3-undone"), before);
+                h.same("undone", f.preview("3-undone", 2, 3000), before);
                 h.redoTo(none + 2);
                 long_(f, 8000);
-                h.same("done again", h.preview(4000, "3-redone"), done[4]);
+                h.same("done again", f.preview("3-redone", 2, 4000), done[4]);
             });
             h.leaveAndReopen();
             Bitmap[] again = f.previews("4-reopened", 2, 1500, 4000);

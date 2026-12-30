@@ -53,10 +53,10 @@ public final class StateWalkCutsTest {
             h.look.step("5-undone-and-done-again", () -> {
                 h.undoTo(none);
                 f.order("undone", "AB");
-                h.same("undone", h.preview(2100, "5-undone"), before[2]);
+                h.same("undone", f.preview("5-undone", 1, 2100), before[2]);
                 h.redoTo(all);
                 f.order("done again", "ABA");
-                h.same("done again", h.preview(now[2], "5-redone"), done[2]);
+                h.same("done again", f.preview("5-redone", 1, now[2]), done[2]);
             });
             h.leaveAndReopen();
             f.order("reopened", "ABA");

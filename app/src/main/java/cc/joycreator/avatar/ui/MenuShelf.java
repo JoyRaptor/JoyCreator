@@ -30,7 +30,7 @@ final class MenuShelf {
 
     public static final int CARD_W_DP = RoomLook.CARD_W_DP, CARD_H_DP = RoomLook.CARD_H_DP, CARD_RADIUS_DP = RoomLook.CARD_RADIUS_DP;
 
-    private static final android.util.LruCache<String, Bitmap> PICS = new android.util.LruCache<>(16);
+    private static final android.util.LruCache<String, Bitmap> PICS = new android.util.LruCache<>(48);
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static int px(Context c, float v) {
@@ -89,7 +89,14 @@ final class MenuShelf {
         finish(card, hover, tap);
         Bitmap have = key == null ? null : PICS.get(key);
         if (have != null) pic.setImageBitmap(have);
-        else if (key != null && load != null) (offFolder ? CardPictures.RUN : CardPictures.FOLDER).execute(() -> {
+        else if (key != null && load != null) CardPictures.RUN.execute(() -> {
+            final Bitmap kept = CardPictureFiles.read(c, key);             // drawn on an earlier visit: shown at once, the folder not read
+            if (kept != null) {
+                PICS.put(key, kept);
+                MAIN.post(() -> pic.setImageBitmap(kept));
+                return;
+            }
+            (offFolder ? CardPictures.RUN : CardPictures.FOLDER).execute(() -> {
             Bitmap b = null;
             try {
                 CharacterDoc d = load.get();
@@ -106,6 +113,8 @@ final class MenuShelf {
             PICS.put(key, b);
             final Bitmap fb = b;
             MAIN.post(() -> pic.setImageBitmap(fb));
+            CardPictureFiles.write(c, key, b);
+            });
         });
         return card;
     }

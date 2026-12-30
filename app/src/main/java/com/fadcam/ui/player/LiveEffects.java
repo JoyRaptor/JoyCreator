@@ -20,7 +20,7 @@ import com.fadcam.ui.player.edit.LiveLook;
 
 /**
  * The live end of a quick-edit recipe drawn on the player's picture (PTK-r): a turn, straighten or crop as the
- * TextureView's content matrix with its clip bounds, black and white as its layer paint. Nothing is rendered and the
+ * TextureView's content matrix with its clip bounds, a colour look as its layer paint. Nothing is rendered and the
  * picture is the same one the render of those steps makes ({@link LiveLook#affine} is FFmpeg's geometry, tested).
  * media3's own {@code setVideoEffects} does not draw in this app (Studio measured it, see
  * {@code FaditorEditorActivity.gradedPreviewClip}; the Note 9 bench showed it again 12-18), hence the view. The
@@ -48,7 +48,7 @@ final class LiveEffects {
 
     /** Draws this look from now on (null or empty: the plain picture). */
     void show(@Nullable LiveLook l) {
-        look = l != null && (l.moves() || l.gray() > 0.001) ? l : null;
+        look = l != null && (l.moves() || l.colour() != null) ? l : null;
         TextureView tv = texture();
         Player p = picture.getPlayer();
         if (look != null && !on && tv != null) {
@@ -94,10 +94,15 @@ final class LiveEffects {
             tv.setTransform(null);
             tv.setClipBounds(null);
         }
-        double g = l.gray();
-        if (g > 0.001) {
-            ColorMatrix cm = new ColorMatrix();
-            cm.setSaturation((float) (1 - g));
+        double[] c = l.colour();
+        if (c != null) {
+            float[] v = new float[20];
+            for (int r = 0; r < 3; r++) {
+                for (int i = 0; i < 3; i++) v[r * 5 + i] = (float) c[r * 4 + i];
+                v[r * 5 + 4] = (float) (c[r * 4 + 3] * 255);
+            }
+            v[18] = 1;
+            ColorMatrix cm = new ColorMatrix(v);
             Paint p = new Paint();
             p.setColorFilter(new ColorMatrixColorFilter(cm));
             tv.setLayerPaint(p);

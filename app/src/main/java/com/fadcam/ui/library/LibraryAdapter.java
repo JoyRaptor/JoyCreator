@@ -5,7 +5,6 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -70,28 +69,37 @@ final class LibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         }
         // R3-LIB-04: only the cards whose content changed are rebound; a refresh that changes nothing visible no
         // longer clears and reloads every visible picture (and restarts every moving sheet).
-        final int[] changed = {0};
-        DiffUtil.calculateDiff(new DiffUtil.Callback() {
-            @Override public int getOldListSize() { return old.size(); }
-            @Override public int getNewListSize() { return rows.size(); }
-
-            @Override
-            public boolean areItemsTheSame(int o, int n) {
-                LibrarySections.Row a = old.get(o), b = rows.get(n);
-                if (a.isHeader() || b.isHeader()) return a.isHeader() && b.isHeader() && a.band == b.band;
-                return a.item.key.equals(b.item.key);
+        final int[] changed = {0}, told = {0};
+        final RowsDiff.Told count = new RowsDiff.Told() {
+            @Override public void went(int at, int n) { told[0]++; }
+            @Override public void came(int at, int n) { told[0]++; }
+            @Override public void stayed(int was, int is) { }
+        };
+        final List<String> before = keys(old), now = keys(rows);
+        RowsDiff.tell(before, now, count);
+        if (told[0] > 100) {   // another order: the list view would work through every small move by itself
+            notifyDataSetChanged();
+            com.fadcam.FLog.d("LibraryAdapter", "refresh: " + rows.size() + " rows, in another order");
+            return;
+        }
+        RowsDiff.tell(before, now, new RowsDiff.Told() {
+            @Override public void went(int at, int n) { notifyItemRangeRemoved(at, n); }
+            @Override public void came(int at, int n) { notifyItemRangeInserted(at, n); }
+            @Override public void stayed(int was, int is) {
+                LibrarySections.Row a = old.get(was), b = rows.get(is);
+                if (a.isHeader() ? a.bandCount == b.bandCount : a.item.sameShown(b.item)) return;
+                changed[0]++;
+                notifyItemChanged(is);
             }
-
-            @Override
-            public boolean areContentsTheSame(int o, int n) {
-                LibrarySections.Row a = old.get(o), b = rows.get(n);
-                boolean same = a.isHeader() ? a.bandCount == b.bandCount : a.item.sameShown(b.item);
-                if (!same) changed[0]++;
-                return same;
-            }
-        }, false).dispatchUpdatesTo(this);
+        });
         com.fadcam.FLog.d("LibraryAdapter", "refresh: " + rows.size() + " rows, " + changed[0] + " rebound");
         // A kept card keeps its previous LibraryItem object; it has the same content, which is all a tap reads.
+    }
+
+    private static List<String> keys(List<LibrarySections.Row> rows) {
+        List<String> out = new ArrayList<>(rows.size());
+        for (LibrarySections.Row r : rows) out.add(r.isHeader() ? "\n" + r.band : r.item.key);   // no file's name holds a line's end
+        return out;
     }
 
     /** Choosing started, stopped or changed: repaint the marks only, never the pictures. */

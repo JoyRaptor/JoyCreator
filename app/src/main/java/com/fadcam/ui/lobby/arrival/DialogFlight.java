@@ -164,6 +164,8 @@ public final class DialogFlight implements DialogJoybot.Flight {
         if (Math.hypot(from.exactCenterX() - whole.exactCenterX(), from.exactCenterY() - whole.exactCenterY()) < MIN_TRIP_DP * d) {
             return false;
         }
+        // His line drawing has no pictures to fly with: he is simply there.
+        if (cc.joycreator.joybot.JoybotLook.now(bot.getContext()) == cc.joycreator.joybot.JoybotLook.DRAWN) return false;
         new Trip(bot, (ViewGroup) root, new Rect(from), whole, landed, dice).start();
         return true;
     }

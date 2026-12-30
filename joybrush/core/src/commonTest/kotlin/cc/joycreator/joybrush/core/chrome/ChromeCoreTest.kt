@@ -270,4 +270,15 @@ class ChromeCoreTest {
         assertTrue(oldWire in shelves.first().second)
         assertTrue(BrushShelf.shelves(listOf(modernWire)).isEmpty())
     }
+
+    /** JB-g1: the strip leaves the edge only when the layer column leaves it no room there. */
+    @Test fun theStripStepsAsideOfTheLayersOnlyWhenItMust() {
+        fun at(top: Float, columnTop: Float, columnBottom: Float) =
+            StripPlacement.besideColumn(top, height = 400f, highest = 50f, lowest = 900f, columnTop = columnTop, columnBottom = columnBottom)
+        assertEquals(StripPlacement.Stand(450f, aside = false), at(450f, 50f, 300f))
+        assertEquals(StripPlacement.Stand(300f, aside = false), at(100f, 50f, 300f))
+        assertEquals(StripPlacement.Stand(500f, aside = false), at(100f, 50f, 500f))
+        assertEquals(StripPlacement.Stand(100f, aside = true), at(100f, 50f, 501f))
+        assertEquals(StripPlacement.Stand(100f, aside = false), at(300f, 500f, 850f))
+    }
 }

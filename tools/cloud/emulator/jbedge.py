@@ -62,6 +62,7 @@ def main():
         check(False, "the Tilt pad row is there")
     time.sleep(1)
     step("the tilt pad switched on", look=True)
+    time.sleep(8)                       # the hint that says when the pad shows can be all the screen reader sees
     for _ in range(3):                  # the menu may stay open: shut it, never one Back more
         n = ui()
         if find("tap again for the brushes", n) and not (find("Tilt with phone", n) or find("Tilt:", n)):

@@ -16,7 +16,7 @@ Library reads it, share-in, big outside files linked with a warning and a yellow
 the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_20261013_FILE_MANAGEMENT.md) §4 (proof per piece) and §6 (open list).
 
 ## What is left
-**Next (12-25, parked on the owner's word to slow down):** rebase `claude/happy-pike-length` (awkward shared files, Library order without a freeze, film lengths) on joy-creator; Studio suite, `FilmIndexTest`, then one emulator run of `share_awkward,libmess_many,libmess_behind`; land if green. The look picker (P066) waits on `claude/happy-pike-look` for a yes on `ChatPane`.
+**Landed 12-29:** awkward shared files, Library order without a freeze, film lengths, and Joybot's look picker (P066). Left: one emulator run of `libmess_many` with the new walk, and a look at the lengths of real takes on the Note 9 (FILE-len).
 
 - [x] Undo after a Move: 11-15 PASS on the test Fold with a 44 MB file (Joybot Copy / Move / Leave card; Studio Undo then Redo kept the clip and its picture; the original is not put back in Downloads, which is the Move). [Report](../audits/device_checks_20261115.md).
 - [x] Space → "Move unused to Trash…" (multi-select): the Note 9 pass is in the next lines (11-10 PASS); this box was stale.
@@ -173,7 +173,7 @@ and voiceovers beside its `.joyproject`). Real work lost on uninstall is only th
 | Root (under the app's own storage) | Holds | Work or cache | Wing | Fix / state |
 |---|---|---|---|---|
 | `files/faditor/projects/<id>/` | Studio project files | work | Studio | already mirrored by `StudioMirror` (4 s after each save) |
-| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; an unattached voiceover (recorded, never put on a project) is only here: owed, small |
+| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; no unattached voiceover is left (12-25, read from the code): a take goes on its project the moment it stops, and one cut off by a kill comes back when that project opens (`VoiceTake.leftBehind`, `run-voicetake.sh` 22/0) |
 | `files/avatar_library/`, `files/fonts/` | the person's characters, imported fonts | work | Studio / Avatar | already in `Supplies/` (F6) |
 | `files/textlab/` (looks), `Supplies/Looks` | TextLab looks | work | TextLab | already in the folder (`TlLookFiles`); `draft.json` here is only the unsaved room, transient |
 | VisLab looks/parts (`LookFiles`), Joybot recipes (`RecipeStore`) | VisLab looks, recipes | work | VisLab / Joybot | already in the folder, with an app-own fallback and `bringHome` for VisLab |
@@ -353,3 +353,48 @@ Walks: `libsmall_tiny` 31/31, `libsmall_tinyside` 31/31, `libsmall_side` 31/31 (
 - [x] Rename: the name box sat behind the keyboard in the pictures of three old-app runs (51691576189, 51691579675, 51694852438). `KitSheet` now opens the sheet only once it is laid out at its new height. **No test shows the fault on demand:** `libkill_field` passes on the old app too (51703623969, 51707216716), and on the new one 2/2 (51707744192). If the owner sees a hidden name box, it is this.
 - The first run was rebuilt by another session the same day (`cc/joycreator/intro`); it keeps clear of the phone's own buttons by itself.
 - Not seen on a real phone.
+
+## 12-25 Files shared in and out by apps that behave badly (front door + files)
+The steps for one shared file moved from `ShareInActivity` to `ShareInCopy` (studiokit, plain Java). Six new cases in `tools/joyfolder-tests` failed on the old steps and pass now (56/0).
+
+| The other app sends | What the person sees | What is kept |
+|---|---|---|
+| Several at once, some bad | "5 of 9 saved in ..."; each bad file by name with its own reason (before: all of them got the first one's reason) | every good one |
+| No name | "From <app> <date>.mp4" (before: a number out of the link, "msf 1000") | the file |
+| No type, the wrong type, or just "a file" | known by its first bytes: named .mp4, .jpg, .png and so on. Before, a film with no ending sent as "a file" was turned away, and one called a picture could not be opened | the file |
+| Nothing Joy Creator knows, no type | saved, and it says it can't tell what it is; not offered to a project | the file |
+| 0 bytes | "it is empty: the app it came from sent a file with nothing in it" (before: "Saved") | nothing |
+| Fewer bytes than it said | "only part of it came through. Share it again" | nothing half |
+| The same file twice, with no size given | the second one says it is already in the folder (before: two copies). Compared byte for byte | one |
+| 3 GB, size given | Copy, Move or Leave; "there isn't room" before anything is copied. One that is in the folder already is no longer refused for want of room | whole or nothing |
+| Very large, no size given | "Big film.mp4: 48 MB so far" (before: a bare "Saving...") | whole or nothing |
+| Permission taken back before or during the copy | "the app it came from didn't let Joy Creator read it" or "stopped part way", never the system's words | the files before and after it |
+
+Limit: an app that gives no size and simply stops sending, with no error, can't be told from one that finished; what came is kept.
+
+Shared out: an empty file is not offered to other apps and it says why; a file with no ending goes out under the type its provider knows; Joybot's share now
+runs the Library's own steps (it could not hand over an old recording kept by its path, and offered files that had gone); the watch screen's Share named a
+provider that does not exist, so it did nothing. The Library's selection bar has no Share for several files at once: that is a new button, so the owner's to choose.
+
+Emulator walk: `share_awkward` (debug-only `AwkwardFilesProvider` is the badly behaved app).
+
+## 12-25 A very full folder (front door + files)
+| Case | What was found | Now |
+|---|---|---|
+| 2,000 and 5,000 things: changing the order | the list compared cards 7 million (2,000) or 46 million times (5,000) on the screen's own thread: 0.8 s and 3.2 s on a PC, longer on a phone, screen frozen | `RowsDiff`: the same answer in about 5 ms (`RowsDiffTest`, 4,000 random lists against the slow certain way) |
+| 5,000 things: typing, name order, tags | 36 ms a letter on a PC | 2 to 5 ms (`LibraryFullTest`, landed 83abcea4ec) |
+| Very long names, emoji, right-to-left | already right (LIB-MESS, LIB-HUNT); 150 letters are kept, the card cuts them | the same |
+| Two things with one name | both show, each opens itself (cards go by path, not name); Joybot asks which one | the same |
+| A file that vanishes while the list is open | already right: opening, sharing, renaming, moving or trashing it says it has gone and its card leaves | the same |
+
+FILE-b and LIB-HUNT-a were closed on 12-24 and stay at 0: Joybot's row does not jump back, the walk had slid too few times.
+
+## 12-25 A film's length on its card (LIB-LEN, front door + files)
+Seen by the Surface (emulator 51788837623): a film still being filmed was measured 8.9 s after its last write. The 30 quiet seconds
+were counted from the date in the list, and the list is not renewed while filming.
+- The film's own size and date decide now, looked at before and after measuring (`VideoLengthRule.measure`).
+- A length is kept with the size and date it was measured of. One of an earlier state is not shown and is measured again. Before, it
+  could stay for good: when the film ended while it was being measured, or lay in a picked folder nobody looked through again.
+- Lengths saved until now carry no such note: they stay on their cards and each film is measured once more, after those with none.
+**Proof:** `LibraryTests` (failed first with the old rule: 12,000 ms for a film still growing), `FilmIndexTest`.
+**Limits:** a wrong length was never seen on a card. The emulator cannot run FFprobe, so a real take is for the Note 9.

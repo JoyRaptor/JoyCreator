@@ -65,7 +65,7 @@ import androidx.media3.ui.PlayerView;
 import com.fadcam.R;
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 import com.fadcam.ui.InputActionBottomSheetFragment;
 import com.fadcam.ui.faditor.assetbrowser.AssetItem;
 import com.fadcam.ui.faditor.export.ExportManager;
@@ -238,7 +238,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private FaditorPlayerManager playerManager;
     private ExportManager exportManager;
     private SharedPreferencesManager prefsManager;
-    private FragmentedMp4Remuxer remuxer;
+    private FlatCopies remuxer;
     /** L2: cache of baked TRUE-reversed segments for PING_PONG loop legs (preview==export source). */
     private com.fadcam.ui.faditor.export.ReversedSegmentCache reversedCache;
     /** Off-main executor for baking reversed segments (drawer path). */
@@ -2803,7 +2803,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Initialize preferences and remuxer
         prefsManager = SharedPreferencesManager.getInstance(this);
-        remuxer = new FragmentedMp4Remuxer(this);
+        remuxer = new FlatCopies(this);
         projectStorage = new ProjectStorage(this);
         undoManager = new UndoManager();
         // Owner 12-13: undo must put every layer back exactly where it was. Cheap per-edit record of
@@ -3022,8 +3022,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Resolve to file:// and check remux
                 File sourceFile = resolveToFile(playUri);
                 if (sourceFile != null) {
-                    if (remuxer.needsRemux(sourceFile) && remuxer.hasRemuxedVersion(sourceFile)) {
-                        playUri = Uri.fromFile(remuxer.getRemuxedFile(sourceFile));
+                    if (FlatCopies.needed(sourceFile) && remuxer.ready(sourceFile)) {
+                        playUri = Uri.fromFile(remuxer.place(sourceFile));
                     } else {
                         // Always prefer file:// URI for reliable seeking
                         playUri = Uri.fromFile(sourceFile);
@@ -3032,7 +3032,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // 45-min lecture, 2026-07-16). F1: the deferred background remux is
                         // now centralized in scheduleBackgroundRemux (same 120s round-3
                         // deferral, deduped with resolvePlaybackUri's own scheduling).
-                        if (remuxer.needsRemux(sourceFile)) {
+                        if (FlatCopies.needed(sourceFile)) {
                             scheduleBackgroundRemux(sourceFile);
                         }
                     }
@@ -3450,7 +3450,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 : name != null ? getString(R.string.studio_export_saved_named, name) : getString(R.string.studio_export_complete),
                         Toast.LENGTH_LONG).kind(copyFailed ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WARN
                                 : com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE).show();
-                com.fadcam.ui.RecordsFragment.requestRefresh();
+                cc.joycreator.takes.FilmsChanged.say();
             }
         } catch (Exception e) {
             FLog.w(TAG, "checkRunningExportState failed", e);
@@ -5927,10 +5927,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // seeking) instead of ContentDataSource (limited seeking).
         Uri fileUri = (sourceFile != null) ? Uri.fromFile(sourceFile) : videoUri;
 
-        if (sourceFile != null && remuxer.needsRemux(sourceFile)) {
+        if (sourceFile != null && FlatCopies.needed(sourceFile)) {
             // Already remuxed?
-            if (remuxer.hasRemuxedVersion(sourceFile)) {
-                File remuxed = remuxer.getRemuxedFile(sourceFile);
+            if (remuxer.ready(sourceFile)) {
+                File remuxed = remuxer.place(sourceFile);
                 FLog.d(TAG, "Using cached remuxed file: " + remuxed.getName());
                 continueLoadWithUri(Uri.fromFile(remuxed), videoUri);
                 return;
@@ -5940,15 +5940,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             showRemuxProgress();
             FLog.i(TAG, "Remuxing fragmented MP4 for seekable preview…");
 
-            remuxer.remuxAsync(sourceFile, new FragmentedMp4Remuxer.RemuxCallback() {
+            remuxer.ask(sourceFile, new FlatCopies.Asker() {
                 @Override
-                public void onRemuxComplete(boolean success, String outputPath) {
+                public void copied(@Nullable File copy) {
                     runOnUiThread(() -> {
                         hideRemuxProgress();
-                        if (success && outputPath != null) {
-                            FLog.i(TAG, "Remux complete: " + outputPath);
-                            continueLoadWithUri(
-                                    Uri.fromFile(new File(outputPath)), videoUri);
+                        if (copy != null) {
+                            FLog.i(TAG, "Remux complete");
+                            continueLoadWithUri(Uri.fromFile(copy), videoUri);
                         } else {
                             FLog.w(TAG, "Remux failed, loading original (seeking may not work)");
                             continueLoadWithUri(fileUri, videoUri);
@@ -5957,7 +5956,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
 
                 @Override
-                public void onRemuxProgress(int percent) {
+                public void percent(int percent) {
                     runOnUiThread(() -> {
                         if (remuxProgressText != null) {
                             remuxProgressText.setText(
@@ -6638,21 +6637,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             relinkPendingIndex = entry.timelineIndex;
             audioPickerLauncher.launch(openDocumentIntent("*/*"));
         } else {
-            VideoSourceBottomSheet vs = new VideoSourceBottomSheet();
-            vs.setLookingFor(entry.displayName);
-            vs.setCallback(new VideoSourceBottomSheet.Callback() {
+            com.fadcam.ui.library.FilmSheet.toFind(entry.displayName).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
                 @Override
-                public void onRecordingSelected(@NonNull Uri videoUri) {
+                public void film(@NonNull Uri videoUri) {
                     confirmAndRelink(entry, videoUri);
                 }
 
                 @Override
-                public void onBrowseDevice() {
+                public void fromThePhone() {
                     relinkPendingIndex = entry.timelineIndex;
                     videoPickerLauncher.launch(openDocumentIntent("video/*"));
                 }
-            });
-            vs.show(getSupportFragmentManager(), "relink_pick");
+            }).show(getSupportFragmentManager(), "relink_pick");
         }
     }
 
@@ -7175,9 +7171,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Uri resolved = sourceUri;
         File sourceFile = resolveToFile(sourceUri);
         if (sourceFile != null) {
-            if (remuxer.needsRemux(sourceFile)) {
-                if (remuxer.hasRemuxedVersion(sourceFile)) {
-                    resolved = Uri.fromFile(remuxer.getRemuxedFile(sourceFile));
+            if (FlatCopies.needed(sourceFile)) {
+                if (remuxer.ready(sourceFile)) {
+                    resolved = Uri.fromFile(remuxer.place(sourceFile));
                 } else {
                     // F1 (PERF_SPEC_LONGFILE_20260718): NEVER remux synchronously here.
                     // remuxSync on a 2.3GB 45-min source was a ~40s MAIN-THREAD block at
@@ -7204,11 +7200,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * all reading the same file (the round-3 finding on the 2026-07-16 deferral this
      * replaces). The remuxed copy is NOT hot-swapped into this session (player positions
      * would need remapping); {@link #resolvePlaybackUri}'s cache keeps the raw URI until
-     * the next open, which finds the copy via {@code hasRemuxedVersion}. It belongs to the app, not
+     * the next open, which finds the copy via {@code FlatCopies.ready}. It belongs to the app, not
      * to this screen: closing the editor no longer cancels it.
      */
     private void scheduleBackgroundRemux(@NonNull File sourceFile) {
-        remuxer.remuxLater(sourceFile, 120_000L);
+        remuxer.later(sourceFile, 120_000L);
     }
 
     /**
@@ -9180,12 +9176,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (films.isEmpty()) return;
         new Thread(() -> {
-            final java.util.Map<String, com.fadcam.playback.OldFilmLength> old = new java.util.HashMap<>();
+            final java.util.Map<String, cc.joycreator.film.OldFilmLength> old = new java.util.HashMap<>();
             for (Uri u : films) {
                 try {
                     File f = resolveToFile(u);
-                    if (f != null && !remuxer.needsRemux(f)) continue;   // an ordinary film
-                    com.fadcam.playback.OldFilmLength l = com.fadcam.playback.OldFilmLength.of(getApplicationContext(), f, u);
+                    if (f != null && !FlatCopies.needed(f)) continue;   // an ordinary film
+                    cc.joycreator.film.OldFilmLength l = cc.joycreator.film.OldFilmLength.of(getApplicationContext(), f, u);
                     if (l != null) old.put(u.toString(), l);
                 } catch (Exception e) {
                     FLog.w(TAG, "old length of a film not read", e);
@@ -9203,7 +9199,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void askCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p,
-                                  @NonNull java.util.Map<String, com.fadcam.playback.OldFilmLength> old, int tries) {
+                                  @NonNull java.util.Map<String, cc.joycreator.film.OldFilmLength> old, int tries) {
         if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
         if (com.fadcam.ui.faditor.project.CutShortClips.find(p.getTimeline(), old).isEmpty()) return;
         if (tries == 0 || (openingOverlayPending && tries < 30)) {   // after the cover: a line under it is never seen
@@ -12465,6 +12461,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Build aspect preset chips and wire buttons
         buildCropPresetChips();
+        cropFilmWords = filmSizeWords();
+        cropClipDims = null;
+        updateCropFilmNote(getSelectedClip());
         findViewById(R.id.crop_btn_done).setContentDescription(getString(R.string.desc_done));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_done), getString(R.string.desc_done));
         findViewById(R.id.crop_btn_done).setOnClickListener(v -> exitCropMode(true));
@@ -12766,7 +12765,68 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * Highlights the active aspect ratio chip and dims the others.
      */
+    // STU-g1 (12-29). The owner, 12-27: "needs clarity whether I am cropping to a new size or just re ratioing". Crop
+    // cuts ONE clip and leaves the film's frame alone; the film's frame is Film shape. The crop bar says so, with the
+    // film's size and the size of the part kept, and offers the film's shape to follow in one tap.
+    @NonNull private String cropFilmWords = "";
+    @Nullable private int[] cropClipDims;
+    @NonNull private String cropRatioKey = "free";
+
+    /** The line under the crop chips: what Crop does, the film's size, the pixels of the part that is kept. */
+    private void updateCropFilmNote(@Nullable Clip clip) {
+        TextView note = findViewById(R.id.crop_film_note);
+        if (note == null) return;
+        String text = cropFilmWords.isEmpty() ? getString(R.string.studio_crop_cuts_clip_plain)
+                : getString(R.string.studio_crop_cuts_clip, cropFilmWords);
+        if (clip != null && exportManager != null) {
+            if (cropClipDims == null) {
+                int[] d = exportManager.clipSize(clip);
+                cropClipDims = d == null ? new int[]{0, 0} : d;
+            }
+            int w = Math.round(cropClipDims[0] * Math.abs(clip.getCropRight() - clip.getCropLeft()));
+            int h = Math.round(cropClipDims[1] * Math.abs(clip.getCropBottom() - clip.getCropTop()));
+            if (w > 0 && h > 0) {
+                text += "\n" + getString(R.string.studio_crop_kept, com.fadcam.ui.faditor.model.FilmSize.text(w, h));
+            }
+        }
+        note.setText(text);
+    }
+
+    /** "Make the film 4:3 too": shown while a ratio chip is lit whose shape the film does not have yet. */
+    private void updateCropFilmToo() {
+        TextView too = findViewById(R.id.crop_btn_film_too);
+        if (too == null || project == null) return;
+        String key = cropRatioKey;
+        boolean offer = com.fadcam.ui.faditor.model.FilmSize.ratio(key) != null
+                && !key.equals(project.getCanvasPreset() == null ? "" : project.getCanvasPreset().replace(':', '_'));
+        too.setVisibility(offer ? View.VISIBLE : View.GONE);
+        if (!offer) return;
+        too.setTextColor(Studio.GO);
+        too.setText(getString(R.string.studio_crop_film_too, key.replace('_', ':')));
+        String what = getString(R.string.studio_crop_film_too_desc);
+        too.setContentDescription(what);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(too, what);
+        too.setOnClickListener(v -> {
+            if (project == null) return;
+            String old = project.getCanvasPreset() == null ? "original" : project.getCanvasPreset();
+            undoManager.recordAction(new EditActions.CanvasPresetAction(project, old, key));
+            project.setCanvasPreset(key);
+            updateCanvasUI(key);
+            applyCanvasPreview(key);
+            saveProjectNow();
+            cropFilmWords = filmSizeWords();
+            updateCropFilmNote(getSelectedClip());
+            updateCropFilmToo();
+            if (!cropFilmWords.isEmpty()) {
+                JoyToast.makeText(this, getString(R.string.studio_film_shape_applied, cropFilmWords),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private void highlightActivePresetChip(String activeKey) {
+        cropRatioKey = activeKey == null ? "free" : activeKey;
+        updateCropFilmToo();
         LinearLayout row = findViewById(R.id.crop_presets_row);
         if (row == null) return;
 
@@ -12825,6 +12885,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             cropOverlay.setOnCropChangeListener((left, top, right, bottom) -> {
                 clip.setCustomCropBounds(left, top, right, bottom);
+                updateCropFilmNote(clip);
                 if (!inCropMode) updatePreviewTransforms();
                 scheduleAutoSave();
             });
@@ -13151,8 +13212,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showCanvasPicker() {
         String oldPreset = project.getCanvasPreset();
-        CanvasPickerBottomSheet sheet =
-                CanvasPickerBottomSheet.newInstance(project.getCanvasPreset());
+        int[] firstClip = exportManager == null ? null : exportManager.firstClipSize(project);
+        CanvasPickerBottomSheet sheet = CanvasPickerBottomSheet.newInstance(project.getCanvasPreset(),
+                firstClip == null ? 0 : firstClip[0], firstClip == null ? 0 : firstClip[1]);
         sheet.setCallback(preset -> {
             if (!oldPreset.equals(preset)) {
                 undoManager.recordAction(new EditActions.CanvasPresetAction(
@@ -13163,9 +13225,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             applyCanvasPreview(preset);
             saveProjectNow();
 
-            // Format label for toast
-            String displayLabel = CanvasPickerBottomSheet.displayLabel(this, preset);
-            JoyToast.makeText(this, getString(R.string.faditor_canvas_applied, displayLabel), Toast.LENGTH_SHORT).show();
+            // STU-g1: the toast says the film's new size in pixels, not only the shape's name.
+            String size = filmSizeWords();
+            JoyToast.makeText(this, size.isEmpty()
+                    ? getString(R.string.faditor_canvas_applied, CanvasPickerBottomSheet.displayLabel(this, preset))
+                    : getString(R.string.studio_film_shape_applied, size), Toast.LENGTH_SHORT).show();
         });
         if (StudioLayerOrder.enabled(this) && !project.isLoadedFromNewerVersion()) {
             String projectId = project.getId();
@@ -13182,6 +13246,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
         }
         sheet.show(getSupportFragmentManager(), "canvas_picker");
+    }
+
+    /**
+     * STU-g1: "1920 × 1080 (16:9)", the film's size as the export will write it before an export size makes it
+     * smaller. "" when no clip's size can be read. Reads a clip's metadata: for a tap, not for every frame.
+     */
+    @NonNull
+    private String filmSizeWords() {
+        int[] d = exportManager == null || project == null ? null : exportManager.filmSize(project);
+        if (d == null) return "";
+        String shape = com.fadcam.ui.faditor.model.FilmSize.shape(d[0], d[1]);
+        return com.fadcam.ui.faditor.model.FilmSize.text(d[0], d[1]) + (shape.isEmpty() ? "" : " (" + shape + ")");
     }
 
     /**
@@ -13866,7 +13942,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         releaseAudioPlayer();
         if (project == null || !project.getTimeline().hasAudioClips()) return;
         pickLaneSync();
-        playheadHandler.post(this::lookAtPreviewWay);   // many more sounds than before may want the other way
+        if (switchPreviewWay()) pickLaneSync();   // many more sounds than before may want the other way: before players are made, 300 of them do not fit
+        playheadHandler.post(this::lookAtPreviewWay);   // it still played: when it stands still
 
         List<AudioClip> clips = project.getTimeline().getAudioClips();
         if (liveLanes != null) {   // one mix: it compares the lanes with what it has, and plays on
@@ -13875,10 +13952,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (editorTimeline != null) liveLanes.onPlayheadScrubbed(editorTimeline.getPlayheadPositionMs());
             return;
         }
+        boolean[] near = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.playersFor(clips, editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L);
         for (int i = 0; i < clips.size(); i++) {
             AudioClip ac = clips.get(i);
             if (ac == null) continue;
             final int idx = i;
+            if (!near[i]) { audioPlayers.add(null); continue; }
 
             try {
                 com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player =
@@ -14168,14 +14247,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Nothing plays: is the way the preview plays this project still the right one (Preview in step)? */
-    private void lookAtPreviewWay() {
+    private void lookAtPreviewWay() { if (switchPreviewWay()) prepareAudioPlayer(); }
+
+    /** True when the other way holds from now on, and the sounds' players have to be made anew. */
+    private boolean switchPreviewWay() {
         if (project == null || isDestroyed() || audioTailActive || imagePlaybackActive || transitionPlaybackActive
-                || playerManager != null && (playerManager.isPlaying() || playerManager.getPlayWhenReady() && !playerManager.isEnded())) return;
-        if (!com.fadcam.ui.faditor.audio.live.LiveLanesSetting.choose(this, project.getTimeline())) return;
+                || playerManager != null && (playerManager.isPlaying() || playerManager.getPlayWhenReady() && !playerManager.isEnded())) return false;
+        if (!com.fadcam.ui.faditor.audio.live.LiveLanesSetting.choose(this, project.getTimeline())) return false;
         if (playerManager != null) {
             if (playerManager.isGapless()) playerManager.rebuildGaplessTimeline();   // the film's player has a new way too
         }
-        prepareAudioPlayer();
+        return true;
     }
 
     // ── Live Preview Transforms ──────────────────────────────────────
@@ -14548,7 +14630,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     outputPath);
                         }
 
-                        com.fadcam.ui.RecordsFragment.requestRefresh();
+                        cc.joycreator.takes.FilmsChanged.say();
                     });
     }
 
@@ -17247,7 +17329,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int glTransitionNextPlayerSeam = -1;
     /** True while the MAIN player's video output is diverted into the blend's SurfaceTexture. */
     private boolean glTransitionLiveRetargeted;
-    @Nullable private com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory glTransitionLiveFmp4Factory;
+    @Nullable private cc.joycreator.film.RawFilm glTransitionLiveFmp4Factory;
 
     /** Prepare (paused, muted, exact-seeked to B's in-point) the incoming clip's warm-up player. */
     private void prepareGlTransitionNextPlayer(int seam) {
@@ -17277,10 +17359,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // in-point seek lands at 0 and the blend would show B's file start.
                 if (glTransitionLiveFmp4Factory == null) {
                     glTransitionLiveFmp4Factory =
-                            new com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory(this);
+                            new cc.joycreator.film.RawFilm(this);
                 }
-                if (glTransitionLiveFmp4Factory.isFragmentedMp4(resolved)) {
-                    p.setMediaSource(glTransitionLiveFmp4Factory.createMediaSource(item));
+                if (glTransitionLiveFmp4Factory.inPieces(resolved)) {
+                    p.setMediaSource(glTransitionLiveFmp4Factory.source(item));
                     usedFmp4 = true;
                 }
             } catch (Exception ignored) {
@@ -18188,8 +18270,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             keepAwakeBox.setOnCheckedChangeListener((b, on) -> getSharedPreferences(
                     EXPORT_PREFS, MODE_PRIVATE).edit().putBoolean(PREF_EXPORT_KEEP_AWAKE, on).apply());
 
+            // STU-g1: every size is written with the pixels it gives THIS film.
+            final int[] filmPixels = exportManager == null ? null : exportManager.filmSize(project);
             final android.widget.Spinner resSpinner = com.fadcam.ui.faditor.export.ExportSheetParts
-                    .sizeSpinner(this, root, project.getExportSettings().getResolution(), pad);
+                    .sizeSpinner(this, root, project.getExportSettings().getResolution(), pad, filmPixels);
+            if (filmPixels != null) exportNote(root, R.string.studio_export_size_note);
             final android.widget.Spinner qualSpinner = com.fadcam.ui.faditor.export.ExportSheetParts
                     .qualitySpinner(this, root, project.getExportSettings().getQuality(), pad);
             com.fadcam.ui.faditor.export.ExportSheetParts.bindDraftChip(lowBandwidthChip, resSpinner, qualSpinner);
@@ -55665,9 +55750,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void planTogether(@NonNull AudioClip clip, @NonNull List<long[]> keep, float sensitivity,
                               @NonNull AudioSilenceResult onResult) {
         Timeline tl = project.getTimeline();
+        // A picture-in-picture that talks is one more microphone; one filmed with the film goes only with the film.
+        final com.fadcam.ui.faditor.audio.PipsAlong pips =
+                com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, !tl.getAudioClips().contains(clip));
         List<AudioClip> others = "gap".equals(tl.getRippleMode()) ? new java.util.ArrayList<>()
-                : com.fadcam.ui.faditor.audio.QuietTogether.across(clip, keep, tl.getAudioClips());
-        hearOthers(clip, keep, others, 0, new java.util.LinkedHashMap<>(), sensitivity, onResult);
+                : com.fadcam.ui.faditor.audio.QuietTogether.across(clip, keep, pips.among(tl.getAudioClips()));
+        hearOthers(clip, keep, others, 0, new java.util.LinkedHashMap<>(), sensitivity, plan -> {
+            plan.pips = pips;
+            onResult.onResult(plan);
+        });
     }
 
     private void hearOthers(@NonNull AudioClip clip, @NonNull List<long[]> keep, @NonNull List<AudioClip> others, int i,
@@ -55712,8 +55803,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                   @NonNull com.fadcam.ui.faditor.audio.QuietTogether.Plan plan) {
         if (project == null) return;
         final Timeline timeline = project.getTimeline();
-        if (!timeline.getAudioClips().contains(original)
-                || !timeline.getAudioClips().containsAll(plan.cuts.keySet())) return; // deleted while scanning
+        final java.util.Map<AudioClip, List<AudioClip>> sounds = new java.util.LinkedHashMap<>(plan.cuts);
+        sounds.keySet().removeIf(plan.pips::has);
+        if (!timeline.getAudioClips().contains(original) || !timeline.getAudioClips().containsAll(sounds.keySet())
+                || !plan.pips.stillThere(timeline, plan.cuts.keySet())) return; // deleted or moved while scanning
         final List<AudioClip> pieces = plan.cuts.get(original);
         if (pieces == null) {
             JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
@@ -55725,18 +55818,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.RippleAnswer.Times before =
                 com.fadcam.ui.faditor.model.RippleAnswer.capture(timeline);
         final List<AudioClip> inPlace = new java.util.ArrayList<>();
+        final com.fadcam.ui.faditor.audio.PipsAlong.Swap pictures = plan.pips.cut(timeline, plan.cuts.keySet(), plan.spans);
         final Runnable swapIn = () -> {
-            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
                 swapSounds(timeline, java.util.Collections.singletonList(e.getKey()), e.getValue());
             }
+            pictures.in(timeline);
         };
-        for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+        for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
             inPlace.addAll(e.getValue());
             for (AudioClip made : e.getValue()) timeline.carryLinks(e.getKey().getId(), made.getId());
         }
         swapIn.run();
         final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers =
-                com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces, inPlace);
+                com.fadcam.ui.faditor.model.SoundCutRipple.close(timeline, original, pieces, inPlace, pictures.made);
         final long changeMs = pieces.get(pieces.size() - 1).getEndOnTimelineMs() - original.getEndOnTimelineMs();
         final Runnable cut = () -> {
             swapIn.run();   // the first run: they are in already, and nothing happens
@@ -55744,9 +55839,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             afterAudioClipsReplaced(pieces.get(0).getId());
         };
         final Runnable uncut = () -> {
-            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : plan.cuts.entrySet()) {
+            for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
                 swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
             }
+            pictures.out(timeline);
             com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, before);
             afterAudioClipsReplaced(original.getId());
         };
@@ -56581,8 +56677,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final AudioClip standIn = plan.cuts.keySet().iterator().next();   // the asked-for one is first
         final java.util.Map<AudioClip, List<AudioClip>> sounds = new java.util.LinkedHashMap<>(plan.cuts);
         sounds.remove(standIn);
+        sounds.keySet().removeIf(plan.pips::has);
         // The clip moved, was trimmed or lost a sound while the others were listened to: the plan is about something else.
-        if (!timeline.getAudioClips().containsAll(sounds.keySet())
+        if (!timeline.getAudioClips().containsAll(sounds.keySet()) || !plan.pips.stillThere(timeline, plan.cuts.keySet())
                 || standIn.getInPointMs() != original.getInPointMs() || standIn.getOutPointMs() != original.getOutPointMs()
                 || standIn.getOffsetMs() != timeline.getClipStartMs(index)) return;
         playerManager.pause();
@@ -56595,19 +56692,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             inPlace.addAll(e.getValue());
             for (AudioClip made : e.getValue()) timeline.carryLinks(e.getKey().getId(), made.getId());
         }
+        final com.fadcam.ui.faditor.audio.PipsAlong.Swap pictures = plan.pips.cut(timeline, plan.cuts.keySet(), plan.spans);
         final Runnable swapIn = () -> {
             film.swapIn();
+            pictures.in(timeline);
             for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
                 swapSounds(timeline, java.util.Collections.singletonList(e.getKey()), e.getValue());
             }
         };
         swapIn.run();
-        final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers = film.close(inPlace);
+        final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers = film.close(inPlace, pictures.made);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_silence), () -> {
             swapIn.run();
             com.fadcam.ui.faditor.model.RippleAnswer.place(timeline, layers.asDone);
         }, () -> {
             film.swapOut();
+            pictures.out(timeline);
             for (java.util.Map.Entry<AudioClip, List<AudioClip>> e : sounds.entrySet()) {
                 swapSounds(timeline, e.getValue(), java.util.Collections.singletonList(e.getKey()));
             }
@@ -57303,17 +57403,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
 
         // Waveform in the background.
-        new com.fadcam.ui.faditor.util.AudioExtractor(this).generateWaveform(audioUri,
-                new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
-                    @Override
-                    public void onWaveformReady(@NonNull int[] waveform) {
-                        ac.setWaveform(waveform);
-                        editorTimeline.invalidate();
-                    }
-
-                    @Override
-                    public void onError(@NonNull Exception error) { }
-                });
+        cc.joycreator.sound.SoundShape.of(this, audioUri, waveform -> {
+            ac.setWaveform(waveform);
+            editorTimeline.invalidate();
+        });
 
         prepareAudioPlayer();
         updateAudioToolUI();
@@ -58433,21 +58526,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onOverlayVideoSelected() {
                 // M-COMP-2b: pick a source for the floating PiP layer — same
                 // FadCam-recordings-first source sheet the master video path uses.
-                VideoSourceBottomSheet vs = new VideoSourceBottomSheet();
-                vs.setAddTitle(getString(R.string.add_video_overlay_title));
-                vs.setCallback(new VideoSourceBottomSheet.Callback() {
+                com.fadcam.ui.library.FilmSheet.toAdd(getString(R.string.add_video_overlay_title)).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
                     @Override
-                    public void onRecordingSelected(@NonNull Uri videoUri) {
+                    public void film(@NonNull Uri videoUri) {
                         onOverlayVideoPicked(videoUri);
                     }
 
                     @Override
-                    public void onBrowseDevice() {
+                    public void fromThePhone() {
                         overlayVideoPickerPending = true;
                         videoPickerLauncher.launch(openDocumentIntent("video/*"));
                     }
-                });
-                vs.show(getSupportFragmentManager(), "pipVideoSource");
+                }).show(getSupportFragmentManager(), "pipVideoSource");
             }
 
             @Override

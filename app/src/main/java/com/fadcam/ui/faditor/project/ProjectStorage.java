@@ -1043,7 +1043,8 @@ public class ProjectStorage {
 
     /**
      * Delete a saved project.
-     * Also cleans up any cached remuxed files for clips in this project.
+     * The copies made of its films for smooth playing stay: another project may use the same film.
+     * They are tidied away after an export, and by hand in Space.
      *
      * @param projectId the project ID to delete
      * @return true if deleted, false otherwise (with a Joy Creator folder: also when the project and
@@ -1063,59 +1064,6 @@ public class ProjectStorage {
             return false;
         }
 
-        // Try to load the project to get clip info for cache cleanup
-        FaditorProject project = null;
-        try {
-            project = load(projectId);
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not load project for cache cleanup: " + projectId, e);
-        }
-        
-        // Clean up cache files for all clips in this project
-        if (project != null && project.getTimeline() != null) {
-            Timeline timeline = project.getTimeline();
-            
-            // Clean cache for video clips
-            for (int i = 0; i < timeline.getClipCount(); i++) {
-                Clip clip = timeline.getClip(i);
-                if (clip != null) {
-                    android.net.Uri sourceUri = clip.getSourceUri();
-                    if (sourceUri != null) {
-                        // Extract filename from URI to use as cache prefix
-                        String filename = extractFilename(sourceUri.toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for clip: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-            
-            // Clean cache for audio clips
-            List<AudioClip> audioClips = timeline.getAudioClips();
-            if (audioClips != null) {
-                for (AudioClip audioClip : audioClips) {
-                    if (audioClip != null && audioClip.getSourceUri() != null) {
-                        String filename = extractFilename(audioClip.getSourceUri().toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0, Math.max(filename.lastIndexOf('.'), filename.length()));
-                            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                                    new com.fadcam.playback.FragmentedMp4Remuxer(context);
-                            int deleted = remuxer.deleteCacheForPrefix(baseName);
-                            if (deleted > 0) {
-                                FLog.d(TAG, "Cleared " + deleted + " cache files for audio: " + filename);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
         // Now delete the project directory
         File dir = getProjectDir(projectId);
         if (!dir.exists()) return false;
@@ -1138,37 +1086,6 @@ public class ProjectStorage {
         return file.delete();
     }
     
-    /**
-     * Extract filename from a URI (file path or content URI).
-     *
-     * @param uri the URI string
-     * @return the filename, or null if extraction failed
-     */
-    @Nullable
-    private String extractFilename(@NonNull String uri) {
-        try {
-            if (uri.startsWith("file://")) {
-                uri = uri.substring(7);  // Remove "file://" prefix
-            } else if (uri.startsWith("content://")) {
-                // For content URIs, try to extract the last path segment
-                int lastSlash = uri.lastIndexOf('/');
-                if (lastSlash >= 0) {
-                    return uri.substring(lastSlash + 1);
-                }
-                return null;
-            }
-            
-            int lastSlash = uri.lastIndexOf('/');
-            if (lastSlash >= 0) {
-                return uri.substring(lastSlash + 1);
-            }
-            return uri;
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not extract filename from URI: " + uri, e);
-            return null;
-        }
-    }
-
     /**
      * Check if a project exists on disk.
      */
@@ -3037,6 +2954,9 @@ public class ProjectStorage {
 
             // Serialize audio clips
             JsonArray audioArray = new JsonArray();
+            // A drawn wave is written once, on the first piece that has it (W1-P014): a 20 minute talk's is 60,000
+            // numbers, and 318 pieces of it wrote 19 million in every save and Undo snapshot.
+            java.util.Map<int[], String> waveOwner = new java.util.IdentityHashMap<>();
             for (AudioClip ac : src.getTimeline().getAudioClips()) {
                 JsonObject acJson = new JsonObject();
                 acJson.addProperty("id", ac.getId());
@@ -3076,7 +2996,10 @@ public class ProjectStorage {
                 acJson.addProperty("label", ac.getLabel());
                 // Serialize waveform as int array
                 int[] waveform = ac.getWaveform();
-                if (waveform != null) {
+                String sameWave = waveform == null ? null : waveOwner.putIfAbsent(waveform, ac.getId());
+                if (sameWave != null) {
+                    acJson.addProperty("waveformOf", sameWave);   // an older build draws this piece without a wave
+                } else if (waveform != null) {
                     JsonArray wfArray = new JsonArray();
                     for (int val : waveform) {
                         wfArray.add(val);
@@ -3917,6 +3840,7 @@ public class ProjectStorage {
             // Expand a v12 transcript pool back into the inline per-clip shape BEFORE anything
             // below reads the tree, so the clip/audio deserializers keep seeing exactly the one
             // input shape they have always seen. A non-pooled file is untouched by this.
+            final com.fadcam.ui.faditor.transcript.OneWordList soundWords = new com.fadcam.ui.faditor.transcript.OneWordList();
             int danglingRefs = com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.expand(obj);
             if (danglingRefs > 0) {
                 FLog.w(TAG, "transcriptPool: " + danglingRefs
@@ -4103,6 +4027,7 @@ public class ProjectStorage {
                 }
                 if (hasValue(tl, "audioClips")) {
                     JsonArray audioArr = tl.getAsJsonArray("audioClips");
+                    java.util.Map<String, int[]> waves = new java.util.HashMap<>();
                     for (int i = 0; i < audioArr.size(); i++) {
                       // Per-item fault tolerance (load-failure SHAPE fix).
                       try {
@@ -4192,13 +4117,21 @@ public class ProjectStorage {
                             for (int j = 0; j < wfArr.size(); j++) {
                                 waveform[j] = wfArr.get(j).getAsInt();
                             }
+                            for (int[] w : waves.values()) {   // saved before pieces shared it
+                                if (java.util.Arrays.equals(w, waveform)) { waveform = w; break; }
+                            }
                             ac.setWaveform(waveform);
+                            if (hasValue(acObj, "id")) waves.putIfAbsent(acObj.get("id").getAsString(), waveform);
+                        } else if (hasValue(acObj, "waveformOf")) {
+                            ac.setWaveform(waves.get(acObj.get("waveformOf").getAsString()));
                         }
                         // Restore transcripts + caption settings
                         if (hasValue(acObj, "transcripts")) {
                             JsonArray versionsArr = acObj.getAsJsonArray("transcripts");
                             for (int v = 0; v < versionsArr.size(); v++) {
                                 JsonObject vj = versionsArr.get(v).getAsJsonObject();
+                                // The pieces of one recording share its words, read once.
+                                ac.addTranscript(soundWords.of(vj, () -> {
                                 com.fadcam.ui.faditor.transcript.Transcript tr =
                                         parseWordsArray(vj.getAsJsonArray("words"));
                                 if (hasValue(vj, "chapters") && vj.get("chapters").isJsonObject()) {
@@ -4219,9 +4152,8 @@ public class ProjectStorage {
                                         : "Transcript";
                                 String engine = hasValue(vj, "engine") ? vj.get("engine").getAsString()
                                         : "vosk";
-                                ac.addTranscript(
-                                        new com.fadcam.ui.faditor.transcript.NamedTranscript(
-                                                id, label, engine, tr));
+                                return new com.fadcam.ui.faditor.transcript.NamedTranscript(id, label, engine, tr);
+                                }));
                             }
                             if (hasValue(acObj, "activeTranscript")) {
                                 ac.setActiveTranscriptIndex(

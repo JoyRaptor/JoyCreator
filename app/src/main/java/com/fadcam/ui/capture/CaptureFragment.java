@@ -38,7 +38,6 @@ import com.fadcam.R;
 import com.fadcam.RecordingState;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.dualcam.DualCameraCapability;
-import com.fadcam.dualcam.ui.DualCameraSettingsFragment;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.capture.CaptureRule.Mode;
@@ -981,7 +980,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         @Override public void onMore() {
             if (getActivity() == null) return;
             leaveFull();
-            OverlayNavUtil.show(getActivity(), new DualCameraSettingsFragment(), "DualCameraSettingsFragment");
+            OverlayNavUtil.show(getActivity(), CameraPageFragment.both(), "CameraPageFragment");
         }
     };
 

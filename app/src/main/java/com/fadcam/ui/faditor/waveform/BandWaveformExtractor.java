@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li><b>Pipelined mode</b> — raw FadCam fMP4 has no index, so the platform extractor can't
  *   seek it: one sequential decode, but the band DSP runs on the worker pool in double-buffered
  *   batches so filtering overlaps decoding instead of serializing with it.</li>
- *   <li>If a validated <b>remuxed copy</b> of a file source exists (FragmentedMp4Remuxer output
+ *   <li>If a validated <b>remuxed copy</b> of a file source exists (FlatCopies output
  *   is atomically renamed only after validation), decode THAT — same audio stream, but seekable,
  *   which upgrades raw recordings to chunked mode. Cache keys stay on the ORIGINAL uri.</li>
  *   <li>Inner loop: bulk {@code ShortBuffer.get(short[])} instead of per-sample gets, and
@@ -126,6 +126,7 @@ public class BandWaveformExtractor {
                 }
                 BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn, callback::onProgress);
+                callback.onReady(data);   // on screen first: keeping it for next time can wait
                 if (data.complete) {
                     writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, data);
                 } else {
@@ -133,7 +134,6 @@ public class BandWaveformExtractor {
                     // prefix renders as flat stripes forever (2026-07-16). Next open re-tries.
                     FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
                 }
-                callback.onReady(data);
             } catch (Exception e) {
                 FLog.e(TAG, "Band waveform extraction failed", e);
                 callback.onError(e.getMessage() != null ? e.getMessage() : "extraction failed");
@@ -189,8 +189,8 @@ public class BandWaveformExtractor {
             if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
                 File src = new File(uri.getPath());
                 if (src.isFile()) {
-                    File remuxed = new com.fadcam.playback.FragmentedMp4Remuxer(context)
-                            .getRemuxedFile(src);
+                    File remuxed = new cc.joycreator.film.FlatCopies(context)
+                            .place(src);
                     if (remuxed.isFile() && remuxed.length() > 0) {
                         FLog.d(TAG, "Band extraction decoding from remuxed copy: "
                                 + remuxed.getName());
@@ -790,7 +790,8 @@ public class BandWaveformExtractor {
                             int lowHz, int presHz, int highHz, boolean presenceOn,
                             @NonNull BandedWaveformData data) {
         File f = cacheFile(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn);
-        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(f))) {
+        // Buffered: a 20 minute talk is 1.6 million numbers, and one write to the disk for each byte took 35 s (Note 9).
+        try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(f), 1 << 16))) {
             out.writeInt(CACHE_VERSION);
             out.writeLong(data.durationMs);
             out.writeLong(data.startOffsetMs);

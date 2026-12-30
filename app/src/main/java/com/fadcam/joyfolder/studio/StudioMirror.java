@@ -1592,30 +1592,7 @@ public final class StudioMirror {
 
     /** True when {@code source} holds exactly the bytes of the folder file {@code b}. Does not close {@code source}. */
     static boolean sameBytes(JoyFolder jf, InputStream source, String b) {
-        try (InputStream x = new java.io.BufferedInputStream(source, 256 * 1024);
-             InputStream y = new java.io.BufferedInputStream(jf.fs.open(b), 256 * 1024)) {
-            byte[] p = new byte[64 * 1024];
-            byte[] q = new byte[64 * 1024];
-            while (true) {
-                int n = readFully(x, p);
-                int m = readFully(y, q);
-                if (n != m) return false;
-                if (n <= 0) return true;
-                for (int i = 0; i < n; i++) if (p[i] != q[i]) return false;
-            }
-        } catch (IOException e) {
-            return false;   // can't tell: treat as different, which only ever keeps a file
-        }
-    }
-
-    private static int readFully(InputStream in, byte[] buf) throws IOException {
-        int off = 0;
-        while (off < buf.length) {
-            int n = in.read(buf, off, buf.length - off);
-            if (n < 0) break;
-            off += n;
-        }
-        return off;
+        return com.fadcam.joyfolder.ShareInCopy.same(jf, source, b);   // can't tell: different, which only ever keeps a file
     }
 
     /**
@@ -1806,6 +1783,77 @@ public final class StudioMirror {
             }
         }
         return n;
+    }
+
+    // ── a take moving in from inside the app (FR2-d, RecordingsMoveRun) ───
+
+    /** The files a project can be opened from: the save, the one before it, and a restore that was cut off. */
+    private static final String[] PROJECT_FILES = {"project.json", "project.json.bak", "project.json.restoring"};
+
+    /**
+     * {@link #repointOthers}, but sure of itself: every file a project can be opened from is told, the note for later loads and
+     * undo is on the disk before this returns, and anything that could not be told is thrown, not logged. Twice changes nothing.
+     * Folder thread, with no project open.
+     */
+    static void moveLinks(Context context, String from, String to) throws IOException {
+        Context app = context.getApplicationContext();
+        String fromKey = usageKey(from), toKey = usageKey(to);
+        android.content.SharedPreferences p = movedPrefs(app);
+        Map<String, String> moved = new HashMap<>();
+        for (Map.Entry<String, ?> e : p.getAll().entrySet()) {
+            if (e.getValue() instanceof String) moved.put(e.getKey(), (String) e.getValue());
+        }
+        RenameLinks.follow(moved, from, to, StudioMirror::usageKey);
+        android.content.SharedPreferences.Editor ed = p.edit().clear();
+        for (Map.Entry<String, String> e : moved.entrySet()) ed.putString(e.getKey(), e.getValue());
+        if (!ed.commit()) throw new IOException("the note of where it went could not be saved");
+        File[] dirs = projectsRoot(app).listFiles();
+        if (dirs == null) return;
+        for (File d : dirs) {
+            boolean told = false;
+            for (String name : PROJECT_FILES) {
+                File json = new File(d, name);
+                if (!json.isFile()) continue;
+                String text = readText(json);
+                if (!names(text, fromKey)) continue;
+                final JsonElement root;
+                try {
+                    root = JsonParser.parseString(text);
+                } catch (RuntimeException broken) {
+                    throw new IOException(d.getName() + "/" + name + " uses it and cannot be read", broken);
+                }
+                rewrite(root, value -> fromKey.equals(usageKey(value)) && !toKey.equals(usageKey(value)) ? to : value);
+                writeProjectJson(json, root);
+                told |= name.equals("project.json");
+            }
+            if (!told) continue;
+            noteOwed(app, d.getName());      // the folder's copy of the project: caught up on a later start if it fails now
+            try {
+                mirror(app, d.getName());
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "The folder copy of " + d.getName() + " waits", e);
+            }
+        }
+    }
+
+    /** Whether any file a project can be opened from names this file. Throws when one cannot be read: then nobody knows. */
+    static boolean namedByAnyProject(Context context, String ref) throws IOException {
+        String key = usageKey(ref);
+        File[] dirs = projectsRoot(context).listFiles();
+        if (dirs == null) return false;
+        for (File d : dirs) {
+            for (String name : PROJECT_FILES) {
+                File json = new File(d, name);
+                if (json.isFile() && names(readText(json), key)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whole JSON or not: a cut-off project still says what it uses. */
+    private static boolean names(String text, String key) {
+        for (String link : linksIn(text)) if (key.equals(usageKey(link))) return true;
+        return false;
     }
 
     private static void rewriteProject(Context context, String projectId, Map<String, String> copied) throws IOException {

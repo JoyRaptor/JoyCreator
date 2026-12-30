@@ -163,7 +163,9 @@ $('hide').onclick=()=>{const o=document.body.classList.toggle('full');$('hide').
 
 // ---------- keeping mixes. They go in the page's own store, so they are still there next time
 const pack=()=>({s:{...G.s},l:{...G.l},x:JSON.stringify(X),pads:padsOut(),sizes:sizeOut(),p:[...picked],scr,at:Date.now()}),unpack=m=>{put(m.s,m.l,m.p||[],m.x,m.pads,m.sizes);if(has(SC,m.scr))scr=m.scr;/* an earlier version swapped the corners out when a button shape was picked */if(G.s.corner=='same'&&!picked.has('corner'))G.s.corner=DEF.corner;calc()};let saveT=0,busyDb=0,again=0;
-function save(){try{localStorage.setItem('portalmix',JSON.stringify(pack()))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,900)}
+// the phone's own pages light up under a finger as the trackpad does
+let lit='';const tellTouch=()=>{if(!window.__portalNative||!window.portal||G.s.touch==lit)return;lit=G.s.touch;portal.cmd('app_touch',{style:lit}).catch(()=>{})};
+function save(){tellTouch();try{localStorage.setItem('portalmix',JSON.stringify(pack()))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,900)}
 async function push(){if(!db)return;if(busyDb){again=1;return}busyDb=1;try{await db.doc('mix/current').set(pack())}catch(e){}busyDb=0;if(again){again=0;push()}}
 const local=()=>{try{localStorage.setItem('portalkept',JSON.stringify(kept))}catch(e){}},keepDb=async(m,gone)=>{if(db)try{const d=db.doc('kept/'+m.id);await(gone?d.delete():d.set(m))}catch(e){if(!gone)say('Saved on this phone only')}};
 function keptList(){$('klist').replaceChildren(...kept.map(m=>{const d=document.createElement('div'),B=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;d.append(b);return b};
@@ -178,7 +180,7 @@ $('paste').onclick=()=>box2(1);$('load').onclick=()=>{const t=$('ct').value;let 
 
 // ---------- start
 let moved=0;addEventListener('pointerdown',()=>{moved=1},{once:true});
-function start(d){let m=d&&d.s?d:null;if(!m)try{m=JSON.parse(localStorage.getItem('portalmix'))}catch(e){}if(m&&m.s)unpack(m);else house();cat=catsOf(scr)[2];home();try{kept=JSON.parse(localStorage.getItem('portalkept'))||[]}catch(e){}
+function start(d){let m=d&&d.s?d:null;if(!m)try{m=JSON.parse(localStorage.getItem('portalmix'))}catch(e){}if(m&&m.s)unpack(m);else house();tellTouch();cat=catsOf(scr)[2];home();try{kept=JSON.parse(localStorage.getItem('portalkept'))||[]}catch(e){}
  if(!catsOf(scr).includes(cat))cat='touch';screens();setPal(S.color,LV.vivid);seedStrokes(380);ro.observe($('stage'));size();show(cat);keptList();
  Promise.all(['expanded 800 14px Archivo','500 13px Plex','700 13px Plex','condensed 600 13px Archivo','500 13px PlexMono'].map(f=>document.fonts.load(f).catch(()=>0))).then(()=>{relay();thumbs()});
  wallImg.onload=()=>{if(W){caches(W,H,Math.min(2,devicePixelRatio||1));dB=1;kick();if(cat=='touch'||cat=='back')thumbs()}};wallImg.src='art/wall.webp';for(const k in PIC)PIC[k].onload=()=>{dP=1;kick();if(cat=='clips'||cat=='where')thumbs()};

@@ -842,6 +842,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
         omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
         omni.pinkNames(getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false));
+        omni.light(kept.getString("touch", "circuit"));
         omni.setVisibility(View.GONE);
         stage.addView(omni, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));

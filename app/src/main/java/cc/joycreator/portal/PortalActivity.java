@@ -270,6 +270,9 @@ public final class PortalActivity extends AppCompatActivity {
                     live = args.getBoolean("on");
                     watchForCall();
                     break;
+                case "app_touch":             // {style}: the light under a finger he chose for his trackpad, for the omnibar's keys too
+                    getSharedPreferences("portal_omnibar", MODE_PRIVATE).edit().putString("touch", args.getString("style")).apply();
+                    break;
                 case "app_jobs":
                     answer(r.id, hub.jobs.json());
                     return;

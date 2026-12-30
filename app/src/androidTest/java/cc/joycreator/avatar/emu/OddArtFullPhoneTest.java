@@ -388,8 +388,10 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                 ui(() -> { a.openFromFolder(e[0]); return null; });
                 Emu.sleep(6000);
                 check(whole(stage(a), "TESTone"), "opened again from its card, it is as it was last: the take and the pin are there");
-                ui(() -> { a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });
-                Emu.sleep(5000);
+                // opened again, and another one tapped before it has come: the later one stays (the late one brought the old file, and the work was lost)
+                ui(() -> { a.openFromFolder(e[0]); a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });
+                Emu.sleep(15_000);
+                check(!word.equals(stage(a).name), "a slow one does not take the place of the one tapped after it");
                 ui(() -> { a.openFromFolder(e[0]); return null; });
                 check(until(60_000, () -> { try { return word.equals(stage(a).name) && whole(stage(a), "TESTone"); } catch (Exception x) { return false; } }), "and after another character was on the stage");
             } finally {

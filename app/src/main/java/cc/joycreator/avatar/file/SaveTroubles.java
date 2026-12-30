@@ -14,8 +14,10 @@ public final class SaveTroubles<D> {
     public static final class Owed<D> {
         public final String uid, path;
         public final D doc;
+        final long turn;
 
-        Owed(String uid, D doc, String path) {
+        Owed(String uid, D doc, String path, long turn) {
+            this.turn = turn;
             this.uid = uid;
             this.doc = doc;
             this.path = path;
@@ -24,18 +26,31 @@ public final class SaveTroubles<D> {
 
     private final Map<String, Owed<D>> owed = new LinkedHashMap<>();
     private boolean told;
+    private long turns;
+
+    /** The place of a save in the row of saves, taken when it is asked for: a later one has a higher number. */
+    public long turn() {
+        return ++turns;
+    }
+
+    /** A changed character leaves the stage, its save only asked for: it is owed from now on, not from when that save has failed. */
+    public void leaves(String uid, D doc, String path) {
+        owed.put(uid, new Owed<>(uid, doc, path, turn()));
+    }
 
     /** A save did not work. {@code away}: the character is off the stage, so it is kept here. True when the person should be told now. */
-    public boolean failed(String uid, D doc, String path, boolean away) {
-        if (away) owed.put(uid, new Owed<>(uid, doc, path));
+    public boolean failed(String uid, D doc, String path, boolean away, long turn) {
+        Owed<D> had = owed.get(uid);
+        if (away && (had == null || had.turn <= turn)) owed.put(uid, new Owed<>(uid, doc, path, turn));
         boolean say = !told;
         told = true;
         return say;
     }
 
-    /** A save worked: nothing is owed for this one, and a later failure is news again. */
-    public void kept(String uid) {
-        owed.remove(uid);
+    /** A save worked: nothing is owed for this one (unless it left the stage changed since that save was asked for), and a later failure is news again. */
+    public void kept(String uid, long turn) {
+        Owed<D> had = owed.get(uid);
+        if (had != null && had.turn <= turn) owed.remove(uid);
         told = false;
     }
 

@@ -271,6 +271,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private final java.util.ArrayList<Runnable> held = new java.util.ArrayList<>();   // answers that came before it was
     private View doorView;                                            // the pin wizard or the sheet cutter, while one is over the room
     private android.graphics.Bitmap doorBitmap;
+    private int opening;                                              // counts the characters asked for, so a slow one never takes the place of a later one
     private int editStamp;                                            // counts the edits, so a save knows whether more came while it ran
     private int diveStamp;                                            // AVA-e: editStamp when a dive began (changed while worked on alone?)
     /** What is on the stage differs from what is in the folder. Nothing edits yet, so this stays false. */
@@ -5253,6 +5254,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         cc.joycreator.avatar.file.FreshMark.set(d.json, character != null && d.json == character.json && fresh);   // never changed: opens faint again (checklist 8)
         final String uid = uidOf(d), name = d.name;
         final int stamp = editStamp;
+        final long turn = TROUBLES.turn();
         JoyFolderHome.io().execute(() -> {
             String rel = null;
             final boolean deleted = startPath != null && justDeleted.contains(startPath);      // asked for before the person deleted it: it would bring it back
@@ -5261,7 +5263,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             final String at = rel;
             main.post(() -> {
                 if (at != null) {
-                    TROUBLES.kept(uid);
+                    TROUBLES.kept(uid, turn);
                     if (editStamp != stamp && character != null && uid.equals(uidOf(character))) unsaved = true;      // changed or undone while it was written: the file is not what the stage is
                     if (unsaved && editStamp != stamp && !paused) {
                         main.removeCallbacks(autosave);
@@ -5269,15 +5271,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     }
                 }
                 else if (deleted) TROUBLES.forget(uid);
-                else notSaved(d, uid, startPath, speak);
+                else notSaved(d, uid, startPath, speak, turn);
                 done.accept(at);
             });
         });
     }
 
-    private void notSaved(CharacterDoc d, String uid, String startPath, boolean speak) {
+    private void notSaved(CharacterDoc d, String uid, String startPath, boolean speak, long turn) {
         boolean left = paused || isFinishing(), off = character == null || !uid.equals(uidOf(character));
-        boolean say = TROUBLES.failed(uid, d, startPath, left || off);
+        boolean say = TROUBLES.failed(uid, d, startPath, left || off, turn);
         if (say && speak) sayNotSaved(d.name, left);
         main.removeCallbacks(autosave);
         if (!left) main.postDelayed(autosave, SAVE_AGAIN_MS);
@@ -5338,8 +5340,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** The one on the stage is about to leave it: what changed on it since its last save is saved. */
     private void keepOutgoing() {
         main.removeCallbacks(autosave);
-        if (unsaved && character != null) saveDoc(character, characterPath, true, rel -> {
-        });
+        if (unsaved && character != null) {
+            TROUBLES.leaves(uidOf(character), character, characterPath);      // (opened again before that save has run: as it is now, not as its file is)
+            saveDoc(character, characterPath, true, rel -> {
+            });
+        }
         if (!TROUBLES.owed().isEmpty()) main.postDelayed(autosave, SAVE_AGAIN_MS);
     }
 
@@ -5396,6 +5401,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void openBuiltIn(String asset) {
+        opening++;
         try {
             adopt(CharacterAssets.load(this, asset), null, false);
             showCharacter();
@@ -5408,11 +5414,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void openFromFolder(CharacterStore.Entry entry) {
         keepWaiting();                                          // (the same character again: read as it is now)
+        final int mine = ++opening;
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = CharacterStore.read(this, entry.path);
             final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || mine != opening) return;     // another one was asked for while this was read: that one stays
                 if (d == null) {
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;

@@ -74,21 +74,31 @@ public class SaveLedgerTest {
 
         // find 5: said once per outage, and what left the stage is still owed
         SaveTroubles<String> t = new SaveTroubles<>();
-        ok(t.failed("u1", "A", "A.character", false) && t.owed().isEmpty(), "the first failure is said; the one on the stage is not owed");
-        ok(!t.failed("u1", "A", "A.character", false), "the next one is not said again");
-        ok(!t.failed("u1", "A2", "A.character", true) && t.owed().size() == 1 && "A2".equals(t.owed().get(0).doc), "one that left the stage unsaved is owed, as it was last");
-        t.failed("u2", "B", null, true);
-        t.kept("u1");
+        ok(t.failed("u1", "A", "A.character", false, t.turn()) && t.owed().isEmpty(), "the first failure is said; the one on the stage is not owed");
+        ok(!t.failed("u1", "A", "A.character", false, t.turn()), "the next one is not said again");
+        ok(!t.failed("u1", "A2", "A.character", true, t.turn()) && t.owed().size() == 1 && "A2".equals(t.owed().get(0).doc), "one that left the stage unsaved is owed, as it was last");
+        t.failed("u2", "B", null, true, t.turn());
+        t.kept("u1", t.turn());
         ok(t.owed().size() == 1 && "u2".equals(t.owed().get(0).uid), "a save that works pays its own");
-        ok(t.failed("u2", "B", null, true) && t.owed().size() == 1, "and a new outage is said again");
-        t.failed("u5", "E", "E.character", true);
+        ok(t.failed("u2", "B", null, true, t.turn()) && t.owed().size() == 1, "and a new outage is said again");
+        t.failed("u5", "E", "E.character", true, t.turn());
         ok(t.owed("u5") != null && "E".equals(t.owed("u5").doc) && t.owed("u9") == null, "what is owed for one is found by its uid");
         t.forget("u5");
-        ok(t.owed("u5") == null && t.owed().size() == 1 && !t.failed("u2", "B", null, true), "an undone or deleted one is not written any more, and the outage is not said twice");
-        t.failed("u6", "F", "F.character", true);
+        ok(t.owed("u5") == null && t.owed().size() == 1 && !t.failed("u2", "B", null, true, t.turn()), "an undone or deleted one is not written any more, and the outage is not said twice");
+        t.failed("u6", "F", "F.character", true, t.turn());
         t.forgetFile(null);
         t.forgetFile("F.character");
         ok(t.owed().size() == 1 && t.owed("u2") != null, "one deleted is known by its file; one with no file yet stays");
+        // left the stage while an older save of it still ran, and opened again before its own save had its turn
+        long older = t.turn();
+        t.leaves("u7", "G2", "G.character");
+        ok(t.owed("u7") != null && "G2".equals(t.owed("u7").doc), "one that leaves changed is owed at once, before its save has failed");
+        t.kept("u7", older);
+        ok(t.owed("u7") != null, "an older save that works does not pay for what came after it");
+        t.failed("u7", "G1", "G.character", true, older);
+        ok("G2".equals(t.owed("u7").doc), "nor does an older one that fails take its place");
+        t.kept("u7", t.turn());
+        ok(t.owed("u7") == null, "its own save does");
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

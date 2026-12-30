@@ -8,6 +8,7 @@
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
 #   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
+#   app-unit       the app's unit tests     gradlew :app:testDefaultDebugUnitTest (app/src/test; needs the prebuild of a harness suite)
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
 #   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
 #   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, --hunt, --history, --effects, run-talk.sh, run-bridge.sh
@@ -22,7 +23,7 @@ cd "$(dirname "$0")/../.." || exit 1
 
 SUITES="${*:-all}"
 SUITES="${SUITES//,/ }"
-[ "$SUITES" = "all" ] && SUITES="jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot"
+[ "$SUITES" = "all" ] && SUITES="jb-core jb-gl jb-androidkit jb-android app-unit studio joyfolder joybot"
 
 OUT=cloud-out
 LOGS=$OUT/logs
@@ -117,6 +118,7 @@ for s in $SUITES; do
         # Without Gradle's saved plan: after a suite with "-p joybrush" it could not be read back, 14 times out of 14 on
         # 12-24/25, and never otherwise (__buildFusService__). A runner starts with no plan, so nothing is lost.
         jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest --no-configuration-cache ;;
+        app-unit)      gradle_suite app-unit app/build/test-results/testDefaultDebugUnitTest :app:testDefaultDebugUnitTest ;;
         studio)
             # The loudness suite runs a real ffmpeg, which this machine does not have. If it cannot be fetched, the suite
             # says NOT RUN.
@@ -172,7 +174,7 @@ for s in $SUITES; do
             harness joybot-history "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --history
             harness joybot-effects "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --effects
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
-        *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot)" ;;
+        *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android app-unit studio joyfolder joybot)" ;;
     esac
 done
 

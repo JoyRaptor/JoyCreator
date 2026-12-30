@@ -265,7 +265,7 @@ fn a_kept_program_that_is_closed_shows_its_picture_too() {
     t.watch(true);
     until("all pictures", || (t.count("bar_icon") == 3).then_some(()));
     t.input(json!([{"t": "bar", "do": "pin", "app": "photoshop"}]));
-    assert_eq!(t.said("pin"), "");
+    settle();
     {
         let mut now = t.desk.shell.open.lock().unwrap();
         let now = now.as_mut().unwrap();

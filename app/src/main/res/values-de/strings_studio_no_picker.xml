@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_studio_no_picker.xml (2026-12-29). Keys and escapes match English. -->
+<resources>
+    <string name="studio_no_file_picker">Auf diesem Telefon gibt es nichts, womit sich Dateien auswählen lassen. Schalte seine Dateien-App ein und versuche es dann noch einmal.</string>
+</resources>

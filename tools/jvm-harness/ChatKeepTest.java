@@ -70,7 +70,7 @@ public class ChatKeepTest {
         ok(pane.contains("ChatKeep.load(") && pane.contains("messageLog.addAll(kept.shown)"), "opening a project's chat brings its kept chat back", null);
         ok(onPause >= 0 && pane.indexOf("keepChat();", onPause) > onPause && pane.indexOf("keepChat();", onPause) < pane.indexOf("}", onPause + 40),
                 "leaving the chat keeps it", null);
-        int sys = pane.indexOf("conversationHistory.add(systemMsg);");
+        int sys = pane.indexOf("prime(conversationHistory);");
         ok(sys >= 0 && pane.indexOf("conversationHistory.addAll(keptTurns)", sys) > sys, "the remembered turns follow the fresh system prompt", null);
 
         System.out.println(fails == 0 ? "ChatKeepTest: all passed" : "ChatKeepTest: " + fails + " failed");

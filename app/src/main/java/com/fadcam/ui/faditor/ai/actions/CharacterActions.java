@@ -100,6 +100,9 @@ final class CharacterActions {
             p = StudioCharacter.prepareNow(ctx.app,
                     hit.ref, new File(new com.fadcam.ui.faditor.project.ProjectStorage(ctx.app).projectDir(ctx.projectId), "assets"));
         } catch (Exception e) {
+            if (com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, ctx.app.getFilesDir())) {
+                throw new ActionError("The phone is full, so the character couldn't be put in the film. Free some space, then try again.");
+            }
             p = null;
         }
         if (p == null) throw new ActionError("That character could not be opened just now. Open it in Avatar Studio first.");

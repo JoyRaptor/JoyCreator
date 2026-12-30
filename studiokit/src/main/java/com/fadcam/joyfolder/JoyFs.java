@@ -51,10 +51,22 @@ public interface JoyFs {
      */
     default Entry writeNew(String rel, byte[] data) throws IOException {
         String tmp = rel + JoyFolder.TMP_SUFFIX;
-        try (java.io.OutputStream out = create(tmp)) {
-            out.write(data);
+        boolean done = false;
+        try {
+            try (java.io.OutputStream out = create(tmp)) {
+                out.write(data);
+            }
+            if (!rename(tmp, Placement.nameOf(rel))) throw new IOException("Could not move " + tmp + " into place");
+            done = true;
+        } finally {
+            if (!done) {   // a full phone: the half-written piece does not stay in the folder
+                try {
+                    if (stat(tmp) != null) delete(tmp);
+                } catch (IOException | RuntimeException ignored) {
+                    // the first failure is the one to report
+                }
+            }
         }
-        if (!rename(tmp, Placement.nameOf(rel))) throw new IOException("Could not move " + tmp + " into place");
         Entry e = stat(rel);
         if (e == null) throw new IOException("Not written: " + rel);
         return e;

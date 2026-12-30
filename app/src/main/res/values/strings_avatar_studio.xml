@@ -16,6 +16,7 @@
     <string name="ava_studio_character_title">Add a character</string>
     <string name="ava_studio_character_new">Make a new one in Avatar Studio</string>
     <string name="ava_studio_character_failed">That character could not be opened. Try another, or open it in Avatar Studio first.</string>
+    <string name="ava_studio_drop_full">Your phone is full, so nothing was added to your film. Make some room, then send it again.</string>
     <string name="ava_studio_character_undo">Add %1$s</string>
     <string name="ava_studio_character_added">%1$s added at the playhead</string>
     <string name="ava_studio_new_project">Character video</string>

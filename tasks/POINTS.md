@@ -27,11 +27,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 15 |
-| Joybot | 25 |
+| Joybot | 26 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 73 |
 | Library/files/safety | 20 |
-| App-wide UI | 19 |
+| App-wide UI | 18 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
@@ -172,10 +172,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (25)
+## Joybot (26)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -283,11 +284,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (19)
+## App-wide UI (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| UI-crashfinds | Seen by the Surface 12-29, not touched: Sprite Lab crashes on a device with no file picker (SpriteSheetEditorActivity.pickPicture), from the lobby too; leaving TitleScreen makes its lobby clip even with only a software video encoder (other rooms refuse); slide code: with the largest letters the green Apply button is off the screen; the picture viewer's sideways test asks once for the screen to lie down and loses the ask (red on plain joy-creator, the test's wait) | 2 | Surface, 12-29 | the Surface |
+| UI-crashfinds | The four finds MENDED and landed 12-29/30 (Sprite Lab and three more rooms say it when a phone has nothing to choose files with; TitleScreen makes no lobby clip with only a software encoder; the slide code's buttons stay in reach with the largest letters; the sideways test waits). Left: the other unguarded launches the audit listed (Detect's wall, export centre and gallery; classic Records twice; the home page; the QR scanner; the Shortcuts settings page; About's mail and web page; several of Android's settings pages); the puppet room's pickers catch it and only log, so a tap does nothing; TitleScreen's small moving preview after a refused clip | 1 | Surface, 12-29 | the Surface |
 | UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
 | UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
 | ROOM-icons | BUILT and landed 12-29 (seven room icons, a Rooms widget, the rooms in the app icon's held list, asked for on the Shortcuts page, from Joybot or by holding a room's name; emulator phone 25 of 25, tablet 20 of 20). Left: a real home screen and phone (other launchers, resizing the widget by hand, a real recording's pill), split screen with both editors, and the owner's two choices (do chosen rooms travel to a new phone; does Studio's icon open the newest project or the Library) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
@@ -1324,3 +1325,12 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 DATE-odd done (-1); ROOM-icons built, 3 to 1; PRIV-backup 3 to 2; new row UI-crashfinds +2. Total 325
 - 2026-12-29 FLEET-edges mended in the harness, 2 to 1. Total 324
 - 2026-12-30 FR2-d-edges 2 to 1: a moved take keeps the day it was filmed where Android will not set a file's date (it would not, on the emulator). Left: putting back re-points a project that used the folder's own film. Total 323
+- 2026-12-25 P112 and P113 (after-launch ideas brought forward; no rows): a sheet of mouths becomes a talking mouth, and a character is rigged by talking; cloud emulator with a scripted AI, not on a phone or with a live AI: 0
+- 2026-12-25 Avatar Studio when something comes in between (no row): calls, another player, a voice file left too soon or recorded over, Undo under a posed shape, and long talking takes in the Undo list; the new tests fail on the code before: 0
+- 2026-12-25 After-launch ideas marked "underway" checked against the code (no rows): P053 (run-puppet 16/16; Note 9 12-11), P057 (run-clipgif 21/0, run-spritelab-post 53; Note 9 12-10), P058 (run-spritelab-post; Note 9 queue 1012), P060 (run-paneswipe; Note 9 queue 1012), P063 (run-sheetreload; Note 9 queue 1006) are done; P059 could not pick frames and had not met a real clip: 0
+- 2026-12-25 P054, P059 and P061 finished (no rows): a character file says why it does not open or could not be sent, a sheet from a video lets you pick the frames, and SpriteLab's Undo survives Joybot, a rename, an update and a full phone; emulator: 0
+- 2026-12-25 What the rooms keep (no row): MusicScape, TitleScreen and scenes through a rename in the Library, a cut-off file, a crash and a full phone; the new tests fail on the code before: 0
+- 2026-12-25 W1-P055 and W1-P062 looked at again: built and proven on the Note 9; what is left is the owner's look at the smear, and switching the website on: 0
+- 2026-12-29 Landed from the parked branches: the 12-25 edge hunt and Joybot's hunt (the lines dated 12-25 just above came with them). Found at landing and fixed: a character deleted or undone while its save was still being written came back on a slow phone; Joybot said MusicScape had not answered when it was only slow: 0
+- 2026-12-29 New row BOT-cover +1 (found by the stop-and-carry-on test)
+- 2026-12-30 UI-crashfinds: the four finds mended, 2 to 1 (other unguarded launches left). Total 323

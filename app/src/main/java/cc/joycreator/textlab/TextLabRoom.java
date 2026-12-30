@@ -122,6 +122,10 @@ public final class TextLabRoom {
      */
     @NonNull
     public static List<String> change(@NonNull List<String> lines, @Nullable String group, @Nullable String what) throws Refused {
+        TextLabActivity room = TextLabActivity.current();
+        List<String> fonts = new ArrayList<>();
+        for (String l : lines) if (room != null && fonts.isEmpty() && l.trim().toLowerCase(Locale.US).startsWith("font")) fonts = room.folderFonts();
+        final List<String> own = fonts;
         return onUi(group, what, r -> {
             List<String> done = new ArrayList<>();
             for (String raw : lines) {
@@ -147,7 +151,26 @@ public final class TextLabRoom {
                     r.setWordsFromJoybot(val.replace("\\n", "\n"));
                     done.add("Words: " + val);
                 } else if (k.equals("font")) {
-                    done.add(r.setFontFromJoybot(val));
+                    done.add(r.setFontFromJoybot(val, own));
+                } else if (k.matches("join( the)? letters|joined( letters)?|weld")) {
+                    boolean on = val.matches("(?i)on|true|yes|1");
+                    JSONObject f = r.look().optJSONObject("font");
+                    if (on == (f != null && f.optBoolean("weld"))) done.add("Not understood: the letters are " + (on ? "joined" : "apart") + " already");
+                    else {
+                        r.setWeld(on);
+                        done.add(on ? "The letters are joined" : "The letters are apart");
+                    }
+                } else if ((k.equals("drawing") || k.equals("material")) && val.matches("(?i)off|own|none|(the )?look'?s own")) {
+                    boolean drawing = k.equals("drawing");
+                    if (!r.look().has(drawing ? TlInk.KEY : TlMatcap.KEY)) done.add("Not understood: " + (drawing ? "no drawing stands in for the letters" : "it wears its own material already"));
+                    else {
+                        if (drawing) r.inkOff();
+                        else r.materialOff();
+                        done.add(drawing ? "The words are letters again" : "Its own material is back");
+                    }
+                } else if ((k.equals("background") || k.equals("stage")) && val.matches("(?i)own|(the )?look'?s own|original")) {
+                    r.setStage("");
+                    done.add("Background: the look's own");
                 } else if (k.equals("background") || k.equals("stage")) {
                     done.add(r.setStageFromJoybot(val));
                 } else {
@@ -174,7 +197,7 @@ public final class TextLabRoom {
 
     // ---- main thread --------------------------------------------------------------------------------
 
-    private static <T> T onUi(@Nullable String group, @Nullable String what, @NonNull Function<TextLabActivity, T> job) throws Refused {
+    static <T> T onUi(@Nullable String group, @Nullable String what, @NonNull Function<TextLabActivity, T> job) throws Refused {
         TextLabActivity a = TextLabActivity.current();
         if (a == null || a.isFinishing()) {
             throw new Refused("The TitleScreen room isn't open (open_room textlab opens it).");
@@ -187,7 +210,9 @@ public final class TextLabRoom {
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicBoolean opening = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicInteger state = new java.util.concurrent.atomic.AtomicInteger();   // 1 begun, 2 called off
         Runnable run = () -> {
+            if (!state.compareAndSet(0, 1)) return;
             try {
                 if (a.look() == null) {   // the look it was opened for is still being read
                     opening.set(true);
@@ -207,7 +232,11 @@ public final class TextLabRoom {
         else {
             UI.post(run);
             try {
-                if (!done.await(5, TimeUnit.SECONDS)) throw new Refused("TitleScreen is busy; try again in a moment.");
+                // called off when it has not begun by then; once begun it is waited for: he never says no to what is done after all
+                if (!done.await(60, TimeUnit.SECONDS)) {
+                    if (state.compareAndSet(0, 2)) throw new Refused("TitleScreen is busy; try again in a moment.");
+                    done.await();
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new Refused("Interrupted.");

@@ -108,6 +108,9 @@ public final class HisUndo {
     /** What the person calls the thing this happened to: “One good day”, "that clip", "the project". */
     private static String called(JSONObject now, ProjectDelta.Op op) {
         if (op.thing().isEmpty()) return op.last().equals(ProjectDelta.MARKS) ? "a marker" : "the same thing";
+        if (op.list().equals(ProjectDelta.PINS) || op.list().equals(ProjectDelta.REGIONS)) {
+            return quoted(WhatChanged.name(ProjectDelta.byId(now.optJSONArray(op.list())).get(op.thing())), op.list().equals(ProjectDelta.PINS) ? "that marker" : "that region");
+        }
         JSONObject t = now.optJSONObject("timeline");
         JSONObject o = t == null ? null : ProjectDelta.byId(t.optJSONArray(op.list())).get(op.thing());
         String thing = op.list().equals("clips") ? "that clip" : op.list().equals("audioClips") ? "that sound"

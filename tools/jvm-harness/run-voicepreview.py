@@ -3,6 +3,7 @@
 Runs the app's own BakedAudioCache and VoiceCleanBake on the PC: FFmpegKit is replaced by the desktop ffmpeg (same
 arguments), MediaMetadataRetriever by ffprobe, and the noise step runs the real DeepFilterNet3 networks through the
 desktop ONNX Runtime. Needs ffmpeg and ffprobe on PATH and the onnxruntime jar (fetched once, as run-deepfilternet.sh).
+run-voicepreview.sh, on the Studio list, starts every test of it.
 VOICE_PREVIEW_WARM=0 runs the previews cold (no warm-up), to show the check failing."""
 import os
 from pathlib import Path
@@ -138,6 +139,18 @@ stubs = {
     }""",
 }
 
+
+def silent_start_hangs(folder):
+    """FFmpeg 9.1's AAC encoder never finishes a one-sided sound at 192k that begins with silence, and every piece cut from the
+    middle of a clip begins so (tasks/audits/FFMPEG_REPLACEMENT_PLAN.md, section 6). The app carries 6.0, which does."""
+    try:
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=300:sample_rate=48000:duration=4",
+                        "-af", "adelay=delays=1000:all=1", "-c:a", "aac", "-b:a", "192k", "-f", "mp4", str(folder / "probe.m4a")], check=True, timeout=30)
+        return False
+    except subprocess.TimeoutExpired:
+        return True
+
+
 with tempfile.TemporaryDirectory() as tmp:
     temp = Path(tmp)
     files = []
@@ -156,13 +169,17 @@ with tempfile.TemporaryDirectory() as tmp:
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
                     *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java"), str(TOOLS / "VoiceAwkwardTest.java"), str(TOOLS / "VoiceLongTest.java")], check=True)
-    props = []
+    # The app's cache folder is made in here, so that a run that was killed leaves nothing for the next one to find.
+    props = ["-Djava.io.tmpdir=" + str(temp)]
+    if MAIN == "VoiceEdgesTest" and silent_start_hangs(temp):
+        props.append("-Dsilent.start=hangs")
     if MAIN == "VoiceWindTest":
         # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.
         spoken = Path(os.environ.get("JC_SPEECH_WAV") or temp / "spoken.wav")
         if not spoken.is_file():
             if os.name != "nt":
-                sys.exit("VoiceWindTest needs speech: set JC_SPEECH_WAV to a clean spoken wav of 24 s or more")
+                print("NOT RUN: Windy outside on a spoken voice: no spoken voice on this machine")   # JC_SPEECH_WAV: a clean spoken wav of 24 s or more
+                sys.exit(77)
             subprocess.run(["powershell", "-NoProfile", "-Command",
                 "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                 "$s.SelectVoiceByHints('Male'); $s.SetOutputToWaveFile('%s'); $s.Speak('%s'); $s.Dispose()" % (spoken,

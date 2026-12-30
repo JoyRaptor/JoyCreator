@@ -65,6 +65,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             step("Sprite Lab cannot save", this::spriteLabFull);
             step("a save cut off half way", this::cutOff);
             if (emulator()) step("Avatar on a full phone", this::avatarFull);
+            if (emulator()) step("a talking take and pins on a full phone, left and come back to", this::workFull);
         } finally {
             roomAgain();
             clean();
@@ -225,7 +226,9 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
 
     // ---- a phone with no room at all -------------------------------------------------------------------
 
-    private void fill() throws Exception {
+    private void fill() throws Exception { fill(app, fillers); }
+
+    static void fill(Context app, List<File> fillers) throws Exception {
         File dir = app.getExternalFilesDir(null);
         for (long piece = 512L << 20; piece >= 64 << 10; ) {
             File f = new File(dir, "TEST_fill_" + fillers.size() + ".bin");
@@ -240,7 +243,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
     }
 
     /** The folder's own last room: the phone keeps some for its media writer when an app has none left. */
-    private void fillFolder() {
+    static void fillFolder(StringBuilder log) {
         String[] df = Emu.shell("df -k /data").trim().split("\\s+");       // (… all, used, free, share, where)
         int n = df.length;
         long kept = Long.parseLong(df[n - 5]) - Long.parseLong(df[n - 4]) - Long.parseLong(df[n - 3]), mb = Math.max(0, kept / 1024 - 6);
@@ -249,7 +252,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
     }
 
     /** Whether the room says so, on a banner over it. */
-    private static boolean told(android.app.Activity a, String words, long ms) {
+    static boolean told(android.app.Activity a, String words, long ms) {
         return until(ms, () -> {
             try {
                 return ui(() -> find(a.getWindow().getDecorView(), v -> v instanceof android.widget.TextView && v.isShown() && ((android.widget.TextView) v).getText().toString().startsWith(words))) != null;
@@ -259,7 +262,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         });
     }
 
-    private void folderRoomAgain() {
+    static void folderRoomAgain() {
         Emu.shell("rm -f /sdcard/TEST_fill.bin");
     }
 
@@ -284,7 +287,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             path[0] = (String) get(a, "characterPath");
             try {
                 fill();
-                fillFolder();
+                fillFolder(log);
                 log.append("INFO  ").append(app.getExternalFilesDir(null).getUsableSpace() / 1024).append(" KB left\n");
                 ui(() -> ((RoomEdit) get(a, "edit")).apply("a change", x -> {
                     hold(x.json, "armL", LIME, 60);
@@ -292,7 +295,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                     new java.util.Random(3).nextBytes(noise);
                     x.json.getJSONObject("pictures").put("iTESTnoise", "data:image/png;base64," + android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP));
                 }));
-                check(told(a, "\u201c" + word + "\u201d could not be saved", 40_000), "on a full phone the room says it could not save");
+                check(told(a, "Your phone is full, so \u201c" + word + "\u201d could not be saved", 40_000), "the room says the phone is full, and what is not saved");
                 shot("5-full");
                 check(Boolean.TRUE.equals(get(a, "unsaved")) && Emu.resumed() == a, "the change stays on the stage, and the room goes on");
                 CharacterDoc[] file = {null};
@@ -314,6 +317,129 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             });
             check(file[0] != null && byName(file[0]) != null, "with the change in it");
             check(many[0] == 1 && many[1] == 0, "in one file, with nothing left beside it (" + many[0] + ", " + many[1] + ")");
+        } finally {
+            roomAgain();
+            folderRoomAgain();
+            if (path[0] != null) io(() -> CharacterStore.remove(app, path[0]));
+        }
+    }
+
+    private static CharacterDoc stage(AvatarRoomActivity a) throws Exception { return (CharacterDoc) get(a, "character"); }
+
+    private static boolean kept(AvatarRoomActivity a, long ms) {
+        return until(ms, () -> { try { return get(a, "characterPath") != null && Boolean.FALSE.equals(get(a, "unsaved")); } catch (Exception e) { return false; } });
+    }
+
+    private static CharacterDoc inFile(Context app, String path) throws Exception {
+        CharacterDoc[] d = {null};
+        io(() -> d[0] = CharacterStore.read(app, path));
+        return d[0];
+    }
+
+    private static boolean has(CharacterDoc d, String key) { return d != null && d.json.has(key); }
+
+    /** A 7 MB take that talks (more than the room that is left) and a pin wired to a shoulder. */
+    private static void work(AvatarRoomActivity a, String mark) throws Exception {
+        byte[] noise = new byte[7 << 20];
+        new java.util.Random(5).nextBytes(noise);
+        final String wav = "data:audio/wav;base64," + android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP);
+        ui(() -> ((RoomEdit) get(a, "edit")).apply(mark, d -> {
+            d.json.put(mark, true);
+            d.json.put("take", new org.json.JSONObject().put("fps", 30).put("n", 0).put("ch", new org.json.JSONObject()).put("TESTvoice", wav));
+            org.json.JSONObject body = byRole(d.json.getJSONObject("root"), "torso");
+            cc.joycreator.avatar.file.Reshape.on(body, null);
+            org.json.JSONObject pin = new org.json.JSONObject().put("id", "TESTpin").put("name", mark).put("x", 10).put("y", 10).put("home", "fix");
+            body.getJSONObject("mesh").getJSONArray("pins").put(pin);
+        }));
+    }
+
+    private static boolean whole(CharacterDoc d, String mark) throws Exception {
+        if (!has(d, mark) || d.json.optJSONObject("take") == null || d.json.getJSONObject("take").optString("TESTvoice").length() < (9 << 20)) return false;
+        org.json.JSONObject body = byRole(d.json.getJSONObject("root"), "torso");
+        return body.has("mesh") && body.getJSONObject("mesh").toString().contains("TESTpin");
+    }
+
+    /** Work done while the phone is full: another character comes on and it is opened again; the room is left and come back to; Undo; Delete. */
+    private void workFull() throws Throwable {
+        AvatarRoomActivity[] room = {null};
+        String[] path = {null};
+        String word = fresh("TEST full work");
+        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+            sc.onActivity(x -> room[0] = x);
+            AvatarRoomActivity a = room[0];
+            Emu.sleep(3500);
+            CharacterDoc d = character(word);
+            ui(() -> call(a, "adopt", d, null, true));
+            ui(() -> call(a, "showCharacter"));
+            ui(() -> { a.saveNow(); return null; });
+            check(kept(a, 60_000), "a character is saved");
+            path[0] = (String) get(a, "characterPath");
+            CharacterStore.Entry[] e = {null};
+            String uid = d.json.getString("uid");
+            io(() -> e[0] = CharacterStore.byUid(app, uid));
+            try {
+                fill();
+                fillFolder(log);
+                work(a, "TESTone");
+                check(told(a, "Your phone is full, so \u201c" + word, 40_000), "the room says the phone is full");
+                shot("6-full-take");
+                ui(() -> { a.saveNow(); return null; });
+                check(told(a, "Your phone is full, so it could not be saved. Nothing was lost", 40_000), "so does a Save asked for");
+                ui(() -> { a.openFromFolder(e[0]); return null; });
+                Emu.sleep(6000);
+                check(whole(stage(a), "TESTone"), "opened again from its card, it is as it was last: the take and the pin are there");
+                // opened again, and another one tapped before it has come: the later one stays (the late one brought the old file, and the work was lost)
+                ui(() -> { a.openFromFolder(e[0]); a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });
+                Emu.sleep(15_000);
+                check(!word.equals(stage(a).name), "a slow one does not take the place of the one tapped after it");
+                ui(() -> { a.openFromFolder(e[0]); return null; });
+                check(until(60_000, () -> { try { return word.equals(stage(a).name) && whole(stage(a), "TESTone"); } catch (Exception x) { return false; } }), "and after another character was on the stage");
+            } finally {
+                roomAgain();
+                folderRoomAgain();
+            }
+            check(kept(a, 90_000), "with room again, it is saved by itself");
+            check(whole(inFile(app, path[0]), "TESTone"), "with the take and the pin in it");
+
+            // undone after the room was left: the undone change must not come back into the file
+            try {
+                fill();
+                fillFolder(log);
+                work(a, "TESTtwo");
+                Emu.sleep(500);
+                sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+                Emu.sleep(8000);
+                sc.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+                Emu.sleep(2500);
+                check(whole(stage(a), "TESTtwo"), "the room left and come back to: the work is on the stage");
+                ui(() -> ((RoomEdit) get(a, "edit")).undo());
+                check(!has(stage(a), "TESTtwo") && has(stage(a), "TESTone"), "Undo takes it back");
+            } finally {
+                roomAgain();
+                folderRoomAgain();
+            }
+            Emu.sleep(25_000);
+            check(until(90_000, () -> { try { CharacterDoc f = inFile(app, path[0]); return has(f, "TESTone") && !has(f, "TESTtwo"); } catch (Exception x) { return false; } }), "with room again the file is as the stage is, without what was undone");
+
+            // deleted while its last change waited for room
+            try {
+                fill();
+                fillFolder(log);
+                work(a, "TESTthree");
+                Emu.sleep(3000);
+                ui(() -> { a.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); return null; });
+                Emu.sleep(8000);
+                ui(() -> { a.characterAction(e[0], "delete", null); return null; });
+                Emu.sleep(8000);
+            } finally {
+                roomAgain();
+                folderRoomAgain();
+            }
+            Emu.sleep(25_000);
+            CharacterStore.Entry[] back = {null};
+            io(() -> back[0] = CharacterStore.byUid(app, uid));
+            check(back[0] == null, "a deleted character does not come back once there is room");
+            if (back[0] != null) io(() -> CharacterStore.remove(app, back[0].path));
         } finally {
             roomAgain();
             folderRoomAgain();

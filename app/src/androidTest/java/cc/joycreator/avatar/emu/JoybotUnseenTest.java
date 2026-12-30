@@ -143,8 +143,27 @@ public class JoybotUnseenTest extends EdgeChecks {
         check(at > 5f, "he is out on the floor when the app goes away: " + at);
         Emu.sleep(16_000);                                                     // longer than his longest way home
         check(bot.getTranslationX() == at, "he waits there: " + at + ", then " + bot.getTranslationX());
+        java.util.List<?> held = (java.util.List<?>) get(bot, "held");
+        Object walk = ui(() -> held.size() == 1 ? held.get(0) : null);
+        check(walk != null, "his walk is what waits (" + held.size() + " waiting)");
+        if (walk == null) { done(); return; }
+        Object way = get(walk, "away");
+        int turn = ((Number) get(walk, "turn")).intValue();
         back(bot);
-        check(until(20_000, () -> bot.getTranslationX() == 0f && bot.getRotation() == 0f), "and goes home once he is seen: " + bot.getTranslationX());
+        movesWithinASecond("his walk goes on", () -> now(walk, "last"));
+        // His way home is up to 12 s of steps of at most 50 ms each: an emulator that draws slowly needs longer. So the frames
+        // are counted, and who has him is told: a walk that stopped, or another mover that took him, is not a slow one.
+        int[] frames = new int[1];
+        String[] was = {now(walk, "last")};
+        long t = SystemClock.uptimeMillis();
+        boolean home = until(60_000, () -> {
+            String l = now(walk, "last");
+            if (!l.equals(was[0])) { frames[0]++; was[0] = l; }
+            return bot.getTranslationX() == 0f && bot.getRotation() == 0f;
+        });
+        String how = bot.getTranslationX() + ", " + now(way, "phase") + ", " + frames[0] + " frames seen in " + (SystemClock.uptimeMillis() - t) + " ms, "
+                + (now(bot, "flight").equals("" + turn) ? "still his own walk" : "taken over by another mover");
+        check(home && now(way, "phase").equals("DONE"), "and goes home once he is seen: " + how);
         done();
     }
 
@@ -285,6 +304,10 @@ public class JoybotUnseenTest extends EdgeChecks {
             }
             return b.toString();
         });
+    }
+
+    private static String now(Object of, String name) {
+        try { return "" + get(of, name); } catch (Exception e) { throw new AssertionError(e); }
     }
 
     private static boolean runs(JoybotView bot, String animator) {

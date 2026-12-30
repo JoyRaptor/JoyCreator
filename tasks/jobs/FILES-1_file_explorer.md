@@ -1,6 +1,6 @@
 # FILES-1: the engine behind the file explorer, phone and PC
 
-**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 piece 1 of 10 built and tested on the PC, not connected yet  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 pieces 1, 2 and part of 4 of 10 built and tested on the PC, not connected yet; the phone film chooser is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
 
 The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
 
@@ -311,10 +311,54 @@ What the map of the app showed (read 2026-12-29, nothing run), for whoever build
   cloud builds, so a chooser on the phone must work without it.
 
 Not built yet of piece 2: the real makers (the lead brings the Windows still; a film's still at 40% and strips of
-12 need a decoder), and the phone's chooser screen, `FilePick`, and the switch of Studio's two launch lines.
+12 need a decoder). The phone's chooser screen is built and in `joy-creator` since 12-30 (STATE row
+`studio.add-a-film`): Studio's Add, Video clip opens it; emulators Android 13 and 10, 22 of 22; no real phone yet.
+
+**Piece 4, first part: put, rename, new folder, taking back, the tree** (`put.rs`, `hands.rs`, 12-30; PC and any
+place with a plain path; not connected to a page). As built, where it differs from the table above:
+- `files_put {from: [paths], ticket?, to, how?: "copy"|"move"|"link"}` answers `{job, how}` at once. Without
+  `how` it does what Windows does with nothing held down: within a drive it moves, to another it copies. The page
+  sends `how` for Ctrl, Shift and Alt. The job's last `files_job` carries `{state: "done"|"stopped"|"failed",
+  count, kept_both: [names], failed: [{path, why}], undo}`; `done` and `total` in it are bytes.
+- `files_undo {undo}` answers `{back, stayed: [names]}`, once. A moved thing goes back; a copy or shortcut we
+  made goes into the system's bin; a new folder goes while it is empty. What he changed since, and what cannot go
+  back because its old name is taken, stays and is named. Never removed for good.
+- `files_new_folder`, `files_rename` answer `{item, undo, name, kept_both}`; one name rule for every system.
+- `files_folders {path?, after?, count?}` answers a screenful (200, at most 500) with `total`, `more`, `after`.
+  Without a path: his places (the drives are the host's to add).
+- `files_cancel {job}`, `files_jobs`; `files_home` now says `can`.
+- A page can name nothing outside his folders. For a drop from Windows the window gives the paths to
+  `Explore::ticket(paths)` and the page gets a ticket, good for one `files_put` within two minutes.
+- The host turns it on with `Explore::writes(own_folder, hands, shell)`. `Hands` is the real disk; `Shell` is the
+  system's bin and shortcuts and is the lead's to bring (Windows' own file service, so that Explorer's Ctrl+Z can
+  see it too). Without a shell there are no shortcuts, and taking a copy back leaves it rather than deleting it.
+How it keeps its promises: a copy is written under a name of our own, read back and compared, then given its name
+by first taking that name with an empty file, which only succeeds where nothing is; the original of a move goes
+only after that, and only while it is as it was; every step is in a diary in the program's own folder, and the
+next start tidies a cut job. Proof, 18 tests in `tests/putting.rs` on made-up files on the real disk: a disk full
+or locked at every single step, and the power going at every single step (both within a drive and between
+drives), lose nothing, overwrite nothing and leave nothing of ours behind; stopping leaves no half file; one
+press takes a batch back; names; nothing outside his folders; the first 200 of 10,000 folders in 74 ms. Each of
+six deliberate breaks of the code fails these tests. Crate: 62 tests, fmt and clippy clean, Windows only so far.
+After the lead's reading (12-30): the original of a folder moved between drives is removed file by file, only
+the very files that were copied, each looked at again right before and only while unchanged; folders only when
+empty by then. A file saved into the original meanwhile, or saved again at the same length, stays there, and the
+job says so (test). Between the last look at a file and its removal a moment remains that only the system's own
+file service could close. A folder that has one of the program's own folders in it, at any depth, is kept the
+same on his devices or holds such a folder: it is not moved or renamed until the folder service can tell a moved
+folder from an unplugged one (test); what lies in it moves as ever. A folder never goes into itself under any
+spelling: both paths are the real ones by then (test). What a copy between drives carries: the bytes, the time
+of last change, and on Windows the mark that a file came from the internet (test). What it does not carry:
+read-only and hidden, who may open it, the time it was made, and any other second stream. A move within a drive
+is a renaming and keeps everything.
+Not built of piece 4: pins and recent folders; jobs wait for nothing (each runs at once); a job cut by a restart
+is tidied, not finished; between devices; the warning for kept folders; the real Recycle Bin and `.lnk` (lead).
+Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine
+two folders are on different drives), no network share, no memory card, no file over 4 MB, Linux and Mac not run.
 
 ## What is not proven
-Nothing on a phone. Nothing from a page. Everything after piece 1 is not built.
+The PC engine: nothing from a page, nothing by hand. The phone chooser: nothing on a real phone. Pieces 3 and 5
+to 10 are not built; piece 4 in part (above).
 
 ## Specs, handoffs and evidence
 - `portal/SPEC.md` (bridge, working rules), `portal/PLAN.md` (how pieces are tested), `portal/CONTRACT.md`

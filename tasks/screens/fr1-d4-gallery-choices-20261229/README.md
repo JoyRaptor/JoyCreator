@@ -44,6 +44,6 @@ save, share and delete sit at the top. Shows the most at once; says the least ab
 
 - `index.html`: the one page.
 - `a_*` and `b_*`: real screenshots from the emulator (`tools/cloud/emulator/scripts/detect_choice.sh`), phone and tablet.
-  Not there: the built wall on a tablet while selecting (the emulator's long-press did not take), and the wall's new pull
-  handle for dates, which was added after these were taken.
+  `b_wall_tablet_selecting.png` and `b_wall_tablet_handle.png` came later, from `detect_save.sh`. The handle is seen
+  standing at the right edge, not being pulled: the emulator's finger did not take it.
 - `c_*` and `d_*`: drawn by `draw_choices.py` in this folder, phone 1080 x 2160 and tablet 2560 x 1800, the emulator's sizes.

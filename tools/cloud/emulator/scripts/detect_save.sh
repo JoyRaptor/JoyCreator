@@ -167,6 +167,9 @@ set -- $BOX
 if [ -n "${5:-}" ] && [ -n "$DENS" ]; then
     # At the end of the wall the handle's foot is where the last card ends: the list keeps 96 dp and the height of the
     # app's bar free below it (run 52657853707 took it 96 dp above the list's own foot, which was under the handle).
+    # NOT PROVEN YET: run 52660187235 pressed the right place on the tablet and the handle was still not taken; its
+    # picture shows the handle standing, not held. Two `input`s cannot be timed to 1.4 s here. A hand on a real phone
+    # settles it.
     HX=$(($3 - 10)); HY=$(($5 - 24 * DENS / 160))
     # a short stroke down brings the handle out; the next finger takes it and drags it up, slowly, so it can be photographed held
     # The handle stays 1.4 s after the wall last moved, and an `input` takes about a second to begin: both are started

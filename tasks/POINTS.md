@@ -18,15 +18,15 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 327 points**
+**Total open: 378 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 37 |
-| JoyBrush | 64 |
+| Studio | 59 |
+| JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 17 |
+| Avatar/puppets/SpriteLab | 31 |
 | Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
@@ -35,17 +35,25 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **327** |
+| **Total** | **378** |
 
-**Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
+**Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (37)
+## Studio (59)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| STU-w-soundin | Add > Music or sound goes straight to Android's file box: no pick from the app's Library and no built-in sounds; and no way to swap a sound for another (delete and add again) | 3 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-fade | Fade is hidden: hold the sound > More > "Fade selected", or double-tap into the sound editor; nothing in the sound's own toolbar or Volume panel says fade. A silent clip shows no sound controls and no word that it is silent | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-sndmore | "More" at the foot of the sound editor opens nothing (the word disappears); the editor's title is cut off and its small text sits over the picture | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
+| STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
+| STU-maskwhere | STATE claims masks without limit; the Mask tab exists only for pictures, video overlays and FX layers: no mask on titles, sprites, visualizers, cards, documents or main clips. Also the picture Mask tab itself says a mask alone shows only in the film, not while editing (preview unlike export) | 3 | Surface, 12-30 (read, not run) | open |
+| STU-bendmain | STATE says Bend works on main-track clips ("PiP + spine"); the button is switched off for main clips | 2 | Surface, 12-30 (read, not run) | open |
+| STU-linkmenu | Project menu "Link selected" and "Unlink selected" show a message and do nothing; the Link button works | 1 | Surface, 12-30 (read, not run) | open |
 | STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
@@ -74,19 +82,23 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOICE-1 | Recording a voice in Studio, proven on the emulator only: how far the film starts after the voice on a real phone, headphones really pulled out, a real call (`StudioVoiceTakeTest` on the Note 9; its full-phone and killed cases stay on the emulator) | 1 | [STATE](STATE.md) | agent |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| STU-stillwhite | Paused in the held part of a looping still, the preview shows no film (black, so white under Invert) while the export shows the held frame. `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails every time on the cloud emulator (80.85 % off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-playhead | After a transition is added and undone in a messy film, the timeline stands at 1,990 ms and the preview at 90 ms (`StudioMessyFilmTest.messFourOverlapping`, step 18; the same on joy-creator before the timeline hunt landed, run 52629674553) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-loopstill | A still picture that loops draws in the wrong order among the layers in its repeat (`MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat`; the same on joy-creator before the timeline hunt landed, run 52629707603) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-picpip | Move a still picture from the film up to a layer (the clip's Move drawer): the preview never draws it, it asks the video reader for its picture and gets none (seen in `StudioCutShortTest`'s film on the emulator 12-29, older than that landing; the exported film not looked at) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-hunt9 | The timeline hunt on the Note 9: StudioClipInFrontTest, StudioCardOnTopTest, StudioInAHurryTest#oneOverAnother, StudioFullFilmTest | 1 | [STU-TIMELINE-HUNT](jobs/STU-TIMELINE-HUNT.md) | worker |
-| STU-pip2 | Two pictures-in-picture, paused: the preview can stay in the old layer order, so an effect layer misses what lies under it (`twoPipsDrawInTrueOrder`, 9 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
-| STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-trailset | In the full motion set on the cloud emulator the three playing-trail checks (`MotionFootageTrailTest`) and `aLyricLookAfterPlayingShowsAsInItsExport` are unsteady: the playing preview drops a frame or two and reads 0 to 4.6 % off the film from run to run, on the commit before the live-preview change as well (clean, 2.2 %, red in three runs). Run alone (`foottrail`) the trail checks are clean. Find what the earlier tests leave behind, or make the check say the emulator fell behind | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-playrim | While a film plays, the player's last frame can show round a cropped, placed or faded clip under the effects chain; paused it is black as in the film. Hiding it while playing made the trail check alone fail 4 readings of 9 on the emulator, none of 23 without | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (64)
+## JoyBrush (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
+| JB-openrecent | No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 2 | Surface, 12-30 (read) | open |
+| JB-smallfinds | Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 3 | Surface, 12-30 (read) | open |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -151,10 +163,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (17)
+## Avatar/puppets/SpriteLab (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| AVA-w1 | A puppet drawn in JoyBrush cannot be made to work: it arrives invisible on the dark stage, as one Torso piece though it had 3 layers and pins, and nothing moves (pictures 65, 67, 74) | 5 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w2 | A blank new puppet cannot get a picture from inside the app: only Android's file boxes, no "draw it here" and no pick from the app's own pictures (27, 28). And drawing-to-puppet is buried: JoyBrush > Joybot > Files > Puppet pins, its button off the screen's edge (62) | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w3 | Owner's gripe 3 stands on the phone: the in-between diamond opens "Landmarks"; there is no way to change the in-between angle (15, 93, 97) | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
+| AVA-w4 | Small things seen on the walk: on entering the room Joybot says a file is not a character it can open (03); a black-ink puppet is nearly invisible in the Studio film and export (79, 82); white pin names on white paper and a blank card preview for the drawn puppet (62, 75); Avatar Studio is found only by swiping room names; the Scene/Character strip covers feet and paws; the head pad barely turns right; identical project names in "Send to which project?" | 3 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | AVA-stucut | In Studio and in the exported film a character is cut off at the edge of its own drawing (CharacterItemPuppet.java:94 clips to the drawing's size); Avatar Studio's stage does not cut. A part held outside the drawing (a square held by the foot lost about 12 of 120 units) is missing in the film. Taking the cut away changes how characters look in existing projects: the owner rules. AvatarImpatientTest#hurried goes red now and then until then | 2 | Surface, 12-30 | owner rules |
 | AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1345,3 +1361,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 JB-sendback done: all four ways out work on the real Note 9 (Portal lead; JPEG and PSD, SVG not tried), -1; new row FOLDER-delete +2. Total 323
 - 2026-12-30 new row AVA-stucut +2 (Studio cuts a character at its drawing's edge). Total 325
 - 2026-12-30 new row BOT-bgcpu +2 (an animation runs on in the background). Total 327
+- 2026-12-30 the owner's end-to-end standard: STU-walk +8 and its first three findings +6. Total 341
+- 2026-12-30 STU-stillwhite, STU-pip2, STU-pipmask closed: `order` passes 29 of 29 on the cloud emulator, and every effect, blend, mask, key and transition was held against the film (`StudioEveryEffectTest`); what differed is fixed in the same landing; new rows STU-trailset, STU-playrim, STU-filmpic for what stays open: -3 +3
+- 2026-12-30 JoyBrush walk JB-walk +8 and its first findings +5. Total 354
+- 2026-12-30 the first hands-on walk (Avatar Studio, Note 9): five rows, +16. Total 370
+- 2026-12-30 the Studio sound walk on the Note 9: four rows, +8. Total 378

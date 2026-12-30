@@ -118,7 +118,7 @@ public final class CaptionTextureCache {
     public synchronized Bitmap getOrCreate(@NonNull Clip clip, int bindingIdx,
                                            @NonNull Clip.CaptionBinding binding,
                                            long sourceMs,
-                                           int videoW, int videoH) {
+                                           int videoW, int videoH, boolean paused) {
         if (videoW <= 0 || videoH <= 0) return null;
         com.fadcam.ui.faditor.transcript.NamedTranscript nt = clip.transcriptForBinding(binding);
         if (nt == null || nt.transcript == null || nt.transcript.isEmpty()) return null;
@@ -178,12 +178,17 @@ public final class CaptionTextureCache {
         // W1-P016: which layout pieces are bold changes the pixels, so the mask is part of the key.
         List<Boolean> boldList = grouping.anyBold
                 ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, words, phraseIdx) : null;
+        // The spoken word's first 0.3 s, as the film draws them, while paused (12-25). Playing, it is drawn once per word at
+        // its resting size: a new picture of the caption every frame is what this cache is there to spare.
+        float pop = !paused || style.slideGroup ? 1f
+                : com.fadcam.ui.faditor.transcript.CaptionAnimator.emphasis(style, sourceMs, words.words.get(activeIdx).startMs);
         String key = keyFor(clip.getId(), bindingIdx, renderedPhrase, activeIdx, style, fittedPx, binding.boxWidthFraction, videoW, videoH)
-                + boldMask(boldList) + "|at" + visible.indexOf(activeIdx);   // a trim renumbers the words: which one is lit
+                + boldMask(boldList) + "|at" + visible.indexOf(activeIdx)
+                + (pop == 1f ? "" : "|pop" + Math.round(pop * 100f));   // a trim renumbers the words: which one is lit
         Bitmap cached = map.get(key);
         if (cached != null && !cached.isRecycled()) return cached;
 
-        Bitmap bmp = rasterizeCaption(binding, style, words, grouping, phraseIdx, layoutWords, boldList, activeIdx, fittedPx, videoW, videoH);
+        Bitmap bmp = rasterizeCaption(binding, style, words, grouping, phraseIdx, layoutWords, boldList, activeIdx, pop, fittedPx, videoW, videoH);
         if (bmp == null) return null;
         put(key, bmp);
         return bmp;
@@ -320,7 +325,7 @@ public final class CaptionTextureCache {
                                            @NonNull CaptionPhrases grouping,
                                            int phraseIdx, @NonNull List<String> layoutWords,
                                            @Nullable List<Boolean> boldList,
-                                           int activeWordIdx,
+                                           int activeWordIdx, float pop,
                                            float fittedPx, int videoW, int videoH) {
         boolean slide = grouping.slideMode;
         float fontPxSup = Math.max(1f, fittedPx * SUPERSAMPLE);
@@ -411,10 +416,13 @@ public final class CaptionTextureCache {
         // (FxLivePreviewController#buildCaptionOverlays derives halfW/halfH from the bitmap size):
         // a symmetric inflation grows the quad about the same centre and the caption's on-screen
         // pose does not move. Asymmetric padding would have shifted it.
+        com.fadcam.ui.faditor.transcript.CaptionAnimator.Transform lit =
+                com.fadcam.ui.faditor.transcript.CaptionAnimator.transform(style, pop, fontPxSup);
+        float grown = (Math.max(1.15f, lit.scaleX) - 1f) / 2f;
         float inkBleed = fontPxSup * (0.17f + 0.04f);
         // SLIDE mode has no karaoke emphasis (see the `active` computation below), so no overshoot.
-        float bleedH = inkBleed + (slide ? 0f : widest * 0.075f);
-        float bleedV = inkBleed + (slide ? 0f : lineH * 0.15f);
+        float bleedH = inkBleed + (slide ? 0f : widest * grown);
+        float bleedV = inkBleed + (slide ? 0f : lineH * grown * 2f + Math.abs(lit.dy));
         int bmpW = Math.max(1, (int)Math.ceil(widest + padH*2 + bleedH*2));
         int bmpH = Math.max(1, (int)Math.ceil(totalHSup + padV*2 + bleedV*2));
         if (bmpW > 4096 || bmpH > 4096) {
@@ -464,14 +472,14 @@ public final class CaptionTextureCache {
                     // SLIDE mode: no karaoke emphasis — the whole slide reads as one block.
                     boolean active = !slide && srcs.get(k) == activeWordIdx;
                     int fillColor = active ? style.activeColor : style.baseColor;
-                    // Emphasis scale baked at settled 1.15 for active word (avoid per-frame raster during 300ms easing)
-                    // We do not animate per-frame; we bake final emphasis.
-                    float scale = active ? 1.15f : 1f;
                     // Draw with scale about word center
                     c.save();
                     float ucx = x + ww/2f;
                     float ucy = baseY - (fm.descent - fm.ascent)*0.35f;
-                    if (scale != 1f) c.scale(scale, scale, ucx, ucy);
+                    if (active) {
+                        c.translate(0f, lit.dy);
+                        c.scale(lit.scaleX, lit.scaleY, ucx, ucy);
+                    }
                     // Outline stroke
                     if (style.outline) {
                         tp.setStyle(Paint.Style.STROKE);

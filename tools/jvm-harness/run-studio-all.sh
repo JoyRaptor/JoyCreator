@@ -50,6 +50,7 @@ STUDIO_SUITES="$STUDIO_SUITES fullfilmcost" # what an hour of film costs per edi
 STUDIO_SUITES="$STUDIO_SUITES compsession" # Mask, Key and Blend in an open drawer (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldages" # how old a Library card and the lobby say a thing is (own line)
 STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)
 STUDIO_SUITES="$STUDIO_SUITES saverun" # saving into Downloads (own line)
 STUDIO_SUITES="$STUDIO_SUITES move-hunt" # the recordings move and saving at their edges; known faults say so and pass (own line)

@@ -45,15 +45,17 @@ public class StudioVisAudioBindingTest {
             newItem.setAccessible(true);
             Object item = newItem.newInstance(renderer);
             field(type, "lookJson").set(item, "{}");
-            ((Map)field(StudioVis.class, "items").get(bridge)).put("export:item", item);
+            Object lane = field(StudioVis.class, "mainLane").get(bridge);   // the items stand in the lane that draws them
+            ((Map)field(lane.getClass(), "items").get(lane)).put("export:item", item);
             Uri a = mock(Uri.class), b = mock(Uri.class);
             frame(bridge, a, 1000);
             SoundClock first = clocks.constructed().get(0);
             verify(renderer).setHitCounter(first);
             verify(first).at(1);
+            clearInvocations(first);   // a frame also sets its rate and asks whether it listens; from here on it must be left alone
             frame(bridge, null, 800);
             verify(renderer).setHitCounter(null);
-            verifyNoMoreInteractions(first);
+            verifyNoInteractions(first);
             frame(bridge, b, 700);
             SoundClock second = clocks.constructed().get(1);
             verify(renderer).setHitCounter(second);

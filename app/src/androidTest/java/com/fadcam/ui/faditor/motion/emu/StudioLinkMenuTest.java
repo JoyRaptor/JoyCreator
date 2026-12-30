@@ -113,6 +113,7 @@ public final class StudioLinkMenuTest {
     private void menu(String row) throws Exception {
         onMain(() -> a.findViewById(R.id.editor_title).performClick());
         Thread.sleep(1200);
+        shot("name-box");
         press(a.getString(R.string.studio_sheet_more), 0);
         Thread.sleep(1200);
         press(row, 0);
@@ -151,10 +152,20 @@ public final class StudioLinkMenuTest {
 
     private static List<AccessibilityNodeInfo> named(String words) {
         List<AccessibilityNodeInfo> out = new ArrayList<>();
-        AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
-        if (root == null) return out;
-        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(words)) {
-            if (words.contentEquals(String.valueOf(n.getText())) || words.contentEquals(String.valueOf(n.getContentDescription()))) out.add(n);
+        // Every window: the name box brings the keyboard up, and the keyboard is then the active one.
+        android.app.UiAutomation ui = MotionEmu.ins().getUiAutomation();
+        android.accessibilityservice.AccessibilityServiceInfo info = ui.getServiceInfo();
+        if (info != null && (info.flags & android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) == 0) {
+            info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            ui.setServiceInfo(info);
+        }
+        List<AccessibilityNodeInfo> roots = new ArrayList<>();
+        for (android.view.accessibility.AccessibilityWindowInfo w : ui.getWindows()) if (w.getRoot() != null) roots.add(w.getRoot());
+        if (roots.isEmpty() && ui.getRootInActiveWindow() != null) roots.add(ui.getRootInActiveWindow());
+        for (AccessibilityNodeInfo root : roots) {
+            for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(words)) {
+                if (words.contentEquals(String.valueOf(n.getText())) || words.contentEquals(String.valueOf(n.getContentDescription()))) out.add(n);
+            }
         }
         return out;
     }

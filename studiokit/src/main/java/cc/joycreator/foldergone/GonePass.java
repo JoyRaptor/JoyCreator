@@ -107,6 +107,11 @@ public final class GonePass {
         return o;
     }
 
+    /** What was deleted before there were notes, of every kind ({@link Mirrored#first}): before anything is written into the folder. */
+    public void first(JoyFolder jf) {
+        for (Shelf shelf : shelves) notes.first(jf, shelf);
+    }
+
     /** The folder can't be opened now: when it can be again, the wait begins again. */
     public synchronized void away() {
         still.lost();
@@ -167,6 +172,7 @@ public final class GonePass {
     private List<Missing> missing(JoyFolder jf, Map<String, FolderIndex.Item> there, Outcome o) throws IOException {
         List<Missing> all = new ArrayList<>();
         for (Shelf shelf : shelves) {
+            notes.first(jf, shelf);
             List<Shelf.Thing> things = shelf.things(jf);
             if (things == null) continue;
             String kind = shelf.kind();
@@ -299,9 +305,10 @@ public final class GonePass {
             putBack(jf, m, o);   // the person's newer work wins over a deletion of what it was
             return true;
         }
-        if (!isInTrash(jf, m, now)) return false;
+        String inTrash = inTrash(jf, m, now);
+        if (inTrash == null) return false;
         try {
-            m.shelf.takeOut(jf, m.thing, says);
+            m.shelf.takeOut(jf, m.thing, says, inTrash);
             m.forget(notes);
             o.trashed++;
         } catch (IOException | RuntimeException e) {
@@ -311,7 +318,8 @@ public final class GonePass {
         return true;
     }
 
-    private static boolean isInTrash(JoyFolder jf, Missing m, long now) {
+    /** Its name in the Trash, when these very contents were put there lately; else null. */
+    private static String inTrash(JoyFolder jf, Missing m, long now) {
         try {
             Map<String, Long> sizes = new HashMap<>();
             for (JoyFs.Entry e : jf.fs.list(JoyFolder.TRASH)) if (!e.dir) sizes.put(e.name, e.size);
@@ -319,18 +327,18 @@ public final class GonePass {
                 Long size = sizes.get(t.name);
                 if (size == null || now - t.at > TRASHED_LATELY_MS || !m.shelf.holds(t.from)) continue;
                 if (m.shelf.sameSize() && size != m.note.size) continue;
-                if (m.note.file.equals(m.shelf.saysIn(jf, Placement.join(JoyFolder.TRASH, t.name)))) return true;
+                if (m.note.file.equals(m.shelf.saysIn(jf, Placement.join(JoyFolder.TRASH, t.name)))) return t.name;
             }
         } catch (IOException | RuntimeException unread) {
             // then it gets a copy of its own
         }
-        return false;
+        return null;
     }
 
     private boolean trash(JoyFolder jf, Missing m, long now, Outcome o) {
         try {
-            m.shelf.trash(jf, m.thing, m.note.place, now);
-            m.shelf.takeOut(jf, m.thing, m.note.says);
+            String name = m.shelf.trash(jf, m.thing, m.note.place, now);
+            m.shelf.takeOut(jf, m.thing, m.note.says, name);
             m.forget(notes);
             o.trashed++;
             return true;

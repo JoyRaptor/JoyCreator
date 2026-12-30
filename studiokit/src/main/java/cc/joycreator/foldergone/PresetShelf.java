@@ -21,6 +21,11 @@ public final class PresetShelf implements Shelf {
         String read(PresetFiles.Kind kind);
 
         void write(PresetFiles.Kind kind, String blob);
+
+        /** The names an app from before there were notes wrote down as being in the folder too. */
+        default java.util.Set<String> mirroredOnce(PresetFiles.Kind kind) {
+            return java.util.Collections.emptySet();
+        }
     }
 
     private final Store store;
@@ -98,6 +103,16 @@ public final class PresetShelf implements Shelf {
         return s == null ? null : kindOf(t).id + s;
     }
 
+    /** Its settings were not written down then, only its name: the size of its file has to speak for them. */
+    @Override public Before before(JoyFolder jf, Thing t) {
+        PresetFiles.Kind k = kindOf(t);
+        JsonObject s = settings(t);
+        if (s == null || !store.mirroredOnce(k).contains(nameOf(t))) return null;
+        String says = says(t);
+        return new Before(t, PresetFiles.usualPlace(k, nameOf(t)), says, says, PresetFiles.body(k, nameOf(t), s).length, -1,
+                java.util.Collections.emptySet());
+    }
+
     @Override public boolean busy(Thing t) {
         return false;
     }
@@ -113,13 +128,13 @@ public final class PresetShelf implements Shelf {
         return key(k, name);
     }
 
-    @Override public void trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
+    @Override public String trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
         JsonObject s = settings(t);
         if (s == null) throw new IOException("a preset is not in the app any more");
-        jf.trashCopyFrom(from, new java.io.ByteArrayInputStream(PresetFiles.body(kindOf(t), nameOf(t), s)), null, now);
+        return jf.trashCopyFrom(from, new java.io.ByteArrayInputStream(PresetFiles.body(kindOf(t), nameOf(t), s)), null, now);
     }
 
-    @Override public void takeOut(JoyFolder jf, Thing t, String says) throws IOException {
+    @Override public void takeOut(JoyFolder jf, Thing t, String says, String trashName) throws IOException {
         if (!says.equals(says(t))) throw new IOException("a preset has changed");
         PresetFiles.Kind k = kindOf(t);
         JsonObject all = PresetFiles.parse(store.read(k));

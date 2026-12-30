@@ -76,11 +76,44 @@ public interface Shelf {
     /** Its copy is at {@code path} now (moved or renamed). The key it has from now on. */
     String moved(JoyFolder jf, Thing t, String path) throws IOException;
 
-    /** Put a copy into the folder's Trash, as if it had been deleted from {@code from}. Returns only when it is whole there. */
-    void trash(JoyFolder jf, Thing t, String from, long now) throws IOException;
+    /**
+     * Put a copy into the folder's Trash, as if it had been deleted from {@code from}. Returns only when it is whole there: its name
+     * in the Trash.
+     */
+    String trash(JoyFolder jf, Thing t, String from, long now) throws IOException;
 
-    /** It is safe in the Trash: out of the app, unless it says something else than {@code says} by now (that throws). */
-    void takeOut(JoyFolder jf, Thing t, String says) throws IOException;
+    /**
+     * It is safe in the Trash, as {@code trashName}: out of the app, unless it says something else than {@code says} by now (that
+     * throws).
+     */
+    void takeOut(JoyFolder jf, Thing t, String says, String trashName) throws IOException;
+
+    /** What the app wrote down of a copy before there were notes ({@link Mirrored#first}). */
+    final class Before {
+        final Thing thing;
+        final String place, says, file;
+        final long size, modified;
+        final Collection<String> uses;
+
+        /** @param modified the file's date in the folder; -1 when that was never written down */
+        public Before(Thing thing, String place, String says, String file, long size, long modified, Collection<String> uses) {
+            this.thing = thing;
+            this.place = place;
+            this.says = says;
+            this.file = file;
+            this.size = size;
+            this.modified = modified;
+            this.uses = uses;
+        }
+    }
+
+    /**
+     * What the app knew of {@code t}'s copy before there were notes; null when it wrote nothing down, or has changed the item since.
+     * Asked only for an item whose copy is not in its place.
+     */
+    default Before before(JoyFolder jf, Thing t) throws IOException {
+        return null;
+    }
 
     /** Write its copy into the folder again. */
     void putBack(JoyFolder jf, Thing t) throws IOException;

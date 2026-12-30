@@ -52,6 +52,11 @@ public final class FleetGuard {
     static final long ASK_MS = 60_000L;
     /** After a No, the same screen takes no new ask for this long, so a stranger cannot nag. */
     static final long REST_MS = 10_000L;
+    /**
+     * A Yes in this last part of the minute is not taken, on either phone: the other phone looks again only every so often,
+     * and a Yes it can no longer look into would count on one phone and not on the other.
+     */
+    static final long LAST_MS = 2_000L;
     private static final int WINDOW = 256;
 
     private static final class Seen {
@@ -159,12 +164,13 @@ public final class FleetGuard {
     /** The owner answered, about exactly the ask they were shown. Returns the phone that may come in now, or null. */
     public synchronized Known answer(Ask shown, boolean yes, long nowMs) {
         if (shown == null || ask != shown || !open) return null;
+        // Too late to count on both phones. The question stays until its minute ends: the asking phone reads silence, not an answer.
+        if (yes && nowMs - shown.at >= ASK_MS - LAST_MS) return null;
         ask = null;
         if (!yes) {
             restUntil = nowMs + REST_MS;
             return null;
         }
-        if (nowMs - shown.at >= ASK_MS) return null;
         letIn = shown;
         return new Known(shown.id, shown.name, shown.secret);
     }

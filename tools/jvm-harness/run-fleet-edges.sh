@@ -35,4 +35,7 @@ fault "the wait does not say where the camera stands" FleetHost.java 's/return p
 fault "a question in its name reads as answered" FleetHost.java 's/return plain(425, "run " + guard.run);/return plain(401, "run " + guard.run);/'
 fault "a line that is told to wait learns nothing" FleetLine.java 's/(r.code != 401 \&\& r.code != 425)/r.code != 401/'
 fault "a line that is told to wait asks on" FleetLine.java 's/ \&\& !w\[1\].equals(tried)) {/) {/'
+# A yes in the last moment of the minute.
+fault "a yes in the last moment is taken" FleetJoin.java 's/until = end - FleetGuard.LAST_MS;/until = end;/'
+fault "the camera's yes in the last moment is taken" FleetGuard.java 's/nowMs - shown.at >= ASK_MS - LAST_MS/nowMs - shown.at >= ASK_MS/'
 exit $(( REAL != 0 || bad != 0 ))

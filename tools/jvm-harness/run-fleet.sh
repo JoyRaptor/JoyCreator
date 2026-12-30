@@ -58,7 +58,7 @@ fault "the hint is taken for a yes" FleetJoin.java 's/nameIn.apply(line.get("\/f
 fault "another name than the one shown" FleetJoin.java 's/!m.name.equals(FleetGuard.cleanName(now))/false/'
 fault "the camera keeps it at its own yes" FleetGuard.java 's/^        letIn = shown;/        known.put(shown.id, new Known(shown.id, shown.name, shown.secret));/'
 fault "the camera's yes never lapses" FleetGuard.java 's/if (letIn != null \&\& nowMs - letIn.at >= ASK_MS) letIn = null;//'
-fault "the camera's yes after the time" FleetGuard.java 's/if (nowMs - shown.at >= ASK_MS) return null;//'
+fault "the camera's yes after the time" FleetGuard.java 's/if (yes \&\& nowMs - shown.at >= ASK_MS - LAST_MS) return null;//'
 fault "the camera's yes outlives its try" FleetGuard.java '/!letIn.id.equals(id)) return Answer.BUSY;/{n;d}'
 fault "another phone pushes in after the yes" FleetGuard.java 's/if (letIn != null \&\& !letIn.id.equals(id)) return Answer.BUSY;//'
 fault "leaving keeps the camera's yes" FleetGuard.java 's/ask = letIn = null;/ask = null;/'

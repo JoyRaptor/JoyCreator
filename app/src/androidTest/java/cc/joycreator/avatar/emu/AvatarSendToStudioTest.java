@@ -164,8 +164,9 @@ public class AvatarSendToStudioTest {
             shot(out, "0-picker-joytest", log);
             boolean asked = false;
             for (int i = 0; i < 3 && !asked; i++) {
-                Emu.clickText("Use this folder", 10000);
-                asked = Emu.find("=Allow", 5000) != null;
+                // the press that worked takes the button away; on a slow emulator the question comes later than that
+                if (i == 0 || Emu.find("Use this folder", 1000) != null) Emu.clickText("Use this folder", 10000);
+                asked = Emu.find("=Allow", 10_000) != null;
             }
             shot(out, "0-picker-allow", log);
             Emu.clickText("=Allow", 5000);

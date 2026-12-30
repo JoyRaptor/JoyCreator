@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 323 points**
+**Total open: 327 points**
 
 | Wing | Points |
 |---|---|
@@ -26,8 +26,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 15 |
-| Joybot | 26 |
+| Avatar/puppets/SpriteLab | 17 |
+| Joybot | 28 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
 | Library/files/safety | 22 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **323** |
+| **Total** | **327** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -151,10 +151,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (15)
+## Avatar/puppets/SpriteLab (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| AVA-stucut | In Studio and in the exported film a character is cut off at the edge of its own drawing (CharacterItemPuppet.java:94 clips to the drawing's size); Avatar Studio's stage does not cut. A part held outside the drawing (a square held by the foot lost about 12 of 120 units) is missing in the film. Taking the cut away changes how characters look in existing projects: the owner rules. AvatarImpatientTest#hurried goes red now and then until then | 2 | Surface, 12-30 | owner rules |
 | AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant. **Done 12-29 (owner: all three, parity with the design page):** a finger dragged across the pad now turns the head with it, part-way between two drawings, and the nearest drawing stays when it lifts (fail-first 52621672803, new 52621756554 and 52630217219); the dots select and the diamonds open the in-between. Side by side with the design page it is the owner's to judge after the next install | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -172,10 +173,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (26)
+## Joybot (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BOT-bgcpu | Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 2 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -1341,3 +1343,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 EMU-red 3 to 2 (first parts landed); UI-crashfinds stays 1 (the audit's rest mended). Total 325
 - 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Total 322
 - 2026-12-30 JB-sendback done: all four ways out work on the real Note 9 (Portal lead; JPEG and PSD, SVG not tried), -1; new row FOLDER-delete +2. Total 323
+- 2026-12-30 new row AVA-stucut +2 (Studio cuts a character at its drawing's edge). Total 325
+- 2026-12-30 new row BOT-bgcpu +2 (an animation runs on in the background). Total 327

@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/cc/joycreator/fleet
 OUT=tools/jvm-harness/out-fleet.$$
 trap 'rm -rf "tools/jvm-harness/out-fleet.$$"' EXIT
+# Without the compiler every planted fault would read as not caught: say what is missing, and stop.
+type -P javac >/dev/null 2>&1 || { echo "FAIL no javac on PATH: nothing was compiled, so nothing was run"; exit 1; }
 FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java FleetJoin.java SoundMatch.java AngleNames.java"
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"
@@ -35,7 +37,7 @@ fault "nagging" FleetGuard.java 's/nowMs < restUntil || //'
 fault "run not signed" FleetKey.java 's/run + "\\n" + what/what/'
 fault "address not signed" FleetKey.java 's/run + "\\n" + what + "\\n" + count/run + count/'
 fault "count not signed" FleetKey.java 's/ + "\\n" + count));/));/'
-fault "names not cleaned" FleetGuard.java 's/if (n.length() > 24) n = n.substring(0, 24).trim();//'
+fault "names not cleaned" FleetGuard.java 's/if (n.length() > 24) n = n.substring(0, whole(n, 24)).trim();//'
 fault "answers cross unlocked" FleetHost.java 's/new Reply(200, FleetKey.seal(secret, guard.run, what, count, body))/new Reply(200, body)/'
 fault "answers not tied to the request" FleetKey.java 's/c.updateAAD((run + "\\n" + what + "\\n" + count)/c.updateAAD((run)/'
 fault "looking can record" FleetHost.java 's/        if (post) {/        if (post || "\/fleet\/record".equals(uri)) {/'
@@ -56,7 +58,7 @@ fault "the hint is taken for a yes" FleetJoin.java 's/nameIn.apply(line.get("\/f
 fault "another name than the one shown" FleetJoin.java 's/!m.name.equals(FleetGuard.cleanName(now))/false/'
 fault "the camera keeps it at its own yes" FleetGuard.java 's/^        letIn = shown;/        known.put(shown.id, new Known(shown.id, shown.name, shown.secret));/'
 fault "the camera's yes never lapses" FleetGuard.java 's/if (letIn != null \&\& nowMs - letIn.at >= ASK_MS) letIn = null;//'
-fault "the camera's yes after the time" FleetGuard.java 's/if (nowMs - shown.at >= ASK_MS) return null;//'
+fault "the camera's yes after the time" FleetGuard.java 's/if (yes \&\& nowMs - shown.at >= ASK_MS - LAST_MS) return null;//'
 fault "the camera's yes outlives its try" FleetGuard.java '/!letIn.id.equals(id)) return Answer.BUSY;/{n;d}'
 fault "another phone pushes in after the yes" FleetGuard.java 's/if (letIn != null \&\& !letIn.id.equals(id)) return Answer.BUSY;//'
 fault "leaving keeps the camera's yes" FleetGuard.java 's/ask = letIn = null;/ask = null;/'

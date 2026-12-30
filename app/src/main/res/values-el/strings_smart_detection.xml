@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">Πίσω</string>
     <string name="smart_detection_tip_menu">Μενού Έξυπνης ανίχνευσης</string>
     <string name="smart_detection_tip_select_all">Επιλογή όλων</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Παλιό και νέο</string>
+    <string name="detect_choice_wall">Νέος τοίχος φωτογραφιών</string>
+    <string name="detect_choice_wall_note">Μια δοκιμή, με την όψη της Library</string>
+    <string name="detect_choice_pages">Κλασικές σελίδες</string>
+    <string name="detect_choice_pages_note">Η προηγούμενη σύνοψη, η εξαγωγή, το μενού και οι λεπτομέρειες εικόνας</string>
+    <string name="detect_do_save">Αποθήκευση</string>
+    <string name="detect_do_save_tip">Αποθήκευση αυτών των εικόνων</string>
+    <string name="detect_save_copy">Αντιγραφή στα Downloads</string>
+    <string name="detect_save_copy_note">Στο %1$s. Μένουν και στο Detect.</string>
+    <string name="detect_save_move">Μετακίνηση στα Downloads</string>
+    <string name="detect_save_move_note">Στο %1$s. Φεύγουν από το Detect.</string>
+    <string name="detect_save_folder">Αντιγραφή σε φάκελο</string>
+    <string name="detect_save_folder_note">Εσείς διαλέγετε ποιον</string>
 </resources>

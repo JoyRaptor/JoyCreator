@@ -90,6 +90,15 @@ final class DecodedFlowDiagnostic {
                             || session.ready(generation, expected.fromPtsUs(), expected.toPtsUs() + 1) != null) {
                         throw new IOException("Flow session accepted stale or inexact renderer timestamps");
                     }
+                    // A pair is ready before its file is written, and a closed session lets the write go.
+                    // The warm replay below reads that file, so wait for it here.
+                    FlowCache.Key stored = source.key(expected);
+                    while (cache.get(stored) == null) {
+                        if (SystemClock.elapsedRealtime() >= deadlineMs) {
+                            throw new IOException("Indexed flow session did not store the decoded pair");
+                        }
+                        Thread.sleep(5);
+                    }
                     return pair;
                 }
                 Thread.sleep(5);

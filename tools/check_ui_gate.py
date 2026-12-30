@@ -19,6 +19,7 @@ Runs the label and word checks that already exist, one after another, and fails 
   - Detect keeps the house look; the web SpriteLab is the real tool        (check_detect_restyle, check_spritelab_web)
   - JoyBrush's live pages have no broken links; its blending sums hold     (check_joybrush_docs, check_ordered_contributions)
   - a test that leaves work out says so, and is on a list                  (check_no_silent_skips, test_check_no_silent_skips)
+  - what Android may carry off the phone follows the written list           (check_backup_rules, test_check_backup_rules)
 Each check keeps its own baseline file, so an old gap never fails the gate; only a NEW one does.
 
 Usage: python -B tools/check_ui_gate.py            (from anywhere in the repo; exit 0 = all clear)
@@ -61,6 +62,8 @@ CHECKS = [
     ("the list check itself", "test_check_test_lists.py"),
     ("a test says what it leaves out", "check_no_silent_skips.py"),
     ("the silent skip check itself", "test_check_no_silent_skips.py"),
+    ("backup rules follow the list", "check_backup_rules.py"),
+    ("the backup rules check itself", "test_check_backup_rules.py"),
 ]
 
 

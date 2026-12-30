@@ -658,6 +658,11 @@ public final class VisLabSession {
         }, "vislab-read-ahead").start();
     }
 
+    /** A room going away. One opened since keeps its place: the older one may close after the newer is up. */
+    void unbind(@NonNull Listener l) {
+        if (room == l) room = null;
+    }
+
     void bind(@Nullable Listener l) {
         room = l;
         if (l != null && !looks.isEmpty()) {

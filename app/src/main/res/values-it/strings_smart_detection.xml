@@ -6,4 +6,18 @@
     <string name="smart_detection_tip_back">Indietro</string>
     <string name="smart_detection_tip_menu">Menu Smart Detection</string>
     <string name="smart_detection_tip_select_all">Seleziona tutto</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Vecchio e nuovo</string>
+    <string name="detect_choice_wall">Nuova parete di foto</string>
+    <string name="detect_choice_wall_note">Una prova, nello stile della Library</string>
+    <string name="detect_choice_pages">Pagine classiche</string>
+    <string name="detect_choice_pages_note">Il riepilogo, l\'esportazione, il menu e i dettagli dell\'immagine di prima</string>
+    <string name="detect_do_save">Salva</string>
+    <string name="detect_do_save_tip">Salva queste immagini</string>
+    <string name="detect_save_copy">Copia in Downloads</string>
+    <string name="detect_save_copy_note">In %1$s. Restano anche in Detect.</string>
+    <string name="detect_save_move">Sposta in Downloads</string>
+    <string name="detect_save_move_note">In %1$s. Lasciano Detect.</string>
+    <string name="detect_save_folder">Copia in una cartella</string>
+    <string name="detect_save_folder_note">Scegli tu quale</string>
 </resources>

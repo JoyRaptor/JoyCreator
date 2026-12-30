@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Ένα άγγιγμα ανοίγει αμέσως: %1$s. Το Πίσω σε πάει στην αρχική οθόνη.</string>
+    <string name="room_icon_gone">Αυτό το δωμάτιο δεν υπάρχει σε αυτή την έκδοση του Joy Creator.</string>
+    <string name="rooms_widget_title">Γραφικό στοιχείο δωματίων</string>
+    <string name="rooms_widget_say">Αυτά τα δωμάτια είναι στο γραφικό στοιχείο και στη λίστα που ανοίγει όταν κρατάς πατημένο το εικονίδιο του Joy Creator.</string>
+    <string name="rooms_widget_put">Βάλε το γραφικό στοιχείο στην αρχική οθόνη</string>
+    <string name="rooms_widget_none">Διάλεξε δωμάτια</string>
+</resources>

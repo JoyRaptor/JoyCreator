@@ -529,6 +529,7 @@ public final class JoyFolder {
         if (e != null) {
             index.put(to, e.size, e.modified, had != null ? had.fingerprint : Fingerprint.of(fs, to),
                     had != null ? had.origin : null);
+            if (had != null && had.size == e.size) index.made(to, had.made);
         }
     }
 

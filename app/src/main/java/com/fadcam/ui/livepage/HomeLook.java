@@ -63,6 +63,7 @@ final class HomeLook extends LinearLayout {
         });
         addView(clock, new LayoutParams(LayoutParams.MATCH_PARENT, dp(86)));
 
+        com.fadcam.launch.LaunchGate.hiddenKeys(c);     // read before the rooms are asked for
         List<HomeShortcut> all = HomeShortcut.all();
         for (int i = 0; i < all.size(); i += ACROSS) {
             LinearLayout line = new LinearLayout(c);

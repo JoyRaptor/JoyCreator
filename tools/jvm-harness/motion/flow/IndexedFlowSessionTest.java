@@ -15,7 +15,7 @@ public final class IndexedFlowSessionTest {
     private static final int SIZE = 8;
     private static final int PAIR_BYTES = SIZE * SIZE * 2 * 3 * Float.BYTES;
     private static final LumaImage FLAT = new LumaImage(SIZE, SIZE, new float[SIZE * SIZE]);
-    /** A pair is told ready only after its cache file is flushed to the disk; on a busy disk one flush took 9 s. */
+    /** Real files are written and flushed behind each pair; on a busy disk one flush took 9 s. */
     private static final long WAIT_S = 30;
     private int assertions;
 
@@ -198,6 +198,8 @@ public final class IndexedFlowSessionTest {
             session.plan(token, 200, 200, 250, 200, 301);
             check(awaitPair(session, token, 200, 300) != null, "first session analyzes the pair");
             check(decoderCalls.get() == 2, "first pair decodes both frames");
+            // The pair is ready before its file; a session closed now would let the write go.
+            check(awaitCachePair(cache, key("shared", 200, 300)), "first session stores the pair behind");
         }
         try (var session = new IndexedFlowSession(cache, PAIR_BYTES)) {
             long token = session.setSource(index(), source("shared"), (pts, width, height) -> {

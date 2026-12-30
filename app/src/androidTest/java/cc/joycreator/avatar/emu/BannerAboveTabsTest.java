@@ -112,10 +112,15 @@ public class BannerAboveTabsTest extends MessageChecks {
         Intent i = new Intent();
         if (language != null) i.putExtra("debug_language", language);
         if (tab != 1 && tab != 3) i.putExtra("navigate_to_tab", tab);
-        MainActivity m = open(MainActivity.class, i);
-        if (tab == 1 || tab == 3) {
-            Emu.sleep(1500);
-            ui(() -> { m.openClassicTab(tab); return null; });
+        open(MainActivity.class, i);
+        Emu.sleep(language == null ? 1500 : 6000);
+        MainActivity m = Emu.resumed(MainActivity.class, 60_000);      // (in another language the screen is built a second time)
+        if (m.getCurrentFragmentPosition() != tab) {
+            ui(() -> {
+                if (tab == 1 || tab == 3) m.openClassicTab(tab);
+                else m.switchFragment(tab, false);
+                return null;
+            });
         }
         reach("tab " + tab, () -> m.getCurrentFragmentPosition() == tab);
         Emu.sleep(3500);
@@ -149,9 +154,11 @@ public class BannerAboveTabsTest extends MessageChecks {
             check(gap >= 0, where + "the tabs begin at " + t.top + ": " + (gap >= 0 ? Math.round(gap / dp) + " dp clear of them"
                     : "it lies " + Math.round(-gap / dp) + " dp over them"));
         } else {
-            int rest = h.bottom - bars - Math.round(24 * dp);
-            check(Math.abs(c.bottom - rest) <= 2, where + "no tabs in sight (" + (covered ? "covered" : keys > 0 ? "under the keyboard" : "none here")
-                    + "): its usual rest is " + rest + (Math.abs(c.bottom - rest) <= 2 ? "" : ", it is " + Math.round((rest - c.bottom) / dp) + " dp higher"));
+            // (the card's own edge is some 3 dp inside the 24 it keeps from the bars)
+            int rest = h.bottom - bars - Math.round(24 * dp), off = rest - c.bottom;
+            boolean there = off >= -2 && off <= Math.round(4 * dp);
+            check(there, where + "no tabs in sight (" + (covered ? "covered" : keys > 0 ? "under the keyboard" : "none here")
+                    + "): its usual rest is " + rest + ", it is " + Math.round(off / dp) + " dp above that" + (there ? "" : ": NOT AT ITS REST"));
         }
         hush();
     }

@@ -28,6 +28,7 @@ public class WikiEdgeTest extends WikiCardTest {
         oddPictures();
         oddPoints();
         oddShapes();
+        widerLetters();
         twoCards();
         System.out.println("WikiEdgeTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
@@ -165,6 +166,65 @@ public class WikiEdgeTest extends WikiCardTest {
                 check(r[2] - r[0] >= 1f && r[3] - r[1] >= 1f, "odd shape: the picture has a size: " + what + " " + Arrays.toString(r));
             }
         }
+    }
+
+    /**
+     * The ruler's letters are half a letter height wide; a phone's real letters are a few parts in a hundred wider, and not
+     * the same on every phone. So the rule itself is held against rulers up to a quarter wider: an address that fits on the
+     * card at the credit's size is whole; one that cannot fit is broken and still read by the check; all of it is on the card.
+     * (Found 2026-12-29 on the emulator: 1080x2520 with a picture broke "commons.wikimedia.org/?curid=..." though the card
+     * was wide enough, and the ruler never showed it.)
+     */
+    static void widerLetters() throws Exception {
+        float[][] frames = {{1080, 1920}, {1080, 2400}, {1080, 2520}, {486, 1080}, {1080, 2640}, {1080, 3000}, {1080, 1080}, {1920, 1080}};
+        String point = "Kaffee ist ein koffeinhaltiges Getr\u00e4nk aus ger\u00f6steten Kaffeebohnen.";
+        int whole = 0, broken = 0, wrong = 0, off = 0, owed = 0, beyond = 0;
+        StringBuilder first = new StringBuilder();
+        for (float[] f : frames) for (int step = 0; step <= 24; step++) for (boolean picture : new boolean[]{true, false}) for (boolean rtl : new boolean[]{false, true}) {
+            final float k = 1f + step / 100f;
+            ExplainerCard.Measure ruler = (o, h, out) -> size(o, h, k, out);
+            WikiSource src = new WikiSource("c", WikiSource.CREDIT,
+                    new WikiSource.Article("de", "Kaffee", 123456789L, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
+                    !picture ? null : new WikiSource.Picture("A drawn test pattern", "Nobody", "CC BY 4.0", "creativecommons.org/licenses/by/4.0",
+                            "commons.wikimedia.org/?curid=123456789", "p1.jpg"));
+            List<TextOverlayItem> card = new ExplainerCard(f[0], f[1], ruler).build(src, Arrays.asList(point, point, point), rtl, "file:///panel.png",
+                    picture ? "file:///project/assets/p1.jpg" : null, picture ? 1.5f : 0f, CardCredit.of(src, false, WORDS));
+            TextOverlayItem credit = role(card, WikiSource.CREDIT);
+            String said = credit.getText(), what = (int) f[0] + "x" + (int) f[1] + " letters x" + k + (picture ? " picture" : " words") + (rtl ? " rtl" : "");
+            float em = credit.getSizeFraction() * f[1], margin = 0.06f * Math.min(f[0], f[1]);
+            String[] addresses = {src.article.link(), src.article.licenceUrl, picture ? src.picture.link : src.article.link(), picture ? src.picture.licenceUrl : src.article.link()};
+            for (String address : addresses) {
+                float ink = em(address) * k * em;
+                // Fits the card: its letters, drawn up to 4 in 100 wider as a preview may, between the card's edges, and its box too.
+                boolean fits = ink * 1.04f + 4f <= f[0] && ink + 0.7f * em + 4f <= f[0];
+                if (said.contains(address)) {
+                    whole++;
+                    if (ink > f[0] - 2 * margin + 0.7f * margin) beyond++;
+                } else {
+                    broken++;
+                    if (fits) {
+                        wrong++;
+                        if (first.length() < 600) first.append("\n    ").append(what).append(": ").append(address).append(" is ").append(Math.round(ink)).append(" px of ").append((int) f[0])
+                                .append(" [").append(said.replace("\n", "|")).append("]");
+                    }
+                }
+            }
+            float[] wh = new float[2];
+            size(credit, f[1], k, wh);
+            float x = credit.getCenterX() * f[0], clear = 0.35f * em;
+            if (x - wh[0] / 2 + clear < 0 || x + wh[0] / 2 - clear > f[0] + 1) {
+                off++;
+                if (first.length() < 600) first.append("\n    ").append(what).append(": the credit's letters leave the card: ").append(x - wh[0] / 2 + clear).append(" to ").append(x + wh[0] / 2 - clear);
+            }
+            Timeline tl = video("Wider").getTimeline();
+            for (TextOverlayItem o : card) { o.setTimeRange(0, 8000); tl.addTextOverlay(o); }
+            if (CardCredit.missing(tl, WORDS) != null) owed++;
+        }
+        check(wrong == 0, "wider letters: an address that fits on the card is never broken: " + wrong + " broken though they fit (" + whole + " whole, " + broken + " broken in all)" + first);
+        check(off == 0, "wider letters: the credit's letters stay on the card: " + off + " cards");
+        check(owed == 0, "wider letters: a card just made has its credit, broken address or not: " + owed + " cards told otherwise");
+        check(broken > wrong && whole > 0, "wider letters: the rulers reach both sides of the rule: " + whole + " whole, " + (broken - wrong) + " rightly broken");
+        check(beyond > 0, "wider letters: some address stands whole beyond the old allowance (the text's room and 0.7 of the margin): " + beyond);
     }
 
     /** Two cards in one film: each keeps its own credit, and Put it back mends both in one step. */

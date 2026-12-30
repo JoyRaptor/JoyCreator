@@ -56,6 +56,21 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
         return Arrays.toString(n);
     }
 
+    /** Where the app's own threads that draw or keep previews stand now: tells slow from stuck. */
+    private static void threads(String when) {
+        for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+            StringBuilder b = new StringBuilder();
+            boolean ours = false;
+            int n = 0;
+            for (StackTraceElement el : e.getValue()) {
+                String c = el.getClassName();
+                if (c.startsWith("cc.joycreator.textlab") || c.startsWith("com.fadcam.vislab.studio.OffscreenGl")) ours = true;
+                if (n++ < 14) b.append(" < ").append(c.substring(c.lastIndexOf('.') + 1)).append('.').append(el.getMethodName()).append(':').append(el.getLineNumber());
+            }
+            if (ours) Log.i(Emu.TAG, "small preview: " + when + ", thread " + e.getKey().getName() + " " + e.getKey().getState() + b);
+        }
+    }
+
     @Test
     public void afterTheRoomIsLeftItsSmallPreviewStandsBesideTheStill() throws Exception {
         Assume.assumeFalse("SKIPPED: this phone has a hardware encoder, its lobby card plays the clip", hardware());
@@ -81,6 +96,7 @@ public class TitleScreenSmallPreviewTest extends EdgeChecks {
             long now = System.currentTimeMillis() - t0;
             if (sheet == null && now - said >= 30_000) {
                 said = now;
+                threads(now / 1000 + " s");
                 Log.i(Emu.TAG, "small preview: " + now / 1000 + " s after leaving, beside the still " + names(dir) + ", previews made " + names(cache));
             }
         }

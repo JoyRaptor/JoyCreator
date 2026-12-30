@@ -17,6 +17,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -148,7 +149,41 @@ public final class Mirrored {
      * any other; the rest is written again, as it always was. Folder thread.
      */
     public void first(JoyFolder jf, Shelf shelf) {
-        // MEND
+        String kind = shelf.kind();
+        synchronized (this) {
+            if (begun || first.contains(kind)) return;
+        }
+        try {
+            String where = jf.fs.place();
+            if (where == null) return;
+            jf.index.scan(jf.fs);
+            if (jf.index.items().isEmpty()) return;   // wholly empty: not to be believed, asked again
+            String mark = markIn(jf);
+            isAbout(where, mark == null ? mark(jf) : mark);
+            synchronized (this) {
+                if (begun) return;
+            }
+            List<Shelf.Thing> things = shelf.things(jf);
+            if (things == null) return;
+            for (Shelf.Thing t : things) {
+                if (get(kind, t.key) != null || t.place != null && jf.index.get(t.place) != null) continue;
+                Shelf.Before b;
+                try {
+                    b = shelf.before(jf, t);
+                } catch (IOException | RuntimeException unread) {
+                    continue;   // this one can't be read: nothing is proved of it
+                }
+                if (b == null || jf.index.get(b.place) != null || !wasHere(jf, shelf, b)) continue;
+                put(kind, t.key, new Note(b.place, b.says, b.file, b.size, b.modified, b.uses));
+            }
+            synchronized (this) {
+                first.add(kind);
+                dirty = true;
+            }
+            save();
+        } catch (IOException | RuntimeException away) {
+            // the folder can't be read now: asked again at the next look
+        }
     }
 
     /**

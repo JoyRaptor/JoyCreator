@@ -11,13 +11,17 @@ import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Studio projects. Only the project's own file in the folder counts: one with other files missing is never trashed for that.
@@ -164,6 +168,13 @@ public final class ProjectShelf implements Shelf {
 
     @Override public void takeOut(JoyFolder jf, Thing t, String says, String trashName) throws IOException {
         if (!says.equals(says(t)) || busy(t)) throw new IOException("a project has changed");
+        synchronized (ProjectShelf.class) {
+            putAway(jf, t, trashName);
+        }
+        studio.gone(jf, t.key);
+    }
+
+    private void putAway(JoyFolder jf, Thing t, String trashName) throws IOException {
         File dir = new File(projects, t.key), to = new File(putAway, t.key);
         if (!putAway.isDirectory() && !putAway.mkdirs()) throw new IOException("no room to put a project away");
         if (to.exists()) {   // one of the same id from an earlier time: kept as well
@@ -171,9 +182,30 @@ public final class ProjectShelf implements Shelf {
             int n = 2;
             do older = new File(putAway, t.key + "." + n++); while (older.exists());
             if (!to.renameTo(older)) throw new IOException("a project could not be put away");
+            File its = entryOf(to);
+            if (its.exists() && !its.renameTo(entryOf(older))) its.delete();   // without it, it is only kept for longer
         }
+        entryOf(to).delete();
         if (!dir.renameTo(to)) throw new IOException("a project could not be put away");
-        studio.gone(jf, t.key);
+        for (JoyFolder.TrashItem i : jf.trashItems()) {
+            if (!i.name.equals(trashName)) continue;
+            try (FileOutputStream out = new FileOutputStream(entryOf(to))) {
+                out.write(line(i).getBytes(StandardCharsets.UTF_8));
+            } catch (IOException noRoom) {
+                entryOf(to).delete();   // it is put away all the same; emptying the Trash will leave it
+            }
+        }
+    }
+
+    /** Beside what is put away: which entry of the Trash it belongs to. */
+    private static File entryOf(File put) {
+        return new File(put.getPath() + ENTRY);
+    }
+
+    private static final String ENTRY = ".trash";
+
+    private static String line(JoyFolder.TrashItem i) {
+        return i.at + " " + i.name;
     }
 
     @Override public void putBack(JoyFolder jf, Thing t) throws IOException {
@@ -184,7 +216,7 @@ public final class ProjectShelf implements Shelf {
      * The project {@code id} is in the folder again and the app has no save of it: what was put away is in its old place again.
      * False when nothing was, or it could not be moved; the project then comes in from the folder alone, as on a new phone.
      */
-    public static boolean bringBack(File projects, File putAway, String id) {
+    public static synchronized boolean bringBack(File projects, File putAway, String id) {
         File from = new File(putAway, id), to = new File(projects, id);
         if (id.isEmpty() || id.contains("/") || id.contains("\\") || id.contains("..") || !hasSave(from) || hasSave(to)) return false;
         if (to.exists()) {
@@ -192,14 +224,67 @@ public final class ProjectShelf implements Shelf {
             if (in == null || in.length > 0 || !to.delete()) return false;
         }
         if (!projects.isDirectory() && !projects.mkdirs()) return false;
-        return from.renameTo(to);
+        if (!from.renameTo(to)) return false;
+        entryOf(from).delete();
+        return true;
     }
 
     /**
      * The person has emptied these out of the Trash for good: what was put away with them goes too, and nothing else does. A folder
      * that another project still has files in stays. How many went.
      */
-    public static int emptied(File projects, File putAway, Collection<JoyFolder.TrashItem> gone) {
-        return 0;   // MEND
+    public static synchronized int emptied(File projects, File putAway, Collection<JoyFolder.TrashItem> gone) {
+        Set<String> lines = new HashSet<>();
+        for (JoyFolder.TrashItem i : gone) lines.add(line(i));
+        List<File> going = new ArrayList<>();
+        File[] all = putAway.listFiles();
+        if (all == null) return 0;
+        for (File put : all) {
+            if (!put.isDirectory() || !entryOf(put).isFile()) continue;
+            try {
+                if (lines.contains(text(entryOf(put)))) going.add(put);
+            } catch (IOException unread) {
+                // not known whose it is: it stays
+            }
+        }
+        int n = 0;
+        for (File put : going) {
+            if (isUsed(put, projects.listFiles(), going) || isUsed(put, all, going)) continue;
+            if (!delete(put)) continue;
+            entryOf(put).delete();
+            n++;
+        }
+        return n;
+    }
+
+    /** Does a project that stays name a file in the folder {@code put} was? One that can't be read may. */
+    private static boolean isUsed(File put, File[] others, List<File> going) {
+        if (others == null) return true;
+        String id = put.getName().replaceFirst("\\.\\d+$", ""), inside = "projects/" + id + "/";
+        for (File d : others) {
+            if (!d.isDirectory() || going.contains(d) || d.getName().equals(id)) continue;
+            for (String save : new String[]{"project.json", "project.json.bak"}) {
+                File f = new File(d, save);
+                try {
+                    if (f.exists() && text(f).contains(inside)) return true;
+                } catch (IOException unread) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String text(File f) throws IOException {
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    }
+
+    /** A link is taken away itself, never what it leads to. */
+    private static boolean delete(File f) {
+        if (!Files.isSymbolicLink(f.toPath())) {
+            File[] in = f.listFiles();
+            if (in != null) for (File k : in) if (!delete(k)) return false;
+        }
+        return f.delete();
     }
 }

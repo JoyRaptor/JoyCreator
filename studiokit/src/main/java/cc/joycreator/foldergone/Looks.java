@@ -20,8 +20,8 @@ public final class Looks {
     /** The app has come to the front. In so many milliseconds {@link #isDue} is worth asking. */
     public synchronized long front(long now) {
         front = true;
-        due = -1;   // MEND
-        return due < 0 ? -1 : due - now;
+        due = looked ? Math.max(now + AFTER_MS, last + APART_MS) : now + AFTER_MS;
+        return due - now;
     }
 
     /** The app has gone behind: nothing is looked at until it is back. */

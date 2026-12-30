@@ -125,8 +125,9 @@ public final class FleetLine {
                 if (open == null) throw new IOException("the answer is not from that phone");
                 return open;
             } catch (Refused r) {
-                // Its server started again (a new run) and this app did too (the count): learn each once, no more.
-                if (tries > 1 || r.code != 401 || !learn(r.getMessage(), word)) throw r;
+                // Its server started again (a new run) and this app did too (the count): learn each once, no more. Told to
+                // wait, it learns the run the same way: a phone that was kept goes on while a new question in its name is up.
+                if (tries > 1 || (r.code != 401 && r.code != 425) || !learn(r.getMessage(), word)) throw r;
             }
         }
     }

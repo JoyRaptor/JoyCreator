@@ -30,4 +30,9 @@ fault() { # name, file, sed expression
 fault "a joined phone waits while a question in its name is up" FleetGuard.java 's/if (was == null || !FleetKey.same(sign, FleetKey.sign(was.secret, run, what, count))) return Answer.WAITING;/return Answer.WAITING;/'
 fault "nothing waits while a question is up" FleetGuard.java 's/if (was == null || !FleetKey.same(sign, FleetKey.sign(was.secret, run, what, count))) return Answer.WAITING;//'
 fault "a question past its minute stays up" FleetGuard.java 's/if (ask != null \&\& nowMs - ask.at >= ASK_MS) ask = null;//'
+# A joined phone whose app began again, while a question in its name is up.
+fault "the wait does not say where the camera stands" FleetHost.java 's/return plain(425, "run " + guard.run);/return plain(425, "waiting");/'
+fault "a question in its name reads as answered" FleetHost.java 's/return plain(425, "run " + guard.run);/return plain(401, "run " + guard.run);/'
+fault "a line that is told to wait learns nothing" FleetLine.java 's/(r.code != 401 \&\& r.code != 425)/r.code != 401/'
+fault "a line that is told to wait asks on" FleetLine.java 's/ \&\& !w\[1\].equals(tried)) {/) {/'
 exit $(( REAL != 0 || bad != 0 ))

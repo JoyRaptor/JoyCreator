@@ -542,7 +542,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         pill.setLayoutParams(v);
     }
 
-    private boolean showsEdits() { return edited() && !showOriginal; }
+    /** The edits are what is on the screen (not the original, one tap away). */
+    boolean showsEdits() { return edited() && !showOriginal; }
 
     /** The file that plays: the film itself, or the version its edits made. */
     @NonNull Uri playing() { return showsEdits() && version != null ? Uri.fromFile(version) : uri; }
@@ -710,9 +711,6 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     /** True when this file has edits on (whichever version is showing). */
     boolean edited() { return version != null || look != null; }
-
-    /** The edits are what is on the screen (not the original, one tap away). */
-    boolean showsEdits() { return edited() && !showOriginal; }
 
     /**
      * PTK-r: the file's recipe changed (an edit went on or off, Undo, Revert) or was found on opening: play its

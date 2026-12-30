@@ -213,7 +213,8 @@ public final class ExplainerCard {
                 first = false;
                 // What is before the word on its line: only a bullet is so short that it matters.
                 float used = line.startsWith("\u2022 ") && line.indexOf(' ') + 1 == line.indexOf(word) ? bullet : 0f;
-                if (word.length() < 2 || used + inkWidth(o, word) <= room) {
+                // An address stays whole, to be read and typed from the film; only one wider than the card itself is broken.
+                if (word.length() < 2 || used + inkWidth(o, word) <= room || isAddress(word) && !(splitOver > 0f && inkWidth(o, word) > splitOver)) {
                     out.append(word);
                     continue;
                 }
@@ -244,6 +245,12 @@ public final class ExplainerCard {
             }
         }
         return out.toString();
+    }
+
+    /** "creativecommons.org/licenses/by-sa/4.0": a site's name, then a path. */
+    private static boolean isAddress(String word) {
+        int dot = word.indexOf('.'), slash = word.indexOf('/');
+        return dot > 0 && slash > dot + 1;
     }
 
     /** How many letters fit, at least one. */

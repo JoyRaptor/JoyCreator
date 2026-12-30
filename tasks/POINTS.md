@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 320 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
 | Library/files/safety | 20 |
-| App-wide UI | 18 |
+| App-wide UI | 19 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **319** |
+| **Total** | **320** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 150.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -275,11 +275,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (18)
+## App-wide UI (19)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| UI-explap | In the export dialog "Preparing animated slides" lies partly over the dialog's buttons: a message without buttons is lifted over a question's buttons (cause in the message kit; fix on surface/export-line) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
+| UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
 | ROOM-icons | Straight into a room (owner, 12-26): the person picks which rooms get their own icon on the phone's home screen (each with the room's own icon and name), from Joybot and the Shortcuts page, and by holding a room's name in the lobby; a tap opens the room without the lobby, Back leaves to where they came from, first-run steps still happen once. Also a small resizable widget with the chosen rooms, and the rooms in the list when the app's own icon is held (today that list holds only torch and recording). Adding pinned icons exists (`shortcuts/ShortcutsManager`), for torch, recording and photos only. Parked until the owner sets the pace | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -1294,4 +1295,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches: Joybot's look picker (P066). It had no row: 0
 - 2026-12-29 AVA-g3 done (drag across the angle pad turns the head part-way; emulator 52621672803 fails, 52621756554 passes): -1. AVA-g1: the Menu's card pictures are kept between visits (52628888617 fails, 52630217219 passes), 1 left for the owner's look: -1. AVA-g2: the head pad half not reproduced (52620993075), 1 back for their look: +1. Total 323
 - 2026-12-29 The Surface's edge-case hunt on the recordings move (surface/hunt-move): four faults mended, each red first (19 failed parts to 0 of the mended ones): "put back" went no further than the first take that could not come back, so the others' originals went to the Trash a day later; a folder that refused the last step left the whole copy in its workroom and held that name against every later try; a take that grew while it was copied was put aside for good; a file moved to Downloads while it grew lost what came after. Three left as new row FR2-d-edges: +2. Total 325
-- 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 319
+- 2026-12-29 UI-explap done (LineOverQuestionTest, failing first): -1. Total 324
+- 2026-12-29 new rows: UI-msgtight +1, UI-ts-kbd +1. Total 326
+- 2026-12-29 PLAY-g1, g2, g3 closed: every jump in the player lands where it was asked, a finger lifted off the bar goes frame by frame, a film whose own clock starts late plays in step with its words and is no longer offered an end it never lost (PC: LateFilmTest, FineScrubTest; emulator 52596378820, the same test on the old player failed 9 checks in 52584203921): -6. PLAY-g4: the owner picked the look, being built: 0. Total 320

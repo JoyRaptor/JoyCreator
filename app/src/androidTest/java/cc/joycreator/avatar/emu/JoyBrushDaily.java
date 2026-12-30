@@ -47,7 +47,8 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JoyTest");
         photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         try (OutputStream o = app.getContentResolver().openOutputStream(photo)) { b.compress(Bitmap.CompressFormat.JPEG, 97, o); }
-        Emu.sleep(2000);
+        for (String its : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) Emu.shell("am force-stop " + its);   // (it keeps an old list of what is recent)
+        Emu.sleep(4000);
 
         layers(true);
         hold("Add a layer above");
@@ -55,11 +56,20 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         if (!until(30_000, () -> Emu.resumed() == null)) throw new AssertionError("the phone's picker did not come up");
         boolean named = Emu.find(name, 30_000) != null;
         shot("0-picker");
-        log.append("the picker shows it ").append(named ? "by name" : "without its name").append('\n');
-        Emu.clickText(named ? name : "Photo taken", 10_000);
-        for (String yes : new String[]{"=Add", "=Select", "=Open", "=Done", "Add ("})      // (a picker for several asks once more)
-            if (!until(3000, () -> Emu.resumed() == jb) && Emu.find(yes, 500) != null) Emu.clickText(yes, 1000);
+        String it = named ? name : "Photo taken";                                          // (a picker of photos alone says when, not what)
+        // the phone's picker is another app's window: the shell's finger reaches it, and a quick tap is not always taken for one
+        for (int press : new int[]{0, 180, 300}) {
+            float[] at = Emu.resumed() == jb ? null : Emu.centreOf(it, 5000);
+            if (at == null) break;
+            int x = (int) (at[0] - at[2] / 5), y = (int) at[1];
+            Emu.shell(press == 0 ? "input -d 0 tap " + x + " " + y : "input -d 0 swipe " + x + " " + y + " " + x + " " + y + " " + press);
+            if (until(6000, () -> Emu.resumed() == jb)) break;
+            shot("0-picker-after-" + press);
+            for (String yes : new String[]{"=Add", "=Select", "=Open", "=Done", "Add ("})  // (a picker for several asks once more)
+                if (Emu.find(yes, 300) != null) { Emu.clickText(yes, 1000); break; }
+        }
         check(until(30_000, () -> Emu.resumed() == jb), "the picker gives the photo back to JoyBrush");
+        if (Emu.resumed() != jb) throw new AssertionError("no photo came");
         Emu.sleep(6000);
         layers(false);
     }

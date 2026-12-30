@@ -209,7 +209,8 @@ public class PictureViewerTest {
     /**
      * Odd places as a camera or another program may leave them in a photo: name, the letter and the three parts of the
      * latitude, the same of the longitude (null = the tag is not there), and what the Details must say of the place: "" for
-     * none, the numbers, or "?" where only what always holds is asked (and what stands there is logged).
+     * none, the numbers, or "?" where only what always holds is asked (and what stands there is logged). A part written over
+     * nought is no number: the readers hand it on as nought (run 52659129506: "Gabon, 0.000000, 11.566667"), the sheet does not.
      */
     private static final String[][] ODD_PLACES = {
             {"nought over nought", "N", "0/0,0/0,0/0", "E", "0/0,0/0,0/0", ""},
@@ -217,8 +218,10 @@ public class PictureViewerTest {
             {"no letters", null, "48/1,8/1,0/1", null, "11/1,34/1,0/1", ""},
             {"latitude alone", "N", "48/1,8/1,0/1", null, null, ""},
             {"past the pole", "N", "91/1,0/1,0/1", "E", "11/1,34/1,0/1", ""},
-            {"degrees over nought", "N", "48/0,8/1,0/1", "E", "11/1,34/1,0/1", "?"},
-            {"latitude nought over nought", "N", "0/0,0/0,0/0", "E", "11/1,34/1,0/1", "?"},
+            {"degrees over nought", "N", "48/0,8/1,0/1", "E", "11/1,34/1,0/1", ""},
+            {"latitude nought over nought", "N", "0/0,0/0,0/0", "E", "11/1,34/1,0/1", ""},
+            {"seconds over nought", "N", "48/1,8/1,0/0", "E", "11/1,34/1,0/1", ""},
+            {"seconds in hundredths", "S", "48/1,8/1,2793/100", "E", "11/1,34/1,0/1", "-48.141092, 11.566667"},
             {"a real place", "N", "48/1,8/1,0/1", "W", "11/1,34/1,0/1", "48.133333, -11.566667"}};
 
     private static final java.util.regex.Pattern NUMBERS = java.util.regex.Pattern.compile("-?\\d+\\.\\d{6}, -?\\d+\\.\\d{6}");

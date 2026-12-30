@@ -375,7 +375,7 @@ public final class RecordingsMove {
                 } else keep(l, why, r);
                 return true;
             }
-            phone.keepDate(rel, l.modified);
+            keepDate(l, rel);
         }
         l.rel = rel;
         try {
@@ -409,7 +409,23 @@ public final class RecordingsMove {
 
     /** A film the folder had already may have been put there long after it was made; the Library would show it on that day. */
     private void keepOlderDate(Line l, JoyFs.Entry e, String rel) {
-        if (l.modified > 0 && e != null && e.modified > l.modified) phone.keepDate(rel, l.modified);
+        if (l.modified > 0 && e != null && e.modified > l.modified) keepDate(l, rel);
+    }
+
+    /**
+     * The copy is dated as the take was. Where the phone will not have a file's date set (a folder on shared storage, most
+     * phones since Android 11), the folder's index keeps the day instead: that is what the Library and the list of takes show.
+     */
+    private void keepDate(Line l, String rel) {
+        if (l.modified <= 0) return;
+        phone.keepDate(rel, l.modified);
+        try {
+            JoyFs.Entry e = jf.fs.stat(rel);
+            if (e == null || jf.index.get(rel) == null) return;
+            jf.index.made(rel, e.modified == l.modified ? 0 : l.modified);
+        } catch (IOException | RuntimeException notNow) {
+            // the take is safe in the folder; its day is asked for again when the original goes
+        }
     }
 
     // ── the way back ──────────────────────────────────────────────────────────────────────────────

@@ -392,6 +392,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         } else {
             showWelcome();
         }
+        tellIfKeyNotKept();
         // Debug door only (RoomDoor --es ask "..."): the starter is sent as if typed, so a phone check asks a question
         // without reading the screen, and reads Joybot's answer from the log (tag JoybotHelp).
         if (starter != null && com.fadcam.BuildConfig.DEBUG && getIntent().getBooleanExtra(EXTRA_SEND_STARTER, false)) {
@@ -5476,9 +5477,13 @@ public final class ChatPane extends android.content.ContextWrapper {
                 boolean autoName = account.name.isEmpty()
                         || account.name.startsWith(com.fadcam.ui.faditor.ai.joybot.AiProviders.nameForBase(account.base));
                 AiAccounts.syncActive(this, autoName ? AiAccounts.freshName(this, newBase, account.id) : null);
-                apiKey = key;
+                apiKey = AiKey.get(this);       // "" when this phone could not lock it away
                 model = finalMdl;
                 updateModelLabel();
+                if (tellIfKeyNotKept()) {
+                    dialog.dismiss();
+                    return;
+                }
                 if (pickModel) {
                     dialog.dismiss();
                     addBotMessage("Connected to " + AiAccounts.active(this).name
@@ -6352,11 +6357,19 @@ public final class ChatPane extends android.content.ContextWrapper {
     }
 
     /** Re-read the account in use into this screen (after a switch, an add or a removal). */
+    /** A key this phone could not lock away was not kept: said once, in the chat, where the key is asked for. */
+    private boolean tellIfKeyNotKept() {
+        if (!AiKey.takeNotKept(this)) return false;
+        addBotMessage(getString(com.fadcam.R.string.chat_key_not_kept));
+        return true;
+    }
+
     private void reloadAccount() {
         apiKey = AiKey.get(this);
         model = SharedPreferencesManager.getInstance(this).sharedPreferences.getString(PREF_MODEL, DEFAULT_MODEL);
         if (AiService.isCustom(this)) ModelCatalog.setTalkingToPictures(this, false);
         updateModelLabel();
+        tellIfKeyNotKept();
     }
 
     /** Every typed action, as "What can I do here?" lists them. */
@@ -6647,6 +6660,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         model = mdl;
         updateModelLabel();
         refreshIdeas(false);
+        if (tellIfKeyNotKept()) return;
         if (AiService.isCustom(this)) {
             // Not OpenRouter: the person picks from the models their own account has.
             addBotMessage("Pick the model to talk to — these are the ones your account has.");

@@ -59099,7 +59099,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (pinned == null || pinned.isEmpty()) {
             // No folder pinned: this window would be empty but for its Browse button, so go where that leads.
             if (forImage) imagePickerLauncher.launch(openDocumentIntent("image/*"));
-            else videoPickerLauncher.launch(openDocumentIntent("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true));
+            else videoPickerLauncher.launch(cc.joycreator.files.FilePick.intent(this, new String[] {"video"}, true));   // our own chooser, Android's one tap away (FILES-1)
             return;
         }
         float d = getResources().getDisplayMetrics().density;
@@ -59177,7 +59177,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         browse.setOnClickListener(v -> {
             dlg.dismiss();
             if (forImage) imagePickerLauncher.launch(openDocumentIntent("image/*"));
-            else videoPickerLauncher.launch(openDocumentIntent("video/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true));
+            else videoPickerLauncher.launch(cc.joycreator.files.FilePick.intent(this, new String[] {"video"}, true));   // our own chooser, Android's one tap away (FILES-1)
         });
         btnCancel.setOnClickListener(v -> dlg.dismiss());
         btnAdd.setOnClickListener(v -> {

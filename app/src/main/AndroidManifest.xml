@@ -14,6 +14,8 @@
 
     <!-- Media permissions -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 14: "only the films I chose" stays chosen after a restart (the film chooser, FILES-1). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.WRITE_MEDIA_VIDEO" />
     <!-- <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> -->
     <!--    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />-->
@@ -165,6 +167,10 @@
 
         <!-- Joy Brush drawing screen (JB-0.05) -->
         <!-- Reached from the lobby's Joy Brush room (JB-0.09). Not exported: `adb shell am start -n` can still open it. -->
+        <activity android:name="cc.joycreator.files.FilePickActivity"
+            android:theme="@style/Theme.FadCam.FaditorEditor"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
+            android:exported="false" />
         <activity android:name="cc.joycreator.space.FilmsSpaceActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false" />
@@ -562,6 +568,8 @@
             android:screenOrientation="portrait" />
         <activity android:name=".ScreenShotCaptureActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
 
+        <!-- A room's own icon on the home screen. Each opening is a task of its own, so Back leads home and not into the app. -->
+        <activity android:name="cc.joycreator.rooms.RoomIconActivity" android:theme="@android:style/Theme.Black.NoTitleBar" android:exported="false" android:taskAffinity="" android:documentLaunchMode="always" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" />
         <activity android:name="cc.joycreator.intro.IntroScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
         <activity android:name="cc.joycreator.updates.WhatsNewScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
 
@@ -621,6 +629,14 @@
                 <action android:name="com.fadcam.TOGGLE_TORCH"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
+        </receiver>
+
+        <!-- The chosen rooms on the home screen -->
+        <receiver android:name="cc.joycreator.rooms.RoomsWidget" android:exported="false" android:label="@string/rooms_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rooms_widget_info" />
         </receiver>
 
         <!-- Clock App Widget Provider -->

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Satu ketukan langsung membuka %1$s. Kembali membawamu ke layar utama.</string>
+    <string name="room_icon_gone">Ruang ini tidak ada di versi Joy Creator ini.</string>
+    <string name="rooms_widget_title">Widget ruang</string>
+    <string name="rooms_widget_say">Ruang ini ada di widget dan di daftar yang muncul saat ikon Joy Creator ditahan.</string>
+    <string name="rooms_widget_put">Taruh widget di layar utama</string>
+    <string name="rooms_widget_none">Pilih ruang</string>
+</resources>

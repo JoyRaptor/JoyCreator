@@ -46,6 +46,9 @@ impl Tree {
 
 impl Drop for Tree {
     fn drop(&mut self) {
+        // A link first, by itself: one that points nowhere any more is in the way of removing the rest.
+        let _ = fs::remove_dir(self.at("shown/pointer"));
+        let _ = fs::remove_file(self.at("shown/pointer"));
         let _ = fs::remove_dir_all(&self.0);
     }
 }
@@ -327,4 +330,96 @@ fn only_what_is_his_and_never_a_kept_folder() {
         1
     );
     assert_eq!(fs::read(&song).unwrap(), b"la");
+}
+
+/// A link to a folder, made the way that needs no special right on each system.
+fn link(at: &Path, to: &Path) {
+    #[cfg(windows)]
+    {
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(at)
+            .arg(to)
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{made:?}");
+    }
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(to, at).unwrap();
+}
+
+#[test]
+fn a_link_is_never_binned_moved_or_renamed_in_place_of_what_it_points_at() {
+    let tree = Tree::new("link");
+    let inside = tree.write("shown/real/inside.txt", b"the original");
+    link(&tree.at("shown/pointer"), &tree.at("shown/real"));
+    let pointer = text(&tree.at("shown/pointer"));
+    let sep = std::path::MAIN_SEPARATOR;
+    let (explore, _, _) = explore(&tree, true);
+    let no = "A link is left where it is";
+
+    for asked in [pointer.clone(), format!("{pointer}{sep}")] {
+        assert_eq!(
+            call(&explore, "files_bin", json!({"items": [asked]})).unwrap_err(),
+            no
+        );
+        assert_eq!(
+            call(&explore, "files_bin_ask", json!({"items": [asked]})).unwrap_err(),
+            no
+        );
+        assert_eq!(
+            call(
+                &explore,
+                "files_rename",
+                json!({"path": asked, "name": "other"})
+            )
+            .unwrap_err(),
+            no
+        );
+        let sub = text(&tree.at("shown/sub"));
+        assert_eq!(
+            call(
+                &explore,
+                "files_put",
+                json!({"from": [asked], "to": sub, "how": "move"})
+            )
+            .unwrap_err(),
+            no
+        );
+        assert_eq!(
+            call(
+                &explore,
+                "files_put",
+                json!({"from": [asked], "to": sub, "how": "copy"})
+            )
+            .unwrap_err(),
+            no
+        );
+        let ticket = explore.ticket(vec![PathBuf::from(&asked)]);
+        assert_eq!(
+            call(&explore, "files_put", json!({"ticket": ticket, "to": sub})).unwrap_err(),
+            no
+        );
+    }
+    // The original, the link and the bin are as they were.
+    assert_eq!(fs::read(&inside).unwrap(), b"the original");
+    assert!(fs::symlink_metadata(tree.at("shown/pointer")).is_ok());
+    assert_eq!(tree.in_bin(), 0);
+    assert_eq!(fs::read_dir(tree.at("shown/sub")).unwrap().count(), 0);
+    // The folder itself, asked for by its own name, goes and comes back as ever.
+    let went = call(
+        &explore,
+        "files_bin",
+        json!({"items": [text(&tree.at("shown/real"))]}),
+    )
+    .unwrap();
+    assert_eq!(went["count"], 1, "{went}");
+    assert_eq!(
+        call(&explore, "files_undo", json!({"undo": went["undo"]})).unwrap()["back"],
+        1
+    );
+    assert_eq!(fs::read(&inside).unwrap(), b"the original");
+    // Take the link away again before the tree is removed, so that removing never follows it.
+    let _ = fs::remove_dir(tree.at("shown/pointer"));
+    let _ = fs::remove_file(tree.at("shown/pointer"));
 }

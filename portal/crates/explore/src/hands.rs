@@ -62,6 +62,23 @@ pub trait Shell: Send + Sync {
         let _ = (token, was);
         Err(io::ErrorKind::Unsupported.into())
     }
+    /// Whether this shell opens files at all; `open` is only offered where it does.
+    fn opens(&self) -> bool {
+        false
+    }
+    /// Opens a file with the program the system has for it, as a double
+    /// click would. The engine never asks this for something that runs.
+    fn open(&self, path: &Path) -> io::Result<()> {
+        let _ = path;
+        Err(io::ErrorKind::Unsupported.into())
+    }
+    /// The system's own answer to whether opening this would run it as a
+    /// program or script. The engine's list of endings is asked as well;
+    /// either saying yes is enough to refuse.
+    fn runs(&self, path: &Path) -> bool {
+        let _ = path;
+        false
+    }
     /// Makes a shortcut to `target` in the folder `dir` and says where it is.
     /// Never over something that is there.
     fn shortcut(&self, target: &Path, dir: &Path) -> io::Result<PathBuf>;

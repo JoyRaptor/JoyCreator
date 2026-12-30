@@ -18,7 +18,7 @@ classes by themselves, and list only what fails every time for the emulator's ow
 | MusicScapeImpatientTest | The test, not the app and not a phone matter: its 440 Hz note fell between the eight bars of its look, so they stayed flat and the film had no colour. | mended, green (run 52705127832) |
 | AvatarIjsDeviceLookTest | The test: it counted colours in the empty strip above the chips. Their pictures were there; no wait was too short. | mended, green (run 52709126941) |
 | SmallButtonsTest | Copy beside Joybot's words shows just under the 47 dp the test asks for. A near miss still copies. The app is about 1 dp short, or the test is too strict. | open, Joybot's chat |
-| JoybotUndoRoomsTest, storyBoard | Not known. "I already have one" was tapped, and the phone's folder picker never opened. The other four methods passed. | open |
+| JoybotUndoRoomsTest, storyBoard | Not known. "I already have one" was tapped, and the phone's folder picker never opened. The other four methods passed. In run 52718991636 it came further and failed at another place: the undo took back Joybot's change where the person's own was due. | open |
 
 ## Listed: the same words in two runs (52680989812, 52705429773)
 
@@ -30,7 +30,7 @@ classes by themselves, and list only what fails every time for the emulator's ow
 A graphics card in the emulator, or a phone, would mend both.
 
 Looked at and not listed, because they fail differently from run to run: MusicScapeFilmTest (Joybot's question not found; another time it
-died of ARM code, SIGILL) and ShareInterruptedTest (not responding, twice; another time only the words about a song that is gone came
+died of ARM code, SIGILL) and ShareInterruptedTest (not responding, three times; another time only the words about a song that is gone came
 after the test's ten seconds; it waits sixty now, not yet proven).
 
 ## Better mended or moved than listed: slow, so unsteady
@@ -49,6 +49,9 @@ ShareInterrupted) whose process had just been killed. One is proven: a fault in 
 The other two left no cause in the logs. Listing these would hide tests that prove nothing. Instead five classes now run
 last, each in a part of its own, so that a death takes nobody along: those three, EveryMusicRoomTest, and JoybotBadgeMusicScapeTest, after
 which it died in run 52705127832. A part that runs out of its 65 minutes loses that last class.
+
+The first full run with all this, 52718991636 on `5e6c5446b4`: the emulator died in no part, and both listed faults were read as known. Parts
+3 and 4 ran out of time, so five classes were not finished or never began, MusicScapeFilmTest and JoybotBadgeMusicScapeTest among them.
 
 ## How the list is read
 

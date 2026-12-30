@@ -57,6 +57,10 @@ test('what is seldom done to a device is with Joybot, by its name', () => {
   assert.match(H.short(away, { id: away.id, missed: true }), /^No answer/);
   assert.match(H.short(away, { id: 'another' }), /Tap/);
   for (const x of [{ kind: 'phone' }, { mine: false }]) assert.match(H.short({ ...away, ...x }, { id: away.id }), /Files wait/);
+  // it answered, but this phone is not in its list anymore: waiting would never help
+  assert.match(H.short({ ...away, stranger: true }), /^Tap to add it again$/);
+  assert.match(H.short({ ...away, stranger: true }, { id: away.id }), /Tap to add/);
+  assert.strictEqual(H.short({ ...pc, stranger: true }), '');
 });
 
 test('one level up: a clip and a folder first, then home; a problem is one line with one button', () => {

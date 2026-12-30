@@ -121,6 +121,12 @@ test('each kind of file says in its own words what the difference is', () => {
   assert.match(g('a.docx', { sides: [{}, {}], texts: ['one\ntwo', 'one\n2'] }).join(), /1 line is the same.*From Laptop/s);
 });
 
+test('no part of the style is lost: every name the pages use is drawn', () => {
+  const src = require('fs').readFileSync(require.resolve('../ui/folders.js'), 'utf8'), css = src.match(/const CSS = `([\s\S]*?)`;/)[1];
+  const used = new Set([...src.replace(css, '').matchAll(/class="([^"$]*)/g)].flatMap(m => m[1].split(/\s+/)).filter(k => /^fo-/.test(k)));
+  assert.deepStrictEqual([...used].filter(k => k !== 'fo-two' && !css.includes('.' + k)), []);
+});
+
 test('of two versions, none is said to be from here when it is not', () => {
   const w = (from, others, more) => F.whose({ from, ...more }, { with: others.map(name => ({ name })) }, { here: 'PC', devices: [{ name: 'Laptop' }, { name: 'Tablet' }] }).map(x => x[0]);
   assert.deepStrictEqual(w('Laptop', ['Laptop']), ['From this PC', 'From Laptop']);

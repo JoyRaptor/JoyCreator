@@ -94,6 +94,13 @@ public class SlantChip extends Chip {
         if (!ready) super.setTextColor(colors);
     }
 
+    /** A small picture in its own colours before the words. */
+    public void setPicture(@NonNull Drawable picture) {
+        super.setChipIconTint(null);
+        setChipIcon(picture);
+        setChipIconVisible(true);
+    }
+
     @Override
     public void setChipIconTint(@Nullable ColorStateList tint) {
         if (!ready) super.setChipIconTint(tint);

@@ -131,7 +131,7 @@ public class PuppetBadgeView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pressed = true;
-                downAt = System.currentTimeMillis();
+                downAt = e.getEventTime();
                 invalidate();
                 return true;
             case MotionEvent.ACTION_UP:
@@ -141,7 +141,7 @@ public class PuppetBadgeView extends View {
                 invalidate();
                 if (inside && host != null) {
                     performClick();
-                    if (System.currentTimeMillis() - downAt > HOLD_MS) {
+                    if (e.getEventTime() - downAt > HOLD_MS) {
                         host.onEnterPuppetWithDrawer();
                     } else {
                         host.onEnterPuppet();

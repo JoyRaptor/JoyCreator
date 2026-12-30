@@ -24,6 +24,9 @@ cloud emulator: from its button to the drawing and the exported picture, then st
 
 ## Findings: claimed, but no way in
 
+Since this was written (12-30): 1, 10 and 11 are mended and walked by `JoyBrushSmallFindsTest`, STATE says the right doors for 3 to 9,
+and 2 stays as it is (the canvas always dims the rest; no switch).
+
 1. **Open / Recent in JoyBrush's menu** (STATE 18, 737). No way in from the room: the menu's list of rows still names `files.recent`
    (`JbMenuGroups.kt:44`), but no such row is built. The drawings list is reached only from outside: the lobby, or by asking Joybot to go there
    (`LobbyFragment.java:3160`, `ChatPane.java:3855`).

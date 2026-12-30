@@ -17,9 +17,11 @@ py() { tool "$PY" -B "$@"; }
 for t in tools/test_watercolour_ordinary_acceptance.py tools/tests/test_apk_delta.py tools/tests/test_joybrush_docs.py \
          tools/play/test_contact.py tools/motionref/test_blind_review.py tools/joybot/check_steady.py \
          joybrush/tools/diagnostics/test_jb_archive_report.py joybrush/tools/paper/test_approved_evaluation.py \
-         tasks/joybrush/ui-scripts/test_run_select_bench.py tasks/joybrush/ui-scripts/test_validate_select_bench.py; do
+         tasks/joybrush/ui-scripts/test_validate_select_bench.py; do
   py "$t"
 done
+py tasks/joybrush/ui-scripts/test_run_select_bench.py
+if grep -q "skipped=" "$T/said"; then echo "NOT RUN: letting a phone claim go the Windows way, 1 test: this machine is not Windows"; fi
 py joybrush/tools/paper/test_pack.py --xml "$T/pack.xml"
 py joybrush/tools/diagnostics/test_evidence_manifest.py
 if grep -q "skipped=" "$T/said"; then echo "NOT RUN: a proof file that is a link, 1 test: this machine makes no links"; fi

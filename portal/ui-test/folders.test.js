@@ -166,6 +166,12 @@ test('what came of putting back: nothing newer is overwritten, and what still ha
   assert.match(F.wentBack({ back: 0, since: 0, coming: 0 }, f()), /Nothing was changed/);
 });
 
+test('a paused folder may be moved, and only once it is let go of', () => {
+  const page = more => F.SHEETS.folder({ id: 'f' }, s({ folders: [f(more)] }));
+  assert.match(page({ paused: true, now: { is: 'paused' } }), /move or rename the folder now/);
+  for (const more of [{}, { paused: true }]) assert.ok(!page(more).includes('move or rename'));
+});
+
 test('the button says how many go back; only one kind of them can be chosen; and none where it cannot be', () => {
   const list = [{ path: 'a.png', what: 'changed', size: 1, back: true, old: 3 }, { path: 'b.png', what: 'changed', size: 1, back: false, old: 4 }, { path: 'c.png', what: 'deleted', size: 1, back: true }, { path: 'd.png', what: 'made', size: 1, back: true }];
   const o = { id: 'f', e: e({ changed: 2, deleted: 1, made: 1, back: 3, since: 1 }), list, pick: {}, side: 1 };

@@ -7,6 +7,8 @@ cd "$(dirname "$0")/../.." || exit 1
 S=app/src/main/java/cc/joycreator/fleet
 OUT=tools/jvm-harness/out-fleet-edges.$$
 trap 'rm -rf "tools/jvm-harness/out-fleet-edges.$$"' EXIT
+# Without the compiler every planted fault would read as not caught: say what is missing, and stop.
+type -P javac >/dev/null 2>&1 || { echo "FAIL no javac on PATH: nothing was compiled, so nothing was run"; exit 1; }
 FILES="FleetKey.java FleetGuard.java FleetHost.java FleetLine.java FleetJoin.java SoundMatch.java AngleNames.java"
 run() { # $1 = source dir
   rm -rf "$OUT/cls"; mkdir -p "$OUT/cls"

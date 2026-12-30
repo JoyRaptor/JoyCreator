@@ -731,8 +731,8 @@ impl Inner {
                     crate::bar::let_go(self, peer);
                 }
                 crate::bar::again(self, peer);
-                crate::walls::listen(self, peer);
-                crate::power::listen(self, peer);
+                crate::walls::told(self, peer);
+                crate::power::told(self, peer);
                 crate::whereabouts::pass(self);
                 crate::pads::pass(self);
                 crate::clips::offer_all(self, talk);

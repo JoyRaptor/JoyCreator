@@ -121,6 +121,13 @@ pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     powers.theirs.retain(|_, (t, ..)| !Arc::ptr_eq(t, talk));
 }
 
+/// It just said what we may. A question it has not answered may have come too early, and its no can still be on the
+/// way, overtaken by this: ask again. The old question's answer then counts for nothing.
+pub(crate) fn told(inner: &Inner, to: DeviceId) {
+    lock(&inner.power).theirs.retain(|d, (_, _, last)| *d != to || last.is_some());
+    listen(inner, to);
+}
+
 /// Ask an own device how it is powered, if not already asked.
 pub(crate) fn listen(inner: &Inner, to: DeviceId) {
     if lock(&inner.power).theirs.contains_key(&to) {

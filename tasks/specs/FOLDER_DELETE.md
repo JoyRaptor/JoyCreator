@@ -56,7 +56,8 @@ in the Trash, and the new one comes in as usual when the sync goes on. Nothing i
 
 A handful is **10 files**: the items' own files, and the other folder files of a project that went with it. More than 10: all are kept,
 and the person is asked once, with "Move them to Trash" and "Put them back in the folder". The question is remembered until it is
-answered, takes in what goes missing meanwhile, and its answer counts only for what it showed. Each item is checked again first.
+answered; while it is on the screen no look runs, so its answer counts only for what it showed. Work that is open or in doubt counts
+toward the ten, but is not asked about until it is neither. Each item is checked again first.
 A deletion that comes in portions keeps starting the wait again, so it meets this question once, whole.
 
 An item whose very contents already lie in the Trash (another device's app put it there, and `.joycreator` travels) is not counted and

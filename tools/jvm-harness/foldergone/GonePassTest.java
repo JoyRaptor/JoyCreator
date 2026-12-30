@@ -453,6 +453,13 @@ public class GonePassTest {
             m.later();
             check("then nothing is asked, nothing trashed", m.last.askItems == 0 && m.trash().isEmpty(), m.last.askItems);
             m.control("put back in the folder", "W0");
+
+            Rig b = many();
+            b.works.busy.add("W0");
+            b.look();
+            b.later();
+            check("one that is open counts too: the others are not trashed on the side", b.trash().isEmpty()
+                    && b.last.askItems == GonePass.HANDFUL, b.last.askItems + " " + b.trash());
         });
 
         run("more go missing while the question is open", () -> {

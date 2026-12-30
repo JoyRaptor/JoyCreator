@@ -16,7 +16,7 @@ import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.PresetMirror;
 import com.fadcam.joyfolder.studio.StudioMirror;
 import com.fadcam.ui.dialogkit.DialogKind;
-import com.fadcam.ui.faditor.tools.StudioDialog;
+import com.fadcam.ui.faditor.StudioDialog;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;

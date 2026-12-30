@@ -273,15 +273,17 @@ public final class GonePass {
     // ── what becomes of them ─────────────────────────────────────────────
 
     private void judge(JoyFolder jf, List<Missing> missing, Map<String, FolderIndex.Item> there, long now, Outcome o) {
-        List<Missing> deleted = new ArrayList<>();
+        List<Missing> deleted = new ArrayList<>(), vanished = new ArrayList<>();
         for (Missing m : missing) {
             if (m.doubt || m.shelf.busy(m.thing)) {
                 o.again = STILL_MS;
+                vanished.add(m);   // left alone, but it counts: much is gone at once
                 continue;
             }
             if (!settled(jf, m, now, o)) deleted.add(m);
         }
-        if (notes.asking() || files(deleted, there) > HANDFUL) {
+        vanished.addAll(deleted);
+        if (notes.asking() || files(vanished, there) > HANDFUL) {
             for (Missing m : deleted) notes.ask(m.shelf.kind(), m.thing.key);
             question(missing, there, o);
             return;

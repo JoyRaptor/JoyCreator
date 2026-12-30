@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FOLDER-delete: work whose file was deleted from the synced Joy Creator folder. -->
+<resources>
+    <string name="folder_gone_title">Gone from your folder</string>
+    <plurals name="folder_gone_items">
+        <item quantity="one">%1$d drawing, project or preset is no longer in your Joy Creator folder.</item>
+        <item quantity="other">%1$d drawings, projects or presets are no longer in your Joy Creator folder.</item>
+    </plurals>
+    <plurals name="folder_gone_files">
+        <item quantity="one">That is %1$d file.</item>
+        <item quantity="other">That is %1$d files in all.</item>
+    </plurals>
+    <string name="folder_gone_still_here">They may have been deleted on another device. This device still has them. What should happen to them?</string>
+    <string name="folder_gone_to_trash">Move them to Trash</string>
+    <string name="folder_gone_put_back">Put them back in the folder</string>
+    <string name="folder_gone_failed">Not everything could be done. Joy Creator will ask again.</string>
+    <plurals name="folder_gone_trashed">
+        <item quantity="one">%1$d item deleted from your Joy Creator folder is in the Trash now.</item>
+        <item quantity="other">%1$d items deleted from your Joy Creator folder are in the Trash now.</item>
+    </plurals>
+</resources>

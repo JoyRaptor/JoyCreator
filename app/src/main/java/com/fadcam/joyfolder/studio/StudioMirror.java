@@ -9,6 +9,8 @@ import android.provider.OpenableColumns;
 import android.util.Log;
 
 import com.fadcam.FLog;
+import cc.joycreator.foldergone.ProjectShelf;
+
 import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
@@ -118,6 +120,10 @@ public final class StudioMirror {
     private static void noteOwed(Context app, String projectId) {
         android.content.SharedPreferences p = app.getSharedPreferences(OWED_PREFS, Context.MODE_PRIVATE);
         if (!p.contains(projectId)) p.edit().putBoolean(projectId, true).apply();
+    }
+
+    private static boolean owes(Context app, String projectId) {
+        return app.getApplicationContext().getSharedPreferences(OWED_PREFS, Context.MODE_PRIVATE).contains(projectId);
     }
 
     private static void noteDone(Context app, String projectId) {
@@ -337,8 +343,12 @@ public final class StudioMirror {
                 res.problems.add("Couldn't read the folder: " + e.getMessage());
             }
         }
+        final java.util.Set<String> here = folder == null ? new java.util.HashSet<>()
+                : cc.joycreator.foldergone.android.GoneHome.notes(context).here(folder, ProjectShelf.KIND);
         for (File d : dirs) {
             if (!new File(d, "project.json").isFile()) continue;
+            SharedCopy.Seen seen = here.contains(d.getName()) ? seenOf(context, d.getName()) : null;
+            if (seen != null && folder.index.get(seen.place) == null && !owes(context, d.getName())) continue;   // deleted from this very folder: GonePass sees to it
             try {
                 Result one = mirror(context, d.getName(), progress);
                 res.projects++;
@@ -987,6 +997,10 @@ public final class StudioMirror {
             String id = root.get("id").getAsString();
             if (DELETING.contains(id)) continue;
             File dir = new File(projectsRoot(context), id);
+            // It went to the Trash because it was deleted from the folder, and is there again: all the app had of it is back, and
+            // what follows sees whether the folder's copy says anything newer.
+            if (SharedCopy.clashOf(Placement.nameOf(it.path)) == null
+                    && ProjectShelf.bringBack(projectsRoot(context), putAwayRoot(context), id)) restored++;
             String path = it.path;
             if (SharedCopy.clashOf(Placement.nameOf(path)) != null && (hasSave(dir) || looked.contains(id))) {
                 // The losing side of a clash, by a sync app: it holds this project's id, so nothing ever showed it.
@@ -1081,9 +1095,15 @@ public final class StudioMirror {
     /** The project the person has open on the screen, or null. Its file is not replaced under them. */
     private static volatile String onScreen;
 
+    /** Opened since the app started: an editor may still hold one behind another screen. */
+    private static final java.util.Set<String> OPENED = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
     /** The editor tells this when it comes onto the screen and leaves it. */
     public static void onScreen(String projectId, boolean on) {
-        if (on) onScreen = projectId;
+        if (on) {
+            onScreen = projectId;
+            if (projectId != null) OPENED.add(projectId);
+        }
         else if (projectId != null && projectId.equals(onScreen)) onScreen = null;
     }
 
@@ -1214,6 +1234,106 @@ public final class StudioMirror {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    // ── Deleted from the folder (FOLDER-delete) ──────────────────────────
+
+    /** Where a project waits whole, inside the app, while its folder copy is in the Trash because it was deleted from the folder. */
+    private static File putAwayRoot(Context c) {
+        return new File(c.getFilesDir(), "faditor/put_away");
+    }
+
+    /**
+     * The projects as {@code GonePass} sees them.
+     *
+     * @param exporting does an export run? Asked of the caller: the export pulls the whole app after it, and this class is
+     *                  compiled without it by the harness (run-cutspan.sh)
+     */
+    public static ProjectShelf goneShelf(Context context, java.util.function.BooleanSupplier exporting) {
+        final Context app = context.getApplicationContext();
+        return new ProjectShelf(projectsRoot(app), putAwayRoot(app), new ProjectShelf.Studio() {
+            @Override public String placeOf(String id) {
+                SharedCopy.Seen seen = seenOf(app, id);
+                return seen == null ? null : seen.place;
+            }
+
+            @Override public String inStep(String id, FolderIndex.Item item) {
+                SharedCopy.Seen seen = seenOf(app, id);
+                return seen != null && seen.isAt(item.path, item.size, item.modified) && !owes(app, id) ? seen.hash : null;
+            }
+
+            @Override public String says(JsonObject folderForm) {
+                return contentHash(folderForm);
+            }
+
+            @Override public String sidecars(File projectDir) {
+                JsonObject marks = ProjectSidecars.read(projectDir);
+                return marks == null ? null : marks.toString();
+            }
+
+            @Override public byte[] folderForm(JoyFolder jf, String id) throws IOException {
+                return folderFormOf(app, jf, id);
+            }
+
+            @Override public boolean busy(String id) {
+                return id.equals(onScreen) || OPENED.contains(id) || DELETING.contains(id)
+                        || exporting.getAsBoolean();
+            }
+
+            @Override public void moved(JoyFolder jf, String id, String path) throws IOException {
+                State st = State.load(jf);
+                st.projects.put(id, new State.Project(path, null));
+                st.save(jf);
+            }
+
+            @Override public void gone(JoyFolder jf, String id) throws IOException {
+                noteDone(app, id);
+                State st = State.load(jf);
+                if (st.projects.remove(id) != null) st.save(jf);
+            }
+
+            @Override public void write(JoyFolder jf, String id) throws IOException {
+                mirror(app, id);
+            }
+        });
+    }
+
+    /**
+     * The project as {@link #mirror} writes it, for the Trash: nothing is copied into the folder for it. A file that the folder never
+     * got keeps the name it has inside the app; the project's own folder is put away whole, so it is found when the project is back.
+     */
+    private static byte[] folderFormOf(Context context, JoyFolder jf, String projectId) throws IOException {
+        File projectDir = new File(projectsRoot(context), projectId);
+        JsonObject root = JsonParser.parseString(readText(new File(projectDir, "project.json"))).getAsJsonObject();
+        SafJoyFs saf = JoyFolderHome.fsOf(jf);
+        State st = State.load(jf);
+        boolean copied = JoyFolderHome.copyMediaAllowed(context);
+        JsonObject files = new JsonObject(), locals = new JsonObject();
+        rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
+            Uri uri = parse(value);
+            String rel = null;
+            if (value.startsWith(JOY)) rel = value.substring(JOY.length());
+            else if (saf != null && uri != null && "content".equals(uri.getScheme())) rel = saf.relOf(uri);
+            if (rel == null) {
+                Source src = copied ? atRisk(context, projectDir, value, uri) : null;
+                State.Media known = src == null ? null : st.media.get(src.key());
+                if (known == null) return value;
+                rel = known.path;
+                String place = ProjectLocals.placeOf(projectDir, value, src.file != null ? src.file.getPath() : null);
+                if (place != null) locals.addProperty(rel, place);
+            }
+            FolderIndex.Item it = jf.index.get(rel);
+            files.addProperty(rel, it != null && it.fingerprint != null ? it.fingerprint : st.mediaFingerprint(rel));
+            return JOY + rel;
+        }));
+        JsonObject block = new JsonObject();
+        block.addProperty("version", 1);
+        if (locals.size() > 0) block.add("locals", locals);
+        block.add("files", files);
+        JsonObject marks = ProjectSidecars.read(projectDir);
+        if (marks != null) block.add("sidecars", marks);
+        root.add("joyFolder", block);
+        return GSON.toJson(root).getBytes(StandardCharsets.UTF_8);
     }
 
     // ── Rule 3: moving things never breaks anything ─────────────────────

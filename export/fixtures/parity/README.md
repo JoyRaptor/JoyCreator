@@ -5,8 +5,9 @@ Each JSON is a minimal project template for the matrix. Import into the app via 
   adb push export/fixtures/parity/*.json /sdcard/parity/
   # then in app: Open project → Import → pick file
 
-For synthetic (no device) verification, the matrix harness renders these stacks with PIL
-and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec noise only).
+The app's own preview against its own film, over these stacks: `StudioEveryEffectTest` (emulator key
+`every-masksAndKeys.mixedPairs.stackedBlends`, and `order` for the stacking). 05 has no test: nothing in the app can
+set a matte.
 
 | Fixture | Stack |
 |---------|-------|
@@ -20,5 +21,3 @@ and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec 
 | 08_z_mixed_gl_canvas | z: video GL bottom, text Canvas middle, image GL top |
 
 Timestamp for comparison: 1500 ms, paused.
-
-Run: `bash tools/run-frame-parity-matrix.sh`  (synthetic)  or with serial for live.

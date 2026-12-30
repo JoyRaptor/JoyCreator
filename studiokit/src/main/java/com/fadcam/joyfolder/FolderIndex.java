@@ -67,6 +67,24 @@ public final class FolderIndex {
         it.fingerprint = fingerprint;
         it.origin = origin;
         byPath.put(path, it);
+        synchronized (OURS) {
+            OURS.add(oursKey(it));
+            if (OURS.size() > 4000) OURS.remove(OURS.iterator().next());
+        }
+    }
+
+    /** The files this run of the app wrote into a folder, as they were then: a change by us is not a change by a sync app. */
+    private static final java.util.LinkedHashSet<String> OURS = new java.util.LinkedHashSet<>();
+
+    private static String oursKey(Item it) {
+        return it.path + "|" + it.size + "|" + it.modified;
+    }
+
+    /** Is this file, as it is listed now, one that this run of the app wrote? */
+    public static boolean isOurs(Item it) {
+        synchronized (OURS) {
+            return OURS.contains(oursKey(it));
+        }
     }
 
     /** The day a file was made is not its own date: see {@link Item#made}. 0 takes that back. Nothing for a file not indexed. */

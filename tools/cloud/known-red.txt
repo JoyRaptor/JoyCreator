@@ -1,0 +1,12 @@
+# Phone tests that are red on the cloud emulator every time, for the emulator's own reasons. One line each:
+#
+#   whole.name.of.Class#method | words of the failure | reason | what would mend it
+#
+# More than one failing line: their words with " ;; " between them; each line that fails must hold one of them.
+# It fails with these words: "KNOWN FAULT, still there", and the run is not red for it. It fails otherwise, or the emulator died: FAIL.
+# It passes: FAIL, "mended", until its line is taken out. So a test that passes now and then does not belong here, nor does a
+# fault of the app. Read the words in two runs before you add a line. Read by tools/cloud/class_result.py, for cloud runs only.
+
+# Read in runs 52680989812 and 52705429773: the same words in both.
+cc.joycreator.avatar.emu.FirstWordsAndSongTest#firstWordsAndSong | cc.joycreator.textlab.TextLabActivity (server) is not responding | TitleScreen is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
+cc.joycreator.avatar.emu.MusicShareTest#share | com.fadcam.vislab.room.VisLabActivity (server) is not responding | MusicScape is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone

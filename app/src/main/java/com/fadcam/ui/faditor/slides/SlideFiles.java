@@ -66,7 +66,7 @@ public final class SlideFiles {
         return new int[]{Math.max(2, w), Math.max(2, h)};
     }
 
-    /** "custom_W_H" (CanvasPickerBottomSheet's custom size) as {W, H}, or null. */
+    /** "custom_W_H" (the Canvas sheet's own size) as {W, H}, or null. */
     @androidx.annotation.Nullable
     static int[] customRatio(@NonNull String preset) {
         if (!preset.startsWith("custom_")) return null;

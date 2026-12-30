@@ -185,11 +185,12 @@ public class MusicScapeImpatientTest extends EdgeChecks {
 
     // ---- films ---------------------------------------------------------------------------------------
 
-    /** Four broad bars of one colour on grey: light to draw, and a film says at a glance which look it was made with. */
+    /** Eight broad bars of one colour on grey, the fourth of them on the 440 Hz of {@link #wav} ({@code freqHi}; with the usual one the note falls
+     *  between two bars and all stay flat): light to draw, and a film says at a glance which look it was made with. */
     static String look(String id, String colour) {
         return "{\"format\":\"joy.vis/1\",\"id\":\"" + id + "\",\"name\":\"" + id + "\",\"family\":\"Mine\",\"description\":\"\",\"palette\":[\"" + colour + "\",\""
                 + colour + "\",\"" + colour + "\",\"" + colour + "\",\"" + colour + "\"],\"background\":\"#808080\",\"layers\":[{\"type\":\"spectrum\",\"name\":\"Bars\",\"p\":{\"mode\":0,"
-                + "\"count\":8,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":1,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
+                + "\"count\":8,\"freqHi\":0.978,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":1,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
                 + "\"post\":{\"p\":{\"bloom\":0,\"vignette\":0,\"grain\":0}}}";
     }
 

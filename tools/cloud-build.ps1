@@ -650,7 +650,7 @@ switch ($Cmd) {
             Start-Build $Rest[0] "" "" $x
         }
         $ok = Wait-Build $id
-        # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
+        # "all" runs as eight shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
         try {
             $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
             if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }

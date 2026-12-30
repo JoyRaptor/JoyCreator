@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">Questo telefono non ha un\'app di posta.</string>
+    <string name="no_app_settings_page">La pagina delle impostazioni non si è aperta. Apri le Impostazioni del telefono, poi App, poi Joy Creator, e consentilo lì.</string>
+</resources>

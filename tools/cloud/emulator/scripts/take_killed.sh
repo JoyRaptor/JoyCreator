@@ -5,6 +5,9 @@
 # VERDICT lines: self-check kill, self-check crash; then for each death that works and each of camera, two, screen:
 # in a take at the death, killed, stopped for good, film, plays, not filming, told, library looks again, next take, no other fault; and two INFO
 # lines for what a wrong note costs that this walk cannot reach.
+# Which recorder films: RECORDER=old (the default, what a person gets who never touched the tick) or ours (take_killed_ours.sh).
+# Each round asks the app which recorder woke, and fails when it was the other one.
+RECORDER=${RECORDER:-old}
 . "$HERE_LIB/lib_owed.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 ok() { if [ "$2" = yes ]; then say "PASS $1: $3"; else say "FAIL $1: $3"; fi; }
@@ -63,21 +66,34 @@ self_check() {
     return 0
 }
 
-# round <name> <step that starts it>
+# round <name> <step that starts it> <death> <recorder: old, ours or session>
 round() {
-    local r="$1 $3" on=$2 death=$3 i f n=0 last=0 total=0 bad=0 pid how list faults began ran size0 size1 cams0 cams1 looks0 looks1 name taking ended
+    local r="$1 $3" on=$2 death=$3 rec=$4 again=${5:-} woke want i f n=0 last=0 total=0 bad=0 pid how list faults began ran size0 size1 cams0 cams1 looks0 looks1 name taking ended
     local tag="$1_$3"
     echo "######## $r"
     adb shell "touch $FILES/TEST_mark"; sleep 1; adb logcat -c
-    step begin --es what plain | grep -q "field: ok begin" || { ok "$r film" no "the probe would not begin"; return; }
+    step begin --es what plain --es recorder "$rec" | grep -q "field: ok begin" || { ok "$r film" no "the probe would not begin"; return; }
     step "$on" >/dev/null
     began=$(date +%s)
     for i in $(seq 1 25); do   # until film is being written
         f=$(films | head -1); [ -n "$f" ] && [ "$(adb shell "stat -c %s '$f'" | tr -d '\r')" -gt 100000 ] && break; sleep 1
     done
+    # Asked early on: the question opens the app's door, and then the Library looks at the film. Asked right before the death, the
+    # film would be known already as it is at its end, and there would be nothing new left to find afterwards.
+    woke=$(step woke | grep -o "woke .*, camera work [a-z]*")
     settle 12
     # A take that has ended by itself before the death (this emulator's camera can stop) shows nothing about a death in a take.
     taking=$(filming); ended=$(adb logcat -d | grep -oE "RecorderSays.*(dual_camera_lost|record_did_not_start|record_picture_gone|camera_lost)" | head -1)
+    # The emulator's own made-up camera sometimes gives no picture for 10 s and is then taken away by Android. That is not the
+    # app: the round is begun again, once, and says so. Any other end of the take, and a second one, is a FAIL.
+    if [ -n "$ended" ] && [ -z "$again" ] && adb logcat -d | grep -q "FakeCamera.*Sensor sync timed out"; then
+        say "INFO $r: the emulator's camera gave no picture for 10 s and the take was ended ($ended); the round is begun again"
+        adb logcat -d > "$OUT/log_${tag}_stalled.txt"
+        step end | grep -E "back|NOT"; mapfile -t list < <(films); for f in "${list[@]}"; do adb shell "rm -f '$f'"; done
+        round "$1" "$2" "$3" "$4" again; return
+    fi
+    want="woke $rec, camera work old"; [ "$rec" = session ] && want="woke ours, camera work ours"
+    ok "$r filmed with the recorder meant" "$([ "$woke" = "$want" ] && echo yes)" "meant '$want', the app says '$woke'"
     ok "$r in a take at the death" "$([ "$taking" = yes ] && [ -z "$ended" ] && echo yes)" "the app said it films just before: $taking${ended:+; the take had been ended by the recorder: $ended}"
     pid=$(alive); how=$(kill_app "$pid" "$death")
     if [ "$how" = no ]; then
@@ -125,7 +141,7 @@ round() {
     say "INFO $r remote says it films: NOT REACHED by this walk. Remote's answer is read over the network from another device; this emulator has none."
     adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room settings >/dev/null; settle 4
     step end | grep -E "back|NOT"
-    step begin --es what plain | grep -q "field: ok begin" && i=yes || i=no; ok "$r next take" $i "another take can begin: $i"
+    step begin --es what plain --es recorder "$rec" | grep -q "field: ok begin" && i=yes || i=no; ok "$r next take" $i "another take can begin: $i"
     step end | grep -E "back|NOT"
     mapfile -t list < <(films); for f in "${list[@]}"; do adb shell "rm -f '$f'"; done
     adb logcat -d > "$OUT/log_$tag.txt"
@@ -147,9 +163,10 @@ self_check kill && DEATHS="kill"
 self_check crash && DEATHS="$DEATHS crash"
 [ -n "$DEATHS" ] || say "FAIL walk: this emulator can neither kill nor crash the app; a take cut off is proven on a real phone only"
 for d in $DEATHS; do
-    round camera cam-on "$d"
-    round two two-on "$d"
-    round screen screen-on "$d"
+    round camera cam-on "$d" "$RECORDER"
+    [ "$RECORDER" = ours ] && round camera-session cam-on "$d" session       # our own camera work, which only a test turns on
+    round two two-on "$d" "$RECORDER"
+    round screen screen-on "$d" "$RECORDER"
 done
 
 adb shell rm -f "$FILES/TEST_mark"

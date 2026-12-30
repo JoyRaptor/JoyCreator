@@ -166,6 +166,7 @@ STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from t
 STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for movement, and the old one beside it on the same pictures (own line)
 STUDIO_SUITES="$STUDIO_SUITES record-film" # FR1-engine: a take whose file fails it is told at once and goes on in another (own line)
 STUDIO_SUITES="$STUDIO_SUITES recorder-choice" # FR1-engine: every take test says which recorder it films with (own line)
+STUDIO_SUITES="$STUDIO_SUITES watch-hook" # FR1-engine: the camera recorder's old body is joined to our own watching (own line)
 STUDIO_SUITES="$STUDIO_SUITES fleet-edges" # adding a phone at the edges: late, twice, another phone, the last moment, somebody in between (own line)
 STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
 STUDIO_SUITES="$STUDIO_SUITES filepick" # FILES-1: the film chooser's plain rules (own line)

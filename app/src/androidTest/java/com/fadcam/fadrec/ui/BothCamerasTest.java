@@ -67,11 +67,11 @@ public class BothCamerasTest extends CameraRoomCase {
 
         Rect b = atRest();
         drag(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 900);
-        until("holding it opens its settings; held " + b + ", now " + place(byId(R.id.capture_both_box)), 6000, () -> shown(byId(R.id.row_pip_position)));
+        until("holding it opens its settings; held " + b + ", now " + place(byId(R.id.capture_both_box)), 6000, () -> shown(byId(R.id.camera_page_both)));
         sleep(800);
         rig.shot("both_5_settings");
         shell("input keyevent 4");
-        until("and Back returns", 6000, () -> !shown(byId(R.id.row_pip_position)) && shown(byId(R.id.capture_both_box)));
+        until("and Back returns", 6000, () -> !shown(byId(R.id.camera_page_both)) && shown(byId(R.id.capture_both_box)));
 
         tap(((ViewGroup) byId(R.id.capture_lens_row)).getChildAt(0));
         until("one touch goes back to one camera", 5000, () -> !prefs.getCameraSelection().isDual()

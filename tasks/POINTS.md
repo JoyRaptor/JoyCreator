@@ -18,24 +18,24 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 326 points**
+**Total open: 327 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 37 |
-| JoyBrush | 65 |
+| JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 15 |
-| Joybot | 26 |
+| Avatar/puppets/SpriteLab | 17 |
+| Joybot | 28 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 72 |
-| Library/files/safety | 20 |
-| App-wide UI | 21 |
+| FadCam freedom | 69 |
+| Library/files/safety | 22 |
+| App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **326** |
+| **Total** | **327** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -83,11 +83,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (65)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-sendback | MENDED and landed 12-30: JoyBrush had refused Export into the Joy Creator folder, Send to Studio, Share picture and Back to Avatar since about 12-25 (proven on the emulator); all four green there now. Left: each tried once on a real phone; Export proven for JPEG only (picture, SVG, PSD, WebP, single-file board by the code) | 1 | Surface, 12-30 | the Surface |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -152,10 +151,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (15)
+## Avatar/puppets/SpriteLab (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| AVA-stucut | In Studio and in the exported film a character is cut off at the edge of its own drawing (CharacterItemPuppet.java:94 clips to the drawing's size); Avatar Studio's stage does not cut. A part held outside the drawing (a square held by the foot lost about 12 of 120 units) is missing in the film. Taking the cut away changes how characters look in existing projects: the owner rules. AvatarImpatientTest#hurried goes red now and then until then | 2 | Surface, 12-30 | owner rules |
 | AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant. **Done 12-29 (owner: all three, parity with the design page):** a finger dragged across the pad now turns the head with it, part-way between two drawings, and the nearest drawing stays when it lifts (fail-first 52621672803, new 52621756554 and 52630217219); the dots select and the diamonds open the in-between. Side by side with the design page it is the owner's to judge after the next install | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -173,10 +173,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (26)
+## Joybot (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BOT-bgcpu | Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 2 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -219,7 +220,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (72)
+## FadCam freedom (69)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -238,7 +239,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-pages | Settings pages. All three things left to build are built and landed 12-29 (8563e5023a): the Location row opens our Camera page, the two-camera "More" is ours, and our pages open our own choice and number sheets. Left: twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-bits | The rest under everything: About, the log and its sheet, drawn numbers and chips, the photo saver, small camera helpers, `Constants` (8,500 lines). About 2,000 of them (list caches, rings, moving digits) only serve the classic lists and the old camera Home and go with those | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -261,10 +261,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (20)
+## Library/files/safety (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| FOLDER-delete | A drawing deleted from the Joy Creator folder from outside the app (a file manager, the PC) comes back: ten test drawings deleted on 12-29 were in the folder again that night on the Note 9 (the app writes them again from its own copy; not traced in code). Decide what a deletion from outside means (kept in the app and written again, as now; or taken as the person's wish and sent to the app's Trash), because folder sync from the PC would have its deletions undone the same way. Design first, with the Portal lead | 2 | Portal lead, 12-30 | orchestrator |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -285,12 +286,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (21)
+## App-wide UI (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| EMU-red | The full emulator run on every push has been red for days and hides new reds (read 12-30: tasks/specs/CLOUD_EMULATOR_KNOWN_RED.md, 24 classes). After JB-sendback: heavy MusicScape classes last or in their own part; longer waits where the emulator was a moment late; TitleScreenLettersTest turned round (0 is right); SmallButtonsTest 47 of 48 dp; MusicScapeImpatientTest's films without their look and JoybotUndoRoomsTest's Story Board folder step looked at on a phone; then a known-red list for what is still red every time | 3 | Surface, 12-30 | the Surface |
-| UI-crashfinds | The four finds MENDED and landed 12-29/30 (Sprite Lab and three more rooms say it when a phone has nothing to choose files with; TitleScreen makes no lobby clip with only a software encoder; the slide code's buttons stay in reach with the largest letters; the sideways test waits). Left: the other unguarded launches the audit listed (Detect's wall, export centre and gallery; classic Records twice; the home page; the QR scanner; the Shortcuts settings page; About's mail and web page; several of Android's settings pages); the puppet room's pickers catch it and only log, so a tap does nothing; TitleScreen's small moving preview after a refused clip | 1 | Surface, 12-29 | the Surface |
+| EMU-red | The standing red emulator run (tasks/specs/CLOUD_EMULATOR_KNOWN_RED.md). Landed 12-30: JoyBrush's send-back mended; five tests mended (MusicScape's films, TitleScreen's letters, three waits); heavy MusicScape classes last in their own parts; a known-red list (FirstWordsAndSongTest, MusicShareTest). Left: the first push run with all of it must be read; ShareInterruptedTest and MusicScapeFilmTest still red differently each run; SmallButtonsTest (Copy just under 47 dp); JoybotUndoRoomsTest's Story Board folder step; the emulator dying after MusicScape classes is moved, not cured | 2 | Surface, 12-30 | the Surface |
+| UI-crashfinds | All the unguarded launches the audit listed are MENDED and landed 12-30 (Detect, Shortcuts, the scanner, About, the puppet room's 15 asks say it in plain words; emulator 20 of 20). Left: one try on a real phone with its Files app off; TitleScreen's small moving preview after a refused clip; the scanner's Share button; the new lines in thirteen languages have had no native reader | 1 | Surface, 12-29 | the Surface |
 | UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
 | UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
 | ROOM-icons | BUILT and landed 12-29 (seven room icons, a Rooms widget, the rooms in the app icon's held list, asked for on the Shortcuts page, from Joybot or by holding a room's name; emulator phone 25 of 25, tablet 20 of 20). Left: a real home screen and phone (other launchers, resizing the widget by hand, a real recording's pill), split screen with both editors, and the owner's two choices (do chosen rooms travel to a new phone; does Studio's icon open the newest project or the Library) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
@@ -1339,3 +1340,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329
 - 2026-12-30 FR2-d-edges 1 to 0: putting recordings back leaves a project that already played the folder's own film where it was (hunt 1549 ok, 0 failed; 13 failed without the mend). No known fault left in the move's hunt; real takes stay off. Total 328
 - 2026-12-30 JB-sendback mended, 3 to 1 (a real phone left). Total 326
+- 2026-12-30 EMU-red 3 to 2 (first parts landed); UI-crashfinds stays 1 (the audit's rest mended). Total 325
+- 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Total 322
+- 2026-12-30 JB-sendback done: all four ways out work on the real Note 9 (Portal lead; JPEG and PSD, SVG not tried), -1; new row FOLDER-delete +2. Total 323
+- 2026-12-30 new row AVA-stucut +2 (Studio cuts a character at its drawing's edge). Total 325
+- 2026-12-30 new row BOT-bgcpu +2 (an animation runs on in the background). Total 327

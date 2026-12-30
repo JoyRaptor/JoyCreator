@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pashto translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">دا تلیفون د برېښنالیک اپ نه لري.</string>
+    <string name="no_app_settings_page">د تنظیماتو پاڼه خلاصه نه شوه. د تلیفون تنظیمات خلاص کړئ، بیا اپونه، بیا Joy Creator، او هلته اجازه ورکړئ.</string>
+</resources>

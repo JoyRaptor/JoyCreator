@@ -359,7 +359,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
                 } else if ("from_gallery".equals(sel)) {
                     pendingIconShortcutId = shortcutId;
                     if (imagePickerLauncher != null) {
-                        imagePickerLauncher.launch(new String[] { "image/*" });
+                        com.fadcam.ui.dialogkit.NoFilePicker.ask(requireContext(), imagePickerLauncher, new String[] { "image/*" });
                     }
                 }
             }

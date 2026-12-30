@@ -30,6 +30,7 @@ One app, two sizes. A person who knows one side should recognise the other witho
 9. **Only what is not visible gets a sentence.** Short, plain, and only when it helps: "Asleep. Files wait for it."
    **A tap on his own computer always means "take me there"** (the owner, 2026-12-30: here it opened the screen, away it opened the
    file chooser). Away, it is looked for, its edge runs round, and its screen opens when it answers. Files are sent from Files.
+   The same goes for his other phone or tablet while it is here: a tap on it in the middle opens its screen.
 10. **Movement explains.** A device glides to the middle, a file travels its line. Nothing moves just to move, and everything
     stands still when the system asks for less motion.
 11. **Nothing empty without a reason** (the owner, 2026-12-27). A tab, page or line that is always there always has something in it.

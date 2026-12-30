@@ -443,7 +443,7 @@
     sel = d.id;
     if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 'room', 1); else touch();
   }
-  // The middle one, tapped: his own computer shows its screen, or is looked for first; for anything else, files are what can be sent.
+  // The middle one, tapped: his own computer or phone shows its screen, and a computer that is away is looked for first; for anything else, files are what can be sent.
   const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : PortalHome.lost(d) ? 'look' : 'send', d.id);
 
   const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };

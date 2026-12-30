@@ -263,7 +263,9 @@ public final class PortalActivity extends AppCompatActivity {
                                     "password".equals(field)));
                     break;
                 case "app_screen":
-                    screen(PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")),
+                    screen("phone".equals(args.optString("kind"))
+                            ? PortalScreenActivity.phone(this, args.getString("to"), args.getString("name"))
+                            : PortalScreenActivity.intent(this, args.getString("to"), args.getString("name")),
                             args.optJSONObject("from"));
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer

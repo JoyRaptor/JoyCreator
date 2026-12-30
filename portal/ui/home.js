@@ -13,7 +13,7 @@ const HandKeys = (() => {
     key: '<circle cx="7.500" cy="12" r="4"/><path d="M11.500 12h9.500M17.500 12v3.500M21 12v2.500"/>', computer: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2.500 18.800h19"/>', phone: '<rect x="7" y="2.800" width="10" height="18.400" rx="2.500"/><path d="M10.700 18.300h2.600"/>'
   };
   const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['copies', 'Copies'], ['words', 'Messages']] };
+  const GIVES = { computer: [['file', 'Files'], ['screen', 'Screen'], ['keys', 'Keyboard'], ['sound', 'Sound'], ['copies', 'Copies']], phone: [['file', 'Files'], ['screen', 'Screen'], ['copies', 'Copies'], ['words', 'Messages']] };
   const html = (d, here) => `<div class="hk" data-id="${E(d.id)}"><h2>Is <em>${E(d.name)}</em> yours?</h2>`
     + `<ul>${GIVES[here].map(([i, w], n) => `<li class="${n ? '' : 'lit'}">${ic(i)}<span>${w}</span></li>`).join('')}</ul>`
     + `<p class="scam">If somebody asked you to do this, it isn’t yours.</p>`
@@ -73,10 +73,14 @@ const HandKeys = (() => {
   const button = (act, label, more, kind) =>
     `<button type="button" class="hb${kind ? ' ' + kind : ''}" data-act="${act}"${more ? ` data-id="${esc(more)}"` : ''}>${label}</button>`;
 
+  // Whose screen can be opened from here: any own device that is here, his other phones and tablets too. What only a computer has
+  // (trackpad, sound, media keys, windows) goes by PortalReal.computers and stays there.
+  const visible = d => !!d.mine && d.state === 'online' && (d.kind === 'computer' || d.kind === 'phone');
+
   // What can be done with one device, as [act, words].
   function actions(d) {
     const out = d.kind === 'computer' && d.mine && d.state === 'online'
-      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : [];
+      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : visible(d) ? [['screen', 'See screen']] : [];
     return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
   }
 
@@ -636,7 +640,7 @@ const HandKeys = (() => {
     joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     look,
-    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, from: window.PortalLive.from(id) || undefined }).catch(fail); },
+    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, kind: d.kind, from: window.PortalLive.from(id) || undefined }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },
     dismiss() { state.message = ''; draw(); },

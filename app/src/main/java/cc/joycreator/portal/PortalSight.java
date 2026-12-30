@@ -6,12 +6,23 @@ import java.util.Map;
 /**
  * The far screen as it is seen here: how the picture sits in the view (fit, zoom, pan) and what fingers on it mean.
  * One finger taps where you see (hold for a right click; drag pans a zoomed picture, else drags over there; tap
- * then drag always drags over there); two fingers pinch to zoom, or slide to scroll. No Android: tested on the PC.
+ * then drag always drags over there); two fingers pinch to zoom, or slide to scroll. On another phone's screen one
+ * finger is simply the finger over there ({@link #finger}). No Android: tested on the PC.
  * View places are in pixels; far places are 0 to 1 across the far screen.
  */
 final class PortalSight {
 
     static final long HOLD_MS = 450, TAP_MS = 300, AGAIN_MS = 300;
+    /** On a phone's screen: so long a second finger may still make it a pinch, before the first goes down over there. */
+    static final long PRESS_MS = 150;
+
+    /** How wide a phone's picture is asked for: as large as it can be seen here, whichever way either is held. */
+    static int askWidth(int viewW, int viewH, int farW, int farH) {
+        if (farW <= 0 || farH <= 0) return Math.max(320, Math.min(viewW, viewH));
+        double fit = Math.min(Math.max(viewW, viewH) / (double) Math.max(farW, farH),
+                Math.min(viewW, viewH) / (double) Math.min(farW, farH));
+        return (int) Math.max(320, Math.min(1920, Math.round(farW * Math.min(1, fit))));
+    }
 
     /**
      * Whether to ask once more by itself: only before any picture, and only when nobody there decided it (no reason,
@@ -49,6 +60,14 @@ final class PortalSight {
     private final Out out;
     /** The glass is a trackpad: one finger pushes the pointer from where it is, and clicks where that stands. */
     boolean pad;
+    /**
+     * The far screen is a phone's: the finger goes down there where it is here, moves with it and comes up with it, so
+     * a tap, a drag and a long press are what they are there. Two fingers only change what is seen here.
+     */
+    boolean finger;
+    private int lead;
+    /** The finger is down over there and rests: its trembling is not passed on, or a long press would become a drag. */
+    private boolean rests;
     private static final double PUSH = 1.3;
     private final double density;
     private double viewW = 1, viewH = 1, picW = 16, picH = 9;
@@ -193,6 +212,7 @@ final class PortalSight {
     void down(int id, double x, double y, long t) {
         if (fingers.isEmpty()) {
             mode = Mode.ONE;
+            lead = id;
             moved = false;
             started = t;
             x0 = x;
@@ -224,7 +244,7 @@ final class PortalSight {
         double was = apart, wasX = midX, wasY = midY;
         measure();
         if (mode == Mode.TWO) {
-            if (Math.abs(apart - apart0) > 24 * density) {
+            if (Math.abs(apart - apart0) > 24 * density || finger && Math.hypot(midX - x0, midY - y0) > 10 * density) {
                 mode = Mode.PINCH;
             } else if (Math.hypot(midX - x0, midY - y0) > 10 * density) {
                 mode = Mode.SCROLL;
@@ -254,6 +274,10 @@ final class PortalSight {
         double dx = x - f[0], dy = y - f[1];
         f[0] = x;
         f[1] = y;
+        if (finger && mode == Mode.DRAG) {
+            if (id != lead || rests && Math.hypot(x - x0, y - y0) <= 8 * density) return;
+            rests = false;
+        }
         if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
             moved = true;
             if (pad) {
@@ -264,6 +288,13 @@ final class PortalSight {
                 mode = Mode.PAN;
                 pan(x - x0, y - y0);
                 out.moved();
+            } else if (finger) {
+                if (inside(x0, y0)) {
+                    press();
+                    out.point(u(x), v(y));
+                } else {
+                    mode = Mode.SPENT;
+                }
             } else if (again) {
                 mode = Mode.DRAG;
                 out.point(u(x0), v(y0));
@@ -282,12 +313,27 @@ final class PortalSight {
         }
     }
 
+    private void press() {
+        mode = Mode.DRAG;
+        out.point(u(x0), v(y0));
+        out.button("left", true);
+    }
+
     private void push(double dx, double dy) {
         out.move(dx * PUSH / width(), dy * PUSH / height());
     }
 
-    /** Looked at by a timer: true when the finger has been held still long enough, and the right click went. */
+    /**
+     * Looked at by a timer: true when the finger has been held still long enough, and the right click went. On a phone's
+     * screen the finger went down instead, and stays down for as long as it does here.
+     */
     boolean held(long t) {
+        if (finger) {
+            if (mode != Mode.ONE || t - started < PRESS_MS || !inside(x0, y0)) return false;
+            press();
+            rests = true;
+            return true;
+        }
         if (pad || mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
         mode = Mode.SPENT;
         out.point(u(x0), v(y0));
@@ -297,8 +343,14 @@ final class PortalSight {
 
     void up(int id, double x, double y, long t) {
         if (fingers.remove(id) == null) return;
+        if (finger && mode == Mode.DRAG && id == lead) {
+            if (!rests) out.point(u(x), v(y));
+            out.button("left", false);
+            rests = false;
+            mode = Mode.SPENT;
+        }
         if (!fingers.isEmpty()) return;
-        boolean quick = !moved && t - started < TAP_MS;
+        boolean quick = !moved && (finger || t - started < TAP_MS);
         if (mode == Mode.DRAG) {
             if (!pad) out.point(u(x), v(y));
             out.button("left", false);
@@ -308,7 +360,7 @@ final class PortalSight {
             tapAt = t;
             tapX = x;
             tapY = y;
-        } else if (quick && mode == Mode.TWO) {
+        } else if (quick && mode == Mode.TWO && !finger) {
             if (!pad) out.point(u(x0), v(y0));
             click("right");
         }
@@ -324,6 +376,7 @@ final class PortalSight {
     void cancel() {
         if (mode == Mode.DRAG) out.button("left", false);
         mode = Mode.NONE;
+        rests = false;
         fingers.clear();
     }
 }

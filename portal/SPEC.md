@@ -218,6 +218,13 @@ PC window: a separate design session is making options in `C:\+Projects\Joy Port
 - Hands act only while the screen is shown, so nobody works on the phone unseen. Protected windows (banks, passwords) stay black by Android's rule. Enter in a one-line field needs Android 11.
 - Before the Play Store: the accessibility use needs its declaration and a plain notice; check the rules again.
 
+## Another phone or tablet on the phone (2026-12-30)
+- The same live screen (`PortalScreenActivity`), told by `app_screen {kind: "phone"}`. The shown phone does nothing new: it asks, shows and is touched as for the PC.
+- One finger here is the finger there (`PortalSight.finger`): sent as `to` and the left button, like the PC's far window. It goes down there after 150 ms or the first real movement, so that a second finger can still make it a pinch. Two fingers zoom and pan here only.
+- Back, Home, Recent and Type stand on the wall below the picture (beside it on its side), never on it. They send `escape`, `win` and `menu`, as the PC does.
+- **No mirrors.** A phone that looks at a phone is not shown to a phone, and the other way round (`both_phones` in `watch.rs`): the engine refuses in a plain sentence. So no two, and no ring of them, can send one tap round and round. Computers are not part of the rule.
+- `PortalReal.computers` stays the rule for trackpad, sound, media keys and windows; whose screen can be opened is `visible` in `home.js`.
+
 ## Shared folders (contract 1.17, landed 2026-12-29)
 Folders the owner keeps the same on his own devices. `crates/sync` decides everything about files; `crates/engine/src/folders.rs` carries its frames and answers the pages. Only devices that call each other `mine` take part. Never point it at a real folder of his without his own yes.
 

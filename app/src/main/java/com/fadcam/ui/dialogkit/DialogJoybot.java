@@ -71,7 +71,24 @@ public final class DialogJoybot extends FrameLayout {
     public void noRing() { burst.off = true; }
 
     /** Start his act for this kind (a loop). */
-    public void play(@NonNull String act) { DialogActs.play(bot, act, null); }
+    public void play(@NonNull String act) {
+        opened = false;
+        DialogActs.play(bot, act, () -> {
+            opened = true;
+            comeIn();
+        });
+    }
+
+    /** Longer than this nobody waits for his picture: then he comes as his plain white drawing. */
+    private static final long WAIT = 1200L;
+    private boolean opened = true;
+    @Nullable private Runnable entrance;
+
+    private void comeIn() {
+        Runnable r = entrance;
+        entrance = null;
+        if (r != null) r.run();
+    }
 
     /**
      * Bring him in. {@code from} is his button on screen (or null), {@code seat} where he lands, both in window
@@ -85,7 +102,15 @@ public final class DialogJoybot extends FrameLayout {
         if (kind == DialogKind.Arrival.FLY && from != null && flight != null && flight.fly(bot, from, seat, done)) return;
         if (kind == DialogKind.Arrival.HOP) hop(done);
         else if (kind == DialogKind.Arrival.NONE) done.run();
-        else pop(done);
+        else if (opened) pop(done);
+        else {
+            // His picture is still being opened, and until then he is a flat white drawing, which is lost on a light
+            // screen: he stays away and pops in as himself.
+            setScaleX(0f);
+            setScaleY(0f);
+            entrance = () -> pop(done);
+            postDelayed(this::comeIn, WAIT);
+        }
     }
 
     /** From nothing to 118% to 100%, with a ring burst: "he always likes this one". */

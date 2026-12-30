@@ -171,6 +171,19 @@
   const own = s => (s.devices || []).filter(d => d.mine);
   const plus = s => Object.assign({ away: s.state !== 'online' }, s);
 
+  // The two versions of one file next to each other, with all that is known to tell them apart: whose it is, when it was
+  // changed and by how much it is newer, how big, and for a text how many lines only this one has. `lit`: the chosen one, none at -1.
+  const span = t => { const n = t / 1e3, w = (k, q) => (k = Math.max(1, Math.round(k)), `${num(k)} ${q}${k === 1 ? '' : 's'}`); return n < 90 ? w(n, 'second') : n < 7200 ? w(n / 60, 'minute') : n < 129600 ? w(n / 3600, 'hour') : w(n / 86400, 'day'); };
+  const fine = n => n >= 1e3 && n < 1e4 ? (n / 1e3).toFixed(1) + ' KB' : size(n);
+  function versions(d, f, s, lit, act) {
+    const [t, z] = [d.times_ms, d.sizes], T = [d.main, d.other].map(q => s.texts && s.texts[f.id + ':' + q]), only = T[0] != null && T[1] != null ? merged(T[0], T[1]).only : null;
+    const P = [d.main, d.other].map(q => s.pics && s.pics[f.id + ':' + q + '@']), W = whose(d, f, s), ink = W.map(w => w[1] === 'me' ? s.me : (s.devices.find(x => x.name === w[1]) || {}).color);
+    return `<div class="fo-v" ${lit < 0 ? '' : 'role="radiogroup" aria-label="Which one"'}>${[d.main, d.other].map((q, i) => `<button type="button" ${lit < 0 ? '' : `role="radio" aria-checked="${lit === i}" `}data-fo="${act}" data-a="${i}">`
+      + `${P[0] && P[1] ? lit < 0 ? `<img src="${esc(P[i])}" alt="">` : '' : paint.fileIcon(paint.kindOf(q), ink[i], 34)}<b>${esc(W[i][0])}</b><small>${esc(when(t[i], s.now))}</small>`
+      + `${t[i] > t[1 - i] && t[1 - i] > 0 ? `<em>Newer by ${span(t[i] - t[1 - i])}</em>` : ''}<small>${fine(z[i])}${z[i] > z[1 - i] ? `, ${fine(z[i] - z[1 - i])} bigger` : z[0] === z[1] ? ', same size' : ''}</small>`
+      + `${only ? `<small class="${i === Math.max(0, lit) ? 'own' : 'was'}">${only[i] ? `${num(only[i])} ${only[i] === 1 ? 'line' : 'lines'} only here` : 'Nothing only here'}</small>` : ''}</button>`).join('')}</div>`;
+  }
+
   // The question itself, so that a folder is opened and answered with two taps.
   function asks(f, s) {
     const v = (f.vanished || [])[0], d2 = f.doubles || [], bad = (f.stuck || []).filter(q => q.why === 'zeros'), cap = (f.stuck || []).filter(q => q.why === 'capitals');
@@ -180,7 +193,7 @@
       out += `<div class="fo-q"><h3>${files(v.files)} ${v.files === 1 ? 'was' : 'were'} deleted${who ? ' on ' + esc(who) : ' here'}</h3><p>${esc(when(v.when_ms, s.now))}. Nothing is gone until you choose.</p>`
         + `<div class="fo-3"><button type="button" class="fo-sq" data-fo="look" data-a="0">${ic('eye')}Let me look</button>${btn('keepall', 'Keep them', 'fo-go', 0)}${btn('delall', 'Delete them', '', 0)}</div></div>`;
     }
-    if (d2.length) out += `<div class="fo-q">${btn('two', d2.length === 1 ? `<b>${esc(base(d2[0].main))}</b> has two versions` : `<b>${num(d2.length)}</b> files have two versions`, 'line')}</div>`;
+    if (d2.length) out += `<div class="fo-q"><h3>${esc(base(d2[0].main))} has two versions</h3>${versions(d2[0], f, s, -1, 'two')}${btn('two', 'Compare them')}${d2.length > 1 ? `<p class="fo-c">${num(d2.length)} files have two versions. This is the first.</p>` : ''}</div>`;
     for (const q of bad.slice(0, 5)) out += `<div class="fo-q"><h3>${esc(base(q.path))} is damaged</h3><p>It suddenly holds nothing. The good one is safe.</p>${btn('repair', 'Get the good one back', 'fo-go', q.path)}</div>`;
     for (const q of cap.slice(0, 5)) out += `<div class="fo-q"><p><b>${esc(base(q.path))}</b> has the same name as another file but for its capitals. Give it another name.</p></div>`;
     if (f.now.is === 'trouble') out += '<div class="fo-q"><p>Something is wrong with this folder. It keeps trying by itself.</p></div>';
@@ -249,13 +262,11 @@
     two(o, s) {
       const f = s.folders.find(q => q.id === o.id), d = f && (f.doubles || []).find(q => q.other === o.other) || f && (f.doubles || [])[0];
       if (!d) return '';
-      const L = [[d.main, d.times_ms[0], d.sizes[0]], [d.other, d.times_ms[1], d.sizes[1]]];
-      const pics = L.map(q => s.pics && s.pics[f.id + ':' + q[0] + '@']), both = pics[0] && pics[1], newer = L[0][1] === L[1][1] ? -1 : L[0][1] > L[1][1] ? 0 : 1;
-      const T = L.map(q => s.texts && s.texts[f.id + ':' + q[0]]), words = T[0] != null && T[1] != null && !both ? differs(T[o.i], T[1 - o.i]) : null;
-      const W = whose(d, f, s), names = W.map(w => w[0]), ink = W.map(w => w[1] === 'me' ? s.me : (s.devices.find(x => x.name === w[1]) || {}).color);
+      const L = [d.main, d.other], pics = L.map(q => s.pics && s.pics[f.id + ':' + q + '@']), both = pics[0] && pics[1];
+      const T = L.map(q => s.texts && s.texts[f.id + ':' + q]), M = T[0] != null && T[1] != null && !both ? merged(T[o.i], T[1 - o.i]) : null, names = whose(d, f, s).map(w => w[0]);
       return head(base(d.main), 1) + `<div class="fo-body fo-two">${both ? `<button type="button" class="fo-pic" data-fo="side" data-a="${1 - o.i}" aria-label="Flip between the two">${pics.map((p, i) => `<img src="${esc(p)}" alt="${esc(names[i])}" class="${o.i === i ? 'on' : ''}">`).join('')}</button>` : ''}`
-        + `<div class="fo-v" role="radiogroup" aria-label="Which one">${L.map((q, i) => `<button type="button" role="radio" aria-checked="${o.i === i}" data-fo="side" data-a="${i}">${both ? '' : paint.fileIcon(paint.kindOf(q[0]), ink[i], 34)}<b>${esc(names[i])}</b><small>${esc(when(q[1], s.now))}${newer === i ? ', newer' : ''}</small><small>${size(q[2])}</small></button>`).join('')}</div>`
-        + `${words ? `<div class="fo-df">${words.length ? words.slice(0, 400).map(l => l ? `<p${l.own ? ' class="own"' : ''}>${esc(l.t.slice(0, 2000)) || '&nbsp;'}</p>` : '<hr>').join('') : '<p>Nothing that the other one does not have.</p>'}</div>` : ''}${both ? `<div class="fo-ss">${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div><div class="fo-foot">${btn('keep', 'Keep this one', 'fo-go', o.i ? 'other' : 'main').replace('>', o.blink ? ' disabled>' : '>')}${btn('keep', 'Keep both', '', 'both')}</div>`;
+        + versions(d, f, s, o.i, 'side')
+        + `${M ? `<p class="fo-c">${M.only[0] || M.only[1] ? M.same ? `${num(M.same)} ${M.same === 1 ? 'line is' : 'lines are'} the same in both.` : 'No line is the same in both.' : 'The words are the same in both.'}</p>${M.only[0] || M.only[1] ? `<div class="fo-df">${M.lines.slice(0, 400).map(line).join('')}${M.lines.length > 400 ? '<p>And more below this.</p>' : ''}</div>` : ''}` : ''}${both ? `<div class="fo-ss">${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div><div class="fo-foot">${btn('keep', 'Keep this one', 'fo-go', o.i ? 'other' : 'main').replace('>', o.blink ? ' disabled>' : '>')}${btn('keep', 'Keep both', '', 'both')}</div>`;
     },
     earlier(o, s) {
       const f = s.folders.find(q => q.id === o.id);
@@ -327,7 +338,58 @@
     return out.length === 1 && out[0] === null ? [] : out;
   }
 
-  const api = { whose, pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  // Two texts as one: what both have once, and at each place first what only the other one has, then what only this one has. What is
+  // different in a line that was only changed is marked in it. A line with nothing new near it is skipped (null).
+  // `only`: how many lines only this one has, and only the other.
+  function merged(mine, other) {
+    const cut = t => { const l = String(t).split(/\r?\n/); if (l[l.length - 1] === '') l.pop(); return l; }, a = cut(mine), b = cut(other);
+    let top = 0, end = 0;
+    while (top < a.length && top < b.length && a[top] === b[top]) top++;
+    while (end < a.length - top && end < b.length - top && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    const A = a.slice(top, a.length - end), B = b.slice(top, b.length - end), n = A.length, m = B.length, all = a.slice(0, top).map(t => ({ t }));
+    // The longest run of lines they share. Two long texts with hardly anything in common are not worth the time: one after the other.
+    if (n * m <= 4e6) {
+      const w = m + 1, L = new Uint32Array((n + 1) * w);
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * w + j] = A[i] === B[j] ? L[(i + 1) * w + j + 1] + 1 : Math.max(L[(i + 1) * w + j], L[i * w + j + 1]);
+      for (let i = 0, j = 0; i < n || j < m;) {
+        if (i < n && j < m && A[i] === B[j]) { all.push({ t: A[i++] }); j++; }
+        else if (j < m && (i === n || L[i * w + j + 1] >= L[(i + 1) * w + j])) all.push({ t: B[j++], is: 'was' });
+        else all.push({ t: A[i++], is: 'own' });
+      }
+    } else all.push(...B.map(t => ({ t, is: 'was' })), ...A.map(t => ({ t, is: 'own' })));
+    all.push(...a.slice(a.length - end).map(t => ({ t })));
+    for (let i = 0; i < all.length; i++) {
+      if (!all[i].is) continue;
+      let k = i;
+      while (k < all.length && all[k].is) k++;
+      const run = all.slice(i, k), W = run.filter(l => l.is === 'was'), O = run.filter(l => l.is === 'own');
+      if (W.length === O.length) all.splice(i, k - i, ...W.flatMap((l, q) => (apart(l, O[q]), [l, O[q]])));   // the old and the new of one line right under each other
+      i = k;
+    }
+    const lines = [];
+    all.forEach((l, i) => {
+      if (l.is || all[i - 1] && all[i - 1].is || all[i + 1] && all[i + 1].is) lines.push(l);
+      else if (lines[lines.length - 1] !== null) lines.push(null);
+    });
+    const count = k => all.filter(l => l.is === k).length;
+    return { lines, only: [count('own'), count('was')], same: all.filter(l => !l.is).length };
+  }
+  // Where two lines part and meet again, in whole words. Marked only when they share something.
+  function apart(x, y) {
+    const cut = l => l.t.match(/\s+|\S+/g) || [], a = cut(x), b = cut(y);
+    let top = 0, end = 0;
+    while (top < a.length && top < b.length && a[top] === b[top]) top++;
+    while (end < a.length - top && end < b.length - top && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    if (!a.slice(0, top).concat(a.slice(a.length - end)).some(w => w.trim())) return;
+    for (const [l, w] of [[x, a], [y, b]]) l.mark = [w.slice(0, top).join('').length, w.slice(0, w.length - end).join('').length];
+  }
+  function line(l) {
+    if (!l) return '<hr>';
+    const t = l.t.slice(0, 2000), m = l.mark && l.mark[1] > l.mark[0] ? l.mark : null;
+    return `<p${l.is ? ` class="own${l.is === 'was' ? ' was' : ''}"` : ''}>${m ? `${esc(t.slice(0, m[0]))}<mark>${esc(t.slice(...m))}</mark>${esc(t.slice(m[1]))}` : esc(t) || '&nbsp;'}</p>`;
+  }
+
+  const api = { merged, whose, pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -356,7 +418,7 @@
 .fo-foot{flex:none;padding:6px 22px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}.fo-foot .fo-b{flex:1}
 .fo-g{display:flex;align-items:center;gap:10px;width:100%;min-height:50px}.fo-g b{flex:1;overflow-wrap:anywhere}.fo-g small{color:#a8a3c0}.fo-g i,.fo-o i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.500px #c8c4e680;color:#0000}.fo-g i .fo-i,.fo-o i .fo-i{width:16px;height:16px;stroke-width:2.800}[aria-pressed=true]>i{background:#f2f0fb;color:#14111f!important}
 .fo-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;margin-bottom:10px}.fo-o{position:relative;display:grid!important;align-content:center;justify-items:center;gap:8px;min-height:96px;padding:12px 6px 8px!important;border-radius:12px;box-shadow:inset 0 0 0 1px #c8c4e633}.fo-o small{max-width:100%;font-size:11.500px;line-height:1.25;color:#c3bfda;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.fo-o>i{position:absolute;right:6px;top:6px;background:#07060d99}.fo-o[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f2f0fb}.fo-o.pic{padding:0!important;overflow:hidden}.fo-o.pic img{width:100%;height:100%;min-height:96px;object-fit:cover}.fo-o.pic small{display:none}.fo-o.pic[aria-pressed=true] img{opacity:.75}
-.fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:8px!important}
+.fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:8px!important}.fo-v em{font-style:normal;font-size:12.500px;font-weight:700;color:#ffd166}.fo-v small.own{color:#dba6ff}.fo-v small.was{color:#ffb98a}.fo-v img{width:100%;height:84px;object-fit:contain;margin-bottom:6px}.fo-q .fo-v{margin-top:10px}.fo-df mark{color:inherit;border-radius:3px;background:#cc27ff6b}.fo-df .was mark{background:#ff9d5c66}
 .fo-pic{position:relative;display:block;width:100%;height:min(48dvh,460px);margin-bottom:12px;border-radius:14px;overflow:hidden;background:#07060d}.fo-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.fo-pic .on{opacity:1}
 .fo-h li{display:flex;align-items:center;gap:12px;min-height:58px}.fo-h div{flex:1;min-width:0}.fo-h b,.fo-h small{display:block;overflow-wrap:anywhere}.fo-h small{color:#a8a3c0;font-size:12.500px}.fo-h em{font-style:normal;color:#7dffd6;font-size:13.500px;padding:0 14px}.fo-h .fo-day{min-height:36px;align-items:end;color:#a8a3c0;font-size:13px}
 .fo-e .fo-f{min-height:64px}.fo-e .fo-day{display:flex;align-items:end;min-height:36px;padding-bottom:4px;color:#a8a3c0;font-size:13px}.fo-ok{color:#7dffd6}
@@ -488,7 +550,7 @@
           if (r.bottom > 0 && r.top < root.innerHeight + 200) pic(f.id, e.dataset.pic, top.k === 'earlier' ? 120 : 240, e.dataset.n ? +e.dataset.n : undefined);
         }
       }
-      if (top.k === 'two') { const d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0]; if (d) { pic(f.id, d.main, 1400); pic(f.id, d.other, 1400); text(f.id, d.main); text(f.id, d.other); } }
+      if (top.k === 'two' || top.k === 'folder') { const d = (f.doubles || []).find(q => q.other === top.other) || (f.doubles || [])[0]; if (d) { pic(f.id, d.main, 1400); pic(f.id, d.other, 1400); text(f.id, d.main); text(f.id, d.other); } }
     }
 
     box.addEventListener('scroll', () => { clearTimeout(seeT); seeT = setTimeout(pictures, 120); }, true);
@@ -639,7 +701,7 @@
       keepall() { answer({ delete: false }, 'They come back'); },
       delall() { answer({ delete: true }, 'Deleted. They can still be found in Earlier.'); },
       keepsome() { const keep = Object.keys(top.keep), n = top.list.length - keep.length; answer({ keep }, `Kept ${num(keep.length)}. The other ${num(n)} can still be found in Earlier.`); },
-      two() { open({ k: 'two', id: top.id, i: newer(folder()), blink: false }); },
+      two(i) { open({ k: 'two', id: top.id, i: i ? +i : newer(folder()), blink: false }); },
       side(i) { top.i = +i; top.blink = false; paintTop(); },
       // About twice a second, both in the very same place; the lit one goes with it. What is kept is chosen standing still.
       blink() {

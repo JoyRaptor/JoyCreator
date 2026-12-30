@@ -86,6 +86,22 @@ test('two versions of a note: only what is different, with a line around it', ()
   assert.match(F.SHEETS.two({ id: 'f', i: 0 }, st), /class="own">&lt;b>one|class="own">&lt;b&gt;one/);
 });
 
+test('two texts as one: what is only here, what is only there, and the changed words', () => {
+  const m = F.merged('one\nPC version\nend\n', 'one\nphone version\nend');
+  assert.deepStrictEqual([m.only, m.same], [[1, 1], 2]);
+  assert.deepStrictEqual(m.lines.map(l => [l.is || '', l.t.slice(...(l.mark || [0, 0]))]), [['', ''], ['was', 'phone'], ['own', 'PC'], ['', '']]);
+  assert.deepStrictEqual(F.merged('a\nb\nc\nd\ne', 'a\nc\nd\ne\nf').lines.map(l => l && (l.is || '') + l.t), ['a', 'ownb', 'c', null, 'e', 'wasf']);
+  assert.deepStrictEqual(F.merged('a\r\nb', 'a\nb').only, [0, 0]);
+  assert.deepStrictEqual(F.merged('x\nx', 'x').only, [1, 0]);
+  assert.deepStrictEqual(F.merged('a 1\nb 1', 'a 2\nb 2').lines.map(l => l.t), ['a 2', 'a 1', 'b 2', 'b 1']);
+});
+
+test('a file with two versions shows at once how they differ', () => {
+  const d = { main: 'a.md', other: 'b.md', from: 'Laptop', times_ms: [1e12, 1e12 + 72e5], sizes: [1300, 36], shown: 'q' };
+  const html = F.SHEETS.folder({ id: 'f' }, s({ now: 1e12 + 9e6, texts: { 'f:a.md': 'one\ntwo\nthree', 'f:b.md': 'one' }, folders: [f({ doubles: [d] })] }));
+  for (const w of [/a\.md has two versions/, /From this phone/, /From Laptop/, /Newer by 2 hours/, /1\.3 KB, 1\.3 KB bigger/, /36 B/, /2 lines only here/, /Nothing only here/, /Compare them/]) assert.match(html, w);
+});
+
 test('of two versions, none is said to be from here when it is not', () => {
   const w = (from, others, more) => F.whose({ from, ...more }, { with: others.map(name => ({ name })) }, { here: 'PC', devices: [{ name: 'Laptop' }, { name: 'Tablet' }] }).map(x => x[0]);
   assert.deepStrictEqual(w('Laptop', ['Laptop']), ['From this PC', 'From Laptop']);

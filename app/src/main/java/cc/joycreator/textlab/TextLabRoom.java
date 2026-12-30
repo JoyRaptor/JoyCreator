@@ -210,7 +210,9 @@ public final class TextLabRoom {
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicBoolean opening = new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.atomic.AtomicInteger state = new java.util.concurrent.atomic.AtomicInteger();   // 1 begun, 2 called off
         Runnable run = () -> {
+            if (!state.compareAndSet(0, 1)) return;
             try {
                 if (a.look() == null) {   // the look it was opened for is still being read
                     opening.set(true);
@@ -230,7 +232,11 @@ public final class TextLabRoom {
         else {
             UI.post(run);
             try {
-                if (!done.await(5, TimeUnit.SECONDS)) throw new Refused("TitleScreen is busy; try again in a moment.");
+                // called off when it has not begun by then; once begun it is waited for: he never says no to what is done after all
+                if (!done.await(60, TimeUnit.SECONDS)) {
+                    if (state.compareAndSet(0, 2)) throw new Refused("TitleScreen is busy; try again in a moment.");
+                    done.await();
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new Refused("Interrupted.");

@@ -1,6 +1,8 @@
 package cc.joycreator.foldergone;
 
+import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.Placement;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -15,6 +17,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +55,10 @@ public final class Mirrored {
     private final Map<String, Map<String, Note>> notes = new LinkedHashMap<>();
     /** What the person was asked about and has not answered: kind, a line feed, key. */
     private final Set<String> question = new LinkedHashSet<>();
+    /** The kinds whose copies from before there were notes have been looked into ({@link #first}). */
+    private final Set<String> first = new LinkedHashSet<>();
+    /** There is no first look any more: there have been notes, about this folder or another. */
+    private boolean begun;
     private boolean dirty;
 
     public Mirrored(File store) {
@@ -93,6 +100,7 @@ public final class Mirrored {
     /** The notes are about the folder at {@code place} with {@code mark}; those about any other are dropped. */
     synchronized void isAbout(String place, String mark) {
         if (place.equals(this.place) && mark.equals(this.mark)) return;
+        if (this.place != null) begun = true;
         this.place = place;
         this.mark = mark;
         notes.clear();
@@ -128,6 +136,70 @@ public final class Mirrored {
         } catch (IOException | RuntimeException unread) {
             return out;   // can't be told now: nothing is written again on a guess
         }
+    }
+
+    // ── the first look ───────────────────────────────────────────────────
+
+    /** Two devices' clocks may differ by this much. */
+    private static final long CLOCKS_MS = 60 * 60_000L;
+
+    /**
+     * Once for each kind, before anything of it is written into the folder again: which of the copies that are not there now were
+     * deleted from this very folder before there were notes? Only what is proved gets a note, and then {@link GonePass} judges it as
+     * any other; the rest is written again, as it always was. Folder thread.
+     */
+    public void first(JoyFolder jf, Shelf shelf) {
+        String kind = shelf.kind();
+        synchronized (this) {
+            if (begun || first.contains(kind)) return;
+        }
+        try {
+            String where = jf.fs.place();
+            if (where == null) return;
+            jf.index.scan(jf.fs);
+            if (jf.index.items().isEmpty()) return;   // wholly empty: not to be believed, asked again
+            String mark = markIn(jf);
+            isAbout(where, mark == null ? mark(jf) : mark);
+            synchronized (this) {
+                if (begun) return;
+            }
+            List<Shelf.Thing> things = shelf.things(jf);
+            if (things == null) return;
+            for (Shelf.Thing t : things) {
+                if (get(kind, t.key) != null || t.place != null && jf.index.get(t.place) != null) continue;
+                Shelf.Before b;
+                try {
+                    b = shelf.before(jf, t);
+                } catch (IOException | RuntimeException unread) {
+                    continue;   // this one can't be read: nothing is proved of it
+                }
+                if (b == null || jf.index.get(b.place) != null || !wasHere(jf, shelf, b)) continue;
+                put(kind, t.key, new Note(b.place, b.says, b.file, b.size, b.modified, b.uses));
+            }
+            synchronized (this) {
+                first.add(kind);
+                dirty = true;
+            }
+            save();
+        } catch (IOException | RuntimeException away) {
+            // the folder can't be read now: asked again at the next look
+        }
+    }
+
+    /**
+     * Was the copy in this very folder, on this device, after the folder was picked? Either the folder's own list still named it,
+     * the same to the byte and the second, or the Trash holds just what it said, deleted from that place by another device.
+     */
+    private static boolean wasHere(JoyFolder jf, Shelf shelf, Shelf.Before b) {
+        long picked = jf.fs.pickedAt();
+        if (picked <= 0) return false;
+        FolderIndex.Item listed = jf.listedAtOpening(b.place);
+        if (listed != null && listed.modified > picked && listed.size == b.size && (b.modified < 0 || listed.modified == b.modified)) return true;
+        for (JoyFolder.TrashItem t : jf.trashItems()) {
+            if (t.from.equals(b.place) && t.at > picked + CLOCKS_MS
+                    && b.file.equals(shelf.saysIn(jf, Placement.join(JoyFolder.TRASH, t.name)))) return true;
+        }
+        return false;
     }
 
     // ── notes ────────────────────────────────────────────────────────────
@@ -185,6 +257,7 @@ public final class Mirrored {
     private void load() {
         try {
             if (!store.isFile()) return;
+            begun = true;
             JsonObject o = JsonParser.parseString(new String(Files.readAllBytes(store.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
             Map<String, Map<String, Note>> read = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> k : o.getAsJsonObject("notes").entrySet()) {
@@ -204,6 +277,10 @@ public final class Mirrored {
             mark = o.get("mark").getAsString();
             notes.putAll(read);
             question.addAll(open);
+            if (o.has("first")) {
+                for (JsonElement e : o.getAsJsonArray("first")) first.add(e.getAsString());
+                begun = false;
+            }
         } catch (IOException | RuntimeException damaged) {
             place = mark = null;
             notes.clear();
@@ -240,6 +317,11 @@ public final class Mirrored {
         JsonArray q = new JsonArray();
         for (String s : question) q.add(s);
         o.add("question", q);
+        if (!begun) {
+            JsonArray done = new JsonArray();
+            for (String s : first) done.add(s);
+            o.add("first", done);
+        }
         File tmp = new File(store.getPath() + ".tmp");
         File dir = store.getParentFile();
         if (dir != null) dir.mkdirs();

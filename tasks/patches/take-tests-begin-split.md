@@ -35,7 +35,7 @@ What changes besides, and is meant: runs for the same ref and the same tests no 
 
 What it cannot bound: a ref, a part or a tag typed by hand that is itself hundreds of letters long. Nothing in the repository passes one; the step would say so only if the run still got a job.
 
-It applies to joy-creator `5a1eb96853`, after the class summary's change to the same file (`git apply --check`); the changed lines are the
-same as in the first cut. The patched file loads in a YAML parser (SnakeYAML), and the step's own lines, taken out of the patched
+It applies to joy-creator `5e6c5446b4`, after the heavy-last order and the known-red reader (`git apply --check`); the changed lines are
+the same as in the first cut. The patched file loads in a YAML parser (SnakeYAML), and the step's own lines, taken out of the patched
 file, were run with short and long names. It has not run on GitHub: a helper's branch cannot run a changed workflow. After applying,
 start one run by hand (`.\tools\cloud-build.ps1 avatar-emu <ref> <one class>`) and read the first step's line.

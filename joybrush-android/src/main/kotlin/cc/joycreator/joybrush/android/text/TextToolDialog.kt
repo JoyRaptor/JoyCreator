@@ -86,7 +86,8 @@ internal class TextToolDialog(
             pickerMade = true
             lookPart.addView(heading(R.string.jb_text_look_label))
             val sample = (editing?.words ?: lastWords).ifBlank { context.getString(R.string.jb_text_sample) }
-            val picker = looks.picker(context, sample, editing?.look) { key -> lookKey = key }
+            var first = editing?.look != null
+            val picker = looks.picker(context, sample, null) { key -> if (first) first = false else lookKey = key }
             lookPart.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         fun showPart() {

@@ -26,6 +26,25 @@ public class SilentMicTest {
 
     @Before public void ready() { rig = new TakeRig(); }
 
+    /**
+     * The part that makes the film's sound stops in the middle of a take (the microphone itself is well). The pictures
+     * go on to the end, and the person is told that the end is silent. Before, nobody was told.
+     */
+    @Test public void theSoundMakerStops() throws Exception {
+        rig.camera(true);
+        SystemClock.sleep(12_000);
+        Object sound = TakeTrouble.field(TakeTrouble.film(true), "sound");
+        ((android.media.MediaCodec) TakeTrouble.field(sound, "encoder")).stop();
+        SystemClock.sleep(8000);
+        assertTrue("it stopped filming", rig.prefs.isRecordingInProgress());
+        rig.camera(false);
+        SystemClock.sleep(12_000);
+        File f = rig.take();
+        assertNotNull("the take is gone", f);
+        assertTrue("the pictures did not go on: " + TakeRig.track(f, "video/")[1], TakeRig.track(f, "video/")[1] > 12);
+        assertTrue("nobody was told: " + rig.heard(), rig.said(R.string.mic_gave_nothing));
+    }
+
     @After public void back() { if (rig != null) rig.back(); }
 
     @Test public void cameraWithADeadMicrophone() throws Exception { dead(true); }

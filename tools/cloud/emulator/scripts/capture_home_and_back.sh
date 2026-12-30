@@ -31,7 +31,7 @@ j.key("KEYCODE_HOME"); time.sleep(4); back_in(); there("idle_back")
 j.tap_xy(rec.cx, rec.cy); time.sleep(9); there("take")
 j.key("KEYCODE_HOME"); time.sleep(5); back_in(); there("take_back")
 j.tap_xy(rec.cx, rec.cy); time.sleep(9); there("after_take")
-j.sh("logcat -d | grep -E 'RecordingService|CaptureF|GLRecordingPipeline|GLWatermark' | tail -400 > /sdcard/rec.txt"); j.adb("pull", "/sdcard/rec.txt", j.OUT + "/recorder.txt")
+j.sh("logcat -d | grep -E 'RecordingService|CaptureF|GLRecordingPipeline|CameraTake|TakeFilm|GLWatermark' | tail -400 > /sdcard/rec.txt"); j.adb("pull", "/sdcard/rec.txt", j.OUT + "/recorder.txt")
 j.crashes("end")
 sys.exit(1 if j.counts["FAIL"] else 0)
 PY

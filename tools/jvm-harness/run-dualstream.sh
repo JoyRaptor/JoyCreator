@@ -15,7 +15,7 @@ java -cp "$OUT" DualStreamTest || exit 1
 # The wiring: a screen split tells the webcam file, and the editor draws the pair badge on both lanes.
 bad=0
 need() { grep -q "$2" "$1" || { echo "FAIL $1 does not $3"; bad=1; }; }
-need app/src/main/java/com/fadcam/fadrec/services/ScreenRecordingService.java 'rollWebcamSegment(' 'split the webcam file with the screen file'
+need app/src/main/java/com/fadcam/fadrec/services/ScreenSession.java 'goOnBeside(' 'split the webcam file with the screen file'
 need app/src/main/java/com/fadcam/fadrec/encoding/WebcamEncoderPipeline.java 'segments.takeAt(' 'change over on a whole picture'
 need app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java 'LinkedPairMirror.trim(' 'mirror trims across speeds'
 need app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java 'LinkedPairMirror.splitPoint(' 'mirror splits across speeds'

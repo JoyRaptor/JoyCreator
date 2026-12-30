@@ -23,6 +23,7 @@
     <item name="play_page_middle" type="id" />
     <item name="play_page_old_player" type="id" />
     <item name="play_page_old_camera" type="id" />
+    <item name="play_page_old_recorder" type="id" />
     <item name="lock_page" type="id" />
     <item name="lock_page_look" type="id" />
     <item name="lock_page_lock" type="id" />
@@ -79,6 +80,7 @@
     <string name="play_page_middle">Play in the middle of the video</string>
     <string name="play_page_old_player">The old video player</string>
     <string name="play_page_old_camera">The old camera screen</string>
+    <string name="play_page_old_recorder">The old recorder</string>
 
     <string name="lock_page_title">Lock and privacy</string>
     <string name="lock_page_library">Library</string>

@@ -4,6 +4,7 @@
   * prints "tests failures errors skipped" on stdout (run-tests.sh reads it),
   * appends one line per failing test to LIST  ("- `suite` Class.method: first line of the message"),
   * appends each failing test's class, method, message and the first lines of its stack trace to DETAILS,
+  * appends each test that skipped itself to the file named by the variable NOTRUN, so that it is told and not only counted,
   * copies the XML files that hold a failure into JUNIT_OUT/<suite>/ (output trimmed), for the small artifact.
 
 usage: junit_summary.py SUITE LIST DETAILS JUNIT_OUT RESULTS_DIR...
@@ -71,7 +72,7 @@ def main():
     suite, list_file, details_file, junit_out = sys.argv[1:5]
     dirs = sys.argv[5:]
     t = f = e = s = 0
-    listed, shown = [], []
+    listed, shown, left_out = [], [], []
     for d in dirs:
         for p in sorted(glob.glob(os.path.join(d, "**", "TEST-*.xml"), recursive=True)):
             try:
@@ -85,6 +86,7 @@ def main():
                 t += 1
                 if case.find("skipped") is not None:
                     s += 1
+                    left_out.append("- `%s` %s.%s skipped itself" % (suite, case.get("classname"), case.get("name")))
                 for kind in ("failure", "error"):
                     bad = case.find(kind)
                     if bad is None:
@@ -103,6 +105,9 @@ def main():
                 os.makedirs(os.path.join(junit_out, suite), exist_ok=True)
                 trim_output(root)
                 tree.write(os.path.join(junit_out, suite, os.path.basename(p)), encoding="utf-8", xml_declaration=True)
+    if os.environ.get("NOTRUN"):
+        with open(os.environ["NOTRUN"], "a", encoding="utf-8") as fh:
+            fh.writelines(l + "\n" for l in left_out)
     with open(list_file, "a", encoding="utf-8") as fh:
         for l in listed:
             fh.write(l + "\n")

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 320 points**
+**Total open: 323 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 73 |
+| FadCam freedom | 75 |
 | Library/files/safety | 22 |
 | App-wide UI | 19 |
 | Play build | 3 |
-| Store and legal | 27 |
+| Store and legal | 28 |
 | Wave 1 | 12 |
-| **Total** | **320** |
+| **Total** | **323** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
@@ -213,10 +213,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (73)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| FLEET-edges | Adding a phone, the edges left after 12-29 (each a "KNOWN FAULT, still there" check in FleetEdgeTest that fails once mended): a joined phone whose app began again can be told "waiting" for up to a minute while a question in its name is up, so its Stop is held off; a Yes pressed in the last moment is taken and then told "Nobody answered"; one unsigned answer with an impossible count stops a line until the app restarts; a name of only no-break spaces shows blank and a cut name can halve an emoji. Also: the camera's owner is told nothing when their Yes comes to nothing; leaving the camera screen mid-question reads as No | 2 | Surface hunt, 12-29 | the Surface |
 | REC-killflag | MENDED 12-29 on the old recorder (AfterKill): after a death mid-take the reopened app no longer says it films (walk: FAIL 6 of 6 before, PASS 6 of 6 after; film kept, stopped for good). Left, for a real phone: a two-camera take told as cut short after a kill (shown once, after a crash), whether Android wakes a recorder again after a death, and the two consequences the walk cannot reach (two cameras refused, Remote says it films) | 1 | Surface, 12-29 | the Surface |
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
@@ -315,12 +316,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (27)
+## Store and legal (28)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| PRIV-backup | data_extraction_rules.xml is still the sample: a phone-to-phone transfer or a cloud backup may copy the joined-phones store and other private stores. Decide what may be copied, write the rules, test first (not tried yet) | 1 | Surface hunt, 12-29 | the Surface |
 | PRIV-wiki | The privacy policy and data-safety answers name Wikipedia: the Wikipedia card (landed 12-29) asks Wikipedia and Wikimedia for words and pictures when the person searches; PRIVACY.md, docs/privacy.html, privacy-policy.md and data-safety.md do not say so yet. No store release before they do | 1 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
@@ -1309,3 +1311,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 REC-killflag mended, 2 to 1 (a real phone left). Total 319
 - 2026-12-29 new rows: WIKI-tall +1, DATE-odd +1. Total 321
 - 2026-12-29 PLAY-g4 built to the owner's picks (nothing on the film, back, play and on at the foot, seven buttons, Studio's coloured wave, ambient light or black, frames beside the finger; the earlier look is a switch): -3. New rows PLAY-g4-phone +1, PLAY-wave +1. Total 320
+- 2026-12-29 new rows: FLEET-edges +2, PRIV-backup +1. Total 323

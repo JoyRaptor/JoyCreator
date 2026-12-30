@@ -35,6 +35,20 @@ test('one online: home with everything for it', () => {
   assert.deepStrictEqual(acts(pc), ['control', 'screen', 'type', 'sound', 'send', 'mine', 'forget']);
 });
 
+test('his other phones and tablets: their screen opens, and nothing that only a computer has', () => {
+  const tab = { ...pc, id: 'tab', name: 'Tablet', kind: 'phone' };
+  assert.deepStrictEqual(acts(tab), ['screen', 'send', 'mine', 'forget']);
+  for (const x of [{ mine: false }, { state: 'offline' }, { state: 'asleep' }]) assert.deepStrictEqual(acts({ ...tab, ...x }), ['send', 'mine', 'forget']);
+  assert.deepStrictEqual(R.computers([pc, tab]).map(d => d.id), ['pc']);
+  const rows = H.options('device', { d: tab, devices: [pc, tab], stay: false }).rows.map(r => r.id);
+  assert.ok(rows.includes('screen:tab') && !rows.includes('type:tab'));
+});
+
+test('the page says to the app what kind of device it opens', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../ui/home.js'), 'utf8');
+  assert.match(src, /'app_screen', \{ to: id, name: d\.name, kind: d\.kind/);
+});
+
 test('the lineup: yours in the middle, what is here beside it, asleep then away at the edges, nobody missing', () => {
   const d = (id, state) => ({ id, name: id, kind: 'computer', mine: true, state });
   const five = [d('away', 'offline'), d('nap', 'asleep'), d('a', 'online'), d('b', 'online'), d('c', 'online')];

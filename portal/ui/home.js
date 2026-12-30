@@ -65,10 +65,14 @@ const HandKeys = (() => {
   const button = (act, label, more, kind) =>
     `<button type="button" class="hb${kind ? ' ' + kind : ''}" data-act="${act}"${more ? ` data-id="${esc(more)}"` : ''}>${label}</button>`;
 
+  // Whose screen can be opened from here: any own device that is here, his other phones and tablets too. What only a computer has
+  // (trackpad, sound, media keys, windows) goes by PortalReal.computers and stays there.
+  const visible = d => !!d.mine && d.state === 'online' && (d.kind === 'computer' || d.kind === 'phone');
+
   // What can be done with one device, as [act, words].
   function actions(d) {
     const out = d.kind === 'computer' && d.mine && d.state === 'online'
-      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : [];
+      ? [['control', 'Trackpad'], ['screen', 'See screen'], ['type', 'Type'], ['sound', 'Sound']] : visible(d) ? [['screen', 'See screen']] : [];
     return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
   }
 
@@ -615,7 +619,7 @@ const HandKeys = (() => {
     joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     look,
-    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, from: window.PortalLive.from(id) || undefined }).catch(fail); },
+    screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, kind: d.kind, from: window.PortalLive.from(id) || undefined }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },
     dismiss() { state.message = ''; draw(); },

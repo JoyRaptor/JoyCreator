@@ -160,6 +160,16 @@ abstract class JoyBrushHands extends ImpatientChecks {
         return sum / n;
     }
 
+    /** Waits until the page looks as asked: a cloud phone with no graphics chip can take half a minute over a full page of paint. */
+    boolean untilPage(long ms, java.util.function.Predicate<Bitmap> p) {
+        long end = SystemClock.uptimeMillis() + ms;
+        while (true) {
+            if (p.test(Emu.screen().copy(Bitmap.Config.ARGB_8888, false))) return true;
+            if (SystemClock.uptimeMillis() > end) return false;
+            Emu.sleep(1000);
+        }
+    }
+
     Bitmap look(String name) throws Exception {
         Bitmap b = Emu.screen().copy(Bitmap.Config.ARGB_8888, false);
         Emu.save(b, new File(out, name + ".png"));

@@ -45,6 +45,8 @@ public class JoyBrushSmallFindsTest extends JoyBrushHands {
     private void ramp(String when) throws Exception {
         Bitmap was = look(when + "-1-page");
         drag(.25, .45, .7, .45);
+        double from = light(was, .3, .4);
+        if (untilPage(45_000, s -> from - light(s, .3, .4) > 30)) Emu.sleep(1000);
         Bitmap is = look(when + "-2-dragged");
         double a0 = light(was, .3, .4), b0 = light(was, .65, .4), a = light(is, .3, .4), m = light(is, .475, .4), b = light(is, .65, .4);
         check(a0 - a > 30 && b - a > 60 && m > a + 15 && m < b - 15, String.format(Locale.ROOT,

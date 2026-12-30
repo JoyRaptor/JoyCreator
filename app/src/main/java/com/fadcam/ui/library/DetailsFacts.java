@@ -125,6 +125,20 @@ public final class DetailsFacts {
         return true;
     }
 
+    /**
+     * A photo keeps each half of a place as three parts (degrees, minutes, seconds) of eight bytes: a number above the line
+     * and one below. True when a part is written over nought, which is no number: the phone's readers hand such a part on
+     * as nought, and the place would stand somewhere on the equator. Whichever end the file writes first, nought is four
+     * nought bytes. False for null (no such note).
+     */
+    public static boolean overNought(byte[] parts) {
+        if (parts == null) return false;
+        for (int i = 4; i + 4 <= parts.length; i += 8) {
+            if (parts[i] == 0 && parts[i + 1] == 0 && parts[i + 2] == 0 && parts[i + 3] == 0) return true;
+        }
+        return false;
+    }
+
     /** What follows the seconds: "Z", "+0100", ".250+01:00", " -08". */
     private static final Pattern ZONE = Pattern.compile("(?:[.,]\\d+)?\\s*([+-])(\\d\\d):?([0-5]\\d)?");
 

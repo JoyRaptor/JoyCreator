@@ -171,7 +171,8 @@ final class PortalOmnibar extends LinearLayout {
         before = words(13, 14.5f, NEAR);
         before.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         name = words(14, 16.5f, PortalSkin.INK);
-        name.setTypeface(Typeface.create(PortalSkin.plex(c), Typeface.BOLD));
+        if (Build.VERSION.SDK_INT >= 26) name.setFontVariationSettings("'wght' 700");      // the row he is on, heavier than its neighbours
+        else name.setTypeface(Typeface.create(PortalSkin.plex(c), Typeface.BOLD));
         after = words(13, 14.5f, NEAR);
         typing = words(12, 13, PortalSkin.INK);
         swaps(typing);
@@ -215,7 +216,7 @@ final class PortalOmnibar extends LinearLayout {
         TextView v = new Words(getContext());
         v.setTypeface(PortalSkin.plex(getContext()));
         // Thin letters drown in the small text of a PC's picture.
-        if (Build.VERSION.SDK_INT >= 26) v.setFontVariationSettings("'wght' 580");
+        if (Build.VERSION.SDK_INT >= 26) v.setFontVariationSettings("'wght' 520");
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
         v.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(sp * m.scaledDensity, most * m.density));
         v.setTextColor(colour);

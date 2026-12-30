@@ -99,7 +99,16 @@ final class PortalOmniSheet {
         ground.setColor(0xFF0F0B1C);
         ground.setCornerRadius(24 * dp);
         ground.setStroke(dp, 0x40D6D1FF);
-        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new InsetDrawable(ground, 14 * dp));
+        Button yes = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        // Under a button as much room as beside it; a list runs on to the edge.
+        int below = yes != null && yes.getVisibility() == android.view.View.VISIBLE ? 9 * dp : 0;
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(new InsetDrawable(ground, 14 * dp) {
+            @Override public boolean getPadding(@NonNull android.graphics.Rect room) {
+                boolean any = super.getPadding(room);
+                room.bottom += below;
+                return any || below > 0;
+            }
+        });
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
             Button b = d.getButton(which);
             if (b == null) continue;
@@ -111,9 +120,6 @@ final class PortalOmniSheet {
             b.setTextColor(main ? 0xFFFFFFFF : PortalSkin.DIM);
             b.setMinHeight(48 * dp);
             b.setPadding(24 * dp, 0, 24 * dp, 0);
-            ViewGroup.MarginLayoutParams room = (ViewGroup.MarginLayoutParams) b.getLayoutParams();
-            room.setMargins(room.leftMargin, 8 * dp, main ? 10 * dp : 4 * dp, 12 * dp);
-            b.setLayoutParams(room);
             if (!main) continue;
             GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFFCC27FF, 0xFF5C43FD});
             go.setCornerRadius(16 * dp);

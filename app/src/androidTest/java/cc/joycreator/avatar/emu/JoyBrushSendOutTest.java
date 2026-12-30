@@ -79,7 +79,7 @@ public class JoyBrushSendOutTest extends ImpatientChecks {
 
     private static String size(Bitmap b) { return b == null ? "no picture" : b.getWidth() + " x " + b.getHeight(); }
 
-    private Bitmap read(Uri u) throws Exception {
+    private Bitmap pictureAt(Uri u) throws Exception {
         try (InputStream in = app.getContentResolver().openInputStream(u)) { return BitmapFactory.decodeStream(in); }
     }
 
@@ -98,7 +98,7 @@ public class JoyBrushSendOutTest extends ImpatientChecks {
             }
             FaditorProject p = (FaditorProject) get(st, "project");
             Clip c = p.getTimeline().getClipCount() == 1 ? p.getTimeline().getClip(0) : null;
-            Bitmap b = c == null ? null : read(c.getSourceUri());
+            Bitmap b = c == null ? null : pictureAt(c.getSourceUri());
             check(c != null && c.isImageClip() && painted(b), "Studio opens with the drawing in a new project (" + size(b) + ")");
             ui0(st::finish);
         });
@@ -126,7 +126,8 @@ public class JoyBrushSendOutTest extends ImpatientChecks {
                 check(asked, "the phone's share sheet is asked for");
                 if (!asked) return;
                 Intent send = sent.get().getParcelableExtra(Intent.EXTRA_INTENT);
-                Bitmap b = read(send.getParcelableExtra(Intent.EXTRA_STREAM));
+                Uri link = send.getParcelableExtra(Intent.EXTRA_STREAM);
+                Bitmap b = pictureAt(link);
                 check("image/png".equals(send.getType()) && painted(b), "with the drawing as a picture (" + size(b) + ")");
             });
         } finally {

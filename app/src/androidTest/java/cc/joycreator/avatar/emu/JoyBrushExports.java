@@ -76,19 +76,38 @@ abstract class JoyBrushExports extends JoyBrushDaily {
     }
 
     /** The page: {left, top, wide, tall}, in the drawing's own pixels. */
-    private int[] pageRect() throws Exception {
+    int[] pageRect() throws Exception {
         Object r = call(get(jb, "canvas"), "getPageRect");
         return new int[]{(Integer) call(r, "getX"), (Integer) call(r, "getY"), (Integer) call(r, "getW"), (Integer) call(r, "getH")};
     }
 
     private static Bitmap decode(byte[] b) { return BitmapFactory.decodeByteArray(b, 0, b.length); }
 
-    /** A new drawing, in a Joy Creator folder of the test's own: a photo, a layer in Multiply over it, words on top. */
-    void aDrawing(String dir) throws Exception {
+    /** A new drawing, and a Joy Creator folder of the test's own for what is exported. */
+    void newDrawingWithFolder(String dir) throws Exception {
         newDrawing(dir);
         jb.finish();
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         openIt();
+    }
+
+    /** Exported as a PNG, the page is what the canvas shows. */
+    void exported(String shot) throws Exception {
+        canvasShows = page(shot);
+        int[] r = pageRect();
+        for (int i = 0; i < canvasShows.length; i++) {                                      // (a place beside the page is not in the file)
+            float x = places()[i][0] - r[0], y = places()[i][1] - r[1];
+            if (x < 8 || y < 8 || x > r[2] - 8 || y > r[3] - 8) canvasShows[i] = 0;
+        }
+        menu();
+        press("Choose a format");
+        Emu.sleep(1500);
+        against("png", decode(file("PNG", ".png", () -> Emu.clickText("Export ", 10_000))), WHOLE);
+    }
+
+    /** A new drawing, in a Joy Creator folder of the test's own: a photo, a layer in Multiply over it, words on top. */
+    void aDrawing(String dir) throws Exception {
+        newDrawingWithFolder(dir);
         step("a photo, Multiply over it, words on top", () -> {
             aPhoto();
             letGo();

@@ -173,7 +173,7 @@ final class SmallEditActions {
             break;
         }
         if (src == null) src = new int[]{NoFilmCanvas.WIDTH, NoFilmCanvas.HEIGHT};
-        int[] wh = CanvasPickerBottomSheet.resolveCanvasDimensions(ctx.project.getCanvasPreset(), src[0], src[1]);
+        int[] wh = com.fadcam.ui.faditor.model.FilmSize.of(ctx.project.getCanvasPreset(), src[0], src[1]);
         return wh == null || wh[0] <= 0 || wh[1] <= 0 ? null : wh;
     }
 

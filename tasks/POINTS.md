@@ -18,11 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-<<<<<<< HEAD
-**Total open: 329 points**
-=======
-**Total open: 320 points**
->>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)
+**Total open: 326 points**
 
 | Wing | Points |
 |---|---|
@@ -39,11 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-<<<<<<< HEAD
-| **Total** | **329** |
-=======
-| **Total** | **320** |
->>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)
+| **Total** | **326** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -236,7 +228,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). **WAITS FOR THE OWNER** (no yes yet; the "old camera" tick stays as it is; what they would lose is side by side on the card). Left: take it out after their yes, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). Left: take it out **after the owner's yes**, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d3 | Detect: Motion: watching and deciding (frame difference, start/stop rules, the detector's wrapper), old and new on the same recorded frames; a real phone before it lands | 4 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d4 | Detect: The gallery: photo wall, filters, selecting, saving, deleting; needs the owner's picks | 6 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d5 | Detect: The moment's info sheet, side menu and gallery help | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
@@ -1343,8 +1335,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches: the 12-25 edge hunt and Joybot's hunt (the lines dated 12-25 just above came with them). Found at landing and fixed: a character deleted or undone while its save was still being written came back on a slow phone; Joybot said MusicScape had not answered when it was only slow: 0
 - 2026-12-29 New row BOT-cover +1 (found by the stop-and-carry-on test)
 - 2026-12-30 UI-crashfinds: the four finds mended, 2 to 1 (other unguarded launches left). Total 323
-<<<<<<< HEAD
 - 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329
-=======
-- 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Landed 12-30. Total 320
->>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)
+- 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Landed 12-30. Total 326

@@ -14,7 +14,6 @@ import androidx.annotation.WorkerThread;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.util.AudioExtractor;
 import com.fadcam.ui.library.VideoLengths;
 
 import org.json.JSONArray;
@@ -28,9 +27,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
+import cc.joycreator.sound.SoundCopy;
+import cc.joycreator.sound.SoundShape;
 import cc.joycreator.fleet.SoundMatch;
 
 /**
@@ -43,7 +42,6 @@ public final class AnglesReady {
     private static final String TAG = "AnglesReady";
     /** How far the sound may move a phone from where the clocks put it; far more when a clock said nothing. */
     private static final long CLOCK_OFF_MS = 5_000, NO_CLOCK_MS = 30_000;
-    private static final long PATIENCE_MIN = 10;
 
     /** Told on the main thread. */
     public interface Listener {
@@ -55,11 +53,9 @@ public final class AnglesReady {
     }
 
     private final Context c;
-    private final AudioExtractor sound;
 
     private AnglesReady(Context c) {
         this.c = c.getApplicationContext();
-        sound = new AudioExtractor(this.c);
     }
 
     /** @param angles one line for each phone: {"name", "started" (0 unknown), "files": [uri, ...]} */
@@ -73,8 +69,6 @@ public final class AnglesReady {
                 out = r.make(angles, byEye);
             } catch (Exception e) {
                 FLog.e(TAG, "The angles could not be read", e);
-            } finally {
-                r.sound.shutdown();
             }
             String ready = out;
             main.post(() -> l.onReady(ready, byEye));
@@ -82,7 +76,7 @@ public final class AnglesReady {
     }
 
     @WorkerThread
-    private String make(List<String> angles, List<String> byEye) throws JSONException, InterruptedException {
+    private String make(List<String> angles, List<String> byEye) throws JSONException, IOException {
         List<Angles.Source> phones = new ArrayList<>();
         List<Boolean> clocked = new ArrayList<>();
         for (String line : angles) {
@@ -201,44 +195,23 @@ public final class AnglesReady {
         return -1;
     }
 
-    /** How loud a recording is, step by step, or null when it has no sound. */
+    /** How loud a recording is, step by step, or null when that cannot be heard. */
     @Nullable
-    private float[] loudness(Uri u) throws InterruptedException {
-        CountDownLatch done = new CountDownLatch(1);
-        float[][] out = new float[1][];
-        sound.generateWaveform(u, new AudioExtractor.WaveformCallback() {
-            @Override
-            public void onWaveformReady(@NonNull int[] w) {
-                float[] f = new float[w.length];
-                for (int i = 0; i < w.length; i++) f[i] = (w[i] + 1) / 256f;
-                out[0] = f;
-                done.countDown();
-            }
-
-            @Override
-            public void onError(@NonNull Exception e) {
-                done.countDown();
-            }
-        });
-        return done.await(PATIENCE_MIN, TimeUnit.MINUTES) ? out[0] : null;
+    private float[] loudness(Uri u) {
+        try {
+            int[] w = SoundShape.now(c, u);
+            float[] f = new float[w.length];
+            for (int i = 0; i < w.length; i++) f[i] = (w[i] + 1) / 256f;
+            return f;
+        } catch (IOException | RuntimeException e) {
+            FLog.w(TAG, "no loudness of a recording", e);
+            return null;
+        }
     }
 
     @Nullable
-    private String soundOf(Uri u) throws InterruptedException {
-        CountDownLatch done = new CountDownLatch(1);
-        String[] out = new String[1];
-        sound.extractAudio(u, new AudioExtractor.ExtractionCallback() {
-            @Override
-            public void onSuccess(@NonNull File f, long ms) {
-                out[0] = Uri.fromFile(f).toString();
-                done.countDown();
-            }
-
-            @Override
-            public void onError(@NonNull Exception e) {
-                done.countDown();
-            }
-        });
-        return done.await(PATIENCE_MIN, TimeUnit.MINUTES) ? out[0] : null;
+    private String soundOf(Uri u) throws IOException {
+        File f = SoundCopy.of(c, u);
+        return f == null ? null : Uri.fromFile(f).toString();
     }
 }

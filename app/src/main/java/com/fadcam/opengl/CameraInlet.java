@@ -25,6 +25,7 @@ final class CameraInlet {
         into = new Surface(sheet);
         Matrix.setIdentityM(lie, 0);
         sheet.setOnFrameAvailableListener(t -> {
+            cc.joycreator.record.TakeTimes.mark("first picture from the camera");
             waiting = true;
             came.run();
         }, thread);

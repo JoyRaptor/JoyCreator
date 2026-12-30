@@ -46,6 +46,13 @@ public final class JoybotSheet {
     @Nullable private static Map<JoybotView.Mood, JoybotFilm> cache;
     private static boolean tried;
 
+    /** The person's own films when that is the look he wears, else an empty map. Blocking (reads the folder). */
+    @WorkerThread
+    @NonNull
+    static Map<JoybotView.Mood, JoybotFilm> worn(@NonNull Context c) {
+        return cc.joycreator.joybot.JoybotLook.now(c) == cc.joycreator.joybot.JoybotLook.OWN ? load(c) : new EnumMap<>(JoybotView.Mood.class);
+    }
+
     /** Films by mood, or an empty map when there is no sheet. Blocking (reads the folder). */
     @WorkerThread
     @NonNull

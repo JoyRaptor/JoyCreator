@@ -259,7 +259,7 @@ public final class HelpBook {
                             + "music project I can add one for you.",
                     "studio", "visualizer", "visualizer"),
             new Topic("crop", "crop|16:9|aspect",
-                    "Crop trims the picture; Canvas changes the video's shape (9:16, 16:9, square…). "
+                    "Crop cuts one clip's picture and leaves the film as it is; Film shape changes the whole film's shape (9:16, 16:9, square…) and shows its size in pixels. "
                             + "Both are in the tool strip.", "studio", null, "crop"),
             new Topic("rotate", "rotate|flip|mirror",
                     "Rotate and Flip are in the tool strip.", "studio", null, "rotate"),
@@ -354,8 +354,8 @@ public final class HelpBook {
                     + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
                     + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
                     + "|save a copy of my drawing",
-                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
-                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
+                    "In JoyBrush the menu is in my chat: tap Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
+                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look; tap one for its rows. Files has Share a "
                             + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Fingers and pen. "
                             + "Once a drawing has some, Earlier versions… sits under the tiles.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"
@@ -1055,9 +1055,10 @@ public final class HelpBook {
                     + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
                     + "|cut between angles|camera angles",
                     "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
-                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Let it "
-                            + "in on the other phone. Tick who films and press record. After you stop, each phone sends its "
-                            + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
+                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Yes "
+                            + "here and Let it in on the other phone, within a minute. Tick who films and press record. After you "
+                            + "stop, each phone sends its recording here, locked so only your two phones can read it. Then tap Cut "
+                            + "the angles in Studio. "
                             + "Keep Join as a camera open: leaving it stops the take.",
                     "remote", null),
             new Topic("earlier_versions", "yesterday+version|yesterdays version|earlier saves|earlier save+drawing|roll back|rollback|was better before|go back+version|"
@@ -1142,7 +1143,7 @@ public final class HelpBook {
                     + "|find cars|find a car|find my pet|events timeline|activity summary|snapshot gallery|who came",
                     "Smart Detection (Detect on the lobby floor) keeps snapshots of people, vehicles, pets and "
                             + "objects your camera saw while it recorded. Open one to jump to that moment in the video. The "
-                            + "menu button at the top has Activity summary and Export Center. Switch it on in Settings › Labs "
+                            + "menu button at the top has Activity summary and Export pictures. Switch it on in Settings › Labs "
                             + "› Smart Detection › Enable Smart Detection; it also needs Motion Lab turned on.",
                     "finder", null),
             // ── 11-13 (BOT-A7): STATE rows that had "help mapping pending" ──
@@ -1436,13 +1437,14 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_tilt_pad", "tilt pad|tip the paper|make paint run|paint run downhill|tilt with phone|water gauge"
                     + "|drier brush|wetter brush",
-                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. Its toggle picks Phone (the puck follows how you "
+                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. It shows while the brush in hand lays paint that runs: "
+                            + "watercolour, or oil with thinner. Its toggle picks Phone (the puck follows how you "
                             + "tip the phone; hold it to override) or Manual (it stays where you put it; double-tap levels). "
                             + "With a watercolour brush a water drop sits on the pad: drag it down for drier, up for wetter.",
                     "joybrush", null),
             new Topic("joybrush_look_settings", "joybrush look|look sheet|change how joybrush looks|strip backing|invisible strip"
                     + "|chosen style|brush swash|size button|mono caps",
-                    "In JoyBrush, tap Joybot, Look, then Look…. Tap a row to change it: Headings, Chosen style, "
+                    "In JoyBrush, tap Joybot, then Look. Tap a row to change it: Headings, Chosen style, "
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
                             + "Invisible or Pure black), Edge and Pen hover outline. Each changes at once.",
                     "joybrush", null),
@@ -1510,7 +1512,7 @@ public final class HelpBook {
                             + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, then the Pen buttons rows: tap a row to change what the "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, then the Pen buttons rows: tap a row to change what the "
                             + "S Pen's buttons do. Holding the side button while you draw selects, or nudges. Quick presses of it "
                             + "work while the pen hovers, and the remote button has its own rows. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
@@ -1567,7 +1569,7 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
-                    "In JoyBrush, open Joybot's menu, Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
+                    "In JoyBrush, tap Joybot, then Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
                             + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
                             + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
                             + "it ends when the screen goes off. That needs Android 14. On an older phone the row is called Quick "
@@ -1671,7 +1673,7 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("studio_layer_order", "true layer order|layer order|old layer order|which layer is on top"
                     + "|layers draw in the wrong order|picture behind the video|lane order",
-                    "Tap Canvas in the tool strip and tick True layer order: layers then draw in the order of their "
+                    "Tap Film shape in the tool strip and tick True layer order: layers then draw in the order of their "
                             + "lanes, in preview and export. New projects start with it on; one Undo switches back. If a line "
                             + "says Old layer order here, it names what still needs the old order at that spot.",
                     "studio", null, "canvas"),
@@ -1926,7 +1928,7 @@ public final class HelpBook {
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording, export or other job runs, a small pill at the top of the lobby, Capture, "
-                            + "Library and Settings shows its time or progress. It's only a status. A finished one fades after "
+                            + "Library and Settings shows its time or progress. While you film in Capture, its own clock does. It's only a status. A finished one fades after "
                             + "a few seconds; a failed one stays until you tap it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
@@ -2039,7 +2041,7 @@ public final class HelpBook {
                     + "send+video|send+finished+video|share+finished+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
                     + "post+video|email+movie|send+movie|send+film|send+clip|give+video+friend|text+video",
                     "In the Library, hold it and tap Share, then pick the app. Too big to send? Open the video, tap "
-                            + "the scissors beside me and pick Shrink to send. (If Location in video files is on in Settings, "
+                            + "me and pick Shrink to send. (If Location in video files is on in Settings, "
                             + "the video says where it was filmed.)",
                     "library", "player_share"),
             new Topic("rename_file", "rename a video|rename+video|rename+recording|rename a file|rename+file|rename+drawing|"
@@ -2053,20 +2055,34 @@ public final class HelpBook {
                             + "see it, and yours stays. For many at once, tap Choose several at the top first.",
                     "library", null),
             new Topic("player_tools", "scissors|quick edit|quick edits|edit in the player|flags|finish flag",
-                    "Open a video from the Library and tap the scissors beside me: Clean my voice, the two flags "
+                    "Open a video from the Library and tap me: Clean my voice, the two flags "
                             + "(Delete before here and Delete after here), Cut out this bit, Remove the silences, Steady it, "
-                            + "turning, cropping, looks, captions, speed, a GIF and more. My own row in this chat has the same "
-                            + "ones. Your original is never changed.",
+                            + "turning, cropping, looks, captions, speed, a GIF and more. Want them on the player itself? In "
+                            + "Player look… tap Scissors on the player. Your original is never changed.",
+                    "library", null),
+            new Topic("player_look", "player look|look+player|graffiti|black+around|ambient|light around|glow+film|round play|slanted play|"
+                    + "play+middle|earlier look|old look+player|new look+player|sound wave+player|old sound wave|coloured sound wave|colored sound wave",
+                    "Open a video, tap me, then Player look…: Light around the film, Graffiti around it or Black around it, "
+                            + "Slanted play buttons or Round play button, and Coloured sound wave or Old sound wave. The earlier "
+                            + "look puts play back in the middle of the film; The new look takes it away again. It stays like "
+                            + "that for every video.",
+                    "library", "player_look"),
+            new Topic("player_buttons", "small window|picture in picture|floating video|loop+video+player|play+over and over|play again and again|"
+                    + "captions+player|subtitles+player|fill the screen|frame by frame|exact frame|find+frame",
+                    "Tap the film and its buttons show. Beside play: loop, Save this frame, turn, and the speed. Above the "
+                            + "bar: small window, Captions and Fill the screen. Captions listen to the film once, on your phone. For one "
+                            + "exact frame, slide on the bar, then move your finger up: the higher, the finer, and the frames beside "
+                            + "it show.",
                     "library", null),
             new Topic("player_trim", "trim a video quickly|trim+quick|trim+video|cut the start|cut the beginning|cut the end off|"
                     + "cut+beginning|shorten+video|make+video+shorter|delete before|delete after",
-                    "Open the video from the Library, stop where it should start, tap the scissors beside me, then "
+                    "Open the video from the Library, stop where it should start, tap me, then "
                             + "Delete before here. For the end, stop where it should finish and tap Delete after here. Your "
                             + "original is never changed, and Undo in my row takes a cut back.",
                     "library", null),
             new Topic("player_cut_middle", "middle of a video|out of the middle|cut+middle|cut a bit out|cut+bit+video|remove+middle|"
                     + "remove a part of a video",
-                    "Open the video from the Library, stop where the bit starts, tap the scissors beside me, then "
+                    "Open the video from the Library, stop where the bit starts, tap me, then "
                             + "Cut out this bit. Slide From and To round the bit and tap Do it: the rest closes up. Your "
                             + "original is never changed. In the Studio: Split at both ends of the bit, select it and tap "
                             + "Delete.",
@@ -2078,13 +2094,13 @@ public final class HelpBook {
                             + "Studio, select the clip and tap Rotate.",
                     "library", null),
             new Topic("player_speed", "speed+player|watch it faster|watch+faster|play it faster|playback speed",
-                    "In the player, tap me: 0.5×, 1×, 1.5× and 2× speed change how it plays, and nothing is saved. "
-                            + "To make the video itself faster or slower, tap Speed, GIF, loop…: 2× speed, Slow motion, "
+                    "In the player, tap the 1× button beside play and pick a speed: it changes how it plays, and nothing is saved. "
+                            + "To make the video itself faster or slower, tap me, then Speed, GIF, loop…: 2× speed, Slow motion, "
                             + "Time-lapse or Any speed. Your original is never changed.",
                     "library", null),
             new Topic("player_clean", "clean+voice+player|clean+sound+player|preview the clean|before keeping|hear it before|"
                     + "wind noise|wind+noise|background noise|remove+noise|rid+noise",
-                    "Open the video from the Library, tap the scissors beside me, then Clean my voice: it takes out "
+                    "Open the video from the Library, tap me, then Clean my voice: it takes out "
                             + "noise, like wind and fans, room echo and hum. It plays the cleaned one straight away. Tap "
                             + "“Edited · see original” at the top left to hear the two in turn. Undo takes it off; Save as new "
                             + "video keeps it as a file.",
@@ -2123,7 +2139,7 @@ public final class HelpBook {
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"
                     + "square video|shape of my video",
-                    "Tap Canvas in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
+                    "Tap Film shape in the tool strip and pick 9:16 Portrait. A wide video then sits in the middle with "
                             + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
                             + "back.",
                     "studio", null, "canvas"),
@@ -2166,7 +2182,7 @@ public final class HelpBook {
                     "studio", null, "transitions"),
             new Topic("studio_blur_face", "blur a face|blur+face|hide a face|hide+face|blur something|blur+out|pixelate|censor a face|"
                     + "blur+number plate|blur part",
-                    "Quickest: open the video from the Library, tap the scissors beside me, then Blur faces. The "
+                    "Quickest: open the video from the Library, tap me, then Captions, title, blur… and Blur faces. The "
                             + "blur follows each face, and your original is never changed. For anything else, in the Studio: "
                             + "tap Add, then FX adjustment layer, add Gaussian Blur, then in its Mask tab tap + and turn on "
                             + "Show only inside the box. That one stays where you put it.",
@@ -2367,7 +2383,7 @@ public final class HelpBook {
                             + "to follow the sound in the room.",
                     "vislab", null),
             new Topic("make_gif", "a gif|make+gif|animated gif|gif+video|gif from|video into a gif",
-                    "From a video: open it from the Library, tap the scissors beside me, then Make a GIF, slide From "
+                    "From a video: open it from the Library, tap me, then Speed, GIF, loop… and Make a GIF, slide From "
                             + "and To (up to 15 seconds) and tap Do it. From a drawing: a JoyBrush Animation board's export "
                             + "icon has GIF. From a sprite: in Sprite Lab's Clips tab, tap a clip, then Send as GIF.",
                     "spritelab", null),

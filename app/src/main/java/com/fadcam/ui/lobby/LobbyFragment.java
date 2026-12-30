@@ -46,7 +46,7 @@ import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 import com.fadcam.ui.motion.Motion;
 
 import java.io.File;
@@ -2340,16 +2340,16 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         THUMB_IO.execute(() -> {
             final List<Recent> merged = new ArrayList<>(immediate);
             try {
-                List<VideoItem> vids = VideoIndexRepository.getInstance(app)
+                List<TakeFile> vids = VideoIndexRepository.getInstance(app)
                         .getVideos(SharedPreferencesManager.getInstance(app));
                 if (vids != null) {
-                    for (VideoItem v : vids) {
+                    for (TakeFile v : vids) {
                         // Half-written and temporary files are skipped, as the Library skips them.
-                        if (v == null || v.uri == null || v.isSkeleton || v.isTemporary) continue;
+                        if (v == null || v.uri == null || v.isSkeleton) continue;
                         int a, b;
                         Kind kind;
-                        boolean image = v.mediaType == VideoItem.MediaType.IMAGE;
-                        switch (v.category == null ? VideoItem.Category.UNKNOWN : v.category) {
+                        boolean image = v.mediaType == TakeFile.MediaType.IMAGE;
+                        switch (v.category == null ? TakeFile.Category.UNKNOWN : v.category) {
                             case FADITOR:
                                 a = G_LIBRARY_A; b = G_LIBRARY_B; kind = Kind.EXPORT; break;
                             case SCREEN:
@@ -3911,13 +3911,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     }
 
     private String ago(long ts) {
-        long d = System.currentTimeMillis() - ts;
-        if (d < TimeUnit.MINUTES.toMillis(2)) return getString(R.string.lobbyv2_ago_now);
-        if (d < TimeUnit.HOURS.toMillis(1)) return getString(R.string.lobbyv2_ago_minutes, (int) TimeUnit.MILLISECONDS.toMinutes(d));
-        if (d < TimeUnit.DAYS.toMillis(1)) return getString(R.string.lobbyv2_ago_hours, (int) TimeUnit.MILLISECONDS.toHours(d));
-        long days = TimeUnit.MILLISECONDS.toDays(d);
-        if (days < 30) return getString(R.string.lobbyv2_ago_days, (int) days);
-        return getString(R.string.lobbyv2_ago_months, (int) (days / 30));
+        return cc.joycreator.clock.Ago.say(ts, System.currentTimeMillis(), this::getString,
+                t -> com.fadcam.ui.library.LibraryFormat.day(requireContext(), t), R.string.lobbyv2_ago_now,
+                R.string.lobbyv2_ago_minutes, R.string.lobbyv2_ago_hours, R.string.lobbyv2_ago_days, R.string.lobbyv2_ago_months);
     }
 
     /** Capitals for a tag or a meta line, in the reader's own language rules. */

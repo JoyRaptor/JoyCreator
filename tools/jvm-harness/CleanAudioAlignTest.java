@@ -43,7 +43,7 @@ public class CleanAudioAlignTest {
 
         File dir = new File(args.length > 0 ? args[0] : System.getProperty("java.io.tmpdir"));
         if (!hasFfmpeg()) {
-            System.out.println("SKIP  real-ffmpeg alignment (no ffmpeg on PATH)");
+            System.out.println("NOT RUN: the alignment with a real ffmpeg: no ffmpeg on this machine");
         } else {
             for (int rate : new int[]{48000, 44100}) measured(dir, rate);
             shortTrack(dir);

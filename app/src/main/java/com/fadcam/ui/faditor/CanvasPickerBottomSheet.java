@@ -61,17 +61,7 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
      */
     @Nullable
     private static int[] parseCustomDims(@NonNull String preset) {
-        if (!preset.startsWith(CUSTOM_PREFIX)) return null;
-        String[] parts = preset.substring(CUSTOM_PREFIX.length()).split("_");
-        if (parts.length != 2) return null;
-        try {
-            int w = Integer.parseInt(parts[0]);
-            int h = Integer.parseInt(parts[1]);
-            if (w <= 0 || h <= 0) return null;
-            return new int[]{w, h};
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return com.fadcam.ui.faditor.model.FilmSize.custom(preset);
     }
 
     /** Builds a custom-resolution preset key from literal pixel dimensions. */
@@ -105,10 +95,23 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
      * @param currentPreset the currently selected canvas preset
      * @return a new instance
      */
+    /** The first clip's size, which a shape's pixel size is worked out from; 0 when it cannot be read. */
+    private int srcW, srcH;
+
     public static CanvasPickerBottomSheet newInstance(@NonNull String currentPreset) {
+        return newInstance(currentPreset, 0, 0);
+    }
+
+    /**
+     * STU-g1: with the first clip's size, so every shape is written with the pixel size it gives this film
+     * ({@link com.fadcam.ui.faditor.model.FilmSize}). Without one (0, 0) the rows show the shapes alone.
+     */
+    public static CanvasPickerBottomSheet newInstance(@NonNull String currentPreset, int srcW, int srcH) {
         CanvasPickerBottomSheet sheet = new CanvasPickerBottomSheet();
         Bundle args = new Bundle();
         args.putString("currentPreset", currentPreset);
+        args.putInt("srcW", srcW);
+        args.putInt("srcH", srcH);
         sheet.setArguments(args);
         return sheet;
     }
@@ -150,6 +153,8 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
                              @Nullable Bundle savedInstanceState) {
         if (getArguments() != null) {
             currentPreset = getArguments().getString("currentPreset", "original");
+            srcW = getArguments().getInt("srcW", 0);
+            srcH = getArguments().getInt("srcH", 0);
         }
 
         float dp = getResources().getDisplayMetrics().density;
@@ -159,36 +164,54 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
         root.setPadding(0, 0, 0, SheetKit.dp(requireContext(), 16));
 
         root.addView(SheetKit.header(requireContext(),
-                getString(R.string.faditor_canvas_title), null).view);
+                getString(R.string.studio_film_shape_title), null).view);
 
-        // Presets
-        int previewSize = (int) (44 * dp);
-        java.util.List<View> tiles = new java.util.ArrayList<>();
+        // STU-g1: the film's size as it stands, in pixels, said first (the owner, 12-27: "I don't know what my
+        // projects dimensions are in pixels").
+        String now = sizeWords(currentPreset);
+        if (!now.isEmpty()) {
+            root.addView(SheetKit.subtitle(requireContext(), getString(R.string.studio_film_shape_now, now)));
+        }
+
+        // One row a shape: its picture, its name, and at the right the pixel size it gives THIS film. The size is
+        // plain grey text, not a button.
+        int previewSize = (int) (28 * dp);
         for (String[] preset : CANVAS_PRESETS) {
             String key = preset[0];
-            String label = getString(Integer.parseInt(preset[1]));
+            String label = "original".equals(key) ? getString(R.string.studio_film_shape_first_clip)
+                    : getString(Integer.parseInt(preset[1]));
             int ratioW = Integer.parseInt(preset[2]);
             int ratioH = Integer.parseInt(preset[3]);
             boolean selected = key.equals(currentPreset);
-
-            FrameLayout shape = new FrameLayout(requireContext());
-            shape.setLayoutParams(new LinearLayout.LayoutParams(previewSize, previewSize));
-            shape.addView(createAspectPreview(ratioW, ratioH, previewSize, selected, dp));
-            tiles.add(SheetTiles.tile(requireContext(), shape, label.replace("  ", "\n"), label, selected, () -> {
+            SheetKit.Row row = SheetKit.row(requireContext(), null, label, selected, SheetKit.Trail.CHECK, v -> {
                 if (callback != null) {
                     callback.onCanvasSelected(key);
                 }
                 dismiss();
-            }));
+            });
+            LinearLayout.LayoutParams shapeLp = new LinearLayout.LayoutParams(previewSize, previewSize);
+            shapeLp.setMarginEnd((int) (14 * dp));
+            row.view.addView(createAspectPreview(ratioW, ratioH, previewSize, selected, dp), 0, shapeLp);
+            String size = sizeWords(key);
+            if (!size.isEmpty()) {
+                TextView px = new TextView(requireContext());
+                px.setText(size);
+                px.setTextColor(SheetKit.ROW_DESC);
+                px.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, SheetKit.DESC_SP);
+                px.setSingleLine(true);
+                row.view.addView(px, row.view.getChildCount() - 1, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                SheetKit.label(row.view, label + ", " + size);
+            }
+            root.addView(row.view);
         }
-        root.addView(SheetTiles.grid(requireContext(), tiles, 4));
 
         // Custom W×H row (road_map "canvas custom-resolution input"). Mirrors the
         // crop toolbar's Custom-ratio chip pattern (numeric-entry AlertDialog).
         boolean customSelected = currentPreset.startsWith(CUSTOM_PREFIX);
         SheetKit.Row customRow = SheetKit.row(requireContext(), "aspect_ratio",
-                customSelected ? displayLabel(requireContext(), currentPreset)
-                        : getString(R.string.studio_sheet_canvas_custom),
+                customSelected ? sizeWords(currentPreset)
+                        : getString(R.string.studio_film_shape_own),
                 customSelected, SheetKit.Trail.CHECK, v -> showCustomResolutionDialog());
         if (customRow.icon != null) {
             // Same 40dp slot as the previews above, so every label starts on one line.
@@ -197,6 +220,11 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
             customRow.icon.setLayoutParams(iconLp);
         }
         root.addView(customRow.view);
+
+        // What choosing here does, against Crop, which cuts one clip.
+        TextView note = SheetKit.subtitle(requireContext(), getString(R.string.studio_film_shape_note));
+        note.setPadding(note.getPaddingLeft(), SheetKit.dp(requireContext(), 10), note.getPaddingRight(), 0);
+        root.addView(note);
         if (layerOrderCallback != null) {
             var order = new androidx.appcompat.widget.AppCompatCheckBox(requireContext());
             order.setText(R.string.studio_true_layer_order);
@@ -223,6 +251,18 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
      * notifies the callback exactly like a normal preset tap. Invalid/blank input is
      * ignored (dialog just closes, nothing changes).
      */
+    /**
+     * "1920 × 1080  Full HD": the pixel size {@code preset} gives this film, with the name people know it by
+     * when it has one. "" when the first clip's size is unknown and the shape is not a typed size.
+     */
+    @NonNull
+    private String sizeWords(@NonNull String preset) {
+        int[] d = com.fadcam.ui.faditor.model.FilmSize.of(preset, srcW, srcH);
+        if (d[0] <= 0 || d[1] <= 0) return "";
+        String name = com.fadcam.ui.faditor.model.FilmSize.name(d[0], d[1]);
+        return com.fadcam.ui.faditor.model.FilmSize.text(d[0], d[1]) + (name.isEmpty() ? "" : "  " + name);
+    }
+
     private void showCustomResolutionDialog() {
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout rowLayout = new LinearLayout(requireContext());
@@ -362,7 +402,7 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
 
     /**
      * Resolves a canvas preset key to output dimensions based on source video size.
-     * The output resolution maintains the source's largest dimension and adjusts the other.
+     * A ratio keeps the source's shorter side, raised to a standard step, and takes the other side from the ratio.
      *
      * @param preset    canvas preset key (e.g., "16_9", "9_16", "1_1")
      * @param srcWidth  source video width
@@ -371,39 +411,8 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
      */
     public static int[] resolveCanvasDimensions(@NonNull String preset,
                                                  int srcWidth, int srcHeight) {
-        int[] custom = parseCustomDims(preset);
-        if (custom != null) {
-            // Literal user-entered resolution — already even-aligned at entry time,
-            // but re-clamp defensively in case a stale/hand-edited project.json isn't.
-            return new int[]{(custom[0] / 2) * 2, (custom[1] / 2) * 2};
-        }
-        int ratioW, ratioH;
-        switch (preset.replace(':', '_')) {   // Joybot stored "9:16" until 12-24: those films exported in the source's shape
-            case "16_9":  ratioW = 16; ratioH = 9;  break;
-            case "9_16":  ratioW = 9;  ratioH = 16; break;
-            case "1_1":   ratioW = 1;  ratioH = 1;  break;
-            case "4_3":   ratioW = 4;  ratioH = 3;  break;
-            case "3_4":   ratioW = 3;  ratioH = 4;  break;
-            case "4_5":   ratioW = 4;  ratioH = 5;  break;
-            case "21_9":  ratioW = 21; ratioH = 9;  break;
-            default: return new int[]{srcWidth, srcHeight}; // Original
-        }
-
-        // Use the larger source dimension as the base
-        int maxDim = Math.max(srcWidth, srcHeight);
-        int outW, outH;
-        if (ratioW >= ratioH) {
-            outW = maxDim;
-            outH = Math.round((float) maxDim * ratioH / ratioW);
-        } else {
-            outH = maxDim;
-            outW = Math.round((float) maxDim * ratioW / ratioH);
-        }
-
-        // Ensure even dimensions (required by video encoders)
-        outW = (outW / 2) * 2;
-        outH = (outH / 2) * 2;
-
-        return new int[]{outW, outH};
+        // STU-g1 (12-29): the rule lives in FilmSize. A shape now keeps the clip's SHORTER side, raised to a standard
+        // step (a 1440 x 1080 clip in a 16:9 film is 1920 x 1080, not 1440 x 810).
+        return com.fadcam.ui.faditor.model.FilmSize.of(preset, srcWidth, srcHeight);
     }
 }

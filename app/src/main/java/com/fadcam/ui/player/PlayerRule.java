@@ -97,6 +97,11 @@ public final class PlayerRule {
                      : String.format(java.util.Locale.ROOT, "%d:%02d", m, sec);
     }
 
+    /** The time under a finger on the bar, to the hundredth: "0:03.42" (a frame is three or four of them). */
+    public static String fineClock(long ms) {
+        return clock(ms) + String.format(java.util.Locale.ROOT, ".%02d", Math.max(0L, ms) % 1000L / 10L);
+    }
+
     /** A saved frame's file name: the video's name without its ending, and the moment, e.g. "Beach 1m05s.jpg". */
     public static String frameName(String videoName, long positionMs) {
         String base = videoName == null || videoName.trim().isEmpty() ? "Frame" : videoName.trim();

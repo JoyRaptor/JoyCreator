@@ -133,7 +133,6 @@
     <string name="toast_rename_bad_video">无效路径或者视频列表为null</string>
     <string name="dialog_del_title">确认删除？</string>
     <string name="dialog_del_notice">你的确要删除这个视频吗？</string>
-    <string name="dialog_del_confirm">删除</string>
     <string name="dialog_multi_video_del_title">删这么多？💣💣</string>
     <string name="dialog_multi_video_del_note">你确认要将这么多视频移出手机外？🚀💥</string>
     <string name="dialog_multi_video_del_yes">是的，发动魔法卡！🌋</string>
@@ -443,8 +442,6 @@
     <string name="video_menu_save_move">移动到图库</string>
     <string name="video_menu_save_move_desc">将文件移动到 Downloads/Joy Creator（节省存储空间）</string>
     <string name="video_menu_save_longpress_helper">长按保存到图库以选择复制或移动</string>
-    <string name="video_info_file_name">文件名</string>
-    <string name="video_info_last_modified">最后修改</string>
     <string name="video_info_copy_clipboard">复制到剪贴板</string>
     <string name="video_info_copy_subtitle">复制视频信息</string>
     <string name="video_menu_mark_viewed">标记为已查看</string>
@@ -611,14 +608,11 @@
     <string name="timer_hours_short">%1$d小时</string>
     <string name="timer_custom_label">自定义...</string>
     <string name="timer_custom_title">自定义后台计时器</string>
-    <string name="number_input_default_helper">输入数字并按“确定”保存。</string>
-    <string name="number_input_ok_helper">确认无误后，按“确定”保存。</string>
     <string name="timer_custom_low_hint">计时过短可能导致播放提前停止。</string>
     <string name="timer_custom_high_hint">计时过长将导致功能长时间处于活动状态。最长24小时。</string>
     <string name="timer_custom_description">输入分钟数。示例：5 = 5分钟 (300秒)。计时器将在此指定时间后停止播放。</string>
     <string name="timer_custom_placeholder">例如：5 (分钟)</string>
     <string name="timer_custom_helper_static">输入分钟数 (整数)。使用下方计算器查看对应的小时/分钟数。</string>
-    <string name="timer_custom_calc_format">将在 %1$s 后停止播放 (约 %2$.2f 小时)</string>
     <string name="timer_disabled_hint">后台播放已禁用 - 请启用“后台播放”功能以使用此计时器。</string>
     <string name="shortcuts_customize_title">自定义</string>
     <string name="shortcuts_customize_subtitle">名称与图标</string>
@@ -1617,10 +1611,8 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="faditor_exporting_percent">正在导出… %1$d%%</string>
 
 <!-- faditor_fadcam_source -->
-<string name="faditor_fadcam_source">Joy Creator</string>
 
 <!-- faditor_fadrec_source -->
-<string name="faditor_fadrec_source">屏幕</string>
 
 <!-- faditor_feature_convert -->
 <string name="faditor_feature_convert">智能转换</string>
@@ -1710,7 +1702,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="faditor_recent_projects">最近项目</string>
 
 <!-- faditor_recordings_helper -->
-    <string name="faditor_recordings_helper">用 Joy Creator 在当前存储位置录制的视频</string>
 
 <!-- faditor_redo -->
 <string name="faditor_redo">重做</string>
@@ -1722,7 +1713,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="faditor_remuxing_percent">正在优化… 已处理 %1$d秒</string>
 
 <!-- faditor_scanning -->
-<string name="faditor_scanning">正在扫描录制文件…</string>
 
 <!-- faditor_segment_deleted -->
 <string name="faditor_segment_deleted">片段已删除</string>
@@ -1870,22 +1860,16 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_clip_red">红色夹子</string>
 
 <!-- forensics_clip_style_helper -->
-<string name="forensics_clip_style_helper">为图库卡片选择剪辑颜色。</string>
 
 <!-- forensics_clip_style_title -->
-<string name="forensics_clip_style_title">活页夹样式</string>
 
 <!-- forensics_copy_done -->
-<string name="forensics_copy_done">证据详情已复制</string>
 
 <!-- forensics_delete_selected_helper -->
-<string name="forensics_delete_selected_helper">选中的证据将移至垃圾桶，可从最近删除中恢复。</string>
 
 <!-- forensics_delete_selected_title -->
-<string name="forensics_delete_selected_title">删除 %1$d 个选中的证据项？</string>
 
 <!-- forensics_detected_label -->
-<string name="forensics_detected_label">检测到：%1$s</string>
 
 <!-- forensics_event_proof_frame -->
 <string name="forensics_event_proof_frame">事件证明帧</string>
@@ -1900,40 +1884,28 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_events_title">事件时间线</string>
 
 <!-- forensics_evidence_details -->
-<string name="forensics_evidence_details">证据详情</string>
 
 <!-- forensics_export_action -->
-<string name="forensics_export_action">导出证据包</string>
 
 <!-- forensics_export_done -->
-<string name="forensics_export_done">证据导出已保存到：%1$s</string>
 
 <!-- forensics_export_no_path -->
-<string name="forensics_export_no_path">尚未选择导出目标。</string>
 
 <!-- forensics_export_pick_path -->
-<string name="forensics_export_pick_path">选择导出目标</string>
 
 <!-- forensics_export_pick_path_first -->
-<string name="forensics_export_pick_path_first">请先选择导出目标。</string>
 
 <!-- forensics_export_running -->
-<string name="forensics_export_running">正在构建证据导出…</string>
 
 <!-- forensics_export_selected_path -->
-<string name="forensics_export_selected_path">目标：%1$s</string>
 
 <!-- forensics_export_source_warning -->
-<string name="forensics_export_source_warning">包含源视频链接以实现可追溯性。如果媒体从原始位置移动或删除，播放链接可能失效，快照将作为主要证据保留。</string>
 
 <!-- forensics_export_stats -->
-<string name="forensics_export_stats">准备导出：%1$d 个快照 • %2$s</string>
 
 <!-- forensics_export_subtitle -->
-<string name="forensics_export_subtitle">从保存的取证证据创建JSON元数据+快照包。</string>
 
 <!-- forensics_export_title -->
-<string name="forensics_export_title">导出中心</string>
 
 <!-- forensics_filter_all -->
 <string name="forensics_filter_all">全部</string>
@@ -1966,16 +1938,13 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_frames_hint_fallback">回退预览（关键帧可能有所不同）</string>
 
 <!-- forensics_gallery_deleted_toast -->
-<string name="forensics_gallery_deleted_toast">%1$d 已移到垃圾桶 • %2$d 已移除</string>
 
 <!-- forensics_gallery_empty -->
 <string name="forensics_gallery_empty">当前筛选条件下无证据快照。</string>
 
 <!-- forensics_gallery_empty_subtitle_filtered -->
-<string name="forensics_gallery_empty_subtitle_filtered">没有证据匹配此筛选条件</string>
 
 <!-- forensics_gallery_empty_subtitle_no_data -->
-<string name="forensics_gallery_empty_subtitle_no_data">从您的录制中AI检测到的帧将出现在这里</string>
 
 <!-- forensics_gallery_empty_title -->
 <string name="forensics_gallery_empty_title">证据板为空</string>
@@ -1984,10 +1953,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_gallery_selected_count">已选 %1$d 项</string>
 
 <!-- forensics_gallery_selected_count_plural -->
-<plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">已选 %1$d 项</item>
-        <item quantity="other">已选 %1$d 项</item>
-    </plurals>
 
 <!-- forensics_gallery_sort_event_type -->
 <string name="forensics_gallery_sort_event_type">事件类型</string>
@@ -2002,25 +1967,18 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_gallery_title">证据库</string>
 
 <!-- forensics_grid_1 -->
-<string name="forensics_grid_1">1列</string>
 
 <!-- forensics_grid_2 -->
-<string name="forensics_grid_2">2列</string>
 
 <!-- forensics_grid_3 -->
-<string name="forensics_grid_3">3列</string>
 
 <!-- forensics_grid_4 -->
-<string name="forensics_grid_4">4列</string>
 
 <!-- forensics_grid_5 -->
-<string name="forensics_grid_5">5列</string>
 
 <!-- forensics_grid_helper -->
-<string name="forensics_grid_helper">选择图库中显示的列数。</string>
 
 <!-- forensics_grid_option -->
-<string name="forensics_grid_option">网格布局</string>
 
 <!-- forensics_heatmap_cd -->
 <string name="forensics_heatmap_cd">活动热力图</string>
@@ -2029,25 +1987,18 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_heatmap_legend">亮点表示重复活动。暗点表示活动较少。</string>
 
 <!-- forensics_info_body -->
-    <string name="forensics_info_body">快照库保存录制期间拍下的快照。\n\n快照是独立的文件，即使源视频被移动或删除，仍然可以查看。\n\n对于关联视频的项目，可以在照片查看器里用快照详情跳到对应的视频位置（如果还在的话）。</string>
 
 <!-- forensics_info_helper -->
-<string name="forensics_info_helper">录制期间捕获快照后，证据将立即出现在此处。</string>
 
 <!-- forensics_info_line_1 -->
-<string name="forensics_info_line_1">仅在原始视频链接存在时，才可使用源视频操作。</string>
 
 <!-- forensics_info_line_2 -->
-<string name="forensics_info_line_2">如果视频被修改或删除，快照仍可作为独立证据保留。</string>
 
 <!-- forensics_info_line_3 -->
-<string name="forensics_info_line_3">使用导出中心将快照和元数据打包为存档。</string>
 
 <!-- forensics_info_title -->
-<string name="forensics_info_title">证据信息</string>
 
 <!-- forensics_insights_subtitle -->
-<string name="forensics_insights_subtitle">24小时威胁分析和态势报告。</string>
 
 <!-- forensics_insights_title -->
 <string name="forensics_insights_title">情报简报</string>
@@ -2065,22 +2016,17 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_media_missing_only">视频缺失</string>
 
 <!-- forensics_not_available -->
-<string name="forensics_not_available">不可用</string>
 
 <!-- forensics_open_source_video -->
-<string name="forensics_open_source_video">打开源视频</string>
 
 <!-- forensics_section_actions -->
-<string name="forensics_section_actions">操作</string>
 
 <!-- forensics_section_appearance -->
-<string name="forensics_section_appearance">外观</string>
 
 <!-- forensics_serial_strip -->
 <string name="forensics_serial_strip">证据</string>
 
 <!-- forensics_snapshot_only -->
-<string name="forensics_snapshot_only">仅快照</string>
 
 <!-- forensics_sort_confidence -->
 <string name="forensics_sort_confidence">最高置信度</string>
@@ -2101,25 +2047,20 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_tape_classic">经典胶带</string>
 
 <!-- forensics_tape_style_helper -->
-<string name="forensics_tape_style_helper">选择证据索引标签的胶带设计。</string>
 
 <!-- forensics_tape_style_title -->
-<string name="forensics_tape_style_title">胶带样式</string>
 
 <!-- forensics_tape_torn -->
 <string name="forensics_tape_torn">撕裂胶带</string>
 
 <!-- forensics_timeline_label -->
-<string name="forensics_timeline_label">时间线位置</string>
 
 <!-- forensics_unknown_source -->
-<string name="forensics_unknown_source">未知来源</string>
 
 <!-- forensics_unknown_time -->
 <string name="forensics_unknown_time">未知时间</string>
 
 <!-- forensics_video_linked -->
-<string name="forensics_video_linked">视频已关联</string>
 
 <!-- front_video_mirror_disable -->
 <string name="front_video_mirror_disable">禁用前置视频翻转</string>
@@ -2462,82 +2403,57 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="image_viewer_title">照片查看器</string>
 
 <!-- intel_activity_timeline -->
-<string name="intel_activity_timeline">活动时间线</string>
 
 <!-- intel_animals -->
-<string name="intel_animals">动物</string>
 
 <!-- intel_detection_breakdown -->
-<string name="intel_detection_breakdown">检测分类</string>
 
 <!-- intel_key_observations -->
-<string name="intel_key_observations">关键观察</string>
 
 <!-- intel_no_data -->
-    <string name="intel_no_data">没有活动数据。\n活动监测已开启。</string>
 
 <!-- intel_objects -->
-<string name="intel_objects">物体</string>
 
 <!-- intel_personnel -->
-<string name="intel_personnel">人员</string>
 
 <!-- intel_range_24h -->
-<string name="intel_range_24h">24小时</string>
 
 <!-- intel_range_30d -->
-<string name="intel_range_30d">30天</string>
 
 <!-- intel_range_7d -->
-<string name="intel_range_7d">7天</string>
 
 <!-- intel_range_all -->
-<string name="intel_range_all">全部时间</string>
 
 <!-- intel_range_summary_24h -->
-<string name="intel_range_summary_24h">最近24小时</string>
 
 <!-- intel_range_summary_30d -->
-<string name="intel_range_summary_30d">最近30天</string>
 
 <!-- intel_range_summary_7d -->
-<string name="intel_range_summary_7d">最近7天</string>
 
 <!-- intel_range_summary_all -->
-<string name="intel_range_summary_all">所有记录数据</string>
 
 <!-- intel_tap_bar_hint -->
-<string name="intel_tap_bar_hint">点击任意条形图查看小时细分</string>
 
 <!-- intel_threat_assessment -->
-<string name="intel_threat_assessment">威胁评估</string>
 
 <!-- intel_time_window -->
-<string name="intel_time_window">24小时监控窗口</string>
 
 <!-- intel_total_detections -->
-<string name="intel_total_detections">总检测数</string>
 
 <!-- intel_vehicles -->
-<string name="intel_vehicles">车辆</string>
 
 <!-- intel_zone_analysis -->
-<string name="intel_zone_analysis">区域分析</string>
 
 <!-- intel_zone_desc -->
-<string name="intel_zone_desc">摄像头画面区域活动分布</string>
 
 <!-- intel_zone_desc_v2 -->
-<string name="intel_zone_desc_v2">您的摄像头画面分为9个区域。越亮表示该区域检测到的活动越多。</string>
 
 <!-- lab_hide_thumbnails_redacted -->
 <string name="lab_hide_thumbnails_redacted">已编辑</string>
 
 <!-- lab_hide_thumbnails_title -->
-<string name="lab_hide_thumbnails_title">保密模式</string>
 
 <!-- lab_section_about -->
-<string name="lab_section_about">关于</string>
 
 <!-- location_format_address -->
 <string name="location_format_address">完整地址</string>
@@ -2981,13 +2897,10 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="records_batch_completed">批量操作已完成。</string>
 
 <!-- records_batch_custom_export_done -->
-<string name="records_batch_custom_export_done">导出完成。成功：%1$d • 失败：%2$d</string>
 
 <!-- records_batch_custom_export_invalid_folder -->
-<string name="records_batch_custom_export_invalid_folder">所选文件夹不可写入。</string>
 
 <!-- records_batch_custom_export_started -->
-<string name="records_batch_custom_export_started">正在导出%1$d个视频到所选文件夹…</string>
 
 <!-- records_batch_delete -->
 <string name="records_batch_delete">删除</string>
@@ -4031,7 +3944,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 
 <!-- watermark_weather_title -->
 <string name="watermark_weather_title">天气</string>
-    <string name="export_center">导出中心</string>
     <string name="remote_server_status">服务器状态</string>
     <string name="remote_server_endpoints">服务器端点</string>
     <string name="remote_get_requests">GET 请求</string>
@@ -4416,13 +4328,12 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="trash_cannot_access_dir">无法访问回收站目录。</string>
     <string name="trash_error_opening">打开文件出错。</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">未指定导出目标</string>
     <string name="generic_delete_failed">删除失败</string>
     <string name="generic_save_failed">保存失败</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">导出失败</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">实时预览仅适用于前置/后置摄像头</string>

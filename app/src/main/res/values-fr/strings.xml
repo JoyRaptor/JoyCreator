@@ -146,7 +146,6 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="toast_rename_bad_video">Position non valide ou liste vidéo nulle</string>
     <string name="dialog_del_title">Toujours supprimer ?</string>
     <string name="dialog_del_notice">Êtes-vous sûr de vouloir supprimer cette vidéo ?</string>
-    <string name="dialog_del_confirm">Supprimer</string>
     <string name="dialog_multi_video_del_title">Éradiquer vidéo(s)? 💣💣</string>
     <string name="dialog_multi_video_del_note">Êtes-vous absolument, positivement sûr que vous voulez tuer ces vidéos hors de l\'existence ? 🚀💥</string>
     <string name="dialog_multi_video_del_yes">Oui, Tuez-les ! 🌋</string>
@@ -1015,11 +1014,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="video_menu_copy_filename">Copy Filename</string>
 
-<string name="video_info_file_name">File Name</string>
 
 
 
-<string name="video_info_last_modified">Last Modified</string>
 
 
 
@@ -1169,11 +1166,8 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="records_batch_save_custom_location_desc">Pick one folder for all selected videos in this run.</string>
 
-<string name="records_batch_custom_export_started">Exporting %1$d videos to selected folder…</string>
 
-<string name="records_batch_custom_export_invalid_folder">Selected folder is not writable.</string>
 
-<string name="records_batch_custom_export_done">Export finished. Success: %1$d • Failed: %2$d</string>
 
     <string name="records_batch_faditor_sheet_title">Actions Studio en lot</string>
 
@@ -1735,9 +1729,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="timer_custom_title">Custom background timer</string>
 
-<string name="number_input_default_helper">Enter a number and press OK to save.</string>
 
-<string name="number_input_ok_helper">Looks good — press OK to save.</string>
 
 <string name="timer_custom_low_hint">Very short timers may stop playback sooner than expected.</string>
 
@@ -1749,7 +1741,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="timer_custom_helper_static">Enter minutes (whole number). Use the calculator below to see hours/minutes.</string>
 
-<string name="timer_custom_calc_format">Will stop playback after %1$s (%2$.2f hours)</string>
 
 <string name="timer_disabled_hint">Background playback is disabled — enable "Play in background" to use the timer.</string>
 
@@ -2190,17 +2181,13 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="faditor_video_count">%1$d video(s)</string>
 
-<string name="faditor_fadcam_source">Joy Creator</string>
 
-<string name="faditor_fadrec_source">Écran</string>
 
 <string name="faditor_browse_device_desc">Select any video from your device</string>
 
-<string name="faditor_scanning">Scanning recordings…</string>
 
 <string name="faditor_source_chooser_desc">Choose a video from your gallery or pick one from your Joy Creator recordings</string>
 
-<string name="faditor_recordings_helper">Videos recorded with Joy Creator from your active storage location</string>
 
 <string name="helper_record_audio">Toggle capturing microphone audio in videos.</string>
 
@@ -2512,57 +2499,33 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_insights_title">Intelligence Briefing</string>
 
-<string name="forensics_insights_subtitle">24-hour threat analysis and situation report.</string>
 
 <string name="forensics_heatmap_cd">Activity heatmap</string>
 
 <string name="forensics_heatmap_legend">Brighter spots mean repeated movement. Dim spots mean less activity.</string>
 
-<string name="intel_total_detections">TOTAL DETECTIONS</string>
 
-<string name="intel_threat_assessment">THREAT ASSESSMENT</string>
 
-<string name="intel_detection_breakdown">DETECTION BREAKDOWN</string>
 
-<string name="intel_activity_timeline">ACTIVITY TIMELINE</string>
 
-<string name="intel_zone_analysis">ZONE ANALYSIS</string>
 
-<string name="intel_zone_desc">Camera frame sector activity distribution</string>
 
-<string name="intel_key_observations">KEY OBSERVATIONS</string>
 
-<string name="intel_personnel">PERSONNEL</string>
 
-<string name="intel_vehicles">VEHICLES</string>
 
-<string name="intel_animals">ANIMALS</string>
 
-<string name="intel_objects">OBJECTS</string>
 
-<string name="intel_no_data">No intelligence data available.\nAsset monitoring is active.</string>
 
-<string name="intel_time_window">24-hour monitoring window</string>
 
-<string name="intel_range_24h">24H</string>
 
-<string name="intel_range_7d">7 DAYS</string>
 
-<string name="intel_range_30d">30 DAYS</string>
 
-<string name="intel_range_all">ALL TIME</string>
 
-<string name="intel_range_summary_24h">Last 24 hours</string>
 
-<string name="intel_range_summary_7d">Last 7 days</string>
 
-<string name="intel_range_summary_30d">Last 30 days</string>
 
-<string name="intel_range_summary_all">All recorded data</string>
 
-<string name="intel_tap_bar_hint">Tap any bar for hourly breakdown</string>
 
-<string name="intel_zone_desc_v2">Your camera view divided into 9 zones. Brighter = more activity detected in that area.</string>
 
 <string name="forensics_event_proof_frame">Event proof frame</string>
 
@@ -2592,104 +2555,62 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_gallery_selected_count">%1$d selected</string>
 
-<string name="forensics_gallery_deleted_toast">%1$d moved to trash • %2$d removed</string>
 
-<plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
 
-<string name="forensics_delete_selected_title">Delete %1$d selected evidence item(s)?</string>
 
-<string name="forensics_delete_selected_helper">Selected evidence will be moved to Trash and can be restored from Recently Deleted.</string>
 
 <string name="forensics_filter_with_count">%1$s (%2$d)</string>
 
-<string name="forensics_grid_option">Grid Layout</string>
 
-<string name="forensics_grid_helper">Pick how many columns to show in gallery.</string>
 
-<string name="forensics_grid_2">2 columns</string>
 
-<string name="forensics_grid_3">3 columns</string>
 
-<string name="forensics_grid_4">4 columns</string>
 
-<string name="forensics_grid_1">1 column</string>
 
-<string name="forensics_grid_5">5 columns</string>
 
 <string name="forensics_serial_strip">evidence</string>
 
-<string name="forensics_info_title">Evidence Info</string>
 
-<string name="forensics_info_body">Evidence Gallery stores snapshots captured during active recording sessions.\n\nSnapshots are standalone evidence files and remain viewable even if the source video is moved or deleted.\n\nFor video-linked items, use evidence details inside the photo viewer to jump to source footage when available.</string>
 
-<string name="forensics_info_helper">Evidence appears here as soon as snapshots are captured during recording.</string>
 
-<string name="forensics_info_line_1">Source video actions are available only while original video link exists.</string>
 
-<string name="forensics_info_line_2">If video is altered or removed, snapshots remain available as standalone evidence.</string>
 
-<string name="forensics_info_line_3">Use Export Center to bundle snapshots and metadata into an archive.</string>
 
 <string name="forensics_gallery_sort_event_type">Event type</string>
 
-<string name="forensics_export_title">Export Center</string>
 
 <string name="forensics_gallery_empty">No evidence snapshots for current filters.</string>
 
 <string name="forensics_gallery_empty_title">Evidence Board Is Clear</string>
 
-<string name="forensics_gallery_empty_subtitle_no_data">AI-detected frames from your recordings will appear here</string>
 
-<string name="forensics_gallery_empty_subtitle_filtered">No evidence matches this filter</string>
 
-<string name="forensics_export_action">Export evidence package</string>
 
-<string name="forensics_export_subtitle">Creates JSON metadata + snapshots package from saved forensic evidence.</string>
 
-<string name="forensics_export_source_warning">Source video links are included for traceability. If media is moved or deleted from original location, playback links may fail and snapshots remain as primary evidence.</string>
 
-<string name="forensics_export_done">Evidence export saved to: %1$s</string>
 
-<string name="forensics_export_running">Building evidence export…</string>
 
 <string name="forensics_gallery_source_missing">Video missing: snapshot-only evidence is available.</string>
 
 <string name="forensics_gallery_stats">Items: %1$d • Snapshot storage: %2$s</string>
 
-<string name="forensics_export_stats">Ready to export: %1$d snapshots • %2$s</string>
 
-<string name="forensics_export_pick_path">Choose export destination</string>
 
-<string name="forensics_export_pick_path_first">Choose export destination first.</string>
 
-<string name="forensics_export_no_path">No export destination selected yet.</string>
 
-<string name="forensics_export_selected_path">Destination: %1$s</string>
 
-<string name="forensics_open_source_video">Open source video</string>
 
-<string name="forensics_evidence_details">Evidence details</string>
 
-<string name="forensics_detected_label">Detected: %1$s</string>
 
-<string name="forensics_section_actions">Actions</string>
 
-<string name="forensics_section_appearance">Appearance</string>
 
-<string name="forensics_clip_style_title">Binder Clip Style</string>
 
-<string name="forensics_clip_style_helper">Choose clip color for gallery cards.</string>
 
 <string name="forensics_clip_black">Black clip</string>
 
 <string name="forensics_clip_red">Red clip</string>
 
-<string name="forensics_tape_style_title">Tape Style</string>
 
-<string name="forensics_tape_style_helper">Choose tape design for evidence index tags.</string>
 
 <string name="forensics_tape_torn">Torn tape</string>
 
@@ -2697,17 +2618,11 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_unknown_time">Unknown time</string>
 
-<string name="forensics_not_available">Not available</string>
 
-<string name="forensics_video_linked">Video linked</string>
 
-<string name="forensics_snapshot_only">Snapshot only</string>
 
-<string name="forensics_unknown_source">Unknown source</string>
 
-<string name="forensics_timeline_label">Timeline position</string>
 
-<string name="forensics_copy_done">Evidence details copied</string>
 
 <string name="digital_forensics_preview_title">Live Detection Preview</string>
 
@@ -3316,11 +3231,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="motion_lab_footer">Customize the controls above only if you need special behavior. For most setups, defaults are the safest and most reliable choice.</string>
 
-<string name="lab_hide_thumbnails_title">Classified Mode</string>
 
 <string name="lab_hide_thumbnails_redacted">REDACTED</string>
 
-<string name="lab_section_about">About</string>
 
 
 
@@ -3738,7 +3651,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
 <string name="mini_apps_planned_shortcuts_desc">Raccourcis d\'écran d\'accueil pour un accès instantané à toute Mini-app sans ouvrir Joy Creator.\n\nSupport d\'automatisation par intention (Tasker, MacroDroid, etc.) pour déclencher les Mini-apps par programme — utilisez le scan QR, la lampe torche, et plus depuis vos workflows automatisés.</string>
 
 
-<string name="export_center">Centre d\'exportation</string>
 
 <string name="remote_server_status">Statut du serveur</string>
 
@@ -4214,13 +4126,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="trash_cannot_access_dir">Impossible d\'accéder au répertoire de la corbeille.</string>
     <string name="trash_error_opening">Erreur lors de l\'ouverture du fichier.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Aucune destination d\'exportation spécifiée</string>
     <string name="generic_delete_failed">Échec de la suppression</string>
     <string name="generic_save_failed">Échec de la sauvegarde</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Échec de l\'exportation</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">L\'aperçu en direct est disponible uniquement pour la caméra avant/arrière</string>

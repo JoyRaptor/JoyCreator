@@ -20,7 +20,9 @@ import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.livepage.LivePage.Body;
 import com.fadcam.ui.livepage.LivePage.Choice;
 import com.fadcam.ui.picker.NumberInputBottomSheetFragment;
+import com.fadcam.ui.player.LookPart;
 import com.fadcam.ui.player.PlayerChoice;
+import com.fadcam.ui.player.PlayerLook;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -105,6 +107,10 @@ public final class PlayPageFragment extends Fragment {
         page.row(new Choice("bedtime", getString(R.string.play_page_stop), () -> length(prefs.getBackgroundPlaybackTimerSeconds()), this::stop)
                 .id(R.id.play_page_stop).cannot(() -> prefs.isBackgroundPlaybackEnabled() ? null : getString(R.string.play_page_stop_needs)));
         page.section(getString(R.string.play_page_before));
+        page.row(Choice.tick("play_circle", getString(R.string.play_page_middle), "", () -> PlayerLook.on(requireContext(), LookPart.MIDDLE), on -> {
+            PlayerLook.before(requireContext(), on);
+            look.changed();
+        }).id(R.id.play_page_middle));
         page.row(Choice.tick("history", getString(R.string.play_page_old_player), "", () -> PlayerChoice.classic(requireContext()),
                 on -> PlayerChoice.setClassic(requireContext(), on)).id(R.id.play_page_old_player));
         page.row(Choice.tick("videocam", getString(R.string.play_page_old_camera), "", () -> CaptureChoice.classic(requireContext()),

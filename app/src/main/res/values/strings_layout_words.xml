@@ -94,17 +94,11 @@
     <string name="lx_item_tip_card_long_press_preview_to_disabl">Long press preview to disable it.</string>
     <string name="lx_loading_dialog_checking_for_updates">Checking for updates…</string>
     <string name="lx_minimizable_overlay_button_label">Label</string>
-    <string name="lx_number_input_bottom_sheet_cancel">Cancel</string>
-    <string name="lx_number_input_bottom_sheet_enter_number_of_seconds_e_g">Enter number of seconds (e.g. 300 for 5 minutes).</string>
-    <string name="lx_number_input_bottom_sheet_title">Title</string>
-    <string name="lx_number_input_bottom_sheet_value">Value</string>
     <string name="lx_onboarding_welcome_joybot">Joybot</string>
     <string name="lx_overlay_inline_text_editor_add_text">Add text</string>
     <string name="lx_overlay_layer_panel_layers">🎨 Layers</string>
     <string name="lx_overlay_page_tab_bar_pages">📄 Pages</string>
     <string name="lx_records_menu_delete_all">Delete all</string>
-    <string name="lx_text_input_bottom_sheet_name">Name</string>
-    <string name="lx_text_input_bottom_sheet_title">Title</string>
     <string name="lx_video_item_menu_delete">Delete</string>
     <string name="lx_video_item_menu_rename">Rename</string>
     <string name="lx_video_item_menu_save_to_gallery">Save to gallery</string>

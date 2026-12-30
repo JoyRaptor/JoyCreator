@@ -53,4 +53,23 @@ final class PadDiamonds {
         }
         return false;
     }
+
+    /**
+     * The diamond a tap at (px, py) means, or -1: within reach, and nearer than every dot (a tap on a dot stays a tap on that dot).
+     * {@code diamonds[i]} and {@code dots[i]} are x, y in pixels.
+     */
+    static int hit(List<float[]> diamonds, List<float[]> dots, float px, float py, float reach) {
+        int best = -1;
+        double bd = reach;
+        for (int i = 0; i < diamonds.size(); i++) {
+            double d = Math.hypot(diamonds.get(i)[0] - px, diamonds.get(i)[1] - py);
+            if (d < bd) {
+                bd = d;
+                best = i;
+            }
+        }
+        if (best < 0) return -1;
+        for (float[] q : dots) if (Math.hypot(q[0] - px, q[1] - py) <= bd) return -1;
+        return best;
+    }
 }

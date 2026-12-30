@@ -13,7 +13,6 @@ import androidx.media3.exoplayer.ExoPlayer;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
-import com.fadcam.playback.PlayerHolder;
 import com.fadcam.ui.library.LibraryEditCopies;
 import com.fadcam.ui.library.LibraryItem;
 import com.fadcam.ui.player.edit.EditTrail;
@@ -50,7 +49,9 @@ final class PlayerEdits {
         final LibraryItem source = a.item;
         QuickEditRunner.show(a, source, a.uri, new QuickEditRunner.Listener() {
             @Override public void progress(int percent) {
-                if (percent > 0 && percent < 100) a.working(a.getString(R.string.ptk_your_edits), percent);
+                if (percent <= 0 || percent >= 100) return;
+                a.working(a.getString(R.string.ptk_your_edits), percent);
+                if (alive()) a.go();                          // they are made again, which takes a while: the original meanwhile
             }
 
             @Override public void done(@NonNull QuickEditRunner.Outcome o) {
@@ -59,6 +60,7 @@ final class PlayerEdits {
                     FLog.i(TAG, "plays with its edits: " + LibraryEditCopies.keyOf(source));
                     a.playVersion(o.version, o.look);
                 }
+                if (alive()) a.go();
             }
         });
     }
@@ -185,7 +187,7 @@ final class PlayerEdits {
         switch (kind) {
             case SEEK:
                 if (p.isPlaying()) p.pause();
-                PlayerHolder.getInstance().seekToPosition(Math.max(0L, Math.round(value * 1000.0)));
+                a.seek().to(Math.max(0L, Math.round(value * 1000.0)));
                 break;
             case SPEED:
                 p.setPlaybackParameters(new PlaybackParameters((float) Math.max(0.25, Math.min(4.0, value))));

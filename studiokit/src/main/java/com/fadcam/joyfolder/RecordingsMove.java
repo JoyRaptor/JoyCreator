@@ -162,6 +162,18 @@ public final class RecordingsMove {
         return out;
     }
 
+    /**
+     * The copies that are takes now, each with the original it stands for: where it lies in the folder, and where the original
+     * lay inside the app. A list of takes shows these whatever they are called; the name is the person's.
+     */
+    public Map<String, String> copies() {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Line l : lines.values()) {
+            if (!l.rel.isEmpty() && (l.state.equals("copied") || l.state.equals("trashed"))) out.put(l.rel, l.from);
+        }
+        return out;
+    }
+
     /** True while there is anything a later start has to finish. */
     public boolean unfinished() {
         for (Line l : lines.values()) {
@@ -254,7 +266,13 @@ public final class RecordingsMove {
     /** A copy that is in use: still there? Its day passed? Then the original can go. */
     private void settle(Line l, long now, Result r) throws IOException {
         File from = new File(l.from);
-        if (!from.isFile()) {           // it died after the original went to the Trash, or the person took it away
+        if (!from.isFile()) {
+            File dir = from.getParentFile();
+            if (dir != null && !dir.isDirectory()) {    // not the take alone: the storage it lies on is away (a card, a phone
+                r.waiting++;                            // just started). It is still the original behind its copy.
+                return;
+            }
+            // it died after the original went to the Trash, or the person took it away
             set(l, "trashed", "", now);
             r.trashed++;
             return;
@@ -341,14 +359,14 @@ public final class RecordingsMove {
                     save();
                     return false;
                 }
-                if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
-                else if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
-                else rel = jf.finishWrite(part, dir, from.getName(), export ? "export" : "recording");
+                if (from.length() != l.size || from.lastModified() != l.modified) changed = true;
+                else if (!l.sha.equals(sha(jf.fs.open(part)))) why = "the copy did not match";
+                else rel = place(part, dir, from.getName(), export ? "export" : "recording");
             } catch (IOException | RuntimeException e) {
                 why = "the copy could not be written";
             }
             if (rel == null) {
-                dropQuietly(part);
+                clearQuietly(l);
                 if (changed || phone.free() < SPARE) {     // still being written, or the phone filled up meanwhile: another time
                     lines.remove(l.from);
                     save();
@@ -379,6 +397,16 @@ public final class RecordingsMove {
         return true;
     }
 
+    /** Under its own name, as the person called it; under a tidied one only where the folder will not have that name. */
+    private String place(String part, String dir, String name, String origin) throws IOException {
+        try {
+            return jf.finishWriteNamed(part, dir, name, origin);
+        } catch (IOException | RuntimeException itsOwn) {
+            if (jf.fs.stat(part) == null) throw itsOwn;      // it is not where it was: nothing to try again with
+            return jf.finishWrite(part, dir, name, origin);
+        }
+    }
+
     /** A film the folder had already may have been put there long after it was made; the Library would show it on that day. */
     private void keepOlderDate(Line l, JoyFs.Entry e, String rel) {
         if (l.modified > 0 && e != null && e.modified > l.modified) phone.keepDate(rel, l.modified);
@@ -394,7 +422,14 @@ public final class RecordingsMove {
                 r.stopped = true;
                 return r;
             }
-            if (l.state.equals("copied") || l.state.equals("trashed") || l.state.equals("undoing")) undo(l, now, r);
+            if (!l.state.equals("copied") && !l.state.equals("trashed") && !l.state.equals("undoing")) continue;
+            try {
+                undo(l, now, r);
+            } catch (IOException notNow) {
+                // This one is asked back and stays so in the log: the next start goes on with it. The others must not wait for it,
+                // or they stay "copied" and their originals go to the Trash a day later, after the person asked for them back.
+                r.waiting++;
+            }
         }
         return r;
     }
@@ -524,9 +559,9 @@ public final class RecordingsMove {
         }
     }
 
-    private void dropQuietly(String part) {
+    private void clearQuietly(Line l) {
         try {
-            jf.dropWrite(part);
+            clearHalfDone(l);
         } catch (IOException | RuntimeException e) {
             // the folder clears what is left there after a day
         }

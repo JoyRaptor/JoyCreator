@@ -146,7 +146,10 @@ public final class CameraTake implements CameraFilm {
     /** On the drawing thread, or a camera's. */
     private void pictureCame() {
         DrawingThread d = drawing;
-        if (d == null || !filming && !showing) return;
+        if (d == null || !filming && !showing) {
+            cc.joycreator.record.TakeTimes.mark("a picture came and was not asked for: drawing " + (d != null) + ", filming " + filming + ", showing " + showing);
+            return;
+        }
         d.draw(p -> {
             if (filming) p.renderFrame(plan.both != null);     // two cameras: whichever came, both are drawn
             else if (showing) p.renderPreviewOnlyFrame();
@@ -227,6 +230,7 @@ public final class CameraTake implements CameraFilm {
 
     @Override public synchronized void startRecording() {
         if (filming || over) return;
+        cc.joycreator.record.TakeTimes.begin("ours");
         try {
             if (drawing == null) prepareSurfaces();
             TakeFilm f = film;
@@ -238,8 +242,12 @@ public final class CameraTake implements CameraFilm {
             pictures.start(f, at -> filmless ? -1 : at);
             if (s != null) s.start(f);
             gadgets.start(true);
+            cc.joycreator.record.TakeTimes.slowStart();
             filming = true;
+            cc.joycreator.record.TakeTimes.mark("the take says it films");
             keepWords();
+            // A camera that gave a picture before this moment tells of no other until that one is taken in: take it now.
+            pictureCame();
         } catch (RuntimeException e) {
             FLog.e(TAG, "The take did not begin", e);
             stopRecording();

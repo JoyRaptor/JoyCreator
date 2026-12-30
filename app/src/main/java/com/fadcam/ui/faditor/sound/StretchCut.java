@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.audio.AudioSilenceCut;
+import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.audio.fx.AudioFxStack;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -11,6 +12,7 @@ import com.fadcam.ui.faditor.model.SpeedSpan;
 import com.fadcam.ui.faditor.model.RippleAnswer;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
 import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
 import java.util.ArrayList;
@@ -26,7 +28,7 @@ import java.util.Objects;
  * Taking picked stretches of time out of a recording, and putting one back (W1-P014, picks B4 and C1).
  *
  * <p>The recording closes up. Other recordings that play at the same time are cut at the same places, so two microphones
- * stay together; music plays on. Pictures, titles and later sounds come along where there is only sound to be in step
+ * stay together, and so are picture-in-pictures that talk ({@link PipsAlong}); music plays on. Pictures, titles and later sounds come along where there is only sound to be in step
  * with, and stay on their footage over film: the same rule, and the same one-tap other answer, as a gap cut
  * ({@link SoundCutRipple}). A cut leaves a {@link Seams seam}; {@link #back} puts its piece back.</p>
  *
@@ -39,6 +41,7 @@ public final class StretchCut {
 
     private final Timeline tl;
     private final List<AudioClip> soundsBefore, soundsAfter;
+    private final PipsAlong.Swap pips;
     private final RippleAnswer.Times before;
     @NonNull public final RippleAnswer.Outcome layers;
     /** How much shorter the recording is; below 0 = a piece came back. */
@@ -46,15 +49,17 @@ public final class StretchCut {
     /** What to select afterwards; null when nothing of the recording is left. */
     @Nullable public final AudioClip next;
 
-    private StretchCut(@NonNull Timeline tl, @NonNull List<AudioClip> soundsAfter, @NonNull Closer closer, long savedMs,
+    private StretchCut(@NonNull Timeline tl, @NonNull List<AudioClip> soundsAfter, @NonNull PipsAlong.Swap pips, @NonNull Closer closer, long savedMs,
                        @Nullable AudioClip next) {
         this.tl = tl;
         this.soundsBefore = new ArrayList<>(tl.getAudioClips());
         this.soundsAfter = soundsAfter;
+        this.pips = pips;
         this.savedMs = savedMs;
         this.next = next;
         this.before = RippleAnswer.capture(tl);
         put(soundsAfter);
+        pips.in(tl);
         this.layers = closer.close();
         tl.rebaselineLinkOffsets();
     }
@@ -64,11 +69,13 @@ public final class StretchCut {
     /** Do it again after {@link #undo}. The first time it is done already. */
     public void apply() {
         put(soundsAfter);
+        pips.in(tl);
         RippleAnswer.place(tl, layers.asDone);
     }
 
     public void undo() {
         put(soundsBefore);
+        pips.out(tl);
         RippleAnswer.place(tl, before);
     }
 
@@ -86,6 +93,13 @@ public final class StretchCut {
     @Nullable
     public static StretchCut cut(@NonNull Timeline tl, @NonNull AudioClip voice, @NonNull List<long[]> stretches,
                                  @NonNull Collection<AudioClip> with) {
+        return cut(tl, voice, stretches, with, PipsAlong.none());
+    }
+
+    /** @param pips whose stand-ins are among {@code with} */
+    @Nullable
+    public static StretchCut cut(@NonNull Timeline tl, @NonNull AudioClip voice, @NonNull List<long[]> stretches,
+                                 @NonNull Collection<AudioClip> with, @NonNull PipsAlong pips) {
         List<AudioClip> lane = Seams.lane(tl.getAudioClips(), voice);
         List<long[]> spans = tidy(lane, stretches);
         if (spans.isEmpty()) return null;
@@ -119,7 +133,8 @@ public final class StretchCut {
             long at = made.contains(a) ? a.getOffsetMs() : rest.containsKey(a) ? rest.get(a) : 0;
             if (mine && (next == null || at <= first)) next = a;
         }
-        return new StretchCut(tl, after, () -> SoundCutRipple.closeWithout(tl, spans, made, rest), saved, next);
+        PipsAlong.Swap pictures = pips.cut(tl, with, spans);
+        return new StretchCut(tl, after, pictures, () -> SoundCutRipple.closeWithout(tl, spans, made, rest, pictures.made), saved, next);
     }
 
     /** Put back what is missing at {@code seam}, in every recording that was cut there with it. */
@@ -150,7 +165,8 @@ public final class StretchCut {
             }
             if (asked) next = whole;
         }
-        return new StretchCut(tl, all, () -> SoundCutRipple.closeOpened(tl, seam.atMs, seam.goneMs, made, rest),
+        PipsAlong.Swap pictures = PipsAlong.heard(tl, false).back(tl, seam.atMs, seam.goneMs);
+        return new StretchCut(tl, all, pictures, () -> SoundCutRipple.closeOpened(tl, seam.atMs, seam.goneMs, made, rest, pictures.made),
                 -seam.goneMs, next);
     }
 
@@ -167,9 +183,12 @@ public final class StretchCut {
                 if (!s.left.hasVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(s.left.getTrimmedDurationMs(), 1f);
                 for (AudioClip.VolumeKeyframe k : s.right.getVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(front + k.timeMs, k.volume);
             } else if (s.left.hasVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(front, 1f);
-            // Words struck in the right piece stay struck: each piece has its own copy of the words.
+            // The pieces share their words. In a project from before they did, a word struck in the right piece stays struck.
             for (int t = 0; t < a.getTranscripts().size(); t++) {
-                List<TranscriptWord> to = a.getTranscripts().get(t).transcript.words, from = s.right.getTranscripts().get(t).transcript.words;
+                NamedTranscript r = s.right.getTranscripts().get(t);
+                if (r == a.getTranscripts().get(t) || r.transcript == a.getTranscripts().get(t).transcript) continue;
+                a.getTranscripts().set(t, a.getTranscripts().get(t).copy());   // the left piece's own stay as they are, for Undo
+                List<TranscriptWord> to = a.getTranscripts().get(t).transcript.words, from = r.transcript.words;
                 for (int i = 0; i < to.size(); i++) {
                     if (from.get(i).startMs >= s.right.getInPointMs()) to.get(i).struck = from.get(i).struck;
                 }
@@ -199,6 +218,7 @@ public final class StretchCut {
     private static boolean sameWords(@NonNull AudioClip a, @NonNull AudioClip b) {
         if (a.getTranscripts().size() != b.getTranscripts().size()) return false;
         for (int t = 0; t < a.getTranscripts().size(); t++) {
+            if (a.getTranscripts().get(t).transcript == b.getTranscripts().get(t).transcript) continue;
             List<TranscriptWord> x = a.getTranscripts().get(t).transcript.words, y = b.getTranscripts().get(t).transcript.words;
             if (x.size() != y.size()) return false;
             for (int i = 0; i < x.size(); i++) if (!x.get(i).text.equals(y.get(i).text) || x.get(i).startMs != y.get(i).startMs) return false;

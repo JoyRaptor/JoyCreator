@@ -11,7 +11,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.Constants;
 import com.fadcam.dualcam.service.DualCameraRecordingService;
-import com.fadcam.media.OldRecorder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -28,19 +27,16 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class OldRecorderTakesTest {
     private TakeTrouble t;
-    private boolean was;
 
     @Before public void ready() {
         t = new TakeTrouble();
-        was = OldRecorder.on(t.rig.app);
-        OldRecorder.set(t.rig.app, true);
+        t.rig.recorder.want(true);
     }
 
     @After public void back() {
         if (t == null) return;
         t.rig.app.stopService(new Intent(t.rig.app, DualCameraRecordingService.class));
         t.back();
-        OldRecorder.set(t.rig.app, was);
     }
 
     @Test public void camera() throws Exception {
@@ -76,7 +72,7 @@ public class OldRecorderTakesTest {
 
     /** The tick is read when a recorder wakes: taken off, the next take is ours again. */
     @Test public void andOursAgain() throws Exception {
-        OldRecorder.set(t.rig.app, false);
+        t.rig.recorder.want(false);
         t.go(true, true);
         t.filming();
         assertEquals("CameraTake", TakeTrouble.film(true).getClass().getSimpleName());

@@ -360,8 +360,6 @@
     <string name="video_menu_copy_filename">Salin Nama File</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Nama File</string>
-    <string name="video_info_last_modified">Terakhir Diubah</string>
     <string name="video_info_copy_clipboard">Salin ke Papan Klip</string>
     <string name="video_info_copy_subtitle">Salin informasi video</string>
     <string name="video_menu_mark_viewed">Tandai sebagai Sudah Ditonton</string>
@@ -437,9 +435,6 @@
     <string name="records_batch_save_move_helper">Memindahkan video yang dipilih ke %1$s dan menghapus asli setelah penyimpanan berhasil.</string>
     <string name="records_batch_save_custom_location">Ekspor ke Lokasi Baru</string>
     <string name="records_batch_save_custom_location_desc">Pilih satu folder untuk semua video yang dipilih dalam proses ini.</string>
-    <string name="records_batch_custom_export_started">Mengekspor %1$d video ke folder yang dipilih…</string>
-    <string name="records_batch_custom_export_invalid_folder">Folder yang dipilih tidak dapat ditulis.</string>
-    <string name="records_batch_custom_export_done">Ekspor selesai. Berhasil: %1$d • Gagal: %2$d</string>
     <string name="records_batch_faditor_sheet_title">Aksi Studio Massal</string>
     <string name="records_batch_faditor_export_standard">Ekspor ke MP4 Standar</string>
     <string name="records_batch_faditor_export_standard_desc">Mengonversi MP4 terfragmentasi menjadi MP4 standar yang dapat dicari untuk pemutar eksternal.</string>
@@ -668,7 +663,6 @@
     <string name="prefs_reset_not_matched">Masukan tidak sesuai dengan DELETE</string>
     <string name="universal_confirm">Konfirmasi</string>
     <string name="universal_close">Tutup</string>
-    <string name="dialog_del_confirm">Hapus</string>
     <string name="dialog_multi_video_del_title">Basmi video? 💣💣</string>
     <string name="dialog_multi_video_del_note">Apakah Anda benar-benar yakin bahwa Anda ingin membakar video-video ini dari peredaran? 🚀💥</string>
     <string name="dialog_multi_video_del_yes">Ya, Entot Mereka! 🌋</string>
@@ -872,14 +866,11 @@
     <string name="timer_hours_short">%1$dj</string>
     <string name="timer_custom_label">Kustom...</string>
     <string name="timer_custom_title">Timer latar belakang kustom</string>
-    <string name="number_input_default_helper">Masukkan angka dan tekan OK untuk menyimpan.</string>
-    <string name="number_input_ok_helper">Terlihat bagus — tekan OK untuk menyimpan.</string>
     <string name="timer_custom_low_hint">Timer yang sangat singkat mungkin menghentikan pemutaran lebih cepat dari yang diharapkan.</string>
     <string name="timer_custom_high_hint">Timer yang sangat lama mungkin tetap aktif dalam waktu lama. Maksimal 24 jam.</string>
     <string name="timer_custom_description">Masukkan jumlah menit. Contoh: 5 = 5 menit (300 detik). Timer akan menghentikan pemutaran setelah sekian menit.</string>
     <string name="timer_custom_placeholder">mis. 5 (menit)</string>
     <string name="timer_custom_helper_static">Masukkan menit (bilangan bulat). Gunakan kalkulator di bawah untuk melihat jam/menit.</string>
-    <string name="timer_custom_calc_format">Akan menghentikan pemutaran setelah %1$s (%2$.2f jam)</string>
     <string name="timer_disabled_hint">Pemutaran latar belakang dinonaktifkan — aktifkan Putar di latar belakang untuk menggunakan timer.</string>
     <!-- Shortcuts customization UI -->
     <string name="shortcuts_customize_title">Kustomisasi</string>
@@ -1141,12 +1132,8 @@
     <string name="faditor_browse_device">Browse Device</string>
     <string name="faditor_no_recordings">No recordings found yet. Start recording with Joy Creator to see your videos here.</string>
     <string name="faditor_video_count">%1$d video(s)</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Layar</string>
     <string name="faditor_browse_device_desc">Select any video from your device</string>
-    <string name="faditor_scanning">Scanning recordings…</string>
     <string name="faditor_source_chooser_desc">Choose a video from your gallery or pick one from your Joy Creator recordings</string>
-    <string name="faditor_recordings_helper">Videos recorded with Joy Creator from your active storage location</string>
     <string name="setting_audio_title">Perekaman Audio</string>
     <string name="note_audio">Aktifkan atau nonaktifkan perekaman audio untuk video.\n(Default: Diaktifkan)</string>
     <string name="button_audio_settings">Pengaturan Audio</string>
@@ -1528,33 +1515,9 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_filter_high_conf">Hanya kepercayaan tinggi</string>
     <string name="forensics_filter_all_subtypes">Semua subtipe</string>
     <string name="forensics_insights_title">Briefing Intelijen</string>
-    <string name="forensics_insights_subtitle">Analisis ancaman dan laporan situasi 24 jam.</string>
     <string name="forensics_heatmap_cd">Peta aktivitas</string>
     <string name="forensics_heatmap_legend">Titik lebih terang berarti pergerakan berulang. Titik redup berarti lebih sedikit aktivitas.</string>
     <!-- Intelligence Briefing -->
-    <string name="intel_total_detections">TOTAL DETEKSI</string>
-    <string name="intel_threat_assessment">PENILAIAN ANCAMAN</string>
-    <string name="intel_detection_breakdown">RINCIAN DETEKSI</string>
-    <string name="intel_activity_timeline">TIMELINE AKTIVITAS</string>
-    <string name="intel_zone_analysis">ANALISIS ZONA</string>
-    <string name="intel_zone_desc">Distribusi aktivitas sektor bingkai kamera</string>
-    <string name="intel_key_observations">OBSERVASI KUNCI</string>
-    <string name="intel_personnel">PERSONEL</string>
-    <string name="intel_vehicles">KENDARAAN</string>
-    <string name="intel_animals">HEWAN</string>
-    <string name="intel_objects">OBJEK</string>
-    <string name="intel_no_data">Belum ada data aktivitas.\nPemantauan aktivitas aktif.</string>
-    <string name="intel_time_window">Jendela pemantauan 24 jam</string>
-    <string name="intel_range_24h">24J</string>
-    <string name="intel_range_7d">7 HARI</string>
-    <string name="intel_range_30d">30 HARI</string>
-    <string name="intel_range_all">SEMUA WAKTU</string>
-    <string name="intel_range_summary_24h">24 jam terakhir</string>
-    <string name="intel_range_summary_7d">7 hari terakhir</string>
-    <string name="intel_range_summary_30d">30 hari terakhir</string>
-    <string name="intel_range_summary_all">Semua data tercatat</string>
-    <string name="intel_tap_bar_hint">Ketuk batang mana pun untuk rincian per jam</string>
-    <string name="intel_zone_desc_v2">Tampilan kamera Anda dibagi menjadi 9 zona. Lebih terang = lebih banyak aktivitas terdeteksi di area tersebut.</string>
     <string name="forensics_event_proof_frame">Frame bukti peristiwa</string>
     <string name="forensics_frames_hint">Geser frame untuk pratinjau momen</string>
     <string name="forensics_frames_hint_fallback">Pratinjau fallback (keyframe tepat mungkin berbeda)</string>
@@ -1569,66 +1532,18 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_source_label">Sumber: %1$s</string>
     <string name="forensics_gallery_title">Galeri Bukti</string>
     <string name="forensics_gallery_selected_count">%1$d dipilih</string>
-    <string name="forensics_gallery_deleted_toast">%1$d dipindahkan ke sampah • %2$d dihapus</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d selected</item>
-        <item quantity="other">%1$d selected</item>
-    </plurals>
-    <string name="forensics_delete_selected_title">Hapus %1$d item bukti yang dipilih?</string>
-    <string name="forensics_delete_selected_helper">Bukti yang dipilih akan dipindahkan ke Sampah dan dapat dipulihkan dari Baru Saja Dihapus.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
-    <string name="forensics_grid_option">Tata Letak Grid</string>
-    <string name="forensics_grid_helper">Pilih berapa kolom yang ditampilkan di galeri.</string>
-    <string name="forensics_grid_2">2 kolom</string>
-    <string name="forensics_grid_3">3 kolom</string>
-    <string name="forensics_grid_4">4 kolom</string>
-    <string name="forensics_grid_1">1 kolom</string>
-    <string name="forensics_grid_5">5 kolom</string>
     <string name="forensics_serial_strip">bukti</string>
-    <string name="forensics_info_title">Info Bukti</string>
-    <string name="forensics_info_body">Galeri Snapshot menyimpan snapshot yang diambil selama sesi rekaman berlangsung.\n\nSnapshot adalah file mandiri dan tetap bisa dilihat walau video sumbernya dipindah atau dihapus.\n\nUntuk item yang terhubung ke video, pakai detail snapshot di penampil foto untuk melompat ke rekaman sumber kalau tersedia.</string>
-    <string name="forensics_info_helper">Bukti muncul di sini segera setelah snapshot diambil selama perekaman.</string>
-    <string name="forensics_info_line_1">Aksi video sumber hanya tersedia saat tautan video asli ada.</string>
-    <string name="forensics_info_line_2">Jika video diubah atau dihapus, snapshot tetap tersedia sebagai bukti mandiri.</string>
-    <string name="forensics_info_line_3">Gunakan Pusat Ekspor untuk membundel snapshot dan metadata ke dalam arsip.</string>
     <string name="forensics_gallery_sort_event_type">Jenis peristiwa</string>
-    <string name="forensics_export_title">Pusat Ekspor</string>
     <string name="forensics_gallery_empty">Tidak ada snapshot bukti untuk filter saat ini.</string>
     <string name="forensics_gallery_empty_title">Papan Bukti Kosong</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">Frame terdeteksi AI dari rekaman Anda akan muncul di sini</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Tidak ada bukti yang cocok dengan filter ini</string>
-    <string name="forensics_export_action">Ekspor paket bukti</string>
-    <string name="forensics_export_subtitle">Membuat paket metadata JSON + snapshot dari bukti forensik tersimpan.</string>
-    <string name="forensics_export_source_warning">Tautan video sumber disertakan untuk kemampuan lacak. Jika media dipindahkan atau dihapus dari lokasi asli, tautan pemutaran mungkin gagal dan snapshot tetap sebagai bukti utama.</string>
-    <string name="forensics_export_done">Ekspor bukti disimpan ke: %1$s</string>
-    <string name="forensics_export_running">Membangun ekspor bukti…</string>
     <string name="forensics_gallery_source_missing">Video tidak ada: bukti hanya snapshot tersedia.</string>
     <string name="forensics_gallery_stats">Item: %1$d • Penyimpanan snapshot: %2$s</string>
-    <string name="forensics_export_stats">Siap ekspor: %1$d snapshot • %2$s</string>
-    <string name="forensics_export_pick_path">Pilih tujuan ekspor</string>
-    <string name="forensics_export_pick_path_first">Pilih tujuan ekspor terlebih dahulu.</string>
-    <string name="forensics_export_no_path">Belum ada tujuan ekspor yang dipilih.</string>
-    <string name="forensics_export_selected_path">Tujuan: %1$s</string>
-    <string name="forensics_open_source_video">Buka video sumber</string>
-    <string name="forensics_evidence_details">Detail bukti</string>
-    <string name="forensics_detected_label">Terdeteksi: %1$s</string>
-    <string name="forensics_section_actions">Aksi</string>
-    <string name="forensics_section_appearance">Tampilan</string>
-    <string name="forensics_clip_style_title">Gaya Klip Binder</string>
-    <string name="forensics_clip_style_helper">Pilih warna klip untuk kartu galeri.</string>
     <string name="forensics_clip_black">Klip hitam</string>
     <string name="forensics_clip_red">Klip merah</string>
-    <string name="forensics_tape_style_title">Gaya Selotip</string>
-    <string name="forensics_tape_style_helper">Pilih desain selotip untuk tag indeks bukti.</string>
     <string name="forensics_tape_torn">Selotip sobek</string>
     <string name="forensics_tape_classic">Selotip klasik</string>
     <string name="forensics_unknown_time">Waktu tidak diketahui</string>
-    <string name="forensics_not_available">Tidak tersedia</string>
-    <string name="forensics_video_linked">Video tertaut</string>
-    <string name="forensics_snapshot_only">Hanya snapshot</string>
-    <string name="forensics_unknown_source">Sumber tidak diketahui</string>
-    <string name="forensics_timeline_label">Posisi timeline</string>
-    <string name="forensics_copy_done">Detail bukti disalin</string>
     <string name="digital_forensics_preview_title">Pratinjau Deteksi Langsung</string>
     <string name="digital_forensics_preview_subtitle">Pratinjau overlay simulasi agar pengguna memahami label, kepercayaan, dan pembingkaian bukti.</string>
     <string name="digital_forensics_preview_default">ORANG 92%</string>
@@ -2052,9 +1967,7 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="motion_lab_footer">Sesuaikan kontrol di atas hanya jika Anda memerlukan perilaku khusus. Untuk sebagian besar pengaturan, default adalah pilihan paling aman dan andal.</string>
 
     <!-- Lab sidebar – Hide Thumbnails -->
-    <string name="lab_hide_thumbnails_title">Mode Rahasia</string>
     <string name="lab_hide_thumbnails_redacted">DISENSOR</string>
-    <string name="lab_section_about">Tentang</string>
 
     <!-- Home sidebar branding -->
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
@@ -2301,7 +2214,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <!-- Mini Apps Info Sheet -->
     <string name="mini_apps_planned_shortcuts_title">Direncanakan: Pintasan &amp; Otomasi</string>
     <string name="mini_apps_planned_shortcuts_desc">Pintasan layar utama untuk akses instan ke Mini App mana pun tanpa membuka Joy Creator dulu.\n\nDukungan otomatisasi berbasis intent (Tasker, MacroDroid, dll.) untuk memicu Mini App secara terprogram — pakai pemindai QR, senter, dan lainnya dari alur otomatismu.</string>
-    <string name="export_center">Pusat Ekspor</string>
 
     <string name="remote_server_status">Status Server</string>
 
@@ -2786,13 +2698,12 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="trash_cannot_access_dir">Tidak dapat mengakses direktori sampah.</string>
     <string name="trash_error_opening">Kesalahan membuka file.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Tidak ada tujuan ekspor ditentukan</string>
     <string name="generic_delete_failed">Penghapusan gagal</string>
     <string name="generic_save_failed">Penyimpanan gagal</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Ekspor gagal</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Pratinjau langsung hanya tersedia untuk kamera Depan/Belakang</string>

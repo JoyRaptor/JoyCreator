@@ -129,6 +129,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.fadcam.ui.dialogkit.DialogKind;
 
+import cc.joycreator.takes.TakeFile;
+
 public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
 
     private static final String TAG = "HomeFragment";
@@ -7410,7 +7412,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             String storageMode = sharedPreferencesManager.getStorageMode();
             String customUriString =
                 sharedPreferencesManager.getCustomStorageUri();
-            List<VideoItem> primaryItems;
+            List<TakeFile> primaryItems;
 
             // --- Try to use shared session cache first (from VideoSessionCache) ---
             // IMPORTANT: Skip cache during active recording to ensure fresh file scans
@@ -7481,12 +7483,12 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             }
 
             // Use only primary items (temp files are deprecated - OpenGL pipeline no longer uses temp_ prefix)
-            List<VideoItem> combinedItems = primaryItems;
+            List<TakeFile> combinedItems = primaryItems;
 
             // --- Calculate Stats (Count and Size) ---
             int numVideos = combinedItems.size();
             long totalSizeBytes = 0;
-            for (VideoItem item : combinedItems) {
+            for (TakeFile item : combinedItems) {
                 if (item != null) {
                     // Basic null check
                     totalSizeBytes += item.size;
@@ -7638,8 +7640,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         }
     }
 
-    private List<VideoItem> getInternalRecordsList() {
-        List<VideoItem> items = new ArrayList<>();
+    private List<TakeFile> getInternalRecordsList() {
+        List<TakeFile> items = new ArrayList<>();
         File recordsDir = getContext() != null
             ? getContext().getExternalFilesDir(null)
             : null;
@@ -7665,7 +7667,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                         !file.getName().startsWith("temp_")
                     ) {
                         items.add(
-                            new VideoItem(
+                            new TakeFile(
                                 Uri.fromFile(file),
                                 file.getName(),
                                 file.length(),
@@ -7689,13 +7691,13 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
      * @param treeUri  The SAF directory URI to scan
      * @param callback Optional callback for UI updates (can be null for background
      *                 operations)
-     * @return List of VideoItem objects found in the directory
+     * @return List of TakeFile objects found in the directory
      */
-    private List<VideoItem> getSafRecordsListProgressive(
+    private List<TakeFile> getSafRecordsListProgressive(
         Uri treeUri,
         ProgressCallback callback
     ) {
-        List<VideoItem> items = new ArrayList<>();
+        List<TakeFile> items = new ArrayList<>();
         Context context = getContext();
         if (context == null || treeUri == null) {
             FLog.e(
@@ -7756,7 +7758,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                         
                         if (isValidExtension) {
                             items.add(
-                                new VideoItem(
+                                new TakeFile(
                                     file.getUri(),
                                     fileName,
                                     file.length(),
@@ -7803,7 +7805,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
 
     // Keep old method for backward compatibility but mark as deprecated
     @Deprecated
-    private List<VideoItem> getSafRecordsList(Uri treeUri) {
+    private List<TakeFile> getSafRecordsList(Uri treeUri) {
         // Redirect to progressive version without callback
         return getSafRecordsListProgressive(treeUri, null);
     }

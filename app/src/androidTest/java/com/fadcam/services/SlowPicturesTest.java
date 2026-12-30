@@ -22,23 +22,20 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class SlowPicturesTest {
     private TakeTrouble t;
-    private boolean old;
 
     @Before public void ready() {
         t = new TakeTrouble();
-        old = OldRecorder.on(t.rig.app);
         EngineWait.slowForTestMs = 250;
     }
 
     @After public void back() {
         EngineWait.slowForTestMs = 0;
         if (t == null) return;
-        OldRecorder.set(t.rig.app, old);
         t.back();
     }
 
     @Test public void everyWordIsInIt() throws Exception {
-        OldRecorder.set(t.rig.app, false);
+        t.rig.recorder.want(false);
         TakeTrouble.Piece p = film();
         assertTrue("words lost at the end: " + p, p.soundTo > p.pictureTo - 1);
         assertTrue("words lost in it: " + p, p.soundHole < 0.3 && p.soundFrom < 0.3);
@@ -48,7 +45,7 @@ public class SlowPicturesTest {
 
     /** What the recorder before ours makes of it: for the log only, it is not to be mended. */
     @Test public void whatTheOldOneMadeOfIt() throws Exception {
-        OldRecorder.set(t.rig.app, true);
+        t.rig.recorder.want(true);
         Log.i("SlowPicturesTest", "old recorder: " + film());
     }
 

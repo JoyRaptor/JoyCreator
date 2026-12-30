@@ -29,7 +29,7 @@ import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.forensics.ui.ForensicsEvidenceInfoBottomSheet;
+import com.fadcam.forensics.ui.MomentInfo;
 import com.fadcam.forensics.ui.view.MomentStrip;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.library.LibraryItem;
@@ -225,17 +225,20 @@ public class ImageViewerActivity extends AppCompatActivity implements PictureVie
         if ("MINIAPPS".equals(category)) {
             ScanInfoBottomSheet.newInstance(shown.toString(), name != null ? name : shown.getLastPathSegment())
                     .show(getSupportFragmentManager(), "scan_info");
-        } else if (film != null || PictureCaption.found(kind, event, sure)) {
-            ForensicsEvidenceInfoBottomSheet.newInstance(kind, event, sure, takenAt, atInFilm,
+        } else if ((film != null || PictureCaption.found(kind, event, sure)) && com.fadcam.forensics.ui.DetectChoice.classicPages(this)) {
+            // The classic details sheet, while the classic pages are chosen (the owner's yes is needed before it goes).
+            com.fadcam.forensics.ui.ForensicsEvidenceInfoBottomSheet.newInstance(kind, event, sure, takenAt, atInFilm,
                             getIntent().getStringExtra(EXTRA_SOURCE_LABEL), film == null ? null : film.toString(), shown.toString())
                     .show(getSupportFragmentManager(), "ForensicsEvidenceInfoBottomSheet");
+        } else if (film != null || PictureCaption.found(kind, event, sure)) {
+            MomentInfo.of(kind, event, sure, takenAt, atInFilm, getIntent().getStringExtra(EXTRA_SOURCE_LABEL), film, shown)
+                    .show(getSupportFragmentManager(), "MomentInfo");
         } else {
             LibraryVideoActions.showDetails(this, card());
         }
     }
 
     private void playFilm() {
-        startActivity(new Intent(this, VideoPlayerActivity.class).setData(film).putExtra(EXTRA_OPEN_AT_MS, atInFilm)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        startActivity(com.fadcam.ui.player.PlayerChoice.film(this, film).putExtra(EXTRA_OPEN_AT_MS, atInFilm));
     }
 }

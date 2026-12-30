@@ -210,7 +210,6 @@
     <string name="toast_rename_with_copy">Umbenannt in %1$s (doppelter Name)</string>
     <string name="dialog_del_title">Für immer löschen?</string>
     <string name="dialog_del_notice">Möchtest du dieses Video wirklich löschen?</string>
-    <string name="dialog_del_confirm">Löschen</string>
     <string name="dialog_multi_video_del_title">Video(s) vernichten?</string>
     <string name="dialog_multi_video_del_note">Bist du dir absolut, hundertprozentig sicher, dass du diese(s) Video(s) aus der Existenz löschen willst?</string>
     <string name="dialog_multi_video_del_yes">Ja, vernichte sie!</string>
@@ -885,8 +884,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
         <item quantity="one">Lösche 1 Element im Hintergrund.</item>
         <item quantity="other">Lösche %d Elemente im Hintergrund.</item>
     </plurals>
-    <string name="video_info_file_name">Dateiname</string>
-    <string name="video_info_last_modified">Zuletzt geändert</string>
     <string name="video_info_copy_clipboard">In Zwischenablage kopieren</string>
     <string name="video_info_copy_subtitle">Video-Informationen kopieren</string>
     <string name="video_menu_open_with">Öffnen mit …</string>
@@ -955,9 +952,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="records_batch_save_move_helper">Verschiebt ausgewählte Videos nach %1$s und entfernt Originale nach erfolgreichem Speichern.</string>
     <string name="records_batch_save_custom_location">An neuen Ort exportieren</string>
     <string name="records_batch_save_custom_location_desc">Wähle einen Ordner für alle ausgewählten Videos in diesem Durchlauf.</string>
-    <string name="records_batch_custom_export_started">Exportiere %1$d Videos in den ausgewählten Ordner…</string>
-    <string name="records_batch_custom_export_invalid_folder">Ausgewählter Ordner ist nicht beschreibbar.</string>
-    <string name="records_batch_custom_export_done">Export abgeschlossen. Erfolg: %1$d • Fehlgeschlagen: %2$d</string>
     <string name="records_batch_faditor_sheet_title">Studio-Aktionen im Stapel</string>
     <string name="records_batch_faditor_export_standard">Als Standard-MP4 exportieren</string>
     <string name="records_batch_faditor_export_standard_desc">Konvertiert fragmentiertes MP4 zu suchbarem Standard-MP4 für externe Player.</string>
@@ -1223,8 +1217,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="timer_hours_short">%1$dh</string>
     <string name="timer_custom_label">Benutzerdefiniert …</string>
     <string name="timer_custom_title">Benutzerdefinierter Hintergrund-Timer</string>
-    <string name="number_input_default_helper">Gib eine Zahl ein und drücke OK zum Speichern.</string>
-    <string name="number_input_ok_helper">Sieht gut aus – drücke OK zum Speichern.</string>
     <string name="timer_custom_low_hint">Sehr kurze Timer können die Wiedergabe früher als erwartet stoppen.</string>
     <string name="timer_custom_high_hint">Sehr lange Timer können für sehr lange Zeit aktiv bleiben. Maximal 24 Stunden.</string>
     <string name="timer_custom_description">Gib die Anzahl der Minuten ein. Beispiele: 5 = 5 Minuten (300 Sekunden). Der Timer stoppt die Wiedergabe nach dieser Anzahl Minuten.</string>
@@ -1402,8 +1394,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="faditor_export_success">Video erfolgreich exportiert</string>
     <string name="faditor_exporting">Exportiere…</string>
     <string name="faditor_exporting_percent">Exportiere… %1$d%%</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Bildschirm</string>
     <string name="faditor_feature_convert">Intelligente Konvertierung</string>
     <string name="faditor_feature_convert_desc">Konvertiert absturzsichere Aufnahmen automatisch in suchbares MP4 für reibungslose Wiedergabe überall</string>
     <string name="faditor_feature_export">Schnellexport</string>
@@ -1436,11 +1426,9 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="faditor_no_recordings">Noch keine Aufnahmen gefunden. Starte eine Aufnahme mit Joy Creator, um deine Videos hier zu sehen.</string>
     <string name="faditor_play_pause">Abspielen oder pausieren</string>
     <string name="faditor_recent_projects">Letzte Projekte</string>
-    <string name="faditor_recordings_helper">Mit Joy Creator aufgenommene Videos von deinem aktiven Speicherort</string>
     <string name="faditor_redo">Wiederholen</string>
     <string name="faditor_remuxing">Optimiere für Vorschau…</string>
     <string name="faditor_remuxing_percent">Optimiere… %1$ds verarbeitet</string>
-    <string name="faditor_scanning">Durchsuche Aufnahmen…</string>
     <string name="faditor_segment_deleted">Segment gelöscht</string>
     <string name="faditor_segment_duplicated">Segment dupliziert</string>
     <string name="faditor_select_items">Elemente auswählen</string>
@@ -1480,28 +1468,10 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensic_intelligence_title">Forensische Intelligenz</string>
     <string name="forensics_clip_black">Schwarze Klammer</string>
     <string name="forensics_clip_red">Rote Klammer</string>
-    <string name="forensics_clip_style_helper">Wähle die Klammerfarbe für die Galeriekarten.</string>
-    <string name="forensics_clip_style_title">Klammer-Stil</string>
-    <string name="forensics_copy_done">Beweisdetails kopiert</string>
-    <string name="forensics_delete_selected_helper">Ausgewählte Beweise werden in den Papierkorb verschoben und können aus „Kürzlich gelöscht" wiederhergestellt werden.</string>
-    <string name="forensics_delete_selected_title">%1$d ausgewählte(s) Beweiselement(e) löschen?</string>
-    <string name="forensics_detected_label">Erkannt: %1$s</string>
     <string name="forensics_event_proof_frame">Beweisbild des Ereignisses</string>
     <string name="forensics_events_empty">Keine Ereignisse für die ausgewählten Filter gefunden.</string>
     <string name="forensics_events_subtitle">Erkennungen filtern und zu genauen Momenten springen.</string>
     <string name="forensics_events_title">Ereigniszeitleiste</string>
-    <string name="forensics_evidence_details">Beweisdetails</string>
-    <string name="forensics_export_action">Beweispaket exportieren</string>
-    <string name="forensics_export_done">Beweisexport gespeichert unter: %1$s</string>
-    <string name="forensics_export_no_path">Noch kein Exportziel ausgewählt.</string>
-    <string name="forensics_export_pick_path">Exportziel wählen</string>
-    <string name="forensics_export_pick_path_first">Zuerst Exportziel wählen.</string>
-    <string name="forensics_export_running">Erstelle Beweisexport…</string>
-    <string name="forensics_export_selected_path">Ziel: %1$s</string>
-    <string name="forensics_export_source_warning">Quell-Video-Links sind zur Rückverfolgbarkeit enthalten. Wenn Medien vom ursprünglichen Speicherort verschoben oder gelöscht werden, können die Wiedergabelinks fehlschlagen, und die Bilder bleiben als primäre Beweise erhalten.</string>
-    <string name="forensics_export_stats">Bereit zum Export: %1$d Bilder • %2$s</string>
-    <string name="forensics_export_subtitle">Erstellt JSON-Metadaten + Bildpaket aus gespeicherten forensischen Beweisen.</string>
-    <string name="forensics_export_title">Export-Center</string>
     <string name="forensics_filter_all">Alle</string>
     <string name="forensics_filter_all_subtypes">Alle Untertypen</string>
     <string name="forensics_filter_high_conf">Nur hohe Konfidenz</string>
@@ -1512,60 +1482,29 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Wische durch Bilder, um Momente in der Vorschau anzuzeigen</string>
     <string name="forensics_frames_hint_fallback">Fallback-Vorschau (genaue Keyframes können abweichen)</string>
-    <string name="forensics_gallery_deleted_toast">%1$d in Papierkorb verschoben • %2$d entfernt</string>
     <string name="forensics_gallery_empty">Keine Beweisbilder für die aktuellen Filter.</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Keine Beweise entsprechen diesem Filter</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">KI-erkannte Bilder aus deinen Aufnahmen werden hier erscheinen</string>
     <string name="forensics_gallery_empty_title">Beweisübersicht ist leer</string>
     <string name="forensics_gallery_selected_count">%1$d ausgewählt</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
-    </plurals>
     <string name="forensics_gallery_sort_event_type">Ereignistyp</string>
     <string name="forensics_gallery_source_missing">Video fehlt: Nur Bildbeweise verfügbar.</string>
     <string name="forensics_gallery_stats">Elemente: %1$d • Bildspeicher: %2$s</string>
     <string name="forensics_gallery_title">Beweisgalerie</string>
-    <string name="forensics_grid_1">1 Spalte</string>
-    <string name="forensics_grid_2">2 Spalten</string>
-    <string name="forensics_grid_3">3 Spalten</string>
-    <string name="forensics_grid_4">4 Spalten</string>
-    <string name="forensics_grid_5">5 Spalten</string>
-    <string name="forensics_grid_helper">Wähle, wie viele Spalten in der Galerie angezeigt werden.</string>
-    <string name="forensics_grid_option">Raster-Layout</string>
     <string name="forensics_heatmap_cd">Aktivitäts-Heatmap</string>
     <string name="forensics_heatmap_legend">Hellere Punkte bedeuten wiederholte Bewegung. Dunklere Punkte bedeuten weniger Aktivität.</string>
-    <string name="forensics_info_body">Die Beweisgalerie speichert Bilder, die während aktiver Aufnahmesitzungen erfasst wurden.\n\nBilder sind eigenständige Beweisdateien und bleiben auch dann sichtbar, wenn das Quellvideo verschoben oder gelöscht wird.\n\nFür videoverknüpfte Elemente verwende die Beweisdetails im Foto-Viewer, um zum Quellmaterial zu springen, wenn verfügbar.</string>
-    <string name="forensics_info_helper">Beweise erscheinen hier, sobald während der Aufnahme Bilder erfasst werden.</string>
-    <string name="forensics_info_line_1">Quellvideo-Aktionen sind nur verfügbar, solange die Originalvideoverbindung besteht.</string>
-    <string name="forensics_info_line_2">Wenn das Video geändert oder entfernt wird, bleiben die Bilder als eigenständige Beweise erhalten.</string>
-    <string name="forensics_info_line_3">Verwende das Export-Center, um Bilder und Metadaten in ein Archiv zu bündeln.</string>
-    <string name="forensics_info_title">Beweisinfo</string>
-    <string name="forensics_insights_subtitle">24-Stunden-Bedrohungsanalyse und Lagebericht.</string>
     <string name="forensics_insights_title">Intelligenz-Briefing</string>
     <string name="forensics_media_all">Alle Quellen</string>
     <string name="forensics_media_available">Video verfügbar</string>
     <string name="forensics_media_missing">Originalmedien nicht verfügbar. Verwende nur gespeicherte Beweise.</string>
     <string name="forensics_media_missing_only">Video fehlt</string>
-    <string name="forensics_not_available">Nicht verfügbar</string>
-    <string name="forensics_open_source_video">Quellvideo öffnen</string>
-    <string name="forensics_section_actions">Aktionen</string>
-    <string name="forensics_section_appearance">Erscheinungsbild</string>
     <string name="forensics_serial_strip">beweis</string>
-    <string name="forensics_snapshot_only">Nur Bild</string>
     <string name="forensics_sort_confidence">Höchste Konfidenz</string>
     <string name="forensics_sort_evidence_rich">Beweisreich</string>
     <string name="forensics_sort_label">Sortieren: %1$s</string>
     <string name="forensics_sort_newest">Neueste zuerst</string>
     <string name="forensics_source_label">Quelle: %1$s</string>
     <string name="forensics_tape_classic">Klassisches Klebeband</string>
-    <string name="forensics_tape_style_helper">Wähle das Klebeband-Design für die Beweisindex-Tags.</string>
-    <string name="forensics_tape_style_title">Klebeband-Stil</string>
     <string name="forensics_tape_torn">Eingerissenes Klebeband</string>
-    <string name="forensics_timeline_label">Zeitleistenposition</string>
-    <string name="forensics_unknown_source">Unbekannte Quelle</string>
     <string name="forensics_unknown_time">Unbekannte Zeit</string>
-    <string name="forensics_video_linked">Video verknüpft</string>
     <string name="front_video_mirror_disable">Frontvideo-Spiegelung deaktivieren</string>
     <string name="front_video_mirror_enable">Frontvideo-Spiegelung aktivieren</string>
     <string name="fullscreen_camera_switch">Kamera wechseln</string>
@@ -1600,32 +1539,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="helper_record_audio">Schaltet die Mikrofon-Audioaufnahme in Videos um.</string>
     <string name="helper_watermark_option">Wähle Overlay-Inhalt: Zeitstempel + Marke, nur Zeitstempel oder keines.</string>
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
-    <string name="intel_activity_timeline">AKTIVITÄTSZEITLEISTE</string>
-    <string name="intel_animals">TIERE</string>
-    <string name="intel_detection_breakdown">ERKENNUNGSAUFSCHLÜSSELUNG</string>
-    <string name="intel_key_observations">WICHTIGE BEOBACHTUNGEN</string>
-    <string name="intel_no_data">Keine Intelligenzdaten verfügbar.\nAsset-Überwachung ist aktiv.</string>
-    <string name="intel_objects">OBJEKTE</string>
-    <string name="intel_personnel">PERSONAL</string>
-    <string name="intel_range_24h">24H</string>
-    <string name="intel_range_30d">30 TAGE</string>
-    <string name="intel_range_7d">7 TAGE</string>
-    <string name="intel_range_all">GESAMTER ZEITRAUM</string>
-    <string name="intel_range_summary_24h">Letzte 24 Stunden</string>
-    <string name="intel_range_summary_30d">Letzte 30 Tage</string>
-    <string name="intel_range_summary_7d">Letzte 7 Tage</string>
-    <string name="intel_range_summary_all">Alle aufgezeichneten Daten</string>
-    <string name="intel_tap_bar_hint">Tippe auf einen Balken für stündliche Aufschlüsselung</string>
-    <string name="intel_threat_assessment">BEDROHUNGSBEWERTUNG</string>
-    <string name="intel_time_window">24-Stunden-Überwachungsfenster</string>
-    <string name="intel_total_detections">GESAMTERKENNUNGEN</string>
-    <string name="intel_vehicles">FAHRZEUGE</string>
-    <string name="intel_zone_analysis">ZONENANALYSE</string>
-    <string name="intel_zone_desc">Kamerabild-Sektor-Aktivitätsverteilung</string>
-    <string name="intel_zone_desc_v2">Deine Kameraansicht ist in 9 Zonen unterteilt. Heller = mehr Aktivität in diesem Bereich erkannt.</string>
     <string name="lab_hide_thumbnails_redacted">GESCHWÄRZT</string>
-    <string name="lab_hide_thumbnails_title">Geheimmodus</string>
-    <string name="lab_section_about">Über</string>
     <string name="label_recommended">(Empfohlen)</string>
     <string name="manage_projects">Projekte verwalten</string>
     <string name="mini_app_clinometer_desc">Messe Winkel und Neigungen mit dem Gyroskop</string>
@@ -1982,7 +1896,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
         <item>Pookie Pink</item>
         <item>Snow Veil</item>
     </string-array>
-    <string name="timer_custom_calc_format">Wiedergabe stoppt nach %1$s (%2$.2f Stunden)</string>
     <string name="timer_custom_helper_static">Gib Minuten ein (ganze Zahl). Verwende den Rechner unten, um Stunden/Minuten zu sehen.</string>
     <string name="timer_disabled_hint">Hintergrundwiedergabe ist deaktiviert – aktiviere „Im Hintergrund abspielen", um den Timer zu nutzen.</string>
     <string name="torch_brightness">Helligkeit</string>
@@ -2132,7 +2045,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="watermark_weather_title">Wetter</string>
     <string name="widget_customize_action_label">Anpassen</string>
     <string name="widget_customize_action_subtitle">Zeit-, Datums- und Themenoptionen</string>
-    <string name="export_center">Exportzentrum</string>
     <string name="remote_server_status">Serverstatus</string>
     <string name="remote_server_endpoints">Server-Endpunkte</string>
     <string name="remote_get_requests">GET-Anfragen</string>
@@ -2517,13 +2429,12 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="trash_cannot_access_dir">Kann nicht auf das Papierkorb-Verzeichnis zugreifen.</string>
     <string name="trash_error_opening">Fehler beim Öffnen der Datei.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Kein Exportziel angegeben</string>
     <string name="generic_delete_failed">Löschen fehlgeschlagen</string>
     <string name="generic_save_failed">Speichern fehlgeschlagen</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Export fehlgeschlagen</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Live-Vorschau ist nur für die Front-/Rückkamera verfügbar</string>

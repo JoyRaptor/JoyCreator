@@ -161,6 +161,24 @@ public final class TakePlace {
         }
     }
 
+    /**
+     * For a take that ran and never got one picture into its file: sound alone is no film, so the file goes. Only for the
+     * recorder that counted the pictures itself; whoever calls this has told the person that the take did not start.
+     *
+     * @return true when the file is gone
+     */
+    public boolean removeWithoutPictures(@NonNull Context c) {
+        close();
+        try {
+            if (file != null) return !file.exists() || file.delete();
+            DocumentFile d = uri == null ? null : DocumentFile.fromSingleUri(c, uri);
+            return d == null || !d.exists() || d.delete();
+        } catch (Exception e) {
+            FLog.w(TAG, "a file without pictures stays", e);
+            return false;
+        }
+    }
+
     /** For a take that never began: the file goes again, but only an empty one. */
     public void giveUp(@NonNull Context c) {
         close();

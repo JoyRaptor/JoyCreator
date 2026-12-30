@@ -576,6 +576,7 @@ public class GLRecordingPipeline implements CameraFilm {
      * Starts the recording pipeline.
      */
     @Override public void startRecording() {
+        cc.joycreator.record.TakeTimes.begin("old");
         try {
             if (!isRecording) {
                 try {
@@ -1549,6 +1550,7 @@ public class GLRecordingPipeline implements CameraFilm {
                                 encodedData.limit(bufferInfo.offset + bufferInfo.size);
                                 writeSample(videoTrackIndex, encodedData, bufferInfo);
                                 
+                                if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
                                 videoSamplesWritten++;
                                 lastVideoPts = bufferInfo.presentationTimeUs;
                             } catch (Exception e) {
@@ -1625,6 +1627,7 @@ public class GLRecordingPipeline implements CameraFilm {
         for (PendingVideoFrame frame : preMuxerVideoFrameBuffer) {
             try {
                 writeSample(videoTrackIndex, frame.data, frame.info);
+                if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
                 videoSamplesWritten++;
                 lastVideoPts = frame.info.presentationTimeUs;
             } catch (Exception e) {

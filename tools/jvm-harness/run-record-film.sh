@@ -13,5 +13,6 @@ javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath tools/jvm-harness/stubs \
   app/src/main/java/com/fadcam/media/FileLine.java \
   app/src/main/java/com/fadcam/media/TakeZero.java \
   app/src/main/java/com/fadcam/media/TakeFilm.java \
+  app/src/main/java/cc/joycreator/record/TakeTimes.java \
   tools/jvm-harness/record/TakeFilmTest.java || exit 1
 java -cp "$OUT" com.fadcam.media.TakeFilmTest

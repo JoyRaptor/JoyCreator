@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.emu;
 
 import android.app.Dialog;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -46,6 +47,27 @@ abstract class MessageChecks extends EdgeChecks {
 
     @After public void usualTime() { stay(false); }
 
+    private String hardKeys;
+
+    /**
+     * The emulator has a keyboard plugged in, and Android then keeps its own off the screen: this asks for it all the same.
+     * A test sees the keyboard's window only when it has asked for the windows, too. Put back afterwards.
+     */
+    void screenKeyboard() {
+        if (hardKeys == null) hardKeys = String.valueOf(Emu.shell("settings get secure show_ime_with_hard_keyboard")).trim();
+        Emu.shell("settings put secure show_ime_with_hard_keyboard 1");
+        android.app.UiAutomation u = Emu.ins().getUiAutomation();
+        android.accessibilityservice.AccessibilityServiceInfo i = u.getServiceInfo();
+        i.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        u.setServiceInfo(i);
+        Emu.sleep(1000);
+    }
+
+    @After public void usualKeyboard() {
+        if (hardKeys == null) return;
+        Emu.shell(hardKeys.isEmpty() || hardKeys.equals("null") ? "settings delete secure show_ime_with_hard_keyboard" : "settings put secure show_ime_with_hard_keyboard " + hardKeys);
+    }
+
     static void reach(String what, BooleanSupplier s) {
         if (!until(PATIENCE, s)) throw new NotReached(what);
     }
@@ -65,6 +87,49 @@ abstract class MessageChecks extends EdgeChecks {
         });
         Emu.sleep(400);                                                        // (laid out is not yet on the glass)
         return b[0];
+    }
+
+    /** Until the message has stood where it is, as large as it is, for a whole second. A screen that froze is not a message that moves: it has to be seen moving, too. */
+    static void settled() throws Exception {
+        long end = System.currentTimeMillis() + PATIENCE;
+        Rect was = card();
+        int moves = 0;
+        for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
+            if (System.currentTimeMillis() > end && moves > 10) throw new NotReached("a message that stands still (it moved " + moves + " times)");
+            Emu.sleep(150);
+            Rect now = card();
+            if (!now.equals(was)) {
+                moves++;
+                since = System.currentTimeMillis();
+            }
+            was = now;
+        }
+    }
+
+    /** Where the keyboard begins, or 0 when it is not up. */
+    static int keyboardTop() {
+        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
+            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
+            Rect r = new Rect();
+            w.getBoundsInScreen(r);
+            return r.top;
+        }
+        return 0;
+    }
+
+    /** What is seen of the message, without the empty edge its shadow falls on. */
+    static Rect card() throws Exception {
+        View c = message("").getChildAt(0);
+        Rect r = rect(c);
+        return new Rect(r.left + c.getPaddingLeft(), r.top + c.getPaddingTop(), r.right - c.getPaddingRight(), r.bottom - c.getPaddingBottom());
+    }
+
+    static Rect rect(View v) throws Exception {
+        return ui(() -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+        });
     }
 
     /** Takes the message away and waits until none is left. */

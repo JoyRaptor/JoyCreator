@@ -3,6 +3,7 @@ package com.fadcam.services;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Intent;
 import android.os.SystemClock;
@@ -27,6 +28,15 @@ public class TwoCamerasInTroubleTest {
 
     @Before public void ready() { t = new TakeTrouble(); }
 
+    /**
+     * For the cases that film with both cameras at once. EMU-ARM-ONLY is not the reason here: the cloud emulator opens both
+     * cameras and then gets no picture from either, so these cases can only be shown on a real phone.
+     */
+    private void bothCamerasGivePictures() {
+        assumeTrue("NOT SHOWN HERE, needs a real phone: " + BothCamerasHere.seen,
+                BothCamerasHere.givePictures(t.rig.app));
+    }
+
     @After public void back() {
         if (t == null) return;
         t.rig.app.stopService(new Intent(t.rig.app, DualCameraRecordingService.class));
@@ -35,6 +45,7 @@ public class TwoCamerasInTroubleTest {
 
     /** Android takes both cameras away: what was filmed is kept, and the person is told. */
     @Test public void theCamerasAreTaken() throws Exception {
+        bothCamerasGivePictures();
         go(true);
         t.filming();
         SystemClock.sleep(8000);
@@ -50,6 +61,7 @@ public class TwoCamerasInTroubleTest {
 
     /** Only the second one goes: the take goes on with the first. */
     @Test public void theSecondGoes() throws Exception {
+        bothCamerasGivePictures();
         go(true);
         t.filming();
         SystemClock.sleep(8000);
@@ -66,6 +78,7 @@ public class TwoCamerasInTroubleTest {
 
     /** The big picture's camera goes: the other one takes its place and the take goes on. */
     @Test public void theFirstGoes() throws Exception {
+        bothCamerasGivePictures();
         go(true);
         t.filming();
         SystemClock.sleep(8000);
@@ -82,6 +95,7 @@ public class TwoCamerasInTroubleTest {
 
     /** Stop, and Record again before the first file is done: two films, both whole. */
     @Test public void againAtOnce() throws Exception {
+        bothCamerasGivePictures();
         go(true);
         t.filming();
         SystemClock.sleep(6000);
@@ -104,7 +118,7 @@ public class TwoCamerasInTroubleTest {
         assertTrue("it runs on with nothing", t.until(35, () -> !t.rig.prefs.isRecordingInProgress()));
         SystemClock.sleep(4000);
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_did_not_start"));
-        assertTrue("an empty file is left: " + t.rig.fresh(), t.rig.fresh().isEmpty());
+        assertTrue("a file without one picture is left: " + t.rig.fresh(), t.rig.fresh().isEmpty());
     }
 
     /**
@@ -136,6 +150,7 @@ public class TwoCamerasInTroubleTest {
 
     /** The file takes no more in the middle of a take (its card is out, or it is as big as the card allows): on in another one. */
     @Test public void theFileTakesNoMore() throws Exception {
+        bothCamerasGivePictures();
         go(true);
         t.filming();
         Object film = TakeTrouble.field(TakeTrouble.field(TakeTrouble.service(DualCameraRecordingService.class), "take"), "film");

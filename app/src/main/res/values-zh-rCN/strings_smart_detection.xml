@@ -3,12 +3,21 @@
 <resources>
     <string name="smart_detection_empty_title">故事板是空的</string>
     <string name="smart_detection_empty_hint">相机标记的画面会出现在这里</string>
-    <string name="smart_detection_empty_glyph_desc">还没有检测到任何东西</string>
-    <string name="smart_detection_tip_close">关闭</string>
     <string name="smart_detection_tip_back">返回</string>
     <string name="smart_detection_tip_menu">智能检测菜单</string>
     <string name="smart_detection_tip_select_all">全选</string>
-    <string name="smart_detection_tip_sort">排序</string>
-    <string name="smart_detection_tip_grid">更改网格布局</string>
-    <string name="smart_detection_tip_scroll">回到顶部</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">旧版与新版</string>
+    <string name="detect_choice_wall">新的照片墙</string>
+    <string name="detect_choice_wall_note">试用，采用 Library 的外观</string>
+    <string name="detect_choice_pages">经典页面</string>
+    <string name="detect_choice_pages_note">以前的摘要、导出、菜单和图片详情</string>
+    <string name="detect_do_save">保存</string>
+    <string name="detect_do_save_tip">保存这些图片</string>
+    <string name="detect_save_copy">复制到 Downloads</string>
+    <string name="detect_save_copy_note">位于 %1$s。它们也会留在 Detect 中。</string>
+    <string name="detect_save_move">移动到 Downloads</string>
+    <string name="detect_save_move_note">位于 %1$s。它们会离开 Detect。</string>
+    <string name="detect_save_folder">复制到文件夹</string>
+    <string name="detect_save_folder_note">由你选择哪一个</string>
 </resources>

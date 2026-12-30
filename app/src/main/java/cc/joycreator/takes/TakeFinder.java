@@ -21,8 +21,8 @@ import com.fadcam.joyfolder.FolderRoles.Role;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
-import com.fadcam.ui.VideoItem.Category;
-import com.fadcam.ui.VideoItem.MediaType;
+import cc.joycreator.takes.TakeFile.Category;
+import cc.joycreator.takes.TakeFile.MediaType;
 import com.fadcam.joyfolder.studio.RecordingsMoveRun;
 import com.fadcam.utils.RecordingStoragePaths;
 
@@ -62,7 +62,7 @@ public final class TakeFinder {
         boolean open = theirs && f.mayRead(Uri.parse(chosen));
         if (open) f.picked(Uri.parse(chosen), joy);
         else if (theirs) f.unread.add(chosen);
-        if (!open || joy) f.own();
+        if (!open || joy) f.own(open);
         return f;
     }
 
@@ -86,10 +86,12 @@ public final class TakeFinder {
 
     // ---- the app's own folders
 
-    private void own() {
+    /** @param folderRead the Joy Creator folder was looked through too, so a take's copy there is in the list */
+    private void own(boolean folderRead) {
         List<File> bases = RecordingStoragePaths.getInternalBaseDirs(context);
         if (bases.isEmpty()) unread.add("file:");           // the phone's storage itself is away
         for (File b : bases) if (b.isDirectory()) own(b, null);
+        if (!folderRead) return;         // the copies are not in this list: the ones inside are the ones to show
         Set<String> copied = RecordingsMoveRun.hidden(context);          // its copy in the folder is shown instead (FR2-d)
         if (!copied.isEmpty()) takes.removeIf(e -> e.uriString.startsWith("file:") && copied.contains(Uri.parse(e.uriString).getPath()));
     }
@@ -205,15 +207,20 @@ public final class TakeFinder {
      * So only what carries a name of ours or is known to come from Studio counts, in the folders where such have been seen.
      */
     private void joyFolder(Uri tree, List<Doc> top) {
-        Set<String> exports = new HashSet<>(), places = new LinkedHashSet<>();
+        Set<String> exports = new HashSet<>(), places = new LinkedHashSet<>(), filmed = new HashSet<>();
         places.add("");
+        // A take brought in from inside the app keeps the name the person gave it (FR2-d): it is a take all the same, of the
+        // kind its original was. Without this the original was hidden, the copy not counted, and the take gone from the list.
+        java.util.Map<String, String> moved = RecordingsMoveRun.copies(context);
+        for (String rel : moved.keySet()) places.add(Placement.parentOf(rel));
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf != null) {
             for (FolderIndex.Item it : jf.index.items()) {
                 String name = Placement.nameOf(it.path);
-                boolean export = "export".equals(it.origin);
+                boolean export = "export".equals(it.origin), take = "recording".equals(it.origin);
                 if (export) exports.add(name);
-                if (export || RecordingStoragePaths.JoyKind.ofName(name) != null) places.add(Placement.parentOf(it.path));
+                if (take) filmed.add(it.path);       // put there by us as a take, under whatever name
+                if (export || take || RecordingStoragePaths.JoyKind.ofName(name) != null) places.add(Placement.parentOf(it.path));
             }
             for (Role r : new Role[]{Role.RECORDINGS, Role.EXPORTS}) if (jf.roles.get(r) != null) places.add(jf.roles.get(r));
         }
@@ -226,9 +233,22 @@ public final class TakeFinder {
             if (here == null) continue;         // moved or gone since; or noted as unread
             for (Doc d : here) {
                 if (d.folder) continue;
-                TakeKind k = TakeKind.loose(d.name);
-                add(tree, d, k != null ? k : exports.contains(d.name) ? TakeKind.EXPORT : null);
+                String rel = Placement.join(place, d.name), from = moved.get(rel);
+                TakeKind k = from != null ? asInside(new File(from)) : TakeKind.loose(d.name);
+                add(tree, d, k != null ? k : exports.contains(d.name) ? TakeKind.EXPORT : filmed.contains(rel) ? TakeKind.UNKNOWN : null);
             }
         }
+    }
+
+    /** What a take was while it lay inside the app, read off its place there as {@link #own} reads it. */
+    private static TakeKind asInside(File original) {
+        File dir = original.getParentFile();
+        String name = original.getName(), folder = dir == null ? null : dir.getName();
+        for (int up = 0; dir != null && up < 3; up++, dir = dir.getParentFile()) {
+            Category room = TakeKind.room(dir.getName());
+            if (room != null) return TakeKind.filed(room, folder, name);
+        }
+        TakeKind k = TakeKind.loose(name);
+        return k != null ? k : TakeKind.UNKNOWN;
     }
 }

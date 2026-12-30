@@ -224,14 +224,15 @@ final class TakePainter implements FilmPainter {
 
     private void drawFilm(boolean again) {
         synchronized (filmLock) {
-            if (!openFilm()) return;
-            if (!first.take() && !(again && first.hasPicture())) return;
+            if (!openFilm()) { cc.joycreator.record.TakeTimes.mark("not drawn: the film's window is not open"); return; }
+            if (!first.take() && !(again && first.hasPicture())) { cc.joycreator.record.TakeTimes.mark("not drawn: no new picture to take"); return; }
             long at = first.taken();
             LongUnaryOperator s = stamps;
-            if (s != null && (at = s.applyAsLong(at)) < 0) return;
+            if (s != null && (at = s.applyAsLong(at)) < 0) { cc.joycreator.record.TakeTimes.mark("not drawn: its time is not in the take"); return; }
             desk.time(filmWindow, at);
             drawTake();
             if (!desk.handOver(filmWindow)) loseFilm();
+            else cc.joycreator.record.TakeTimes.mark("first picture drawn into the film");
         }
     }
 

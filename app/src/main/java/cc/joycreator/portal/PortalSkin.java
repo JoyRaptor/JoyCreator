@@ -217,7 +217,7 @@ final class PortalSkin {
             Matrix size = new Matrix();                      // as large as on the pages
             size.setScale(dp(c, 430) / (float) picture.getWidth(), dp(c, 430) / (float) picture.getHeight());
             lines.setLocalMatrix(size);
-            tile.setAlpha(54);
+            tile.setAlpha(62);
         }
         return new Drawable() {
             @Override public void draw(@NonNull Canvas canvas) {

@@ -47,7 +47,7 @@ public class PortalWindowNameTest {
     }
 
     @Test public void whereANameMayBreak() {
-        assertArrayEquals(new int[]{8}, PortalWindowName.breaks("Xpadder.v2015"));
+        assertArrayEquals(new int[]{7}, PortalWindowName.breaks("Xpadder.v2015"));
         assertArrayEquals(new int[]{4}, PortalWindowName.breaks("Joy Portal"));
         assertArrayEquals(new int[0], PortalWindowName.breaks("Downloads"));
     }

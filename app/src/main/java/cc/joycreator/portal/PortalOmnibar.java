@@ -164,11 +164,11 @@ final class PortalOmnibar extends LinearLayout {
 
         LinearLayout under = names = new Label(c);
         under.setGravity(Gravity.CENTER_VERTICAL);
-        before = words(13, 14.5f, NEAR, 560);
+        before = words(13, 13.5f, NEAR, 560);
         before.arrow = -1;
         name = words(15, 17, PortalSkin.INK, 760);          // the row he is on
         name.setGravity(Gravity.CENTER);
-        after = words(13, 14.5f, NEAR, 560);
+        after = words(13, 13.5f, NEAR, 560);
         after.arrow = 1;
         after.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         typing = new Choice(c, c.getString(R.string.portal_omni_box), c.getString(R.string.portal_omni_direct));
@@ -184,7 +184,7 @@ final class PortalOmnibar extends LinearLayout {
         under.addView(name, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         under.addView(after, new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         LayoutParams t = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        t.setMarginStart(dp(8));
+        t.setMarginStart(dp(4));
         under.addView(typing, t);
         addView(under, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LABEL)));
         away = new Away(c);
@@ -246,7 +246,7 @@ final class PortalOmnibar extends LinearLayout {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            int room = PortalSkin.dp(getContext(), 21), side = PortalSkin.dp(getContext(), 4);
+            int room = PortalSkin.dp(getContext(), 19), side = PortalSkin.dp(getContext(), 3);
             int l = arrow < 0 ? room : side, r = arrow > 0 ? room : side;
             if (getPaddingLeft() != l || getPaddingRight() != r) setPadding(l, 0, r, 0);
             super.onMeasure(w, h);
@@ -325,7 +325,7 @@ final class PortalOmnibar extends LinearLayout {
         }
 
         private float wide(int i) {
-            return paint.measureText(words[i]) + 19 * dp;
+            return paint.measureText(words[i]) + 16 * dp;
         }
 
         @Override protected void onMeasure(int w, int h) {
@@ -520,7 +520,7 @@ final class PortalOmnibar extends LinearLayout {
             if (m.scaledDensity >= 1.25f * m.density && twoLines()) each = (int) ((wide - 5 * dp(GAP)) / 5.4);
         } else if (fixed > 0 && each < dp(44 - GAP)) {
             // As many as a finger can hit, and the edge of the next.
-            int seen = Math.max(1, (int) (left / (float) dp(44) - 0.3f));
+            int seen = Math.max(1, (int) (left / (float) dp(44) - 0.2f));
             each = Math.max(dp(44 - GAP), (int) ((left - seen * dp(GAP)) / (seen + 0.35f)));
         }
         Cap last = n == 0 ? null : (Cap) row.getChildAt(n - 1);
@@ -542,7 +542,8 @@ final class PortalOmnibar extends LinearLayout {
             w[i] = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.max(cap.named(), Math.min(each, dp(132)))
                     : fixed > 0 ? Math.max(each, Math.min(dp(84), cap.meant())) : each;
         }
-        if (fixed == 0 && n > 0 && !((Cap) row.getChildAt(0)).key.icon.isEmpty()) peek(w, left);
+        if (fixed > 0) peek(w, left, 0);
+        else if (n > 0 && !((Cap) row.getChildAt(0)).key.icon.isEmpty()) peek(w, left, dp(7));
         for (int i = 0; i < n; i++) {
             wide(row.getChildAt(i), w[i]);
             all += w[i] + dp(GAP);
@@ -553,8 +554,8 @@ final class PortalOmnibar extends LinearLayout {
         scroller.clamp();
     }
 
-    /** Keys of different widths: made a little wider, or a very little narrower, so that a good third of the one at the end is in sight. */
-    private void peek(int[] w, int left) {
+    /** Keys of different widths: made a little wider, or narrower by no more than `less`, so that a good third of the one at the end is in sight. */
+    private void peek(int[] w, int left, int less) {
         int gap = dp(GAP), x = 0;
         for (int k = 0; k < w.length; k++) {
             if (x + w[k] <= left) {
@@ -564,12 +565,12 @@ final class PortalOmnibar extends LinearLayout {
             if (k == 0) return;
             float seen = (left - x) / (float) w[k];
             int by = Math.round((left - .42f * w[k] - x) / k);
-            if (seen < .33f && by < -dp(7) && k > 1) {         // too much to take away: the one before it is cut instead
+            if (seen >= .28f && seen <= .5f) return;
+            if (by < -less) {                                   // too much to take away: the one before it is cut instead
+                if (k == 1) return;
                 k--;
                 x -= w[k] + gap;
                 by = Math.round((left - .42f * w[k] - x) / k);
-            } else if (seen >= .33f && seen <= .5f) {
-                return;
             }
             for (int i = 0; i < k; i++) w[i] += by;
             return;
@@ -982,8 +983,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** The small word under the name; under "Sure?" the name itself, so that it says what it asks about. */
         private String under() {
-            return SURE.equals(key.label) && key.entry != null ? pair(key.entry.label, key.entry.sub)
-                    ? key.entry.label + " " + key.entry.sub : key.entry.label : key.sub;
+            return SURE.equals(key.label) && key.entry != null ? key.entry.label : key.sub;
         }
 
         /** "Select" over "All" is one name. "B" over "Brush" is a key and what it does, as "URL" and "/clear" are. */
@@ -1164,7 +1164,7 @@ final class PortalOmnibar extends LinearLayout {
             String name = key.sub.trim();
             paint.setTextSize(called());
             float one = paint.measureText(name), best = one;
-            if (one > 58 * dp) {
+            if (one > 72 * dp) {
                 for (int i : PortalWindowName.breaks(name)) {
                     best = Math.min(best, Math.max(paint.measureText(name, 0, i - (name.charAt(i - 1) == ' ' ? 1 : 0)),
                             paint.measureText(name, i, name.length())));
@@ -1186,25 +1186,29 @@ final class PortalOmnibar extends LinearLayout {
                 text(c, key.sub.isEmpty() ? "?" : key.sub.substring(0, 1), at.centerX(), y, like(12, 14), PortalSkin.INK);
             }
             String name = key.sub.trim();
-            float room = getWidth() - words() - 5 * dp, size = called();
+            float room = getWidth() - words() - 5 * dp, size = called(), small = .86f;
             paint.setTextAlign(Paint.Align.LEFT);
             paint.setTextSize(size);
+            float one = paint.measureText(name), best = Float.MAX_VALUE;
+            int cut = -1;
+            for (int i : PortalWindowName.breaks(name)) {
+                float first = paint.measureText(name, 0, i), then = paint.measureText(name, i, name.length());
+                // The two as even as can be; and where the rest is too long in any case, as much as fits on the first.
+                float worth = Math.max(first, then) * small <= room ? Math.max(first, then) : first <= room ? 1e6f + then : Float.MAX_VALUE;
+                if (worth < best) {
+                    best = worth;
+                    cut = i;
+                }
+            }
+            // Rather a little smaller than broken within a word.
+            boolean whole = one <= room || cut < 0 && one * small <= room;
+            float longest = whole ? one : best < 1e6f ? best : 0;
+            if (longest > room) paint.setTextSize(size = size * room / longest * .995f);
             paint.setColor(PortalSkin.INK);
             float mid = -(paint.ascent() + paint.descent()) / 2;
-            if (paint.measureText(name) <= room) {
+            if (whole) {
                 c.drawText(name, words(), y + mid, paint);
             } else {
-                int cut = -1;
-                float best = Float.MAX_VALUE;
-                for (int i : PortalWindowName.breaks(name)) {
-                    float first = paint.measureText(name, 0, i), then = paint.measureText(name, i, name.length());
-                    // The two as even as can be; and where the rest is too long in any case, as much as fits on the first.
-                    float worth = Math.max(first, then) <= room ? Math.max(first, then) : first <= room ? 1e6f + then : Float.MAX_VALUE;
-                    if (worth < best) {
-                        best = worth;
-                        cut = i;
-                    }
-                }
                 if (cut < 0) cut = paint.breakText(name, true, room, null);
                 String then = name.substring(cut).trim();
                 if (then.startsWith("- ") || then.startsWith("– ") || then.startsWith("| ")) then = then.substring(2);

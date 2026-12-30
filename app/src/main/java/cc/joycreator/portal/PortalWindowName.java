@@ -64,13 +64,13 @@ final class PortalWindowName {
         return piece.isEmpty() ? path : piece;
     }
 
-    /** Where a name is best broken in two, or -1: after a space, or after a dot, dash or underscore within a long word. */
+    /** Where a name may be broken in two: after a space, dash, stroke or underscore, and before the dot of an ending. */
     static int[] breaks(String words) {
         int[] out = new int[words.length()];
         int n = 0;
         for (int i = 1; i < words.length() - 1; i++) {
             char before = words.charAt(i - 1);
-            if (before == ' ' || before == '.' || before == '-' || before == '_' || before == '/') out[n++] = i;
+            if (before == ' ' || words.charAt(i) == '.' || before == '-' || before == '_' || before == '/') out[n++] = i;
         }
         return java.util.Arrays.copyOf(out, n);
     }

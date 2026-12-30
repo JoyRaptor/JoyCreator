@@ -146,13 +146,8 @@ public final class DetailsFacts {
         return durationMs < 1000 ? "0:00." + Math.max(1, durationMs / 100) : LibraryClock.of(durationMs);
     }
 
-    private static final long DAY = 86_400_000L;
-
-    /**
-     * Whether "… ago" is said under a date: within the year, where it says more than the date does. Under an older date it
-     * would count months ("128mo ago"), and under a date still to come (a camera's clock set wrong) it would say "just now".
-     */
-    public static boolean saysAgo(long when, long now) { return now - when < 360 * DAY && when - now <= DAY; }
+    /** Whether "… ago" is said under a date; the Library's cards and the lobby follow the same rule. */
+    public static boolean saysAgo(long when, long now) { return cc.joycreator.clock.Ago.says(when, now); }
 
     /** One line of Copy all: "Picture: 1080 × 1920, H.264". The marks for nothing and for still reading are left out, and a line of nothing else with them. */
     public static String copied(String label, String... parts) {

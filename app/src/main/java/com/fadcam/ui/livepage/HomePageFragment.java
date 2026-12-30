@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -94,7 +95,11 @@ public final class HomePageFragment extends Fragment {
         page.setId(R.id.home_page);
         look = new HomeLook(c, this::pick);
         look.setId(R.id.home_page_look);
-        page.stage.addView(look);
+        ScrollView all = new ScrollView(c);         // more buttons than a phone's stage holds
+        all.setFillViewport(true);
+        all.setVerticalScrollBarEnabled(false);
+        all.addView(look);
+        page.stage.addView(all);
         choices(c);
         return page;
     }

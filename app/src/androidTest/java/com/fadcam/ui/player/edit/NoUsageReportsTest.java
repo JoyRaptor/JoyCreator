@@ -50,7 +50,7 @@ public class NoUsageReportsTest {
 
     @Before public void aDrawnFace() throws Exception {
         // FFmpeg and the face engine are ARM libraries; a PC emulator's translator ends the app on them (SIGILL, run 51791159944).
-        assumeTrue("a real phone", Build.SUPPORTED_ABIS[0].startsWith("arm"));
+        assumeTrue("SKIPPED: needs a real phone", Build.SUPPORTED_ABIS[0].startsWith("arm"));
         clear();
         assertTrue(dir.mkdirs());
         clip = new File(dir, "face.mp4");
@@ -94,7 +94,7 @@ public class NoUsageReportsTest {
 
     /** What the floating webcam's character and the Avatar room use: the front camera into the live detector. */
     @Test public void c_theFaceCameraStillReads() {
-        assumeTrue("the camera is allowed already; it is never asked for here",
+        assumeTrue("SKIPPED: the camera is not allowed yet, and it is never asked for here",
                 app.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
         AtomicInteger looks = new AtomicInteger();
         MediaPipeTrackingSource s = new MediaPipeTrackingSource(app, null);

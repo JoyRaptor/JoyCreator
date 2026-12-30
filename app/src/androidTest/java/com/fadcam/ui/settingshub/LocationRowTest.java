@@ -34,7 +34,7 @@ public final class LocationRowTest {
     private final Instrumentation in = InstrumentationRegistry.getInstrumentation();
 
     @Test public void theRowIsInSight() throws Exception {
-        Assume.assumeTrue("only on an emulator: it skips the intro", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: emulators only: it skips the intro", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         SharedPreferences prefs = SharedPreferencesManager.getInstance(in.getTargetContext()).sharedPreferences;
         prefs.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         picker(false);

@@ -99,7 +99,21 @@ abstract class EdgeChecks {
         return b.toString();
     }
 
-    void shot(String name) throws Exception { Emu.save(Emu.screen(), new File(out, name + ".png")); }
+    /** Pictures a full phone had no room for: kept until the test is over. */
+    private final java.util.Map<File, android.graphics.Bitmap> owed = new java.util.LinkedHashMap<>();
+
+    void shot(String name) throws Exception {
+        File f = new File(out, name + ".png");
+        android.graphics.Bitmap b = Emu.screen(), copy = b.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+        try { Emu.save(b, f); } catch (java.io.IOException full) { Log.w(Emu.TAG, "no room for " + name + " yet", full); }
+        if (f.length() == 0 || out.getUsableSpace() < 4L << 20) owed.put(f, copy);
+        else copy.recycle();
+    }
+
+    @org.junit.After
+    public void owedPictures() throws Exception {
+        for (java.util.Map.Entry<File, android.graphics.Bitmap> e : owed.entrySet()) Emu.save(e.getValue(), e.getKey());
+    }
 
     static void back() { Emu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); }
 

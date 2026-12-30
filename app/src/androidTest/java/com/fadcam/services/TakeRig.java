@@ -41,7 +41,7 @@ final class TakeRig {
     final boolean emulator = Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish");
 
     TakeRig() {
-        Assume.assumeTrue("emulator, or a phone by name", emulator
+        Assume.assumeTrue("SKIPPED: emulators, or a phone asked with phoneTakes", emulator
                 || "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
         if (emulator) for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             ins.getUiAutomation().grantRuntimePermission(app.getPackageName(), "android.permission." + p);

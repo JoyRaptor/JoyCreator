@@ -47,7 +47,7 @@ public class LateEngineTest {
     private Set<File> before = new HashSet<>();
 
     @Before public void ready() {
-        Assume.assumeTrue("emulator only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        Assume.assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             InstrumentationRegistry.getInstrumentation().getUiAutomation()
                     .grantRuntimePermission(app.getPackageName(), "android.permission." + p);

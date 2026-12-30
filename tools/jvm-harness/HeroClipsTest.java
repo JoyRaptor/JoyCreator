@@ -31,10 +31,62 @@ public final class HeroClipsTest {
         moments();
         drift();
         demos();
+        encoders();
         System.out.println("hero clips: " + pass + " checks, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }
 
+    // ---- which encoder may make a lobby clip (every room's rule, TitleScreen's too) --------------------
+
+    private static HeroEncoderRule.Encoder enc(String name, Boolean hardware, int maxW, boolean breaks) {
+        return new HeroEncoderRule.Encoder() {
+            @Override public String name() { return name; }
+            @Override public Boolean hardware() { return hardware; }
+            @Override public boolean takes(int w, int h) {
+                if (breaks) throw new IllegalArgumentException("no capabilities");
+                return w <= maxW;
+            }
+        };
+    }
+
+    static void encoders() {
+        List<HeroEncoderRule.Encoder> softOnly = new ArrayList<>();
+        softOnly.add(enc("c2.android.avc.encoder", false, 4096, false));
+        softOnly.add(enc("OMX.google.h264.encoder", false, 4096, false));
+        check("only software encoders: no lobby clip", HeroEncoderRule.pick(softOnly, 1280, 720) == null);
+        check("no encoder at all: no lobby clip", HeroEncoderRule.pick(new ArrayList<HeroEncoderRule.Encoder>(), 1280, 720) == null);
+
+        List<HeroEncoderRule.Encoder> phone = new ArrayList<>();
+        phone.add(enc("c2.android.avc.encoder", false, 4096, false));
+        phone.add(enc("c2.exynos.h264.encoder", true, 4096, false));
+        check("a hardware encoder is the one, though a software one is listed first",
+                "c2.exynos.h264.encoder".equals(HeroEncoderRule.pick(phone, 1280, 720)));
+
+        List<HeroEncoderRule.Encoder> small = new ArrayList<>();
+        small.add(enc("c2.small.avc.encoder", true, 640, false));
+        small.add(enc("c2.android.avc.encoder", false, 4096, false));
+        check("a hardware encoder too small for the clip: none, never the software one", HeroEncoderRule.pick(small, 1280, 720) == null);
+        check("...and it is the one for a clip it takes", "c2.small.avc.encoder".equals(HeroEncoderRule.pick(small, 640, 360)));
+
+        List<HeroEncoderRule.Encoder> two = new ArrayList<>();
+        two.add(enc("c2.broken.avc.encoder", true, 4096, true));
+        two.add(enc("c2.second.avc.encoder", true, 4096, false));
+        check("an encoder that cannot say what it takes is passed over", "c2.second.avc.encoder".equals(HeroEncoderRule.pick(two, 1280, 720)));
+
+        // before Android 10 the phone does not say: the name tells
+        check("old Android: OMX.google is software", HeroEncoderRule.softwareByName("OMX.google.h264.encoder"));
+        check("old Android: c2.android is software", HeroEncoderRule.softwareByName("c2.android.avc.encoder"));
+        check("old Android: a .sw. name is software", HeroEncoderRule.softwareByName("OMX.qcom.video.encoder.avc.sw.x"));
+        check("old Android: a chip maker's name is hardware", !HeroEncoderRule.softwareByName("OMX.qcom.video.encoder.avc"));
+        check("no name: not counted on", HeroEncoderRule.softwareByName(null));
+        List<HeroEncoderRule.Encoder> old = new ArrayList<>();
+        old.add(enc("OMX.google.h264.encoder", null, 4096, false));
+        check("old Android, only OMX.google: no lobby clip", HeroEncoderRule.pick(old, 1280, 720) == null);
+        old.add(enc("OMX.Exynos.AVC.Encoder", null, 4096, false));
+        check("old Android, a chip encoder: the clip is made with it", "OMX.Exynos.AVC.Encoder".equals(HeroEncoderRule.pick(old, 1280, 720)));
+        check("what Android says wins over the name", "c2.android.odd".equals(HeroEncoderRule.pick(
+                java.util.Collections.singletonList(enc("c2.android.odd", true, 4096, false)), 1280, 720)));
+    }
     // ---- LOB-DEMO: a room's demo clip ----------------------------------------------------------------
 
     static void demos() {

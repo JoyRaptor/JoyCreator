@@ -11,7 +11,6 @@ import android.os.Bundle;
 import android.text.format.Formatter;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.animation.ValueAnimator;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AccelerateInterpolator;
@@ -173,7 +172,6 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
         super.onViewCreated(view, savedInstanceState);
         embeddedMode = getArguments() != null && getArguments().getBoolean(ARG_EMBEDDED, false);
 
-        if (view instanceof ViewGroup) DetectFoot.keepClear((ViewGroup) view);       // "1 file saved" stands above the app's tabs
         recycler = view.findViewById(R.id.recycler_gallery);
         swipeRefresh = view.findViewById(R.id.swipe_gallery);
         emptyState = view.findViewById(R.id.layout_gallery_empty_state);

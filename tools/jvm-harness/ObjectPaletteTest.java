@@ -15,18 +15,11 @@ import java.util.Map;
  * one colour, or a lookup that ignored its argument, would fail rather than pass vacuously.</p>
  *
  * <p>Section 7 proves the part that actually matters — an object keeps ITS OWN colour on a
- * foreign lane — using a stub TimedItem that carries only the six payload accessors
+ * foreign lane — using a stub TimedItem that carries only the seven payload accessors
  * {@code payloadKindOf} consults. What is still NOT claimed here: the render call sites need a
  * Canvas, so "the row body actually paints this colour" is compile-checked and reviewed only.</p>
  *
- * Run:
- *   javac -nowarn -d tools/jvm-harness/out6 \
- *     tools/jvm-harness/stubs/androidx/annotation/NonNull.java \
- *     $(find tools/jvm-harness/stubs-palette -name '*.java') \
- *     app/src/main/java/com/fadcam/ui/faditor/layers/TrackKind.java \
- *     app/src/main/java/com/fadcam/ui/faditor/layers/ObjectPalette.java \
- *     tools/jvm-harness/ObjectPaletteTest.java
- *   java -cp tools/jvm-harness/out6 ObjectPaletteTest
+ * Run: bash tools/jvm-harness/run-timelinecore.sh
  */
 public class ObjectPaletteTest {
 
@@ -167,6 +160,14 @@ public class ObjectPaletteTest {
                     ObjectPalette.forItem(TimedItem.empty(), TrackKind.SPRITE)
                             != ObjectPalette.forItem(TimedItem.empty(), TrackKind.AUDIO), "");
         }
+
+        // ── 8. Kinds that came after this test: an adjustment, and an image with puppet pins ─
+        eqColor("8a an adjustment on a VIDEO lane is slate",
+                ObjectPalette.ADJUSTMENT, ObjectPalette.forItem(TimedItem.ofAdjustment(), TrackKind.VIDEO));
+        eqColor("8b an image with a pin takes the Avatar room's colour",
+                ObjectPalette.RIGGED, ObjectPalette.forItem(TimedItem.ofPuppetImage(1), TrackKind.TEXT));
+        eqColor("8c control: an image only looked at in the puppet drawer stays teal",
+                ObjectPalette.IMAGE, ObjectPalette.forItem(TimedItem.ofPuppetImage(0), TrackKind.TEXT));
 
         System.out.println("\n" + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

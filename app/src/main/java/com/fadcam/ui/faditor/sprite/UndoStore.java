@@ -42,13 +42,18 @@ public final class UndoStore {
      * oldest undo steps are dropped, then the oldest redo steps.
      */
     public static String encode(String head, List<String> undoNewestFirst, List<String> redoNewestFirst) {
+        return encode(head, undoNewestFirst, redoNewestFirst, MAX_CHARS);
+    }
+
+    /** The same, in no more than about {@code maxChars}. */
+    static String encode(String head, List<String> undoNewestFirst, List<String> redoNewestFirst, int maxChars) {
         List<String> u = new ArrayList<>(undoNewestFirst);
         List<String> r = new ArrayList<>(redoNewestFirst);
         long total = head.length();
         for (String s : u) total += s.length();
         for (String s : r) total += s.length();
-        while (total > MAX_CHARS && !u.isEmpty()) total -= u.remove(u.size() - 1).length();
-        while (total > MAX_CHARS && !r.isEmpty()) total -= r.remove(r.size() - 1).length();
+        while (total > maxChars && !u.isEmpty()) total -= u.remove(u.size() - 1).length();
+        while (total > maxChars && !r.isEmpty()) total -= r.remove(r.size() - 1).length();
         StringBuilder sb = new StringBuilder();
         sb.append(MAGIC).append('\n').append(esc(head)).append('\n');
         sb.append(u.size()).append('\n');
@@ -63,18 +68,25 @@ public final class UndoStore {
      * {@code expectedHead} (the sheet that was just opened). Never throws.
      */
     public static Loaded decode(String text, String expectedHead) {
+        return decode(text, expectedHead, s -> s);
+    }
+
+    /** The same, where two sheets are one when {@code same} makes the same text of both. */
+    static Loaded decode(String text, String expectedHead, java.util.function.UnaryOperator<String> same) {
         if (text == null) return null;
         try {
             String[] lines = text.split("\n", -1);
             int at = 0;
             if (!MAGIC.equals(lines[at++])) return null;
-            if (!unesc(lines[at++]).equals(expectedHead)) return null;
+            String head = unesc(lines[at++]);
+            if (!head.equals(expectedHead) && !same.apply(head).equals(same.apply(expectedHead))) return null;
             int nu = Integer.parseInt(lines[at++]);
             List<String> u = new ArrayList<>();
             for (int i = 0; i < nu; i++) u.add(unesc(lines[at++]));
             int nr = Integer.parseInt(lines[at++]);
             List<String> r = new ArrayList<>();
             for (int i = 0; i < nr; i++) r.add(unesc(lines[at++]));
+            if (at != lines.length - 1 || !lines[at].isEmpty()) return null;   // the last line break proves the last step is whole
             return new Loaded(u, r);
         } catch (RuntimeException e) {
             return null;   // a truncated or hand-edited file: no history, never a crash

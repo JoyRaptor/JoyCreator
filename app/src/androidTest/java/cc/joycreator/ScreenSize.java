@@ -33,7 +33,7 @@ public final class ScreenSize {
         boolean back = to.equals("reset");
         if (!emulator) {
             if (back) return null;
-            throw new org.junit.AssumptionViolatedException("not on a real phone: " + cmd);
+            throw new org.junit.AssumptionViolatedException("SKIPPED: not on a real phone: " + cmd);
         }
         if (back) {
             String old = was.remove(what);

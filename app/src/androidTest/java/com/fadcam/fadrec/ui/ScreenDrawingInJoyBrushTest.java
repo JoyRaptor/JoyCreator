@@ -75,7 +75,7 @@ public class ScreenDrawingInJoyBrushTest {
 
     @Before public void fresh() throws Exception {
         // It deletes the screen drawings to start clean: a cloud emulator only, never somebody's phone.
-        assumeTrue(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         app = InstrumentationRegistry.getInstrumentation().getTargetContext();
         shell("appops set " + app.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         HoverCase.delete(HoverCase.drawings());

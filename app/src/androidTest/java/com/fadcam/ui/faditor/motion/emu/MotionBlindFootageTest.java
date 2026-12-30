@@ -47,7 +47,7 @@ public final class MotionBlindFootageTest {
     @Test public void footageShots() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         File in = new File(app.getExternalFilesDir(null), "stu7c-footage");
-        Assume.assumeTrue("the private clips are pushed", new File(in, "street-run-240.mp4").isFile());
+        Assume.assumeTrue("SKIPPED: needs the private clips, pushed by hand", new File(in, "street-run-240.mp4").isFile());
         File dir = MotionEmu.dir("blind-footage");
         int made = 0;
         for (Object[] s : SHOTS) {

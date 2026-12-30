@@ -542,7 +542,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         pill.setLayoutParams(v);
     }
 
-    private boolean showsEdits() { return edited() && !showOriginal; }
+    /** The edits are what is on the screen (not the original, one tap away). */
+    boolean showsEdits() { return edited() && !showOriginal; }
 
     /** The file that plays: the film itself, or the version its edits made. */
     @NonNull Uri playing() { return showsEdits() && version != null ? Uri.fromFile(version) : uri; }
@@ -736,7 +737,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void show() {
         long at = player != null ? player.getCurrentPosition() : 0L;
         boolean was = player != null && player.isPlaying();
-        boolean edits = edited() && !showOriginal;
+        boolean edits = showsEdits();
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {

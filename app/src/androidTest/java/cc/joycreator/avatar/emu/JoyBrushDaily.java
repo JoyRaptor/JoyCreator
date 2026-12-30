@@ -76,9 +76,9 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         if ((seen("Add a layer above") != null) != open) press("=Layers");
     }
 
-    void undo() { press("Undo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Undo")); Emu.sleep(2500); }
+    void undo() { act(() -> press("Undo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Undo"))); }
 
-    void redo() { press("Redo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Redo")); Emu.sleep(2500); }
+    void redo() { act(() -> press("Redo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Redo"))); }
 
     /** The selection's own Done. */
     void letGo() {
@@ -110,7 +110,19 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         press("Fill the whole page of this layer");
         back();
         Emu.sleep(1500);
-        drag(.2, .5, .78, .5);
+        act(() -> drag(.2, .5, .78, .5));
+    }
+
+    /** Does it, and waits until the page shows it (a slow phone takes its time); a page that never changes is the checks' to tell. */
+    void act(Runnable r) {
+        Bitmap was = Emu.screen().copy(Bitmap.Config.ARGB_8888, false);
+        r.run();
+        if (untilPage(30_000, now -> {
+            int n = 0;
+            for (int y = 20; y < 90; y++) for (int x = 16; x < 80; x++)
+                if (apart(was.getPixel(was.getWidth() * x / 100, was.getHeight() * y / 100), now.getPixel(was.getWidth() * x / 100, was.getHeight() * y / 100)) > 10) n++;
+            return n > 8;
+        })) Emu.sleep(2500);
     }
 
     // ── what the page shows ──
@@ -135,6 +147,8 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         }
         return c;
     }
+
+    float[][] places() { return places; }
 
     private Object get0(String field, String getter) throws Exception { return call(get(jb, field), getter); }
 

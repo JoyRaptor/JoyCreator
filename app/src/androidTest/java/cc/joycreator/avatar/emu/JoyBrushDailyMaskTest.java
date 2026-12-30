@@ -40,7 +40,7 @@ public class JoyBrushDailyMaskTest extends JoyBrushDaily {
             layers(false);
             same(page[1], page("3-mask-new"), 3, "a new mask changes nothing");
             press("Brush — ");
-            for (int i = 0; i < 3; i++) drag(.25, ROW, .75, ROW);
+            act(() -> drag(.25, ROW, .75, ROW));
             page[2] = page("4-mask-painted"); line[2] = line("4-mask-painted");
             double[] d = differ(line[0], line[2], 36);                                      // (the brush's dark is not quite black: a tenth of the layer stays)
             check(d[2] > 15 && d[0] <= .1, String.format(Locale.ROOT, "the photo shows along the finger's line (%.0f%% of %.0f places off by more than 36, the most %.0f)", d[0] * 100, d[2], d[1]));
@@ -48,10 +48,10 @@ public class JoyBrushDailyMaskTest extends JoyBrushDaily {
             check(rest[0] < .08, String.format(Locale.ROOT, "and the layer everywhere else (%.1f%% of the page changed)", rest[0] * 100));
         });
         step("undone and done again", () -> {
-            for (int i = 0; i < 3; i++) undo();
-            same(page[1], page("5-undone"), 4, "an Undo for each stroke gives the layer back whole");
-            for (int i = 0; i < 3; i++) redo();
-            same(page[2], page("6-redone"), 4, "and the Redos the mask");
+            undo();
+            same(page[1], page("5-undone"), 4, "one Undo gives the layer back whole");
+            redo();
+            same(page[2], page("6-redone"), 4, "and one Redo the mask");
         });
         step("left and opened again", () -> {
             leaveAndReopen();

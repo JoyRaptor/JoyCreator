@@ -64,6 +64,27 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         throw new AssertionError(words + " was not drawn in five tries");
     }
 
+    /** The same with one press of the button and as soon as the look is picked, the looks' little pictures still being drawn: it must be drawn. */
+    void placeOnce(String look, String button, String shot) throws Exception {
+        String was = kept();
+        if (Emu.find("The words to place on the drawing", 2000) == null) press("Text: type words");
+        Emu.clickText("TitleScreen look", 15_000);
+        Emu.clickText("=" + look, 60_000);
+        Emu.sleep(1500);
+        long t = android.os.SystemClock.uptimeMillis();
+        Emu.clickText("=" + button, 10_000);
+        Emu.sleep(3000);
+        shot(shot);
+        boolean gone = until(200_000, () -> Emu.find("The words to place on the drawing", 0) == null);
+        long took = android.os.SystemClock.uptimeMillis() - t;
+        boolean drawn = until(8000, () -> !was.equals(kept()));
+        shot(shot + "-gone");
+        check(gone && drawn, look + ": one press of " + button + (drawn ? " drew it, in " : " did not draw it; it gave up after ") + took + " ms");
+        if (!drawn) throw new AssertionError(look + " was not drawn");
+        still();
+        if (seen("Done: let go of the selection") != null) letGo();
+    }
+
     /** The looks the drawing's words are in, one after the other. */
     String looksKept() {
         StringBuilder s = new StringBuilder();

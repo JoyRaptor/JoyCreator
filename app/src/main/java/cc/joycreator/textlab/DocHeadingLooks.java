@@ -127,7 +127,7 @@ public final class DocHeadingLooks implements DocDrawer.HeadingPictures {
     private DocDrawer.Picture draw(@NonNull TitleLook look, @NonNull String text, float em) {
         for (float at = em; ; at = Math.max(MIN_EM, at / 2f)) {
             try {
-                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, look.settledMs(text, AT_MS), at, WAIT_MS);
+                StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, look, text, look.settledMs(text, AT_MS), at, WAIT_MS, null);
                 if (f != null) {
                     if (at < em) Log.w(TAG, "heading look " + look.name + " drawn at " + (int) at + " px instead of " + (int) em
                             + " (TextLab could not draw it bigger here, likely memory): it is shown softer, scaled up");

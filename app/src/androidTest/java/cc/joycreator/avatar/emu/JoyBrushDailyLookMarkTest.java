@@ -46,6 +46,19 @@ public class JoyBrushDailyLookMarkTest extends JoyBrushLooks {
             String is = marked("4-change");
             check(is.equals("Chrome '84"), "Change the words still marks it (marked: " + is + ")");
         });
+        step("Cancel while a look is drawn", () -> {
+            String was = kept();
+            press("Text: type words");
+            Emu.clickText("=Gold Crown", 60_000);
+            Emu.sleep(1500);
+            Emu.clickText("=Change", 10_000);
+            Emu.sleep(3000);
+            Emu.clickText("=Cancel", 5000);
+            check(until(10_000, () -> Emu.find("The words to place on the drawing", 0) == null), "Cancel closes the pop-up at once");
+            Emu.sleep(90_000);
+            shot("5-cancelled");
+            check(was.equals(kept()), "and the words stay as they were: " + looksKept());
+        });
         end();
     }
 }

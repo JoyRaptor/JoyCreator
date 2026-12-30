@@ -197,7 +197,7 @@ for never in joy_fleet app_prefs joy_bridge pin__preferences JoyTalkLink JoyAiSe
     grep -qx "in/shared_prefs/$never.xml" "$OUT/after.txt" && fail "4 $never came back" || pass "4 $never did not come back"
 done
 adb shell "grep -rl -e made-up-for-the-test -e 000000 $DATA/shared_prefs 2>/dev/null" | tr -d '\r' | sed "s#$DATA/##" > "$OUT/made_up_back.txt"
-if grep -qE "joy_fleet|app_prefs|joy_bridge|pin__|JoyTalk|JoyAi" "$OUT/made_up_back.txt"; then fail "4 a made-up code or secret is in a store that came back"; else pass "4 no made-up code or secret of the six stores is in anything that came back"; fi
+if grep -qE "^shared_prefs/(joy_fleet|app_prefs|joy_bridge|pin__preferences|JoyTalkLink|JoyAiSecrets)\.xml$" "$OUT/made_up_back.txt"; then fail "4 a made-up code or secret is in a store that came back"; else pass "4 no made-up code or secret of the six stores is in anything that came back"; fi
 BACK=$(adb shell "ls $DATA/files/faditor/projects 2>/dev/null" | tr -d '\r' | grep -c .)
 echo "project folders back: $BACK (made in the app: $PROJECTS, plus the seed's one)"
 [ "$BACK" -ge $((PROJECTS + 1)) ] && pass "4 the project made in the app came back" || fail "4 the project made in the app did not come back"

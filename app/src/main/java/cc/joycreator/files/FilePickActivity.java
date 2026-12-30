@@ -65,7 +65,7 @@ public final class FilePickActivity extends AppCompatActivity {
 
     private static final String KEPT_CHOSEN = "chosen";
     /** How long the screen stays after saying that a chosen film is gone, before it hands over the others. */
-    private static final long GONE_READ_MS = 2600;
+    private static final long GONE_READ_MS = 3500;
     /** The longest side of a still, in px. */
     private static final int STILL = 480;
     private static final int HEAD_INK = 0xFFF2F0FB, QUIET = 0xFFD9D5E8, QUIET_GROUND = 0xE60F0B1C;

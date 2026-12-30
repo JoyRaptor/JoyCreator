@@ -93,8 +93,8 @@ has "tall film, 4 seconds, chosen, number 1" && ! has "wide film, 9 seconds, cho
 # 7b. One of two chosen films is removed before the button is pressed: the other is added, and one line says so.
 open_pick; wait_for "wide film" 30; tap_text "wide film"; settle 2; tap_text "tall film"; settle 2
 adb shell "rm -f '$FILMS/tall film.mp4'"; scan "$FILMS/tall film.mp4"; settle 4
-tap_text "Add 2 films"; shot one-gone
-has "no longer there" && res "PASS gone: says that 1 film is no longer there" || res "FAIL gone: the line about the film that is gone is not on the screen"
+tap_text "Add 2 films"; sleep 0.3; dump one-gone; shot one-gone
+[ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "no longer there")" != 0 ] && res "PASS gone: says that 1 film is no longer there" || res "FAIL gone: the line about the film that is gone is not on the screen"
 settle 4
 in_front FilePickActivity && res "FAIL gone: the chooser stayed open though one film was still there" || res "PASS gone: the film that is still there is handed over"
 
@@ -122,8 +122,8 @@ if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
         # Two are chosen and one is removed before the button is pressed: Studio gets the other and says the line.
         tap_text "wide film"; settle 2; tap_text "square film"; settle 2
         adb shell "rm -f '$FILMS/square film.mp4'"; scan "$FILMS/square film.mp4"; settle 4
-        tap_text "Add 2 films"; shot studio-one-gone
-        has "no longer there" && res "PASS Studio: says that 1 film is no longer there before it hands over the other" || res "FAIL Studio: the line about the film that is gone is not on the screen"
+        tap_text "Add 2 films"; sleep 0.3; dump studio-one-gone; shot studio-one-gone
+        [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "no longer there")" != 0 ] && res "PASS Studio: says that 1 film is no longer there before it hands over the other" || res "FAIL Studio: the line about the film that is gone is not on the screen"
         settle 25; shot studio-added
         in_front FaditorEditorActivity && res "PASS Studio: back in Studio after adding" || res "FAIL Studio: not back in Studio after adding"
         # Studio asks about the clip it just got, or keeps a copy of it among its own files

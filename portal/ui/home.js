@@ -53,9 +53,12 @@ const HandKeys = (() => {
 
   const size = n => n < 1e3 ? n + ' B' : n < 1e6 ? Math.round(n / 1e3) + ' KB' : n < 1e9 ? (n / 1e6).toFixed(1) + ' MB' : (n / 1e9).toFixed(2) + ' GB';
 
+  // What to call the thing in his hand: the app runs on both, and the bridge does not say which.
+  const hand = () => root.screen && Math.min(root.screen.width, root.screen.height) >= 600 ? 'tablet' : 'phone';
+
   // What is said about a device is only what the engine knows.
   function where(d) {
-    if (d.state === 'online') return d.path === 'relay' ? 'Ready, through a relay' : d.path === 'direct' ? 'Ready, straight to it' : 'Ready';
+    if (d.state === 'online') return d.path === 'relay' ? 'Connected, through a relay' : 'Connected';
     return d.state === 'asleep' ? 'Asleep' : 'Not reachable right now';
   }
 
@@ -98,19 +101,24 @@ const HandKeys = (() => {
   // What Joybot offers in his conversation, by page (LOOK.md, "What Joybot can set"). Data only: the app draws it with the chat's
   // own parts and says what was touched; what it does is done here. q: {d: the device meant, ways, stay, limits}.
   function options(page, q) {
-    const d = q.d, has = L => L.filter(Boolean), own = 'Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.';
-    const stay = q.stay == null ? null : { id: 'stay', kind: 'switch', words: 'Stay connected', on: !!q.stay, note: 'Your own devices reach this phone while Joy Portal is closed. Android shows a small notice, and it uses some battery.' };
+    const d = q.d, has = L => L.filter(Boolean), one = hand();
+    // It counts only once both have said it, so that comes first.
+    const own = d => `Has to be on in both places: here and on ${d.name}. Then they share what you copy and can control each other. Until then they only send files.`;
+    const says = d => { const w = where(d); return `${d.name} is ${w[0].toLowerCase()}${w.slice(1)}.`; };
+    const stay = q.stay == null ? null : { id: 'stay', kind: 'switch', words: 'Stay connected', on: !!q.stay, note: `Your own devices reach this ${one} while Joy Portal is closed. Android shows a small notice, and it uses some battery.` };
     const limits = !q.limits ? [] : LIMITS.map(([k, words, all, says]) => ({ id: 'limit:' + k, kind: 'choice', words, now: String(q.limits[k]), all: [...new Set([...all, q.limits[k]])].sort((a, b) => a - b).map(n => [String(n), says(n)]) }));
     const pins = limits.length ? { id: 'pins', kind: 'group', words: 'Pinned clips', now: usedWords(q.limits), rows: limits } : null;
     // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
-    const its = !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own },
-      { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it' }];
-    const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'My copies go to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
+    const about = d => !d ? [] : [d.mine ? { id: 'mine:' + d.id, kind: 'switch', words: seldom(d)[0][1], on: true, note: own(d) } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own(d) },
+      { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it' }], its = about(d);
+    // Everything is everything: all his devices, the one in the middle first, each folded with its own two rows.
+    const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
+    const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'What I copy goes to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
     const go = (id, words) => ({ id, kind: 'go', words });
-    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, d && { id: 'its', kind: 'group', words: d.name, now: d.mine ? 'Your own' : '', rows: its }, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', 'Choose this phone’s picture'), { id: 'ownwall', kind: 'do', words: 'Use the phone’s own wallpaper' }]);
+    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
     const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
-      : page === 'device' && d ? [`${d.name}. ${where(d)}.`, actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
-        : page === 'room' && d ? [`${d.name}. ${where(d)}.`, has([...its, stay])]
+      : page === 'device' && d ? [says(d), actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
+        : page === 'room' && d ? [says(d), has([...its, stay])]
           : page === 'files' && stay ? ['Files can come in while Joy Portal is closed, if I stay connected.', [stay]] : ['', []];
     return at[0] && at[1].length ? { say: at[0], rows: at[1], all: { say: 'Here is everything.', rows: all } } : { say: 'What would you like to change?', rows: all, all: null };
   }
@@ -149,7 +157,7 @@ const HandKeys = (() => {
 
   function transfers(s) {
     const mine = s.jobs.filter(j => j.dir === 'in');
-    return mine.length ? `<h2>Coming to this phone</h2><ul>${mine.slice().reverse().slice(0, 5).map(j => job(j, s)).join('')}</ul>` : '';
+    return mine.length ? `<h2>Coming to this ${hand()}</h2><ul>${mine.slice().reverse().slice(0, 5).map(j => job(j, s)).join('')}</ul>` : '';
   }
 
   const theirs = () => `<div class="row">${button('scan', 'Scan their code', '')}${button('paste', 'Paste their code', '')}</div>`;
@@ -247,13 +255,13 @@ const HandKeys = (() => {
   $('stage').appendChild(back);
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
-  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this phone while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this phone’s picture</button><button type="button" data-m="ownwall">Use the phone’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';
+  menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this ' + hand() + ' while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this ' + hand() + '’s picture</button><button type="button" data-m="ownwall">Use the ' + hand() + '’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';
   document.body.appendChild(menu);
   const room = root.PortalLive;
   // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
   // always says what is true. `chat` is the page, and empty while the chat is not open.
   let staying = null, chat = '', told = '';
-  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), ways: root.PortalReal.ways(real.data), stay: staying, limits });
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits });
   const tell = say => {
     if (!chat) return;
     const o = offer(), s = JSON.stringify(o);
@@ -510,9 +518,19 @@ const HandKeys = (() => {
     draw();
   }
 
+  // The design page shows a pretend screen. Its name is the device he came from, not one he does not have.
+  let came = null;
+  root.PortalPreview = () => came && [esc(came.name), esc(where(came))];
+
   function design(on) {
     if (on) {
+      came = room.middle() || came;
       room.close();
+      // The pretend drawer has its second one large in the middle: that is his too.
+      const i = came ? DEV.findIndex(d => d.n === came.name) : -1;
+      if (i >= 0) { const [d] = DEV.splice(i, 1); DEV.splice(1, 0, d); V.dev = V.ci = DEV.indexOf(d); }
+      // And they carry their own wallpapers, as in the room.
+      for (const [j, d] of DEV.entries()) if (d.u) { const p = PIC['own' + j] = new Image(); p.onload = () => { dP = 1; kick(); }; p.src = d.u; d.f = 'own' + j; }
       document.body.classList.remove('home');
     } else go('room');
   }

@@ -169,7 +169,7 @@ const local=()=>{try{localStorage.setItem('portalkept',JSON.stringify(kept))}cat
 function keptList(){$('klist').replaceChildren(...kept.map(m=>{const d=document.createElement('div'),B=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;d.append(b);return b};
   B(m.name,()=>{mark();unpack(m);$('kept').close();goScreen(scr);redo();save()});
   B(m.def?'Default':'Make default',()=>{const old=kept.find(q=>q.def);for(const q of kept)q.def=q==m&&old!=m;keptList();local();for(const q of new Set([old,m]))if(q)keepDb(q);say(m.def?m.name+' is now the default look':'No default look now')}).setAttribute('aria-pressed',!!m.def);
-  B('Remove',()=>{kept=kept.filter(q=>q!=m);keptList();local();keepDb(m,1)});return d}));$('none').hidden=!!kept.length;$('kbtn').textContent=kept.length?`Kept (${kept.length})`:'Kept'}
+  B('Remove',()=>{kept=kept.filter(q=>q!=m);keptList();local();keepDb(m,1)});return d}));$('none').hidden=!!kept.length;$('kbtn').textContent=kept.length?`Mixes (${kept.length})`:'Mixes'}
 $('keep').onclick=async()=>{const n=kept.reduce((a,m)=>Math.max(a,m.n||0),0)+1,m={...pack(),id:'m'+Date.now().toString(36),n,name:'Mix '+n};kept.push(m);keptList();say('Kept as Mix '+n);local();keepDb(m)};
 const box2=on=>{$('ct').hidden=$('load').hidden=!on;if(on){$('ct').value='';$('ct').focus()}};$('kbtn').onclick=()=>{keptList();box2(0);$('kept').showModal()};$('kx').onclick=()=>$('kept').close();$('fresh').onclick=()=>{const d=kept.find(q=>q.def);mark();if(d){const s=scr;unpack(d);scr=s;calc()}else house();home();$('kept').close();redo();save();say('Back to your default look')};
 // a look travels as plain text: every style, every part set on its own, and the custom pads

@@ -85,7 +85,7 @@ tap_text "=Got it" >/dev/null; settle 1
 # Studio draws full screen, so uiautomator's bounds are cut off there: the Add button is tapped by position.
 add() { adb shell input tap $((W * 7 / 100)) $((H - 110)); settle 4; }
 add; listing add_menu 80; probe 07_add_menu
-tap_text "Music or sound" >/dev/null || say "STEP no Music or sound"; settle 5; listing audio_menu 60; probe 10_audio_menu
+tap_text "Music or sound" >/dev/null || say "STEP no Music or sound"; settle 3; tap_text "Browse device" >/dev/null; settle 5; listing audio_menu 60; probe 10_audio_menu
 tap_text "=Files" >/dev/null || tap_text "From files" >/dev/null || tap_text "Import" >/dev/null; settle 6
 if ! has "teen_song_TEST"; then tap_text "Show roots" >/dev/null; settle 2; tap_text "Downloads" >/dev/null; settle 3; fi
 tap_text "teen_song_TEST" >/dev/null || say "STEP song not found in the picker"; settle 10; listing after_song 60; probe 11_song_added

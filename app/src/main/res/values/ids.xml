@@ -143,6 +143,9 @@
     <item name="tool_transcript" type="id"/>
     <item name="tool_transcript_icon" type="id"/>
     <item name="tool_transcript_label" type="id"/>
+    <item name="tool_replace_sound" type="id"/>
+    <item name="tool_replace_sound_icon" type="id"/>
+    <item name="tool_replace_sound_label" type="id"/>
     <item name="tool_close_up" type="id"/>
     <item name="tool_close_up_icon" type="id"/>
     <item name="tool_close_up_label" type="id"/>

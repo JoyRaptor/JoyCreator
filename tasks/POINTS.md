@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 327 points**
+**Total open: 324 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 75 |
-| Library/files/safety | 21 |
+| FadCam freedom | 74 |
+| Library/files/safety | 20 |
 | App-wide UI | 19 |
 | Play build | 3 |
-| Store and legal | 30 |
+| Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **327** |
+| **Total** | **324** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -217,11 +217,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FLEET-edges | Adding a phone, the edges left after 12-29 (each a "KNOWN FAULT, still there" check in FleetEdgeTest that fails once mended): a joined phone whose app began again can be told "waiting" for up to a minute while a question in its name is up, so its Stop is held off; a Yes pressed in the last moment is taken and then told "Nobody answered"; one unsigned answer with an impossible count stops a line until the app restarts; a name of only no-break spaces shows blank and a cut name can halve an emoji. Also: the camera's owner is told nothing when their Yes comes to nothing; leaving the camera screen mid-question reads as No | 2 | Surface hunt, 12-29 | the Surface |
+| FLEET-edges | MENDED 12-29 in the harness (62/62, each red first): a restarted joined phone keeps its camera while a question is up, a Yes in the last two seconds is not taken, an unsigned answer moves nothing, blank names read "Phone". Left: two real phones (a last-moment Yes on slow Wi-Fi, an old build against a new one); the camera's owner is told nothing when their Yes comes to nothing; leaving the camera screen mid-question reads as No | 1 | Surface hunt, 12-29 | the Surface |
 | REC-killflag | MENDED 12-29 on the old recorder (AfterKill): after a death mid-take the reopened app no longer says it films (walk: FAIL 6 of 6 before, PASS 6 of 6 after; film kept, stopped for good). Left, for a real phone: a two-camera take told as cut short after a kill (shown once, after a crash), whether Android wakes a recorder again after a death, and the two consequences the walk cannot reach (two cameras refused, Remote says it films) | 1 | Surface, 12-29 | the Surface |
 | REC-slowcard | A storage card that needs more than 8 s to open the first file ends a camera take with "did not start"; SlowCardTest covers 6 s only (found 12-29 with the engine's P1 tests) | 1 | Surface, 12-29 | the Surface |
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
@@ -259,11 +259,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (21)
+## Library/files/safety (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| DATE-odd | Dates at their edges: the item sheet may show a day in 1970 for an item with no date (read, not tested); the Details sheet reads only a film's creation_time, not Apple's creation date tag that carries the zone; the "NaN, NaN" place mend is proven in the harness only (the phone's reader does not hand on "not a number" in the test); a card with no date says "Not known", English only | 1 | Surface, 12-29 | the Surface |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -288,9 +287,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| UI-crashfinds | Seen by the Surface 12-29, not touched: Sprite Lab crashes on a device with no file picker (SpriteSheetEditorActivity.pickPicture), from the lobby too; leaving TitleScreen makes its lobby clip even with only a software video encoder (other rooms refuse); slide code: with the largest letters the green Apply button is off the screen; the picture viewer's sideways test asks once for the screen to lie down and loses the ask (red on plain joy-creator, the test's wait) | 2 | Surface, 12-29 | the Surface |
 | UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
 | UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
-| ROOM-icons | Straight into a room (owner, 12-26): the person picks which rooms get their own icon on the phone's home screen (each with the room's own icon and name), from Joybot and the Shortcuts page, and by holding a room's name in the lobby; a tap opens the room without the lobby, Back leaves to where they came from, first-run steps still happen once. Also a small resizable widget with the chosen rooms, and the rooms in the list when the app's own icon is held (today that list holds only torch and recording). Adding pinned icons exists (`shortcuts/ShortcutsManager`), for torch, recording and photos only. Parked until the owner sets the pace | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| ROOM-icons | BUILT and landed 12-29 (seven room icons, a Rooms widget, the rooms in the app icon's held list, asked for on the Shortcuts page, from Joybot or by holding a room's name; emulator phone 25 of 25, tablet 20 of 20). Left: a real home screen and phone (other launchers, resizing the widget by hand, a real recording's pill), split screen with both editors, and the owner's two choices (do chosen rooms travel to a new phone; does Studio's icon open the newest project or the Library) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | ~~TAB-b~~ | Layer column floating anywhere: **closed 12-25**, seen on the test tablet (queue 1022-roomsweep-tabb-float-tablet, 12-11: held and dragged it floats over the drawing, and docks at the right edge again) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -319,13 +319,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (30)
+## Store and legal (29)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| PRIV-backup | Rules landed 12-29 (by reading; tools/check_backup_rules.py in the UI gate): a phone-to-phone move carries the person's work and choices, never the six secret stores. Left: (a) prove it on an Android 12+ emulator (backup, clear, restore, list what came back); (b) the main settings file (app_prefs) stays behind whole because the remote's password, sessions, pairing code and the app lock live in it: move those to a file of their own so language, camera and theme travel; (c) AiKey writes the AI key in plain text when sealing fails: never in plain; (d) what greets a person after a move (app lock arrives off, folder to choose again, Detect empty, joined phones and AI keys to set up again): say it once, plainly; (e) a sentence on moves in the privacy pages; FleetStore's heading is untrue for a move | 3 | Surface hunt, 12-29 | the Surface |
+| PRIV-backup | Rules landed 12-29; an AI key that cannot be locked away is no longer kept in plain (landed 12-29, harness only). Left: (a) prove a move on an Android 12+ emulator (first run moved nothing: "Backup is not allowed"); (b) main settings stay behind until the remote's and the app lock's keys leave app_prefs: plan in tasks/specs/APP_PREFS_SECRETS_PLAN.md, touches streaming, owner must agree; (d) what greets a person after a move: tasks/specs/AFTER_A_MOVE.md, one message, not built; (e) a sentence on moves in the privacy pages | 2 | Surface hunt, 12-29 | the Surface |
 | PRIV-wiki | The privacy policy and data-safety answers name Wikipedia: the Wikipedia card (landed 12-29) asks Wikipedia and Wikimedia for words and pictures when the person searches; PRIVACY.md, docs/privacy.html, privacy-policy.md and data-safety.md do not say so yet. No store release before they do | 1 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
@@ -1321,3 +1321,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 PRIV-backup: rules landed, what is left is larger than first written, 1 to 3. Total 328
 - 2026-12-29 WIKI-tall done on the emulator with real letters, -1. Total 327
 - 2026-12-29 The player, found beside PLAY-g1, no row of its own: an edited film played its original for a moment before its edits were looked up, so an echo taken off was heard as it opened. It now waits until it knows (EditedFilmPlaysTest: 3 of 4 fail before, run 52662347322; 4 of 4 after, run 52662388675): 0
+- 2026-12-29 DATE-odd done (-1); ROOM-icons built, 3 to 1; PRIV-backup 3 to 2; new row UI-crashfinds +2. Total 325
+- 2026-12-29 FLEET-edges mended in the harness, 2 to 1. Total 324

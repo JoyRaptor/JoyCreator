@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Tek dokunuş %1$s odasını hemen açar. Geri tuşu ana ekrana götürür.</string>
+    <string name="room_icon_gone">Bu oda, Joy Creator\'ın bu sürümünde yok.</string>
+    <string name="rooms_widget_title">Odalar widget\'ı</string>
+    <string name="rooms_widget_say">Bu odalar widget\'ta ve Joy Creator simgesine basılı tutunca çıkan listede bulunur.</string>
+    <string name="rooms_widget_put">Widget\'ı ana ekrana koy</string>
+    <string name="rooms_widget_none">Oda seç</string>
+</resources>

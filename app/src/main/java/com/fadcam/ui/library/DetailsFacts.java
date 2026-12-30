@@ -84,9 +84,22 @@ public final class DetailsFacts {
         return f;
     }
 
-    /** The date and place written in the file, wherever it keeps them; the first one found counts. */
+    /** {@link #filmedMs} is from Apple's creation date, which nothing found later replaces. */
+    private boolean filmedByItsZone;
+
+    /**
+     * The date and place written in the file, wherever it keeps them; the first one found counts. But Apple's own creation
+     * date ("2024-06-15T14:23:45+0200") counts before creation_time wherever the two stand: it is written on the clock of
+     * the place with its zone, and a program that copies or exports the film leaves it alone, while creation_time (UTC) is
+     * often set anew to the day of the copy.
+     */
     private void tags(JsonObject tags) {
         if (tags == null) return;
+        long apple = filmedByItsZone ? 0 : when(text(tags, "com.apple.quicktime.creationdate"));
+        if (apple != 0) {
+            filmedMs = apple;
+            filmedByItsZone = true;
+        }
         if (filmedMs == 0) filmedMs = when(text(tags, "creation_time"));
         if (hasPlace) return;
         for (String k : new String[] {"location", "com.apple.quicktime.location.ISO6709", "location-eng"}) {
@@ -110,6 +123,20 @@ public final class DetailsFacts {
         lon = lo;
         hasPlace = true;
         return true;
+    }
+
+    /**
+     * A photo keeps each half of a place as three parts (degrees, minutes, seconds) of eight bytes: a number above the line
+     * and one below. True when a part is written over nought, which is no number: the phone's readers hand such a part on
+     * as nought, and the place would stand somewhere on the equator. Whichever end the file writes first, nought is four
+     * nought bytes. False for null (no such note).
+     */
+    public static boolean overNought(byte[] parts) {
+        if (parts == null) return false;
+        for (int i = 4; i + 4 <= parts.length; i += 8) {
+            if (parts[i] == 0 && parts[i + 1] == 0 && parts[i + 2] == 0 && parts[i + 3] == 0) return true;
+        }
+        return false;
     }
 
     /** What follows the seconds: "Z", "+0100", ".250+01:00", " -08". */

@@ -57,7 +57,12 @@ public class OldAgesTest {
         both("years ahead", day(now + 800 * DAY), now + 800 * DAY);
 
         // a file that gave no date has no age, and no day in 1970 either
-        both("no date", "Not known", 0);
+        both("no date", "Date unknown", 0);
+
+        // the item sheet's full date: the same words for no date, not "1 Jan 1970, 00:00"
+        eq("item sheet, a date", "7 Jun 2016, 14:32", LibraryFormat.date(new Context(), 1465309920000L));
+        eq("item sheet, no date", "Date unknown", LibraryFormat.date(new Context(), 0));
+        eq("item sheet, a date of -1", "Date unknown", LibraryFormat.date(new Context(), -1));
 
         System.out.println("OldAges " + ok + " ok, " + bad + " failed");
         if (bad > 0) System.exit(1);

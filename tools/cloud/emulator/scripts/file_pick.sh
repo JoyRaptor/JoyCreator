@@ -100,7 +100,7 @@ open_pick; wait_for "wide film" 30; settle 8; shot films-360-large-text
 restore; settle 3
 
 # 9. From Studio itself: Add, Video clip opens our chooser, and the film chosen is brought into the project.
-kept() { adb shell "run-as $PKG find files -type f -name '*.mp4'" 2>/dev/null | tr -d '\r' | grep -c . ; }
+kept() { adb shell "run-as $PKG ls files/videos" 2>/dev/null | tr -d '\r' | grep -c . ; }   # Studio keeps its own copy of a film there
 adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1
 through_intro; settle 3
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4

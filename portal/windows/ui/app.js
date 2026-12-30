@@ -420,9 +420,14 @@ const OPENS = {
   dev: ['one', () => byId(S.sel).mine ? `${nameOf(S.sel)} is one of your own.` : `Is ${nameOf(S.sel)} yours?`],
 };
 OPENS.take = OPENS.files; OPENS.read = OPENS.clips;
+// Opened again, the page's card goes above the last exchange, so that his last answer stays in sight.
+const above = lines => { const own = lines.find(l => l.own), rest = lines.filter(l => l !== own); let at = rest.length - 1; while (at > 0 && rest[at].who !== 'me') at--; rest.splice(Math.max(0, at), 0, own); return rest; };
+// Only the ideas that fit whole beside him: nothing there is scrolled to.
+const fit_ideas = row => { while (row.lastElementChild && row.scrollWidth > row.clientWidth) row.lastElementChild.remove(); };
 const Joy = {
   on: false, deaf: true, lines: [], ideas: [], busy: '', model: '', el: null,
-  async open(at = S.panel) {
+  async open(asked) {
+    const at = asked || S.panel;
     if (this.on) { this.offer(at); return this.draw(true); }
     let r = null;
     try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
@@ -430,6 +435,8 @@ const Joy = {
     S.joy = true; S.group = S.sure = '';
     askLimits(); cmd('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }, () => {});
     this.offer(at);
+    // Asked for by name ("Is it yours?"), the card is what he came to see.
+    if (!asked && this.lines.length > 1) this.lines = above(this.lines);
     if (!this.el) { this.el = document.createElement('div'); this.el.id = 'joy'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Joybot'); document.body.append(this.el); this.listen(); }
     this.el.innerHTML = `<div class="jh"><button type="button" class="jb x" data-joy="close" aria-label="Close Joybot" title="Close Joybot">${ic('close', 20)}</button><h2>${[...'JOYBOT'].map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</h2><small></small></div><div class="jm" role="log"></div><div class="jr"><span class="seat"></span><div class="ji"></div></div><form class="jf" ${this.deaf ? 'hidden' : ''}><textarea rows="1" placeholder="${this.model ? 'Ask anything' : 'Ask about devices, copies or files'}" aria-label="Your message to Joybot" maxlength="4000"></textarea><button type="submit" class="go2" aria-label="Send your message to Joybot"></button></form>`;
     this.falls?.cancel(); Show.stop();
@@ -487,6 +494,7 @@ const Joy = {
     t.innerHTML = this.lines.map(l => this.line(l).replace(/^<\w+/, `$& data-key="j${X(l.id)}"`)).join('');
     morph(m, t);
     $('.ji', this.el).innerHTML = this.busy ? `<span class="tl">${X(this.busy)}</span>` : this.ideas.map((i, n) => `<button type="button" class="pill ${n ? '' : 'best'}" data-joy="do:${X(i.id)}" title="${X(i.hint)}">${X(i.label)}</button>`).join('');
+    fit_ideas($('.ji', this.el));
     const b = $('.go2', this.el);
     b.classList.toggle('stop', !!this.busy); b.setAttribute('aria-label', this.busy ? 'Stop what Joybot is doing' : 'Send your message to Joybot'); b.title = b.getAttribute('aria-label');
     b.innerHTML = this.busy ? '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="1.500" fill="currentColor"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 20.500 21.500 12 3 3.500v6.600l12 1.900-12 1.900z" fill="currentColor"/></svg>';
@@ -936,6 +944,8 @@ const on = {
   devices: devicesCame, clips: loadClips,
   desk(d) { S.desk = d; draw(); },
   joybot(m) { Joy.came(m); },
+  // His "Open the folder": the same as the page's own link to where files land.
+  open_landed() { act.landed(); },
   listened(m) { S.heardBy = m.on ? m.id : ''; draw(); },
   keys_watch(m) { S.keysOn = m.on ? { end: Date.now() + (m.left ?? 120) * 1000 } : null; draw(); },
   key_listen(m) {

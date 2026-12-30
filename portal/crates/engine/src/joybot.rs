@@ -9,7 +9,7 @@
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use joyportal_contract::{DeviceId, Right};
@@ -30,16 +30,27 @@ const WORDS_MAX: usize = 300;
 const FEW: usize = 3;
 const PREVIEW: usize = 140;
 const NAME: usize = 48;
+/// A name on an idea: two ideas stand beside him.
+const IDEA_NAME: usize = 14;
+/// How long a device may take to answer a new call before he says that it did not.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(10);
 
 /// What a button does. Never made from anything but these rules.
 #[derive(Clone, PartialEq, Eq)]
 enum Act {
     AddDevice,
-    CallAgain,
-    /// Open a page of the window: `files`, or `dev` with a device.
+    /// Call a device again.
+    CallAgain(String),
+    /// Open a page of the window: `clips`, or `dev` with a device.
     Show(&'static str, String),
+    /// Open the folder where files land. It names no folder: the page knows the one.
+    OpenFolder,
     Why(String),
+    Connected,
+    Copies,
     Status,
+    /// How one file is doing.
+    Check(String),
     Use(String),
     Put(String, String),
     Stop(String),
@@ -83,6 +94,12 @@ pub(crate) struct Joybot {
     seen: HashMap<DeviceId, Instant>,
     /// Devices that said they no longer know this one.
     forgot_us: HashSet<DeviceId>,
+    /// Ideas that were answered: gone until what they spoke of changes.
+    answered: Vec<Act>,
+    /// Devices called again at his button, and until when he waits for them.
+    waits: Vec<(DeviceId, Instant)>,
+    /// The device he has just asked about opening: a "yes" means that one.
+    offered: Option<String>,
     /// The chat was opened: ideas are kept up to date.
     opened: bool,
 }
@@ -100,6 +117,12 @@ impl Joybot {
             let id = gone["id"].as_str().unwrap_or_default().to_owned();
             self.presses.retain(|p| p.line != id);
             self.copies.remove(&id);
+        }
+    }
+
+    fn answered(&mut self, act: Act) {
+        if !self.answered.contains(&act) {
+            self.answered.push(act);
         }
     }
 
@@ -169,7 +192,39 @@ pub(crate) fn forget_device(inner: &Inner, peer: DeviceId) {
     let mut bot = lock(&inner.joybot);
     bot.seen.remove(&peer);
     bot.forgot_us.remove(&peer);
+    bot.waits.retain(|w| w.0 != peer);
     bot.jobs.retain(|j| j.device != id);
+}
+
+/// The keeper's round: a device that was called again has come back, or has had its time.
+pub(crate) fn pass(inner: &Inner) {
+    if lock(&inner.joybot).waits.is_empty() {
+        return;
+    }
+    let devices = devices(inner);
+    let mut say = Vec::new();
+    lock(&inner.joybot).waits.retain(|(peer, until)| {
+        let Some(d) = devices.iter().find(|d| d.peer() == Some(*peer)) else { return false };
+        if d.online() {
+            say.push(back(d));
+        } else if Instant::now() >= *until {
+            say.push(format!("{} still doesn't answer. Wake it, and open Joy Portal on it.", d.name));
+        } else {
+            return true;
+        }
+        false
+    });
+    say.iter().for_each(|text| answer(inner, text));
+}
+
+/// When the keeper, resting, has to come by for him.
+pub(crate) fn due(inner: &Inner) -> Option<Duration> {
+    let bot = lock(&inner.joybot);
+    bot.waits.iter().map(|w| w.1.saturating_duration_since(Instant::now())).min()
+}
+
+fn back(d: &Dev) -> String {
+    format!("{} is back.", d.name)
 }
 
 /// The list of devices changed: the ideas may no longer be true.
@@ -236,18 +291,20 @@ fn line(inner: &Inner, who: &str, text: &str) {
     inner.emit("joybot", json!({ "line": line }));
 }
 
-/// A card: a sentence, what goes under it, and buttons. The first is the best one, unless it stops something.
+/// A card: a sentence, what goes under it, and buttons. `best` is the bright one, never one that stops something.
 struct Card {
     title: String,
     details: String,
     job: Option<String>,
     copy: Option<String>,
     buttons: Vec<(String, &'static str, Act)>,
+    /// The first, unless said otherwise.
+    best: Option<usize>,
 }
 
 impl Card {
     fn new(title: impl Into<String>) -> Card {
-        Card { title: title.into(), details: String::new(), job: None, copy: None, buttons: Vec::new() }
+        Card { title: title.into(), details: String::new(), job: None, copy: None, buttons: Vec::new(), best: Some(0) }
     }
 
     fn button(mut self, label: impl Into<String>, hint: &'static str, act: Act) -> Card {
@@ -260,13 +317,14 @@ fn card(inner: &Inner, card: Card) {
     let line = {
         let mut bot = lock(&inner.joybot);
         let id = bot.next('l');
+        let best = card.best;
         let buttons: Vec<Value> = card
             .buttons
             .into_iter()
             .enumerate()
             .map(|(i, (label, hint, act))| {
                 // Stopping throws away what is there already, so it is never the bright one.
-                let best = i == 0 && !matches!(act, Act::Stop(_));
+                let best = best == Some(i) && !matches!(act, Act::Stop(_));
                 json!({"id": bot.press(&id, act), "label": label, "hint": hint, "best": best})
             })
             .collect();
@@ -300,7 +358,11 @@ fn say(inner: &Arc<Inner>, typed: &str) {
     if typed.chars().count() > WORDS_MAX {
         answer(inner, "That is a lot at once, so I did nothing with it. Tell me in a short line.");
     } else {
-        understood(inner, typed);
+        let offered = lock(&inner.joybot).offered.take();
+        match offered {
+            Some(id) if yes(&words(typed)) => open_page(inner, "dev", &id),
+            _ => understood(inner, typed),
+        }
     }
     refresh(inner);
 }
@@ -311,16 +373,25 @@ fn ask_ai(_typed: &str) -> Option<String> {
     None
 }
 
-const UNKNOWN: &str =
-    "I don't know that one without an AI here, but I can find a copy, check on a file, or tell you why a device is missing.";
-const HELP: &str =
-    "Ask me what is connected, why you can't see a device, to find something you copied, or how a file is doing.";
+const UNKNOWN: &str = "I can't do that yet. Here is what I can do:";
+const HELP: &str = "I can help with these:";
+
+/// A sentence with the three things anybody can ask for.
+fn offer(inner: &Inner, title: &str) {
+    let mut c = Card::new(title)
+        .button("What is connected?", "Which devices are here", Act::Connected)
+        .button("Find something I copied", "The newest copies", Act::Copies)
+        .button("Check on my files", "How they are doing", Act::Status);
+    c.best = None;
+    card(inner, c);
+}
 
 // ---------- understanding
 
 #[derive(Debug, PartialEq, Eq)]
 enum Ask {
     Help,
+    Thanks,
     Stop,
     Resume,
     HandsOff,
@@ -366,14 +437,32 @@ const COPY: &[&str] = &["copy", "copied", "copies", "clip", "clips", "clipboard"
 const THINGS: &[&str] = &["link", "links", "url", "text", "note"];
 const FILES: &[&str] = &["file", "files", "transfer", "transfers", "download", "downloads", "upload", "sending", "sent"];
 const DEVICES: &[&str] = &["pc", "computer", "laptop", "desktop", "phone", "tablet", "device", "devices"];
+/// What people call their files. They mean one only when there has been a transfer.
+const SORTS: &[&str] = &["film", "films", "song", "songs", "drawing", "drawings", "video", "videos", "project", "projects"];
 
-/// `device`: the words name a device, by its kind or its own name.
-fn understand(all: &[String], device: bool) -> Ask {
+/// Nothing but a yes.
+fn yes(words: &[String]) -> bool {
+    const YES: &[&str] = &["yes", "yeah", "yep", "sure", "ok", "okay", "please"];
+    !words.is_empty() && words.iter().all(|w| YES.contains(&w.as_str()) || w == "do")
+}
+
+fn thanks(words: &[String]) -> bool {
+    const THANKS: &[&str] = &["thanks", "thank", "thx", "cheers"];
+    const AROUND: &[&str] = &["you", "so", "much", "very", "a", "lot", "joybot", "ok", "okay", "great", "nice", "cool"];
+    any(words, THANKS) && words.iter().all(|w| THANKS.contains(&w.as_str()) || AROUND.contains(&w.as_str()))
+}
+
+/// `device`: the words name a device, by its kind or its own name. `transfer`: there has been one.
+fn understand(all: &[String], device: bool, transfer: bool) -> Ask {
+    if thanks(all) {
+        return Ask::Thanks;
+    }
     let rest = asked(all);
     let Some(first) = rest.first().map(String::as_str) else { return Ask::Help };
     let first = if first == "wheres" { "where" } else { first };
     let device = device || any(all, DEVICES);
     let copy = any(all, COPY);
+    let file = any(all, FILES) || (transfer && any(all, SORTS));
     match first {
         "stop" | "cancel" | "abort" | "halt" => return Ask::Stop,
         "resume" | "restart" | "retry" | "continue" => return Ask::Resume,
@@ -394,7 +483,12 @@ fn understand(all: &[String], device: bool) -> Ask {
     let not = any(all, &["not", "no"]);
     if offline || (cannot && (seeing || device) && (!copy || joins)) || (not && seeing && device && !copy) {
         // "Why isn't my file sending" is about the file.
-        return if any(all, FILES) && !device { Ask::Progress } else { Ask::Why };
+        return if file && !device { Ask::Progress } else { Ask::Why };
+    }
+    // "How is my film doing", "how's the laptop going".
+    let how = first == "hows" || (first == "how" && rest.get(1).is_some_and(|w| w == "is"));
+    if how && !copy && any(all, &["doing", "going"]) {
+        return if device && !file { Ask::Why } else { Ask::Progress };
     }
     let thing = copy || any(all, THINGS);
     match first {
@@ -405,7 +499,7 @@ fn understand(all: &[String], device: bool) -> Ask {
         _ => {}
     }
     if !copy && first == "where" {
-        if any(all, &["file", "files", "download", "downloads", "it", "land", "landed", "go", "went", "saved", "save"]) {
+        if file || any(all, &["download", "downloads", "it", "land", "landed", "go", "went", "saved", "save"]) {
             return Ask::Landed;
         }
         if device && !thing {
@@ -418,13 +512,13 @@ fn understand(all: &[String], device: bool) -> Ask {
     let looks = matches!(first, "find" | "search");
     let seen = thing || any(all, &["picture", "pictures", "screenshot"]);
     let shows = matches!(first, "show" | "where" | "get" | "grab" | "give" | "use") && seen;
-    if copy || shows || (looks && !any(all, FILES) && !any(all, DEVICES)) {
+    if copy || shows || (looks && !file && !any(all, DEVICES)) {
         return Ask::Copy { send: false };
     }
     if looks && device {
         return Ask::Why;
     }
-    if any(all, FILES)
+    if file
         || any(all, &["status", "progress", "arrive", "arrived", "done", "finished", "happening", "far", "long"])
         || all.join(" ").contains("going on")
     {
@@ -519,27 +613,54 @@ fn ago(since: Instant) -> String {
     }
 }
 
+/// What is less than usual about a connected device.
+fn less(d: &Dev) -> Option<String> {
+    let name = &d.name;
+    if d.relay {
+        Some(format!("{name} is connected, but through the internet, so it may feel slow."))
+    } else if d.slow {
+        Some(format!("{name} is connected, but the link is slow right now."))
+    } else if !d.mine {
+        // What a device that is not "My own device" may do: send files (`Rights::CAREFUL`).
+        Some(format!("{name} is connected. My own device is off for it, so it can only send files here."))
+    } else {
+        None
+    }
+}
+
+fn open_button(c: Card, d: &Dev) -> Card {
+    c.button(format!("Open {}", d.name), "Show its page", Act::Show("dev", d.id.clone()))
+}
+
+/// One button for each, none of them the bright one.
+fn which(inner: &Inner, title: &str, list: &[&Dev]) {
+    let mut c = list.iter().take(FEW).fold(Card::new(title), |c, d| open_button(c, d));
+    if list.len() > 1 {
+        c.best = None;
+    }
+    card(inner, c);
+}
+
 /// One answer and at most one button for one device.
 fn why(inner: &Inner, d: &Dev) -> Card {
     let name = &d.name;
     let (forgot, seen) = {
-        let bot = lock(&inner.joybot);
+        let mut bot = lock(&inner.joybot);
+        // What the idea asks is answered now.
+        if d.online() {
+            if less(d).is_none() {
+                bot.offered = Some(d.id.clone());
+            }
+        } else {
+            bot.answered(Act::Why(d.id.clone()));
+        }
         let peer = d.peer();
         (peer.is_some_and(|p| bot.forgot_us.contains(&p)), peer.and_then(|p| bot.seen.get(&p).copied()))
     };
-    let open = || Act::Show("dev", d.id.clone());
-    let again = |title: String| Card::new(title).button("Try again", "Call it again now", Act::CallAgain);
+    let again =
+        |title: String| Card::new(title).button("Try again", "Call it again now", Act::CallAgain(d.id.clone()));
     if d.online() {
-        let how = if d.relay {
-            format!("{name} is connected, but through the internet, so it may feel slow.")
-        } else if d.slow {
-            format!("{name} is connected, but the link is slow right now.")
-        } else if !d.mine {
-            format!("{name} is connected. It is not set as your own, so it gets less.")
-        } else {
-            format!("I can see {name}. It is connected right now.")
-        };
-        return Card::new(how).button(format!("Open {name}"), "Show its page", open());
+        return open_button(Card::new(less(d).unwrap_or_else(|| format!("{name} is connected. Shall I open it?"))), d);
     }
     if forgot {
         return Card::new(format!("{name} has forgotten this PC. Pair them again."))
@@ -561,6 +682,18 @@ fn why(inner: &Inner, d: &Dev) -> Card {
     })
 }
 
+fn connected(inner: &Inner, devices: &[Dev]) {
+    if devices.is_empty() {
+        return nothing_paired(inner);
+    }
+    let (on, off): (Vec<&Dev>, Vec<&Dev>) = devices.iter().partition(|d| d.online());
+    answer(inner, match (on.is_empty(), off.is_empty()) {
+        (false, true) => format!("Connected now: {}.", names(&on)),
+        (false, false) => format!("Connected now: {}. Not here: {}.", names(&on), names(&off)),
+        _ => format!("Nothing is connected right now. Paired here: {}.", names(&off)),
+    });
+}
+
 fn nothing_paired(inner: &Inner) {
     let c = Card::new("Nothing is paired with this PC yet.").button("Add a device", "Show the pairing code", Act::AddDevice);
     card(inner, c);
@@ -579,7 +712,8 @@ fn ideas(inner: &Inner) -> Vec<Value> {
         let bot = lock(&inner.joybot);
         for d in &devices {
             if !d.online() && d.peer().is_some_and(|p| bot.seen.contains_key(&p)) {
-                wanted.push((format!("Why can't I see {}?", d.name), "Find out why", Act::Why(d.id.clone())));
+                let label = format!("Where is {}?", cut(&d.name, IDEA_NAME));
+                wanted.push((label, "Find out why", Act::Why(d.id.clone())));
             }
         }
     }
@@ -588,10 +722,13 @@ fn ideas(inner: &Inner) -> Vec<Value> {
         j.state == "waiting" && (j.done > 0 || devices.iter().any(|d| d.id == j.device && !d.online()))
     });
     if let Some(j) = cut_off {
-        wanted.push((format!("Check on {}", cut(&j.name, 24)), "See how far it got", Act::Status));
+        wanted.push(("Check on my file".into(), "See how far it got", Act::Check(j.id.clone())));
     }
-    wanted.truncate(FEW);
     let mut bot = lock(&inner.joybot);
+    // An answered one stays away only while it would still be the same idea.
+    bot.answered.retain(|a| wanted.iter().any(|w| w.2 == *a));
+    wanted.retain(|w| !bot.answered.contains(&w.2));
+    wanted.truncate(FEW);
     // One that stays keeps its id, so that a press never misses.
     let mut old: Vec<Press> = Vec::new();
     bot.presses.retain(|p| {
@@ -643,15 +780,83 @@ fn said(folder: &std::path::Path) -> String {
     }
 }
 
+/// Where files land, with the way there.
+fn folder_card(inner: &Inner, title: String) {
+    card(inner, Card::new(title).button("Open the folder", "Where files land", Act::OpenFolder));
+}
+
 /// Where a file that came in lies, if it is still where files land.
-fn place(inner: &Inner, j: &Job) -> String {
+fn place(inner: &Inner, j: &Job) {
     let folder = lock(&inner.receive_dir).clone();
     let plain = !j.name.is_empty() && !j.name.contains(['/', '\\']) && j.name != "..";
+    let name = cut(&j.name, NAME);
     if plain && folder.join(&j.name).exists() {
-        format!("{} is on this PC, in the folder {}.", cut(&j.name, NAME), said(&folder))
+        folder_card(inner, format!("{name} is on this PC, in the folder {}.", said(&folder)));
     } else {
-        format!("{} arrived, but it is not in the folder where files land any more.", cut(&j.name, NAME))
+        answer(inner, format!("{name} arrived, but it is not in the folder where files land any more."));
     }
+}
+
+/// A file he was sending that ended before it was whole.
+fn send_again(inner: &Inner, devices: &[Dev], j: &Job) {
+    let c = Card::new(format!("{} did not get all the way. Send it once more?", cut(&j.name, NAME)));
+    match devices.iter().find(|d| d.id == j.device) {
+        Some(d) => card(inner, open_button(c, d)),
+        None => card(inner, c),
+    }
+}
+
+/// How one file is doing.
+fn file(inner: &Inner, devices: &[Dev], j: &Job) {
+    match j.state.as_str() {
+        _ if j.live() => {
+            if j.state == "waiting" {
+                lock(&inner.joybot).answered(Act::Check(j.id.clone()));
+            }
+            card(inner, live_card(devices, j));
+        }
+        "failed" if j.out => send_again(inner, devices, j),
+        "failed" => answer(inner, format!("{} stopped before it was done.", cut(&j.name, NAME))),
+        _ if j.out => {
+            answer(inner, format!("{} arrived on {}.", cut(&j.name, NAME), device_name(devices, &j.device)));
+        }
+        _ => place(inner, j),
+    }
+}
+
+/// The files the words speak of: by their names, else by what people call that sort.
+fn spoken_of<'a>(all: &[String], jobs: &'a [Job]) -> Vec<&'a Job> {
+    const ASKING: &[&str] = &[
+        "how", "hows", "is", "was", "are", "my", "the", "that", "this", "a", "an", "it", "doing", "going", "where",
+        "wheres", "did", "does", "has", "have", "do", "what", "whats", "why", "isnt", "not", "about", "on", "of", "yet",
+        "there", "far", "along", "done", "finished", "file", "files", "transfer", "sending", "sent", "send", "arrive",
+        "arrived", "land", "landed", "go", "went", "got", "get", "save", "saved",
+    ];
+    let other: Vec<&String> = all
+        .iter()
+        .filter(|w| {
+            let w = w.as_str();
+            !ASKING.contains(&w) && !FILLERS.contains(&w) && !SORTS.contains(&w)
+        })
+        .collect();
+    if !other.is_empty() {
+        let named = |j: &&Job| {
+            let name = words(&j.name);
+            other.iter().all(|w| name.contains(w))
+        };
+        return jobs.iter().filter(named).collect();
+    }
+    let endings: &[&str] = if any(all, &["film", "films", "video", "videos"]) {
+        &["mp4", "mov", "mkv", "webm", "avi"]
+    } else if any(all, &["song", "songs"]) {
+        &["mp3", "wav", "flac", "m4a", "ogg", "aac"]
+    } else if any(all, &["drawing", "drawings"]) {
+        &["png", "jpg", "jpeg", "kra", "psd", "svg", "webp"]
+    } else {
+        &[]
+    };
+    let fits = |j: &&Job| words(&j.name).iter().any(|w| endings.contains(&w.as_str()));
+    jobs.iter().filter(fits).collect()
 }
 
 fn live_card(devices: &[Dev], j: &Job) -> Card {
@@ -670,42 +875,45 @@ fn live_card(devices: &[Dev], j: &Job) -> Card {
     };
     c.job = Some(j.id.clone());
     if away {
-        c = c.button("Try now", "Call the device again", Act::CallAgain);
+        c = c.button("Try now", "Call the device again", Act::CallAgain(j.device.clone()));
     }
     c.button("Stop", "Stop this file", Act::Stop(j.id.clone()))
 }
 
-fn progress(inner: &Inner, devices: &[Dev]) {
-    let all = jobs(inner);
-    let live: Vec<&Job> = all.iter().filter(|j| j.live()).collect();
-    if !live.is_empty() {
-        if live.len() > FEW {
-            answer(inner, format!("{} files are on the way. Here are the first {FEW}.", live.len()));
-        }
-        live.iter().take(FEW).for_each(|j| card(inner, live_card(devices, j)));
-        return;
+/// The files on the way among these, else the last of them.
+fn report(inner: &Inner, devices: &[Dev], all: &[&Job]) {
+    let live: Vec<&Job> = all.iter().copied().filter(|j| j.live()).collect();
+    if live.len() > FEW {
+        answer(inner, format!("{} files are on the way. Here are the first {FEW}.", live.len()));
     }
-    match all.last() {
-        None => answer(inner, "Nothing is on the way right now."),
-        Some(j) if j.state == "failed" => answer(inner, format!("{} stopped before it was done.", cut(&j.name, NAME))),
-        Some(j) if j.out => {
-            answer(inner, format!("{} arrived on {}.", cut(&j.name, NAME), device_name(devices, &j.device)));
+    live.iter().take(FEW).for_each(|j| file(inner, devices, j));
+    if live.is_empty() {
+        match all.last() {
+            Some(j) => file(inner, devices, j),
+            None => answer(inner, "Nothing is on the way right now."),
         }
-        Some(j) => answer(inner, place(inner, j)),
     }
 }
 
-fn landed(inner: &Inner, devices: &[Dev]) {
-    let all = jobs(inner);
-    match all.iter().rev().find(|j| j.state == "done") {
+fn progress(inner: &Inner, devices: &[Dev]) {
+    report(inner, devices, &jobs(inner).iter().collect::<Vec<_>>());
+}
+
+fn landed(inner: &Inner, all: &[String], devices: &[Dev]) {
+    let jobs = jobs(inner);
+    // "My downloads" are what came to this PC, whatever was sent last.
+    let downloads = any(all, &["download", "downloads"]);
+    match jobs.iter().rev().find(|j| j.state == "done").filter(|_| !downloads) {
         Some(j) if j.out => {
             let who = device_name(devices, &j.device);
             answer(inner, format!("{} landed on {who}, in the folder where it keeps what it gets.", cut(&j.name, NAME)));
         }
-        Some(j) => answer(inner, place(inner, j)),
+        Some(j) => place(inner, j),
+        // Nothing has landed yet, and something is on its way: that is what he asks about.
+        None if !downloads && jobs.iter().any(Job::live) => progress(inner, devices),
         None => {
             let folder = said(&lock(&inner.receive_dir));
-            answer(inner, format!("Files that come to this PC land in the folder {folder}."));
+            folder_card(inner, format!("Files that come to this PC land in the folder {folder}."));
         }
     }
 }
@@ -769,11 +977,7 @@ fn resume(inner: &Arc<Inner>, devices: &[Dev]) {
     } else if all.iter().any(|j| j.state == "moving") {
         answer(inner, "It is already on its way.");
     } else if let Some(j) = all.iter().rev().find(|j| j.state == "failed" && j.out) {
-        let c = Card::new("A stopped file can't be picked up again from here. Send it once more.");
-        match devices.iter().find(|d| d.id == j.device) {
-            Some(d) => card(inner, c.button(format!("Open {}", d.name), "Show its page", Act::Show("dev", d.id.clone()))),
-            None => card(inner, c),
-        }
+        send_again(inner, devices, j);
     } else {
         answer(inner, "There is nothing waiting to carry on.");
     }
@@ -878,19 +1082,26 @@ fn copies(inner: &Inner, all: &[String], devices: &[Dev], send: bool) {
         kind && (from.is_empty() || from.contains(&c.origin)) && sought.iter().all(|w| body.contains(w.as_str()))
     };
     let found: Vec<&Seen> = list.iter().filter(fits).collect();
+    let more = found.len() > FEW;
     if found.is_empty() {
         return answer(inner, "I don't see a copy like that. Try one word that is in it.");
     }
     answer(inner, match found.len() {
         1 => "Here it is.".into(),
         n if n <= FEW => format!("I found {n}. The newest is first."),
-        n => format!("I found {n}. Here are the newest {FEW}."),
+        n => format!("I found {n}. Here are the newest {FEW}. The rest are in Omniclip."),
     });
     let may = inner.state().you_may.clone();
     let takes = |d: &&Dev| {
         d.online() && d.peer().is_some_and(|p| may.get(&p).is_some_and(|r| r.has(Right::ClipGive)))
     };
-    for c in found.into_iter().take(FEW) {
+    // With "send", the one device he named.
+    let chosen = match meant.as_slice() {
+        [one] if send && spoke => Some(one.id.as_str()),
+        _ => None,
+    };
+    let shown_count = found.len().min(FEW);
+    for (at, c) in found.into_iter().take(FEW).enumerate() {
         let id = hex(&c.id.0);
         let who = if c.origin == inner.me {
             "this PC".to_owned()
@@ -902,16 +1113,31 @@ fn copies(inner: &Inner, all: &[String], devices: &[Dev], send: bool) {
         shown.copy = Some(id.clone());
         // Files can only be sent on from where they were copied; a text or picture only once it is here.
         let can_go = if c.kind == "files" { c.origin == inner.me } else { c.here };
-        let there = devices
-            .iter()
-            .filter(takes)
-            .find(|d| can_go && d.peer() != Some(c.origin) && (!(send && spoke) || meant.iter().any(|m| m.id == d.id)));
+        let mut there: Vec<&Dev> =
+            devices.iter().filter(takes).filter(|d| can_go && d.peer() != Some(c.origin)).collect();
+        there.sort_by_key(|d| Some(d.id.as_str()) != chosen);
+        there.truncate(FEW);
+        let first_is_chosen = there.first().is_some_and(|d| Some(d.id.as_str()) == chosen);
+        let several = there.len() > 1;
+        let mut puts: Vec<(String, &'static str, Act)> = there
+            .into_iter()
+            .map(|d| {
+                (format!("Put on {}", d.name), "Put it on that clipboard", Act::Put(id.clone(), d.id.clone()))
+            })
+            .collect();
         let use_here = ("Use here".to_owned(), "Put it on this PC's clipboard", Act::Use(id.clone()));
-        shown.buttons.push(use_here);
-        if let Some(d) = there {
-            let put = (format!("Put on {}", d.name), "Put it on that clipboard", Act::Put(id, d.id.clone()));
-            // What was asked for comes first.
-            shown.buttons.insert(usize::from(!send), put);
+        // What was asked for comes first. Of several that he did not choose among, none is the bright one.
+        if send && !puts.is_empty() {
+            if several && !first_is_chosen {
+                shown.best = None;
+            }
+            puts.push(use_here);
+        } else {
+            puts.insert(0, use_here);
+        }
+        shown.buttons = puts;
+        if more && at + 1 == shown_count {
+            shown = shown.button("Open Omniclip", "All your copies", Act::Show("clips", String::new()));
         }
         card(inner, shown);
     }
@@ -919,13 +1145,47 @@ fn copies(inner: &Inner, all: &[String], devices: &[Dev], send: bool) {
 
 // ---------- doing
 
+fn open_page(inner: &Inner, panel: &str, device: &str) {
+    if panel == "dev" && !devices(inner).iter().any(|d| d.id == device) {
+        return answer(inner, "That device is not paired any more.");
+    }
+    inner.emit("show", json!({"panel": panel, "id": device}));
+    answer(inner, "There it is on the page.");
+}
+
+/// Deleting, forgetting and opening: he only shows where it is done.
+fn hands_off(inner: &Inner, all: &[String], named: &[&Dev]) {
+    let first = asked(all).first().map(String::as_str).unwrap_or_default();
+    let away = matches!(first, "delete" | "remove" | "erase" | "forget");
+    if away && (any(all, COPY) || any(all, THINGS)) {
+        let c = Card::new("I can't delete copies from the chat. You can do it in Omniclip.");
+        return card(inner, c.button("Open Omniclip", "Where copies are deleted", Act::Show("clips", String::new())));
+    }
+    match named {
+        [one] if first == "open" => open_page(inner, "dev", &one.id),
+        [_, ..] if first == "open" => which(inner, "Which one do you want to open?", named),
+        [_, ..] if away => which(inner, "You can do that on its page. Call me from there.", named),
+        _ => answer(inner, "I can't do that from here."),
+    }
+}
+
 fn understood(inner: &Arc<Inner>, typed: &str) {
     let all = words(typed);
     let devices = devices(inner);
     let (named, spoke) = meant(&all, &devices);
-    match understand(&all, spoke) {
-        Ask::Help => answer(inner, HELP),
-        Ask::HandsOff => answer(inner, "I don't open, type, delete or forget anything from here."),
+    let jobs = jobs(inner);
+    let ask = understand(&all, spoke, !jobs.is_empty());
+    // A file he names is answered about, before anything general and before he says that he cannot.
+    if matches!(ask, Ask::Progress | Ask::Landed | Ask::Unknown) {
+        let files = spoken_of(&all, &jobs);
+        if !files.is_empty() {
+            return report(inner, &devices, &files);
+        }
+    }
+    match ask {
+        Ask::Help => offer(inner, HELP),
+        Ask::Thanks => answer(inner, "Any time."),
+        Ask::HandsOff => hands_off(inner, &all, &named),
         Ask::Stop => stop(inner, &all, &devices),
         Ask::Resume => resume(inner, &devices),
         Ask::Why => {
@@ -938,38 +1198,45 @@ fn understood(inner: &Arc<Inner>, typed: &str) {
             }
             let among: Vec<&Dev> = if spoke { named } else { devices.iter().collect() };
             if among.len() > 1 && among.iter().all(|d| d.online()) {
-                return answer(inner, format!("I can see {}. They are connected right now.", names(&among)));
+                return match among.iter().find(|d| less(d).is_some()) {
+                    Some(d) => card(inner, why(inner, d)),
+                    None => which(inner, "They are all connected. Which one do you want to open?", &among),
+                };
             }
             // The one that is missing is the one asked about.
             if let Some(d) = among.iter().find(|d| !d.online()).or(among.first()) {
                 card(inner, why(inner, d));
             }
         }
-        Ask::Connected => {
-            if devices.is_empty() {
-                return nothing_paired(inner);
-            }
-            if let [one] = named.as_slice() {
-                return card(inner, why(inner, one));
-            }
-            let (on, off): (Vec<&Dev>, Vec<&Dev>) = devices.iter().partition(|d| d.online());
-            answer(inner, match (on.is_empty(), off.is_empty()) {
-                (false, true) => format!("Connected now: {}.", names(&on)),
-                (false, false) => format!("Connected now: {}. Not here: {}.", names(&on), names(&off)),
-                _ => format!("Nothing is connected right now. Paired here: {}.", names(&off)),
-            });
-        }
-        Ask::Landed => landed(inner, &devices),
+        Ask::Connected => match named.as_slice() {
+            [one] => card(inner, why(inner, one)),
+            _ => connected(inner, &devices),
+        },
+        Ask::Landed => landed(inner, &all, &devices),
         Ask::Progress => progress(inner, &devices),
         Ask::Copy { send } => copies(inner, &all, &devices, send),
         Ask::SendFile => files(inner, &all, &devices, false),
         Ask::TakeFile => files(inner, &all, &devices, true),
-        Ask::Unknown => answer(inner, ask_ai(typed).as_deref().unwrap_or(UNKNOWN)),
+        Ask::Unknown => match ask_ai(typed) {
+            Some(text) => answer(inner, text),
+            None => offer(inner, UNKNOWN),
+        },
     }
 }
 
 fn press(inner: &Arc<Inner>, id: &str) {
-    let found = lock(&inner.joybot).presses.iter().find(|p| p.id == id).cloned();
+    let found = {
+        let mut bot = lock(&inner.joybot);
+        let found = bot.presses.iter().find(|p| p.id == id).cloned();
+        if let Some(p) = &found {
+            bot.offered = None;
+            // An idea goes once it is answered.
+            if p.line.is_empty() {
+                bot.answered(p.act.clone());
+            }
+        }
+        found
+    };
     let Some(press) = found else {
         return answer(inner, "That button is too old now, so I did nothing. Ask me again.");
     };
@@ -982,29 +1249,42 @@ fn press(inner: &Arc<Inner>, id: &str) {
             false => Err(reply["error"].as_str().unwrap_or("That did not work.").to_owned()),
         }
     };
-    let show = |panel: &str, id: &str| inner.emit("show", json!({"panel": panel, "id": id}));
     match press.act {
         Act::AddDevice => {
-            show("add", "");
+            inner.emit("show", json!({"panel": "add", "id": ""}));
             answer(inner, "I opened Add a device on the page.");
         }
-        Act::CallAgain => match run("network_changed", json!({})) {
-            Ok(()) => answer(inner, "Okay, I am calling again. Give it a few seconds."),
-            Err(why) => answer(inner, why),
+        Act::CallAgain(device) => match devices.iter().find(|d| d.id == device) {
+            None => answer(inner, "That device is not paired any more."),
+            Some(d) if d.online() => answer(inner, back(d)),
+            Some(d) => match (run("network_changed", json!({})), d.peer()) {
+                (Ok(()), Some(peer)) => {
+                    answer(inner, "Okay, I am calling again. Give it a few seconds.");
+                    let mut bot = lock(&inner.joybot);
+                    bot.waits.retain(|w| w.0 != peer);
+                    bot.waits.push((peer, Instant::now() + ANSWERS_WITHIN));
+                }
+                (Err(why), _) => answer(inner, why),
+                (Ok(()), None) => {}
+            },
         },
-        Act::Show(panel, device) => {
-            if devices.iter().any(|d| d.id == device) {
-                show(panel, &device);
-                answer(inner, "There it is on the page.");
-            } else {
-                answer(inner, "That device is not paired any more.");
-            }
+        Act::Show(panel, device) => open_page(inner, panel, &device),
+        Act::OpenFolder => {
+            // The page opens it, the same way as its own link to that folder.
+            inner.emit("open_landed", json!({}));
+            answer(inner, "Opening the folder.");
         }
         Act::Why(device) => match devices.iter().find(|d| d.id == device) {
             Some(d) => card(inner, why(inner, d)),
             None => answer(inner, "That device is not paired any more."),
         },
+        Act::Connected => connected(inner, &devices),
+        Act::Copies => copies(inner, &[], &devices, false),
         Act::Status => progress(inner, &devices),
+        Act::Check(job) => match jobs(inner).iter().find(|j| j.id == job) {
+            Some(j) => file(inner, &devices, j),
+            None => progress(inner, &devices),
+        },
         Act::Use(clip) => {
             let whole = crate::clips::seen(inner).iter().any(|c| hex(&c.id.0) == clip && c.here);
             match run("clip_use", json!({ "id": clip })) {
@@ -1053,7 +1333,7 @@ fn spent(inner: &Inner, id: &str) {
 
 fn cut(text: &str, max: usize) -> String {
     match text.char_indices().nth(max) {
-        Some((at, _)) => format!("{}\u{2026}", &text[..at]),
+        Some((at, _)) => format!("{}\u{2026}", text[..at].trim_end()),
         None => text.to_owned(),
     }
 }
@@ -1065,7 +1345,29 @@ mod tests {
     fn heard(text: &str) -> Ask {
         let all = words(text);
         let device = any(&all, DEVICES);
-        understand(&all, device)
+        understand(&all, device, false)
+    }
+
+    #[test]
+    fn files_by_their_sort_count_once_there_was_a_transfer() {
+        let with = |text: &str| understand(&words(text), false, true);
+        assert_eq!(with("where is my film"), Ask::Landed);
+        assert_eq!(with("is the song there"), Ask::Progress);
+        assert_eq!(with("why isn't my video sending"), Ask::Progress);
+        assert_eq!(heard("where is my film"), Ask::Unknown);
+        assert_eq!(with("send the drawing to my phone"), Ask::SendFile);
+        assert_eq!(heard("how is harbor walk doing"), Ask::Progress);
+        assert_eq!(heard("how's it going"), Ask::Progress);
+        assert_eq!(heard("how is my laptop doing"), Ask::Why);
+        assert_eq!(heard("how are you"), Ask::Unknown);
+    }
+
+    #[test]
+    fn thanks_and_yes_are_only_themselves() {
+        assert_eq!(heard("thank you very much"), Ask::Thanks);
+        assert_eq!(heard("thanks, now stop"), Ask::Unknown);
+        assert!(yes(&words("Yes please")) && yes(&words("ok")));
+        assert!(!yes(&words("yes forget it")) && !yes(&words("")));
     }
 
     #[test]

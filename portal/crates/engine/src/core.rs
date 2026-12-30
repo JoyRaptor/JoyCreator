@@ -779,6 +779,7 @@ impl Inner {
             crate::remote::look_at_field(self);
             crate::power::pass(self);
             crate::folders::pass(self);
+            crate::joybot::pass(self);
             let look = {
                 let mut pins = lock(&self.pins);
                 let due = pins.looked.elapsed() >= crate::pins::LAPSE_LOOK;
@@ -814,6 +815,7 @@ impl Inner {
         }
         let peers: Vec<DeviceId> = lock(&self.door).peers().map(|(id, _)| *id).collect();
         let now = Instant::now();
+        let joybot = crate::joybot::due(self).unwrap_or(PAUSE_RESTING);
         let state = self.state();
         // Somebody watches where our keyboard is: a device that can say is looked at as ever.
         if !state.remote.watchers.is_empty() && self.host.field().is_ok() {
@@ -827,6 +829,7 @@ impl Inner {
             })
             .min()
             .unwrap_or(PAUSE_RESTING)
+            .min(joybot)
             .clamp(short, PAUSE_RESTING)
     }
 

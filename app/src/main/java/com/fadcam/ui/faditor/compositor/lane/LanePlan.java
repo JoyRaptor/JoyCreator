@@ -169,14 +169,21 @@ public final class LanePlan {
             if (entry.kind != Kind.IMAGE && entry.kind != Kind.ADJUSTMENT) {
                 return "legacy pixel equivalence unverified: " + entry.kind;
             }
+            // Masked, keyed and bent ones too: a project saved in the old order keeps its old look.
+            TextOverlayItem picture = entry.item.getTextOverlay();
+            if (picture != null && picture.wantsGlExport()) return "legacy picture " + entry.id;
         }
         return null;
     }
 
-    /** Both hosts draw this picture with the same isolated texture/placement path. */
+    /**
+     * Both hosts draw this picture alone, in its lane. A blend, a mask, a key, effects of its own and a bend too
+     * (STU-fxexport, STU-maskfx): one such picture used to send the whole project back to the old order, where the
+     * preview and the film put it on different sides of an effect layer. Each host draws it with the pass its old
+     * route used, so only its place in the stack changes. Still refused: a linked picture, and one with an entrance.
+     */
     public static boolean supportsOrderedPicture(@Nullable TextOverlayItem picture) {
-        return picture != null && picture.isImage() && !picture.hasMesh() && !picture.isLinked()
-                && !picture.wantsGlExport()
+        return picture != null && picture.isImage() && !picture.isLinked()
                 && CaptionAnimator.parsePreset(picture.getTextAnimPreset()) == CaptionAnimator.Preset.NONE;
     }
 

@@ -32,7 +32,6 @@ WHERE = ["tools/jvm-harness/**/*", "tools/*-tests/**/*", "tools/cloud/*.sh", "to
 KINDS = (".sh", ".py", ".java", ".kt", ".js", ".mjs")
 # These speak about skips because skips are what they test.
 ABOUT_SKIPS = {"tools/check_no_silent_skips.py", "tools/test_check_no_silent_skips.py", "tools/jvm-harness/run-notrun.sh"}
-WIKI = "a real one: the branch surface/hunt-wiki makes it fetch its old commit or fail; take this off when that is in"
 # (file, shape) -> why it leaves nothing out.
 ALLOWED = {
     ("tools/cloud/gradlew-retry.sh", "exit 0"): "Gradle passed; there is nothing to run again",
@@ -45,8 +44,6 @@ ALLOWED = {
     ("tools/jvm-harness/joybot-bench/src/JoybotBench.java", "exit 0"):
         "a real one: the bench answers well whatever its tasks did, and GitHub lists its FAIL lines under a PASS. Its time limits "
         "(60 and 90 s a task) turn single tasks red on a busy machine, so making it count is a decision of its own",
-    ("tools/jvm-harness/run-wikicard.sh", "wording"): WIKI,
-    ("tools/jvm-harness/run-wikicard.sh", "missing and not told"): WIKI,
 }
 
 SAYS = r"(?:echo|printf|print\(|println\(|console\.log\()\s*(?:-\w+\s+)?f?[\"']?\s*"

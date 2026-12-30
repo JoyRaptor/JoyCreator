@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">Ce téléphone n\'a pas d\'application e-mail.</string>
+    <string name="no_app_settings_page">La page des paramètres ne s\'est pas ouverte. Ouvrez les Paramètres du téléphone, puis Applications, puis Joy Creator, et autorisez-le là.</string>
+</resources>

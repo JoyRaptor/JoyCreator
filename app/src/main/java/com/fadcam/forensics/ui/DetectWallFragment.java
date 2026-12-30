@@ -397,7 +397,7 @@ public class DetectWallFragment extends Fragment
     }
 
     @Override public void toFolder() {
-        folder.launch(null);
+        com.fadcam.ui.dialogkit.NoFilePicker.ask(requireContext(), folder, null);
     }
 
     private void intoFolder(@Nullable Uri to) {

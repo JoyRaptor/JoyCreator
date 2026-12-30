@@ -50,7 +50,13 @@ test('what is seldom done to a device is with Joybot, by its name', () => {
   assert.deepStrictEqual(H.seldom(pc).map(a => a[0]), ['mine', 'forget']);
   assert.ok(H.seldom(pc).every(a => a[1].includes(pc.name)));
   assert.strictEqual(H.short(pc), '');
-  assert.match(H.short(away), /Files wait/);
+  // His own computer: a tap looks for it. Anything else can only be sent files, and those wait.
+  assert.match(H.short(away), /^Not reachable\. Tap/);
+  assert.match(H.short({ ...away, state: 'asleep' }), /^Asleep\. Tap/);
+  assert.match(H.short(away, { id: away.id }), /^Looking/);
+  assert.match(H.short(away, { id: away.id, missed: true }), /^No answer/);
+  assert.match(H.short(away, { id: 'another' }), /Tap/);
+  for (const x of [{ kind: 'phone' }, { mine: false }]) assert.match(H.short({ ...away, ...x }, { id: away.id }), /Files wait/);
 });
 
 test('one level up: a clip and a folder first, then home; a problem is one line with one button', () => {

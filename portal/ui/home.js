@@ -85,7 +85,11 @@ const HandKeys = (() => {
   }
 
   // Under the one in the middle, only what the picture does not say.
-  const short = d => d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
+  // `look`: {id, missed} while a tap on it has this phone look for it, and once that found nothing.
+  const lost = d => d.kind === 'computer' && !!d.mine && d.state !== 'online';
+  const short = (d, look) => lost(d) ? look && look.id === d.id ? look.missed ? 'No answer. Is it on, with Joy Portal open?' : 'Looking for it…'
+    : (d.state === 'asleep' ? 'Asleep' : 'Not reachable') + '. Tap to try again.'
+    : d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
     : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
 
   // How much of the omniclip is kept: [name, words, choices, how a choice reads].
@@ -240,7 +244,7 @@ const HandKeys = (() => {
     const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
     return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
   };
-  root.PortalHome = { options, wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, seldom, subtitle, jobWords, where, esc };
+  root.PortalHome = { options, wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, lost, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -374,7 +378,7 @@ const HandKeys = (() => {
     if (had && $('theirs')) $('theirs').focus();
   }
 
-  const news = () => room.update({ devices: state.devices, jobs: state.jobs, walls: state.walls, message: state.message,
+  const news = () => room.update({ devices: state.devices, look: state.look, jobs: state.jobs, walls: state.walls, message: state.message,
     problem: state.about && state.about.problem || '', lost: !!(state.about && state.about.lost) });
 
   // Buttons are drawn by the look's own painter, so these screens are the same design as the room.
@@ -460,8 +464,28 @@ const HandKeys = (() => {
     else if (state.walls[id]) { const left = Object.assign({}, state.walls); delete left[id]; keepWalls(left); }
     draw();
   };
+  // A tap on his own computer always means "take me there". One that is away is looked for, and its screen opens when it answers,
+  // unless he has gone on to something else meanwhile.
+  const LOOKS = 12000;
+  let looking = 0;
+  function look(id) {
+    if (state.look && state.look.id === id && !state.look.missed) return;
+    state.look = { id, missed: false };
+    clearTimeout(looking);
+    looking = setTimeout(() => { if (state.look) { state.look.missed = true; draw(); } }, LOOKS);
+    draw();
+    ask('network_changed').catch(() => {});
+  }
+  function found() {
+    const l = state.look, d = l && state.devices.find(x => x.id === l.id), at = room.middle();
+    if (!l || d && d.state !== 'online') return;
+    clearTimeout(looking);
+    state.look = null;
+    if (d && !l.missed && state.view === 'room' && room.shown() && at && at.id === d.id) ACT.screen(d.id);
+  }
   function seen(d) {
     state.devices = d || [];
+    found();
     const gone = Object.keys(state.walls).filter(id => !state.devices.some(x => x.id === id));
     if (gone.length) keepWalls(Object.fromEntries(Object.entries(state.walls).filter(([id]) => !gone.includes(id))));
     real.devices(state.devices);
@@ -583,6 +607,7 @@ const HandKeys = (() => {
     get(path) { real.get(path); },
     joybot,
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
+    look,
     screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, from: window.PortalLive.from(id) || undefined }).catch(fail); },
     type(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_type', { to: id, name: d.name }).catch(fail); },
     design() { design(true); },

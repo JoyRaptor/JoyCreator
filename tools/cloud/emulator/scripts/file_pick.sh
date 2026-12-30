@@ -95,6 +95,7 @@ open_pick; wait_for "wide film" 30; tap_text "wide film"; settle 2; tap_text "ta
 adb shell "rm -f '$FILMS/tall film.mp4'"; scan "$FILMS/tall film.mp4"; settle 4
 tap_text "Add 2 films"; sleep 0.3; dump one-gone; shot one-gone
 [ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "no longer there")" != 0 ] && res "PASS gone: says that 1 film is no longer there" || res "FAIL gone: the line about the film that is gone is not on the screen"
+[ "$(python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Add 2 films")" = 0 ] && res "PASS gone: the button steps aside while the line stands" || res "FAIL gone: the button is still behind the line"
 settle 4
 in_front FilePickActivity && res "FAIL gone: the chooser stayed open though one film was still there" || res "PASS gone: the film that is still there is handed over"
 

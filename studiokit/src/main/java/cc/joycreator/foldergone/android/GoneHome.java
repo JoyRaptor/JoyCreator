@@ -11,7 +11,9 @@ public final class GoneHome {
 
     private GoneHome() {}
 
+    /** With them goes what the sync tool wrote down (files/joyportal/synced-....json): only ever read here. */
     public static Mirrored notes(Context c) {
-        return Mirrored.at(new File(c.getApplicationContext().getNoBackupFilesDir(), "folder_gone.json"));
+        Context app = c.getApplicationContext();
+        return Mirrored.at(new File(app.getNoBackupFilesDir(), "folder_gone.json"), new File(app.getFilesDir(), "joyportal"));
     }
 }

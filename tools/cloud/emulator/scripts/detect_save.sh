@@ -154,15 +154,20 @@ best = None
 for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
     if not re.search("RecyclerView|GridView|ListView", n.get("class", "")): continue      # a grid's list tells itself as GridView
     b = list(map(int, re.findall(r"\d+", n.get("bounds", ""))))
-    if len(b) == 4 and (best is None or (b[3] - b[1]) * (b[2] - b[0]) > (best[3] - best[1]) * (best[2] - best[0])): best = b
-print(*best) if best else print("")
+    if len(b) == 4 and (best is None or (b[3] - b[1]) * (b[2] - b[0]) > (best[3] - best[1]) * (best[2] - best[0])):
+        best = b
+        low = [int(re.findall(r"\d+", c.get("bounds", "0 0 0 0"))[3]) for c in n]      # where its last card ends
+        last = max([y for y in low if y < b[3]] or [b[3]])
+print(*best, last) if best else print("")
 PY
 )
 echo "the wall's list: $BOX"
 DENS=$(adb shell wm density | tr -d '\r' | sed -n 's/.*: *\([0-9]*\).*/\1/p' | tail -1)
 set -- $BOX
-if [ -n "${4:-}" ] && [ -n "$DENS" ]; then
-    HX=$(($3 - 10)); HY=$(($4 - 120 * DENS / 160 - 12 * DENS / 160))        # at the end of the wall the handle stands 96 dp above the foot; its middle 24 dp higher
+if [ -n "${5:-}" ] && [ -n "$DENS" ]; then
+    # At the end of the wall the handle's foot is where the last card ends: the list keeps 96 dp and the height of the
+    # app's bar free below it (run 52657853707 took it 96 dp above the list's own foot, which was under the handle).
+    HX=$(($3 - 10)); HY=$(($5 - 24 * DENS / 160))
     # a short stroke down brings the handle out; the next finger takes it and drags it up, slowly, so it can be photographed held
     # The handle stays 1.4 s after the wall last moved, and an `input` takes about a second to begin: both are started
     # together, the second 0.9 s behind, so its finger comes down shortly after the first has lifted (run 52650443814: one

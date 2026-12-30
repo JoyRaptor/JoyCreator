@@ -224,6 +224,8 @@ final class PortalOmnibar extends LinearLayout {
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(dp(4), 0, dp(4), 0);
+        // Not a shadow: the room one would need, or a TextView shaves the last letter off at its own width (the v of Nav).
+        v.setShadowLayer(dp(3), 0, 0, 0);
         return v;
     }
 

@@ -78,18 +78,8 @@ final class PlayerVideo implements PlayerHands.Video {
         if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
         final long was = positionMs(), dur = a.duration();
         final long to = dur > 0 ? Math.max(0L, Math.min(ms, dur)) : Math.max(0L, ms);
-        seekExactly(to);
-        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> seekExactly(was));
-    }
-
-    /** The player's own seeks land on the nearest key frame, seconds off; a time he names is the time he goes to. */
-    private void seekExactly(long ms) {
-        ExoPlayer p = a.player();
-        if (p == null) return;
-        androidx.media3.exoplayer.SeekParameters own = p.getSeekParameters();
-        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
-        cc.joycreator.playing.SharedPlayer.jump(ms);
-        p.setSeekParameters(own);
+        a.seek().to(to);
+        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> a.seek().to(was));
     }
 
     @NonNull @Override public PlayerHands.Result soundOn() {
@@ -257,11 +247,52 @@ final class PlayerVideo implements PlayerHands.Video {
         a.speed = s;
         ExoPlayer p = a.player();
         if (p != null) p.setPlaybackParameters(new PlaybackParameters(s));
+        a.keys().dress();
+    }
+
+    // ── PLAY-g4: how the player looks ────────────────────────────────────────
+
+    @Override public boolean look(@NonNull LookPart part) {
+        return part == LookPart.CAPTIONS ? a.words().on() : PlayerLook.on(a, part);
+    }
+
+    @NonNull @Override public PlayerHands.Result setLook(@NonNull LookPart part, boolean on) {
+        if (part == LookPart.SLANTED && look(LookPart.MIDDLE)) {      // buttons for the foot: they go back there
+            boolean was = look(part);
+            PlayerLook.set(a, part, on);
+            dress(LookPart.MIDDLE, false);
+            return new PlayerHands.Result(a.getString(words(part, on)), () -> { PlayerLook.set(a, part, was); dress(LookPart.MIDDLE, true); });
+        }
+        if (look(part) == on) return new PlayerHands.Result(a.getString(R.string.player_look_same), null);
+        dress(part, on);
+        return new PlayerHands.Result(a.getString(words(part, on)), () -> dress(part, !on));
+    }
+
+    private void dress(LookPart part, boolean on) {
+        if (part == LookPart.CAPTIONS) { a.keys().captions(on); return; }
+        if (part == LookPart.MIDDLE) PlayerLook.before(a, on);
+        else PlayerLook.set(a, part, on);
+        a.dressLook();
+    }
+
+    private static int words(LookPart part, boolean on) {
+        switch (part) {
+            case AMBIENT: return on ? R.string.player_look_ambient_on : R.string.player_look_ambient_off;
+            case GRAFFITI: return on ? R.string.player_look_graffiti_on : R.string.player_look_graffiti_off;
+            case SLANTED: return on ? R.string.player_look_slanted_on : R.string.player_look_slanted_off;
+            case OLD_WAVE: return on ? R.string.player_look_old_wave_on : R.string.player_look_old_wave_off;
+            case SCISSORS: return on ? R.string.player_look_scissors_on : R.string.player_look_scissors_off;
+            case MIDDLE: return on ? R.string.player_look_middle_on : R.string.player_look_middle_off;
+            case FILL: return on ? R.string.player_look_fill_on : R.string.player_look_fill_off;
+            default: return on ? R.string.player_look_captions_on : R.string.player_look_captions_off;
+        }
     }
 
     // ── PTK-1: quick edits; PTK-r: a recipe on the original ──────────────────
 
     @Override public boolean hasPicture() { return !a.item.isAudio(); }
+
+    @Override public boolean hasSound() { return a.hasSound(); }
 
     @Override public boolean edited() { return a.edited(); }
 

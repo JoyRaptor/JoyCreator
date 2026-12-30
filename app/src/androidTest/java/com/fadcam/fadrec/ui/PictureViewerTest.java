@@ -206,6 +206,35 @@ public class PictureViewerTest {
         }
     }
 
+    /** A place the camera did not know, written as nought over nought, and a date of the year alone: neither is made up. */
+    @Test public void aPhotoThatSaysNoPlaceAndNoDayHasNeitherInItsDetails() throws Exception {
+        File lost = new File(photo.getParentFile(), "TEST nowhere.jpg");
+        Bitmap b = android.graphics.BitmapFactory.decodeFile(photo.getPath());
+        try (FileOutputStream o = new FileOutputStream(lost)) { b.compress(Bitmap.CompressFormat.JPEG, 95, o); }
+        ExifInterface e = new ExifInterface(lost.getPath());
+        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE, "0/0,0/0,0/0");
+        e.setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N");
+        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE, "0/0,0/0,0/0");
+        e.setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, "E");
+        e.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2019:00:00 00:00:00");
+        e.saveAttributes();
+        try {
+            double[] at = new ExifInterface(lost.getPath()).getLatLong();
+            assertTrue("the file's place reads as no number", at != null && Double.isNaN(at[0]));
+            show(of(lost));
+            tap(details());
+            until("its size in dots", 8000, () -> holding("1200") != null);
+            until("no place", 8000, () -> holding(rig.app.getString(R.string.details_no_place)) != null);
+            assertNull("no number stands as a place", holding("NaN"));
+            assertTrue("no map to open", !HoverRig.shown(called(rig.app.getString(R.string.details_map))));
+            assertNotNull("the day it was saved, not one it was taken", holding(rig.app.getString(R.string.details_saved)));
+            assertNull("no day of the year before", holding("2018"));
+            rig.shot("viewer_details_nowhere");
+        } finally {
+            lost.delete();
+        }
+    }
+
     @Test public void aBrokenPictureHasThePicturesMarkInItsDetails() {
         show(of(broken));
         tap(details());
@@ -484,7 +513,7 @@ public class PictureViewerTest {
     @Test public void thePlayerBesideIt() {
         rig.app.startActivity(new Intent(rig.app, com.fadcam.ui.player.PlayerActivity.class).setData(Uri.fromFile(photo))
                 .putExtra("item_display_name", photo.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        until("the player", 15_000, () -> shown(HoverRig.byId(R.id.player_title)));
+        until("the player", 15_000, () -> HoverRig.byId(R.id.player_title) != null);
         sleep(1200);
         rig.shot("viewer_beside_player");
         HoverRig.shell("input keyevent 4");

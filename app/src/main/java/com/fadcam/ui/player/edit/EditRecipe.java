@@ -358,6 +358,15 @@ public final class EditRecipe {
     /** The longest GIF and loop, in seconds (a loop is held in memory to play it backwards). */
     public static final double GIF_MAX_S = 15, LOOP_MAX_S = 6;
 
+    /** What to say when the bit picked for a GIF or a loop was longer than one can be, else null. */
+    public static String shortened(QuickEdit e, Map<String, Double> values, double playheadS, MediaFacts f) {
+        boolean gif = QuickEdits.GIF.equals(e.id);
+        if (!gif && !QuickEdits.LOOP.equals(e.id)) return null;
+        double max = gif ? GIF_MAX_S : LOOP_MAX_S, len = f.seconds();
+        double bit = Math.abs(v(e, values, "to", playheadS, len) - v(e, values, "from", playheadS, len));
+        return bit <= max + 0.05 ? null : String.format(Locale.ROOT, " (the first %.0f s of the bit you picked: that's as long as a %s can be)", max, gif ? "GIF" : "loop");
+    }
+
     private static double[] section(MediaFacts f, double from, double to, double max, String what) {
         double a = Math.max(0, Math.min(from, to)), b = Math.min(f.seconds(), Math.max(from, to));
         if (b - a < 0.3) throw new Refused("Pick a bit at least a third of a second long for the " + what + ".");
@@ -367,7 +376,7 @@ public final class EditRecipe {
 
     private static Plan gif(MediaFacts f, String in, String out, double from, double to) {
         double[] s = section(f, from, to, GIF_MAX_S, "GIF");
-        int w = Math.min(480, FrameMath.even(f.width));
+        int w = Math.min(f.width >= f.height ? 480 : 360, FrameMath.even(f.width));   // a tall one at 480 wide is three times the file
         List<String> a = start(in, Arrays.asList("-ss", n(s[0]), "-t", n(s[1])));
         a.addAll(Arrays.asList("-filter_complex",
                 "[0:v]fps=12,scale=" + w + ":-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];"
@@ -387,9 +396,9 @@ public final class EditRecipe {
         for (String enc : ENCODERS) {
             List<String> a = start(in, Arrays.asList("-ss", n(s[0]), "-t", n(s[1])));
             a.addAll(Arrays.asList("-filter_complex",
-                    "[0:v]" + size + ",split[f][r0];[r0]reverse[r];[f][r]concat=n=2:v=1:a=0[v]",
+                    "[0:v]" + (f.fps > 31 ? "fps=30," : "") + size + ",split[f][r0];[r0]reverse[r];[f][r]concat=n=2:v=1:a=0[v]",
                     "-map", "[v]", "-an"));
-            a.addAll(venc(enc, FrameMath.bitrate(f, ow, oh), f.fps));
+            a.addAll(venc(enc, FrameMath.bitrate(f, ow, oh), Math.min(30, f.fps)));   // every frame is held in memory: 60 a second is twice the room
             a.addAll(tail(out, "mp4"));
             tries.add(a);
         }
@@ -401,7 +410,9 @@ public final class EditRecipe {
         String vf = null, af = null;
         if (f.hasVideo) {
             vf = "setpts=PTS/" + n(s);
-            if (f.fps * s > 60) vf += ",fps=" + (silent ? 30 : 60);
+            // Said outright: left to the encoder, the frames it drops put the picture a frame or two behind its sound.
+            double most = silent ? 30 : s > 1 && f.fps >= 1 ? Math.min(60, f.fps) : 60;
+            if (f.fps * s > most) vf += ",fps=" + n(most);
         }
         if (f.hasAudio && !silent) af = atempo(s);
         if (!f.hasVideo && af == null) throw new Refused("There's nothing to speed up.");
@@ -509,7 +520,7 @@ public final class EditRecipe {
             if (got == null) throw new Refused("Missing " + arg + ".");
             return got;
         }
-        double x = got != null ? got : spec.start(playheadS, len);
+        double x = got != null ? got : e.start(spec, playheadS, len);
         return Math.max(spec.min, Math.min(spec.top(len), x));
     }
 

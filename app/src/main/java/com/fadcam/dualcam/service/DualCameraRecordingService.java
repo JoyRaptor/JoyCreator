@@ -441,6 +441,10 @@ public class DualCameraRecordingService extends Service {
             safRecordingUri = null;
             safOutputFileName = null;
         }
+        if (openTake != null) {
+            openTake.removeIfEmpty(getApplicationContext());       // the take ended in order: its note goes
+            openTake = null;
+        }
 
         prefs.setRecordingInProgress(false);
         releaseWakeLock();
@@ -1207,6 +1211,9 @@ public class DualCameraRecordingService extends Service {
                 transitionToError(getString(R.string.record_no_room_to_start));
                 return;
             }
+            // Noted like the camera's and the screen's take: if the app dies in it, the person is told at the next start.
+            openTake = new com.fadcam.services.EmptyTake();
+            openTake.made(this, safRecordingUri == null ? outputFile : null, safRecordingUri);
             if (safRecordingPfd != null && safRecordingUri != null) {
                 lastRecordingUriString = safRecordingUri.toString();
             } else if (outputFile != null) {
@@ -1548,6 +1555,9 @@ public class DualCameraRecordingService extends Service {
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
 
     private final com.fadcam.media.PhoneCare phoneCare = new com.fadcam.media.PhoneCare();
+
+    /** The take that is going on, noted so that a death in the middle of it can be told ({@code EmptyTake.onAppStart}). */
+    @Nullable private com.fadcam.services.EmptyTake openTake;
 
     /** The take has run for a while and no picture reached its file: says so and stops, leaving no empty file. */
     private void noFilm() {

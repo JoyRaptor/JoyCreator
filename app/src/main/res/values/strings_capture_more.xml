@@ -8,8 +8,8 @@
     <string name="long_takes_none">This phone has no such setting.</string>
     <string name="screen_page_waves">Show the sound</string>
     <string name="screen_page_waves_none">Nothing</string>
-    <string name="screen_page_waves_look">A VisLab look</string>
-    <string name="screen_page_waves_looks">VisLab looks</string>
+    <string name="screen_page_waves_look">A MusicScape look</string>
+    <string name="screen_page_waves_looks">MusicScape looks</string>
     <string name="screen_page_waves_hint">The sound is drawn along the bottom of the film while you record.</string>
     <string name="screen_page_waves_look_hint">The look moves with the sound along the bottom of the film. It is drawn when you record, not here.</string>
     <string name="screen_page_waves_silent">This film has no sound to show.</string>

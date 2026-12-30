@@ -57,7 +57,7 @@ final class RoomRig implements Application.ActivityLifecycleCallbacks {
 
     /** It clears what a person has open and answers the first steps for them: never on somebody's own phone. */
     void start() {
-        assumeTrue("only on an emulator", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
+        assumeTrue("SKIPPED: emulators only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) ui().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         clear();
         ((Application) app.getApplicationContext()).registerActivityLifecycleCallbacks(this);

@@ -197,6 +197,12 @@ final class ScenePlayers implements SceneClock.Cast {
         rec.remove(id);
     }
 
+    /** Does anyone of the scene speak now? (Not the one in hand: the room plays that voice.) */
+    boolean sounding() {
+        for (cc.joycreator.avatar.perform.TakeVoicePlayer v : voicePlayers.values()) if (v.sounding()) return true;
+        return false;
+    }
+
     /** The scene closed or the room paused: every voice stops and its sound is let go. */
     void releaseVoices() {
         for (cc.joycreator.avatar.perform.TakeVoicePlayer v : voicePlayers.values()) v.release();

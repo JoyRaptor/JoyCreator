@@ -15,7 +15,7 @@ import com.fadcam.markdoc.DocLooks;
  */
 final class PrompterPrefs {
 
-    private static final String FILE = "capture_prompter";
+    static final String FILE = "capture_prompter";
     private final SharedPreferences p;
 
     PrompterPrefs(@NonNull Context c) {

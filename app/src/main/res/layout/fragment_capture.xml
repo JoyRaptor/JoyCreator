@@ -365,6 +365,7 @@
             <!-- F2 + G3: photo, torch, record, flip (pause while recording) -->
             <FrameLayout
                 android:id="@+id/capture_row"
+                android:tag="dialogkit_keep_clear"
                 android:layout_width="match_parent"
                 android:layout_height="80dp"
                 android:clipChildren="false">

@@ -228,7 +228,6 @@ public class DetectWallFragment extends Fragment
         stage.addView(empty, new FrameLayout.LayoutParams(-1, -1));
 
         stage.addView(new DateHandle(c, list, at -> adapter.heading(c, at)), new FrameLayout.LayoutParams(-1, -1));
-        DetectFoot.keepClear(stage);
         bar = new MomentBar(c, this);
         stage.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         return stage;

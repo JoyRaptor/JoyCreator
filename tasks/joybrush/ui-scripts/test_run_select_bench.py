@@ -88,6 +88,16 @@ class FakeAdb:
         raise AssertionError(f"Unexpected fake ADB call: {args!r}")
 
 
+def release_without_windows(path, identity, content):
+    """For a machine that is not Windows. There the runner keeps every claim on purpose (release_windows_claim), so the
+    tests of WHEN run() lets a claim go would all fail. How it is let go is Windows' own call, tested on Windows only."""
+    stat = path.stat()
+    if (stat.st_dev, stat.st_ino) != identity or path.read_bytes() != content:
+        return False
+    path.unlink()
+    return True
+
+
 class RunnerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -129,6 +139,8 @@ class RunnerTests(unittest.TestCase):
             patch.dict("os.environ", {"LOCALAPPDATA": str(self.appdata), "SANDBOX_SERIAL": "FAKE"}),
             patch.object(runner.time, "sleep", return_value=None),
         ]
+        if os.name != "nt":
+            active.append(patch.object(runner, "release_windows_claim", release_without_windows))
         if monotonic is not None:
             active.append(patch.object(runner.time, "monotonic", side_effect=monotonic))
         return active

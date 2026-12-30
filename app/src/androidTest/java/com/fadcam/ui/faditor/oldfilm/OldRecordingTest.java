@@ -53,7 +53,7 @@ public final class OldRecordingTest {
     private FaditorEditorActivity editor;
 
     @Before public void ready() throws Exception {
-        org.junit.Assume.assumeFalse("our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        org.junit.Assume.assumeFalse("SKIPPED: our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         for (String old : new String[]{"oldfilm_1_offer", "oldfilm_2_fixed"}) new File(app.getFilesDir(), "avatar-emu/oldfilm/" + old + ".png").delete();
         film = new File(app.getFilesDir(), "TEST-old-recording.mp4");
         try (InputStream in = ins.getContext().getAssets().open("oldfilm/still_screen_before_1224.mp4"); FileOutputStream out = new FileOutputStream(film)) {

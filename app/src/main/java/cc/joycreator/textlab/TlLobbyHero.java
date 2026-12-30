@@ -66,8 +66,8 @@ public final class TlLobbyHero {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
             File out = new File(dir, "hero-" + System.currentTimeMillis() + ".jpg");
-            try (OutputStream o = new FileOutputStream(out)) {
-                b.compress(Bitmap.CompressFormat.JPEG, 88, o);
+            try {
+                com.fadcam.joyfolder.android.WholePicture.write(b, Bitmap.CompressFormat.JPEG, 88, out);   // on a full phone the last good one stays
             } catch (Exception e) {
                 return;
             } finally {

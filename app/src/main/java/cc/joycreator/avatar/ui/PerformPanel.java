@@ -370,18 +370,18 @@ public final class PerformPanel extends LinearLayout {
         // pads (the lead, 11-28: squeezed between the pads they collided with the stick pad).
         ChipWrap voice = new ChipWrap(c, px(6));
         micChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic()), R.drawable.av_ic_mic);
-        voice.addView(micChip);
-        voice.addView(chip(c, c.getString(R.string.avatar_lipcal), c.getString(R.string.avatar_hover_lipcal), v -> host.lipCalibrate()));   // P048: say Ah, Ee, Oo, Ss
+        voice.addView(CardHands.byHand(micChip));
+        voice.addView(CardHands.byHand(chip(c, c.getString(R.string.avatar_lipcal), c.getString(R.string.avatar_hover_lipcal), v -> host.lipCalibrate())));   // P048: say Ah, Ee, Oo, Ss
         voice.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()), R.drawable.av_ic_note));
         faceChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace()), R.drawable.av_ic_cam);
         faceWords = R.string.avatar_face;                               // (a new chip: its words follow the mode from the next paint)
-        voice.addView(faceChip);
+        voice.addView(CardHands.byHand(faceChip));
         // the face's settings live in a sheet behind a chip beside Face while the face is on (the owner, 11-28: no half-width
         // column of them; no long press on Face: a slow tap would open the sheet instead of changing the mode)
         if (faceSheet == null) faceSheet = new FaceSheet((android.app.Activity) c, host);
         faceSettingsChip = chip(c, c.getString(R.string.avatar_face_settings), c.getString(R.string.avatar_hover_face_settings), v -> faceSheet.open());
         faceSettingsChip.setVisibility(View.GONE);
-        voice.addView(faceSettingsChip);
+        voice.addView(CardHands.byHand(faceSettingsChip));
         if (host.stick() != null) {
             stickChip = chip(c, c.getString(R.string.avatar_joystick), c.getString(R.string.avatar_hover_joystick), v -> {
                 host.setStickOpen(!host.stickOpen());

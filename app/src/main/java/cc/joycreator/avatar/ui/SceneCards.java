@@ -488,6 +488,6 @@ final class SceneCards {
             }
         });
         box.addView(b);
-        return box;
+        return CardHands.slider(box, name, min, max, 1, value, value + unit, v -> fn.run((int) Math.round(v)));
     }
 }

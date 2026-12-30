@@ -729,7 +729,7 @@ public final class MotionOrderParityTest {
     @Test public void aPingPongRepeatOpenedPausedDrawsTheBackwardFrame() throws Exception {
         // The cloud emulators are x86_64 and run the app's arm64 ffmpeg through translation, which
         // dies on its first SIMD instruction (SIGILL, run 48720743196): reverse bakes need a phone.
-        org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",
+        org.junit.Assume.assumeFalse("SKIPPED: reverse bakes need an arm64 device",
                 android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         Context app = MotionEmu.ins().getTargetContext();
         parity("order-parity", 1f, MS, false);   // writes the film and pictures
@@ -774,7 +774,7 @@ public final class MotionOrderParityTest {
      * export 9.0%, preview vs true export 0.0%.
      */
     @Test public void aPingPongLoopDrawsTrueOrderInItsRepeat() throws Exception {
-        org.junit.Assume.assumeFalse("reverse bakes need an arm64 device",
+        org.junit.Assume.assumeFalse("SKIPPED: reverse bakes need an arm64 device",
                 android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         Context app = MotionEmu.ins().getTargetContext();
         parity("order-parity", 1f, MS, false);   // writes the film and pictures

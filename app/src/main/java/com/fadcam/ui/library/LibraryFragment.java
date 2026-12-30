@@ -315,6 +315,7 @@ public class LibraryFragment extends BaseFragment {
                 | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         // App lock first (12-09): recordings stay hidden until unlocked.
         if (!lock.admit(this, this::reload)) return;
+        filter.setSort(LibraryPrefs.sort(requireContext()));   // Joybot may have changed the order
         // Read again on every return: a project edited, a drawing saved, a file shared in.
         LibraryShelf.get().addListener(arrivals);
         reload();

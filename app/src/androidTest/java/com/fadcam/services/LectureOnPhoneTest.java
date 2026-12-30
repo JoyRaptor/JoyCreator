@@ -36,7 +36,7 @@ public class LectureOnPhoneTest {
     private final List<DocumentFile> mine = new ArrayList<>();
 
     @Before public void ready() {
-        assumeTrue("true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
+        assumeTrue("SKIPPED: a take on a real phone, only when asked for with phoneTakes", "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
         t = new TakeTrouble();
         t.rig.prefs.setStorageMode(SharedPreferencesManager.STORAGE_MODE_INTERNAL);
     }
@@ -48,7 +48,7 @@ public class LectureOnPhoneTest {
 
     @Test public void aLectureInTheFolder() throws Exception {
         String folder = t.rig.prefs.getCustomStorageUri();
-        assumeTrue("this phone has a chosen folder", folder != null);
+        assumeTrue("SKIPPED: needs a chosen folder", folder != null);
         t.rig.prefs.setStorageMode(SharedPreferencesManager.STORAGE_MODE_CUSTOM);
         Set<Uri> before = new HashSet<>();
         for (DocumentFile f : inFolder(folder)) before.add(f.getUri());

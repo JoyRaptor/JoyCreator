@@ -18401,7 +18401,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             androidx.appcompat.widget.TooltipCompat.setTooltipText(stemsBox,
                     getString(R.string.export_stems_tooltip));
             if (namedRegionExport || com.fadcam.ui.faditor.export.StemPlan.create(project.getName(),
-                    hasFilmSound(tl), stemLanesOf(tl)).isEmpty()) {
+                    com.fadcam.ui.faditor.export.StemLanes.film(tl), com.fadcam.ui.faditor.export.StemLanes.of(tl)).isEmpty()) {
                 stemsBox.setVisibility(View.GONE);
                 // exportCheckbox adds its explanatory note as the next sibling.
                 int stemsDescIndex = root.indexOfChild(stemsBox) + 1;
@@ -19369,11 +19369,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         try {
             Timeline tl = project.getTimeline();
             java.util.List<com.fadcam.ui.faditor.export.StemPlan.Stem> stems =
-                    com.fadcam.ui.faditor.export.StemPlan.create(project.getName(), hasFilmSound(tl),
-                            stemLanesOf(tl), getString(R.string.export_stems_film),
-                            // W1-P020: a sound group is one stem (its sub-mix) instead of its lanes.
-                            com.fadcam.ui.faditor.audio.bus.AudioBusPlan.stemGroups(tl.getAudioGroups()),
-                            tl.getAudioGroups().routes());
+                    com.fadcam.ui.faditor.export.StemLanes.plan(this, project, project.getName());
             if (stems.isEmpty()) throw new IllegalArgumentException("no sound lane to split into stems");
             final long lengthMs = tl.getTotalDurationMs();
             if (!queued) prepareMemoryForExport();
@@ -19429,29 +19425,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.error(this, getString(R.string.faditor_export_error,
                     detail == null ? "could not export stems" : detail), Toast.LENGTH_LONG).show();
         }
-    }
-
-    /** W1-P020: the sound lanes top to bottom, each marked heard when a clip on it reaches the mix. */
-    @NonNull
-    private static java.util.List<com.fadcam.ui.faditor.export.StemPlan.Lane> stemLanesOf(
-            @NonNull Timeline tl) {
-        java.util.List<com.fadcam.ui.faditor.export.StemPlan.Lane> lanes = new java.util.ArrayList<>();
-        for (var track : tl.getAudioTracks()) {
-            boolean heard = false;
-            if (!track.isMuted()) {
-                for (var item : track.getItems()) {
-                    com.fadcam.ui.faditor.model.AudioClip ac = item.getAudioClip();
-                    if (ac != null && !ac.isMuted()) { heard = true; break; }
-                }
-            }
-            lanes.add(new com.fadcam.ui.faditor.export.StemPlan.Lane(track.getId(), track.getName(), heard));
-        }
-        return lanes;
-    }
-
-    /** W1-P020: the film has its own sound to stem (spine clips or picture-in-picture clips). */
-    private static boolean hasFilmSound(@NonNull Timeline tl) {
-        return tl.getClipCount() > 0 || !tl.getOverlayClips().isEmpty();
     }
 
     /**
@@ -20178,8 +20151,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<Long> times = com.fadcam.ui.faditor.ai.joybot.ChatMarks.of(snapshot);
         if (times == null || markerState == null || project == null
                 || !project.getId().equals(markerProjectId)) return snapshot;
-        com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = markerState.copy();
-        reconcileMarkTimes(marks, times);
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = com.fadcam.ui.faditor.ai.joybot.ChatMarks.pages(snapshot, markerState);
+        if (marks == null) {
+            marks = markerState.copy();
+            reconcileMarkTimes(marks, times);
+        }
         return withUndoMarks(snapshot, marks);
     }
 
@@ -53469,7 +53445,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             characterDropDone = true;
             getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
             if (p == null) {
-                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_character_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             if (empty) {
@@ -53504,7 +53480,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             sceneDropDone = true;
             getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
             if (sc == null) {
-                JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_scene_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
@@ -53538,7 +53514,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
             if (isFinishing() || project == null) return;
             if (p == null) {
-                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_character_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             insertStudioCharacter(p, at);

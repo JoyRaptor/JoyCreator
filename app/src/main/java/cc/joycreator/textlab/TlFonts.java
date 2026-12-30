@@ -130,9 +130,7 @@ final class TlFonts {
                 byte[] data = jf.readAll(family.substring(FILE.length()));
                 f = new java.io.File(dir, stem + data.length + ".ttf");
                 if (!f.exists() || f.length() != data.length) {
-                    try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
-                        os.write(data);
-                    }
+                    com.fadcam.joyfolder.WholeFile.write(f, data);
                 }
             } catch (Exception e) {
                 f = newest(dir.listFiles((d, n) -> n.startsWith(stem)));

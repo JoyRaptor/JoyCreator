@@ -17,7 +17,6 @@ import com.fadcam.joyfolder.android.JoyFolderHome;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -105,12 +104,15 @@ public final class StudioCharacter {
         final Context app = c.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         JoyFolderHome.io().execute(() -> {
-            Prepared p;
+            Prepared p = null;
+            Throwable why = null;
             try {
                 p = prepareNow(app, ref, assetsDir);
             } catch (Exception | OutOfMemoryError e) {
-                p = null;
+                why = e;
+                android.util.Log.w("AvatarStudio", "character not made ready", e);
             }
+            if (p == null) cc.joycreator.avatar.file.PhoneFull.note(app, why);
             final Prepared fp = p;
             main.post(() -> done.accept(fp));
         });
@@ -143,7 +145,7 @@ public final class StudioCharacter {
         // the standing picture: the take's first frame, posed by whatever poser is installed
         float s = PICTURE_SIDE / (float) Math.max(doc.w, doc.h);
         int w = Math.max(1, Math.round(doc.w * s)), h = Math.max(1, Math.round(doc.h * s));
-        if (!assetsDir.exists() && !assetsDir.mkdirs()) return null;
+        if (!assetsDir.exists() && !assetsDir.mkdirs()) throw new java.io.IOException("no folder for the picture: " + assetsDir);   // a full phone: the person hears why
         File png = new File(assetsDir, "character-" + uid + ".png");
         // dropped again: the new picture is a new file and the old one stays as it was, so Studio's Undo of the drop can
         // give the items already using it their old picture back (Claude X6 M17, Codex X6 C9)
@@ -154,9 +156,7 @@ public final class StudioCharacter {
             Canvas cv = new Canvas(bmp);
             cv.scale(s, s);
             poser.draw(cv, TakeClock.sample(take, 0), 0);
-            try (FileOutputStream out = new FileOutputStream(png)) {
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-            }
+            com.fadcam.joyfolder.android.WholePicture.png(bmp, png);
         } finally {
             poser.release();
             bmp.recycle();
@@ -165,8 +165,11 @@ public final class StudioCharacter {
                 take.toJson().toString(), TakeClock.lengthMs(take), voice);
     }
 
-    /** The take's voice ({@code data:audio/wav;base64,...}) as a WAV file in Studio's audio folder, or null. */
-    static File writeVoice(Context c, JSONObject voice, String uid) {
+    /**
+     * The take's voice ({@code data:audio/wav;base64,...}) as a WAV file in Studio's audio folder, or null when it has none. Throws when
+     * there is no room for it: the character came into the film without its voice, and nobody was told (12-25).
+     */
+    static File writeVoice(Context c, JSONObject voice, String uid) throws java.io.IOException {
         if (voice == null) return null;
         String wav = voice.optString("wav", "");
         int comma = wav.indexOf(',');
@@ -177,12 +180,10 @@ public final class StudioCharacter {
             File dir = new File(c.getFilesDir(), "faditor_audio");
             if (!dir.exists() && !dir.mkdirs()) return null;
             File f = new File(dir, "character_voice_" + uid + "_" + System.currentTimeMillis() + ".wav");
-            try (FileOutputStream out = new FileOutputStream(f)) {
-                out.write(raw);
-            }
+            com.fadcam.joyfolder.WholeFile.write(f, raw);
             return f;
-        } catch (Exception e) {
-            return null;
+        } catch (RuntimeException e) {
+            return null;                       // not a voice at all
         }
     }
 

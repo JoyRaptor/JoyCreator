@@ -126,10 +126,19 @@ public final class LookExport {
      * HERO-1: the lobby hero's clip for a look, made by this same renderer and encoder at the hero card's size
      * ({@code w} x {@code h}), {@code seconds} long, from the look's moment in its stride (as its previews), and
      * written to {@code out} (a {@code .hero.mp4} beside the hero's still). Never into the person's exports.
-     * {@code done} runs on the main thread: the path, or null when it was not made.
+     * {@code done} runs on the main thread: the path, or null when it was not made (always null on a phone with no
+     * hardware H.264 encoder: {@link com.fadcam.ui.lobby.hero.HeroEncoderRule}).
      */
     public static void heroClip(@NonNull Context c, @NonNull JSONObject look, @NonNull String words, int w, int h,
                                 double seconds, @NonNull File out, @NonNull java.util.function.Consumer<String> done) {
+        // The other rooms' rule for a lobby clip: a phone with only a software encoder makes none. It took the
+        // processor for the whole three seconds and held a slow phone up, for a picture nobody had asked for.
+        // Asked before anything is set up, so the answer comes at once. An export the person asks for is not held to it.
+        if (com.fadcam.ui.lobby.hero.HeroClipRing.hardwareEncoder(w, h) == null) {
+            Log.i(TAG, "no lobby clip: no hardware H.264 encoder: a software one would slow the room");
+            new Handler(Looper.getMainLooper()).post(() -> done.accept(null));
+            return;
+        }
         Job job = new Job(look, words, Kind.VIDEO, w, h, false, seconds);
         LookExport e = new LookExport(c, job, new Listener() {
             @Override public void progress(float f) { }

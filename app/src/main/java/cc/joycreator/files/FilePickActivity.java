@@ -478,6 +478,10 @@ public final class FilePickActivity extends AppCompatActivity {
                 }
                 // Said here, and the screen stays long enough to read it: in the room the line came up under
                 // the room's own question about the new film and was never seen.
+                // The button has nothing left to do, and the line stands where it stood: it steps aside first
+                // (designer, 12-30: the line on top of it read as a pill inside a pill).
+                add.setEnabled(false);
+                add.animate().alpha(0f).setDuration(150).withEndAction(() -> add.setVisibility(View.INVISIBLE)).start();
                 JoyToast.warn(this, says, JoyToast.LENGTH_LONG).show();
                 list.postDelayed(() -> {
                     if (!isFinishing() && !isDestroyed()) finish();

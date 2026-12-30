@@ -35,36 +35,37 @@ public final class ToolRouter {
 
     static {
         Map<String, String> f = new LinkedHashMap<>();
-        f.put("clips", "the video clips: split, delete, trim, speed, mute, move, crop, rotate, flip, loop, zoom");
-        f.put("transcript", "what's said: transcribe, words, ums and fillers, silences, chapters, fix words");
-        f.put("text", "text layers: add, words, font, colour, outline, shadow, glow, text animation");
-        f.put("captions", "captions / subtitles: on, off, style, look");
+        f.put("clips", "the video clips: split, delete, trim, speed, mute, move, crop, rotate, flip, loop, zoom, join a split again");
+        f.put("transcript", "what's said: transcribe, words, ums and fillers, silences, chapters, fix or strike words, who speaks, versions; a stretch quiet, bleeped or cleaned");
+        f.put("text", "text layers: add, words, how lines break, running timers, font, colour, outline, shadow, glow, text animation");
+        f.put("captions", "captions / subtitles: on, off, style, look, tracks, saved styles");
         f.put("audio", "sound: volume, fades, cross-fades, pan, channels, groups, music under the voice (ducking), clean-up, beats, lining up recordings, visualizers");
         f.put("transitions", "transitions between clips");
         f.put("slides", "AI title slides: make, read, rewrite");
         f.put("media", "pictures and video to add: B-roll, the Library's media, relinking missing files");
-        f.put("motion", "movement over time: keyframes for position, size, rotation, opacity");
+        f.put("motion", "movement over time: keyframes for position, size, rotation, opacity; a picture that pans, zooms (Ken Burns), slides, fits or fills");
         f.put("looks", "how things look: colour grade, LUTs, blend modes, green screen, position and size of layers");
         f.put("effects", "effect cards on pictures and sounds: blur, glow, vignette, VHS, shake, echo, reverb, equaliser, tones and noise; add, skip, order, strength, keys");
-        f.put("organise", "layers: order, duplicate, hide, lock, link, markers");
-        f.put("sprites", "sprite sheets: grid, cell names and tags, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
-        f.put("avatar", "avatar puppet rigs");
+        f.put("organise", "layers and the rows they are on: order, duplicate, hide, lock, mute or hear only one row, delete a row, link, markers");
+        f.put("sprites", "sprite sheets: grid, order, cell names and tags, baking, a character from one, pivot, background key, mouth shapes, animations, sequences, placing a sprite on the video");
+        f.put("avatar", "Avatar Studio, the character room: a part's settings, name and kind, stances, colour sets, looks, scenes, takes, sending to Studio; avatar puppet rigs");
         f.put("story", "the story: structure, best parts, B-roll and chapter proposals");
-        f.put("project", "the whole project: export, canvas shape, health check");
-        f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers and knobs, music links, brand colours");
-        f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
-        f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
+        f.put("project", "the whole project: its name, export, canvas shape, gap mode, true layer order, health check");
+        f.put("library", "the Library's things: rename, move to a folder, Trash, pin to the Story Board, save to the gallery, tags, order, earlier copies");
+        f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers, saved parts and knobs, music links, brand colours, what plays, sending a look to Studio");
+        f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, light, saving, renaming or deleting a look, a picture or video of it, sending it to Studio");
+        f.put("capture", "Capture: record with the camera or the screen, take a photo, camera, lens, zoom, light, film quality and stamp, the voice recorder, the teleprompter");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
         f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, tuning brushes and making new ones (each tried with a trial stroke), drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
         f.put("pictures", "pictures themselves: cut a picture out of its plain background (a see-through PNG)");
         FAMILIES = Collections.unmodifiableMap(f);
 
         w("clips", "clips?|cut|split|trim|speed|faster|slower|slow( it)?|mute|unmute|crop|rotate|flip|mirror|loop|"
-                + "zoom|delete|remove the|freeze|pitch|reorder|shorten|lengthen|first|second|last");
+                + "zoom|delete|remove the|freeze|pitch|reorder|shorten|lengthen|first|second|last|join|heal|rejoin");
         w("transcript", "transcri\\w*|words?|said|says|saying|ums?|uhs?|filler\\w*|silen\\w*|pauses?|chapters?|"
-                + "enhance|spoken|talk\\w*");
-        w("text", "text|title|font|typeface|bold|italic|outline|shadow|glow|letters?|headline|label|wording");
-        w("captions", "captions?|subtitles?|cc");
+                + "enhance|spoken|talk\\w*|speak\\w*|strike|struck|bleep\\w*|beep|swear\\w*|srt|vtt|stretch|who");
+        w("text", "text|title|font|typeface|bold|italic|outline|shadow|glow|letters?|headline|label|wording|wrap\\w*|lines?|timers?|count ?(down|up)|countdown|clock");
+        w("captions", "captions?|subtitles?|cc|srt|vtt");
         w("audio", "audio|sound|music|song|volume|loud\\w*|quiet\\w*|duck\\w*|fades?|fading|voice|noise|"
                 + "visuali[sz]er|bass|mix|echo\\w*|nois\\w*|hiss|hum|clean\\w*|mic(rophone)?|pan\\w*|channels?|mono|stereo|(one|left|right) ear|beats?|"
                 + "tempo|bpm|claps?|line .*up|align\\w*|sync\\w*|cross-?fad\\w*|group\\w*");
@@ -73,24 +74,26 @@ public final class ToolRouter {
                 + "(white|pink) noise|strength|clean-?up");
         w("transitions", "transitions?|dissolve|wipe|crossfade|between( the)? clips");
         w("slides", "slides?|title card|intro|outro|credits|end card|opening");
-        w("media", "b-?roll|pictures?|photos?|images?|stock|media|footage|relink|missing|library|recordings?");
-        w("motion", "motion|animat\\w*|keyframes?|spin|bounce|fly|slide (it )?in|zoom (it )?in|zoom out|"
+        w("media", "b-?roll|colou?r clip|(black|white|green|blue|red|plain|solid) (clip|screen|background)|pictures?|photos?|images?|stock|media|footage|relink|missing|library|recordings?");
+        w("motion", "motion|animat\\w*|keyframes?|spin|bounce|fly|slide (it )?in|ken burns|pan|fits?|fill\\w*|zoom (it )?in|zoom out|"
                 + "move\\w* .*(over|across|from|to)|grow|shrink");
         w("looks", "looks?|colou?r grade|grade|lut|filter|blend|chroma|green ?screen|key out|mask|warm\\w*|cool\\w*|"
                 + "bright\\w*|contrast|saturat\\w*|vintage|cinematic|bigger|smaller|position|corner");
         w("organise", "layers?|order|in front|behind|bring .* front|send .* back|duplicate|copy of|lock|hide|"
-                + "unhide|markers?|bookmark|link\\w*|unlink|follow\\w*|attach\\w*|stick to|detach|pins?|group");
+                + "unhide|markers?|marks?|bookmarks?|regions?|chapters?|link\\w*|unlink|follow\\w*|attach\\w*|stick to|detach|pins?|group|rows?|solo|only|tidy|empty");
         w("sprites", "sprites?|sprite sheet|sheet|cells?|frames?|walk cycle|character|expressions?|mouths?|visemes?|lip.?sync");
-        w("avatar", "avatar|puppet|rig");
+        w("avatar", "avatar|puppet|rig|characters?|stances?|pose|colou?r sets?|scenes?|breath\\w*|blink\\w*|sway\\w*|swing\\w*|wind|haze|(all )?fours|arms?|legs?|perform\\w*");
         w("story", "story|narrative|structure|best (part|bits|moments)|highlights?|b-?roll|chapters?");
+        w("library", "library|rename|folders?|trash|bin|delete|throw away|pin|unpin|gallery|tags?|sort|order|(earlier|older|previous) (cop\\w*|versions?)|recordings?|exports?|drawings?|projects?");
         w("vislab", "music ?scape|vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");
         w("textlab", "title ?screen|text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
-        w("capture", "record(ing)?|film(ing)?|camera|webcam");
+        w("capture", "record(ing|er)?|film(ing)?|camera|webcam|photos?|selfie|snapshot|lens(es)?|zoom|torch|flashlight|light|mirror|brightness|exposure|focus|4k|1080p?|720p?|fps|stamp|"
+                + "watermark|date|time ?zone|compass|voice (note|memo|recorder)|bookmark|teleprompter|prompter|script|autocue");
         w("joybot", "tricks?|backflip|hop|beg|roll over|sleep|nap|dance|show off");
         w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse|"
                 + "symmetr\\w*|mandala|radial|trace|tracing");
         w("pictures", "cut ?out|cut it out|remove (the )?background|background off|transparent|see.?through|png");
-        w("project", "export|render|save|share|post|upload|health|broken|check|canvas|aspect|vertical|"
+        w("project", "rename|call it|gaps?|layer order|export|render|save|share|post|upload|health|broken|check|canvas|aspect|vertical|"
                 + "square|landscape|portrait|tiktok|reels|youtube");
     }
 
@@ -177,8 +180,8 @@ public final class ToolRouter {
 
     static {
         String[][] spec = {
-                {"audio", "audio"}, {"visualizer", "audio"}, {"captions", "captions"}, {"care", "project"},
-                {"export", "project"}, {"inspect", CORE}, {"library", CORE}, {"navigate", CORE},
+                {"audio", "audio"}, {"visualizer", "audio"}, {"captions", "captions"}, {"transcript", "transcript"}, {"care", "project"},
+                {"export", "project"}, {"inspect", CORE}, {"library", CORE}, {"library_things", "library"}, {"navigate", CORE},
                 {"looks", "looks"}, {"effects", "effects"}, {"transform", "looks"}, {"motion", "motion"}, {"organise", "organise"},
                 {"slides", "slides"}, {"sources", "media"}, {"transitions", "transitions"},
                 {"text_look", "text"}, {"clip_shape", "clips"}, {"sprite_video", "sprites"}, {"director", CORE}, {"vislab", "vislab"},

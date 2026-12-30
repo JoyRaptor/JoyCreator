@@ -120,13 +120,19 @@ public final class KeysLooks implements PoseKeyBar.Host, LooksShelf.Host {
 
     @Override
     public void saveLook() {
+        saveLook(null);
+    }
+
+    /** As above, called {@code asked} (null: the next free name); what it is called, or null when it was not saved. */
+    public String saveLook(String asked) {
         CharacterDoc d = character.get();
-        if (d == null) return;
-        final String name = Looks.nextName(d.json, c.getString(R.string.avatar_kl_look_base));
+        if (d == null) return null;
+        final String name = asked != null && !Looks.named(d.json, asked) ? asked : asked != null ? Looks.nextName(d.json, asked) : Looks.nextName(d.json, c.getString(R.string.avatar_kl_look_base));
         final List<String> on = buttonsOn();
         final String mood = mood();
-        if (edits.apply(c.getString(R.string.avatar_kl_step_save_look, name), doc -> Looks.add(doc.json, Looks.capture(doc.json, name, on, mood))))
-            JoyToast.makeText(c, c.getString(R.string.avatar_kl_look_saved, name), Toast.LENGTH_SHORT).show();
+        if (!edits.apply(c.getString(R.string.avatar_kl_step_save_look, name), doc -> Looks.add(doc.json, Looks.capture(doc.json, name, on, mood)))) return null;
+        JoyToast.makeText(c, c.getString(R.string.avatar_kl_look_saved, name), Toast.LENGTH_SHORT).show();
+        return name;
     }
 
     @Override

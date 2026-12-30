@@ -1,0 +1,19 @@
+diff --git a/.github/workflows/take-tests.yml b/.github/workflows/take-tests.yml
+index d3dbbe2267..3a36e2b9fa 100644
+--- a/.github/workflows/take-tests.yml
++++ b/.github/workflows/take-tests.yml
+@@ -39,8 +39,12 @@ jobs:
+       fail-fast: false
+       matrix:
+         include:
+-          - part: begin
+-            tests: com.fadcam.media.FilmFileTest,com.fadcam.opengl.PainterTwinTest,com.fadcam.services.AskOnceTest,com.fadcam.services.CameraWontOpenTest,com.fadcam.services.EmptyTakeTest,com.fadcam.services.FilmlessTakeTest,com.fadcam.services.LateEngineTest,com.fadcam.services.NoFilmTest,com.fadcam.services.QuickThumbTest,com.fadcam.services.ResumeUnseenTest
++          # A list's names go into the emulator job's group name, which GitHub refuses past 400 letters (about 300 of names):
++          # the job then never starts and leaves no trace. Keep a list at five names or fewer.
++          - part: begin-a
++            tests: com.fadcam.media.FilmFileTest,com.fadcam.opengl.PainterTwinTest,com.fadcam.services.AskOnceTest,com.fadcam.services.CameraWontOpenTest,com.fadcam.services.EmptyTakeTest
++          - part: begin-b
++            tests: com.fadcam.services.FilmlessTakeTest,com.fadcam.services.LateEngineTest,com.fadcam.services.NoFilmTest,com.fadcam.services.QuickThumbTest,com.fadcam.services.ResumeUnseenTest
+           - part: long
+             tests: com.fadcam.services.LongTakeTest,com.fadcam.services.ScreenTakesTest,com.fadcam.services.SlowCardTest,com.fadcam.services.SlowPicturesTest,com.fadcam.services.StillScreenTest,com.fadcam.services.StopAtTheCutTest
+           - part: trouble

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Runs the test suites on GitHub's runner (.github/workflows/build.yml, variant "tests"), one after another, and
 # writes a SHORT summary: each suite's time and pass count, and for failures only the failing tests' own output.
+# The Studio list's whole log is kept beside it, in cloud-out/studio-log.txt (studio_log.sh).
 # Started by `tools/cloud-build.ps1 test <ref> [suites]`; not meant for the PC (there, run suites under the lock).
 #
 # Suites (default: all):
 #   jb-core        JoyBrush core            gradlew -p joybrush :core:jvmTest
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
-#   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
+#   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs core's fixture tests first)
 #   app-unit       the app's unit tests     gradlew :app:testDefaultDebugUnitTest (app/src/test; needs the prebuild of a harness suite)
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
 #   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
@@ -110,9 +111,17 @@ for s in $SUITES; do
                 echo "- \`jb-gl\` this branch does not have joybrush/tools/gl_checks.js" >> "$NOTRUN"
                 record jb-gl 0 1 "this branch does not have them" "NOT RUN"
             else
-                ls joybrush/core/build/*fixture* >/dev/null 2>&1 || [ -d joybrush/core/build/test-results ] || bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" -p joybrush :core:jvmTest > "$LOGS/jb-gl-fixtures.log" 2>&1
-                npm install --no-save --prefix "${RUNNER_TEMP:-/tmp}/gl" playwright-core@1.62.1 > "$LOGS/jb-gl-npm.log" 2>&1
-                NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
+                # The checks read files that core's fixture tests write. Gradle does not know of those files: when jb-core comes
+                # out of its cache, the results are there and the files are not (12-29: 6 of 11 red). So the tests that write
+                # them run here every time, past the cache.
+                if bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" -p joybrush :core:jvmTest --rerun --no-build-cache --tests '*FixtureTest' > "$LOGS/jb-gl-fixtures.log" 2>&1; then
+                    npm install --no-save --prefix "${RUNNER_TEMP:-/tmp}/gl" playwright-core@1.62.1 > "$LOGS/jb-gl-npm.log" 2>&1
+                    NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
+                else
+                    echo "- \`jb-gl\` core's fixture tests failed, so no shader check ran" >> "$LIST"
+                    { echo "#### jb-gl: core's fixture tests"; echo '```'; grep -E "error:|e: |FAILED|What went wrong" -A3 "$LOGS/jb-gl-fixtures.log" | head -40; echo '```'; echo; } >> "$FAILS"
+                    record jb-gl 0 0 "core's fixture tests failed, so no shader check ran"
+                fi
             fi ;;
         jb-androidkit) gradle_suite jb-androidkit joybrush/androidkit/build/test-results -p joybrush :androidkit:test ;;
         # Without Gradle's saved plan: after a suite with "-p joybrush" it could not be read back, 14 times out of 14 on
@@ -126,6 +135,9 @@ for s in $SUITES; do
                 timeout 300 sudo apt-get install -y -q ffmpeg || { timeout 120 sudo apt-get update -q; timeout 300 sudo apt-get install -y -q ffmpeg; }
             } > "$LOGS/ffmpeg-install.log" 2>&1 || echo "ffmpeg could not be fetched: $(tail -1 "$LOGS/ffmpeg-install.log" | cut -c1-150)"
             harness studio "^Studio harness:" bash tools/jvm-harness/run-studio-all.sh
+            # Every suite's own lines, for whoever reads the run later.
+            bash "$(dirname "${BASH_SOURCE[0]}")/studio_log.sh" "$LOGS/studio.log" tools/jvm-harness/out-studio-all "$OUT/studio-log.txt" \
+                || echo "the whole Studio log could not be written"
             grep -E '^(NOT RUN|PARTLY) ' "$LOGS/studio.log" | sed -E 's/^(NOT RUN|PARTLY) +([^ ]+) +[0-9]+s +(not run: )?/- `studio \/ \2` /' >> "$NOTRUN"
             # Each failing harness suite's own last lines (the overall log only names it).
             for l in tools/jvm-harness/out-studio-all/*.log; do

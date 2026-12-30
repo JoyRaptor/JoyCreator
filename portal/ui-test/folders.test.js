@@ -28,7 +28,7 @@ test('safe is said only when the engine says so, and never of a device that wait
   assert.deepStrictEqual(F.told(w('a', { left_out: 12 }), f()), ['Everything is safe on Laptop, except 12 files it leaves out', true]);
   const unsure = [
     [w('a'), f({ paused: true })], [w('a', { here: false }), f()], [w('a', { joined: false }), f()],
-    [w('a', { resting: true }), f()], [w('a', { has_all: false, lacks: null }), f()], [w('a'), f({ vanished: [v] })]
+    [w('a', { resting: true }), f()], [w('a', { has_all: false, lacks: null }), f()], [w('a'), f({ vanished: [v] })], [w('a'), f({ now: { is: 'not_found' } })]
   ];
   for (const [dev, fold] of unsure) {
     const [words, ok] = F.told(dev, fold);
@@ -197,4 +197,39 @@ test('undo names the files of its own press, a renamed one by the name it has ag
   assert.deepStrictEqual(at(['a.png', 'a (2).png'], ['a (2).png']), ['a.png', 'a (2).png']);
   assert.deepStrictEqual(at(['p/.gitignore', 'v1.2/notes', 'notes.from last summer in the garden'], ['p/.gitignore (2)', 'v1.2/notes (2)', 'notes.from last summer in the garden (2)']), ['p/.gitignore (2)', 'v1.2/notes (2)', 'notes.from last summer in the garden (2)']);
   assert.deepStrictEqual(at('a.png', ['a (new).png', 'b/a (2).png', 'a (2).jpg']), ['a.png']);
+});
+
+test('a device that only receives says so, and what is only there is counted', () => {
+  const one = f({ receives: true, extra: 3 });
+  assert.deepStrictEqual(F.say(one, devices), ['Only receives, 1,204 files', 0]);
+  const open = F.SHEETS.folder({ id: 'f', only: true }, s({ folders: [one] }));
+  assert.match(open, /This phone only receives: what is deleted elsewhere stays here/);
+  assert.match(open, /3 files are only here\./);
+  assert.match(open, /aria-checked="true" data-fo="receive"/);
+  assert.match(F.SHEETS.folder({ id: 'f', only: true, let: true }, s({ folders: [one] })), /They go to all your devices.*data-fo="receive" data-a="go"/s);
+  assert.ok(!/data-fo="only"/.test(F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ mode: 'keep', receives: true })] }))), 'a safe copy has nothing to choose');
+  assert.deepStrictEqual(F.told(w('a', { receives: true }), f()), ['Everything is safe on Laptop. It only receives', true]);
+});
+
+test('an offer asks how to take it only where there is a choice, and says when nothing will come yet', () => {
+  const offer = more => F.SHEETS.offer({ id: 'o' }, s({ offers: [Object.assign({ id: 'o', name: 'Art', mode: 'same', from: 'a', files: 2, bytes: 9 }, more)] }));
+  assert.match(offer(), /data-fo="how"/);
+  assert.ok(!/data-fo="how"/.test(offer({ mode: 'keep' })));
+  assert.ok(!/Nothing comes from/.test(offer()));
+  assert.match(offer({ receives: true }), /Nothing comes from Laptop itself/);
+});
+
+test('a folder that was moved asks where it is, and is never called deleted elsewhere', () => {
+  const lost = f({ now: { is: 'not_found' } });
+  assert.deepStrictEqual(F.say(lost, devices), ['It is not where it was', 1]);
+  assert.match(F.SHEETS.folder({ id: 'f' }, s({ folders: [lost] })), /Nothing is deleted on your other devices\..*data-fo="moved"/s);
+});
+
+test('damage is asked about in its own words, both numbers when both happened', () => {
+  const q = more => F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ vanished: [Object.assign({}, v, more)], now: { is: 'vanished' } })] }));
+  assert.ok(!/unreadable/.test(q()) && /430 files were deleted on Laptop/.test(q()));
+  assert.match(q({ damaged: 430 }), /430 files were damaged on Laptop.*unreadable into them\. .*Bring the good ones back.*It was meant/s);
+  assert.match(q({ damaged: 30 }), /430 files were deleted or damaged on Laptop.*into 30 of them/s);
+  assert.match(q({ damaged: 430, earlier: 49 }), /49 more were damaged just before, and are everywhere already/);
+  assert.match(F.say(f({ vanished: [Object.assign({}, v, { damaged: 430 })] }), devices)[0], /^430 damaged on Laptop$/);
 });

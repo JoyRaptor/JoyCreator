@@ -261,3 +261,89 @@ fn a_page_can_look_into_a_folder_and_never_out_of_it() {
         }
     }
 }
+
+#[test]
+fn a_device_that_only_receives_keeps_what_is_deleted_and_can_take_part_again() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), b.dir.path().join("Art"));
+    fs::write(x.join("note.md"), "one").unwrap();
+    fs::write(x.join("stays.md"), "two").unwrap();
+    fs::write(x.join("skipped.tmp"), "three").unwrap();
+    let made = done(&na, "folder_add", json!({"path": x, "mode": "same", "name": "Art", "with": [na.other()]}));
+    let id = made["id"].as_str().unwrap().to_owned();
+    let offer = nb.event("folder_offer", |o| o["id"] == id.as_str());
+    assert_eq!(offer["receives"], false);
+    done(&nb, "folder_accept", json!({"id": id, "path": y, "receive": true, "leave_out": ["*.tmp"]}));
+    until("both came", || (text(&y.join("note.md")).is_some() && text(&y.join("stays.md")).is_some()).then_some(()));
+    until("it is said there", || (state(&na, &id)["with"][0]["receives"] == true).then_some(()));
+    assert_eq!(state(&nb, &id)["receives"], true);
+
+    fs::remove_file(x.join("note.md")).unwrap();
+    fs::write(y.join("mine.md"), "here only").unwrap();
+    until("two are only here", || (state(&nb, &id)["extra"] == 2).then_some(()));
+    assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
+    assert!(!x.join("mine.md").exists() && !y.join("skipped.tmp").exists());
+
+    done(&nb, "folder_receive", json!({"id": id, "on": false}));
+    until("they go to all", || {
+        (text(&x.join("note.md")).as_deref() == Some("one") && text(&x.join("mine.md")).is_some()).then_some(())
+    });
+}
+
+#[test]
+fn what_happened_can_be_put_back_and_only_the_files_that_were_named() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), b.dir.path().join("Art"));
+    for n in ["one.md", "two.md"] {
+        fs::write(x.join(n), n).unwrap();
+    }
+    let id = share(&na, &nb, &x, &y, "same");
+    fs::remove_file(x.join("one.md")).unwrap();
+    fs::remove_file(x.join("two.md")).unwrap();
+    until("gone on both", || (!y.join("one.md").exists() && !y.join("two.md").exists()).then_some(()));
+    let entry = until("the list says it", || {
+        let all = done(&na, "folder_diary", json!({"id": id}))["entries"].clone();
+        all.as_array().unwrap().iter().find(|e| e["deleted"] == 2 && e["back"].as_u64() >= Some(2)).cloned()
+    });
+    assert_eq!(entry["device"], "here");
+    let files = done(&na, "folder_happened", json!({"id": id, "n": entry["n"]}))["files"].clone();
+    assert!(files.as_array().unwrap().iter().any(|q| q["path"] == "one.md" && q["what"] == "deleted" && q["back"] == true));
+    // Names that make no sense are never read as "all of them".
+    for only in [json!([]), json!([7]), json!("one.md")] {
+        na.refused("folder_put_back", json!({"id": id, "n": entry["n"], "only": only}));
+    }
+    let r = done(&na, "folder_put_back", json!({"id": id, "n": entry["n"], "only": ["one.md"]}));
+    assert_eq!((r["back"].as_u64(), r["since"].as_u64()), (Some(1), Some(0)), "{r}");
+    until("back on both", || (x.join("one.md").exists() && text(&y.join("one.md")).as_deref() == Some("one.md")).then_some(()));
+    assert!(!x.join("two.md").exists() && !y.join("two.md").exists());
+}
+
+#[test]
+fn a_moved_folder_is_not_a_deleted_one_and_goes_on_from_its_new_place() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), b.dir.path().join("Art"));
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = share(&na, &nb, &x, &y, "same");
+    let (new, other) = (a.dir.path().join("moved"), place(&a, "other"));
+    let still = wait(&na, "folder_moved", json!({"id": id, "path": x}));
+    assert_eq!(still["error"], "It still lies where it was.");
+    until("moved", || fs::rename(&x, &new).ok());
+    na.ok("folder_look", json!({"id": id}));
+    until("it is missed", || (state(&na, &id)["now"]["is"] == "not_found").then_some(()));
+    assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
+    let wrong = wait(&na, "folder_moved", json!({"id": id, "path": other}));
+    assert_eq!(wrong["error"], "That is another folder. Choose the one that was moved.");
+    done(&na, "folder_moved", json!({"id": id, "path": new}));
+    fs::write(new.join("after.md"), "two").unwrap();
+    until("it goes on", || (text(&y.join("after.md")).as_deref() == Some("two")).then_some(()));
+    assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
+}

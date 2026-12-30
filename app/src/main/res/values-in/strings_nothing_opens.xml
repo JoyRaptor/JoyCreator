@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">Ponsel ini tidak punya aplikasi email.</string>
+    <string name="no_app_settings_page">Halaman setelan tidak terbuka. Buka Setelan ponsel, lalu Aplikasi, lalu Joy Creator, dan izinkan di sana.</string>
+</resources>

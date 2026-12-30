@@ -4,7 +4,7 @@
 function Get-ClassLines([string[]] $lines) {
     $told = $false
     foreach ($l in $lines) {
-        if ($l -cmatch '^(FAIL|PARTLY RUN|NOT RUN|SKIP) ') { $told = $true; $l }      # SKIP: a run from before 12-30
+        if ($l -cmatch '^(FAIL|KNOWN FAULT,|PARTLY RUN|NOT RUN|SKIP) ') { $told = $true; $l }      # SKIP: a run from before 12-30
         elseif ($l -match '^\s+\S') { if ($told) { $l } }                              # "     left out: ...", "     failed: ..."
         else { $told = $false }
     }

@@ -55,6 +55,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.dialogkit.NoFilePicker;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.google.android.material.chip.ChipGroup;
@@ -125,7 +126,7 @@ public class QRScannerActivity extends AppCompatActivity {
         card.setBackground(SheetKit.sheetBackground(this));
         lamp = button(R.id.qr_torch, R.string.torch_press_on, () -> torch(!torch));
         lamp.setBackground(SheetKit.pillBackground(this, Studio.RAISED));
-        button(R.id.qr_gallery, R.string.qr_hv_gallery, () -> gallery.launch("image/*"))
+        button(R.id.qr_gallery, R.string.qr_hv_gallery, () -> NoFilePicker.ask(this, gallery, "image/*"))
                 .setBackground(SheetKit.pillBackground(this, Studio.RAISED));
         button(R.id.qr_close, R.string.button_close, this::finish);
         edges();
@@ -150,7 +151,11 @@ public class QRScannerActivity extends AppCompatActivity {
         } else if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.CAMERA)) {
             permission.launch(Manifest.permission.CAMERA);
         } else {                                    // Android does not ask a third time
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+            } catch (ActivityNotFoundException e) {
+                JoyToast.warn(this, R.string.no_app_settings_page, JoyToast.LENGTH_LONG).show();
+            }
         }
     }
 

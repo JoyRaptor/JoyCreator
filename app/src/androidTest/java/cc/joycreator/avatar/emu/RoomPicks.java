@@ -299,7 +299,7 @@ abstract class RoomPicks extends EdgeChecks {
     }
 
     private static boolean keyboard(View v) {
-        return until(20_000, () -> {
+        return until(60_000, () -> {                                              // (a slow emulator is still starting its keyboard after 20)
             try {
                 return ui(() -> androidx.core.view.ViewCompat.getRootWindowInsets(v).isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()));
             } catch (Exception e) {

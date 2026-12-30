@@ -15,6 +15,8 @@ Check "all passed: nothing to say" (Get-ClassLines 'PASS a.One (2 methods)', 'PA
 Check "each kind with its reasons, and no PASS" (Get-ClassLines (@('PASS a.One (2 methods)') + $partly + 'PASS a.Five (1 method)' + $notRun + $fail)) ($partly + $notRun + $fail)
 Check "a line under a PASS is not another class's" (Get-ClassLines ($partly + 'PASS a.One (1 method)' + '     something')) $partly
 Check "an old run's SKIP still shows" (Get-ClassLines 'SKIP a.One (SKIPPED: x)', 'PASS a.Two') 'SKIP a.One (SKIPPED: x)'
+$known = 'KNOWN FAULT, still there: a.Six#b: drawn in software', '     left out: c: x'
+Check "a known fault still shows" (Get-ClassLines (@('PASS a.One (2 methods)') + $known + 'PASS a.Five (1 method)')) $known
 Check "an empty file" (Get-ClassLines @()) @()
 
 $dir = Join-Path ([IO.Path]::GetTempPath()) "joy-class-lines-$PID"

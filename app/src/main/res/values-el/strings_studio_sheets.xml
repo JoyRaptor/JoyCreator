@@ -16,8 +16,6 @@
     <string name="studio_sheet_canvas_4_5">\"4:5  Κοινωνικά δίκτυα\"</string>
     <string name="studio_sheet_canvas_21_9">\"21:9  Κινηματογραφικό\"</string>
     <string name="studio_sheet_canvas_custom">Προσαρμοσμένο…</string>
-    <string name="studio_sheet_crop_original">Πρωτότυπο</string>
-    <string name="studio_sheet_crop_free">Ελεύθερη περικοπή</string>
     <string name="studio_sheet_settings_waveform_title">Οπτικοποιητής κυματομορφής</string>
     <string name="studio_sheet_settings_waveform_desc">Προσάρμοσε την εμφάνιση της κυματομορφής ήχου και πότε αναλύονται τα κλιπ.</string>
     <string name="studio_sheet_settings_selfcontained_title">Κάνε το έργο αυτόνομο</string>

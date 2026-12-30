@@ -287,6 +287,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** Perform is where Topps opens (spec A1): ready to play. */
     int stageIndex = 3;
 
+    /** Every picker of this room opens through here: a phone with nothing to pick files with is told so (NoFilePicker). */
+    @Override
+    public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException e) {
+            com.fadcam.ui.dialogkit.NoFilePicker.told(this, intent, requestCode, e);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -3912,6 +3922,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
             } catch (Exception e) {
                 Log.w(TAG, "no app settings screen", e);
+                JoyToast.warn(this, R.string.no_app_settings_page, Toast.LENGTH_LONG).show();
             }
         });
         t.show();

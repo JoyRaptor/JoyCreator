@@ -70,7 +70,7 @@ public class PlayheadCatchTest {
                 StandardCharsets.UTF_8);
         check(src.contains("playheadScrubbing = true"), "the time chip's scrubbing flag is set again (chip grows)");
         check(src.contains("playheadScrubbing = false"), "the scrubbing flag clears when the finger lifts");
-        check(count(src, "scrubPlayheadBy(distanceX)") >= 3,
+        check(count(src, "scrubPlayheadBy(distanceX);") == 2 && count(src, "scrubPlayheadBy(byX);") == 1,
                 "timeline scrub, row-band scrub and after-pinch pan all go through the catch");
         check(src.contains("playheadCatch.reset()"), "each new touch starts uncaught");
         check(src.contains("clipSnapReach"), "the shared snap reach setting scales (and can turn off) the catch");

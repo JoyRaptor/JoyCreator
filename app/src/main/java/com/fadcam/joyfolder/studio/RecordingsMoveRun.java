@@ -441,12 +441,16 @@ public final class RecordingsMoveRun {
             });
         }
 
-        @Override public void pointBack(File original, String rel) throws IOException {
+        @Override public void pointBack(File original, String rel, Set<String> leave) throws IOException {
             onFolderThread(() -> {
                 String was = Uri.fromFile(original).toString();
-                tell(linkOrPath(rel), rel, was, "uri:" + was);
+                tell(linkOrPath(rel), rel, was, "uri:" + was, leave);
                 return null;
             });
+        }
+
+        @Override public List<String> usersOf(String rel) throws IOException {
+            return onFolderThread(() -> StudioMirror.projectsNaming(app, linkOrPath(rel)));
         }
 
         /** The copy's address, also when it is gone: made from the folder's own, as the system does. */
@@ -466,7 +470,11 @@ public final class RecordingsMoveRun {
          * position is not worth stopping for.
          */
         private void tell(String from, String fromKey, String to, String toKey) throws IOException {
-            StudioMirror.moveLinks(app, from, to);
+            tell(from, fromKey, to, toKey, Collections.emptySet());
+        }
+
+        private void tell(String from, String fromKey, String to, String toKey, Set<String> leave) throws IOException {
+            StudioMirror.moveLinks(app, from, to, leave);
             if (!EditStackStore.renamedOnFolder(app, jf, fromKey, toKey)) throw new IOException("the edits made in the player did not follow");
             TrailStore.change(app, t -> t.renamed(fromKey, toKey));
             FileRenamed.looks(app, jf, "\0", "\0", from, to);

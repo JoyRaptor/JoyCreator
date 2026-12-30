@@ -2,9 +2,11 @@ package com.fadcam.ui.dialogkit;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 
 import com.fadcam.FLog;
@@ -24,7 +26,22 @@ public final class NoFilePicker {
      */
     public static void told(@NonNull Activity room, @NonNull Intent asked, int requestCode, @NonNull ActivityNotFoundException e) {
         if (requestCode < 0) throw e;
-        FLog.w("NoFilePicker", "nothing on this phone opens " + asked.getAction());
-        JoyToast.makeText(room, R.string.studio_no_file_picker, Toast.LENGTH_LONG).show();
+        say(room, asked.getAction());
+    }
+
+    /** For a page's own picker: asks with it, or says that the phone has none. False when it could not be asked. */
+    public static <I> boolean ask(@NonNull Context page, @NonNull ActivityResultLauncher<I> picker, I what) {
+        try {
+            picker.launch(what);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            say(page, "a file picker");
+            return false;
+        }
+    }
+
+    private static void say(Context page, String asked) {
+        FLog.w("NoFilePicker", "nothing on this phone opens " + asked);
+        JoyToast.makeText(page, R.string.studio_no_file_picker, Toast.LENGTH_LONG).show();
     }
 }

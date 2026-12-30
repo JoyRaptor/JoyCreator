@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Greek translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">Αυτό το τηλέφωνο δεν έχει εφαρμογή email.</string>
+    <string name="no_app_settings_page">Η σελίδα ρυθμίσεων δεν άνοιξε. Άνοιξε τις Ρυθμίσεις του τηλεφώνου, μετά Εφαρμογές, μετά Joy Creator, και δώσε την άδεια εκεί.</string>
+</resources>

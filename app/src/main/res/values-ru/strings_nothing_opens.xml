@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">На этом телефоне нет почтового приложения.</string>
+    <string name="no_app_settings_page">Страница настроек не открылась. Откройте Настройки телефона, затем Приложения, затем Joy Creator, и дайте разрешение там.</string>
+</resources>

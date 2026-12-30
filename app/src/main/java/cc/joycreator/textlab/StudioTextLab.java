@@ -30,6 +30,8 @@ public final class StudioTextLab {
 
     private static final String TAG = "TextLab";
     private static final long IDLE_MS = 20_000;
+    /** A picture that took longer is named in the phone's log, with its size. */
+    private static final long SLOW_MS = 1_000;
     /** No side of a title's picture over this, px. */
     public static final int CAP = 2048;
 
@@ -270,12 +272,17 @@ public final class StudioTextLab {
     @NonNull
     private LookTicket<Frame> post(@NonNull String key, @NonNull Request r) {
         LookTicket<Frame> ticket = new LookTicket<>(f -> f.bitmap.recycle());
+        long posted = SystemClock.uptimeMillis();
         glThread().post(() -> {
             if (!ticket.begin()) return;   // nobody waits for this frame any more
             Frame f = null;
+            long began = SystemClock.uptimeMillis();
             try {
                 f = draw(key, r);
             } finally {
+                long took = SystemClock.uptimeMillis() - began;
+                if (took > SLOW_MS) Log.i(TAG, "slow picture for " + key + ": " + took + " ms, after waiting " + (began - posted) + " ms"
+                        + (f == null ? ", none" : ", " + f.bitmap.getWidth() + " x " + f.bitmap.getHeight()));
                 ticket.finish(f, false);
             }
         });

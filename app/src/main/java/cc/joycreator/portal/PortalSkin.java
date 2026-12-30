@@ -6,11 +6,13 @@ import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.ComposeShader;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -38,7 +40,8 @@ final class PortalSkin {
     static final int DIM = 0xFFC3BFDA;
     static final int FAINT = 0xFF8F8AAB;
     static final int PINK = 0xFFFF4F9A;
-    private static final int VIOLET = 0xFFB14DFF, INDIGO = 0xFF5C43FD, PLUM = 0xFFCC27FF;
+    static final int VIOLET = 0xFFB14DFF, BLUE = 0xFF38C8FF;
+    private static final int INDIGO = 0xFF5C43FD, PLUM = 0xFFCC27FF;
 
     /** What a button draws in place of words. */
     enum Icon { NONE, LEFT, UP, DOWN, RIGHT, BACKSPACE }
@@ -49,8 +52,12 @@ final class PortalSkin {
         return font(c, R.font.plex_sans_variable);
     }
 
+    static Typeface archivo(Context c) {
+        return font(c, R.font.archivo_variable);
+    }
+
     static void title(TextView v) {
-        v.setTypeface(font(v.getContext(), R.font.archivo_variable));
+        v.setTypeface(archivo(v.getContext()));
         v.setFontVariationSettings("'wdth' 120, 'wght' 850");
         v.setTextColor(0xFFFFFFFF);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
@@ -195,28 +202,34 @@ final class PortalSkin {
         }
     }
 
-    /** Black with the room's graffiti wall, faint; plain black if the picture cannot be read. */
+    /** Black with the room's graffiti wall, faint and in the room's blue, violet and pink; plain black if the picture cannot be read. */
     static Drawable wall(Context c) {
         Bitmap picture = null;
         try (InputStream in = c.getAssets().open("portalui/art/wall.webp")) {
-            Bitmap whole = BitmapFactory.decodeStream(in);
-            if (whole != null) {
-                int side = Math.min(dp(c, 430), 1024);
-                picture = Bitmap.createScaledBitmap(whole, side, side * whole.getHeight() / whole.getWidth(), true);
-            }
+            picture = BitmapFactory.decodeStream(in);
         } catch (IOException e) {
             com.fadcam.FLog.w("Portal", "no wall picture");
         }
         final Paint tile = new Paint(Paint.FILTER_BITMAP_FLAG);
-        if (picture != null) {
-            tile.setShader(new BitmapShader(picture, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-            tile.setAlpha(46);
+        final BitmapShader lines = picture == null ? null
+                : new BitmapShader(picture, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+        if (lines != null) {
+            Matrix size = new Matrix();                      // as large as on the pages
+            size.setScale(dp(c, 430) / (float) picture.getWidth(), dp(c, 430) / (float) picture.getHeight());
+            lines.setLocalMatrix(size);
+            tile.setAlpha(54);
         }
-        final boolean has = picture != null;
         return new Drawable() {
             @Override public void draw(@NonNull Canvas canvas) {
                 canvas.drawColor(GROUND);
-                if (has) canvas.drawRect(getBounds(), tile);
+                if (lines != null) canvas.drawRect(getBounds(), tile);
+            }
+
+            @Override protected void onBoundsChange(@NonNull android.graphics.Rect b) {
+                if (lines == null || b.isEmpty()) return;
+                tile.setShader(new ComposeShader(lines, new LinearGradient(b.left, b.top, b.right, b.bottom,
+                        new int[]{BLUE, 0xFF8C86FF, VIOLET, 0xFFE44BD0, PINK}, null, Shader.TileMode.CLAMP),
+                        PorterDuff.Mode.SRC_IN));
             }
 
             @Override public void setAlpha(int alpha) { }

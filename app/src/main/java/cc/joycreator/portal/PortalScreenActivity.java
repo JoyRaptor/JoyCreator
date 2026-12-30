@@ -840,7 +840,6 @@ public final class PortalScreenActivity extends AppCompatActivity
             omniOut = true;
             omniPlace();
         });
-        mark.setAlpha(0.6f);                        // over the picture: there, and not in the way
         tab = mark;
         tab.setVisibility(View.GONE);
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.BOTTOM | Gravity.START);

@@ -1,6 +1,9 @@
 package cc.joycreator.joybrush.androidkit.io
 
 import cc.joycreator.joybrush.core.doc.*
+import cc.joycreator.joybrush.core.layers.LayerState
+import cc.joycreator.joybrush.core.layers.LayerStack
+import cc.joycreator.joybrush.core.text.TextRecipe
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
@@ -111,13 +114,43 @@ class CanvasSnapshotTest {
         assertContentEquals(mask, merged.tiles.getValue(Triple("paint", "original-mask", "0_0")))
     }
 
-    @Test fun liveStackSettingsWinAndOriginalLockSurvives() {
+    @Test fun liveStackSettingsWin() {
         val layer = CanvasSnapshot.merge(retained(), fresh()).doc.layers.single()
         assertEquals("Renamed layer", layer.name)
         assertFalse(layer.visible)
         assertEquals(0.4f, layer.opacity)
         assertEquals(BlendMode.MULTIPLY, layer.blend)
-        assertTrue(layer.locked)
+        assertFalse(layer.locked, "unlocked since it was opened")
+    }
+
+    private val words = TextRecipe("Hello", font = "serif", argb = 0xFFCC2200.toInt(), letterPx = 64.0, w = 300, h = 90, wrapEm = 9.0)
+
+    private fun JbContents.layersAs(change: (Layer) -> Layer) = copy(doc = doc.copy(layers = doc.layers.map(change)))
+
+    /** JB-textlost: a text layer had its words on the screen, and the file did not have them. Its lock goes the same way. */
+    @Test fun aLayersWordsAndLockAreTheLiveOnesInTheFile() {
+        val open = retained().layersAs { it.copy(locked = false) }
+        val merged = CanvasSnapshot.merge(open, fresh().layersAs { it.copy(locked = true, text = words) })
+        val stream = ByteArrayOutputStream()
+        JbArchive.write(stream, merged)
+        val kept = JbArchive.read(ByteArrayInputStream(stream.toByteArray())).doc.layers.single()
+        assertEquals(words, kept.text)
+        assertTrue(kept.locked)
+        assertNull(CanvasSnapshot.merge(retained().layersAs { it.copy(text = words) }, fresh()).doc.layers.single().text, "Flatten text is kept too")
+    }
+
+    @Test fun theDocumentTakesWordsAndLockFromTheStack() {
+        val doc = retained().doc.let { d -> d.copy(version = 16, layers = d.layers.map { it.copy(locked = false) }) }
+        fun stack(locked: Boolean, text: TextRecipe?) = LayerStack(listOf(LayerState("paint", "Now", hasMask = true, locked = locked, text = text)), "paint")
+        val with = CanvasSnapshot.withStack(doc, stack(true, words), doc.paper)
+        assertEquals(words, with.layers.single().text)
+        assertTrue(with.layers.single().locked)
+        assertEquals(TEXT_PLACE_DOC_VERSION, with.version, "an older drawing that is given words becomes a file that may hold them")
+        assertEquals(emptyList(), DocOps.validate(with))
+        val without = CanvasSnapshot.withStack(with, stack(false, null), doc.paper).layers.single()
+        assertNull(without.text)
+        assertFalse(without.locked)
+        assertEquals(16, CanvasSnapshot.withStack(doc, stack(true, null), doc.paper).version, "a drawing with no words stays the file it was")
     }
 
     @Test fun additionsDeletionsOrderClippingAndActiveLayerFollowLiveStack() {

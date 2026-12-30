@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 389 points**
+**Total open: 385 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 69 |
-| JoyBrush | 81 |
+| JoyBrush | 77 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **389** |
+| **Total** | **385** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
@@ -94,11 +94,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (81)
+## JoyBrush (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-textlost | A text layer's words are lost when the drawing is closed: typed with "Keep the words editable", reopened, they are plain paint and T offers "Place" again (a second copy on top). Saving never writes the layer's text (JbCanvasView.kt about 5103, 5124; CanvasSnapshot.merge); the same code leaves out a layer's lock. JoyBrushDailyTextTest stays red until mended. STATE says text layers are emulator-proven: not after a reopen | 5 | Surface JoyBrush daily walk, 12-30 | open |
+| JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
 | JB-openrecent | BUILT and landed 12-30: Files > Recent drawings. Left: a phone; opening from Recent puts a second JoyBrush over the first; deleting the open drawing from the list. WAS: No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 1 | Surface, 12-30 (read) | open |
@@ -1372,3 +1372,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the Studio sound walk on the Note 9: four rows, +8. Total 378
 - 2026-12-30 FOLDER-delete built and landed; stays 2 until a phone and the real sync tool show it. Total 378
 - 2026-12-30 the stacked walks: four findings +15 (STU-fxexport, STU-maskfx, STU-masksmall, JB-textlost); JB-smallfinds, JB-openrecent, BOT-bgcpu mended, -4. Total 389
+- 2026-12-30 JB-textlost mended, 5 to 1 (a phone left). Total 385

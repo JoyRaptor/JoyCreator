@@ -1,0 +1,87 @@
+package cc.joycreator.foldergone;
+
+import com.fadcam.joyfolder.FolderIndex;
+import com.fadcam.joyfolder.JoyFolder;
+
+import java.io.IOException;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+
+/** One kind of work the app holds and copies into the Joy Creator folder: drawings, projects, presets. Folder thread. */
+public interface Shelf {
+
+    /** One item the app holds. */
+    final class Thing {
+        /** How the app knows it. */
+        public final String key;
+        /** The id its file in the folder carries too; null when that says nothing, and it is known by its contents only. */
+        public final String id;
+        /** Where the app last had its copy in the folder, or null. */
+        public final String place;
+
+        public Thing(String key, String id, String place) {
+            this.key = key;
+            this.id = id;
+            this.place = place;
+        }
+    }
+
+    /** What an item and its copy in the folder say while the two are in step. */
+    final class Step {
+        /** The app's own copy, as {@link #says} gives it. */
+        public final String says;
+        /** The file in the folder, as {@link #saysIn} gives it. */
+        public final String file;
+
+        public Step(String says, String file) {
+            this.says = says;
+            this.file = file;
+        }
+    }
+
+    String kind();
+
+    /** Everything of this kind the app holds; null when that can't be told now. */
+    List<Thing> things(JoyFolder jf) throws IOException;
+
+    /** Could a file of this name be one of these? */
+    boolean holds(String path);
+
+    /** The id inside a folder file; null when it can't be read. */
+    String idIn(JoyFolder jf, String path);
+
+    /** What a file in the folder (or its Trash) says; null when it can't be read. */
+    String saysIn(JoyFolder jf, String path);
+
+    /** True when two files that say the same are of one size, so that only those need to be read. */
+    default boolean sameSize() {
+        return true;
+    }
+
+    /** The two when the app's copy and {@code item} are in step; null when they are not, or that can't be told. */
+    Step inStep(JoyFolder jf, Thing t, FolderIndex.Item item);
+
+    /** What the app's own copy says now; null when it can't be read. */
+    String says(Thing t);
+
+    /** The other files of the folder that the copy at {@code path} uses. */
+    default Collection<String> uses(JoyFolder jf, String path) {
+        return Collections.emptyList();
+    }
+
+    /** Open on a screen, or used by a job: it is not to be touched now. */
+    boolean busy(Thing t);
+
+    /** Its copy is at {@code path} now (moved or renamed). The key it has from now on. */
+    String moved(JoyFolder jf, Thing t, String path) throws IOException;
+
+    /** Put a copy into the folder's Trash, as if it had been deleted from {@code from}. Returns only when it is whole there. */
+    void trash(JoyFolder jf, Thing t, String from, long now) throws IOException;
+
+    /** It is safe in the Trash: out of the app, unless it says something else than {@code says} by now (that throws). */
+    void takeOut(JoyFolder jf, Thing t, String says) throws IOException;
+
+    /** Write its copy into the folder again. */
+    void putBack(JoyFolder jf, Thing t) throws IOException;
+}

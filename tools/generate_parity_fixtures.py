@@ -8,9 +8,8 @@ The JSON points at those assets via file:// URIs; on device replace with real
 device paths or push assets to /sdcard/parity/.
 
 This is a tools-only generator; it deliberately avoids app code. The projects are
-templates — the synthetic matrix in frame_parity_matrix.py proves the comparator
-without a device, while these files document the intended stacking for manual
-verification and for the live device matrix.
+templates that document the intended stacking for a look by hand; the app's own
+preview is held against its own film by StudioEveryEffectTest.
 
 Run: python tools/generate_parity_fixtures.py
 """
@@ -184,8 +183,9 @@ Each JSON is a minimal project template for the matrix. Import into the app via 
   adb push export/fixtures/parity/*.json /sdcard/parity/
   # then in app: Open project → Import → pick file
 
-For synthetic (no device) verification, the matrix harness renders these stacks with PIL
-and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec noise only).
+The app's own preview against its own film, over these stacks: `StudioEveryEffectTest` (emulator key
+`every-masksAndKeys.mixedPairs.stackedBlends`, and `order` for the stacking). 05 has no test: nothing in the app can
+set a matte.
 
 | Fixture | Stack |
 |---------|-------|
@@ -193,13 +193,11 @@ and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec 
 | 02_mask_on_NORMAL | mask + NORMAL blend (mask-only, must cut without GL) |
 | 03_fx_plus_blend | FxStack invert + MULTIPLY |
 | 04_adjustment_plus_mask | AdjustmentLayer invert masked to region |
-| 05_track_matte_still | luma matte from still peer (4323e8db fallback path) |
+| 05_track_matte_still | luma matte from still peer (986a2b36 fallback path) |
 | 06_crop_plus_blend | effectiveCropFractions + MULTIPLY |
 | 07_two_images_blending | two image overlays both blending (MULTIPLY + SCREEN) |
 | 08_z_mixed_gl_canvas | z: video GL bottom, text Canvas middle, image GL top |
 
 Timestamp for comparison: 1500 ms, paused.
-
-Run: `bash tools/run-frame-parity-matrix.sh`  (synthetic)  or with serial for live.
 """, encoding="utf-8")
 print("fixtures generated")

@@ -6,6 +6,9 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import cc.joycreator.foldergone.PresetShelf;
+import cc.joycreator.foldergone.android.GoneHome;
+
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.PresetFiles;
 import com.fadcam.joyfolder.SettingsFile;
@@ -27,7 +30,6 @@ public final class PresetMirror {
     private PresetMirror() {}
 
     private static final String TAG = "PresetMirror";
-    private static final String MIRROR_PREFS = "joy_preset_mirror";
     /** The app's main settings ({@code Constants.PREFS_NAME}). */
     private static final String APP_PREFS = "app_prefs";
 
@@ -61,7 +63,6 @@ public final class PresetMirror {
                 if (jf == null) return;
                 PresetFiles.save(jf, kind, name, e.getAsJsonObject());
                 jf.saveIndex();
-                remember(app, kind, name, true);
             } catch (Exception ex) {
                 Log.w(TAG, "could not copy a preset to the folder", ex);
             }
@@ -77,18 +78,44 @@ public final class PresetMirror {
                 if (jf == null) return;
                 PresetFiles.remove(jf, kind, name, System.currentTimeMillis());
                 jf.saveIndex();
-                remember(app, kind, name, false);
             } catch (Exception ex) {
                 Log.w(TAG, "could not trash a preset's file", ex);
             }
         });
     }
 
-    private static synchronized void remember(Context app, PresetFiles.Kind kind, String name, boolean in) {
-        SharedPreferences m = app.getSharedPreferences(MIRROR_PREFS, Context.MODE_PRIVATE);
-        Set<String> names = new HashSet<>(m.getStringSet(kind.id, new HashSet<>()));
-        if (in) names.add(name); else names.remove(name);
-        m.edit().putStringSet(kind.id, names).apply();
+    /** The app's own presets, as {@link cc.joycreator.foldergone.PresetShelf} reads and changes them. */
+    public static PresetShelf.Store store(@NonNull Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        return new PresetShelf.Store() {
+            @Override public String read(PresetFiles.Kind k) {
+                return storePrefs(app, k).getString(storeKey(k), null);
+            }
+
+            @Override public void write(PresetFiles.Kind k, String blob) {
+                storePrefs(app, k).edit().putString(storeKey(k), blob).apply();
+            }
+        };
+    }
+
+    /**
+     * Presets come together with the folder's (the folder's copy wins). One that was seen in this folder and is gone from it is
+     * left as it is, for {@code GonePass}: this phone's own notes say which, so another folder never empties the app (they used
+     * to be names only). Folder thread.
+     */
+    public static void meet(@NonNull Context ctx, @NonNull JoyFolder jf) {
+        PresetShelf.Store store = store(ctx);
+        Set<String> here = GoneHome.notes(ctx).here(jf, PresetShelf.KIND);
+        for (PresetFiles.Kind k : PresetFiles.Kind.values()) {
+            try {
+                Set<String> names = new HashSet<>();
+                for (String key : here) if (key.startsWith(k.id + "/")) names.add(key.substring(k.id.length() + 1));
+                PresetFiles.Sync s = PresetFiles.sync(jf, k, store.read(k), names);
+                if (s.changed) store.write(k, s.blob);
+            } catch (Exception ex) {
+                Log.w(TAG, "could not sync " + k.id + " presets", ex);
+            }
+        }
     }
 
     /** At start: presets come together with the folder's (the folder's copy wins), and missing settings come back. */
@@ -98,18 +125,7 @@ public final class PresetMirror {
         JoyFolderHome.io().execute(() -> {
             JoyFolder jf = JoyFolderHome.open(app);
             if (jf == null) return;
-            SharedPreferences m = app.getSharedPreferences(MIRROR_PREFS, Context.MODE_PRIVATE);
-            for (PresetFiles.Kind k : PresetFiles.Kind.values()) {
-                try {
-                    SharedPreferences store = storePrefs(app, k);
-                    PresetFiles.Sync s = PresetFiles.sync(jf, k, store.getString(storeKey(k), null),
-                            m.getStringSet(k.id, new HashSet<>()));
-                    if (s.changed) store.edit().putString(storeKey(k), s.blob).apply();
-                    m.edit().putStringSet(k.id, s.mirrored).apply();
-                } catch (Exception ex) {
-                    Log.w(TAG, "could not sync " + k.id + " presets", ex);
-                }
-            }
+            meet(app, jf);
             try {
                 SharedPreferences main = app.getSharedPreferences(APP_PREFS, Context.MODE_PRIVATE);
                 Map<String, Object> back = SettingsFile.missing(jf, main.getAll().keySet());

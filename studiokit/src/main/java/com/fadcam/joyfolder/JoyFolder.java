@@ -699,6 +699,37 @@ public final class JoyFolder {
         return trashName;
     }
 
+    /**
+     * {@link #trashCopy} from a stream, a piece at a time, with the earlier versions of {@code from}. The copy is read back:
+     * it is listed in the Trash only when it is whole, and says {@code expects} ({@link SharedCopy#hashOf}) unless that is null.
+     * The stream is not closed here.
+     */
+    public synchronized String trashCopyFrom(String from, InputStream in, String expects, long at) throws IOException {
+        makeTrash();
+        String trashName = freeName(TRASH, ReadableNames.stamp(at, TimeZone.getDefault()) + " " + Placement.nameOf(from));
+        String rel = Placement.join(TRASH, trashName);
+        JsonObject log = trashLog();   // read before the write, as trash() does
+        final String[] said = {null};
+        writeAtomic(rel, out -> said[0] = SharedCopy.hashOf(in, out));
+        String there;
+        try (InputStream back = fs.open(rel)) {
+            there = SharedCopy.hashOf(back, null);
+        }
+        if (!there.equals(said[0]) || expects != null && !expects.equals(there)) {
+            fs.delete(rel);   // our own bad copy, made just now
+            throw new IOException("The copy in the Trash is not whole");
+        }
+        JsonObject entry = new JsonObject();
+        entry.addProperty("name", trashName);
+        entry.addProperty("from", from);
+        entry.addProperty("at", at);
+        long versions = Versions.toTrash(this, from, trashName);
+        if (versions > 0) entry.addProperty("versions", versions);
+        log.getAsJsonArray("items").add(entry);
+        writeTrashLog(log);
+        return trashName;
+    }
+
     /** Put a Trash item back where it was (or beside it, if that name is taken now). Returns its path. */
     public synchronized String restore(String trashName) throws IOException {
         JsonObject log = trashLog();

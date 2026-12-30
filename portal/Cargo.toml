@@ -11,6 +11,7 @@ members = [
     "crates/pen-test",
     "crates/pretend",
     "crates/screen",
+    "crates/sync",
     "crates/syncthing",
     "crates/trust",
     "crates/wake",
@@ -39,6 +40,11 @@ codegen-units = 4
 
 # Hashing and encryption are far too slow unoptimised to move a gigabyte in a test.
 [profile.dev]
+debug = "line-tables-only"
+
+# The folder service proves itself in thousands of pretend worlds.
+[profile.test]
+opt-level = 3
 debug = "line-tables-only"
 
 [profile.dev.package."*"]

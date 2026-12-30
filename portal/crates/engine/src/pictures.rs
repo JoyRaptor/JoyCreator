@@ -46,6 +46,38 @@ pub(crate) fn size_of_png(bytes: &[u8]) -> Result<(u32, u32), String> {
     Ok((w, h))
 }
 
+/// A JPEG, turned the way it says.
+fn turned(bytes: &[u8]) -> Result<DynamicImage, String> {
+    let mut decoder = reader(bytes)?.into_decoder().map_err(|_| NOT_A_PICTURE)?;
+    let (w, h) = decoder.dimensions();
+    if u64::from(w) * u64::from(h) > PIXELS_MAX {
+        return Err(TOO_LARGE.into());
+    }
+    let turn = decoder.orientation().ok();
+    let mut picture = DynamicImage::from_decoder(decoder).map_err(|_| NOT_A_PICTURE)?;
+    if let Some(turn) = turn {
+        picture.apply_orientation(turn);
+    }
+    Ok(picture)
+}
+
+/// A small JPEG of a PNG or JPEG file.
+pub(crate) fn small_of(path: &Path, side: u32) -> Result<Vec<u8>, String> {
+    let length = fs::metadata(path).map_err(|_| NOT_A_PICTURE)?.len();
+    if length > BYTES_MAX as u64 {
+        return Err(TOO_LARGE.into());
+    }
+    let bytes = fs::read(path).map_err(|_| NOT_A_PICTURE)?;
+    match reader(&bytes)?.format() {
+        Some(ImageFormat::Png) => {
+            size_of_png(&bytes)?;
+            small_jpeg(&bytes, side)
+        }
+        Some(ImageFormat::Jpeg) => shrunk(turned(&bytes)?, side),
+        _ => Err(NOT_A_PICTURE.into()),
+    }
+}
+
 /// The picture in a PNG or JPEG file, as PNG. A PNG is taken as it is; a JPEG is turned the way it says.
 pub(crate) fn read(path: &Path) -> Result<Picture, String> {
     let length = fs::metadata(path).map_err(|_| NOT_A_PICTURE)?.len();
@@ -57,18 +89,8 @@ pub(crate) fn read(path: &Path) -> Result<Picture, String> {
     let png = match format {
         Some(ImageFormat::Png) => bytes,
         Some(ImageFormat::Jpeg) => {
-            let mut decoder = reader(&bytes)?.into_decoder().map_err(|_| NOT_A_PICTURE)?;
-            let (w, h) = decoder.dimensions();
-            if u64::from(w) * u64::from(h) > PIXELS_MAX {
-                return Err(TOO_LARGE.into());
-            }
-            let turn = decoder.orientation().ok();
-            let mut picture = DynamicImage::from_decoder(decoder).map_err(|_| NOT_A_PICTURE)?;
-            if let Some(turn) = turn {
-                picture.apply_orientation(turn);
-            }
             let mut png = Vec::new();
-            picture
+            turned(&bytes)?
                 .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
                 .map_err(|_| NOT_A_PICTURE)?;
             png
@@ -81,7 +103,10 @@ pub(crate) fn read(path: &Path) -> Result<Picture, String> {
 
 /// A JPEG of a PNG, its longer side at most `side` pixels. What is see-through shows white.
 pub(crate) fn small_jpeg(png: &[u8], side: u32) -> Result<Vec<u8>, String> {
-    let mut picture = reader(png)?.decode().map_err(|_| NOT_A_PICTURE)?;
+    shrunk(reader(png)?.decode().map_err(|_| NOT_A_PICTURE)?, side)
+}
+
+fn shrunk(mut picture: DynamicImage, side: u32) -> Result<Vec<u8>, String> {
     if picture.width().max(picture.height()) > side {
         picture = picture.thumbnail(side, side);
     }

@@ -11,7 +11,7 @@ use std::{
 };
 
 use joyportal_contract::{
-    Allowed, DeviceId, Id, Lane, Message, Right, Rights,
+    Allowed, DeviceId, Id, Kind, Lane, Message, Right, Rights,
     messages::{Apps, AppsAsk, PointerTrack, PointerTo, 
         Button as Which, Cancel, ClipFolder, ClipWant, Entry, Fail, Failed, FocusNow, FieldNow, FocusWatch, Folder,
         FolderAsk, Fresh, FreshAsk, FreshList, Key, LetGo, MediaKey, PIECE_MAX, Piece,
@@ -476,6 +476,10 @@ fn behind(inner: &Inner, to: DeviceId, m: &Message) -> bool {
 pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
     let peer = talk.peer();
     let about = a.about();
+    let sync = match a.message() {
+        Message::Refused(m) => m.kind == Kind::SyncTalk as u16 || m.kind == Kind::SyncData as u16,
+        _ => false,
+    };
     match a.into_message() {
         Message::Pen(m) => crate::pen::came(inner, talk, &m),
         Message::PenGone(m) => crate::pen::gone(inner, peer, m.stream),
@@ -620,7 +624,12 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 failed(inner, talk, m.req, m.why);
             }
         }
+        Message::SyncTalk(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), true),
+        Message::SyncData(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), false),
         Message::Refused(_) | Message::NotUnderstood(_) => {
+            if sync {
+                return crate::folders::refused(inner, talk);
+            }
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
                 && !crate::media::ended(inner, req)

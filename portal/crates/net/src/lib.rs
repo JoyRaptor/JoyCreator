@@ -15,5 +15,5 @@ mod transport;
 
 pub use courier::{Courier, CourierStats, Direction, JobState, JobUpdate, Offer, Options};
 pub use transport::{
-    ADDRS_MAX, ALPN, INPUT_ROOM, IrohNetwork, NetError, NetOptions, RelayChoice, Whereabouts,
+    ADDRS_MAX, ALPN, FILES_ROOM, INPUT_ROOM, IrohNetwork, NetError, NetOptions, RelayChoice, Whereabouts,
 };

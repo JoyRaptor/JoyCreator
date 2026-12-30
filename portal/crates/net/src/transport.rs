@@ -40,7 +40,9 @@ const LANES: [Lane; 4] = [Lane::Input, Lane::Talk, Lane::Files, Lane::Screen];
 /// Higher goes first.
 const PRIORITY: [i32; 4] = [2, 1, 0, 0];
 /// Bytes each lane may hold waiting to go out.
-const OUT_MAX: [usize; 4] = [INPUT_ROOM, 512 << 10, 1 << 20, 1 << 20];
+const OUT_MAX: [usize; 4] = [INPUT_ROOM, 512 << 10, FILES_ROOM, 1 << 20];
+/// The same for the files lane.
+pub const FILES_ROOM: usize = 1 << 20;
 /// What `Link::room` says of the input lane when nothing waits in it.
 pub const INPUT_ROOM: usize = 256 << 10;
 /// No answer for this long (or three round trips) to what we sent: the input lane waits, so that movement adds up

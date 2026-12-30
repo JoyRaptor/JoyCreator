@@ -106,6 +106,8 @@ pub(crate) struct Inner {
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
+    /// Taken last: nothing else is locked while it is held but the door.
+    pub folders: Mutex<crate::folders::Folders>,
     pub jobs: Mutex<Jobs>,
     /// Held back input of each conversation, to let go of exactly that.
     pub held: Mutex<HashMap<usize, Held>>,
@@ -280,6 +282,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
         hops: Mutex::default(),
         texts: Mutex::default(),
         drops: Mutex::default(),
+        folders: Mutex::default(),
         held: Mutex::default(),
         pending: Mutex::default(),
         fetcher,
@@ -312,6 +315,7 @@ pub(crate) fn start(config: Config, on_event: EventFn, local: bool) -> Result<Ar
     for id in crate::intro::sweep(&inner) {
         crate::commands::cleanup(&inner, id);
     }
+    crate::folders::start(&inner, trust.trouble().is_none());
     let me = inner.clone();
     inner.spawn("portal-accept", move || me.accept());
     let me = inner.clone();
@@ -611,6 +615,7 @@ impl Inner {
                 crate::whereabouts::pass(self);
                 crate::pads::pass(self);
                 crate::bar::again(self, peer);
+                crate::folders::ready(self, peer);
                 self.list_changed();
             }
             Heard::Do(allowed) => {
@@ -628,6 +633,7 @@ impl Inner {
             }
             Heard::Lost(rights) => {
                 self.courier.lost(talk, rights);
+                crate::folders::closed(self, talk);
                 crate::texts::lost(self, peer, rights);
                 if rights.has(Right::Screen) {
                     crate::watch::lost(self, peer);
@@ -665,6 +671,7 @@ impl Inner {
                 crate::bar::closed(self, talk);
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
+                crate::folders::closed(self, talk);
                 self.list_changed();
                 return true;
             }
@@ -685,6 +692,11 @@ impl Inner {
         if let Some(rights) = may {
             self.state().you_may.insert(peer, rights);
             crate::remote::watch_focus(self, talk, rights);
+            if rights == Rights::MINE {
+                crate::folders::meet(self, peer);
+            } else {
+                crate::folders::closed(self, talk);
+            }
             if matches!(a.message(), Message::YouMay(_)) {
                 if !rights.has(Right::Control) {
                     crate::bar::let_go(self, peer);
@@ -754,6 +766,7 @@ impl Inner {
             crate::plays::pass(self, self.resting.load(Ordering::SeqCst));
             crate::remote::look_at_field(self);
             crate::power::pass(self);
+            crate::folders::pass(self);
             let look = {
                 let mut pins = lock(&self.pins);
                 let due = pins.looked.elapsed() >= crate::pins::LAPSE_LOOK;
@@ -866,6 +879,7 @@ impl Inner {
         // Before anything that can take long: our speakers are given back.
         crate::sound::shut_down(self);
         crate::hub::shut_down(self);
+        crate::folders::shut_down(self);
         let here = thread::current().id();
         let mut news = None;
         // Threads may start a few more while ending.

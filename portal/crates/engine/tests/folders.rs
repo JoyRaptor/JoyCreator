@@ -1,0 +1,263 @@
+//! Folders kept the same, over real engines on loopback. Made-up files only.
+
+mod common;
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+use common::*;
+use joyportal_contract::{messages::SyncTalk, wire::Bytes};
+use serde_json::{Value, json};
+
+fn place(d: &Device, name: &str) -> PathBuf {
+    let p = d.dir.path().join(name);
+    fs::create_dir_all(&p).unwrap();
+    p
+}
+
+/// The answer to a command that takes a while.
+fn wait(n: &Node, cmd: &str, args: Value) -> Value {
+    let ask = n.ok(cmd, args)["ask"].clone();
+    n.event("folder_answer", |e| e["ask"] == ask)
+}
+
+fn done(n: &Node, cmd: &str, args: Value) -> Value {
+    let a = wait(n, cmd, args);
+    assert_eq!(a["ok"], true, "{cmd}: {a}");
+    a["data"].clone()
+}
+
+fn state(n: &Node, id: &str) -> Value {
+    n.ok("folder_state", json!({"id": id}))
+}
+
+fn text(p: &Path) -> Option<String> {
+    fs::read_to_string(p).ok()
+}
+
+/// `a` shares `from`, `b` takes it to `to`. Gives its id, once both say it is the same.
+fn share(a: &Node, b: &Node, from: &Path, to: &Path, mode: &str) -> String {
+    let made = done(a, "folder_add", json!({"path": from, "mode": mode, "name": "Art", "with": [a.other()]}));
+    let id = made["id"].as_str().unwrap().to_owned();
+    let offer = b.event("folder_offer", |o| o["id"] == id.as_str());
+    assert_eq!((offer["name"].as_str(), offer["from"].as_str()), (Some("Art"), Some(b.other().as_str())));
+    // The page names a place that is not there yet.
+    let new = !to.exists();
+    let about = done(b, "folder_compare", json!({"id": id, "path": to}));
+    assert!(about["room"].as_u64().unwrap() > 0, "{about}");
+    assert_eq!(to.exists(), !new, "only asking makes nothing");
+    done(b, "folder_accept", json!({"id": id, "path": to}));
+    calm(a, b, &id);
+    id
+}
+
+fn calm(a: &Node, b: &Node, id: &str) {
+    until("both the same", || {
+        let ok = |n: &Node| {
+            let s = state(n, id);
+            s["now"]["is"] == "same" && s["with"][0]["has_all"] == true
+        };
+        (ok(a) && ok(b)).then_some(())
+    });
+}
+
+#[test]
+fn changes_go_both_ways_and_survive_restarts() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), b.dir.path().join("chosen/Art"));
+    fs::write(x.join("note.md"), "one").unwrap();
+    let big = write_random(&x.join("sea.psd"), 9 << 20);
+    let id = share(&na, &nb, &x, &y, "same");
+    assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
+    assert!(fs::read(y.join("sea.psd")).unwrap() == big);
+
+    fs::write(y.join("back.md"), "two").unwrap();
+    until("the way back", || (text(&x.join("back.md")).as_deref() == Some("two")).then_some(()));
+    calm(&na, &nb, &id);
+
+    // Changed while apart, on both, and the devices meet again.
+    drop(nb);
+    fs::write(x.join("note.md"), "one and a half").unwrap();
+    fs::write(y.join("alone.md"), "three").unwrap();
+    let nb = b.start();
+    until("what was done apart", || {
+        (text(&y.join("note.md")).as_deref() == Some("one and a half")
+            && text(&x.join("alone.md")).as_deref() == Some("three"))
+        .then_some(())
+    });
+    drop(na);
+    let na = a.start();
+    calm(&na, &nb, &id);
+
+    // History, and back again.
+    let old = done(&nb, "folder_history", json!({"id": id, "path": "note.md"}));
+    let n = old["files"][0]["n"].clone();
+    assert_eq!(old["files"][0]["why"], "replaced");
+    let at = nb.ok("folder_old_file", json!({"id": id, "n": n}));
+    assert_eq!(text(Path::new(at["path"].as_str().unwrap())).as_deref(), Some("one"));
+    nb.ok("folder_bring_back", json!({"id": id, "n": n}));
+    until("the old one on both", || {
+        (text(&x.join("note.md")).as_deref() == Some("one") && text(&y.join("note.md")).as_deref() == Some("one"))
+            .then_some(())
+    });
+
+    // No longer kept: all stays, nothing travels.
+    done(&na, "folder_forget", json!({"id": id}));
+    na.refused("folder_state", json!({"id": id}));
+    fs::write(y.join("after.md"), "x").unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(!x.join("after.md").exists() && x.join("note.md").exists());
+}
+
+#[test]
+fn a_guest_gets_nothing_and_a_device_taken_back_is_cut_off() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let (x, y) = (place(&a, "art"), place(&b, "art"));
+    fs::write(x.join("note.md"), "one").unwrap();
+    na.refused("folder_add", json!({"path": x, "mode": "same", "with": [na.other()]}));
+    // Only one of the two says "mine".
+    na.ok("set_mine", json!({"id": na.other(), "mine": true}));
+    done(&na, "folder_add", json!({"path": x, "mode": "same", "name": "Early", "with": [na.other()]}));
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(nb.ok("folders", json!({}))["offers"], json!([]), "a guest was told of a folder");
+    let early = na.ok("folders", json!({}))["folders"][0]["id"].clone();
+    done(&na, "folder_forget", json!({"id": early}));
+
+    mine(&na, &nb);
+    let id = share(&na, &nb, &x, &y, "same");
+    na.ok("set_mine", json!({"id": na.other(), "mine": false}));
+    std::thread::sleep(Duration::from_millis(500));
+    fs::write(x.join("secret.md"), "not for you").unwrap();
+    fs::write(y.join("theirs.md"), "nor for me").unwrap();
+    std::thread::sleep(Duration::from_secs(3));
+    assert!(!y.join("secret.md").exists() && !x.join("theirs.md").exists());
+    assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"), "what was there stays");
+
+    // Its own again: still nothing, until it is shared again.
+    na.ok("set_mine", json!({"id": na.other(), "mine": true}));
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(!y.join("secret.md").exists(), "it began again by itself");
+    na.ok("folder_share", json!({"id": id, "with": na.other()}));
+    until("shared again", || y.join("secret.md").exists().then_some(()));
+
+    // Removed for good, while the other is away.
+    let gone = na.other();
+    drop(nb);
+    na.ok("forget", json!({"id": gone}));
+    // The service tells its state a moment later.
+    until("shared with nobody", || (state(&na, &id)["with"] == json!([])).then_some(()));
+    fs::write(x.join("later.md"), "not for you either").unwrap();
+    let _nb = b.start();
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(!y.join("later.md").exists(), "a removed device was given a file");
+}
+
+#[test]
+fn a_line_that_was_spoilt_begins_again() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), place(&b, "art"));
+    let id = share(&na, &nb, &x, &y, "same");
+    // Nonsense with a line number nobody chose, both ways; one of the two is the device that may begin one.
+    let key = |hex: String| -> [u8; 32] {
+        std::array::from_fn(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap())
+    };
+    for i in 0..3 {
+        for n in [&na, &nb] {
+            let m = SyncTalk { line: 40 + i, bytes: Bytes::new(vec![1, 255, 255, 255]).unwrap() };
+            assert!(n.engine.send_as_is(key(n.other()), &m.into()));
+        }
+        let (name, words) = (format!("{i}.md"), format!("round {i}"));
+        fs::write(x.join(&name), &words).unwrap();
+        fs::write(y.join(format!("back {name}")), &words).unwrap();
+        until("news after nonsense", || {
+            (text(&y.join(&name)).as_ref() == Some(&words)
+                && text(&x.join(format!("back {name}"))).as_ref() == Some(&words))
+            .then_some(())
+        });
+    }
+    calm(&na, &nb, &id);
+}
+
+#[test]
+fn a_file_sent_by_hand_is_not_held_up_by_a_first_copy() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (x, y) = (place(&a, "art"), place(&b, "art"));
+    for i in 0..6 {
+        write_random(&x.join(format!("{i}.psd")), 30 << 20);
+    }
+    let loose = place(&a, "loose").join("photo.jpg");
+    write_random(&loose, 4 << 20);
+    let made = done(&na, "folder_add", json!({"path": x, "mode": "give", "name": "Art", "with": [na.other()]}));
+    let id = made["id"].as_str().unwrap().to_owned();
+    nb.event("folder_offer", |_| true);
+    done(&nb, "folder_accept", json!({"id": id, "path": y}));
+    until("the copy under way", || {
+        (state(&nb, &id)["moving"].as_array().is_some_and(|m| !m.is_empty())).then_some(())
+    });
+    let began = Instant::now();
+    na.ok("send_files", json!({"to": na.other(), "paths": [loose]}));
+    until("the photo", || b.inbox().join("photo.jpg").exists().then_some(()));
+    println!("4 MB by hand beside a first copy: {:?}; the copy is {}", began.elapsed(), state(&nb, &id)["now"]);
+    calm(&na, &nb, &id);
+    for i in 0..6 {
+        let name = format!("{i}.psd");
+        assert!(fs::read(x.join(&name)).unwrap() == fs::read(y.join(&name)).unwrap());
+    }
+}
+
+#[test]
+fn a_page_can_look_into_a_folder_and_never_out_of_it() {
+    let a = Device::new("Desk");
+    let na = a.start();
+    let x = place(&a, "art");
+    fs::create_dir_all(x.join("Sea")).unwrap();
+    fs::write(x.join("Note.md"), "waves \u{1F98B}").unwrap();
+    fs::write(x.join("raw.bin"), [0u8, 159, 1, 255]).unwrap();
+    fs::write(x.join("long.txt"), "\u{e9}".repeat(200_000)).unwrap();
+    fs::write(a.dir.path().join("secret.txt"), "not in it").unwrap();
+    image::RgbImage::from_pixel(600, 300, image::Rgb([10, 120, 200])).save(x.join("Sea/blue.png")).unwrap();
+    image::RgbImage::from_pixel(600, 300, image::Rgb([10, 120, 200])).save(x.join("Sea/red.jpg")).unwrap();
+    let id = done(&na, "folder_add", json!({"path": x, "mode": "same", "with": []}))["id"].clone();
+
+    let list = done(&na, "folder_files", json!({"id": id}));
+    let names: Vec<&str> = list["files"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Sea", "long.txt", "Note.md", "raw.bin"]);
+    assert_eq!((list["files"][0]["folder"].clone(), list["more"].clone()), (json!(true), json!(false)));
+    let rest = done(&na, "folder_files", json!({"id": id, "after": "long.txt"}));
+    assert_eq!(rest["files"][0]["name"], "Note.md");
+    let sea = done(&na, "folder_files", json!({"id": id, "path": "Sea"}));
+    assert_eq!(sea["files"].as_array().unwrap().len(), 2);
+
+    assert_eq!(done(&na, "folder_text", json!({"id": id, "path": "Note.md"}))["text"], "waves \u{1F98B}");
+    let long = done(&na, "folder_text", json!({"id": id, "path": "long.txt"}));
+    assert_eq!((long["cut"].clone(), long["text"].as_str().unwrap().len()), (json!(true), 256 << 10));
+    assert_eq!(wait(&na, "folder_text", json!({"id": id, "path": "raw.bin"}))["ok"], false);
+
+    for path in ["Sea/blue.png", "Sea/red.jpg"] {
+        let got = done(&na, "folder_picture", json!({"id": id, "path": path, "side": 64}));
+        assert!(got["jpeg"].as_str().unwrap().starts_with("/9j/"), "{path}");
+    }
+    let pile = done(&na, "folder_pile", json!({"id": id}));
+    assert_eq!(pile["paths"].as_array().unwrap().len(), 2);
+
+    let outside = a.dir.path().join("secret.txt");
+    for path in ["../secret.txt", "Sea/../../secret.txt", outside.to_str().unwrap()] {
+        for cmd in ["folder_text", "folder_files", "folder_show", "folder_picture"] {
+            na.refused(cmd, json!({"id": id, "path": path, "side": 64}));
+        }
+    }
+}

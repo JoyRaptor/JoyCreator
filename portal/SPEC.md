@@ -216,3 +216,41 @@ PC window: a separate design session is making options in `C:\+Projects\Joy Port
 - **Asked once, not every time** (owner: "approving each time is product friction"). While "Stay connected" runs the yes is kept until Stop; otherwise two minutes after the last look. For the owner's own phones Android has a lasting trust, set once over a cable: `adb shell appops set <app> PROJECT_MEDIA allow`; then Android does not ask at all. Set only on the owner's word.
 - Hands act only while the screen is shown, so nobody works on the phone unseen. Protected windows (banks, passwords) stay black by Android's rule. Enter in a one-line field needs Android 11.
 - Before the Play Store: the accessibility use needs its declaration and a plain notice; check the rules again.
+
+## Shared folders (contract 1.17, landed 2026-12-29)
+Folders the owner keeps the same on his own devices. `crates/sync` decides everything about files; `crates/engine/src/folders.rs` carries its frames and answers the pages. Only devices that call each other `mine` take part. Never point it at a real folder of his without his own yes.
+
+`id` is a folder, a device is its id from `devices`, times are ms. Commands that read a disk or wait for a device give `{ask}` at once; the event `folder_answer {ask, ok, data|error}` follows. They are marked *.
+
+| Command | Args | Data |
+|---|---|---|
+| `folders` | | `{folders:[…], offers:[{id,name,mode,from,files,bytes}], versions:[{id,newer}]}`; `versions`: devices whose Joy Portal is of another version, so that nothing is exchanged until one is updated: this one if `newer` |
+| `folder_state` | `{id}` | one folder: `{id,name,path,mode:"same|give|keep",paused,leave_out,files,bytes,apart,lost:[path],now:{is,…},with:[…],doubles:[…],moving:[…],stuck:[…],vanished:[…]}` |
+| `folder_ready` | | ready sets of what to leave out |
+| `folder_look_at` * | `{path, leave_out?}` | `{files,bytes,room}`, or why that folder cannot be used |
+| `folder_add` * | `{path, name?, mode, with[], leave_out?}` | `{id}` |
+| `folder_compare` *, `folder_accept` * | `{id, path}` of an offer | `{here,files,bytes,room}`; `{id}` |
+| `folder_rename`, `folder_pause`, `folder_leave_out` | `{id, name}`, `{id, on}`, `{id, what[]}` | |
+| `folder_share`, `folder_unshare` | `{id, with}` | |
+| `folder_forget` * | `{id}` | the files stay |
+| `folder_look`, `folder_changed` | `{id?}`, `{id, paths[]}` | look for changes now |
+| `folder_keep` * | `{id, other, shown, which:"main|other|both"}` | `{undo}` (both: `{}` at once) |
+| `folder_undo` | `{undo}` | |
+| `folder_gone` * | `{id, from, what, after?}` | what vanished there, 500 at a time |
+| `folder_answer` | `{id, from, what, delete}` or `{…, keep[]}` | the answer to "many files vanished there" |
+| `folder_history` * | `{id, path?, after?}` | `{files:[{n,path,when_ms,size,time_ms,by,why}]}`, 200 at a time |
+| `folder_old_file`, `folder_bring_back` | `{id, n}` | `{path}`; `{}` |
+| `folder_picture` * | `{id, path, side}` or `{id, n, side}` (an older version) | `{jpeg}` in base64, side 16 to 2048. PNG and JPEG everywhere, on the PC also what Explorer shows |
+| `folder_text` * | `{id, path}` or `{id, n}` | `{text, cut}`, at most 256 KB; an error when it is not text |
+| `folder_files` * | `{id, path?, after?}` | `{files:[{name,folder,size,time_ms}], more}`, folders first, 500 at a time; `after` is the last name shown |
+| `folder_pile` * | `{id}` | `{paths}`: the newest pictures, at most 8 |
+| `folder_show` | `{id, path?}` | PC: opens Explorer there |
+| `folder_repair` | `{id, path}` | |
+| `folder_pace` | `{pace:"full|gentle|small"}` | the phone's app sets `small` on mobile data |
+| `pick_place` (PC), `app_pick_place` (phone) | | `{path}`; the phone also `why:"no|not_allowed|elsewhere|card"` |
+
+`lost`: files that no device has any more.
+
+Events: `folder {id}` (ask again), `folder_offer`, `folder_version {id,newer}` (once for each device).
+
+Say on the pages: taking a device off the list here does not take it off on the other devices, and files already on it stay there.

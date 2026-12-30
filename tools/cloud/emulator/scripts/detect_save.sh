@@ -24,7 +24,7 @@ long_press_card() {
         [ -n "$xy" ] || continue
         hold $xy 1300; settle 2
         echo "held '$needle' at $xy"
-        has "$1" && return 0
+        dump; has "$1" && return 0                  # looked at again: a second long press would unselect it
     done
     return 1
 }
@@ -143,7 +143,7 @@ BOX=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
 best = None
 for n in ET.parse("/tmp/ui.xml").getroot().iter("node"):
-    if "RecyclerView" not in n.get("class", ""): continue
+    if not re.search("RecyclerView|GridView|ListView", n.get("class", "")): continue      # a grid's list tells itself as GridView
     b = list(map(int, re.findall(r"\d+", n.get("bounds", ""))))
     if len(b) == 4 and (best is None or (b[3] - b[1]) * (b[2] - b[0]) > (best[3] - best[1]) * (best[2] - best[0])): best = b
 print(*best) if best else print("")

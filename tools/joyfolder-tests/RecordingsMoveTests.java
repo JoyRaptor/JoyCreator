@@ -52,7 +52,7 @@ public final class RecordingsMoveTests {
         final Map<String, File> inTrash = new HashMap<>();
         int steps, dieAt = -1, breakLinks = -1;                 // breakLinks: this many links from now, one cannot be written
         long room = Long.MAX_VALUE / 4, fullAfter = -1;         // fullAfter: bytes the folder still takes, -1 for no limit
-        boolean shortCopy, stop, unreadable, cannotTell;
+        boolean shortCopy, stop, unreadable, cannotTell, noDates;   // noDates: the folder will not have a date set on a file
         String damage;                                          // the copy reads back wrong
 
         World() throws Exception {
@@ -189,7 +189,14 @@ public final class RecordingsMoveTests {
             return done;
         }
 
-        @Override public void keepDate(String rel, long modified) { new File(folder, rel).setLastModified(modified); }
+        @Override public void keepDate(String rel, long modified) { if (!noDates) new File(folder, rel).setLastModified(modified); }
+
+        /** The day the Library shows for a file of the folder, after the folder was read again from the start. */
+        long shownDay(String rel) throws IOException {
+            JoyFolder jf = JoyFolder.open(new Fs());
+            jf.index.scan(jf.fs);
+            return jf.index.get(rel).when();
+        }
         @Override public void progress(int done, int of, String name, long bytes, long ofBytes) { }
 
         /** The folder: plain files, where every change counts as a step, and which can be full, short or unreadable. */
@@ -471,6 +478,26 @@ public final class RecordingsMoveTests {
         there.setLastModified(T0 - 9 * DAY);
         w.finish(T0 + 30 * DAY);
         is("an older date is the true one", there.lastModified(), T0 - 9 * DAY);
+
+        part = "a folder that will not have a date set";      // emulator run 52660683228: both moved cards said "just now"
+        w = filled();
+        w.noDates = true;
+        w.run(T0 + DAY);
+        String moved = w.links.get("p1").substring(4);
+        is("the file's own date is today's, there is no helping that", new File(w.folder, moved).lastModified() > T0 + DAY, true);
+        is("the Library still shows the day it was filmed", w.shownDay(moved), T0);
+        w.finish(T0 + 3 * DAY);
+        is("and after the originals went", w.shownDay(moved), T0);
+        w = filled();
+        w.noDates = true;
+        there = new File(w.folder, "Mine/holiday.mp4");
+        there.getParentFile().mkdirs();
+        Files.write(there.toPath(), "first film".getBytes("UTF-8"));
+        w.run(T0 + DAY);
+        is("a film the folder had already shows the day it was filmed too", w.shownDay("Mine/holiday.mp4"), T0);
+        w = filled();
+        w.run(T0 + DAY);
+        is("where the date can be set, the file's date is the day shown", w.shownDay(w.links.get("p1").substring(4)), T0);
 
         part = "two takes with the same bytes";
         w = new World();

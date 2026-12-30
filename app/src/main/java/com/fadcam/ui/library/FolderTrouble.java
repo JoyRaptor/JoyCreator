@@ -89,7 +89,7 @@ final class FolderTrouble {
                             @NonNull LibraryItem.Trouble trouble) throws Exception {
         String file = Placement.nameOf(fi.path);
         LibraryItem it = new LibraryItem("folder:" + fi.path, LibraryClassifier.kindOf(file, fi.origin, LibraryClassifier.Capture.NONE),
-                FileKind.baseOf(file), fi.modified, fi.size, LibraryClassifier.isSharedIn(fi.origin));
+                FileKind.baseOf(file), fi.when(), fi.size, LibraryClassifier.isSharedIn(fi.origin));
         it.fileKind = kind;
         it.fileName = file;
         it.folderPath = fi.path;

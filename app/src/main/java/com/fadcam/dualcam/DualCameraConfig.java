@@ -5,190 +5,91 @@ import androidx.annotation.NonNull;
 import java.io.Serializable;
 
 /**
- * Immutable configuration for dual camera (PiP) recording.
- * Use {@link Builder} to construct or modify instances.
+ * How two cameras share one film: which one fills it, and where the other's small picture sits. The names of the choices are
+ * what is kept in the settings, so they never change.
  */
-public class DualCameraConfig implements Serializable {
+public final class DualCameraConfig implements Serializable {
 
-    // ── Enums ──────────────────────────────────────────────────────────────
+    public enum PipPosition { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
-    /** Corner position of the Picture-in-Picture (secondary) camera. */
-    public enum PipPosition {
-        TOP_LEFT,
-        TOP_RIGHT,
-        BOTTOM_LEFT,
-        BOTTOM_RIGHT
-    }
-
-    /** Relative size of the PiP camera overlay as a fraction of output width. */
+    /** How wide the small picture is, as a part of the film's width. */
     public enum PipSize {
-        SMALL(0.20f),    // 20 % of output width
-        MEDIUM(0.30f),   // 30 %
-        LARGE(0.40f);    // 40 %
+        SMALL(.2f), MEDIUM(.3f), LARGE(.4f);
 
-        /** Ratio of PiP width to full output width. */
         public final float ratio;
 
-        PipSize(float ratio) {
-            this.ratio = ratio;
-        }
+        PipSize(float ratio) { this.ratio = ratio; }
     }
 
-    /** Which physical camera is rendered as the full-screen (primary) camera. */
-    public enum PrimaryCamera {
-        /** Back camera fills the frame; front camera is PiP. */
-        BACK,
-        /** Front camera fills the frame; back camera is PiP. */
-        FRONT
+    /** The camera that fills the film. */
+    public enum PrimaryCamera { BACK, FRONT }
+
+    private final PipPosition corner;
+    private final PipSize size;
+    private final PrimaryCamera first;
+    private final boolean border, round;
+    private final int marginDp;
+
+    private DualCameraConfig(Builder b) {
+        corner = b.corner;
+        size = b.size;
+        first = b.first;
+        border = b.border;
+        round = b.round;
+        marginDp = b.marginDp;
     }
 
-    // ── Fields ─────────────────────────────────────────────────────────────
+    /** The back camera fills it, the front one in the middle size at the bottom right. */
+    @NonNull public static DualCameraConfig defaultConfig() { return new Builder().build(); }
 
-    private final PipPosition pipPosition;
-    private final PipSize pipSize;
-    private final PrimaryCamera primaryCamera;
-    private final boolean showPipBorder;
-    private final boolean roundPipCorners;
-    /** Margin (dp) between PiP overlay and output edge. */
-    private final int pipMarginDp;
+    @NonNull public PipPosition getPipPosition() { return corner; }
 
-    // ── Constructor ────────────────────────────────────────────────────────
+    @NonNull public PipSize getPipSize() { return size; }
 
-    private DualCameraConfig(
-            PipPosition pipPosition,
-            PipSize pipSize,
-            PrimaryCamera primaryCamera,
-            boolean showPipBorder,
-            boolean roundPipCorners,
-            int pipMarginDp) {
-        this.pipPosition = pipPosition;
-        this.pipSize = pipSize;
-        this.primaryCamera = primaryCamera;
-        this.showPipBorder = showPipBorder;
-        this.roundPipCorners = roundPipCorners;
-        this.pipMarginDp = pipMarginDp;
+    @NonNull public PrimaryCamera getPrimaryCamera() { return first; }
+
+    public boolean isShowPipBorder() { return border; }
+
+    public boolean isRoundPipCorners() { return round; }
+
+    public int getPipMarginDp() { return marginDp; }
+
+    /** For the log, and for telling two choices apart. */
+    @NonNull @Override public String toString() {
+        return first + " first, the other " + size + " at " + corner + (border ? ", border" : "") + (round ? ", round" : "") + ", " + marginDp + " dp in";
     }
 
-    // ── Factory ────────────────────────────────────────────────────────────
-
-    /**
-     * Returns a sensible default configuration:
-     * back camera primary, medium PiP bottom-right, border + rounded corners.
-     */
-    @NonNull
-    public static DualCameraConfig defaultConfig() {
-        return new Builder().build();
-    }
-
-    // ── Getters ────────────────────────────────────────────────────────────
-
-    @NonNull
-    public PipPosition getPipPosition() {
-        return pipPosition;
-    }
-
-    @NonNull
-    public PipSize getPipSize() {
-        return pipSize;
-    }
-
-    @NonNull
-    public PrimaryCamera getPrimaryCamera() {
-        return primaryCamera;
-    }
-
-    public boolean isShowPipBorder() {
-        return showPipBorder;
-    }
-
-    public boolean isRoundPipCorners() {
-        return roundPipCorners;
-    }
-
-    public int getPipMarginDp() {
-        return pipMarginDp;
-    }
-
-    // ── Builder ────────────────────────────────────────────────────────────
-
-    /**
-     * Builder for constructing {@link DualCameraConfig} instances.
-     */
-    public static class Builder {
-        private PipPosition pipPosition = PipPosition.BOTTOM_RIGHT;
-        private PipSize pipSize = PipSize.MEDIUM;
-        private PrimaryCamera primaryCamera = PrimaryCamera.BACK;
-        private boolean showPipBorder = true;
-        private boolean roundPipCorners = true;
-        private int pipMarginDp = 12;
+    public static final class Builder {
+        private PipPosition corner = PipPosition.BOTTOM_RIGHT;
+        private PipSize size = PipSize.MEDIUM;
+        private PrimaryCamera first = PrimaryCamera.BACK;
+        private boolean border = true, round = true;
+        private int marginDp = 12;
 
         public Builder() { }
 
-        /** Copy-constructor: start from an existing config. */
-        public Builder(@NonNull DualCameraConfig source) {
-            this.pipPosition = source.pipPosition;
-            this.pipSize = source.pipSize;
-            this.primaryCamera = source.primaryCamera;
-            this.showPipBorder = source.showPipBorder;
-            this.roundPipCorners = source.roundPipCorners;
-            this.pipMarginDp = source.pipMarginDp;
+        /** Starts from what is chosen now. */
+        public Builder(@NonNull DualCameraConfig now) {
+            corner = now.corner;
+            size = now.size;
+            first = now.first;
+            border = now.border;
+            round = now.round;
+            marginDp = now.marginDp;
         }
 
-        @NonNull
-        public Builder pipPosition(@NonNull PipPosition pos) {
-            this.pipPosition = pos;
-            return this;
-        }
+        @NonNull public Builder pipPosition(@NonNull PipPosition to) { corner = to; return this; }
 
-        @NonNull
-        public Builder pipSize(@NonNull PipSize size) {
-            this.pipSize = size;
-            return this;
-        }
+        @NonNull public Builder pipSize(@NonNull PipSize to) { size = to; return this; }
 
-        @NonNull
-        public Builder primaryCamera(@NonNull PrimaryCamera cam) {
-            this.primaryCamera = cam;
-            return this;
-        }
+        @NonNull public Builder primaryCamera(@NonNull PrimaryCamera to) { first = to; return this; }
 
-        @NonNull
-        public Builder showPipBorder(boolean show) {
-            this.showPipBorder = show;
-            return this;
-        }
+        @NonNull public Builder showPipBorder(boolean on) { border = on; return this; }
 
-        @NonNull
-        public Builder roundPipCorners(boolean round) {
-            this.roundPipCorners = round;
-            return this;
-        }
+        @NonNull public Builder roundPipCorners(boolean on) { round = on; return this; }
 
-        @NonNull
-        public Builder pipMarginDp(int dp) {
-            this.pipMarginDp = Math.max(0, dp);
-            return this;
-        }
+        @NonNull public Builder pipMarginDp(int dp) { marginDp = Math.max(0, dp); return this; }
 
-        @NonNull
-        public DualCameraConfig build() {
-            return new DualCameraConfig(
-                    pipPosition, pipSize, primaryCamera,
-                    showPipBorder, roundPipCorners, pipMarginDp);
-        }
-    }
-
-    // ── toString ───────────────────────────────────────────────────────────
-
-    @NonNull
-    @Override
-    public String toString() {
-        return "DualCameraConfig{" +
-                "primary=" + primaryCamera +
-                ", pip=" + pipPosition +
-                ", size=" + pipSize +
-                ", border=" + showPipBorder +
-                ", rounded=" + roundPipCorners +
-                ", margin=" + pipMarginDp + "dp}";
+        @NonNull public DualCameraConfig build() { return new DualCameraConfig(this); }
     }
 }

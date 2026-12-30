@@ -254,6 +254,7 @@ public class MediaProjectionHelper {
         }
     }
 
+    /** No button leads here; kept because nothing of the old app goes without the owner's yes. */
     public void startScreenPreview(int resultCode, Intent data, Surface surface, int width, int height) {
         FLog.d(TAG, "Starting ScreenRecordingService preview-only with resultCode=" + resultCode);
 

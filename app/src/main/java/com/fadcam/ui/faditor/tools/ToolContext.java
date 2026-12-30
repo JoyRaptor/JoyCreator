@@ -64,7 +64,7 @@ public final class ToolContext {
             "text", "align", "captions", "transitions", "motion_blur");
 
     private static final List<String> VIDEO = Arrays.asList(
-            "speed", "mute", "crop", "filter", "rotate", "flip", "transitions", "canvas", "adjustment", "motion_blur");
+            "speed", "crop", "filter", "rotate", "flip", "transitions", "canvas", "adjustment", "motion_blur");
 
     private static final List<String> IMAGE = Arrays.asList(
             "crop", "rotate", "flip", "filter", "canvas", "align", "adjustment", "motion_blur");

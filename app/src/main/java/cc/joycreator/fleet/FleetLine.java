@@ -38,12 +38,15 @@ public final class FleetLine {
     }
 
     private static final int MAX_ANSWER = 4 * 1024 * 1024;
+    /** A count named in a refusal: far more than a phone ever asks, and far less than the other phone takes at the most. */
+    private static final String FIGURES = "\\d{1,12}";
 
     public final String host;
     public final int port;
     private final String myId;
     private volatile String secret, run = "", asked;
     private long count;
+    private final Object again = new Object();
 
     public FleetLine(String host, int port, String myId, String secret) {
         this.host = host;
@@ -115,39 +118,65 @@ public final class FleetLine {
     }
 
     private byte[] ask(String method, String address) throws IOException {
-        for (int tries = 0; ; tries++) {
-            String what = method + " " + address, key = secret, word = run;
-            if (key == null) throw new Refused(401, "not joined");
-            long n = next();
-            try {
-                byte[] open = FleetKey.unseal(key, word, what, n,
-                        send(method, address, myId + " " + n + " " + FleetKey.sign(key, word, what, n)));
-                if (open == null) throw new IOException("the answer is not from that phone");
-                return open;
-            } catch (Refused r) {
-                // Its server started again (a new run) and this app did too (the count): learn each once, no more. Told to
-                // wait, it learns the run the same way: a phone that was kept goes on while a new question in its name is up.
-                if (tries > 1 || (r.code != 401 && r.code != 425) || !learn(r.getMessage(), word)) throw r;
+        String what = method + " " + address, key = secret, word = run;
+        if (key == null) throw new Refused(401, "not joined");
+        long n = next();
+        try {
+            return once(method, address, what, key, word, n);
+        } catch (Refused r) {
+            if (r.code != 401 && r.code != 425) throw r;
+            // Its server started again (a new run) and this app did too (the count): try each once, no more. Told to
+            // wait, it tries the run the same way: a phone that was kept goes on while a new question in its name is up.
+            // A refusal is not signed, so what it names is only tried here. It is kept once a locked answer came for it.
+            // One request at a time does this, so two never try the same count.
+            synchronized (again) {
+                Refused said = r;
+                for (int tries = 0; ; tries++) {
+                    String[] w = said.getMessage() == null ? new String[0] : said.getMessage().split(" ");
+                    if (tries < 2 && w.length == 2 && "run".equals(w[0]) && FleetGuard.isId(w[1]) && !w[1].equals(word)) {
+                        word = w[1];
+                        n = after(word, 0);
+                    } else if (tries < 2 && w.length == 3 && "count".equals(w[0]) && w[1].equals(word) && w[2].matches(FIGURES)
+                            && Long.parseLong(w[2]) >= n) {
+                        n = after(word, Long.parseLong(w[2]));
+                    } else {
+                        throw said;
+                    }
+                    try {
+                        return once(method, address, what, key, word, n);
+                    } catch (Refused next) {
+                        if (next.code != 401 && next.code != 425) throw next;
+                        said = next;
+                    }
+                }
             }
         }
+    }
+
+    private byte[] once(String method, String address, String what, String key, String word, long n) throws IOException {
+        byte[] open = FleetKey.unseal(key, word, what, n, send(method, address, myId + " " + n + " " + FleetKey.sign(key, word, what, n)));
+        if (open == null) throw new IOException("the answer is not from that phone");
+        settle(word, n);
+        return open;
+    }
+
+    /** The count to try after one that was named: this line's own next one, when a locked answer has brought it that far already. */
+    private synchronized long after(String word, long named) {
+        return run.equals(word) && count >= named ? ++count : named + 1;
     }
 
     private synchronized long next() {
         return ++count;
     }
 
-    private synchronized boolean learn(String said, String tried) {
-        String[] w = said == null ? new String[0] : said.split(" ");
-        if (w.length == 2 && "run".equals(w[0]) && FleetGuard.isId(w[1]) && !w[1].equals(tried)) {
-            if (!run.equals(w[1])) count = 0;
-            run = w[1];
-            return true;
+    /** The other phone's locked answer came for this run and count: from here the line goes on. */
+    private synchronized void settle(String word, long n) {
+        if (!run.equals(word)) {
+            run = word;
+            count = n;
+        } else {
+            count = Math.max(count, n);
         }
-        if (w.length == 3 && "count".equals(w[0]) && w[1].equals(tried) && w[2].matches("\\d{1,15}")) {
-            count = Math.max(count, Long.parseLong(w[2]));
-            return true;
-        }
-        return false;
     }
 
     private byte[] send(String method, String address, String pass) throws IOException {

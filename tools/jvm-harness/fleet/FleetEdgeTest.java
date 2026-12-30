@@ -230,10 +230,25 @@ public final class FleetEdgeTest {
             check(works(line) && works(line), "the line works");
             b.say = "run " + "9".repeat(32);
             b.times = 1;
-            works(line);                                            // this one request may be lost
+            check(works(line) && b.last() == 4, "a run word made up in between is not kept: the request still gets its answer, on its own next count, got " + b.last());
             int before = b.counts.size();
-            check(works(line) && b.counts.size() - before == 1 && b.last() == 4,
-                    "a run word made up in between is not kept: the next request goes through at once, on the next count, got " + b.last());
+            check(works(line) && b.counts.size() - before == 1 && b.last() == 5, "and the one after goes through at once, got " + b.last());
+        }
+        try (FleetJoinTest.Cam cam = new FleetJoinTest.Cam("Kitchen phone")) {
+            cam.guard.setKnown(List.of(new FleetGuard.Known(BASE, "Studio phone", key)));
+            FleetLine first = new FleetLine("127.0.0.1", cam.port(), BASE, key);
+            for (int i = 0; i < 20; i++) works(first);
+            FleetLine again = new FleetLine("127.0.0.1", cam.port(), BASE, key);     // the app began again: it asks several things at once
+            java.util.concurrent.atomic.AtomicInteger good = new java.util.concurrent.atomic.AtomicInteger();
+            Thread[] all = new Thread[8];
+            for (int i = 0; i < all.length; i++) {
+                all[i] = new Thread(() -> {
+                    if (works(again)) good.incrementAndGet();
+                });
+                all[i].start();
+            }
+            for (Thread th : all) th.join(20_000);
+            check(good.get() == all.length, "a line that began again gets every one of its first requests answered, asked all at once, got " + good.get());
         }
     }
 

@@ -33,9 +33,14 @@ fault "a question past its minute stays up" FleetGuard.java 's/if (ask != null \
 # A joined phone whose app began again, while a question in its name is up.
 fault "the wait does not say where the camera stands" FleetHost.java 's/return plain(425, "run " + guard.run);/return plain(425, "waiting");/'
 fault "a question in its name reads as answered" FleetHost.java 's/return plain(425, "run " + guard.run);/return plain(401, "run " + guard.run);/'
-fault "a line that is told to wait learns nothing" FleetLine.java 's/(r.code != 401 \&\& r.code != 425)/r.code != 401/'
-fault "a line that is told to wait asks on" FleetLine.java 's/ \&\& !w\[1\].equals(tried)) {/) {/'
+fault "a line that is told to wait learns nothing" FleetLine.java 's/if (r.code != 401 \&\& r.code != 425) throw r;/if (r.code != 401) throw r;/'
+fault "a line that is told to wait asks on" FleetLine.java 's/ \&\& !w\[1\].equals(word)) {/) {/'
 # A yes in the last moment of the minute.
 fault "a yes in the last moment is taken" FleetJoin.java 's/until = end - FleetGuard.LAST_MS;/until = end;/'
 fault "the camera's yes in the last moment is taken" FleetGuard.java 's/nowMs - shown.at >= ASK_MS - LAST_MS/nowMs - shown.at >= ASK_MS/'
+# An answer that is not signed, naming a count or a run.
+fault "a count that is only named is kept at once" FleetLine.java 's/n = after(word, Long.parseLong(w\[2\]));/n = after(word, Long.parseLong(w[2])); count = n;/'
+fault "a count of any length is tried" FleetLine.java 's/FIGURES = "\\\\d{1,12}"/FIGURES = "\\\\d{1,15}"/'
+fault "a run word that is only named moves the count" FleetLine.java 's/word = w\[1\];/word = run = w[1]; count = 0;/'
+fault "a line that began again never finds the count" FleetLine.java 's/ \&\& Long.parseLong(w\[2\]) >= n) {/ \&\& false) {/'
 exit $(( REAL != 0 || bad != 0 ))

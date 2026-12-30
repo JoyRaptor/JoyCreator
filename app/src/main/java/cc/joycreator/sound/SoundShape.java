@@ -21,7 +21,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +55,9 @@ public final class SoundShape {
     });
     /** Who waits for each file: two askers of the same one have it read once. */
     private static final Map<String, List<Heard>> WAITING = new HashMap<>();
+
+    /** What some clip still holds, by link. */
+    private static final Map<String, WeakReference<int[]>> IN_USE = new HashMap<>();
 
     private SoundShape() {}
 
@@ -94,7 +99,7 @@ public final class SoundShape {
     @NonNull
     public static int[] now(@NonNull Context c, @NonNull Uri link) throws IOException {
         int[] kept = kept(c, link);
-        if (kept != null) return kept;
+        if (kept != null) return shared(link, kept);
         Loudness loud = new Loudness();
         File place = place(c, link);                         // before listening: a film still being written changes meanwhile
         try (SoundDecoder d = SoundDecoder.open(c, link)) {
@@ -106,7 +111,19 @@ public final class SoundShape {
         }
         int[] steps = loud.steps();
         keep(place, steps);
-        return steps;
+        return shared(link, steps);
+    }
+
+    /** Every piece of one recording gets the same list, so a talk cut into hundreds is held and saved once (W1-P014). */
+    private static int[] shared(Uri link, int[] steps) {
+        synchronized (IN_USE) {
+            WeakReference<int[]> r = IN_USE.get(link.toString());
+            int[] held = r == null ? null : r.get();
+            if (held != null && Arrays.equals(held, steps)) return held;
+            IN_USE.values().removeIf(w -> w.get() == null);
+            IN_USE.put(link.toString(), new WeakReference<>(steps));
+            return steps;
+        }
     }
 
     // ---- what is kept

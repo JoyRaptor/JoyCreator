@@ -89,9 +89,10 @@ public final class FleetGuard {
         return open;
     }
 
-    /** Time moves on: a Yes whose phone did not come back within its minute is forgotten. */
+    /** Time moves on: a Yes whose phone did not come back within its minute is forgotten, and so is a question nobody answered. */
     public synchronized void tidy(long nowMs) {
         if (letIn != null && nowMs - letIn.at >= ASK_MS) letIn = null;
+        if (ask != null && nowMs - ask.at >= ASK_MS) ask = null;
     }
 
     /** The owner said Yes here, and the other phone's Yes is still to come. */
@@ -177,7 +178,11 @@ public final class FleetGuard {
     /** Whether a signed request may act. */
     public synchronized Answer check(String id, long count, String sign, String what) {
         if (!open) return Answer.CLOSED;
-        if (ask != null && ask.id.equals(id)) return Answer.WAITING;
+        if (ask != null && ask.id.equals(id)) {
+            // A phone that was kept before goes on as it was, on what was kept, while its new question waits.
+            Known was = known.get(id);
+            if (was == null || !FleetKey.same(sign, FleetKey.sign(was.secret, run, what, count))) return Answer.WAITING;
+        }
         if (letIn != null && letIn.id.equals(id) && FleetKey.same(sign, FleetKey.sign(letIn.secret, run, what, count))) {
             known.put(id, new Known(id, letIn.name, letIn.secret));
             seen.remove(id);

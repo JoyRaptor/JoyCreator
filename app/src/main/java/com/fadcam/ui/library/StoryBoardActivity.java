@@ -32,12 +32,12 @@ import com.fadcam.joyfolder.StoryBoard;
 import com.fadcam.joyfolder.StoryBoardSend;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
+import com.fadcam.ui.dialogkit.JoyBanner;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.type.Type;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -83,6 +83,11 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private TextView title, crumb, empty;
     private EditText search;
     private RecyclerView grid;
+    private View top;
+    private HorizontalScrollView chips;
+    /** FLD-d3: the cork under the cards, and the note an empty pinboard shows. */
+    private StoryBoardGround.Board ground;
+    private StoryBoardGround.EmptyNote emptyNote;
     private StoryBoardStrip strip;
     private StoryBoardAdapter adapter;
     private ImageView joy;
@@ -106,6 +111,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     /** A board is on its way to Studio: a second tap must not make a second project. */
     private boolean sending;
     private static final String KEPT_BOARD = "board";
+    /** FLD-d3: Send to Studio in the top bar, and when it gives its one short shake. */
+    private ImageView sendButton;
+    private final com.fadcam.joyfolder.StoryBoardNudge nudge = new com.fadcam.joyfolder.StoryBoardNudge();
+    @Nullable private String sendingState;
 
     public static Intent intent(@NonNull Context c) {
         return new Intent(c, StoryBoardActivity.class);
@@ -140,7 +149,8 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         root.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        column.addView(topBar());
+        top = topBar();
+        column.addView(top);
 
         searchBox = new LinearLayout(this);
         searchBox.setPadding(dp(14), 0, dp(14), dp(6));
@@ -160,12 +170,13 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         searchBox.setVisibility(View.GONE);
         column.addView(searchBox);
 
-        HorizontalScrollView chips = new HorizontalScrollView(this);
+        // The tag chips have their own strip of the frame's wood (FLD-d3): the cards slide under it, never under the chips alone.
+        chips = new HorizontalScrollView(this);
+        column.addView(chips);
         chips.setHorizontalScrollBarEnabled(false);
         chipRow = new LinearLayout(this);
         chipRow.setPadding(dp(14), dp(2), dp(14), dp(8));
         chips.addView(chipRow);
-        column.addView(chips);
 
         FrameLayout body = new FrameLayout(this);
         grid = new RecyclerView(this);
@@ -173,6 +184,18 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         grid.setClipChildren(false);
         grid.setPadding(dp(8), dp(6), dp(8), dp(24));
         grid.setLayoutManager(new GridLayoutManager(this, 2));
+        ground = new StoryBoardGround.Board(this);
+        grid.addItemDecoration(ground);
+        grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) { ground.scrolled(dy); }
+            @Override public void onScrollStateChanged(@NonNull RecyclerView rv, int state) {
+                if (state == RecyclerView.SCROLL_STATE_IDLE) nudgeSend(false);
+            }
+        });
+        // one light, upper left: a card's shadow falls on the card after it, so the earlier card is drawn later
+        grid.setChildDrawingOrderCallback((n, i) -> n - 1 - i);
+        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol) grid.post(this::fitColumns); });
+        StoryBoardMaterials.of(this).tell(grid);
         adapter = new StoryBoardAdapter(new StoryBoardAdapter.Listener() {
             @Override public void onTap(@NonNull StoryBoard.Card card) { cardSheet(card); }
             @Override public void onHold(@NonNull StoryBoard.Card card) { cardSheet(card); }
@@ -182,6 +205,9 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         adapter.attach(grid);
         grid.setAdapter(adapter);
         body.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        emptyNote = new StoryBoardGround.EmptyNote(this);
+        emptyNote.setVisibility(View.GONE);
+        body.addView(emptyNote, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         empty = LibraryViews.line(this, 14f, Studio.INK_DIM, false, Type.REGULAR);
         empty.setSingleLine(false);
         empty.setGravity(Gravity.CENTER);
@@ -192,19 +218,40 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         strip = new StoryBoardStrip(this);
+        strip.setId(R.id.dialogkit_keep_clear);     // a banner shows above it, never over it
         strip.setVisibility(View.GONE);
         column.addView(strip);
         setContentView(root);
         paintGround();
     }
 
-    /** As many columns as fit the window as it is now: turned, or half of a split screen. */
+    /**
+     * As many columns as fit the board as it is now: turned, or half of a split screen (FLD-d3, owner 12-29: two on an
+     * upright phone, three when the person set three, more by itself where there is room).
+     */
     private void fitColumns() {
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        int cols = Math.max(2, (int) (m.widthPixels / m.density) / 180);
+        int width = grid.getWidth() > 0 ? grid.getWidth() : m.widthPixels;
+        int cols = com.fadcam.joyfolder.StoryBoardFit.columns((int) (width / m.density), StoryBoardLook.three(this));
         ((GridLayoutManager) grid.getLayoutManager()).setSpanCount(cols);
-        int cardW = m.widthPixels / cols;
-        adapter.setSizes(Math.round(cardW * 1.05f), cardW);
+        int cellW = (width - 2 * gridSide()) / cols;
+        int cellH = look.pinboard
+                ? StoryBoardCardView.sheetHeight(this, cellW - 2 * dp(StoryBoardCardView.SIDE)) + dp(StoryBoardCardView.ABOVE + StoryBoardCardView.BELOW)
+                : Math.round(cellW * 1.05f);
+        adapter.setSizes(cellH, cellW);
+        padGrid();
+    }
+
+    private int gridSide() {
+        return look.pinboard ? Math.round(4.5f * getResources().getDisplayMetrics().density) : dp(8);
+    }
+
+    private void padGrid() {
+        int side = gridSide(), above = dp(look.pinboard ? 10 : 6);
+        if (grid.getPaddingTop() == above && grid.getPaddingLeft() == side) return;
+        boolean atTop = !grid.canScrollVertically(-1);
+        grid.setPadding(side, above, side, dp(24));
+        if (atTop) grid.scrollToPosition(0);   // or the first row stays where it was
     }
 
     @NonNull
@@ -217,18 +264,31 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(dp(6), 0, dp(6), 0);
-        LinearLayout titleRow = new LinearLayout(this);
+        // the arrow that says "more boards" stays beside the name, however short the name is
+        LinearLayout titleRow = new LinearLayout(this) {
+            private int most = -1;
+            @Override protected void onMeasure(int ws, int hs) {
+                if (getChildCount() == 2 && MeasureSpec.getMode(ws) != MeasureSpec.UNSPECIFIED) {
+                    View arrow = getChildAt(1);
+                    arrow.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                    int w = Math.max(0, MeasureSpec.getSize(ws) - arrow.getMeasuredWidth());
+                    if (w != most) ((TextView) getChildAt(0)).setMaxWidth(most = w);
+                }
+                super.onMeasure(ws, hs);
+            }
+        };
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
         title = LibraryViews.line(this, 20f, Studio.INK, false, Type.BOLD);
         Type.display(title, Type.BOLD);
         com.fadcam.ui.WordFit.bigWhenItFits(title, 11f);   // large text on a small phone read "Story B..."
-        titleRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titleRow.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView more = LibraryViews.glyph(this, 22f, Studio.INK_DIM);
         more.setText("expand_more");
         titleRow.addView(more);
         names.addView(titleRow);
         crumb = LibraryViews.line(this, 10f, Studio.INK_FAINT, true, Type.MEDIUM);
         com.fadcam.ui.WordFit.hideWhenCut(crumb, null);
+        crumb.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);   // right to left with Latin words: under the title, not at the far side
         names.addView(crumb);
         names.setOnClickListener(v -> boardSheet());
         label(names, getString(R.string.storyboard_switch_tip));
@@ -245,6 +305,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         send.setOnClickListener(v -> sendToStudio());
         send.setBackground(LibraryViews.pressable(0x00000000, dp(99)));
         top.addView(send, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        sendButton = send;
 
         joy = new ImageView(this);
         joy.setImageResource(R.drawable.joybot_neutral);
@@ -263,15 +324,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     }
 
     private void paintGround() {
-        if (look.pinboard) {
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF3A342D, look.ground, 0xFF1F1C19});
-            root.setBackground(g);
-        } else {
-            root.setBackgroundColor(look.ground);
-        }
-        getWindow().setStatusBarColor(look.pinboard ? 0xFF2A2622 : Studio.GROUND);
-        getWindow().setNavigationBarColor(look.pinboard ? 0xFF1F1C19 : Studio.GROUND);
+        boolean pin = look.pinboard;
+        root.setBackgroundColor(look.ground);
+        // FLD-d3: the frame's upper rail behind the title and the doors; the cork is the grid's own (StoryBoardGround)
+        top.setBackground(pin ? new StoryBoardGround.Wood(this, true, 0) : null);
+        if (pin) StoryBoardMaterials.of(this).tell(top);
+        searchBox.setBackgroundColor(pin ? 0xFF1E130C : 0x00000000);
+        if (pin) chips.setBackground(new StoryBoardGround.Wood(this, true, 47));
+        else chips.setBackgroundColor(look.ground);
+        if (pin) StoryBoardMaterials.of(this).tell(chips);
+        chipRow.setPadding(dp(14), dp(pin ? 7 : 2), dp(14), dp(pin ? 9 : 8));
+        ground.on = pin;
+        grid.invalidate();
+        getWindow().setStatusBarColor(pin ? 0xFF1D120B : Studio.GROUND);
+        getWindow().setNavigationBarColor(pin ? 0xFF17100B : Studio.GROUND);
     }
 
     // ── loading and drawing ────────────────────────────────────────────
@@ -327,8 +393,31 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 Log.i(TAG, "shown " + boards.size() + " boards; " + (board == null ? "none" : board.name + ", "
                         + board.cards().size() + " cards"));
                 render();
+                lengths(app, l.items);
+                grid.removeCallbacks(fitsNudge);
+                grid.postDelayed(fitsNudge, 1500);
             });
         });
+    }
+
+    /** Films whose length is not known yet are measured after the board is up; the cards then say it. */
+    private void lengths(@NonNull Context app, @NonNull Map<String, Map<String, LibraryItem>> read) {
+        final List<LibraryItem> films = new ArrayList<>();   // listed here: the maps are this thread's
+        for (Map<String, LibraryItem> b : read.values()) {
+            for (LibraryItem it : b.values()) if (it.isVideo() && it.durationMs <= 0) films.add(it);
+        }
+        if (films.isEmpty()) return;
+        Thread t = new Thread(() -> {
+            if (!StoryBoardData.measure(app, films, () -> !isFinishing() && !isDestroyed())) return;
+            main.post(() -> {
+                if (items != read || isFinishing() || isDestroyed()) return;   // read again meanwhile: that reading has them
+                items = StoryBoardData.withLengths(app, read);
+                Log.i(TAG, "film lengths measured");
+                render();
+            });
+        }, "storyboard-lengths");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
     /** Cards taken off can come back with Undo: what is known about them is kept, as a new reading no longer looks for it. */
@@ -370,7 +459,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         if (board == null || trouble != null) {
             adapter.show(emptyBoard(), Collections.emptyList(), items, look, false);
             strip.setVisibility(View.GONE);
-            showEmpty(trouble != null ? trouble : getString(R.string.storyboard_none_yet));
+            showEmpty(trouble != null ? trouble : getString(R.string.storyboard_none_yet), true);
             return;
         }
         List<StoryBoard.Card> shown = new ArrayList<>();
@@ -382,9 +471,12 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         boolean filtered = tagShown != null || !query.trim().isEmpty();
         adapter.show(board, shown, items, look, filtered);
         strip.show(board, items, look, this::scrollTo);
-        if (board.cards().isEmpty()) showEmpty(getString(R.string.storyboard_empty_board));
-        else if (shown.isEmpty()) showEmpty(getString(R.string.storyboard_nothing_found));
-        else empty.setVisibility(View.GONE);
+        if (board.cards().isEmpty()) showEmpty(getString(R.string.storyboard_empty_board), false);
+        else if (shown.isEmpty()) showEmpty(getString(R.string.storyboard_nothing_found), true);
+        else {
+            empty.setVisibility(View.GONE);
+            emptyNote.setVisibility(View.GONE);
+        }
     }
 
     private StoryBoard emptyBoard() {
@@ -425,10 +517,14 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     @NonNull
     private TextView chip(@NonNull String words, boolean on, @NonNull View.OnClickListener l) {
-        TextView t = LibraryViews.line(this, 12f, on ? 0xFF050507 : look.pinboard ? 0xFFE9E2D3 : Studio.INK_DIM, true, Type.MEDIUM);
+        TextView t = LibraryViews.line(this, 12f, on ? 0xFF050507 : look.pinboard ? 0xFF3A2C1E : Studio.INK_DIM, true, Type.MEDIUM);
         t.setText(words);
         t.setPadding(dp(12), dp(7), dp(12), dp(7));
-        t.setBackground(LibraryViews.pressable(on ? Studio.ARMED : look.pinboard ? 0x33E9E2D3 : Studio.RAISED, dp(99)));
+        // on the pinboard the chips are the things to press, so they alone are smooth pills, a little above the cork
+        // on the pinboard they are paper labels on the wood: cream card with dark ink, the chosen one in the stickers' blue
+        if (look.pinboard) t.setBackground(LibraryViews.pressable(on ? 0xFF5CC3D2 : 0xFFE9DFC9, dp(4)));
+        else t.setBackground(LibraryViews.pressable(on ? Studio.ARMED : Studio.RAISED, dp(99)));
+        if (look.pinboard) t.setElevation(dp(2));
         t.setOnClickListener(l);
         t.setSelected(on);
         label(t, words);
@@ -438,9 +534,17 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         return t;
     }
 
-    private void showEmpty(@NonNull String words) {
+    /** @param bare on the pinboard: only the note (a search that found nothing, no board), not the bare board round it */
+    private void showEmpty(@NonNull String words, boolean bare) {
+        if (look.pinboard) {   // FLD-d3: a sticky note says it
+            emptyNote.say(words, bare);
+            emptyNote.setVisibility(View.VISIBLE);
+            empty.setVisibility(View.GONE);
+            return;
+        }
+        emptyNote.setVisibility(View.GONE);
         empty.setText(words);
-        empty.setTextColor(look.pinboard ? 0xFFD8CDB8 : Studio.INK_DIM);
+        empty.setTextColor(Studio.INK_DIM);
         empty.setVisibility(View.VISIBLE);
     }
 
@@ -479,7 +583,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         steps.did(before, board, said, joybot);
         save(board);
         render();
-        Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> press(false)).show();
+        sayWithWayBack(said, false);
         return true;
     }
 
@@ -499,7 +603,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         com.fadcam.joyfolder.StoryBoardSteps.Step step = steps.next(redo, this::find);
         StoryBoard to = step == null ? null : steps.press(redo, this::find);
         if (to == null) {
-            if (step != null) say(full());   // no room for what comes back beside what was pinned since: the step is kept
+            if (step != null) {   // no room beside what was pinned since: the step is kept
+                com.fadcam.ui.dialogkit.JoyToast.makeText(this, getString(R.string.storyboard_undo_full, StoryBoard.MAX_CARDS),
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
             return false;
         }
         for (int i = 0; i < boards.size(); i++) {
@@ -508,9 +615,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         board = to;
         save(to);
         render();
-        Snackbar.make(root, redo ? step.said : getString(R.string.storyboard_undone), 8000)
-                .setAction(redo ? R.string.storyboard_undo : R.string.storyboard_redo, v -> press(!redo)).show();
+        sayWithWayBack(redo ? step.said : getString(R.string.storyboard_undone), !redo);
         return true;
+    }
+
+    /**
+     * Our banner with the way back from what was just done: its Undo, or Redo after an Undo. The button is for that one
+     * step: a second tap as the banner goes does not take the change before it too.
+     */
+    private void sayWithWayBack(@NonNull String words, boolean redo) {
+        final com.fadcam.joyfolder.StoryBoardSteps.Step its = steps.next(redo, this::find);
+        // after the frame that draws the change: the banner sits above the strip, which may only just have come or gone
+        main.post(() -> JoyBanner.show(this, words, JoyBanner.Kind.INFO, JoyBanner.ACTION2_MS,
+                getString(redo ? R.string.storyboard_redo : R.string.storyboard_undo),
+                () -> { if (its != null && steps.next(redo, this::find) == its) press(redo); }));
     }
 
     private void move(@NonNull StoryBoard.Card card, int place) {
@@ -578,9 +696,15 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     private void boardSheet() {
         if (!loaded || open(sheet)) return;
-        sheet = StoryBoardSheets.boards(this, boards, board == null ? null : board.id, new StoryBoardSheets.BoardPick() {
+        sheet = StoryBoardSheets.boards(this, boards, board == null ? null : board.id, StoryBoardLook.three(this), new StoryBoardSheets.BoardPick() {
             @Override public void pick(@NonNull StoryBoard b) { showBoard(b); }
             @Override public void newBoard() { askNewBoard(); }
+            @Override public void across(boolean three) {
+                StoryBoardLook.setThree(StoryBoardActivity.this, three);
+                fitColumns();
+                render();
+                say(getString(three ? R.string.storyboard_across_now_three : R.string.storyboard_across_now_two));
+            }
         });
     }
 
@@ -654,6 +778,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         StoryBoardLook.setPinboard(this, pinboard);
         look = StoryBoardLook.of(this);
         paintGround();
+        fitColumns();
         render();
     }
 
@@ -681,6 +806,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             });
         });
         sending = true;
+        sendingState = stateOf(sent);
         return getResources().getQuantityString(R.plurals.storyboard_sending, hoped.pieces.size(), hoped.pieces.size());
     }
 
@@ -725,9 +851,42 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 if (plan.leftOut > 0) {
                     say(getResources().getQuantityString(R.plurals.storyboard_send_left_out, plan.leftOut, plan.leftOut));
                 }
+                if (board != null && sendingState != null) {   // the board as it went: no shake until it changes again
+                    getSharedPreferences(StoryBoardLook.PREFS, MODE_PRIVATE).edit().putString(SENT + board.id, sendingState).apply();
+                }
                 startActivity(i);
             });
         });
+    }
+
+    // -- the next step, said once (FLD-d3) --
+
+    private static final String SENT = "sent_";
+    private final Runnable fitsNudge = () -> { if (!isFinishing() && !isDestroyed()) nudgeSend(true); };
+
+    @NonNull
+    private static String stateOf(@NonNull StoryBoard b) {
+        return b.id + ":" + java.util.Arrays.hashCode(b.toBytes());
+    }
+
+    /**
+     * The board seems done: the person has scrolled to the end of the whole of it. Then the Send to Studio button gives
+     * one short shake, once for each state of the board, and never with reduced motion ({@code StoryBoardNudge}).
+     */
+    private void nudgeSend(boolean fits) {
+        if (board == null || sendButton == null || sending) return;
+        boolean whole = tagShown == null && query.trim().isEmpty();
+        // a board that fits the screen whole (a tablet) has no end to scroll to: it is asked once it has been looked at
+        boolean end = fits ? !grid.canScrollVertically(-1) : grid.canScrollVertically(-1);
+        if (!whole || !end || grid.canScrollVertically(1)) return;
+        int pieces = 0;
+        for (StoryBoard.Card c : board.cards()) if (c.kind != StoryBoard.Kind.NOTE) pieces++;
+        String sent = getSharedPreferences(StoryBoardLook.PREFS, MODE_PRIVATE).getString(SENT + board.id, null);
+        if (!nudge.shake(stateOf(board), sent, pieces, true, com.fadcam.ui.motion.Motion.reduced(this))) return;
+        Log.i(TAG, "send button shakes");
+        android.animation.ObjectAnimator a = android.animation.ObjectAnimator.ofFloat(sendButton, View.ROTATION, 0, -14, 11, -7, 4, 0);
+        a.setDuration(520);
+        a.start();
     }
 
     /** Detect keeps a recording as a content or file link, or (older rows) a bare path. */

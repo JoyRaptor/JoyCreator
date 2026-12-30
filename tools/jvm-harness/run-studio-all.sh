@@ -8,8 +8,10 @@
 # Heavy: each suite compiles part of the app with javac. It takes the machine's build lock
 # (jb-gradle.lock, see tasks/AGENT_START.md) for the whole run and refuses if someone holds it.
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = none failed).
-# A suite that cannot run here (a program is missing) prints "NOT RUN: <reason>" and exits 77: it is counted by itself,
-# neither passed nor failed. 77 without that line, or the line without 77, counts as what it would otherwise be.
+# A suite that cannot run here prints "NOT RUN: <what>: <why>" and exits 77: it is counted by itself, neither passed nor
+# failed. One that leaves only a part out prints the same line and exits 0: it is counted as partly run, not as passed. 77
+# without that line is a failure, and so is a suite that ends well without a word, with nothing counted or with a last line that says FAIL. Each such line
+# stands in not-run.txt beside this file (tools/check_no_silent_skips.py).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 # Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
@@ -24,7 +26,7 @@ STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list abo
 STUDIO_SUITES="$STUDIO_SUITES avatar-drawingupdate avatar-filemoves avatar-joybrushdoor avatar-lidlimit avatar-looktones avatar-looseends avatar-meshlines avatar-topps-upgrade avatar-walkeralloc" # forgotten until 12-25: Avatar (own line)
 STUDIO_SUITES="$STUDIO_SUITES look-bench-judge sprite-v4bench spritelab-bench spritelab-features spritelab-edge" # forgotten until 12-25: the verdicts of the phone benches (own line)
 # tledges, tlgrow (and vis-letteredges) compile shaders with the NDK's glslc (glslc.sh finds it). Without one they pass on their
-# text checks alone, and a line NOT COMPLETE under their PASS says so.
+# text checks alone, and are counted as partly run.
 STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector siblingrelink scenedrops sheethold stretch" # forgotten until 12-25: the timeline and transitions (own line)
 STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
 STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
@@ -48,9 +50,10 @@ STUDIO_SUITES="$STUDIO_SUITES fullfilmcost" # what an hour of film costs per edi
 STUDIO_SUITES="$STUDIO_SUITES compsession" # Mask, Key and Blend in an open drawer (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldages" # how old a Library card and the lobby say a thing is (own line)
 STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)
 STUDIO_SUITES="$STUDIO_SUITES saverun" # saving into Downloads (own line)
-STUDIO_SUITES="$STUDIO_SUITES move-hunt" # the recordings move and saving, at their edges (own line)
+STUDIO_SUITES="$STUDIO_SUITES move-hunt" # the recordings move and saving at their edges; known faults say so and pass (own line)
 STUDIO_SUITES="$STUDIO_SUITES remotefeed" # Remote shows the camera only (12-23)
 STUDIO_SUITES="$STUDIO_SUITES versions" # P084 earlier versions kept in the folder (own line)
 STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggestion tree (IdeaEngineTest; own line)
@@ -98,6 +101,7 @@ STUDIO_SUITES="$STUDIO_SUITES voicesides" # voice clean-up: a voice on one side,
 STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pauses, when a sound was heard, one 0 for pictures and sound (own line)
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
+STUDIO_SUITES="$STUDIO_SUITES stretch longtalk" # W1-P014: cutting a recording and putting pieces back; a 20 minute talk in 300 pieces saves within 512 MB (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
 STUDIO_SUITES="$STUDIO_SUITES oldreports" # usage reports an older version left on the phone are cleared once (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
@@ -158,6 +162,9 @@ STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 STUDIO_SUITES="$STUDIO_SUITES aboutlibraries" # every library About names from the ffmpeg kit is in it and has its licence text (own line)
 STUDIO_SUITES="$STUDIO_SUITES watch watcholdnew" # FR1-d3: our own watching for movement, and the old one beside it on the same pictures (own line)
+STUDIO_SUITES="$STUDIO_SUITES fleet-edges" # adding a phone at the edges: late, twice, another phone, the last moment; known faults said out loud (own line)
+STUDIO_SUITES="$STUDIO_SUITES finescrub latefilm" # PLAY-g2, g3: every frame in reach of a finger; a film whose clock starts late (own line)
+STUDIO_SUITES="$STUDIO_SUITES flow-ready" # motion blur on slow storage: a result waits for its file; the known fault says so and passes (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"
@@ -168,22 +175,35 @@ trap 'rm -f "$LOCK"' EXIT
 
 LOGS=tools/jvm-harness/out-studio-all
 mkdir -p "$LOGS"
-pass=0; fail=0; failed=""; notrun=0; skipped=""
+pass=0; fail=0; failed=""; notrun=0; skipped=""; partly=0; parts=""
 for s in $SUITES; do
   script="tools/jvm-harness/run-$s.sh"
   if [ ! -f "$script" ]; then echo "MISSING  $s"; fail=$((fail+1)); failed="$failed $s"; continue; fi
   start=$(date +%s)
   bash "$script" > "$LOGS/$s.log" 2>&1; rc=$?
-  if [ "$rc" = 0 ]; then
-    printf 'PASS     %-16s %3ss\n' "$s" "$(( $(date +%s) - start ))"; pass=$((pass+1))
-    grep '^NOT COMPLETE' "$LOGS/$s.log" | sed 's/^/           /'
-  elif [ "$rc" = 77 ] && why=$(grep -m1 '^NOT RUN: ' "$LOGS/$s.log"); then
-    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$(( $(date +%s) - start ))" "${why#NOT RUN: }"
+  took=$(( $(date +%s) - start ))
+  if [ "$rc" = 0 ] && ! grep -q '[^[:space:]]' "$LOGS/$s.log"; then
+    printf 'FAIL     %-16s %3ss  it ended well without a word: nothing shows that it tested anything\n' "$s" "$took"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && tail -1 "$LOGS/$s.log" | grep -qE '(^|[^0-9.])0 (pass(ed)?|checks|tests|assertions)\b'; then
+    printf 'FAIL     %-16s %3ss  it ended well and tested nothing: %s\n' "$s" "$took" "$(tail -1 "$LOGS/$s.log" | cut -c1-120)"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && tail -1 "$LOGS/$s.log" | grep -qE '^(FAIL|RED)([^A-Za-z]|$)|RESULT: RED|(^|[^0-9.])[1-9][0-9]* (failed|failures?)([^A-Za-z]|$)'; then
+    printf 'FAIL     %-16s %3ss  its last line says it failed, and it answered well: %s\n' "$s" "$took" "$(tail -1 "$LOGS/$s.log" | cut -c1-120)"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && grep -qE '^NOT RUN: .+: .+' "$LOGS/$s.log"; then
+    grep -E '^NOT RUN: .+: .+' "$LOGS/$s.log" | while IFS= read -r why; do
+      printf 'PARTLY   %-16s %3ss  not run: %s\n' "$s" "$took" "${why#NOT RUN: }"; done
+    partly=$((partly+1)); parts="$parts $s"
+  elif [ "$rc" = 0 ]; then
+    printf 'PASS     %-16s %3ss\n' "$s" "$took"; pass=$((pass+1))
+  elif [ "$rc" = 77 ] && why=$(grep -m1 -E '^NOT RUN: .+: .+' "$LOGS/$s.log"); then
+    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$took" "${why#NOT RUN: }"
     notrun=$((notrun+1)); skipped="$skipped $s"
   else
-    printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$(( $(date +%s) - start ))" "$LOGS/$s.log"
+    printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$took" "$LOGS/$s.log"
     fail=$((fail+1)); failed="$failed $s"
   fi
 done
-echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}"
+echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}${parts:+, $partly partly run ->$parts}"
 exit "$fail"

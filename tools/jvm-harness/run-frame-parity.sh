@@ -30,6 +30,7 @@ if [ "$#" -lt 3 ]; then
   echo
   echo "no live comparison requested (negative controls only)"
   echo "ALL PASS"
+  echo "NOT RUN: the live comparison: no film, time and phone were given"
   exit 0
 fi
 

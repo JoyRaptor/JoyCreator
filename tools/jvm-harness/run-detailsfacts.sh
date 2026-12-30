@@ -9,5 +9,6 @@ mkdir -p "$OUT"
 SEP=":"; CP="$GSON"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; CP=$(cygpath -w "$GSON");; esac
 javac -nowarn -encoding UTF-8 --release 11 -cp "$GSON" -d "$OUT" \
   app/src/main/java/com/fadcam/ui/library/DetailsFacts.java app/src/main/java/com/fadcam/ui/library/LibraryClock.java \
+  app/src/main/java/cc/joycreator/clock/Ago.java \
   tools/jvm-harness/DetailsFactsTest.java || exit 1
 java -Dfile.encoding=UTF-8 -cp "$OUT${SEP}$CP" DetailsFactsTest

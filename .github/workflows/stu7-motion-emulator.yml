@@ -323,6 +323,11 @@ jobs:
           ARGS=(-e class "$CLASSES")
           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")
           mkdir -p emu-out
+          # What each class did is read by tools/cloud/class_result.py, as in avatar-emulator.yml: taken from the commit this
+          # workflow comes from, for the tested branch may be older. Without it nothing could be told, so nothing is run.
+          READ="$RUNNER_TEMP/class_result.py"
+          git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA" || true
+          git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
           adb -e logcat -c
           # A live copy that survives the emulator dying mid-test (STU-8m: the play case lost its log twice).
           adb -e logcat -v time > emu-out/logcat-live.txt 2>/dev/null &
@@ -349,11 +354,17 @@ jobs:
           # the pictures the tests saved in the app's own files
           timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/motion-emu > "$RUNNER_TEMP/emu.tar" && tar -xf "$RUNNER_TEMP/emu.tar" -C emu-out || true
           [ -d emu-out/files/motion-emu ] && mv emu-out/files/motion-emu emu-out/pictures && rmdir emu-out/files || true
-          if grep -q '^OK (' emu-out/instrument.txt; then result=pass; else result=fail; fi
+          # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL or NOT RUN for each class;
+          # the run fails when a class failed, and when no class ran at all
+          python3 "$READ" each emu-out/instrument.txt "$CLASSES" "$(timeout 20 adb -e get-state 2>/dev/null)" > emu-out/classes.txt || echo "FAIL the run (its output could not be read)" > emu-out/classes.txt
+          cat emu-out/classes.txt
+          TOTAL=$(python3 "$READ" total emu-out/classes.txt) || TOTAL="fail: the classes could not be counted"
+          case "$TOTAL" in pass:*) result=pass ;; *) result=fail ;; esac
           echo "result=$result" >> "$GITHUB_OUTPUT"
           {
-            echo "### STU-7 motion emulator: $result (tests=$TESTS, fault=$FAULT, ${{ inputs.device || 'pixel_4' }}) @ ${{ steps.meta.outputs.sha }}"
+            echo "### STU-7 motion emulator: $TOTAL (tests=$TESTS, fault=$FAULT, ${{ inputs.device || 'pixel_4' }}) @ ${{ steps.meta.outputs.sha }}"
             echo '```'
+            cat emu-out/classes.txt
             grep -E '^(OK|FAILURES|Tests run|INSTRUMENTATION_|Error)' emu-out/instrument.txt | head -20
             sed 's/^[^:]*: //' emu-out/motion-log.txt | grep -v '^saved' | head -40
             echo '```'

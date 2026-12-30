@@ -156,6 +156,7 @@ final class PortalOmnibar extends LinearLayout {
         line.addView(slot, new LayoutParams(0, dp(TALL), 1));
 
         right = new Cap(c);
+        right.share(dp(16), dp(12));               // no larger than the keys beside it
         right.setOnClickListener(v -> {
             right.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             keys.right();
@@ -167,12 +168,12 @@ final class PortalOmnibar extends LinearLayout {
 
         LinearLayout under = names = new Label(c);
         under.setGravity(Gravity.CENTER_VERTICAL);
-        before = words(13, NEAR);
+        before = words(13, 14.5f, NEAR);
         before.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-        name = words(14, PortalSkin.INK);
+        name = words(14, 16.5f, PortalSkin.INK);
         name.setTypeface(Typeface.create(PortalSkin.plex(c), Typeface.BOLD));
-        after = words(13, NEAR);
-        typing = words(12, PortalSkin.INK);
+        after = words(13, 14.5f, NEAR);
+        typing = words(12, 13, PortalSkin.INK);
         swaps(typing);
         before.setOnClickListener(v -> keys.go(keys.near(-1)));
         name.setOnClickListener(v -> keys.go(PortalKeys.Page.KEYS));
@@ -209,15 +210,17 @@ final class PortalOmnibar extends LinearLayout {
         return PortalSkin.dp(getContext(), n);
     }
 
-    private TextView words(int sp, int colour) {
+    /** `most`: in dp. Three names and a button share one line, so the phone's large letters end where names would be cut. */
+    private TextView words(int sp, float most, int colour) {
         TextView v = new Words(getContext());
         v.setTypeface(PortalSkin.plex(getContext()));
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.min(sp * m.scaledDensity, most * m.density));
         v.setTextColor(colour);
         v.setMaxLines(1);
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setPadding(dp(5), 0, dp(5), 0);
+        v.setPadding(dp(4), 0, dp(4), 0);
         return v;
     }
 
@@ -455,7 +458,8 @@ final class PortalOmnibar extends LinearLayout {
         int all = 0;
         for (int i = 0; i < n; i++) {
             Cap cap = (Cap) row.getChildAt(i);
-            int w = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.min(each, dp(104)) : each;
+            int w = add > 0 && i == n - 1 ? add : !cap.key.icon.isEmpty() ? Math.min(each, dp(104))
+                    : fixed > 0 ? Math.max(each, Math.min(dp(84), cap.meant())) : each;
             wide(cap, w);
             all += w + dp(GAP);
         }
@@ -885,6 +889,18 @@ final class PortalOmnibar extends LinearLayout {
             return Math.min(size, size * (wide - 6 * dp) / paint.measureText(words));
         }
 
+        /** How wide it must be for the small word under its name to be read whole. */
+        int meant() {
+            if (key.sub.isEmpty()) return 0;
+            paint.setTextSize(least(9.5f));
+            return Math.round(paint.measureText(key.sub) + 7 * dp);
+        }
+
+        /** The smallest a row's common size gets, a little larger where the phone's letters are. */
+        private float least(float size) {
+            return size * dp * Math.max(1, Math.min(1.15f, sp / dp));
+        }
+
         /** The size all in its row have. */
         void share(float name, float sub) {
             if (name == mostName && sub == mostSub) return;
@@ -907,9 +923,9 @@ final class PortalOmnibar extends LinearLayout {
             return like(10.5f, 12);
         }
 
-        /** The name's size here: the row's, but never under 12; a word too long for that shrinks alone. */
+        /** The name's size here: the row's, but never too small to read; a word too long for that shrinks alone. */
         private float even() {
-            return key.label.length() == 1 ? name() : Math.min(name(), Math.max(mostName, 12 * dp));
+            return key.label.length() == 1 ? name() : Math.min(name(), Math.max(mostName, least(12)));
         }
 
         @Override protected void drawableStateChanged() {
@@ -961,7 +977,7 @@ final class PortalOmnibar extends LinearLayout {
                 text(c, key.label, x, locked ? y - 2 * dp : y, even(), ink);
             } else {
                 text(c, key.label, x, y - 7 * dp, even(), ink);
-                text(c, key.sub, x, y + 10 * dp, Math.min(sub(), Math.max(mostSub, 9.5f * dp)),
+                text(c, key.sub, x, y + 10 * dp, Math.min(sub(), Math.max(mostSub, least(9.5f))),
                         on || sure ? ink : PortalSkin.DIM);
             }
             if (locked) {
@@ -982,6 +998,7 @@ final class PortalOmnibar extends LinearLayout {
             float side = 19 * dp, top = face.top + 2.5f * dp;
             at.set(x - side / 2, top, x + side / 2, top + side);
             if (icon != null) {
+                paint.setColor(0xFF000000);              // whole: a picture takes the paint's see-through too
                 c.drawBitmap(icon, null, at, paint);
             } else {
                 paint.setColor(0xFF574A8C);

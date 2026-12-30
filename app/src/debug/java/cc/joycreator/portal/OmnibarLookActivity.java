@@ -32,6 +32,7 @@ public final class OmnibarLookActivity extends Activity {
     private PortalOmnibar bar;
 
     @Override protected void onCreate(Bundle saved) {
+        setTheme(com.fadcam.R.style.Theme_FadCam_JoyCreator);      // the live screen's, so that its sheets look as they do there
         super.onCreate(saved);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         FrameLayout root = new FrameLayout(this);

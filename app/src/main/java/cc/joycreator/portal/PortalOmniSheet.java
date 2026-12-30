@@ -1,6 +1,7 @@
 package cc.joycreator.portal;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -49,16 +50,35 @@ final class PortalOmniSheet {
                 v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
                 v.setTextColor(PortalSkin.INK);
                 v.setText(getItem(at));
+                v.setBackground(at == 0 ? null : new Line(24 * dp, dp));
                 return v;
             }
         };
         AlertDialog shown = new AlertDialog.Builder(c).setCustomTitle(head(c, title))
                 .setAdapter(lines, (d, at) -> picked.accept(at)).show();
         dress(c, shown);
-        shown.getListView().setDivider(new InsetDrawable(new ColorDrawable(0x24D6D1FF), PortalSkin.dp(c, 24), 0,
-                PortalSkin.dp(c, 24), 0));
-        shown.getListView().setDividerHeight(PortalSkin.dp(c, 1));
+        shown.getListView().setDivider(null);
+        shown.getListView().setPadding(0, 0, 0, PortalSkin.dp(c, 10));
+        shown.getListView().setClipToPadding(false);
         com.fadcam.ui.faditor.util.HoverLabels.watch(shown);
+    }
+
+    /** The thin line between two rows, over the lower one: none after the last. */
+    private static final class Line extends ColorDrawable {
+        private final int in, tall;
+
+        Line(int in, int tall) {
+            super(0x24D6D1FF);
+            this.in = in;
+            this.tall = tall;
+        }
+
+        @Override public void draw(@NonNull Canvas c) {
+            c.save();
+            c.clipRect(getBounds().left + in, getBounds().top, getBounds().right - in, getBounds().top + tall);
+            super.draw(c);
+            c.restore();
+        }
     }
 
     /** The room's title, smaller: a question on top of the room, not a room. */
@@ -68,7 +88,7 @@ final class PortalOmniSheet {
         v.setText(words);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         int dp = PortalSkin.dp(c, 1);
-        v.setPadding(24 * dp, 22 * dp, 24 * dp, 10 * dp);
+        v.setPadding(24 * dp, 20 * dp, 24 * dp, 4 * dp);
         return v;
     }
 
@@ -95,6 +115,7 @@ final class PortalOmniSheet {
             GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFFCC27FF, 0xFF5C43FD});
             go.setCornerRadius(16 * dp);
             b.setBackground(go);
+            b.setBackgroundTintList(null);              // the theme's own would make it invisible
         }
     }
 
@@ -171,6 +192,8 @@ final class PortalOmniSheet {
         }
         ScrollView scroll = new ScrollView(c);
         scroll.addView(rows);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(24 * dp);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         p.topMargin = 8 * dp;
         p.height = 220 * dp;

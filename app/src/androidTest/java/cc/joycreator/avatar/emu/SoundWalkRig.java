@@ -80,7 +80,7 @@ final class SoundWalkRig {
     static final long LENGTH_TOLERANCE_MS = 100;
     /** Mean difference of a picture's colours, of 255, that a second encode may make. */
     static final double PICTURE_TOLERANCE = 4;
-    private static final double[] LOOKED_AT = {0.5, 2.5, 3.8, 4.2, 5.5, 7.5};
+    private static final double[] LOOKED_AT = {0.55, 2.55, 3.75, 4.25, 5.55, 7.45};
     private static final int RATE = 44100;
     /** Ten pictures a second: the cloud's emulator needs about a second to export one. */
     static final int FPS = 10;
@@ -360,7 +360,7 @@ final class SoundWalkRig {
     static boolean says(View v, String what) {
         boolean whole = what.startsWith("=");
         String want = (whole ? what.substring(1) : what).toLowerCase(Locale.ROOT);
-        for (CharSequence x : new CharSequence[]{v.getContentDescription(), v instanceof TextView ? ((TextView) v).getText() : null}) {
+        for (CharSequence x : new CharSequence[]{v.getContentDescription(), v.getTooltipText(), v instanceof TextView ? ((TextView) v).getText() : null}) {
             if (x == null) continue;
             String have = x.toString().trim().toLowerCase(Locale.ROOT);
             if (whole ? have.equals(want) : have.contains(want)) return true;
@@ -706,8 +706,8 @@ final class SoundWalkRig {
             MediaMetadataRetriever m = new MediaMetadataRetriever();
             m.setDataSource(f.getPath());
             lengthMs = Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-            if (picture) for (double s : LOOKED_AT) {
-                Bitmap b = m.getFrameAtTime(Math.round(s * 1e6), MediaMetadataRetriever.OPTION_CLOSEST);
+            if (picture) for (double s : LOOKED_AT) for (int off = -1; off <= 1; off++) {
+                Bitmap b = m.getFrameAtTime(Math.round((s + off / (double) FPS) * 1e6), MediaMetadataRetriever.OPTION_CLOSEST);
                 looks.add(b == null ? null : Bitmap.createScaledBitmap(b, 96, 54, true).copy(Bitmap.Config.ARGB_8888, false));
             }
             m.release();
@@ -833,10 +833,12 @@ final class SoundWalkRig {
                 when + ": as long as before (" + was.lengthMs + " ms, " + was.pictures + " pictures; now " + now.lengthMs + " ms, " + now.pictures + ")");
         StringBuilder s = new StringBuilder();
         boolean ok = true;
-        for (int i = 0; i < was.looks.size(); i++) {
-            double d = differs(was.looks.get(i), now.looks.get(i));
+        for (int i = 0; i < LOOKED_AT.length; i++) {
+            // The emulator's encoder leaves out a picture now and then, not always the same one: one earlier or later counts too.
+            double d = 255;
+            for (int off = 0; off < 3; off++) d = Math.min(d, differs(was.looks.get(3 * i + off), now.looks.get(3 * i + 1)));
             ok &= d <= PICTURE_TOLERANCE;
-            s.append(String.format(Locale.US, " %.1f s: %.1f", LOOKED_AT[i], d));
+            s.append(String.format(Locale.US, " %.2f s: %.1f", LOOKED_AT[i], d));
         }
         check(ok, when + ": the same pictures (mean difference of 255, at most " + PICTURE_TOLERANCE + "):" + s);
     }

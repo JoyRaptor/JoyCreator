@@ -73,7 +73,9 @@ public class TransitionPreviewCardView extends View {
      * proxy simply stays. See {@link com.fadcam.ui.faditor.gltransitions.GlTransitionCardBaker}.
      */
     private void maybeRequestGlStrip(@NonNull Transition t) {
-        String id = (t.type == Transition.Type.GL_SHADER) ? t.glTransitionId : null;
+        // Glitch and TV channel too: the small painter only sketches those two, the strip is the film's own shader.
+        String id = t.type == Transition.Type.GL_SHADER ? t.glTransitionId
+                : t.isGlitch() || t.isTvChannel() ? t.resolveGlTransitionId() : null;
         if (id == null) {
             glStrip = null;
             glStripId = null;

@@ -88,6 +88,12 @@ final class PipFrameOverlay extends BitmapOverlay {
         return timelineMs >= start && timelineMs <= end;
     }
 
+    private int sourceW, sourceH;
+
+    /** The size of the picture last drawn (only its shape matters), {0, 0} before the first. */
+    @NonNull
+    int[] sourceSize() { return new int[]{sourceW, sourceH}; }
+
     @NonNull
     @Override
     public Bitmap getBitmap(long presentationTimeUs) {
@@ -139,6 +145,8 @@ final class PipFrameOverlay extends BitmapOverlay {
         int maxOutH = (int) Math.ceil(frameH * Math.max(0.01f, scale)) + 1;
         Bitmap frame = frameAt(clip.overlaySourceMsAt(timelineMs), maxOutW, maxOutH);
         if (frame == null) return transparent;
+        sourceW = frame.getWidth();
+        sourceH = frame.getHeight();
         // The one placement rule, shared with the GPU path and the editor (R2-FX-01).
         float[] size = com.fadcam.ui.faditor.model.PipPlacement.fitSize(
                 frameW, frameH, frame.getWidth(), frame.getHeight(), scale);

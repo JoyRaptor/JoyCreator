@@ -311,7 +311,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         if (b.getProgress() != want) throw new AssertionError(row + " stands at " + (b.getProgress() + least) + ", not " + value);
     }
 
-    /** "+", then its place and size, in hundredths of the film. */
+    /** "+", its place and size in hundredths of the film, and "Show only inside the box": without that tick a mask cuts a hole. */
     void addMask(int x, int y, int w, int h) {
         pressInDrawer("Add a mask shape");
         Look.sleep(700);

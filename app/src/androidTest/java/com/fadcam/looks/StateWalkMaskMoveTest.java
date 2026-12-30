@@ -48,7 +48,7 @@ public final class StateWalkMaskMoveTest {
 
             // Not linked: the mask stays, the picture goes by under it.
             h.playhead(2000);
-            h.maskTab(red, 0.5f, 0.74f, false);
+            h.maskTab(red, 0.42f, 0.62f, false);
             h.addMask(50, 50, 24, 40);
             h.look.shot("mask-set");
             Bitmap[] apart = h.previews("2-apart", AT);
@@ -73,7 +73,7 @@ public final class StateWalkMaskMoveTest {
             h.open(project("with", true, false));
             Bitmap[] with = h.previews("1-unmasked", AT);
             h.playhead(500);
-            h.maskTab(h.item("red").getId(), 0.5f, 0.74f, false);
+            h.maskTab(h.item("red").getId(), 0.42f, 0.62f, false);
             h.addMask(35, 50, 24, 40);
             h.pressInDrawer("Key this shape at the playhead");
             h.playhead(3500);

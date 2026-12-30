@@ -44,7 +44,7 @@ public final class StateWalkMaskCutTest {
             Bitmap[] with = h.previews("1-unmasked", AT);
             h.playhead(2500);
             String red = h.item("red").getId();
-            h.maskTab(red, 0.5f, 0.74f, false);
+            h.maskTab(red, 0.42f, 0.62f, false);
             h.addMask(50, 50, 40, 40);
             Bitmap[] masked = h.previews("2-masked", AT);
             RectF mask = StateWalkMaskHand.mask(50, 50, 40, 40);

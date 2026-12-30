@@ -37,7 +37,7 @@ public final class StateWalkMaskPictureTest {
             String red = h.item("red").getId();
 
             h.playhead(500);
-            h.maskTab(red, 0.5f, 0.72f, false);
+            h.maskTab(red, 0.42f, 0.62f, false);
             h.look.shot("mask-tab");
             h.addMask(50, 50, 40, 40);
             h.look.shot("mask-set");

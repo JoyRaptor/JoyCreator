@@ -84,8 +84,8 @@ public class SaveRunHuntTest {
         SaveRun.Result got = r.run(f, p);
         File saved = new File(f, "film.mp4");
         boolean allSomewhere = p.files.containsKey("film") || (saved.isFile() && saved.length() == whole.length);
-        known("moved while it grew: all of it is still somewhere", true, allSomewhere);
-        known("moved while it grew: it is not told as a whole move", false, got.all() && !p.files.containsKey("film") && saved.length() < whole.length);
+        is("moved while it grew: all of it is still somewhere", true, allSomewhere);
+        is("moved while it grew: it is not told as a whole move", false, got.all() && !p.files.containsKey("film") && saved.length() < whole.length);
 
         // Two files whose names differ only in case, and one that is only dots: each is a file of its own.
         p = new Pretend();

@@ -16,7 +16,9 @@ import java.util.List;
 /**
  * FR2-d, an edge-case hunt (surface/hunt-move). Every part here is a case the suite beside it does not have. Where it found
  * a fault, the check is a {@link #known} one: it passes while the fault is there and prints "KNOWN FAULT, still there", and
- * fails with "mended: turn this check round" once the fault is gone. The faults are written up for the session that owns the move.
+ * fails with "mended: turn this check round" once the fault is gone. Mended since (a720d192e9) and plain checks again: putting
+ * back past one that cannot, a refused move into place, a take that grows while copied. Still known: a project that used the
+ * folder's own film, tidied names, originals out of reach for one start.
  * Run: {@code bash tools/jvm-harness/run-move-hunt.sh}. It uses the pretend phone of {@link RecordingsMoveTests}.
  */
 public final class RecordingsMoveHuntTests {
@@ -91,12 +93,12 @@ public final class RecordingsMoveHuntTests {
         } catch (IOException said) {
             // said so: fine, as long as the others came back
         }
-        known("the other two are back all the same", state(w, "Joy Creator/Camera/Back/FadCam_1.mp4") + " " + state(w, "me.jpg"), "back back");
-        known("their project names the one inside again", w.links.get("p3").startsWith("joy:"), false);
+        is("the other two are back all the same", state(w, "Joy Creator/Camera/Back/FadCam_1.mp4") + " " + state(w, "me.jpg"), "back back");
+        is("their project names the one inside again", w.links.get("p3").startsWith("joy:"), false);
         w.whole("then");
         w.finish(T0 + 3 * DAY);
         w.whole("end");
-        known("asked back: no original goes to the Trash on a later start", w.list().size() + " " + w.inTrash.size(), "3 0");
+        is("asked back: no original goes to the Trash on a later start", w.list().size() + " " + w.inTrash.size(), "3 0");
     }
 
     /** A project that used the folder's own film before the move never named the take inside: putting back leaves it be. */
@@ -172,11 +174,11 @@ public final class RecordingsMoveHuntTests {
             }
         }).run(w.list(), T0 + DAY, false);
         w.takes.put(f.getPath(), RecordingsMoveTests.sha(f));
-        known("left for later, not kept for good", r.busy + " " + r.kept + " " + state(w, "long.mp4"), "1 0 none");
+        is("left for later, not kept for good", r.busy + " " + r.kept + " " + state(w, "long.mp4"), "1 0 none");
         is("no half copy is left", w.names(), "[]");
         f.setLastModified(T0 + DAY);
         r = w.run(T0 + DAY + HOUR);
-        known("once it is finished it goes by itself", r.copied, 1);
+        is("once it is finished it goes by itself", r.copied, 1);
         w.whole("end");
     }
 
@@ -225,15 +227,9 @@ public final class RecordingsMoveHuntTests {
             w.finish(t + 22 * DAY);
             w.whole("asked again");
             String[] writing = new File(w.folder, ".joycreator/Writing").list();
-            if (refused[0].startsWith("move " + JoyFolder.WRITING + "/")) {     // the known fault: the move into place was refused
-                known("a refused move into place: everything arrived once", w.names(), "[FadCam_1 2.mp4, FadCam_1.mp4, me.jpg]");
-                known("a refused move into place: nothing is left inside", w.list().size(), 0);
-                known("a refused move into place: no whole copy is left in the workroom", writing == null ? 0 : writing.length, 0);
-            } else {
-                is("everything arrived once", w.names(), "[FadCam_1 2.mp4, FadCam_1.mp4, me.jpg]");
-                is("nothing is left inside", w.list().size(), 0);
-                is("no half copy is left", writing == null ? 0 : writing.length, 0);
-            }
+            is("everything arrived once", w.names(), "[FadCam_1 2.mp4, FadCam_1.mp4, me.jpg]");     // also when it was the move into place
+            is("nothing is left inside", w.list().size(), 0);
+            is("no half or whole copy is left in the workroom", writing == null ? 0 : writing.length, 0);
             is("nothing is left half done", w.open().unfinished(), false);
             if (!hit[0]) break;
         }

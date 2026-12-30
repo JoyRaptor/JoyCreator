@@ -572,7 +572,13 @@ public final class JoyFolder {
             if (!fs.rename(writingRel, name)) throw new IOException("Could not name " + writingRel);
             staged = Placement.join(WRITING, name);
         }
-        if (!fs.move(staged, dir)) {
+        boolean moved;
+        try {
+            moved = fs.move(staged, dir);
+        } catch (IOException | RuntimeException refused) {
+            moved = false;      // a folder that says no aloud leaves the file where one that says it quietly does
+        }
+        if (!moved) {
             if (!staged.equals(writingRel)) fs.rename(staged, Placement.nameOf(writingRel));   // still where the caller left it
             throw new IOException("Could not move " + staged + " into " + dir);
         }

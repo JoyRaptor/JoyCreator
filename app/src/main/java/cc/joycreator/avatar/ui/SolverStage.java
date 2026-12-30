@@ -444,6 +444,13 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         requestRender();
     }
 
+    /** The drawing of a set that was on show on the last frame (its id), or null. */
+    public String picked(String setId) {
+        return lastPicks.get(setId);
+    }
+
+    private volatile Map<String, String> lastPicks = new HashMap<>();
+
     /** A part's matrix as drawn on the last frame (part space to stage space: x' = a x + c y + e, y' = b x + d y + f), or null. */
     public double[] matrix(String id) {
         return lastM.get(id);
@@ -547,6 +554,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 out = solver.eval(s, opt);
             }
             lastM = new HashMap<>(out.m);
+            lastPicks = new HashMap<>(out.picks);
             java.util.List<String> ord = new java.util.ArrayList<>();
             for (cc.joycreator.avatar.solve.Item it : out.items) if (!it.ghost) ord.add(it.id);
             lastOrder = ord;

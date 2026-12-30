@@ -73,7 +73,7 @@ public final class StateWalkCutsTest {
                     List<StateWalkFilmHand.Seen> seen = f.frames(film, c - 250, c + 250, times);
                     for (int i = 0; i < seen.size(); i++) {
                         if (Math.abs(times.get(i) - c) < 50) continue;      // which side of the cut this one is on is StateWalkCutFramesTest's
-                        StateWalkFilmHand.Seen due = f.due(times.get(i) + 5);
+                        StateWalkFilmHand.Seen due = f.due(times.get(i) + 1);
                         if (seen.get(i).film != due.film || Math.abs(seen.get(i).frame - due.frame) > 1.6) {
                             throw new AssertionError("the film at " + Math.round(times.get(i)) + " ms shows " + seen.get(i) + ", due " + due);
                         }

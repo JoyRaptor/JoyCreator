@@ -53,7 +53,7 @@ public final class StateWalkSpeedTest {
                     List<Double> times = new ArrayList<>();
                     List<StateWalkFilmHand.Seen> seen = f.frames(film, from, from + 400, times);
                     for (int i = 0; i < seen.size(); i++) {
-                        StateWalkFilmHand.Seen due = f.due(times.get(i) + 5);
+                        StateWalkFilmHand.Seen due = f.due(times.get(i) + 1);
                         if (seen.get(i).film != due.film || Math.abs(seen.get(i).frame - due.frame) > 2.1) {
                             throw new AssertionError("the film at " + Math.round(times.get(i)) + " ms shows " + seen.get(i) + ", due " + due);
                         }
@@ -66,7 +66,7 @@ public final class StateWalkSpeedTest {
 
     private static void long_(StateWalkFilmHand f, long ms) {
         f.h.look.info(f.told());
-        long is = f.timeline().getTotalDurationMs();
+        long is = Math.round(f.length());
         if (Math.abs(is - ms) > 2) throw new AssertionError("the project is " + is + " ms long, not " + ms);
     }
 }

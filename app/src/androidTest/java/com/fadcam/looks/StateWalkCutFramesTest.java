@@ -23,6 +23,7 @@ public final class StateWalkCutFramesTest {
             StateWalkFilmHand f = new StateWalkFilmHand(h);
             FaditorProject p = StateWalkFilmHand.project("cut frames");
             h.open(p);
+            f.ownFilms();
             int none = h.steps();
             f.split(1510, 0);
             f.split(3000, 1);
@@ -33,9 +34,9 @@ public final class StateWalkCutFramesTest {
             Bitmap[] cut = f.previews("1-paused", 1, at);
             h.look.step("2-undone-and-done-again", () -> {
                 h.undoTo(none);
-                f.isDue("undone", h.preview(1505, "2-undone"), 1505, 1);
+                f.isDue("undone", f.preview("2-undone", 1, 1505), 1505, 1);
                 h.redoTo(all);
-                h.same("done again", h.preview(1505, "2-redone"), cut[1]);
+                h.same("done again", f.preview("2-redone", 1, 1505), cut[1]);
             });
             h.leaveAndReopen();
             f.order("reopened", "AAAB");

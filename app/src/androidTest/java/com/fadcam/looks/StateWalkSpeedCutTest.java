@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * STATE walk: splits and saved trims keep the length. A clip three times as fast (a length that is no whole number) is split three times:
  * the project stays as long as it was and the film after it stays where it was. And a project whose saved clip end lies past its film's
- * last frame opens with that end held to the film.
+ * last frame opens with that end held to the film, also when the length it noted for that film is too long.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkSpeedCutTest {
@@ -59,13 +59,18 @@ public final class StateWalkSpeedCutTest {
         }
     }
 
-    @Test public void aSavedEndPastTheFilm() throws Exception {
-        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-saved-end")) {
+    @Test public void aSavedEndPastTheFilm() throws Exception { savedEnd("walk-saved-end", StateWalkFilmHand.B_MS); }
+
+    /** The film was put back shorter than it was when the project noted its length. */
+    @Test public void aSavedEndPastAFilmThatGotShorter() throws Exception { savedEnd("walk-saved-end-shorter", 4500); }
+
+    private static void savedEnd(String group, long noted) throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand(group)) {
             StateWalkFilmHand f = new StateWalkFilmHand(h);
             FaditorProject p = StateWalkFilmHand.project("saved end");
-            com.fadcam.ui.faditor.model.Clip b = p.getTimeline().getClip(1);
-            b.setSourceDurationMs(4500);
-            b.setOutPointMs(4500);
+            android.net.Uri film = p.getTimeline().getClip(1).getSourceUri();
+            p.getTimeline().removeClip(1);
+            p.getTimeline().addClip(new com.fadcam.ui.faditor.model.Clip("long-end", film, 0, 4500, noted));
             h.open(p);
             h.look.step("1-held-to-the-film", () -> {
                 h.look.info(f.told());

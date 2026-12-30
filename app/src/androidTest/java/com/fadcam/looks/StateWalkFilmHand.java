@@ -36,14 +36,14 @@ final class StateWalkFilmHand {
 
     StateWalkFilmHand(StateWalkMaskHand h) { this.h = h; }
 
-    /** Film A, then film B, seven seconds; a yellow picture that stands and a green one that moves by keys lie low over both. */
+    /** Film A, then film B, seven seconds; a yellow picture that stands and a green one that moves by keys lie low over the first half. */
     static FaditorProject project(String name) throws Exception {
         FaditorProject p = new FaditorProject("TEST walk " + name);
         p.getTimeline().addClip(clip("A", 0, A_MS));
         p.getTimeline().addClip(clip("B", 1, B_MS));
         p.setTrueLayerOrder(true);
-        StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.3f, 0.88f, 0.2f, 1, 500, 6500);
-        StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "moving", StateWalkMaskHand.GREEN, 0.2f, 0.88f, 0.2f, 9, 500, 6500), StateWalkMaskHand.X, 0.2f, 0.8f);
+        StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.3f, 0.88f, 0.2f, 1, 500, 3500);
+        StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "moving", StateWalkMaskHand.GREEN, 0.2f, 0.88f, 0.2f, 9, 500, 3500), StateWalkMaskHand.X, 0.2f, 0.8f);
         return p;
     }
 
@@ -65,11 +65,14 @@ final class StateWalkFilmHand {
 
     static boolean isA(Clip c) { return c.getSourceUri().toString().contains("film_A"); }
 
+    /** How many clips there are without the black one Studio adds itself where something lasts longer than the film. */
+    int clips() { return com.fadcam.ui.faditor.pick.FilmState.realCount(timeline()); }
+
     static double length(Clip c) { return (c.getOutPointMs() - c.getInPointMs()) / (double) c.getSpeedMultiplier(); }
 
     double length() {
         double all = 0;
-        for (int i = 0; i < timeline().getClipCount(); i++) all += length(timeline().getClip(i));
+        for (int i = 0; i < clips(); i++) all += length(timeline().getClip(i));
         return all;
     }
 
@@ -91,7 +94,7 @@ final class StateWalkFilmHand {
     /** The clips in order, as "A 0-2000 1.0x". */
     void order(String what, String films) {
         StringBuilder is = new StringBuilder();
-        for (int i = 0; i < timeline().getClipCount(); i++) is.append(isA(timeline().getClip(i)) ? 'A' : 'B');
+        for (int i = 0; i < clips(); i++) is.append(isA(timeline().getClip(i)) ? 'A' : 'B');
         h.look.info(what + ": " + told());
         if (!films.contentEquals(is)) throw new AssertionError(what + ": the clips are " + is + ", not " + films + " (" + told() + ")");
     }
@@ -149,7 +152,7 @@ final class StateWalkFilmHand {
     /** A clip held until it lifts, carried up and over, and let down into the film before the clip that is {@code before} now. */
     void carry(int clip, int before) {
         h.letGo();
-        int n = timeline().getClipCount();
+        int n = clips();
         h.playhead(Math.round(length() / 2));
         View t = strip();
         android.graphics.Rect on = Look.placeNow(t);
@@ -173,11 +176,11 @@ final class StateWalkFilmHand {
     }
 
     void split(long ms, int clip) {
-        int had = timeline().getClipCount();
+        int had = clips();
         tapClip(clip, ms - startOf(clip));
         h.playhead(ms);
         h.tool("Split");
-        if (timeline().getClipCount() != had + 1) throw new AssertionError("Split at " + ms + " made " + timeline().getClipCount() + " clips of " + had);
+        if (clips() != had + 1) throw new AssertionError("Split at " + ms + " made " + clips() + " clips of " + had);
     }
 
     /** The Speed tool, one of its chips, and the sheet put away with Back. */
@@ -190,7 +193,15 @@ final class StateWalkFilmHand {
         View[] c = {null};
         Look.main(() -> c[0] = Look.first(v -> v.hasOnClickListeners() && v != tool && !inside(v, tool) && Look.says(v, chip, true)));
         if (c[0] == null) throw new AssertionError("the Speed sheet has no " + chip);
-        h.press(c[0]);
+        // The row of chips is wider than the screen: swiped along, as a finger would.
+        for (int go = 0; go < 4; go++) {
+            android.graphics.Rect r = Look.placeNow(c[0]);
+            int wide = Look.app().getResources().getDisplayMetrics().widthPixels;
+            if (r.right <= wide - 16 * dp()) break;
+            Look.swipe(wide * 0.75f, r.exactCenterY(), wide * 0.35f, r.exactCenterY(), 500);
+            Look.sleep(1200);
+        }
+        h.look.tap(c[0]);
         h.look.shot("speed-" + chip);
         Look.back();
         Look.sleep(1500);
@@ -241,7 +252,7 @@ final class StateWalkFilmHand {
     /** What must show at this moment by the clips' own cuts and speeds. */
     Seen due(double ms) {
         double at = 0;
-        int n = timeline().getClipCount();
+        int n = clips();
         for (int i = 0; i < n; i++) {
             Clip c = timeline().getClip(i);
             double is = length(c);
@@ -264,9 +275,34 @@ final class StateWalkFilmHand {
         if (is.film != want.film || Math.abs(is.frame - want.frame) > slack) throw new AssertionError(line);
     }
 
+    /** The paused preview at this moment. One that is not the frame due is looked at again for eight seconds: slow is not wrong. */
+    Bitmap preview(String name, double slack, long at) throws Exception {
+        Bitmap b = h.preview(at, name);
+        for (int i = 0; i < 4; i++) {
+            Seen is = read(b), want = due(at);
+            if (is.film == want.film && Math.abs(is.frame - want.frame) <= slack) return b;
+            h.look.info(name + " at " + at + " ms: " + is + " and not yet " + want);
+            Look.sleep(2000);
+            b = now(name + "-later-" + at);
+        }
+        return b;
+    }
+
+    /** The film's part of the screen as it is, nothing moved. */
+    private Bitmap now(String name) throws Exception {
+        android.graphics.Rect on = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        RectF c = (RectF) Look.call(h.a, "computeCanvasRect");
+        Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        Bitmap b = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, on.left + Math.round(c.left), on.top + Math.round(c.top),
+                Math.round(c.width()), Math.round(c.height())), StateWalkMaskHand.W, StateWalkMaskHand.H, true);
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(h.look.dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        return b;
+    }
+
     /** The paused preview at these moments, each of them the frame due. */
     Bitmap[] previews(String name, double slack, long... at) throws Exception {
-        Bitmap[] b = h.previews(name, at);
+        Bitmap[] b = new Bitmap[at.length];
+        for (int i = 0; i < at.length; i++) b[i] = preview(name, slack, at[i]);
         for (int i = 0; i < at.length; i++) {
             int k = i;
             h.look.step(name + "-" + at[i], () -> isDue(name, b[k], at[k], slack));
@@ -274,27 +310,53 @@ final class StateWalkFilmHand {
         return b;
     }
 
-    /** Every frame of an exported film from {@code from} to {@code to}, read one after the other, with its time. */
+    /** When each frame of a film is shown, in ms, as the file itself says. */
+    private static List<Double> clock(String film) throws Exception {
+        android.media.MediaExtractor x = new android.media.MediaExtractor();
+        List<Double> at = new ArrayList<>();
+        try {
+            if (film.startsWith("content:")) x.setDataSource(Look.app(), Uri.parse(film), null);
+            else x.setDataSource(film.startsWith("file:") ? Uri.parse(film).getPath() : film);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                if (x.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME).startsWith("video/")) x.selectTrack(i);
+            }
+            while (x.getSampleTime() >= 0) { at.add(x.getSampleTime() / 1000.0); x.advance(); }
+        } finally { x.release(); }
+        java.util.Collections.sort(at);
+        return at;
+    }
+
+    /** Every frame of a film from {@code from} to {@code to}, read one after the other, with its time. */
     List<Seen> frames(String film, double from, double to, List<Double> times) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         List<Seen> all = new ArrayList<>();
+        List<Double> at = clock(film);
         try {
             if (film.startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(film));
             else r.setDataSource(film.startsWith("file:") ? Uri.parse(film).getPath() : film);
-            int count = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT));
-            double step = Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)) / (double) count;
             StringBuilder said = new StringBuilder();
-            for (int i = Math.max(0, (int) Math.floor(from / step)); i < count && i * step <= to; i++) {
+            for (int i = 0; i < at.size(); i++) {
+                if (at.get(i) < from || at.get(i) > to) continue;
                 Bitmap b = r.getFrameAtIndex(i);
                 if (b == null) throw new AssertionError("frame " + i + " of the film cannot be read");
                 Seen s = read(b);
                 b.recycle();
                 all.add(s);
-                times.add(i * step);
-                said.append(s).append(", ");
+                times.add(at.get(i));
+                said.append(Math.round(at.get(i))).append(' ').append(s.film == 0 ? '-' : s.film).append(Math.round(s.frame * 10) / 10.0).append(", ");
             }
-            h.look.info("the film has " + count + " frames, " + Math.round(step * 10) / 10.0 + " ms each; from " + Math.round(from) + " to " + Math.round(to) + " ms: " + said);
+            h.look.info("the film has " + at.size() + " frames; from " + Math.round(from) + " to " + Math.round(to) + " ms: " + said);
         } finally { r.release(); }
         return all;
+    }
+
+    /** The two films the test made: every frame there and in its place, or nothing after this can be trusted. */
+    void ownFilms() {
+        for (char film : new char[]{'A', 'B'}) h.look.step("0-own-film-" + film, () -> {
+            List<Seen> seen = frames(new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + ".mp4").getPath(), 0, 5000, new ArrayList<>());
+            List<String> wrong = new ArrayList<>();
+            for (int i = 0; i < seen.size(); i++) if (seen.get(i).film != film || Math.abs(seen.get(i).frame - i) > 0.6) wrong.add(i + " is " + seen.get(i));
+            if (seen.size() != (film == 'A' ? A_MS : B_MS) * FPS / 1000 || !wrong.isEmpty()) throw new AssertionError(seen.size() + " frames; " + wrong);
+        });
     }
 }

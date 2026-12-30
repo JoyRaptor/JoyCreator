@@ -29,7 +29,7 @@ public final class StateWalkCutTapTest {
             for (int i = 0; i < 2; i++) {
                 int k = i;
                 h.look.step("1-gone-to-" + (i + 1), () -> {
-                    shown[k] = h.preview(cuts[k], "1-gone-to");
+                    shown[k] = f.preview("1-gone-to", 1, cuts[k]);
                     later(f, "gone to the cut", k + 1);
                     f.isDue("gone to the cut", shown[k], cuts[k], 1);
                 });
@@ -43,14 +43,14 @@ public final class StateWalkCutTapTest {
             }
             h.look.step("3-undone-and-done-again", () -> {
                 h.undoTo(none);
-                f.isDue("undone", h.preview(cuts[0], "3-undone"), cuts[0], 1);
+                f.isDue("undone", f.preview("3-undone", 1, cuts[0]), cuts[0], 1);
                 h.redoTo(all);
-                f.isDue("done again", h.preview(cuts[0], "3-redone"), cuts[0], 1);
+                f.isDue("done again", f.preview("3-redone", 1, cuts[0]), cuts[0], 1);
                 later(f, "done again", 1);
             });
             h.leaveAndReopen();
             h.look.step("4-reopened", () -> {
-                f.isDue("reopened", h.preview(cuts[0], "4-reopened"), cuts[0], 1);
+                f.isDue("reopened", f.preview("4-reopened", 1, cuts[0]), cuts[0], 1);
                 later(f, "reopened", 1);
             });
             h.look.step("5-the-film-is-the-preview", () -> h.filmIsThePreview(h.export(), "5-film", cuts, shown));
@@ -84,6 +84,7 @@ public final class StateWalkCutTapTest {
         Look.tapAt((float) Math.ceil(r.left) + 1, r.centerY());
         Look.sleep(1500);
         long at = playhead(f);
+        f.h.look.info("a finger one point past the cut at " + cut + ": the playhead is at " + at + " ms, clip " + f.picked() + " is chosen");
         if (at < cut || at > cut + 40) throw new AssertionError("a tap on the cut at " + cut + " put the playhead at " + at);
     }
 }

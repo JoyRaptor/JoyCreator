@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- W1-P014, editing sound: the Sound door, picking a stretch, ums and gaps, the close-up, the Tidy list. -->
 <resources>
+    <!-- STU-w-fade: the Volume tool and its panel, for a clip without a sound. -->
+    <string name="sound_none">No sound</string>
+    <string name="sound_none_in_clip">No sound in this clip</string>
     <string name="sound_door">Sound</string>
     <string name="sound_door_sub">Record, or bring in a sound: podcast, voiceover, music</string>
     <string name="sound_start_record">Record</string>

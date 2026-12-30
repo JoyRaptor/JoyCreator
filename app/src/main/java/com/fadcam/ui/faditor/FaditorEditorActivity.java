@@ -10603,6 +10603,69 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         volumeBar.setVolume(vol);
         volumeBar.setOnKeyframe(onKf);
         refreshVolumeDrawerChrome();
+        refreshVolumeFades();
+    }
+
+    /** STU-w-fade: the picked sound's fades under its level, the same rows as in its drawer. Nothing for a film clip. */
+    private void refreshVolumeFades() {
+        android.widget.LinearLayout place = findViewById(R.id.volume_fades);
+        if (place == null) return;
+        final AudioClip ac = selectedAudioClipOrNull();
+        if (place.getTag() == ac && ac != null) {
+            Object refresh = place.getChildCount() > 0 ? place.getChildAt(0).getTag(R.id.faditor_tag_row_refresh) : null;
+            if (refresh instanceof Runnable) ((Runnable) refresh).run();
+            return;
+        }
+        place.removeAllViews();
+        place.setTag(ac);
+        // A fade is written into the volume line, so the level shown above changes with it.
+        if (ac != null && ac.getTrimmedDurationMs() > 0) {
+            place.addView(com.fadcam.ui.faditor.tools.AudioDrawerTabs.fades(this, ac, soundHost(ac), this::refreshVolumeDrawer));
+        }
+    }
+
+    /** What a film's file holds, asked once per file off the main thread; a file not asked yet or not readable is not in it. */
+    private final java.util.Map<Uri, Boolean> soundInFile = new java.util.HashMap<>();
+
+    /** True when the Volume tool acts on a clip that has nothing to hear. Until the file was asked: false. */
+    private boolean volumeClipIsSilent() {
+        if (project == null || editorTimeline == null || selectedAudioClipOrNull() != null) return false;
+        final Clip c = volumeClip();
+        if (c == null) return false;
+        if (c.isImageClip() || c.isGeneratedSlide()) return true;
+        final Uri file = c.getSourceUri();
+        if (!soundInFile.containsKey(file)) {
+            soundInFile.put(file, null);
+            audioExecutor.execute(() -> {
+                final Boolean has = soundIn(file);
+                runOnUiThread(() -> {
+                    soundInFile.put(file, has);
+                    if (has == null || has || isFinishing() || isDestroyed()) return;
+                    Clip now = volumeClip();
+                    if (now != null) updateVolumeUI(now.getVolumeLevel(), volumeShownMuted(now));
+                    refreshVolumeDrawer();
+                });
+            });
+        }
+        return Boolean.FALSE.equals(soundInFile.get(file));
+    }
+
+    /** Whether a film's file has a sound track; null when it cannot be read. Call off the main thread. */
+    @Nullable
+    private Boolean soundIn(@NonNull Uri file) {
+        android.media.MediaExtractor x = new android.media.MediaExtractor();
+        try {
+            x.setDataSource(this, file, null);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                String mime = x.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) return true;
+            }
+            return x.getTrackCount() > 0 ? Boolean.FALSE : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            x.release();
+        }
     }
 
     /** Update just the icon/value/stopwatch/mute chrome from the bar's current volume. */
@@ -10618,13 +10681,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Clip target = volumeClip();
             muted = target != null && volumeShownMuted(target);
         }
-        int color = (muted || vol > 1.01f) ? Studio.DANGER : Studio.GO;
+        final boolean silent = volumeClipIsSilent();
+        int color = silent ? Studio.INK_DIM : (muted || vol > 1.01f) ? Studio.DANGER : Studio.GO;
+        for (View v : new View[]{volumeBar, volumeDrawerIcon, volumeDrawerKeyframe}) {
+            if (v == null) continue;
+            v.setEnabled(!silent);
+            v.setAlpha(silent ? 0.4f : 1f);
+        }
         if (volumeDrawerValue != null) {
-            volumeDrawerValue.setText(muted ? "Muted" : Math.round(vol * 100f) + "%");
+            volumeDrawerValue.setText(silent ? getString(R.string.sound_none_in_clip) : muted ? "Muted" : Math.round(vol * 100f) + "%");
             volumeDrawerValue.setTextColor(color);
         }
         if (volumeDrawerIcon != null) {
-            volumeDrawerIcon.setText(muted || vol < 0.01f ? "volume_off"
+            volumeDrawerIcon.setText(silent || muted || vol < 0.01f ? "volume_off"
                     : vol <= 0.5f ? "volume_down" : "volume_up");
             volumeDrawerIcon.setTextColor(color);
         }
@@ -10704,6 +10773,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         int loud = Math.round(volume * 100f);
         if (toolMuteIcon == null) return;
+        if (volumeClipIsSilent()) {
+            toolMuteIcon.setText("volume_off");
+            if (toolMuteLabel != null) toolMuteLabel.setText(R.string.sound_none);
+            tintToolTile("mute", Studio.INK_FAINT, toolMuteIcon, toolMuteLabel);
+            return;
+        }
         toolMuteIcon.setText(muted ? "volume_off" : volume < 0.01f ? "volume_mute" : volume <= 0.5f ? "volume_down" : "volume_up");
         if (toolMuteLabel != null) {
             toolMuteLabel.setText(muted ? getString(R.string.faditor_tool_muted) : loud == 100 ? getString(R.string.faditor_tool_volume) : loud + "%");
@@ -38882,20 +38957,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         puppetSelectedPin = -1;
     }
 
-    private void showAudioDrawer(@NonNull AudioClip ac) {
-        if (project == null) return;
-        // G3: double-tap toggles — if same audio clip's drawer is already open, close it
-        if (soundDrawerOpen() && ac.getId().equals(lastAudioDrawerId)) {
-            objectDrawer.hide();
-            lastAudioDrawerId = null;
-            return;
-        }
-        lastAudioDrawerId = ac.getId();
-        audioDrawerClip = ac;
-        lastClipAudioDrawerId = null;
-        // AUD-1: the Effects tab needs a little more than the drawer's usual host (card refresh,
-        // Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
-        com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+    /**
+     * What a sound's controls act on, in its drawer and in the Volume panel. AUD-1: the Effects tab needs a little more than
+     * the drawer's usual host (card refresh, Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host soundHost(@NonNull AudioClip ac) {
+        return new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
             private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
             @Override public void refreshCards() {
                 refreshAudioClipCards(ac);
@@ -38933,6 +39001,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public boolean supportsAudioReactiveLink() { return true; }
             @Override public void onAudioReactiveLinkRequested() { showAudioReactiveLinkSheet(ac); }
         };
+    }
+
+    private void showAudioDrawer(@NonNull AudioClip ac) {
+        if (project == null) return;
+        // G3: double-tap toggles — if same audio clip's drawer is already open, close it
+        if (soundDrawerOpen() && ac.getId().equals(lastAudioDrawerId)) {
+            objectDrawer.hide();
+            lastAudioDrawerId = null;
+            return;
+        }
+        lastAudioDrawerId = ac.getId();
+        audioDrawerClip = ac;
+        lastClipAudioDrawerId = null;
+        final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = soundHost(ac);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
         // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
         // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a

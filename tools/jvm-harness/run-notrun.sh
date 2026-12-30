@@ -18,6 +18,8 @@ echo 'exit 0' > "$H/run-silent.sh"
 echo 'echo "NOT RUN: no reason beside it"; exit 77' > "$H/run-short.sh"
 echo 'echo "Test: 0 passed, 0 failed"' > "$H/run-zero.sh"
 echo 'echo "Test: 10 passed, 0 failed"' > "$H/run-ten.sh"
+echo 'echo "FAIL  routing: 47/48"' > "$H/run-saysfail.sh"
+echo 'echo "91 passed, 1 failed"' > "$H/run-onebad.sh"
 bad=0
 ok() { if [ "$2" = 1 ]; then echo "ok   $1"; else echo "FAIL $1"; bad=$((bad+1)); sed 's/^/       /' "$T/said"; fi; }
 says() { grep -qE -- "$1" "$T/said" && echo 1 || echo 0; }
@@ -36,6 +38,8 @@ run tools/jvm-harness/run-studio-all.sh good bad needs
 ok "beside a red one, both are named" "$(says '^Studio harness: 1 passed, 1 failed -> bad, 1 not run -> needs$')"
 run tools/jvm-harness/run-studio-all.sh good mute liar
 ok "without a reason, or after a failure, it is a failure" "$(says '^Studio harness: 1 passed, 2 failed -> mute liar$')"
+run tools/jvm-harness/run-studio-all.sh ten saysfail onebad
+ok "a last line that says it failed, with a good answer, is a failure" "$(says '^Studio harness: 1 passed, 2 failed -> saysfail onebad$')"
 run tools/jvm-harness/run-studio-all.sh good half
 ok "a part left out is told beside its name" "$(says '^PARTLY   half .*not run: the older half: its commit is not here$')"
 ok "it is not counted as passed" "$(says '^Studio harness: 1 passed, 0 failed, 1 partly run -> half$')"

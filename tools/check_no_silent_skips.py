@@ -13,6 +13,9 @@ nothing at all then exits 77; one that did the rest exits 0. run-studio-all.sh a
 Every other way out is named here and fails: another wording (SKIP, NOT CHECKED ...), an early `exit 0`, a test run that ends in
 `|| true`, a tool, file or old commit that is looked for and whose absence is not told, a variable of the machine that switches a
 test off, a test framework's own skip. ALLOWED holds what looks like one and is none, each with why.
+A second thing it names, "answer lost": a runner whose test can print FAIL while the runner itself answers well, because the test's
+answer is not looked at (more commands follow, or `| tail` stands behind it), or because the last word is an echo. And "says FAIL
+only": a test program that prints FAIL and has no way to end with a failure.
 It reads the lines, not the programs: a skip built in a way it does not know still gets past it.
 Usage: python -B tools/check_no_silent_skips.py            (exit 0 = none)
 """
@@ -39,6 +42,9 @@ ALLOWED = {
     ("tools/jvm-harness/run-reversebake.sh", "exit 0"): "the end, after the test and its planted fault",
     ("tools/jvm-harness/run-studio-all.sh", "wording"): "it tells what a suite said",
     ("tools/jvm-harness/run-debuglog.sh", "|| true"): "advice about a word list, no test; the test of it follows and can fail",
+    ("tools/jvm-harness/joybot-bench/src/JoybotBench.java", "exit 0"):
+        "a real one: the bench answers well whatever its tasks did, and GitHub lists its FAIL lines under a PASS. Its time limits "
+        "(60 and 90 s a task) turn single tasks red on a busy machine, so making it count is a decision of its own",
     ("tools/jvm-harness/run-wikicard.sh", "wording"): WIKI,
     ("tools/jvm-harness/run-wikicard.sh", "missing and not told"): WIKI,
 }
@@ -49,6 +55,8 @@ AGREED = re.compile(r"[\"']NOT RUN: ([^:\"'$%{}\\]+): ([^\"$%{}\\]+)[\"']")
 RUNS = re.compile(r"(?:^|[\s;&{(])(?:java|javac|python3?|node|bash|harness|\"\$(?:PY|GLSLC|NODE)\")\s|\bTESTS=")
 LOOKED_UP = re.compile(r"^\s*(\w+)=.*(?:command -v|\$\(which |\$\(find_)")
 ENDS_WELL = re.compile(r"(?:^|[\s;&|{])(?:exit 0|exit \"?\$|return 0|continue)\b|(?:^|[\s;&|{])exit\s*(?:;|$)")
+STARTS = re.compile(r"(?:\w+=\S+ +)*(?:exec )?(?:java|python3?|node|bash|\"\$(?:PY|NODE|JAVA)\"|\$PY)\s")
+PIPED = re.compile(r"[^|]\|\s*(?:tail|head|sed|tee|cat|tr|cut|grep(?! -q))\b")
 TOLD = re.compile(r"NOT RUN: |FAIL|\bexit [1-9]|\breturn [1-9]|\b(?:bad|fail|failed|RC|rc)=")
 
 
@@ -100,6 +108,48 @@ def shell(lines):
     return found
 
 
+def unheard(lines):
+    """(line number, shape) of each test whose failure the runner does not pass on: it prints FAIL and still answers well."""
+    text = "\n".join(lines)
+    if re.search(r"^\s*set -\w*e", text, re.M) and "pipefail" in text:
+        return []
+    strict = re.search(r"^\s*set -\w*e", text, re.M)
+    found, whole, start = [], [], None
+    for i, line in enumerate(lines):                       # one entry for a command that runs over several lines
+        if start is None and (not line.strip() or line.strip().startswith("#")):
+            continue
+        if start is None:
+            start, code = i, ""
+        code += " " + line.strip().rstrip("\\").strip()
+        if not line.rstrip().endswith("\\"):
+            whole.append((start, code.strip()))
+            start = None
+    for k, (i, code) in enumerate(whole):
+        rest = [c for _, c in whole[k + 1:]]
+        code = re.sub(r"\s#\s.*$", "", code)
+        if not STARTS.match(code) or re.search(r"--version|(?:>|>>) *\S+ *&$", code):
+            continue
+        if PIPED.search(code) and "pipefail" not in text and not (rest and "PIPESTATUS" in rest[0]) and "PIPESTATUS" not in code:
+            found.append((i, "answer lost"))
+            continue
+        if strict or re.search(r"\|\||&&|\$\?|^exec ", code):
+            continue
+        while rest and re.match(r"(?:else|elif|fi|;;|esac)\b|;;", rest[0]):    # the end of an if, or its other side: go on after it
+            if re.match(r"el", rest[0]):
+                while rest and not re.match(r"fi\b", rest[0]):
+                    rest = rest[1:]
+            rest = rest[1:]
+        if rest and not re.match(r"\}", rest[0]) and "$?" not in rest[0]:
+            found.append((i, "answer lost"))
+    kept = set(re.findall(r"\b(fail|failed|fails|bad|rc|RC|status|FAIL|BAD)=(?:1\b|\$\(\()", text))
+    if kept and whole:
+        last = whole[-1][1]
+        if re.match(r"(?:echo|printf)\b", last) and not re.search(r"\[ [^\]]*\]\s*(?:$|;\s*exit)|\bexit\b", re.sub(r"\"[^\"]*\"", '""', last)):
+            if not any(re.search(r"\bexit \"?\$\{?%s\b|\[ \"?\$\{?%s\b.*exit [1-9]" % (v, v), text) for v in kept):
+                found.append((whole[-1][0], "answer lost"))
+    return found
+
+
 def program(lines, kind):
     """The same for Python, Java, Kotlin and JavaScript."""
     found = []
@@ -110,6 +160,13 @@ def program(lines, kind):
     if from_machine:
         names = "|".join(sorted(from_machine))
         absent += [r"\b(?:%s) (?:==|is) (?:null|None)\b" % names, r"if (?:not |\(!)(?:%s)\b" % names]
+    text = "\n".join(lines)
+    if re.search(r"void main\(String|\bfun main\(|__name__ == .__main__", text) and not re.search(
+            r"(?:System|sys|os)\._?exit\((?!0?\))|exitProcess\((?!0\))|\bthrow |\braise |\bassert\b|SystemExit|\bhalt\(", text):
+        for i, line in enumerate(lines):
+            if re.search(r"[\"']\s*(?:FAIL|FAILED)\b", line) and re.search(r"print|\?", line):
+                found.append((i, "says FAIL only"))
+                break
     for i, line in enumerate(lines):
         code = line.strip()
         if code.startswith(("#", "//", "*", "/*", "import ", "from ")):
@@ -118,7 +175,7 @@ def program(lines, kind):
             found.append((i, "assume"))
         near = lines[max(0, i - 3):i + 1]
         if re.search(r"\b(?:sys\.exit|process\.exit|exitProcess|System\.exit)\(0?\)", code) and not any("NOT RUN: " in l for l in near):
-            if "JoybotBench" not in "".join(lines[:60]) and "Probe" not in "".join(lines[:30]):
+            if "Probe" not in "".join(lines[:30]):
                 found.append((i, "exit 0"))
         if any(re.search(a, code) for a in absent) and (kind != ".py" or code.startswith(("if ", "elif ", "except "))):
             after = [code] + [l.strip() for l in lines[i + 1:i + (2 if kind != ".py" else 4)]]
@@ -164,7 +221,7 @@ def problems(root, allowed):
         with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
         kind = os.path.splitext(rel)[1]
-        found = shell(lines) if kind == ".sh" else program(lines, kind)
+        found = shell(lines) + unheard(lines) if kind == ".sh" else program(lines, kind)
         for i, line in enumerate(lines):
             if line.strip().startswith(("#", "//", "*")):
                 continue
@@ -201,7 +258,7 @@ def main():
     for line in notes + bad:
         print(line)
     if bad:
-        print("silent skips: %d to mend. Print  NOT RUN: <what>: <why>  and name it in %s." % (len(bad), LIST))
+        print("silent skips: %d to mend. A skip prints  NOT RUN: <what>: <why>  and is named in %s; an answer lost is passed on." % (len(bad), LIST))
         return 1
     print("silent skips: ok, %d files read, %d places that may leave work out, all told and listed%s"
           % (seen, listed, "; %d to take off" % len(notes) if notes else ""))

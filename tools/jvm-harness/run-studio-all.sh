@@ -10,7 +10,7 @@
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = none failed).
 # A suite that cannot run here prints "NOT RUN: <what>: <why>" and exits 77: it is counted by itself, neither passed nor
 # failed. One that leaves only a part out prints the same line and exits 0: it is counted as partly run, not as passed. 77
-# without that line is a failure, and so is a suite that ends well without a word or with nothing counted. Each such line
+# without that line is a failure, and so is a suite that ends well without a word, with nothing counted or with a last line that says FAIL. Each such line
 # stands in not-run.txt beside this file (tools/check_no_silent_skips.py).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -182,6 +182,9 @@ for s in $SUITES; do
     fail=$((fail+1)); failed="$failed $s"
   elif [ "$rc" = 0 ] && tail -1 "$LOGS/$s.log" | grep -qE '(^|[^0-9.])0 (pass(ed)?|checks|tests|assertions)\b'; then
     printf 'FAIL     %-16s %3ss  it ended well and tested nothing: %s\n' "$s" "$took" "$(tail -1 "$LOGS/$s.log" | cut -c1-120)"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && tail -1 "$LOGS/$s.log" | grep -qE '^(FAIL|RED)([^A-Za-z]|$)|RESULT: RED|(^|[^0-9.])[1-9][0-9]* (failed|failures?)([^A-Za-z]|$)'; then
+    printf 'FAIL     %-16s %3ss  its last line says it failed, and it answered well: %s\n' "$s" "$took" "$(tail -1 "$LOGS/$s.log" | cut -c1-120)"
     fail=$((fail+1)); failed="$failed $s"
   elif [ "$rc" = 0 ] && grep -qE '^NOT RUN: .+: .+' "$LOGS/$s.log"; then
     grep -E '^NOT RUN: .+: .+' "$LOGS/$s.log" | while IFS= read -r why; do

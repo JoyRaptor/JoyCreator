@@ -63,7 +63,25 @@ check("a missing file that only adds a source", A, '[ -f A.java ] && SRC="$SRC A
 check("a compile that did not run is a failure, not a skip", A, '[ -f A.class ] || { echo "the compile did not run"; exit 1; }\n', [])
 check("words in a comment", A, "# SKIP, exit 0, || true\njava T\n", [])
 
+LOST = ["answer lost"]
+check("the dialog kit: a test in the middle that nobody listens to", A, "java -cp o Routing .\njava -cp o Banner || exit 1\n", LOST)
+check("the same, listened to", A, "java -cp o Routing . || exit 1\njava -cp o Banner\n", [])
+check("the undo test: tail answers instead of it", A, "java -cp o Undo | tail -3\n", LOST)
+check("the same with pipefail", A, "set -uo pipefail\njava -cp o Undo | tail -3\n", [])
+check("the mask group: it says RED and answers well", A,
+      'fail=0\nbash x.sh || fail=1\necho "RESULT: $([ $fail -eq 0 ] && echo GREEN || echo RED)"\n', LOST)
+check("the same, answering", A, 'fail=0\nbash x.sh || fail=1\necho "RESULT: $fail"\nexit $fail\n', [])
+check("a last line that is a test of the count", A, 'bad=0\njava T || bad=1\necho "$bad failed"; [ "$bad" = 0 ]\n', [])
+check("the answer kept on the next line", A, "java T\nRC=$?\nexit $RC\n", [])
+check("the answer kept after two ifs", A, "if a; then\n  if b; then\n    java T 1\n  else\n    java T 2\n  fi\nelse\n  java T 3\nfi\nRC=$?\nexit $RC\n", [])
+check("the last command of a function", A, "run() {\n  java T\n}\nrun; exit $?\n", [])
+check("set -e stops at the first failure", A, "set -eu\njava T\njava U\n", [])
+check("set -e does not hear through a pipe", A, "set -eu\njava T | tail -1\njava U\n", LOST)
+
 T = J + "ATest.java"
+MAIN = 'static void main(String[] a) {\n  System.out.println(ok ? "ok" : "FAIL  it");\n%s}\n'
+check("Java: it says FAIL and cannot fail", T, MAIN % "", ["says FAIL only"])
+check("Java: it says FAIL and fails", T, MAIN % "  if (bad > 0) System.exit(1);\n", [])
 check("Java: another wording", T, 'if (!ffmpeg) System.out.println("NOT CHECKED here: a join (no ffmpeg)");\n', ["wording"])
 check("Java: a variable of the machine, without a word", T,
       'String in = System.getenv("REF");\nif (in == null) { finish(); return; }\n', ["missing and not told"])

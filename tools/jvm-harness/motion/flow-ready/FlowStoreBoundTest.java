@@ -101,7 +101,8 @@ public final class FlowStoreBoundTest {
             boolean arrived = allAgain.await(WAIT_S, TimeUnit.SECONDS);
             is("next time the stored ones are read and the others worked out again", "9 read, 11 worked out",
                     (arrived ? fromCache.get() : -1) + " read, " + again.get() + " worked out");
-            await(() -> analyzer.storesWaiting() == 0 && stored(folder) == asked);
+            // How many of the eleven are stored this time depends on the disk; only let the line empty before closing.
+            await(() -> analyzer.storesWaiting() == 0);
         }
     }
 

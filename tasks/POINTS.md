@@ -22,7 +22,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 38 |
+| Studio | 37 |
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -30,23 +30,23 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 25 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 75 |
-| Library/files/safety | 22 |
+| Library/files/safety | 21 |
 | App-wide UI | 19 |
 | Play build | 3 |
-| Store and legal | 28 |
+| Store and legal | 30 |
 | Wave 1 | 12 |
 | **Total** | **327** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 149.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (38)
+## Studio (37)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-blurlate | Motion blur on footage comes late in Studio's preview when the phone's storage is slow or busy: the first time a stretch is shown, a paused frame stays sharp for about two file writes, and playing may show no blur until that stretch is stored. Each result waits for its cache file to be written before it may be used; export waits too, so it is slower (read, not tested). Stretches already stored are not affected; nothing freezes. Shown in the harness with slow storage, not on a phone. Test: run-flow-ready.sh | 2 | Surface, 12-29 | the Surface |
+| STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -259,11 +259,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (22)
+## Library/files/safety (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| WIKI-tall | Wikipedia card on a 1080x2520 film with a picture: the credit still breaks an address after "?" with a phone's real letters (emulator run 52647434394); the 12-29 mend holds for the other shapes. Check too whether such a card is told it lacks its credit. Fix on surface/wiki-credit-tall | 1 | Surface, 12-29 | the Surface |
 | DATE-odd | Dates at their edges: the item sheet may show a day in 1970 for an item with no date (read, not tested); the Details sheet reads only a film's creation_time, not Apple's creation date tag that carries the zone; the "NaN, NaN" place mend is proven in the harness only (the phone's reader does not hand on "not a number" in the test); a card with no date says "Not known", English only | 1 | Surface, 12-29 | the Surface |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
@@ -320,13 +319,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (28)
+## Store and legal (30)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| PRIV-backup | data_extraction_rules.xml is still the sample: a phone-to-phone transfer or a cloud backup may copy the joined-phones store and other private stores. Decide what may be copied, write the rules, test first (not tried yet) | 1 | Surface hunt, 12-29 | the Surface |
+| PRIV-backup | Rules landed 12-29 (by reading; tools/check_backup_rules.py in the UI gate): a phone-to-phone move carries the person's work and choices, never the six secret stores. Left: (a) prove it on an Android 12+ emulator (backup, clear, restore, list what came back); (b) the main settings file (app_prefs) stays behind whole because the remote's password, sessions, pairing code and the app lock live in it: move those to a file of their own so language, camera and theme travel; (c) AiKey writes the AI key in plain text when sealing fails: never in plain; (d) what greets a person after a move (app lock arrives off, folder to choose again, Detect empty, joined phones and AI keys to set up again): say it once, plainly; (e) a sentence on moves in the privacy pages; FleetStore's heading is untrue for a move | 3 | Surface hunt, 12-29 | the Surface |
 | PRIV-wiki | The privacy policy and data-safety answers name Wikipedia: the Wikipedia card (landed 12-29) asks Wikipedia and Wikimedia for words and pictures when the person searches; PRIVACY.md, docs/privacy.html, privacy-policy.md and data-safety.md do not say so yet. No store release before they do | 1 | [what the app sends](launch/store/what-the-app-sends.md) | worker |
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
@@ -1318,3 +1317,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 new rows: FLEET-edges +2, PRIV-backup +1. Total 323
 - 2026-12-29 Landed from the parked branches: Studio's timeline hunt (26 faults) and a card on top changed by hand (P124). They had no rows of their own; new rows STU-picpip +1, STU-hunt9 +1, STU-playhead +1, and STU-loopstill +1: +4
 - 2026-12-29 FR2-d-edges: two of its three mended (a take keeps its name; originals out of reach wait) and the moved take that left the list of takes shows again (emulator MovedTakeShowsTest green on bb5c7d4777, red before in run 52649438697); one new edge joins (a moved take's date), so the row stays at 2. Total 327
+- 2026-12-29 STU-blurlate mended in the harness, 2 to 1 (a phone left). Total 326
+- 2026-12-29 PRIV-backup: rules landed, what is left is larger than first written, 1 to 3. Total 328
+- 2026-12-29 WIKI-tall done on the emulator with real letters, -1. Total 327
+- 2026-12-29 The player, found beside PLAY-g1, no row of its own: an edited film played its original for a moment before its edits were looked up, so an echo taken off was heard as it opened. It now waits until it knows (EditedFilmPlaysTest: 3 of 4 fail before, run 52662347322; 4 of 4 after, run 52662388675): 0

@@ -117,6 +117,8 @@ pub struct Rec {
 }
 /// So many earlier contents are remembered for each file.
 const PAST: usize = 64;
+/// Stands among the changes that nobody could find for these contents, whoever wrote them down, and when. No real change has such a name.
+fn sought(h: &Hash) -> Dot { let n = |a: usize| u64::from_be_bytes(h[a..a + 8].try_into().unwrap_or_default()); Dot { life: n(0), seq: n(8) } }
 fn short(h: &Hash) -> [u8; 8] { h[..8].try_into().unwrap_or_default() }
 struct Group { hash: Hash, size: u64, mtime: i64, by: u64, dots: Vec<Dot> }
 impl Rec {
@@ -608,6 +610,8 @@ impl Core {
             if keep(&s.0) != self.flaw.is(45) {
                 // said aloud: whoever deletes it elsewhere at the same time does not win against that
                 if let Some(i) = now.get(&(e.id, e.hash)).filter(|_| !self.flaw.is(54)) { (e.dots, e.place, e.main) = (i.dots.clone(), i.place.clone(), i.main); self.hold_it(&mut e); }
+                // somebody gave up looking for it meanwhile: it is looked for once more
+                else if self.recs.get(&e.id).is_some_and(|r| self.given_up(r, &e)) { self.hold_it(&mut e); }
                 continue;
             }
             // the person has seen it and says it goes, so another name that it got meanwhile elsewhere does not bring it back
@@ -660,19 +664,23 @@ impl Core {
         if changed { self.new_recs.insert(id); self.mend(&id); self.have_it(&id); }
         changed
     }
-    /// Somebody gave up looking for contents that lie here: they are not lost.
-    fn have_it(&mut self, id: &Id) {
-        let Some(r) = self.recs.get(id).filter(|r| !r.missed.is_empty() && !self.flaw.is(26)) else { return };
+    /// Whether this version is gone only because somebody could not find it, and not because a person wanted that.
+    fn given_up(&self, r: &Rec, e: &Entry) -> bool {
+        if r.missed.is_empty() || self.flaw.is(26) { return false; }
+        if r.body.live.iter().any(|b| b.1.hash == e.hash) { return !r.shown(&e.hash) && !r.deleted(&e.hash); }
         // nothing is left of the file but versions that nobody can find any more: then the one from before counts again
         let only_lost = r.path().is_none() && !r.body.live.is_empty() && !r.body.live.iter().any(|b| r.deleted(&b.1.hash)) && !self.flaw.is(34);
-        let gave_up = |e: &Entry| if r.body.live.iter().any(|b| b.1.hash == e.hash) {
-            !r.shown(&e.hash) && !r.deleted(&e.hash)
-        } else if only_lost && !r.deleted(&e.hash) { true } else {
-            // a version that a person replaced on purpose stays replaced
-            let replaced = r.past.contains(&short(&e.hash)) && !r.dead.iter().any(|b| b.hash == e.hash);
-            !replaced && !e.dots.is_empty() && e.dots.iter().all(|d| r.missed.contains(d))
-        };
-        let mine: Vec<String> = self.index.iter().filter(|(_, e)| e.id == *id && gave_up(e)).map(|e| e.0.clone()).collect();
+        if only_lost && !r.deleted(&e.hash) { return true; }
+        // a version that a person replaced on purpose stays replaced
+        let replaced = r.past.contains(&short(&e.hash)) && !r.dead.iter().any(|b| b.hash == e.hash);
+        // or it was written anew meanwhile without a change, and given up as that
+        let sought = r.missed.contains(&sought(&e.hash)) && !self.flaw.is(77);
+        !replaced && !e.dots.is_empty() && (sought || e.dots.iter().all(|d| r.missed.contains(d)))
+    }
+    /// Somebody gave up looking for contents that lie here: they are not lost.
+    fn have_it(&mut self, id: &Id) {
+        let Some(r) = self.recs.get(id).filter(|r| !r.missed.is_empty()) else { return };
+        let mine: Vec<String> = self.index.iter().filter(|(_, e)| e.id == *id && self.given_up(r, e)).map(|e| e.0.clone()).collect();
         for k in mine { self.hold(&k); }
     }
     /// Somebody has contents in hand that gave way elsewhere to a new file of the same name, without anybody changing them: they are
@@ -1108,6 +1116,7 @@ impl Core {
             let Some(r) = self.recs.get_mut(&id) else { continue };
             let dots: Vec<Dot> = r.body.live.iter().filter(|b| b.1.hash == *hash).map(|b| b.0).collect();
             for d in &dots { r.miss(*d); }
+            r.miss(sought(hash));
             if dots.len() < r.body.live.len() { r.body.drop(&dots); let all = r.place.dots(); r.unclaim(&all, d, hash); } else if let Some(p) = r.path().map(String::from) { let all = r.place.dots(); r.miss(d); r.place.write(&all, d, Place::Gone { path: p, over: vec![*hash] }); }
             self.new_recs.insert(id);
             self.have_it(&id);
@@ -1162,7 +1171,11 @@ impl Core {
             let asked: BTreeSet<(Id, Hash)> = self.asked.files.values().map(|e| (e.id, e.hash)).collect();
             let mut still = BTreeSet::new();
             items.retain(|_, i| { let is = asked.contains(&(i.id, i.hash)); if is { still.insert((i.id, i.hash)); } !is });
-            if still.len() < asked.len() { self.asked.files.retain(|_, e| still.contains(&(e.id, e.hash))); self.new_asked = true; }
+            if still.len() < asked.len() {
+                // and that somebody could not find it is no answer
+                let open: BTreeSet<(String, Id)> = self.asked.files.iter().filter(|(_, e)| still.contains(&(e.id, e.hash)) || !self.flaw.is(78) && self.recs.get(&e.id).is_some_and(|r| self.given_up(r, e))).map(|x| x.0.clone()).collect();
+                if open.len() < self.asked.files.len() { self.asked.files.retain(|at, _| open.contains(at)); self.new_asked = true; }
+            }
             let up: BTreeSet<&str> = items.keys().flat_map(|k| k.match_indices('/').map(|i| &k[..i.0])).collect();
             let gone: BTreeSet<String> = self.asked.dirs.keys().cloned().collect();
             dirs.retain(|k, _| !gone.contains(k) || up.contains(k.as_str()));

@@ -334,7 +334,9 @@ impl Case {
         for d in 0..self.devs.len() {
             let now = self.questions(d);
             // a file that only stepped aside is asked about under its new name, and that is no new question
-            for (k, w) in &now { if !self.open[d].iter().any(|o| o.0.1 == k.1 && o.1 == w) && (0..self.devs.len()).any(|o| o != d && self.devs[o].eng.as_ref().is_some_and(|e| e.disk.fs.files.values().any(|x| x.1.what == *w))) { self.book.borrow_mut().deleted.less(*w); } }
+            // nor was a file deleted that only lies in a folder which cannot be read just now
+            let unread = |w: &u64| self.devs[d].eng.as_ref().is_some_and(|e| e.disk.dark.as_ref().is_some_and(|p| e.disk.fs.files.iter().any(|(k, f)| f.1.what == *w && k.starts_with(&format!("{p}/")))));
+            for (k, w) in &now { if !unread(w) && !self.open[d].iter().any(|o| o.0.1 == k.1 && o.1 == w) && (0..self.devs.len()).any(|o| o != d && self.devs[o].eng.as_ref().is_some_and(|e| e.disk.fs.files.values().any(|x| x.1.what == *w))) { self.book.borrow_mut().deleted.less(*w); } }
             self.open[d] = now;
         }
     }
@@ -356,6 +358,11 @@ impl Case {
         let mut w = match self.devs[d].eng.take() { Some(e) => e.disk, None => self.devs[d].w.take().unwrap() };
         if power {
             for (k, e) in &w.saved.0.asked.files { if !w.durable.0.asked.files.contains_key(k) { w.book.borrow_mut().deleted.insert(what(&e.hash)); } }
+            // a question that was over, because somebody else had deleted the file, is there again: it is the same one, and was counted
+            if let Some(open) = self.open.get_mut(d) { for (k, e) in &w.durable.0.asked.files {
+                let elsewhere = |r: &joyportal_sync::core::Rec| r.place.live.iter().any(|p| p.0.life != w.saved.0.life && matches!(&p.1, Place::Gone { over, .. } if over.contains(&e.hash)));
+                if !w.saved.0.asked.files.contains_key(k) && w.saved.0.recs.get(&k.1).is_some_and(elsewhere) { open.insert(k.clone(), what(&e.hash)); }
+            } }
             let n = w.undo.len();
             if n > 0 { let i = self.rng.borrow_mut().below(n + 1); if i < n { w.fs = w.undo[i].clone(); w.say("(the last moves on the disk are undone)".into()); } }
             w.saved = w.durable.clone();
@@ -645,7 +652,7 @@ fn many(asks: bool) {
             match r { Ok(x) => for k in 0..4 { sum[k] += x[k]; }, Err(e) if e.contains(": DOUBLE ") && flaw.0 == 0 && get("STRICT", 0) == 0 => sum[4] += 1,
                 // a planted mistake counts as noticed only where all is well without it
                 Err(_) if flaw.0 != 0 && !matches!(std::panic::catch_unwind(|| run(sd, Default::default(), tight, wild)), Ok(Ok(_))) => {}
-                Err(e) => { let mut f = found.lock().unwrap(); let l = e.lines().count(); if f.as_ref().is_none_or(|x| l < x.0) { *f = Some((l, e)); } } }
+                Err(e) => { println!("wrong: {}", e.lines().next().unwrap_or("")); let mut f = found.lock().unwrap(); let l = e.lines().count(); if f.as_ref().is_none_or(|x| l < x.0) { *f = Some((l, e)); } } }
         }
         let mut s = sums.lock().unwrap(); for k in 0..5 { s[k] += sum[k]; }
     }); });
@@ -735,6 +742,8 @@ fn once_failed() {
 const ASKED_ONCE_FAILED: &[(u64, u32, bool, bool, &str)] = &[
     (18161331936534475651, 51, true, true, "five versions of one file, and two names went round in a circle"),
     (5231911061532857180, 61, false, true, "eleven versions, two of them the main one, and these two took turns at the plain name for ever"),
+    (15656446318659157171, 77, true, true, "kept after a question, then given up, and somebody with the version from before took a new file of that name for it"),
+    (14169768722789107651, 78, false, true, "somebody gave up looking for a file, and with that the question about it was gone on another device"),
 ];
 
 // ---------- safe copies ----------
@@ -853,7 +862,7 @@ fn copies(asks: bool) {
     std::thread::scope(|s| for i in 0..threads { let (bad, kept, wrong) = (&bad, &kept, &wrong); s.spawn(move || for c in (i..cases).step_by(threads as usize) {
         let sd = seed.wrapping_mul(1_000_000_007).wrapping_add(c).wrapping_mul(0x9E3779B97F4A7C15);
         let r = std::panic::catch_unwind(|| run_copy(sd, flaw)).unwrap_or_else(|e| Err(format!("seed {sd}: panic {:?}", e.downcast_ref::<String>().map(|s| s.as_str()).or(e.downcast_ref::<&str>().copied()))));
-        match r { Ok(k) => { kept.fetch_add(k, std::sync::atomic::Ordering::Relaxed); }, Err(e) => { wrong.fetch_add(1, std::sync::atomic::Ordering::Relaxed); let mut b = bad.lock().unwrap(); let l = e.lines().count(); if b.as_ref().is_none_or(|x| l < x.0) { *b = Some((l, e)); } } }
+        match r { Ok(k) => { kept.fetch_add(k, std::sync::atomic::Ordering::Relaxed); }, Err(e) => { wrong.fetch_add(1, std::sync::atomic::Ordering::Relaxed); println!("wrong: {}", e.lines().next().unwrap_or("")); let mut b = bad.lock().unwrap(); let l = e.lines().count(); if b.as_ref().is_none_or(|x| l < x.0) { *b = Some((l, e)); } } }
     }); });
     println!("{cases} worlds with safe copies, seed {seed}, {:.1} s: {} files kept that were deleted where they came from, {} went wrong", t.elapsed().as_secs_f64(), kept.into_inner(), wrong.into_inner());
     if let Some((_, e)) = bad.into_inner().unwrap() { panic!("shortest failure:\n{e}"); }

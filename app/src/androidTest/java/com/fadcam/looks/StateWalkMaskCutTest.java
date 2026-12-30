@@ -55,7 +55,7 @@ public final class StateWalkMaskCutTest {
             int before = h.steps();
 
             h.playhead(2500);
-            h.choose(red, 0.5f, 0.6f);
+            h.choose(red, 0.42f, 0.62f);
             int pictures = h.project().getTimeline().getTextOverlays().size();
             h.tool("Split");
             h.look.shot("picture-cut");

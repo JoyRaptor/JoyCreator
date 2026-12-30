@@ -13,7 +13,7 @@ import org.junit.runner.RunWith;
 /**
  * STATE walk: a mask on a picture, from the picture's own drawer. A red picture lies over a yellow one and a blue film. The mask is
  * added and sized with the Mask tab's buttons and sliders: inside it the red shows, outside it what lies under it; the film is the
- * preview; Subtract and taking the shape away do what they say; Undo and Redo take the whole visit to the drawer as one step.
+ * preview; a second shape set to Subtract, taking shapes away, and the tick taken out do what they say; Undo and Redo take the whole visit to the drawer as one step.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkMaskPictureTest {
@@ -54,16 +54,24 @@ public final class StateWalkMaskPictureTest {
                 h.same("Redo masks it again", h.preview(2000, "4-redone"), masked[1]);
             });
             h.look.step("the-film-is-the-preview", () -> h.filmIsThePreview(h.export(), "5-film", AT, masked));
-            h.look.step("subtract-cuts-a-hole", () -> {
-                h.maskTab(red, 0.5f, 0.6f, false);
+            h.look.step("a-second-shape-subtracts", () -> {
+                h.maskTab(red, 0.42f, 0.62f, false);
+                h.addMask(50, 50, 16, 16);
                 h.pressInDrawer("Subtract");
                 h.look.shot("subtract");
-                h.masked("6-subtract", h.preview(2000, "6-subtract"), with[1], without[1], mask, true);
+                h.masked("6-subtract", h.preview(2000, "6-subtract"), masked[1], without[1], StateWalkMaskHand.mask(50, 50, 16, 16), true);
             });
-            h.look.step("the-shape-taken-away", () -> {
-                h.maskTab(red, 0.5f, 0.75f, false);
+            h.look.step("both-shapes-taken-away", () -> {
+                h.maskTab(red, 0.42f, 0.62f, false);
+                h.pressInDrawer("Remove this shape");
                 h.pressInDrawer("Remove this shape");
                 h.same("the whole picture again", h.preview(2000, "7-removed"), with[1]);
+            });
+            h.look.step("without-the-tick-it-is-a-hole", () -> {
+                h.maskTab(red, 0.42f, 0.62f, false);
+                h.addMask(50, 50, 40, 40);
+                h.tick(StateWalkMaskHand.INSIDE, false);
+                h.masked("8-hole", h.preview(2000, "8-hole"), with[1], without[1], mask, true);
             });
             h.end();
         }

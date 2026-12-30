@@ -56,7 +56,7 @@ public final class StateWalkMaskMoveTest {
 
             // Linked at 2 s, where the picture is in the middle: the mask goes along, 5 hundredths a second.
             h.playhead(2000);
-            h.maskTab(red, 0.5f, 0.6f, false);
+            h.maskTab(red, 0.42f, 0.62f, false);
             h.tick(LINK, true);
             h.look.shot("linked");
             Bitmap[] together = h.previews("3-together", AT);
@@ -94,15 +94,15 @@ public final class StateWalkMaskMoveTest {
                 h.open(project(way, true, false));
                 h.playhead(2000);
                 String red = h.item("red").getId();
-                h.maskTab(red, 0.3f, 0.74f, false);
+                h.maskTab(red, 0.42f, 0.62f, false);
                 h.addMask(50, 50, 24, 40);
                 h.tick(LINK, linked);
                 h.stands("0-before", h.preview(2000, "0-before"), StateWalkMaskHand.RED, 0.38f, 0.3f, 0.62f, 0.7f);
                 int steps = h.steps();
-                h.choose(red, 0.5f, 0.6f);
+                h.choose(red, 0.42f, 0.62f);
                 Look.sleep(1000);
                 h.look.shot("chosen");
-                h.dragPicture(0.5f, 0.6f, 0.7f, 0.6f);
+                h.dragPicture(0.42f, 0.62f, 0.62f, 0.62f);
                 h.look.shot("dragged");
                 float x = h.item("red").getCenterX(), gone = x - 0.5f, y = h.item("red").getCenterY() - 0.5f;
                 h.look.info(way + ": the finger moved the picture by " + gone + ", " + y);

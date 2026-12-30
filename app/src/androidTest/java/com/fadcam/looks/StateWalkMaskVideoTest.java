@@ -59,7 +59,7 @@ public final class StateWalkMaskVideoTest {
             int steps = h.steps();
 
             h.playhead(500);
-            h.maskTab(h.project().getTimeline().getOverlayClips().get(0).getId(), 0.5f, 0.72f, true);
+            h.maskTab(h.project().getTimeline().getOverlayClips().get(0).getId(), 0.42f, 0.62f, true);
             h.addMask(50, 50, 40, 40);
             h.look.shot("mask-set");
             Bitmap[] masked = h.previews("2-masked", AT);

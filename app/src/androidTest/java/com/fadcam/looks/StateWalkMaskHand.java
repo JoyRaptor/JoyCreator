@@ -129,7 +129,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         o.getKeyframes().getOrCreate(along).put(o.getEndMs() - o.getStartMs(), to, Easing.LINEAR);
     }
 
-    static final String X = KeyframeSet.X;
+    static final String X = KeyframeSet.X, INSIDE = "Show only inside the box";
 
     // ── in and out of Studio ─────────────────────────────────────────────
 
@@ -233,7 +233,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         touchPicture(x, y);
         if (video) { Look.sleep(90); touchPicture(x, y); }
         for (int i = 0; i < 40 && !drawerUp(); i++) Look.sleep(200);
-        if (!drawerUp()) throw new AssertionError("its drawer did not open");
+        if (!drawerUp()) { look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }
         Look.sleep(900);
         tab("Mask");
     }
@@ -319,6 +319,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         slide("Centre Y", -100, y);
         slide("Width", 0, w);
         slide("Height", 0, h);
+        tick(INSIDE, true);
     }
 
     void closeDrawer() {

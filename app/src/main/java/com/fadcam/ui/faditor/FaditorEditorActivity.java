@@ -8601,7 +8601,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (angleStrip != null) angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 // STU-6a r3: the effect chain plays at the shown size and the pause edge
                 // redraws the held frame at full size; the tick loop may stop before telling it.
-                if (fxLivePreview != null) fxLivePreview.setPlaying(isPlaying);
+                FLog.i("FxPreviewGl", "PLAY_EDGE " + isPlaying + " fx=" + (fxLivePreview != null)); if (fxLivePreview != null) fxLivePreview.setPlaying(isPlaying);
                 // Sync audio player with ExoPlayer state
                 if (isPlaying) {
                     syncAndPlayAudioPlayer();
@@ -37749,7 +37749,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             // Its surface alone: the player view's own opacity is the clip's, and many write it.
                             View picture = playerView == null ? null : playerView.getVideoSurfaceView();
                             float alpha = owns ? 0f : 1f;
-                            if (picture != null && picture.getAlpha() != alpha) picture.setAlpha(alpha);
+                            if (picture != null && picture.getAlpha() != alpha) { picture.setAlpha(alpha); FLog.i("FxPreviewGl", "OWNS_VIDEO " + owns + " playing=" + (playerManager != null && playerManager.isPlaying())); }
                         }
                         @Override public void onGlOwnedSprites(
                                 @NonNull java.util.Set<String> ids) {

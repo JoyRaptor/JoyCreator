@@ -18,24 +18,24 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 322 points**
+**Total open: 323 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 37 |
-| JoyBrush | 65 |
+| JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 26 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
-| Library/files/safety | 20 |
+| Library/files/safety | 22 |
 | App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **322** |
+| **Total** | **323** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -83,11 +83,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (65)
+## JoyBrush (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-sendback | MENDED and landed 12-30: JoyBrush had refused Export into the Joy Creator folder, Send to Studio, Share picture and Back to Avatar since about 12-25 (proven on the emulator); all four green there now. Left: each tried once on a real phone; Export proven for JPEG only (picture, SVG, PSD, WebP, single-file board by the code) | 1 | Surface, 12-30 | the Surface |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -260,10 +259,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (20)
+## Library/files/safety (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| FOLDER-delete | A drawing deleted from the Joy Creator folder from outside the app (a file manager, the PC) comes back: ten test drawings deleted on 12-29 were in the folder again that night on the Note 9 (the app writes them again from its own copy; not traced in code). Decide what a deletion from outside means (kept in the app and written again, as now; or taken as the person's wish and sent to the app's Trash), because folder sync from the PC would have its deletions undone the same way. Design first, with the Portal lead | 2 | Portal lead, 12-30 | orchestrator |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1340,3 +1340,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 JB-sendback mended, 3 to 1 (a real phone left). Total 326
 - 2026-12-30 EMU-red 3 to 2 (first parts landed); UI-crashfinds stays 1 (the audit's rest mended). Total 325
 - 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Total 322
+- 2026-12-30 JB-sendback done: all four ways out work on the real Note 9 (Portal lead; JPEG and PSD, SVG not tried), -1; new row FOLDER-delete +2. Total 323

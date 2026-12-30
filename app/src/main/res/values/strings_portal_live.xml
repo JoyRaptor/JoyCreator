@@ -25,4 +25,11 @@
     <string name="portal_live_close">Close the list</string>
     <string name="portal_live_hint">Pull down from the top for the bar</string>
     <string name="portal_live_hint_tap">Tap the wallpaper for the bar</string>
+    <!-- The live screen of another phone or tablet -->
+    <string name="portal_far_home">Home</string>
+    <string name="portal_far_recent">Recent</string>
+    <string name="portal_far_waiting">Waiting for %1$s…\n\nIf it asks, say yes there. To tap there too, pull down its notifications and press “Let it tap too”.</string>
+    <string name="portal_far_no">%1$s did not say yes.</string>
+    <string name="portal_far_taps">If taps do nothing</string>
+    <string name="portal_far_taps_how">On %1$s, pull down the notifications and press “Let it tap too”, then turn on “Joy Portal hands”. You do this once. Until then you are only looking.</string>
 </resources>

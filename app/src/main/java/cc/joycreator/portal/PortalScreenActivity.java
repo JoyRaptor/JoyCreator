@@ -58,17 +58,25 @@ import java.util.concurrent.Executors;
  * the S Pen. Its own screen, not the web page: the pictures go straight from the decoder to a surface, and the pen is
  * read with every point the glass saw. Nothing is watched while this is not in sight, and a picture that has stopped
  * being live is covered, never left looking live.
+ * Another phone or tablet of his opens here too: touched directly, with its own few keys and none of the computer's.
  */
 public final class PortalScreenActivity extends AppCompatActivity
         implements PortalVideo.Show, PortalDecoder.Lost, SurfaceHolder.Callback, PortalTyping.Host {
 
     private static final String TO = "to";
     private static final String NAME = "name";
+    private static final String PHONE = "phone";
+    /** What the keys for a phone take of the glass: below the picture, or beside it when this phone lies on its side. */
+    private static final int KEYS_TALL = 56, KEYS_WIDE = 88;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService out = Executors.newSingleThreadExecutor();
     private final PortalEngine.Listener events = json -> main.post(() -> event(json));
     private String to, computer;
+    /** The other device is a phone or tablet: fingers touch it directly, and Back, Home and Recent stand in for the omnibar. */
+    private boolean phone;
+    @Nullable private LinearLayout phoneKeys;
+    private Button typeKey;
     private PortalHub hub;
 
     private FrameLayout stage;
@@ -171,6 +179,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         return new Intent(c, PortalScreenActivity.class).putExtra(TO, to).putExtra(NAME, name);
     }
 
+    /** The screen of another phone or tablet of his. */
+    public static Intent phone(@NonNull Context c, @NonNull String to, @NonNull String name) {
+        return intent(c, to, name).putExtra(PHONE, true);
+    }
+
     // ---------------------------------------------------------------- setting up
 
     @Override
@@ -178,6 +191,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         super.onCreate(saved);
         to = getIntent().getStringExtra(TO);
         computer = getIntent().getStringExtra(NAME);
+        phone = getIntent().getBooleanExtra(PHONE, false);
         if (to == null || computer == null) {
             finish();
             return;
@@ -236,6 +250,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 place();
             }
         }, density);
+        sight.finger = phone;
 
         FrameLayout root = new FrameLayout(this);
         root.setBackground(PortalSkin.wall(this));  // where the computer ends, Joy Creator begins
@@ -269,7 +284,8 @@ public final class PortalScreenActivity extends AppCompatActivity
 
         addMap();
         addTyping();
-        addOmnibar();
+        if (phone) addPhoneKeys();
+        else addOmnibar();
         addBar();
         root.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -277,7 +293,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         root.setOnTouchListener((v, e) -> above(e));
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) {
-                sight.view(r - l, b - t);
+                sight.view(r - l - besideKeys(), b - t - underKeys());
+                if (phone) main.post(this::placePhoneKeys);
                 place();
                 ready = r > l;
                 if (ready && watch == null && !asking) watchNow();
@@ -373,15 +390,14 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
         glass = top.sign(R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> glass(!sight.pad));
         glass.setVisibility(View.GONE);
-        top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
+        ImageButton write = top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
             list(false);
-            if (typingOn) {
-                typeEnd();
-                return;
-            }
-            fieldV = cursorOn ? cursorV : -1;
-            type(false, "password".equals(field));
+            write();
         });
+        if (phone) {                                // it gives no sound, and Type stands with its keys
+            ear.setVisibility(View.GONE);
+            write.setVisibility(View.GONE);
+        }
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> full(!full));
         moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> list(!bar.open()));
         stage.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP));
@@ -416,6 +432,23 @@ public final class PortalScreenActivity extends AppCompatActivity
             getPreferences(MODE_PRIVATE).edit().putBoolean("map", on).apply();
             place();
         });
+        if (phone) {
+            menu.row(getString(R.string.portal_far_taps), null, v -> {
+                list(false);
+                PortalOmniSheet.list(this, getString(R.string.portal_far_taps),
+                        java.util.Collections.singletonList(getString(R.string.portal_far_taps_how, computer)), i -> { });
+            });
+        } else {
+            addComputerRows();
+        }
+        menu.setVisibility(View.GONE);
+        FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        m.setMargins(0, dp(48), dp(4), dp(8));
+        stage.addView(menu, m);
+    }
+
+    private void addComputerRows() {
         toggle(R.string.portal_live_hide, false, on -> {
             hide = on;
             wishes();
@@ -437,11 +470,6 @@ public final class PortalScreenActivity extends AppCompatActivity
             getPreferences(MODE_PRIVATE).edit().putBoolean("omni_pink", on).apply();
             omni.pinkNames(on);
         }));
-        menu.setVisibility(View.GONE);
-        FrameLayout.LayoutParams m = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        m.setMargins(0, dp(48), dp(4), dp(8));
-        stage.addView(menu, m);
     }
 
     private interface Flag {
@@ -548,7 +576,80 @@ public final class PortalScreenActivity extends AppCompatActivity
         map.set(mapWanted && watch != null && picW > 0 && sight.zoom() > 1.05, sight.seen());
     }
 
+    // ---------------------------------------------------------------- the keys for a phone
+
+    /** Back, Home, Recent and typing, on the wall and never on the picture. */
+    private void addPhoneKeys() {
+        phoneKeys = new LinearLayout(this);
+        phoneKeys.setGravity(Gravity.CENTER);
+        phoneKeys.setPadding(dp(4), dp(4), dp(4), dp(4));
+        // The keys a PC sends for the same three (portal/windows/ui/far.js).
+        phoneKey(R.string.portal_live_back, v -> press("escape"));
+        phoneKey(R.string.portal_far_home, v -> press("win"));
+        phoneKey(R.string.portal_far_recent, v -> press("menu"));
+        typeKey = phoneKey(R.string.portal_live_type, v -> write());
+        stage.addView(phoneKeys);
+        placePhoneKeys();
+    }
+
+    private Button phoneKey(int words, View.OnClickListener act) {
+        Button b = add(phoneKeys, getString(words), act);
+        b.setMaxLines(1);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(b, 10, 16, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
+        return b;
+    }
+
+    private void press(String key) {
+        if (watch == null || !shown) return;
+        if (typingOn && "escape".equals(key)) {
+            typing.key(key);                        // what was typed goes before it
+            return;
+        }
+        typeEnd();
+        carry(PortalTyper.key(key), "");
+    }
+
+    private int besideKeys() {
+        return phone && wide() ? dp(KEYS_WIDE) : 0;
+    }
+
+    private int underKeys() {
+        return phone && !wide() ? dp(KEYS_TALL) : 0;
+    }
+
+    /** Upright a row at the bottom, the keyboard coming in under it. On its side a column at the right. */
+    private void placePhoneKeys() {
+        boolean lying = wide();
+        phoneKeys.setOrientation(lying ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        for (int i = 0; i < phoneKeys.getChildCount(); i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                    lying ? ViewGroup.LayoutParams.MATCH_PARENT : 0, dp(48), lying ? 0 : 1);
+            p.setMargins(dp(3), lying ? dp(3) : 0, dp(3), lying ? dp(3) : 0);
+            phoneKeys.getChildAt(i).setLayoutParams(p);
+        }
+        phoneKeys.setLayoutParams(new FrameLayout.LayoutParams(
+                lying ? dp(KEYS_WIDE) : ViewGroup.LayoutParams.MATCH_PARENT,
+                lying ? ViewGroup.LayoutParams.MATCH_PARENT : dp(KEYS_TALL), Gravity.BOTTOM | Gravity.END));
+        for (View over_ : new View[]{strip, map}) {
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) over_.getLayoutParams();
+            p.setMargins(0, 0, besideKeys(), underKeys());
+            over_.setLayoutParams(p);
+        }
+        lift();
+    }
+
     // ---------------------------------------------------------------- typing over the picture
+
+    private void write() {
+        if (typingOn) {
+            typeEnd();
+            return;
+        }
+        // A phone tells of no pointer: the last tap is where one means to type.
+        fieldV = phone ? clickV : cursorOn ? cursorV : -1;
+        type(false, "password".equals(field));
+    }
 
     /** One slim box and Enter, right above the keyboard. The picture stays live and only moves up as far as needed. */
     private void addTyping() {
@@ -603,7 +704,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         typingOn = true;
         keysSeen = false;
         ViewGroup.LayoutParams p = strip.getLayoutParams();
-        p.width = stage.getWidth() > stage.getHeight() ? Math.min(stage.getWidth(), dp(480))
+        p.width = stage.getWidth() > stage.getHeight() ? Math.min(stage.getWidth() - besideKeys(), dp(480))
                 : ViewGroup.LayoutParams.MATCH_PARENT;
         strip.setLayoutParams(p);
         strip.setVisibility(View.VISIBLE);
@@ -662,6 +763,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lift() {
         double goal = omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
                 : typingOn ? keysTall + strip.getHeight() : 0;
+        if (typeKey != null) {
+            typeKey.setSelected(typingOn);
+            typeKey.setContentDescription(getString(typingOn ? R.string.portal_omni_unwrite : R.string.portal_omni_write));
+        }
         if (lifting != null) lifting.cancel();
         if (Math.abs(goal - lift) < 1) {
             lifted(goal);
@@ -683,6 +788,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             return;
         }
         strip.setTranslationY((float) Math.min(0, strip.getHeight() - px));
+        if (phoneKeys != null) phoneKeys.setTranslationY(wide() ? 0 : strip.getTranslationY());
         if (!typingOn && px < strip.getHeight()) strip.setVisibility(View.GONE);
         place();
     }
@@ -1302,13 +1408,18 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void watchNow() {
         if (!started || !ready || asking || watch != null || stopped) return;
         asking = true;
-        penIsMouse = false;                         // what it takes may have changed
+        penIsMouse = phone;                         // what it takes may have changed; a phone has only fingers
         shown = false;
         cover("Asking " + computer + "…", false);
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         boolean hot = Build.VERSION.SDK_INT >= 29 && power != null
                 && power.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE;
         int wide = Math.min(1920, Math.max(stage.getWidth(), stage.getHeight()));
+        if (phone) {
+            JSONObject s = screens.optJSONObject(at);
+            wide = PortalSight.askWidth(stage.getWidth() - besideKeys(), stage.getHeight() - underKeys(),
+                    s == null ? 0 : s.optInt("width"), s == null ? 0 : s.optInt("height"));
+        }
         String command = "{\"cmd\":\"watch\",\"args\":{\"to\":\"" + to + "\",\"screen\":" + screen()
                 + ",\"width\":" + wide + ",\"fps\":" + (hot ? 30 : 60)
                 + ",\"hide\":" + hide + ",\"lock\":" + lock + "}}";
@@ -1322,7 +1433,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             if (!id.isEmpty() && !id.equals(dead)) watch = id;
             main.removeCallbacks(nudge);
             main.postDelayed(nudge, 1000);
-            omniStart();
+            if (!phone) omniStart();
         }, why -> {
             asking = false;
             cover(why, true);
@@ -1359,6 +1470,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Cover the picture and say why: what is under it is not live. */
     private void cover(String words, boolean retry) {
         shown = false;
+        if (phoneKeys != null) phoneKeys.setVisibility(View.INVISIBLE);
         note.setText(words);
         panel.getChildAt(1).setVisibility(retry ? View.VISIBLE : View.GONE);
         main.removeCallbacks(patience);
@@ -1425,6 +1537,10 @@ public final class PortalScreenActivity extends AppCompatActivity
         PortalDecoder d = decoder;
         if (d != null) d.size(width, height);
         main.post(() -> {
+            if (phone && picW > 0 && picW > picH != width > height) {
+                letGo();                            // it was turned: a finger that is down is somewhere else now
+                sight.whole();
+            }
             picW = width;
             picH = height;
             sight.picture(width, height);
@@ -1448,6 +1564,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             main.postDelayed(() -> {
                 if (watch == null) return;
                 panel.setVisibility(View.GONE);
+                if (phoneKeys != null) phoneKeys.setVisibility(View.VISIBLE);
                 main.removeCallbacks(patience);
                 if (zoom != null) zoom.live();
                 slow(false);
@@ -1478,7 +1595,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 watchNow();
             }, 1000);                               // long enough for a replaced connection to settle
         } else {
-            cover(PortalSight.ended(why, computer), true);
+            cover(phone && "not allowed".equals(why) ? getString(R.string.portal_far_no, computer)
+                    : PortalSight.ended(why, computer), true);
         }
     }
 
@@ -1506,7 +1624,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 } else if ("asking".equals(s) && !shown) {
                     // Only the words: it is covered since watchNow(), and the first picture can be quicker than this
                     // news. Covering again would hide a live picture until the next key frame, which may never come.
-                    note.setText(getString(R.string.portal_screen_waiting, computer));
+                    note.setText(getString(phone ? R.string.portal_far_waiting : R.string.portal_screen_waiting, computer));
                 }
             } else if ("screens".equals(name) && to.equals(d.optString("to"))) {
                 screens(d.optJSONArray("screens"));
@@ -1626,7 +1744,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private final Runnable holding = () -> {
         if (!sight.held(SystemClock.uptimeMillis())) return;
         pull.free();
-        over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (!phone) over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     };
 
     private static boolean isPen(MotionEvent e, int index) {
@@ -1702,7 +1820,9 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             sight.down(e.getPointerId(index), e.getX(index), e.getY(index), t);
             main.removeCallbacks(holding);
-            if (action == MotionEvent.ACTION_DOWN) main.postDelayed(holding, PortalSight.HOLD_MS);
+            if (action == MotionEvent.ACTION_DOWN) {
+                main.postDelayed(holding, phone ? PortalSight.PRESS_MS : PortalSight.HOLD_MS);
+            }
         } else if (action == MotionEvent.ACTION_MOVE) {
             for (int i = 0; i < e.getPointerCount(); i++) sight.move(e.getPointerId(i), e.getX(i), e.getY(i));
             sight.moveDone();

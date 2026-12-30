@@ -10,5 +10,9 @@ javac -nowarn -encoding UTF-8 -d tools/jvm-harness/out-flow-ready \
   studiokit/src/main/java/com/fadcam/ui/faditor/motion/MotionFrameCadence.java \
   studiokit/src/main/java/com/fadcam/ui/faditor/motion/PreviewMotionClock.java \
   studiokit/src/main/java/com/fadcam/ui/faditor/motion/flow/*.java \
-  tools/jvm-harness/motion/flow-ready/FlowReadyTest.java
+  tools/jvm-harness/motion/flow-ready/*.java
 java -cp tools/jvm-harness/out-flow-ready com.fadcam.ui.faditor.motion.flow.FlowReadyTest
+# Used first, stored behind: never a half-written result, the same picture either way, no thread left after a close.
+java -cp tools/jvm-harness/out-flow-ready com.fadcam.ui.faditor.motion.flow.FlowStoreBehindTest
+# The results that wait to be stored stay few, however slow the storage.
+java -Xmx256m -cp tools/jvm-harness/out-flow-ready com.fadcam.ui.faditor.motion.flow.FlowStoreBoundTest

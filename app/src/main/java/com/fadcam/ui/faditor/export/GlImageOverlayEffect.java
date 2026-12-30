@@ -386,7 +386,9 @@ final class GlImageOverlayEffect implements GlEffect {
             item.motionPlacementAt(timeMs, pose);
             var pip = FxPreviewTextureView.Pip.ofImage(pose[0], 1f - pose[1],
                     title.raster.width() / (2f * w), title.raster.height() / (2f * h),
-                    -pose[3], 1f, null, timeMs, null, 0f, w, h,
+                    -pose[3], 1f, null, timeMs,
+                    // STU-maskwhere: the title's mask as it stands now, as the editor's ordered title has it.
+                    item.hasMask() ? item.compositingAt(timeMs, w, h) : null, 0f, w, h,
                     "ordered-title#" + item.getId(), null, 1f).premultipliedPicture();
             frameVisible.add(pip);
             frameTex.add(title.texture);

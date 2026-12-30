@@ -5,11 +5,12 @@ A class is PASS (every method ran), PARTLY RUN (some ran and passed, the others 
 Until 12-30 one assumption made the whole class a SKIP, though its other methods had run.
 
     class_result.py one <output file> <class> [device state]   its line for classes.txt, then one line for each method left out or failed
+    class_result.py each <output file> <class,class#method,...> [device state]   the same for a run of several classes in one go
     class_result.py total <classes.txt>                         "pass" or "fail", then the count in words
 
 A run fails when a class failed, and when no class ran at all: a run that proved nothing may not read as green. A class that did
 not run beside others that did is counted by itself, as in tools/jvm-harness/run-studio-all.sh.
-Used by .github/workflows/avatar-emulator.yml. Test: tools/cloud/test_class_result.py
+Used by .github/workflows/avatar-emulator.yml and stu7-motion-emulator.yml. Test: tools/cloud/test_class_result.py
 """
 import re
 import sys
@@ -17,8 +18,8 @@ import sys
 STATUS = "INSTRUMENTATION_STATUS: "
 
 
-def methods(text):
-    """[(method, end code or None, stack)] in the order they began, one for each method; numtests or None."""
+def methods(text, by_class=False):
+    """[(method, end code or None, stack)] in the order they began, one for each method; numtests or None. by_class: the class first."""
     seen, order, now, key, planned = {}, [], {}, None, None
     for line in text.replace("\r", "").split("\n"):
         if line.startswith(STATUS):
@@ -43,7 +44,7 @@ def methods(text):
             key = None
         elif key is not None:                      # a value may run over several lines (a stack, a message)
             now[key] += "\n" + line
-    return [(name, *seen[(cls, name, n)]) for cls, name, n in order], planned
+    return [((cls,) if by_class else ()) + (name, *seen[(cls, name, n)]) for cls, name, n in order], planned
 
 
 def first_words(stack):
@@ -65,14 +66,32 @@ def plural(n, word):
     return "%d %s%s" % (n, word, "" if n == 1 else "s")
 
 
-def one(text, name, device="device"):
-    """The lines of one class."""
-    did, planned = methods(text)
+def left_out(out):
+    return ["     left out: %s: %s" % (m[0], reason(m[1], m[2])) for m in out]
+
+
+def quiet(name, ran, out):
+    """The lines of a class in which nothing failed."""
+    counts = "%s run, %d left out" % (plural(len(ran), "method"), len(out))
+    if not ran:
+        whys = sorted({reason(m[1], m[2]) for m in out}) or ["it told of no method at all"]
+        if len(whys) == 1:
+            return ["NOT RUN %s (%s): %s" % (name, counts, whys[0])]
+        return ["NOT RUN %s (%s)" % (name, counts)] + left_out(out)
+    if out:
+        return ["PARTLY RUN %s (%s)" % (name, counts)] + left_out(out)
+    return ["PASS %s (%s)" % (name, plural(len(ran), "method"))]
+
+
+def one(text, name, device="device", did=None, planned=None):
+    """The lines of one class; did: its methods, when the output holds other classes too."""
+    if did is None:
+        did, planned = methods(text)
     ran = [m for m in did if m[1] == 0]
     out = [m for m in did if m[1] in (-3, -4)]
     broke = [m for m in did if m[1] is not None and m[1] not in (0, -3, -4)]
     cut = [m for m in did if m[1] is None]         # it began and never ended
-    left = ["     left out: %s: %s" % (m[0], reason(m[1], m[2])) for m in out]
+    left = left_out(out)
     failed = ["     failed: %s: %s" % (m[0], (first_words(m[2]) or "no message")[:200]) for m in broke]
     counts = "%s run, %d left out" % (plural(len(ran) + len(broke), "method"), len(out))
 
@@ -82,7 +101,7 @@ def one(text, name, device="device"):
         if broke:
             why.append("%d failed" % len(broke))
         if cut:
-            timed = re.search(r"^(?:retry )?instrument exit: 124\b", text, re.M)
+            timed = re.search(r"^(?:retry )?instrument exit: 124\b|^INSTRUMENT ENDED early \(exit 124\)", text, re.M)
             why.append("%s in %s" % ("out of time" if timed else "it broke off", cut[-1][0]))
         if not broke and not cut:
             why.append("a failure outside its methods" if "FAILURES!!!" in text else "it did not come to its end")
@@ -91,14 +110,28 @@ def one(text, name, device="device"):
         return ["FAIL %s (%s; %s)" % (name, ", ".join(why), counts)] + failed + left
     if planned is not None and len(did) < planned:
         return ["FAIL %s (only %d of its %d methods were heard of; %s)" % (name, len(did), planned, counts)] + left
-    if not ran:
-        whys = sorted({reason(m[1], m[2]) for m in out}) or ["it told of no method at all"]
-        if len(whys) == 1:
-            return ["NOT RUN %s (%s): %s" % (name, counts, whys[0])]
-        return ["NOT RUN %s (%s)" % (name, counts)] + left
-    if out:
-        return ["PARTLY RUN %s (%s)" % (name, counts)] + left
-    return ["PASS %s (%s)" % (name, plural(len(ran), "method"))]
+    return quiet(name, ran, out)
+
+
+def each(text, asked, device="device"):
+    """The lines of every class of one run: `am instrument -e class a.One,a.Two#method`. The classes asked for come first, in their
+    order; one that was never heard of is NOT RUN. What belongs to no class (the run's own end) is a FAIL of the run."""
+    did, planned = methods(text, by_class=True)
+    names = list(dict.fromkeys([a.split("#")[0].strip() for a in asked.split(",") if a.strip()] + [cls or "(no class)" for cls, _, _, _ in did]))
+    lines, told = [], False
+    for name in names:
+        own = [m[1:] for m in did if (m[0] or "(no class)") == name]
+        ran = [m for m in own if m[1] == 0]
+        out = [m for m in own if m[1] in (-3, -4)]
+        bad = [m for m in own if m[1] is None or m[1] not in (0, -3, -4)]
+        if bad:
+            told = True
+        lines += one(text, name, device, own) if bad else quiet(name, ran, out)
+    if not told:
+        end = one(text, "the run", device, [m[1:] for m in did], planned)[0]
+        if end.startswith("FAIL "):
+            lines.append(end)
+    return lines
 
 
 def total(text):
@@ -114,9 +147,9 @@ def total(text):
 
 
 def main(args):
-    if len(args) in (3, 4) and args[0] == "one":
+    if len(args) in (3, 4) and args[0] in ("one", "each"):
         with open(args[1], encoding="utf-8", errors="replace") as f:
-            print("\n".join(one(f.read(), *args[2:])))
+            print("\n".join((one if args[0] == "one" else each)(f.read(), *args[2:])))
     elif len(args) == 2 and args[0] == "total":
         with open(args[1], encoding="utf-8", errors="replace") as f:
             print(total(f.read()))

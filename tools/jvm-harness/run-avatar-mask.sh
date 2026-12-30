@@ -20,6 +20,6 @@ java -cp "$OUT" MaskModelTest "$OUT/mask_parity.json"; RC=$?
 if command -v node >/dev/null 2>&1; then
   node tools/jvm-harness/mask_parity.mjs "$OUT/mask_parity.json" || RC=1
 else
-  echo "SKIP  phone/pilot parity: no node on this machine"
+  echo "NOT RUN: the phone against the pilot: no node on this machine"
 fi
 exit $RC

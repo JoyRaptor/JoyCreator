@@ -15,4 +15,6 @@ javac -nowarn -encoding UTF-8 -d "$OUT" -cp "$AJ;$ANN" \
   -sourcepath "tools/jvm-harness/stubs;app/src/main/java" \
   tools/jvm-harness/UndoManagerTest.java || exit 1
 [ -f "$OUT/UndoManagerTest.class" ] || { echo "the compile did not run"; exit 1; }
-java -cp "$OUT;$AJ;$ANN" UndoManagerTest | tail -3
+java -cp "$OUT;$AJ;$ANN" UndoManagerTest > "$OUT/said"; RC=$?
+tail -3 "$OUT/said"   # the test's own answer is what counts, not tail's
+exit $RC

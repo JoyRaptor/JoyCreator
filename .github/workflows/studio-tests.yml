@@ -17,6 +17,7 @@ on:
     paths:
       # 12-25: any app code (settings, Capture and the words started nothing, and a broken settings test lay unseen for 15 days)
       - 'app/src/main/**'
+      - 'app/src/test/**'
       - 'studiokit/**'
       - 'tools/jvm-harness/**'
       - 'tools/cloud/**'
@@ -42,5 +43,5 @@ jobs:
     with:
       ref: ${{ github.sha }}
       variant: tests
-      suites: studio,joybot,joyfolder
+      suites: studio,joybot,joyfolder,app-unit
       request_id: studio-auto

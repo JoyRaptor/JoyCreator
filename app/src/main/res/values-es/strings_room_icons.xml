@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rooms on the phone's home screen: their icons and the widget (cc.joycreator.rooms). -->
+<resources>
+    <string name="room_icon_does">Un toque abre %1$s al momento. Atrás te lleva a tu pantalla de inicio.</string>
+    <string name="room_icon_gone">Esta sala no está en esta versión de Joy Creator.</string>
+    <string name="rooms_widget_title">Widget de salas</string>
+    <string name="rooms_widget_say">Estas salas están en el widget y en la lista que sale al mantener pulsado el icono de Joy Creator.</string>
+    <string name="rooms_widget_put">Poner el widget en la pantalla de inicio</string>
+    <string name="rooms_widget_none">Elegir salas</string>
+</resources>

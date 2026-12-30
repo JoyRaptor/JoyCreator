@@ -10,9 +10,12 @@ import com.fadcam.BuildConfig;
 import com.fadcam.PhotoCaptureActivity;
 import com.fadcam.R;
 import com.fadcam.RecordingStartActivity;
+import com.fadcam.launch.LaunchList;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import cc.joycreator.rooms.HomeRoom;
 
 /** What Joy Creator can put on the home screen as a button of its own: its name, its picture, and what a tap does. */
 public enum HomeShortcut {
@@ -32,10 +35,15 @@ public enum HomeShortcut {
     SCREEN(ShortcutsManager.ID_SCREENSHOT, "ScreenShotCaptureActivity", R.string.shortcut_take_screenshot, R.string.home_page_screen,
             R.drawable.fadrec_screenshot_shortcut, null),
     LIGHT(ShortcutsManager.ID_TORCH, "TorchToggleActivity", R.string.torch_shortcut_short_label, R.string.home_page_light,
-            R.drawable.flashlight_shortcut, null);
+            R.drawable.flashlight_shortcut, null),
+    // New ones at the end: the page keeps the chosen one by its place in this list.
+    ROOM_STUDIO(HomeRoom.STUDIO), ROOM_CAPTURE(HomeRoom.CAPTURE), ROOM_SPRITES(HomeRoom.SPRITES), ROOM_AVATAR(HomeRoom.AVATAR),
+    ROOM_VIZ(HomeRoom.VIZ), ROOM_TEXTLAB(HomeRoom.TEXTLAB), ROOM_JOYBRUSH(HomeRoom.JOYBRUSH);
 
     @NonNull public final String id;
     public final int name, does, picture;
+    /** The room it opens; null for a button that does something. */
+    @Nullable public final HomeRoom room;
     private final String opens;
     @Nullable private final String camera;
 
@@ -46,16 +54,36 @@ public enum HomeShortcut {
         this.does = does;
         this.picture = picture;
         this.camera = camera;
+        room = null;
     }
 
-    /** Those this build has: a picture of the screen needs a service the Play build leaves out (SHOW-1). */
+    HomeShortcut(HomeRoom room) {
+        id = "room_" + room.id;
+        opens = "";
+        name = room.name;
+        does = R.string.room_icon_does;
+        picture = room.icon;
+        camera = null;
+        this.room = room;
+    }
+
+    @NonNull public static HomeShortcut of(@NonNull HomeRoom room) {
+        for (HomeShortcut s : values()) if (s.room == room) return s;
+        throw new IllegalArgumentException(room.id);
+    }
+
+    /** Those this build has: a picture of the screen needs a service the Play build leaves out (SHOW-1), and a room may be on the launch list. */
     @NonNull public static List<HomeShortcut> all() {
         List<HomeShortcut> out = new ArrayList<>();
-        for (HomeShortcut s : values()) if (s != SCREEN || !BuildConfig.PLAY_BUILD) out.add(s);
+        for (HomeShortcut s : values()) {
+            if (s == SCREEN && BuildConfig.PLAY_BUILD || s.room != null && s.room != HomeRoom.STUDIO && LaunchList.hidden(s.room.key)) continue;
+            out.add(s);
+        }
         return out;
     }
 
     @NonNull public Intent intent(@NonNull Context c) {
+        if (room != null) return room.door(c);
         Intent i = new Intent(Intent.ACTION_VIEW).setClassName(c, "com.fadcam." + opens);
         if (camera != null) {
             i.putExtra(this == SELFIE ? PhotoCaptureActivity.EXTRA_SHORTCUT_PHOTO_CAMERA_MODE : RecordingStartActivity.EXTRA_SHORTCUT_CAMERA_MODE, camera);

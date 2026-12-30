@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rooms_widget_none"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_black_background"
+    android:gravity="center"
+    android:padding="6dp"
+    android:text="@string/rooms_widget_none"
+    android:textColor="#FFFFFF"
+    android:textSize="14sp" />

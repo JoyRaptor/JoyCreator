@@ -950,6 +950,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             scrollToWord(v, true);
         });
         androidx.appcompat.widget.TooltipCompat.setTooltipText(t, getString(R.string.hover_lobby_room, title));
+        // Held: the room's icon for the phone's home screen. After the label, which would take the hold on Android 7.
+        t.setOnLongClickListener(v -> roomIndex < rooms.size()
+                && cc.joycreator.rooms.RoomHold.menu(requireActivity(), roomKey(rooms.get(roomIndex).id)));
         return t;
     }
 

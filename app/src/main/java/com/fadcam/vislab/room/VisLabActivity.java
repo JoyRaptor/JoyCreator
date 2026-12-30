@@ -1281,7 +1281,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         // Its video decoders (R12) go with the room. Pictures is locked, so this cannot cut
         // into a frame the GL thread is still reading.
         if (pictures != null) pictures.release();
-        session.bind(null);
+        session.unbind(this);
         if (source != null) source.stop();
         source = null;
         turn().give();

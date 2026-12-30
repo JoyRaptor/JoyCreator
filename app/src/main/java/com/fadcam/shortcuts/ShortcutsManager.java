@@ -9,9 +9,14 @@ import androidx.annotation.Nullable;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
+import com.fadcam.R;
+import com.fadcam.RecordingStartActivity;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+
+import cc.joycreator.rooms.HomeRoom;
+import cc.joycreator.rooms.RoomPicks;
 
 /**
  * Applies customization to ShortcutInfoCompat before pinning/requesting dynamic shortcuts.
@@ -34,6 +39,7 @@ public class ShortcutsManager {
     public ShortcutsManager(@NonNull Context context) {
         this.ctx = context.getApplicationContext();
         this.prefs = new ShortcutsPreferences(ctx);
+        com.fadcam.launch.LaunchGate.hiddenKeys(ctx);       // read before HomeShortcut.all() asks which rooms there are
     }
 
     public ShortcutInfoCompat buildShortcut(
@@ -172,11 +178,28 @@ public class ShortcutsManager {
         ShortcutManagerCompat.requestPinShortcut(ctx, info, null);
     }
 
-    /** The phone's own menu (a finger held on the app's icon) gets every button with its name and picture as they are now. */
+    /**
+     * The phone's own menu (a finger held on the app's icon): the rooms the person chose, then the light and filming, with
+     * their names and pictures as they are now. A home screen shows the first four or five and drops the rest.
+     */
     public void publishAllDynamic() {
         List<ShortcutInfoCompat> list = new ArrayList<>();
-        for (HomeShortcut s : HomeShortcut.all()) list.add(buildShortcut(s.id, s.intent(ctx), s.picture, ctx.getString(s.name)));
-        ShortcutManagerCompat.setDynamicShortcuts(ctx, list);
+        for (HomeRoom r : RoomPicks.read(ctx)) add(list, HomeShortcut.of(r), HomeShortcut.of(r).intent(ctx), r.name, r.name);
+        add(list, HomeShortcut.LIGHT, HomeShortcut.LIGHT.intent(ctx), R.string.torch_shortcut_short_label, R.string.torch_shortcut_long_label);
+        // Here it films with the camera used last: no camera is named.
+        add(list, HomeShortcut.FILM_BACK, new Intent(Intent.ACTION_VIEW).setClass(ctx, RecordingStartActivity.class), R.string.start_recording, R.string.start_recording);
+        add(list, HomeShortcut.STOP, HomeShortcut.STOP.intent(ctx), R.string.stop_recording, R.string.stop_recording);
+        int most = ShortcutManagerCompat.getMaxShortcutCountPerActivity(ctx);
+        ShortcutManagerCompat.setDynamicShortcuts(ctx, list.subList(0, Math.min(most, list.size())));
+    }
+
+    private void add(List<ShortcutInfoCompat> list, HomeShortcut s, Intent opens, int name, int longName) {
+        String own = prefs.getCustomLabel(s.id);
+        ShortcutInfoCompat.Builder b = new ShortcutInfoCompat.Builder(ctx, s.id).setIntent(opens).setRank(list.size())
+                .setShortLabel(own != null ? own : ctx.getString(name)).setLongLabel(own != null ? own : ctx.getString(longName));
+        IconCompat icon = resolveIcon(s.id, s.picture);
+        if (icon != null) b.setIcon(icon);
+        list.add(b.build());
     }
 
     /** A name or picture changed: that menu and the buttons already on the home screen get it, and nobody is asked anything. */

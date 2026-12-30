@@ -383,10 +383,10 @@ final class PortalOmnibar extends LinearLayout {
                 : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         back.setEnabled(draft);
 
-        boolean esc = keys.escape();
+        boolean esc = keys.escape(), lets = esc && (keys.armed() || keys.busy());
         right.set(new PortalKeys.Key(PortalKeys.Do.KEY, getContext().getString(esc ? R.string.portal_omni_esc
-                : R.string.portal_omni_enter), "", ""), null);
-        right.wears(esc ? Cap.PLAIN : draft ? Cap.SENDS : Cap.ENTER);
+                : R.string.portal_omni_enter), lets ? getContext().getString(R.string.portal_omni_let_go) : "", ""), null);
+        right.wears(lets ? Cap.LETS : esc ? Cap.PLAIN : draft ? Cap.SENDS : Cap.ENTER);
 
         PortalKeys.Row r = keys.row(now);
         String place = keys.page() + "|" + keys.busy() + "|" + r.pinned.size() + "|" + keys.profile();
@@ -440,14 +440,24 @@ final class PortalOmnibar extends LinearLayout {
         int wide = slot.getWidth();
         if (wide == 0) return;
         int fixed = 0;
+        // As wide as they were before one was held, and with its gap never under a finger's 44.
+        int six = Math.max(dp(44 - GAP), (int) ((wide - 6 * dp(GAP)) / 6.4));
         for (int i = 0; i < pinned.getChildCount(); i++) {
-            wide(pinned.getChildAt(i), dp(36));
-            fixed += dp(36 + GAP);
+            wide(pinned.getChildAt(i), six);
+            fixed += six + dp(GAP);
         }
         int left = wide - fixed, n = row.getChildCount();
-        int each;
-        if (fixed == 0) each = n > 6 ? (int) ((left - 6 * dp(GAP)) / 6.4) : (left - (n - 1) * dp(GAP)) / Math.max(1, n);
-        else each = Math.max(dp(46), (left - (n - 1) * dp(GAP)) / Math.max(1, n));
+        int each = (left - (n - 1) * dp(GAP)) / Math.max(1, n);
+        if (fixed == 0 && n > 6) {
+            each = six;
+            // Large letters, and a second line under them: one key less, so that they can be large.
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            if (m.scaledDensity >= 1.25f * m.density && twoLines()) each = (int) ((wide - 5 * dp(GAP)) / 5.4);
+        } else if (fixed > 0 && each < dp(44 - GAP)) {
+            // As many as a finger can hit, and the edge of the next.
+            int seen = Math.max(1, (int) (left / (float) dp(44) - 0.3f));
+            each = Math.max(dp(44 - GAP), (int) ((left - seen * dp(GAP)) / (seen + 0.35f)));
+        }
         Cap last = n == 0 ? null : (Cap) row.getChildAt(n - 1);
         int add = 0;
         if (last != null) last.invites = "";
@@ -472,6 +482,14 @@ final class PortalOmnibar extends LinearLayout {
         even(row);
         scroller.end = Math.max(0, all - dp(GAP) - left);
         scroller.clamp();
+    }
+
+    private boolean twoLines() {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            PortalKeys.Key k = ((Cap) row.getChildAt(i)).key;
+            if (k.icon.isEmpty() && !k.sub.isEmpty()) return true;
+        }
+        return false;
     }
 
     /** All in a row have words of one size: as large as the longest lets them, but none gets tiny for one long word. */
@@ -828,7 +846,8 @@ final class PortalOmnibar extends LinearLayout {
      * the face sinks and lights. Pink is lit, violet is Enter, amber asks once more, dotted is a place to fill.
      */
     static final class Cap extends View {
-        static final int PLAIN = 0, ENTER = 1, SENDS = 2;
+        /** LETS: lets go of all that is held, so it is of their colour, but dark. */
+        static final int PLAIN = 0, ENTER = 1, SENDS = 2, LETS = 3;
         private static final int LINE = 0x73B9A6FF, AMBER = 0xFFFFC94D, ON_PINK = 0xFF14060D;
         private static final Map<String, String> SPOKEN = Map.of("←", "Left", "→", "Right", "↑", "Up", "↓", "Down",
                 "⌫", "Backspace", "+", "Add", "Del", "Delete");
@@ -860,6 +879,7 @@ final class PortalOmnibar extends LinearLayout {
             String said = SPOKEN.getOrDefault(k.label, k.label);
             if (k.entry != null) said = k.entry.desc;
             else if (!k.sub.isEmpty()) said = k.what == PortalKeys.Do.KEY ? said + ", " + k.sub : k.sub;
+            if (k.entry != null && SURE.equals(k.label)) said = SURE + " " + said;
             if (k.lit != PortalKeys.OFF) {
                 said = getContext().getString(k.lit == PortalKeys.LOCKED ? R.string.portal_omni_locked
                         : R.string.portal_omni_armed, said);
@@ -879,6 +899,11 @@ final class PortalOmnibar extends LinearLayout {
             return key.what == PortalKeys.Do.ADD_KEY || key.what == PortalKeys.Do.ADD_FAVORITE;
         }
 
+        /** The small word under the name; under "Sure?" the name itself, so that it says what it asks about. */
+        private String under() {
+            return SURE.equals(key.label) && key.entry != null ? key.entry.label : key.sub;
+        }
+
         /** How wide an empty place is with its words. */
         int wants() {
             paint.setTextSize(like(14, 19));
@@ -887,7 +912,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** The size of the letters at which its name, or the small word under it, just fits. No say in it: as large as can be. */
         float fits(boolean small, int wide) {
-            String words = small ? key.sub : key.label;
+            String words = small ? under() : key.label;
             if (words.isEmpty() || !key.icon.isEmpty() || adds() || !small && words.length() == 1) return Float.MAX_VALUE;
             float size = small ? sub() : name();
             paint.setTextSize(size);
@@ -921,16 +946,16 @@ final class PortalOmnibar extends LinearLayout {
 
         private float name() {
             boolean one = key.label.length() == 1;
-            return key.sub.isEmpty() ? one ? like(18, 23) : like(14, 19) : one ? like(17, 18) : like(14, 16);
+            return under().isEmpty() ? one ? like(18, 23) : like(14, 19) : one ? like(17, 18) : like(14, 16);
         }
 
         private float sub() {
-            return like(10.5f, 12);
+            return like(10.5f, 13);
         }
 
         /** The name's size here: the row's, but never too small to read; a word too long for that shrinks alone. */
         private float even() {
-            return key.label.length() == 1 ? name() : Math.min(name(), Math.max(mostName, least(12)));
+            return key.label.length() == 1 ? name() : Math.min(name(), Math.max(mostName, 11 * dp));
         }
 
         @Override protected void drawableStateChanged() {
@@ -962,11 +987,13 @@ final class PortalOmnibar extends LinearLayout {
             else if (down) face(c, 0xFF7352E6, 0xFF5238C4);
             else if (wears == SENDS) face(c, 0xFFB92BF2, 0xFF5C43FD);
             else if (wears == ENTER) face(c, 0xFF43328A, 0xFF2C2163);
+            else if (wears == LETS) face(c, 0xFF63203F, 0xFF3D1229);
             else if (front) face(c, 0xFF463B75, 0xFF2D2552);
             else face(c, 0xFF2C254A, 0xFF1B1634);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth((front || locked || sure ? 1.8f : 1) * dp);
-            paint.setColor(sure ? AMBER : locked ? 0xFFFFFFFF : on ? 0xFFFFB3D2 : front ? PortalSkin.PINK : LINE);
+            paint.setColor(sure ? AMBER : locked ? 0xFFFFFFFF : on ? 0xFFFFB3D2 : front ? PortalSkin.PINK
+                    : wears == LETS ? 0xB3FF70AE : LINE);
             float in = paint.getStrokeWidth() / 2;
             at.set(in, in, getWidth() - in, getHeight() - in);
             c.drawRoundRect(at, 10 * dp, 10 * dp, paint);
@@ -978,12 +1005,12 @@ final class PortalOmnibar extends LinearLayout {
                 program(c, x);
             } else if (key.label.equals("⌨")) {
                 keyboard(c, x, y);
-            } else if (key.sub.isEmpty()) {
+            } else if (under().isEmpty()) {
                 text(c, key.label, x, locked ? y - 2 * dp : y, even(), ink);
             } else {
                 text(c, key.label, x, y - 7 * dp, even(), ink);
-                text(c, key.sub, x, y + 10 * dp, Math.min(sub(), Math.max(mostSub, least(9.5f))),
-                        on || sure ? ink : PortalSkin.DIM);
+                text(c, under(), x, y + 10 * dp, Math.min(sub(), Math.max(mostSub, 9 * dp)),
+                        on || sure ? ink : wears == LETS ? 0xFFFFB3D2 : PortalSkin.DIM);
             }
             if (locked) {
                 paint.setColor(ink);
@@ -1018,10 +1045,15 @@ final class PortalOmnibar extends LinearLayout {
             return rest.startsWith("- ") || rest.startsWith("– ") || rest.startsWith("— ") ? rest.substring(2).trim() : rest;
         }
 
+        /** The letters of a program's name: one size, on one line or two. */
+        private float called() {
+            return like(9.8f, 10.6f);
+        }
+
         /** How wide it must be for a program's name to be whole: of several windows of one program only that tells them apart. */
         int named() {
             String words = key.sub.trim();
-            paint.setTextSize(like(9.5f, 9.8f));
+            paint.setTextSize(called());
             int cut = middle(words);
             float wide = cut < 0 ? paint.measureText(words)
                     : Math.max(paint.measureText(words, 0, cut), paint.measureText(second(words, cut)));
@@ -1030,7 +1062,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** A program: its icon, and its whole name, on two lines where one is too short. */
         private void program(Canvas c, float x) {
-            float side = 19 * dp, top = face.top + 2.5f * dp;
+            float side = 18 * dp, top = face.top + 2.5f * dp;
             at.set(x - side / 2, top, x + side / 2, top + side);
             if (icon != null) {
                 paint.setColor(0xFF000000);              // whole: a picture takes the paint's see-through too
@@ -1042,13 +1074,13 @@ final class PortalOmnibar extends LinearLayout {
             }
             float room = getWidth() - 5 * dp, under = top + side;
             String words = key.sub.trim();
-            paint.setTextSize(like(10.5f, 11.5f));
+            paint.setTextSize(called());
             int cut = paint.measureText(words) > room ? middle(words) : -1;
             if (cut < 0) {
-                text(c, words, x, (under + face.bottom) / 2, like(10.5f, 11.5f), PortalSkin.INK);
+                text(c, words, x, (under + face.bottom) / 2, called(), PortalSkin.INK);
             } else {
-                text(c, words.substring(0, cut), x, under + 5 * dp, like(9.5f, 9.8f), PortalSkin.INK);
-                text(c, second(words, cut), x, under + 14.3f * dp, like(9.5f, 9.8f), PortalSkin.INK);
+                text(c, words.substring(0, cut), x, under + 5.2f * dp, called(), PortalSkin.INK);
+                text(c, second(words, cut), x, under + 15.1f * dp, called(), PortalSkin.INK);
             }
         }
 

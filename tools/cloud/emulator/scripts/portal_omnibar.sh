@@ -78,6 +78,15 @@ PY
     echo "arrow $side at $A"; set -- $A
     tap $1 $2; see "side_arrow_$side"
 done
+bar -e page KEYS -e press Ctrl -e screen busy; see "side_armed"
+bar -e page KEYS -e press Ctrl,Ctrl,Shift -e screen busy; see "side_locked"
+adb shell settings put system font_scale 1.5
+for p in KEYS APP TASKBAR; do bar -e page $p -e screen busy -e same yes -e icons yes; see "side_large_$p"; done
+bar -e page KEYS -e press Ctrl; see "side_large_armed"
+adb shell settings put system font_scale 1.0
+bar -e page KEYS -e screen busy
+drag 300 538 300 278; see "side_keyboard_out" 4
+adb shell input text "Hello%sthere"; see "side_keyboard_words"
 bar -e tab yes -e screen FFFFFF; see "side_tab_white"
 bar -e tab yes; see "side_tab_gray"
 size 360 740
@@ -95,6 +104,8 @@ for p in list programs key change; do bar -e page APP -e sheet $p; see "sheet_$p
 adb shell settings put system font_scale 1.5
 bar -e page KEYS -e press Ctrl; see "large_armed"
 bar -e page TASKBAR -e icons yes; see "large_taskbar"
+bar -e page APP -e profile claudecode -e name Claude; see "large_claude"
+bar -e page KEYS -e press Ctrl,Ctrl,Shift; see "large_locked"
 bar -e page FAVORITES; see "large_favorites"
 adb shell settings put system font_scale 1.0
 size 412 892; bar -e page APP; see "big_app"

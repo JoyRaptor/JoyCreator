@@ -121,11 +121,18 @@ final class PortalOmniSheet {
             b.setMinHeight(48 * dp);
             b.setPadding(24 * dp, 0, 24 * dp, 0);
             if (!main) continue;
-            GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFFCC27FF, 0xFF5C43FD});
-            go.setCornerRadius(16 * dp);
-            b.setBackground(go);
             b.setBackgroundTintList(null);              // the theme's own would make it invisible
+            ready(b, true);
         }
+    }
+
+    /** Lit when there is something to save; quiet until then, but a touch still says what is missing. */
+    private static void ready(Button b, boolean yes) {
+        GradientDrawable go = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                yes ? new int[]{0xFFCC27FF, 0xFF5C43FD} : new int[]{0xFF2A2342, 0xFF241E3A});
+        go.setCornerRadius(16 * PortalSkin.dp(b.getContext(), 1));
+        b.setBackground(go);
+        b.setTextColor(yes ? 0xFFFFFFFF : PortalSkin.DIM);
     }
 
     /** Name, modifiers and a key. `was` is a combination to begin with, or empty. */
@@ -165,7 +172,23 @@ final class PortalOmniSheet {
         sum.setMinHeight(48 * dp);
         sum.setGravity(Gravity.CENTER);
         sum.setPadding(0, 4 * dp, 0, 4 * dp);
-        Runnable say = () -> sum.setText(key[0].isEmpty() && mods.isEmpty() ? was : join(mods, key[0]));
+        Button[] save = {null};
+        Runnable lit = () -> {
+            if (save[0] != null) ready(save[0], !name.getText().toString().trim().isEmpty() && !(key[0].isEmpty() && was.isEmpty()));
+        };
+        Runnable say = () -> {
+            sum.setText(key[0].isEmpty() && mods.isEmpty() ? was : join(mods, key[0]));
+            lit.run();
+        };
+        name.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override public void afterTextChanged(android.text.Editable s) {
+                lit.run();
+            }
+        });
         say.run();
         all.addView(sum);
 
@@ -184,16 +207,16 @@ final class PortalOmniSheet {
 
         LinearLayout rows = new LinearLayout(c);
         rows.setOrientation(LinearLayout.VERTICAL);
-        PortalOmnibar.Cap[] lit = {null};
+        PortalOmnibar.Cap[] picked = {null};
         LinearLayout row = null;
         for (String k : PortalShortcut.choices()) {
             if (row == null || row.getChildCount() == 6) rows.addView(row = new LinearLayout(c));
             PortalOmnibar.Cap b = cap(c, k, k.equalsIgnoreCase(key[0]));
-            if (k.equalsIgnoreCase(key[0])) lit[0] = b;
+            if (k.equalsIgnoreCase(key[0])) picked[0] = b;
             b.setOnClickListener(v -> {
-                if (lit[0] != null) lit[0].set(made(lit[0].key.label, false), null);
+                if (picked[0] != null) picked[0].set(made(picked[0].key.label, false), null);
                 b.set(made(k, true), null);
-                lit[0] = b;
+                picked[0] = b;
                 key[0] = k;
                 say.run();
             });
@@ -213,6 +236,8 @@ final class PortalOmniSheet {
                 .setPositiveButton(R.string.portal_omni_save, null)
                 .setNegativeButton(R.string.portal_omni_cancel, null).show();
         dress(c, d);
+        save[0] = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        lit.run();
         com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String send = key[0].isEmpty() ? was : join(mods, key[0]);

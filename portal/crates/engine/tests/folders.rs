@@ -336,8 +336,10 @@ fn a_moved_folder_is_not_a_deleted_one_and_goes_on_from_its_new_place() {
     let (new, other) = (a.dir.path().join("moved"), place(&a, "other"));
     let still = wait(&na, "folder_moved", json!({"id": id, "path": x}));
     assert_eq!(still["error"], "It still lies where it was.");
+    // Windows moves no folder in which a file is open, and the service keeps two open: so with Joy Portal closed.
+    drop(na);
     until("moved", || fs::rename(&x, &new).ok());
-    na.ok("folder_look", json!({"id": id}));
+    let na = a.start();
     until("it is missed", || (state(&na, &id)["now"]["is"] == "not_found").then_some(()));
     assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
     let wrong = wait(&na, "folder_moved", json!({"id": id, "path": other}));

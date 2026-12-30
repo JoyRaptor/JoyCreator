@@ -99,7 +99,9 @@ public class MovedTakeShowsTest {
         index.invalidateIndex();
         known("new films going to the folder", takes(), wrong);
 
-        // The Library, searched for these two. A fresh install opens on its welcome pages instead (run 52649438697): not here.
+        // The Library, searched for these two. A fresh install opens on its welcome pages instead (runs 52649438697 and
+        // 52657798871: the first start counts as a new install and brings them back, whatever was set): not here.
+        prefs.putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true);
         prefs.setShowOnboarding(false);
         Emu.shell("logcat -c");
         Emu.shell("am start -n " + app.getPackageName() + "/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q fr2d");
@@ -109,6 +111,8 @@ public class MovedTakeShowsTest {
             for (String line : Emu.shell("logcat -d -s LibraryDoor:I").split("\n")) if (line.contains("shown ")) shown = line.substring(line.indexOf("shown ")).trim();
         }
         Emu.sleep(3000);
+        android.app.Activity top = Emu.resumed();
+        say("on screen: " + (top == null ? "nothing of ours" : top.getClass().getName()));
         AvatarSendToStudioTest.shot(out, "library-after-the-move", said);
         say("the Library: " + shown);
         if (shown.isEmpty()) wrong.append("\nthe Library did not open or did not say what it shows: nothing is known of it from this run");

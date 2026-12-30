@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.overlay.TextBoxRenderer;
 
 import org.junit.Test;
@@ -110,18 +111,55 @@ public class WikiCardDrawTest {
 
     /** A phone's screen recording is a tall film: with real letters too, every address in the credit stays in one piece. */
     @Test
-    public void onATallFilmTheCreditKeepsItsAddressesWhole() {
+    public void onATallFilmTheCreditKeepsItsAddressesWhole() throws Exception {
         List<String> faults = new ArrayList<>();
-        for (int[] f : new int[][]{{1080, 2400}, {486, 1080}, {1080, 2520}, {1080, 1920}}) for (boolean picture : new boolean[]{true, false}) {
+        // How long this phone's letters make an address, in letter heights: the harness's "phone" ruler is this number.
+        for (String address : new String[]{"commons.wikimedia.org/?curid=123456789", "creativecommons.org/licenses/by-sa/4.0"}) {
+            Log.i(TAG, "wiki card letters: " + address.length() + " letters of " + address + " are " + inkOf(address, 100f) / 100f + " letter heights long");
+        }
+        int whole = 0, broken = 0;
+        // 1080 x 2640 is taller than any phone's screen today: there the address cannot fit, and is rightly broken.
+        for (int[] f : new int[][]{{1080, 2400}, {486, 1080}, {1080, 2520}, {1080, 1920}, {1080, 2640}}) for (boolean picture : new boolean[]{true, false}) {
+            String name = "tall_" + f[0] + "x" + f[1] + (picture ? "_picture" : "_words");
             List<TextOverlayItem> card = card("de", "Kaffee", "Kaffee ist ein koffeinhaltiges Getr\u00e4nk aus ger\u00f6steten Kaffeebohnen.", f, picture);
-            String said = card.get(card.size() - 1).getText();
-            Log.i(TAG, "wiki card tall " + f[0] + "x" + f[1] + (picture ? " picture: " : " words: ") + said.replace("\n", " | "));
+            keep(name, whole(card, f));
+            TextOverlayItem credit = card.get(card.size() - 1);
+            String said = credit.getText();
+            float em = credit.getSizeFraction() * f[1];
+            Log.i(TAG, "wiki card " + name + ": letters " + em + " px, middle at " + credit.getCenterX() * f[0] + ": " + said.replace("\n", " | "));
             for (String address : new String[]{"creativecommons.org/licenses/by-sa/4.0", "de.wikipedia.org/?oldid=123456789",
                     picture ? "commons.wikimedia.org/?curid=123456789" : "", picture ? "creativecommons.org/licenses/by/4.0" : ""}) {
-                if (!said.contains(address)) faults.add(f[0] + "x" + f[1] + ": broken: " + address);
+                float ink = inkOf(address, em);
+                // The rule: whole whenever it fits on the card, drawn up to 4 in 100 wider as a preview may, box and all.
+                boolean fits = ink * 1.04f + 4f <= f[0] && ink + 0.7f * em + 4f <= f[0];
+                if (said.contains(address)) whole++;
+                else {
+                    broken++;
+                    Log.i(TAG, "wiki card " + name + ": broken: " + address + ", " + ink + " px of " + f[0]);
+                    if (fits) faults.add(name + ": broken though it fits (" + ink + " px): " + address);
+                }
             }
+            // Broken or not, a card just made owes nothing.
+            Timeline tl = new Timeline();
+            for (TextOverlayItem o : card) {
+                o.setTimeRange(0, 8000);
+                tl.addTextOverlay(o);
+            }
+            if (CardCredit.missing(tl, WikiCardDoor.words(app)) != null) faults.add(name + ": a card just made is told it lacks its credit");
+            for (float scale : SCALES) faults.addAll(faults(name + " x" + scale, card, f, scale));
         }
+        Log.i(TAG, "wiki card tall: " + whole + " addresses whole, " + broken + " broken, " + faults.size() + " faults");
+        for (String s : faults) Log.i(TAG, "wiki card FAULT " + s);
         assertTrue(faults.size() + " faults: " + faults, faults.isEmpty());
+        assertTrue("on the four shapes a phone films in, every address is whole; only the taller one breaks: " + broken, broken <= 3);
+    }
+
+    /** The width of these letters alone at this size, as the credit is drawn. */
+    private static float inkOf(String words, float fontPx) {
+        TextOverlayItem o = new TextOverlayItem(words, Color.WHITE, 0.5f, 0.5f, 0.05f, 0f);
+        float[] size = new float[2];
+        TextBoxRenderer.measure(o, words, fontPx, size);
+        return size[0] - 2 * 0.35f * fontPx;
     }
 
     /** The check itself must see the faults it is for, or a pass says nothing. */

@@ -76,12 +76,14 @@ final class SoundWalkRig {
     static final double LEVEL_TOLERANCE = 0.06;
     /** Under this part of the untouched level a sound counts as gone (34 dB down). */
     static final double GONE = 0.02;
-    /** How far a film's length may be from the untouched one's: three pictures at 30 a second. */
+    /** How far a film's length may be from the untouched one's: one picture. */
     static final long LENGTH_TOLERANCE_MS = 100;
     /** Mean difference of a picture's colours, of 255, that a second encode may make. */
     static final double PICTURE_TOLERANCE = 4;
     private static final double[] LOOKED_AT = {0.5, 2.5, 3.8, 4.2, 5.5, 7.5};
     private static final int RATE = 44100;
+    /** Ten pictures a second: the cloud's emulator needs about a second to export one. */
+    static final int FPS = 10;
 
     interface Body { void run() throws Exception; }
 
@@ -166,7 +168,7 @@ final class SoundWalkRig {
     FaditorProject project() throws Exception {
         FaditorProject p = new FaditorProject("TEST sound walk " + walk);
         File film = new File(app.getFilesDir(), "TEST_walk_film.mp4");
-        if (!film.exists()) MotionFootageTransitionTest.film(film, 640, 360, 240);
+        if (!film.exists()) MotionFootageTransitionTest.filmBouncing(film, FPS, 8 * FPS, 0, 240 / FPS);
         for (int i = 0; i < 2; i++) {
             Clip c = new Clip(Uri.fromFile(film), 8000);
             c.setOutPointMs(4000 * (i + 1));
@@ -556,6 +558,7 @@ final class SoundWalkRig {
         Emu.sleep(1000);
         View field = see("the file's name", v -> v instanceof EditText, 5000);
         ui(() -> { ((EditText) field).setText("TEST_walk_" + walk + "_" + name); return null; });
+        Emu.sleep(700);
         if (sheet != null) sheet.run();
         shot("sheet-" + name);
         long from = SystemClock.uptimeMillis();
@@ -568,8 +571,7 @@ final class SoundWalkRig {
         synchronized (reported) { path = reported.size() > had ? reported.get(reported.size() - 1) : null; }
         Assert.assertNotNull("the export told where " + name + " is", path);
         say("INFO  " + walk + ": " + name + " exported in " + (SystemClock.uptimeMillis() - from) / 1000 + " s");
-        View ok = look(v -> v.getId() == R.id.export_btn_done, 5000);
-        if (ok != null) tap(ok);
+        tap(R.id.export_btn_back);   // back to the editor; Done leaves it
         Emu.sleep(2500);
         return Emu.exportedFile(app, path, "TEST_walk_" + walk + "_" + name + (path.endsWith(".m4a") ? ".m4a" : ".mp4"));
     }

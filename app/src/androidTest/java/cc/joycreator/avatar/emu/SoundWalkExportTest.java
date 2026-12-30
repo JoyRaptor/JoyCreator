@@ -61,7 +61,7 @@ public final class SoundWalkExportTest {
             w.goTo(3);
             SoundWalkRig.Film f = new SoundWalkRig.Film(w.export("range", () -> w.tap("Playhead to end")), false);
             w.say("INFO  the range is " + f);
-            w.check(Math.abs(f.lengthMs - 5000) <= SoundWalkRig.LENGTH_TOLERANCE_MS && Math.abs(f.pictures - 150) <= 3, "5 s of film: " + f);
+            w.check(Math.abs(f.lengthMs - 5000) <= SoundWalkRig.LENGTH_TOLERANCE_MS && Math.abs(f.pictures - 5 * SoundWalkRig.FPS) <= 1, "5 s of film: " + f);
             song(w, f, set[0], 3);
             w.level(f, "hum", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, 1, 0.5, 1.8, 2.2, 4.5);
         });

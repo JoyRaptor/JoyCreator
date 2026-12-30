@@ -195,6 +195,56 @@ final class SoundWalkRig {
         p.getTimeline().addAudioClip(c, false);
     }
 
+    /** The same project, its film with a sound of its own (1900 Hz all through) and "hum" alone on a lane. */
+    FaditorProject projectWithOwnSound() throws Exception {
+        FaditorProject p = project();
+        File silent = new File(app.getFilesDir(), "TEST_walk_film.mp4"), to = new File(app.getFilesDir(), "TEST_walk_film_heard.mp4");
+        androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
+        androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone("own", OTHER, OTHER_AT, 8)))).build();
+        java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
+        Exception[] bad = new Exception[1];
+        ui(() -> {
+            new androidx.media3.transformer.Transformer.Builder(app).addListener(new androidx.media3.transformer.Transformer.Listener() {
+                @Override public void onCompleted(@androidx.annotation.NonNull androidx.media3.transformer.Composition c,
+                                                  @androidx.annotation.NonNull androidx.media3.transformer.ExportResult r) { made.countDown(); }
+                @Override public void onError(@androidx.annotation.NonNull androidx.media3.transformer.Composition c,
+                                              @androidx.annotation.NonNull androidx.media3.transformer.ExportResult r,
+                                              @androidx.annotation.NonNull androidx.media3.transformer.ExportException e) { bad[0] = e; made.countDown(); }
+            }).build().start(new androidx.media3.transformer.Composition.Builder(
+                    new androidx.media3.transformer.EditedMediaItemSequence.Builder(picture).build(),
+                    new androidx.media3.transformer.EditedMediaItemSequence.Builder(sound).build()).build(), to.getAbsolutePath());
+            return null;
+        });
+        Assert.assertTrue("the test's film was made", made.await(180, java.util.concurrent.TimeUnit.SECONDS));
+        if (bad[0] != null) throw bad[0];
+        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
+        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
+        return p;
+    }
+
+    /** A film clip picked by a tap on its bar, the playhead taken to its middle first. */
+    void pickClip(int i) throws Exception {
+        String want = ui(() -> timeline().getClip(i).getId());
+        goTo(ui(() -> (timeline().getClipStartMs(i) + timeline().getClip(i).getTrimmedDurationMs() / 2) / 1000.0));
+        for (int go = 0; go < 3; go++) {
+            float[] at = ui(() -> {
+                Method m = EditorTimelineView.class.getDeclaredMethod("barOf", String.class);
+                m.setAccessible(true);
+                RectF r = new RectF((RectF) m.invoke(strip(), want));
+                r.offset(-(Float) get(strip(), "scrollOffsetPx"), 0);
+                int[] o = new int[2];
+                strip().getLocationOnScreen(o);
+                float d = app.getResources().getDisplayMetrics().density;
+                return new float[]{o[0] + strip().getWidth() / 2f + 40 * d, o[1] + r.centerY()};
+            });
+            tapAt(at[0], at[1]);
+            Emu.sleep(1500);
+            if (picked().isEmpty() && ui(() -> (Integer) get(a, "selectedClipIndex")) == i) return;
+        }
+        throw new AssertionError("a tap on film clip " + i + " does not pick it");
+    }
     /** A steady tone as a WAV file, on both sides. */
     File tone(String name, double hz, double level, int seconds) throws Exception {
         File f = new File(app.getFilesDir(), "TEST_" + name + ".wav");
@@ -395,9 +445,32 @@ final class SoundWalkRig {
         Assert.assertTrue("the playhead went to " + second + " s: " + at, Math.abs(at - second * 1000) <= 60);
     }
 
+    /** A second sound's row opens folded to a thin line: its little arrow is tapped, as a person has to. */
+    private void unfold(AudioClip c) throws Exception {
+        float[] arrow = ui(() -> {
+            Object rows = get(strip(), "layerRowRenderer");
+            for (Object row : (List<?>) get(rows, "rows")) {
+                com.fadcam.ui.faditor.layers.Track t = (com.fadcam.ui.faditor.layers.Track) get(row, "track");
+                if (!t.isCollapsed()) continue;
+                for (com.fadcam.ui.faditor.layers.TimedItem i : t.getItems()) if (c.getId().equals(i.getId())) {
+                    RectF r = (RectF) get(row, "caretRect");
+                    int[] o = new int[2];
+                    strip().getLocationOnScreen(o);
+                    return new float[]{o[0] + r.centerX(), o[1] + r.centerY() + (Float) get(rows, "lastAudioTopPx")};
+                }
+            }
+            return null;
+        });
+        if (arrow == null) return;
+        say("INFO  " + walk + ": " + c.getLabel() + "'s row is folded; its arrow is tapped");
+        tapAt(arrow[0], arrow[1]);
+        Emu.sleep(1200);
+    }
+
     /** Where a sound's bar shows on the screen; the playhead is taken to its middle first when it does not. */
     @SuppressWarnings("unchecked")
     private float[] bar(AudioClip c) throws Exception {
+        unfold(c);
         for (int go = 0; go < 2; go++) {
             ui(() -> {
                 RectF r = ((Function<String, RectF>) get(strip(), "soundBody")).apply(c.getId());
@@ -563,7 +636,7 @@ final class SoundWalkRig {
         shot("sheet-" + name);
         long from = SystemClock.uptimeMillis();
         tap("=Export now");
-        View end = look(v -> says(v, "Export complete"), 300_000);
+        View end = look(v -> v.getId() == R.id.export_btn_done, 300_000);
         shot("exported-" + name);
         if (end == null) { words(); throw new AssertionError("no \"Export complete\" for " + name); }
         until(15_000, () -> { synchronized (reported) { return reported.size() > had; } });
@@ -571,8 +644,7 @@ final class SoundWalkRig {
         synchronized (reported) { path = reported.size() > had ? reported.get(reported.size() - 1) : null; }
         Assert.assertNotNull("the export told where " + name + " is", path);
         say("INFO  " + walk + ": " + name + " exported in " + (SystemClock.uptimeMillis() - from) / 1000 + " s");
-        tap(R.id.export_btn_back);   // back to the editor; Done leaves it
-        Emu.sleep(2500);
+        backFromExport();
         return Emu.exportedFile(app, path, "TEST_walk_" + walk + "_" + name + (path.endsWith(".m4a") ? ".m4a" : ".mp4"));
     }
 
@@ -592,6 +664,7 @@ final class SoundWalkRig {
             if (n != seen) { seen = n; last = SystemClock.uptimeMillis(); }
             SystemClock.sleep(500);
         }
+        backFromExport();
         List<File> l = new ArrayList<>();
         List<String> now;
         synchronized (reported) { now = new ArrayList<>(reported.subList(from, reported.size())); }
@@ -603,6 +676,17 @@ final class SoundWalkRig {
     }
 
     int filesTold() { synchronized (reported) { return reported.size(); } }
+
+    /** Back to the editor from the export's own page (its Done leaves the editor). */
+    void backFromExport() throws Exception {
+        Emu.sleep(1500);
+        for (int i = 0; i < 3; i++) {
+            View back = look(v -> v.getId() == R.id.export_btn_back, 1500);
+            if (back == null) return;
+            tap(back);
+            Emu.sleep(2500);
+        }
+    }
 
     Film film(String name) throws Exception {
         Film f = new Film(export(name, null), true);

@@ -121,6 +121,15 @@ public final class FxLivePreviewController {
         default boolean spinePoseAt(long absoluteMs, @NonNull float[] out) { return false; }
 
         /**
+         * STU-bendmain: the playhead clip's bend at {@code absoluteMs} (a copy, as the film takes one), or null for
+         * none; {@code clipMsOut[0]} is the clip's own time there, the clock the film reads the bend at.
+         */
+        @Nullable
+        default com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(long absoluteMs, @NonNull long[] clipMsOut) {
+            return null;
+        }
+
+        /**
          * The PiP layer, so its decoder can be composited INTO this chain rather than drawn over
          * the graded result. Null on a host that has no PiP support.
          */
@@ -351,6 +360,8 @@ public final class FxLivePreviewController {
      * Main-thread scratch for one resolved spine pose. {@code setSpinePose} clones what it keeps,
      * so this array is never published to the GL thread — see its own note.
      */
+    /** STU-bendmain: the playhead clip's own time, as {@code Host.spineBendAt} gives it. */
+    private final long[] spineBendMs = new long[1];
     private final float[] spinePoseScratch =
             new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
 
@@ -612,7 +623,8 @@ public final class FxLivePreviewController {
         // exporter had been honouring it for weeks.
         boolean anySpineTransform = false;
         for (Clip c : timeline.getClips()) {
-            if (c.hasSpineTransform()) { anySpineTransform = true; break; }
+            // STU-bendmain: a bent main clip is drawn here too, per project for the same reason.
+            if (c.hasSpineTransform() || com.fadcam.ui.faditor.export.ClipBend.bends(c)) { anySpineTransform = true; break; }
         }
         // R11: a visualizer that blends (Difference, Screen...) is composited here so its blend
         // shows in the preview, as a blended picture's does. Per project, like the rest.
@@ -674,11 +686,10 @@ public final class FxLivePreviewController {
         // method SpineTransformExportEffect also reads, so scrubbing across clips with different
         // placements re-places this chain exactly as the export cuts between them. Null (the
         // identity) is the no-op the renderer skips whole.
-        if (host.spinePoseAt(playheadMs, spinePoseScratch)) {
-            view.setSpinePose(spinePoseScratch);
-        } else {
-            view.setSpinePose(null);
-        }
+        boolean placed = host.spinePoseAt(playheadMs, spinePoseScratch);
+        view.setSpinePose(placed ? spinePoseScratch : null);
+        // STU-bendmain: the playhead clip's bend, with the place it is drawn at (the film's ClipBendExportEffect).
+        view.setSpineBend(host.spineBendAt(playheadMs, spineBendMs), spineBendMs[0], placed ? spinePoseScratch : null);
 
         // An IMAGE master clip's pixels come from a bitmap, not the decoder. The chain then runs
         // at the PICTURE's size and with no rotation — matching export, whose rotate/flip stage is

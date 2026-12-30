@@ -39,6 +39,9 @@ import java.util.List;
  * Which film? Studio's three questions in one sheet: what a new project starts with, which film goes on top of a project,
  * and where a film went that a project misses. The person's own films lie there as in the Library, newest first; a tap
  * takes one, holding it plays it first. A missing film's namesakes come before all others.
+ *
+ * <p>The same sheet asks which sound ({@link #aSound}): the person's own sounds, the song that comes with the app, and the
+ * phone's files as one choice.</p>
  */
 public final class FilmSheet extends BottomSheetDialogFragment {
     private static final String TAG = "FilmSheet";
@@ -50,11 +53,13 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         void fromThePhone();
         default void sound() { }
         default void template() { }
+        /** The song that comes with the app; only {@link #aSound} offers it. */
+        default void builtInSong() { }
     }
 
     @Nullable private Chosen chosen;
     @Nullable private String missing, title;
-    private boolean wanted;
+    private boolean wanted, sounds;
 
     @Nullable private LibraryAdapter namesakes, all;
     @Nullable private One namesakesTitle, note;
@@ -66,6 +71,14 @@ public final class FilmSheet extends BottomSheetDialogFragment {
     public static FilmSheet toAdd(@NonNull String title) {
         FilmSheet s = new FilmSheet();
         s.title = title;
+        return s;
+    }
+
+    /** Which sound? {@link Chosen#film} is told the sound's link. @param title what the sound is for */
+    @NonNull
+    public static FilmSheet aSound(@NonNull String title) {
+        FilmSheet s = toAdd(title);
+        s.sounds = true;
         return s;
     }
 
@@ -114,13 +127,13 @@ public final class FilmSheet extends BottomSheetDialogFragment {
 
         LibraryAdapter.Listener touch = new LibraryAdapter.Listener() {
             @Override public void onOpen(@NonNull LibraryItem it) { choose(() -> chosen.film(Uri.parse(it.uri))); }
-            @Override public void onMenu(@NonNull LibraryItem it) { startActivity(PlayerChoice.film(requireContext(), Uri.parse(it.uri))); }
+            @Override public void onMenu(@NonNull LibraryItem it) { hear(it); }
         };
         all = new LibraryAdapter(new TrashSelection(), touch);
         namesakes = new LibraryAdapter(new TrashSelection(), touch);
         namesakesTitle = new One(SheetKit.sectionLabel(c, getString(R.string.film_sheet_same_name), 0), missing != null ? Studio.ARMED : 0);
         namesakesTitle.show(false);
-        TextView looking = SheetKit.subtitle(c, getString(R.string.film_sheet_looking));
+        TextView looking = SheetKit.subtitle(c, getString(sounds ? R.string.sound_sheet_looking : R.string.film_sheet_looking));
         note = new One(looking, 0);
 
         RecyclerView list = new RecyclerView(c);
@@ -159,6 +172,12 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         super.onDestroyView();
     }
 
+    /** Held: played first. A sound always plays in Joy Creator's own player, as from the Library. */
+    private void hear(@NonNull LibraryItem it) {
+        if (it.isAudio()) com.fadcam.ui.player.PlayerActivity.open(requireActivity(), it, Uri.parse(it.uri));
+        else startActivity(PlayerChoice.film(requireContext(), Uri.parse(it.uri)));
+    }
+
     private void choose(@NonNull Runnable then) {
         dismiss();
         if (chosen != null) then.run();
@@ -171,19 +190,20 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         in.setOrientation(LinearLayout.VERTICAL);
         boolean start = missing == null && title == null;
         TextView words = SheetKit.subtitle(c, missing != null ? getString(R.string.faditor_relink_sheet_sub, missing)
-                : getString(start ? R.string.studio_start_from : R.string.faditor_source_chooser_desc));
+                : getString(start ? R.string.studio_start_from : sounds ? R.string.sound_sheet_sub : R.string.faditor_source_chooser_desc));
         if (missing != null) words.setTextColor(Studio.CAREFUL);
         in.addView(words);
         in.addView(door(c, "folder_open", Studio.VIDEO, R.string.faditor_browse_device,
-                start ? R.string.studio_start_browse : R.string.faditor_browse_device_desc, () -> chosen.fromThePhone()));
+                start ? R.string.studio_start_browse : sounds ? R.string.sound_sheet_phone_sub : R.string.faditor_browse_device_desc, () -> chosen.fromThePhone()));
+        if (sounds) in.addView(door(c, "music_note", Studio.AUDIO, R.string.room_send_demo_song, R.string.sound_sheet_song_sub, () -> chosen.builtInSong()));
         if (start) {
             in.addView(door(c, "graphic_eq", Studio.AUDIO, R.string.sound_door, R.string.sound_door_sub, () -> chosen.sound()));
             in.addView(door(c, "dashboard", Studio.ARMED, R.string.template_source_row_title, R.string.template_source_row_sub,
                     () -> chosen.template()));
         }
         in.addView(SheetKit.divider(c));
-        in.addView(SheetKit.sectionLabel(c, getString(R.string.faditor_your_recordings), 0));
-        in.addView(SheetKit.subtitle(c, getString(R.string.film_sheet_how)));
+        in.addView(SheetKit.sectionLabel(c, getString(sounds ? R.string.sound_sheet_yours : R.string.faditor_your_recordings), 0));
+        in.addView(SheetKit.subtitle(c, getString(sounds ? R.string.sound_sheet_how : R.string.film_sheet_how)));
         return in;
     }
 
@@ -201,7 +221,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
     private void read(@NonNull Context app) {
         Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
-            List<LibraryItem> last = films(app, LibraryShelf.get().firstPass(new ArrayList<>(), System.currentTimeMillis()));
+            List<LibraryItem> last = mine(app, LibraryShelf.get().firstPass(new ArrayList<>(), System.currentTimeMillis()));
             if (!last.isEmpty()) main.post(() -> show(last, false));
             JoyFolderHome.io().execute(() -> {
                 List<LibraryItem> found = new ArrayList<>();
@@ -216,7 +236,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
                 boolean readIt = folder;
                 new Thread(() -> {
                     found.addAll(CaptureReader.read(app, readIt));
-                    List<LibraryItem> now = films(app, found);
+                    List<LibraryItem> now = mine(app, found);
                     main.post(() -> show(now, true));
                     if (VideoLengths.read(app, now, () -> wanted)) {
                         List<LibraryItem> measured = VideoLengths.apply(app, now);
@@ -228,9 +248,11 @@ public final class FilmSheet extends BottomSheetDialogFragment {
     }
 
     @NonNull
-    private static List<LibraryItem> films(Context app, List<LibraryItem> of) {
+    private List<LibraryItem> mine(Context app, List<LibraryItem> of) {
         List<LibraryItem> out = new ArrayList<>();
-        for (LibraryItem it : of) if (it.isVideo() && it.uri != null && it.trouble == null && it.projectId == null) out.add(it);
+        for (LibraryItem it : of) {
+            if ((sounds ? it.isAudio() : it.isVideo()) && it.uri != null && it.trouble == null && it.projectId == null) out.add(it);
+        }
         Collections.sort(out, (a, b) -> Long.compare(b.modified, a.modified));
         return VideoLengths.apply(app, out);
     }
@@ -243,7 +265,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         namesakesTitle.show(!same.isEmpty());
         all.submit(LibrarySections.rows(films, true, LibraryFormat.startOfToday()), false);
         note.show(films.isEmpty());
-        if (complete) ((TextView) note.view).setText(R.string.faditor_no_recordings);
+        if (complete) ((TextView) note.view).setText(sounds ? R.string.sound_sheet_none : R.string.faditor_no_recordings);
     }
 
     /** The same film as far as a name can say: without its ending, its case, and the "(2)" or "copy" a copy gets. */

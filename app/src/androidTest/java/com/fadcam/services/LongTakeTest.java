@@ -62,13 +62,11 @@ public class LongTakeTest {
     private void fileGone(boolean camera) throws Exception {
         t.go(camera, true);
         t.filming();
-        Object s = camera ? TakeTrouble.service(RecordingService.class)
-                : TakeTrouble.service(com.fadcam.fadrec.services.ScreenRecordingService.class);
-        Object recorder = TakeTrouble.field(s, camera ? "glRecordingPipeline" : "recordingPipeline");
+        Object recorder = TakeTrouble.film(camera);
         assertTrue("it films", t.until(60, () -> {
             t.rig.ins.getUiAutomation().performGlobalAction(SystemClock.elapsedRealtime() / 1000 % 2 == 0
                     ? AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS : AccessibilityService.GLOBAL_ACTION_HOME);
-            return (long) recorder.getClass().getMethod("picturesWritten").invoke(recorder) >= 60;
+            return TakeTrouble.pictures(recorder) >= 60;
         }));
         ((Runnable) TakeTrouble.field(recorder, "writeFailureListener")).run();
         SystemClock.sleep(20_000);

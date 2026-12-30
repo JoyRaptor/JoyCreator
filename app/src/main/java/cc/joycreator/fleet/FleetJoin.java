@@ -59,7 +59,8 @@ public final class FleetJoin {
     private final Function<byte[], String> nameIn;
     private volatile boolean over, yes;
     private volatile FleetLine.Meeting met;
-    private volatile long until;
+    /** When the try is over, and the moment from which a Yes here is no longer taken. */
+    private volatile long end, until;
 
     /** @param nameIn the phone's name in what it says about itself (/fleet/about), or null */
     public FleetJoin(FleetLine line, String myName, Clock clock, Executor worker, Executor screen,
@@ -86,7 +87,7 @@ public final class FleetJoin {
         worker.execute(this::run);
     }
 
-    /** This phone's owner says the numbers are the same. Counts once, for this try, while it lasts; else false. */
+    /** This phone's owner says the numbers are the same. Counts once, for this try, until its last moment; else false. */
     public boolean yes() {
         if (over || yes || met == null || clock.now() >= until) return false;
         yes = true;
@@ -100,7 +101,8 @@ public final class FleetJoin {
 
     private void run() {
         try {
-            until = clock.now() + ASK_MS;                          // from before the ask, so the other phone's minute ends later
+            end = clock.now() + ASK_MS;                            // from before the ask, so the other phone's minute ends later
+            until = end - FleetGuard.LAST_MS;                      // a Yes that is taken is always looked into before the end
             FleetLine.Meeting m = line.meet(myName);
             screen.execute(() -> {
                 if (over) return;
@@ -118,7 +120,7 @@ public final class FleetJoin {
                     line.refuse();
                     return;
                 }
-                if (clock.now() >= until) {
+                if (clock.now() >= end) {
                     not(yes ? "late" : "slow");
                     line.refuse();
                     return;

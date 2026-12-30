@@ -19,12 +19,12 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.view.Surface;
-import com.fadcam.opengl.GLWatermarkRenderer;
+import com.fadcam.opengl.FilmPainter;
 import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
 import com.fadcam.VideoCodec;
-import com.fadcam.media.FragmentedMp4MuxerWrapper;
+import com.fadcam.media.FilmFile;
 import com.fadcam.opengl.WatermarkInfoProvider;
 
 import java.io.FileDescriptor;
@@ -36,21 +36,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * ScreenRecordingPipeline manages screen recording with OpenGL watermarking via
- * {@link com.fadcam.opengl.GLWatermarkRenderer} and fragmented MP4 output.
+ * {@link com.fadcam.opengl.FilmPainter} and fragmented MP4 output.
  *
- * Architecture: MediaProjection → VirtualDisplay → GLWatermarkRenderer
+ * Architecture: MediaProjection → VirtualDisplay → FilmPainter
  *               → MediaCodec encoder (watermarked recording) + preview TextureView
  *
- * Supports auto-splitting via SegmentCallback — when maxFileSizeBytes is set, the pipeline
+ * Supports auto-splitting via Files — when maxFileSizeBytes is set, the pipeline
  * will roll over to a new output file when the size limit is reached, recreating the muxer
  * and re-adding cached tracks without stopping the encoders.
  */
-public class ScreenRecordingPipeline {
-
-    /** Callback for segment rollover — provides the next output file/descriptor. */
-    public interface SegmentCallback {
-        void onSegmentRollover(int nextSegmentNumber);
-    }
+class ScreenRecordingPipeline implements ScreenFilm {
 
     private static final String TAG = "ScreenRecPipeline";
     private static final String VIDEO_MIME_TYPE = "video/avc";
@@ -83,13 +78,11 @@ public class ScreenRecordingPipeline {
     private final boolean enableAudio;
     private final String audioSource;
     private boolean isBtSco = false;
-    private final String outputFilePath;
-    private final FileDescriptor outputFd;
 
     // Auto-splitting (segment rollover) fields
     private long maxFileSizeBytes = Long.MAX_VALUE;
     private int segmentNumber = 1;
-    private SegmentCallback segmentCallback;
+    private Files segmentCallback;
     private long segmentBytesWritten = 0L;
     private long lastVideoSegmentBytes = 0L;
     private long lastAudioSegmentBytes = 0L;
@@ -128,7 +121,7 @@ public class ScreenRecordingPipeline {
     private Surface previewSurface;
     private int previewSurfaceWidth = -1;
     private int previewSurfaceHeight = -1;
-    private FragmentedMp4MuxerWrapper mediaMuxer;
+    private FilmFile mediaMuxer;
     private volatile Runnable writeFailureListener;
 
     /**
@@ -136,25 +129,25 @@ public class ScreenRecordingPipeline {
      * work-loss audit F5). It is carried to every muxer this pipeline makes, including the next
      * segment's. The file keeps everything up to its last whole piece.
      */
-    public void setWriteFailureListener(Runnable listener) {
+    @Override public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
-        FragmentedMp4MuxerWrapper m = mediaMuxer;
+        FilmFile m = mediaMuxer;
         if (m != null) m.setWriteFailureListener(listener);
     }
     private int videoTrackIndex = -1;
     
-    // OpenGL watermarking pipeline: GLWatermarkRenderer handles watermarks + preview for all Android versions
-    private GLWatermarkRenderer glWatermarkRenderer;
+    // OpenGL watermarking pipeline: FilmPainter handles watermarks + preview for all Android versions
+    private FilmPainter glWatermarkRenderer;
     private HandlerThread glRenderThread;
     private Handler glRenderHandler;
     private final AtomicBoolean renderRunnableQueued = new AtomicBoolean(false);
     private volatile boolean glInitialized = false;
-    /** Surface that VirtualDisplay writes screen frames into (GLWatermarkRenderer's camera input). */
+    /** Surface that VirtualDisplay writes screen frames into (FilmPainter's camera input). */
     private Surface glScreenInputSurface;
 
     /**
      * Render runnable posted to glRenderHandler whenever a new screen frame is available.
-     * Calls GLWatermarkRenderer.renderFrame() which renders watermarks to the encoder surface
+     * Calls FilmPainter.renderFrame() which renders watermarks to the encoder surface
      * and to the preview surface if one is attached.
      */
     private final Runnable renderRunnable = new Runnable() {
@@ -254,10 +247,6 @@ public class ScreenRecordingPipeline {
     // Optional PCM tap (Decision 4 audio duplication): the raw mic buffer is
     // handed to this listener AFTER it is queued to the screen audio encoder, so
     // the webcam pipeline can encode the same audio into its own file.
-    public interface AudioTap {
-        /** @param pcm buffer positioned/limited to the readable PCM; @param size bytes; @param heardAt when its first sample was heard ({@code System.nanoTime}) */
-        void onPcm(ByteBuffer pcm, int size, long heardAt);
-    }
     private volatile AudioTap audioTap;
 
     // Second, independent PCM tap for the live recording visualizer (spec Phase 4). Kept separate
@@ -265,167 +254,30 @@ public class ScreenRecordingPipeline {
     // buffer is read through a duplicate on the sampler side, so tap order is irrelevant.
     private volatile LookTap visualizerAudioTap;
 
-    /** The sound for a look drawn while recording: when it was heard does not matter to it. */
-    public interface LookTap { void onPcm(ByteBuffer pcm, int size); }
-
-    /**
-     * Builder for ScreenRecordingPipeline
-     */
-    public static class Builder {
-        private Context context;
-        private WatermarkInfoProvider watermarkInfoProvider;
-        private int screenWidth;
-        private int screenHeight;
-        private int screenDensity;
-        private boolean fill;
-        private int videoFramerate = Constants.DEFAULT_SCREEN_RECORDING_FPS;
-        private int videoBitrate;
-        private boolean enableAudio = false;
-        private String audioSource = Constants.AUDIO_SOURCE_MIC;
-        private String outputFilePath;
-        private FileDescriptor outputFd;
-        private MediaProjection mediaProjection;
-        private long maxFileSizeBytes = Long.MAX_VALUE;
-        private SegmentCallback segmentCallback;
-        private RecordingClock recordingClock;
-        @Nullable private VirtualDisplay display;
-
-        /** The screen as an earlier pipeline had it: Android lets a permission make only one. */
-        public Builder setDisplay(@Nullable VirtualDisplay display) {
-            this.display = display;
-            return this;
-        }
-
-        public Builder(Context context) {
-            this.context = context.getApplicationContext();
-        }
-        
-        public Builder setWatermarkInfoProvider(WatermarkInfoProvider provider) {
-            this.watermarkInfoProvider = provider;
-            return this;
-        }
-        
-        public Builder setScreenDimensions(int width, int height, int density) {
-            this.screenWidth = width;
-            this.screenHeight = height;
-            this.screenDensity = density;
-            return this;
-        }
-        
-        /** Fill a film of another shape than the screen, cutting off what does not fit; else all of the screen, black around it. */
-        public Builder setFill(boolean fill) {
-            this.fill = fill;
-            return this;
-        }
-
-        public Builder setVideoConfig(int framerate, int bitrate) {
-            this.videoFramerate = framerate;
-            this.videoBitrate = bitrate;
-            return this;
-        }
-        
-        public Builder setEnableAudio(boolean enable) {
-            this.enableAudio = enable;
-            return this;
-        }
-        
-        /**
-         * Set the audio source type for recording.
-         * @param source One of Constants.AUDIO_SOURCE_MIC, AUDIO_SOURCE_INTERNAL, or AUDIO_SOURCE_NONE
-         */
-        public Builder setAudioSource(String source) {
-            this.audioSource = source;
-            return this;
-        }
-        
-        public Builder setOutputFile(String filePath) {
-            this.outputFilePath = filePath;
-            return this;
-        }
-        
-        public Builder setOutputFileDescriptor(FileDescriptor fd) {
-            this.outputFd = fd;
-            return this;
-        }
-        
-        public Builder setMediaProjection(MediaProjection projection) {
-            this.mediaProjection = projection;
-            return this;
-        }
-
-        /**
-         * Enable auto-splitting when file size reaches this limit.
-         * @param maxBytes Maximum bytes per segment. Set to 0 or negative to disable.
-         * @param callback Called to provide the next output file when rollover is needed.
-         */
-        public Builder setMaxFileSize(long maxBytes, SegmentCallback callback) {
-            this.maxFileSizeBytes = maxBytes;
-            this.segmentCallback = callback;
-            return this;
-        }
-
-        /**
-         * Injects the shared {@link RecordingClock} (dual-stream). When omitted the
-         * pipeline creates its own private clock and behaves exactly as before.
-         */
-        public Builder setRecordingClock(RecordingClock clock) {
-            this.recordingClock = clock;
-            return this;
-        }
-
-        public ScreenRecordingPipeline build() throws IOException {
-            if (screenWidth <= 0 || screenHeight <= 0) {
-                throw new IllegalArgumentException("Screen dimensions must be positive");
-            }
-            if (mediaProjection == null) {
-                throw new IllegalArgumentException("MediaProjection is required");
-            }
-            if (outputFilePath == null && outputFd == null) {
-                throw new IllegalArgumentException("Output file path or descriptor required");
-            }
-            
-            return new ScreenRecordingPipeline(this);
-        }
-    }
-    
-    private ScreenRecordingPipeline(Builder builder) throws IOException {
-        this.context = builder.context;
-        this.watermarkInfoProvider = builder.watermarkInfoProvider;
-        
-        // Store original screen dimensions for VirtualDisplay (to avoid black bars)
-        this.displayWidth = builder.screenWidth;
-        this.displayHeight = builder.screenHeight;
-        
-        // Start with a same-as-screen-aspect encoder size; actual size may be adjusted
-        // during encoder initialization based on codec capabilities.
+    ScreenRecordingPipeline(Plan plan) throws IOException {
+        context = plan.context;
+        watermarkInfoProvider = plan.words;
+        displayWidth = plan.w;
+        displayHeight = plan.h;
         int[] initialEncoder = computeScaledSizeMaintainingAspect(displayWidth, displayHeight, 1.0f);
-        this.screenWidth = initialEncoder[0];
-        this.screenHeight = initialEncoder[1];
-        
-        // FLog.d(TAG, "Display dimensions: " + this.displayWidth + "x" + this.displayHeight);
-        // FLog.d(TAG, "Encoder dimensions: " + this.screenWidth + "x" + this.screenHeight);
-        
-        this.screenDensity = builder.screenDensity;
-        this.fill = builder.fill;
-        this.videoFramerate = builder.videoFramerate;
-        this.videoBitrate = builder.videoBitrate;
-        this.enableAudio = builder.enableAudio;
-        this.audioSource = builder.audioSource;
-        this.outputFilePath = builder.outputFilePath;
-        this.outputFd = builder.outputFd;
-        this.mediaProjection = builder.mediaProjection;
-        this.maxFileSizeBytes = builder.maxFileSizeBytes;
-        this.segmentCallback = builder.segmentCallback;
-        this.currentOutputFilePath = builder.outputFilePath;
-        this.currentOutputFd = builder.outputFd;
-        this.virtualDisplay = builder.display;
-        this.recordingClock = builder.recordingClock != null
-                ? builder.recordingClock
-                : new RecordingClock();
-
+        screenWidth = initialEncoder[0];
+        screenHeight = initialEncoder[1];
+        screenDensity = plan.density;
+        fill = plan.fill;
+        videoFramerate = plan.fps;
+        videoBitrate = plan.bits;
+        enableAudio = plan.sound != null;
+        audioSource = plan.sound;
+        mediaProjection = plan.screen;
+        maxFileSizeBytes = plan.files == null ? Long.MAX_VALUE : plan.most;
+        segmentCallback = plan.files;
+        currentOutputFilePath = plan.path;
+        currentOutputFd = plan.fd;
+        virtualDisplay = plan.display;
+        recordingClock = new RecordingClock();
         initialize();
     }
-    
+
     /**
      * Round dimension to nearest multiple of 16 (required for H.264 encoding)
      */
@@ -501,11 +353,11 @@ public class ScreenRecordingPipeline {
     private void initializeMuxer() throws IOException {
         if (segmentNumber > 1) {
             final int next = segmentNumber, turn = finishedTurn;
-            mediaMuxer = new FragmentedMp4MuxerWrapper(files, () -> nextFile(next, turn));
+            mediaMuxer = FilmFile.next(files, () -> nextFile(next, turn));
         } else if (currentOutputFd != null) {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd).on(files);
+            mediaMuxer = FilmFile.at(currentOutputFd, files);
         } else {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath).on(files);
+            mediaMuxer = FilmFile.at(currentOutputFilePath, files);
         }
         mediaMuxer.leads(recordingClock.zero());
         if (segmentNumber > 1) mediaMuxer.goesOn();
@@ -656,7 +508,7 @@ public class ScreenRecordingPipeline {
     /**
      * Initialize OpenGL watermark renderer pipeline.
      * <p>
-     * Creates a GL thread, initialises {@link GLWatermarkRenderer} with the encoder input
+     * Creates a GL thread, initialises {@link FilmPainter} with the encoder input
      * surface, and obtains the surface that {@link VirtualDisplay} should write screen frames
      * into ({@link #glScreenInputSurface}).  The renderer then applies watermarks on every
      * frame and outputs the composited result to the MediaCodec encoder surface.
@@ -675,10 +527,10 @@ public class ScreenRecordingPipeline {
             try {
                 // orientation="portrait", sensorOrientation=0:
                 // For screen capture the VirtualDisplay SurfaceTexture already provides the
-                // correct coordinate transform via getTransformMatrix().  The "portrait" path
-                // in GLWatermarkRenderer uses that texMatrix as-is, which is exactly what we
+                // correct coordinate transform via getTransformMatrix().  The
+                // painter uses that transform as it is, which is exactly what we
                 // need — no extra rotation or flip should be applied to screen content.
-                glWatermarkRenderer = new GLWatermarkRenderer(
+                glWatermarkRenderer = FilmPainter.make(
                         context, encoderInputSurface, "portrait", 0, screenWidth, screenHeight, true);
 
                 glWatermarkRenderer.setStamps(recordingClock::stamp);
@@ -686,13 +538,13 @@ public class ScreenRecordingPipeline {
                 DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
                 if (dm != null) followScreenShape(dm);      // so that the very first picture is laid in right
 
-                // The surface returned here is backed by GLWatermarkRenderer's internal
+                // The surface returned here is backed by FilmPainter's internal
                 // SurfaceTexture (cameraSurfaceTexture). VirtualDisplay will write compressed
                 // screen frames into it, and the GL render loop reads them back via
                 // updateTexImage(), applies watermarks, and pushes the result to the encoder.
                 glScreenInputSurface = glWatermarkRenderer.getCameraInputSurface();
                 if (glScreenInputSurface == null || !glScreenInputSurface.isValid()) {
-                    throw new RuntimeException("GLWatermarkRenderer returned an invalid camera input surface");
+                    throw new RuntimeException("FilmPainter returned an invalid camera input surface");
                 }
 
                 // Apply initial watermark text so the first frame is already watermarked.
@@ -706,7 +558,7 @@ public class ScreenRecordingPipeline {
                 }
 
                 // Frame-available callback is invoked on the GL handler thread (same Looper
-                // that GLWatermarkRenderer's SurfaceTexture listener uses).  We post
+                // that FilmPainter's SurfaceTexture listener uses).  We post
                 // renderRunnable via the same handler to keep all GL operations serial.
                 glWatermarkRenderer.setOnFrameAvailableListener(() -> {
                     if (!isStopped && isRecording
@@ -872,12 +724,12 @@ public class ScreenRecordingPipeline {
     }
 
     /** How many pictures have been handed to this recording's file. */
-    public long picturesWritten() {
+    @Override public long picturesWritten() {
         return picturesWritten;
     }
 
     /** Hands over the screen, so that a take begun again after this one stops can go on showing it. */
-    @Nullable public VirtualDisplay giveUpDisplay() {
+    @Override @Nullable public VirtualDisplay giveUpDisplay() {
         VirtualDisplay d = virtualDisplay;
         virtualDisplay = null;
         if (d != null) d.setSurface(null);
@@ -887,7 +739,7 @@ public class ScreenRecordingPipeline {
     /**
      * Start recording
      */
-    public void startRecording() throws IOException {
+    @Override public void startRecording() throws IOException {
         if (isRecording) {
             FLog.w(TAG, "Already recording");
             return;
@@ -933,7 +785,7 @@ public class ScreenRecordingPipeline {
      */
     private final Runnable stillScreen = new Runnable() {
         @Override public void run() {
-            GLWatermarkRenderer r = glWatermarkRenderer;
+            FilmPainter r = glWatermarkRenderer;
             Handler h = glRenderHandler;       // the take may be stopped, and both let go of, while this draws
             if (isStopped || !isRecording || r == null || h == null) return;
             long still = recordingClock.sinceDrawnMs();
@@ -1100,7 +952,7 @@ public class ScreenRecordingPipeline {
     /**
      * Attach or detach the live-preview surface.
      * <p>
-     * Delegates to {@link GLWatermarkRenderer#setPreviewSurface(Surface)} on the GL thread
+     * Delegates to {@link FilmPainter#setPreviewSurface(Surface)} on the GL thread
      * so every watermarked frame is written to both the encoder surface and the preview
      * TextureView.
      *
@@ -1108,7 +960,7 @@ public class ScreenRecordingPipeline {
      * @param width   surface width (informational)
      * @param height  surface height (informational)
      */
-    public synchronized void setPreviewSurface(@Nullable Surface surface, int width, int height) {
+    @Override public synchronized void setPreviewSurface(@Nullable Surface surface, int width, int height) {
         previewSurface = surface;
         previewSurfaceWidth = width;
         previewSurfaceHeight = height;
@@ -1125,7 +977,7 @@ public class ScreenRecordingPipeline {
 
     /**
      * No-op: the VirtualDisplay always writes to {@link #glScreenInputSurface}.
-     * Preview is rendered as a side-output by {@link GLWatermarkRenderer}.
+     * Preview is rendered as a side-output by {@link FilmPainter}.
      */
     private void refreshPreviewVirtualDisplay() {
         // GL pipeline: nothing to switch.
@@ -1356,7 +1208,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** Registers a PCM tap for audio duplication (Decision 4). Null clears it. */
-    public void setAudioTap(@Nullable AudioTap tap) {
+    @Override public void setAudioTap(@Nullable AudioTap tap) {
         this.audioTap = tap;
     }
 
@@ -1365,10 +1217,10 @@ public class ScreenRecordingPipeline {
      * frame source to the GL compositor so the visualizer is drawn in the same pass as the
      * watermark. Pass {@code source == null} to disarm. The GL call is posted to the render thread.
      */
-    public void setLiveVisualizer(@Nullable GLWatermarkRenderer.OverlayFrameSource source,
+    @Override public void setLiveVisualizer(@Nullable FilmPainter.OverlayFrameSource source,
                                   @Nullable LookTap pcmTap) {
         this.visualizerAudioTap = pcmTap;
-        final GLWatermarkRenderer.OverlayFrameSource src = source;
+        final FilmPainter.OverlayFrameSource src = source;
         if (glRenderHandler != null) {
             glRenderHandler.post(() -> {
                 if (glWatermarkRenderer != null) {
@@ -1381,7 +1233,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** @return the clock this pipeline drives, for sharing with the webcam pipeline. */
-    public RecordingClock getRecordingClock() {
+    @Override public RecordingClock getRecordingClock() {
         return recordingClock;
     }
     
@@ -1469,7 +1321,7 @@ public class ScreenRecordingPipeline {
      * Call this from the segment callback to update the output destination before
      * the new muxer is created.
      */
-    public void setNextOutputPath(String filePath, FileDescriptor fd) {
+    @Override public void setNextOutputPath(String filePath, FileDescriptor fd) {
         this.currentOutputFilePath = filePath;
         this.currentOutputFd = fd;
     }
@@ -1511,7 +1363,7 @@ public class ScreenRecordingPipeline {
     }
 
     /** True when a screen on which nothing moves still gives pictures: then none at all is a fault. */
-    public boolean drawsStillScreens() {
+    @Override public boolean drawsStillScreens() {
         return glInitialized;
     }
 
@@ -1601,7 +1453,7 @@ public class ScreenRecordingPipeline {
     /**
      * Pause recording
      */
-    public void pauseRecording() {
+    @Override public void pauseRecording() {
         if (!isRecording || recordingClock.isPaused()) {
             return;
         }
@@ -1613,7 +1465,7 @@ public class ScreenRecordingPipeline {
     /**
      * Resume recording
      */
-    public void resumeRecording() {
+    @Override public void resumeRecording() {
         if (!isRecording || !recordingClock.isPaused()) {
             return;
         }
@@ -1621,7 +1473,7 @@ public class ScreenRecordingPipeline {
         if (glInitialized) {
             // The screen may have changed in the pause and stand still now: the film goes on with what is on it.
             glRenderHandler.post(() -> {
-                GLWatermarkRenderer r = glWatermarkRenderer;
+                FilmPainter r = glWatermarkRenderer;
                 if (r != null && isRecording && !isStopped) r.renderFrame(true);
             });
         } else {
@@ -1635,7 +1487,7 @@ public class ScreenRecordingPipeline {
      * Runtime mute toggle for screen-recording audio.
      * Keeps encoder timestamps continuous by feeding silent PCM while muted.
      */
-    public void setAudioMuted(boolean muted) {
+    @Override public void setAudioMuted(boolean muted) {
         this.audioMuted = muted;
         com.fadcam.media.MicReader m = mic;
         if (m != null) m.muted = muted;
@@ -1644,7 +1496,7 @@ public class ScreenRecordingPipeline {
     /**
      * Stop recording and release resources
      */
-    public synchronized void stopRecording() {
+    @Override public synchronized void stopRecording() {
         if (isStopped) {
             return;
         }
@@ -1703,10 +1555,10 @@ public class ScreenRecordingPipeline {
     /**
      * Release all resources
      */
-    public synchronized void release() {
+    @Override public synchronized void release() {
         stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
-        // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a
+        // Must happen before releasing the encoder surface (FilmPainter holds a
         // reference to encoderInputSurface via its EGL window surface).
         // An encoder that takes no more pictures keeps the drawing thread waiting on it for ever, with the renderer's lock in
         // its hand: letting the encoder go wakes it. Otherwise a take without film could never be stopped or started again.

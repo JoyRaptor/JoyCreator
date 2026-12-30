@@ -12,10 +12,13 @@
     <string name="portal_omni_esc">Esc</string>
     <string name="portal_omni_let_go">Let go</string>
     <string name="portal_omni_more">Drag for more</string>
-    <string name="portal_omni_box">Text box</string>
-    <string name="portal_omni_direct">Keys to PC</string>
+    <string name="portal_omni_box_told">Text box now, Enter sends it</string>
+    <string name="portal_omni_direct_told">Keys now go live to your PC</string>
     <string name="portal_omni_box_say">Typing waits in the box until Enter. Tap to send each key at once.</string>
     <string name="portal_omni_direct_say">Each key goes at once. Tap to type in a box first.</string>
+    <string name="portal_omni_write">Show the keyboard</string>
+    <string name="portal_omni_unwrite">Hide the keyboard</string>
+    <string name="portal_omni_pink">Pink names on the omnibar</string>
     <string name="portal_omni_type">Type or speak here</string>
     <string name="portal_omni_back_to_keys">Show the keys</string>
     <string name="portal_omni_open">Open the omnibar</string>

@@ -45,7 +45,7 @@ public final class JoyBanner {
         // Done, but the best-fitting act for what was done (owner 12-13: a trim says so with the scissors).
         TRIM("cutting-film"), DELETED("discarding-clip"), JOINED("joining-film"), EXPORTED("showcasing-video"),
         SOUND("listening"), COLOUR("color-grading"), WORDS("transcribing-audio"), COPIED("taking-notes"),
-        SAVED("salute"), ARRANGED("arranging-clips");
+        SAVED("salute"), ARRANGED("arranging-clips"), TYPING("work");
         @Nullable final String act;
         Kind(@Nullable String act) { this.act = act; }
     }
@@ -138,6 +138,7 @@ public final class JoyBanner {
         if (kind.act != null) {
             DialogJoybot bot = new DialogJoybot(a);
             bot.play(kind.act);
+            bot.noRing();
             int s = Math.round(DialogGeometry.JOYBOT_BANNER * d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
             // Joybot's end margin comes from the kit: the words start a breath past his body, never under it.

@@ -248,9 +248,9 @@ public class PortalKeysTest {
         keys.go(PortalKeys.Page.PC);
         assertEquals("Tasks Lock Move Desk Snip Files Clips", labels());
         keys.go(PortalKeys.Page.APP);
-        assertEquals("Copy Paste Undo Cut All Save Find +", labels());
+        assertEquals("Copy Paste Undo Cut Select Save Find +", labels());
         front("youtube", 1);
-        assertTrue(labels().startsWith("Full CC −10s Play +10s"));
+        assertTrue(labels().startsWith("Full CC Back Play Skip"));
         assertTrue("then its parent's", labels().contains("0 Back Close New Reopen"));
     }
 

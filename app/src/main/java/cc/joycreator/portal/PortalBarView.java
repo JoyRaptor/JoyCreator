@@ -38,7 +38,8 @@ final class PortalBarView {
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
             setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xCC000000, Color.TRANSPARENT}));
+                    new int[]{Color.BLACK, Color.TRANSPARENT}   // goes on from the black behind the clock
+                    ));
             name = line(c, PortalSkin.INK, 16);
             name.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
             if (Build.VERSION.SDK_INT >= 26) name.setFontVariationSettings("'wdth' 120, 'wght' 600");

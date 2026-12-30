@@ -131,6 +131,7 @@ public final class PortalActivity extends AppCompatActivity {
         filesAsk = registerForActivityResult(new ActivityResultContracts.RequestPermission(), yes -> mayPlace());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        PortalSkin.night(getWindow());
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
 

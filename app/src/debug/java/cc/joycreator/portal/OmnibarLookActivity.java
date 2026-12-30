@@ -36,6 +36,7 @@ public final class OmnibarLookActivity extends Activity {
         setTheme(com.fadcam.R.style.Theme_FadCam_JoyCreator);      // the live screen's, so that its sheets look as they do there
         super.onCreate(saved);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        PortalSkin.night(getWindow());
         FrameLayout root = new FrameLayout(this);
         root.setBackground(PortalSkin.wall(this));
         setContentView(root);
@@ -79,15 +80,23 @@ public final class OmnibarLookActivity extends Activity {
                 }
 
                 @Override public void keep() { }
+
+                @Override public boolean writing() {
+                    androidx.core.view.WindowInsetsCompat w = androidx.core.view.ViewCompat.getRootWindowInsets(root);
+                    return w != null && w.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+                }
             });
             List<PortalKeys.Window> open = new ArrayList<>();
             String[] apps = {"blender", "Blender", "krita", "Krita", "chrome", "Google Chrome", "explorer", "File Explorer",
                     "code", "Visual Studio Code", "discord", "Discord", "spotify", "Spotify", "obs64", "OBS Studio"};
+            String[] titles = {"* [C:\\Art\\room.blend] - Blender 4.2", "horse.kra - Krita", "Dinosaurs for children - YouTube - Google Chrome",
+                    "Downloads - File Explorer", "main.js - portal - Visual Studio Code", "#general | Friends - Discord", "Spotify Premium", "OBS Studio"};
             int many = Integer.parseInt(extra("open", "8"));
-            for (int i = 0; i < apps.length && open.size() < many; i += 2) open.add(new PortalKeys.Window("w" + i, apps[i], apps[i + 1], ""));
+            for (int i = 0; i < apps.length && open.size() < many; i += 2) open.add(new PortalKeys.Window("w" + i, apps[i], apps[i + 1], titles[i / 2]));
             if (!extra("same", "").isEmpty()) {
                 open.subList(1, open.size()).clear();
-                for (String t : new String[]{"Downloads", "Documents - File Explorer", "Screenshots", "Sanctification Video", "Pictures"}) {
+                for (String t : new String[]{"Downloads and 1 more tab - File Explorer",
+                        "Documents - File Explorer", "Xpadder.v2015.10.01 - File Explorer", "Holiday pictures and 3 more tabs - File Explorer", "Screenshots"}) {
                     open.add(new PortalKeys.Window("f" + t, "explorer", "File Explorer", t));
                 }
             }
@@ -96,6 +105,7 @@ public final class OmnibarLookActivity extends Activity {
             if (!page.isEmpty()) keys.go(PortalKeys.Page.valueOf(page));
             for (int i = 0; i < Integer.parseInt(extra("favs", "0")); i++) keys.favor(open.get(i));
             if (!extra("icons", "").isEmpty()) icons(apps);
+            bar.colours(extra("folders", "").isEmpty() ? null : new int[]{0xFFFF4F9A, 0xFFB14DFF, 0xFF38C8FF});
             // An hour ahead: "Sure?" then stays long enough for a picture, and the program in front has settled.
             long later = SystemClock.uptimeMillis() + 3_600_000;
             for (String touch : extra("press", "").split(",")) {
@@ -117,6 +127,8 @@ public final class OmnibarLookActivity extends Activity {
         View screen = on.equals("busy") ? new Busy(this) : new View(this);
         if (!on.equals("busy")) screen.setBackgroundColor(0xFF000000 | Integer.parseInt(on, 16));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        bar.pinkNames(!extra("pink", "").isEmpty());
+        bar.light(extra("light", "circuit"));
         root.addView(bar, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l == or - ol && b - t == ob - ot) return;
@@ -130,10 +142,23 @@ public final class OmnibarLookActivity extends Activity {
                 s.height = lying ? -1 : root.getWidth() * 9 / 16;
                 s.width = lying ? root.getHeight() * 16 / 9 : -1;
                 screen.setLayoutParams(s);
+                root.post(() -> look(screen));
+                root.postDelayed(() -> look(screen), 300);
             });
         });
         if (!extra("tab", "").isEmpty()) tab(root);
         root.post(() -> sheet(extra("sheet", "")));
+    }
+
+    /** What lies behind the bar, as the live screen tells it. */
+    private void look(View screen) {
+        android.graphics.Bitmap small = android.graphics.Bitmap.createBitmap(128, 72, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(small);
+        c.scale(128f / screen.getWidth(), 72f / screen.getHeight());
+        screen.draw(c);
+        int[] at = new int[2];
+        screen.getLocationInWindow(at);
+        bar.behind(small, new android.graphics.RectF(at[0], at[1], at[0] + screen.getWidth(), at[1] + screen.getHeight()));
     }
 
     /** A window full of small text, and under it a task bar with signs. */

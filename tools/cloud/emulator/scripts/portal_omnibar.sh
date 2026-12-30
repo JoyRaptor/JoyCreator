@@ -85,7 +85,7 @@ for p in KEYS APP TASKBAR; do bar -e page $p -e screen busy -e same yes -e icons
 bar -e page KEYS -e press Ctrl; see "side_large_armed"
 adb shell settings put system font_scale 1.0
 bar -e page KEYS -e screen busy
-drag 300 538 300 278; see "side_keyboard_out" 4
+drag 300 610 300 350; see "side_keyboard_out" 4
 adb shell input text "Hello%sthere"; see "side_keyboard_words"
 bar -e tab yes -e screen FFFFFF; see "side_tab_white"
 bar -e tab yes; see "side_tab_gray"
@@ -98,6 +98,8 @@ bar -e page APP -e profile blender -e name Blender -e press Orbit; see "app_orbi
 bar -e page APP -e profile obs -e name "OBS\\ Studio" -e press Live; see "sure"
 bar -e page TASKBAR -e icons yes; see "taskbar_icons"
 bar -e page TASKBAR -e icons yes -e open 2; see "taskbar_two"
+bar -e page TASKBAR -e icons yes -e same yes -e folders pink; see "taskbar_pink_folders"
+bar -e page TASKBAR -e icons yes; drag 500 $Y 150 $Y 400; see "taskbar_further"
 bar -e page TASKBAR -e icons yes -e same yes; see "taskbar_same"
 bar -e page FAVORITES -e icons yes -e favs 3; see "favorites_three"
 for p in list programs key change; do bar -e page APP -e sheet $p; see "sheet_$p"; done
@@ -108,6 +110,35 @@ bar -e page APP -e profile claudecode -e name Claude; see "large_claude"
 bar -e page KEYS -e press Ctrl,Ctrl,Shift; see "large_locked"
 bar -e page FAVORITES; see "large_favorites"
 adb shell settings put system font_scale 1.0
+# The names shrink into dots, and a touch brings them back; pink names; the sign over Enter: the keyboard first, then where typing goes.
+bar -e page KEYS; settle 4; see "names_as_dots"
+bar -e page KEYS -e pink yes; adb shell input tap 300 $Y; shot "names_pink_and_light"; settle 4; see "names_pink_dots"
+bar -e page KEYS -e light rings; adb shell input tap 300 $Y; shot "light_rings"
+sign() { python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if re.match("Show the keyboard|Typing waits|Each key goes", n.get("content-desc") or "")]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
+print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
+PY
+}
+bar -e page KEYS; dump; set -- $(sign); echo "sign at $1 $2"
+adb shell input tap $1 $2; settle 1; shot "sign_first_touch"; settle 3; see "sign_keyboard_out"
+set -- $(sign); echo "sign at $1 $2"; adb shell input tap $1 $2; settle 1; shot "sign_other_way"
+bar -e page KEYS -e screen FFFFFF; dump; set -- $(sign); adb shell input tap $1 $2; settle 1; shot "message_on_white"; settle 1; shot "message_on_white_later"
+bar -e page KEYS -e screen busy; dump; set -- $(sign); adb shell input tap $1 $2; settle 1; shot "message_on_busy"
+bar -e page KEYS; dump; set -- $(sign); adb shell input tap $1 $2; settle 4; set -- $(sign)
+arrow() { python3 - <<'PY'
+import xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if n.get("content-desc") == "Hide the keyboard"]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
+print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
+PY
+}
+dump; set -- $(arrow); echo "arrow at $1 $2"; adb shell input tap $1 $2; settle 4; see "arrow_hid_the_keyboard"
+size 740 360
+bar -e page KEYS -e screen busy; settle 4; see "side_dots_busy"
+bar -e page KEYS -e screen FFFFFF; settle 4; see "side_dots_white"
+bar -e page KEYS -e screen FFFFFF -e pink yes; see "side_pink_white"
 size 412 892; bar -e page APP; see "big_app"
 size 1280 800; bar -e page APP; see "tablet_app"
 adb shell wm size reset; adb shell wm density reset

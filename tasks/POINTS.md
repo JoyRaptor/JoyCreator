@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 323 points**
+**Total open: 329 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 37 |
-| JoyBrush | 64 |
+| JoyBrush | 67 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 15 |
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 73 |
 | Library/files/safety | 20 |
-| App-wide UI | 18 |
+| App-wide UI | 21 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **323** |
+| **Total** | **329** |
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -83,10 +83,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (64)
+## JoyBrush (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JB-sendback | JoyBrush cannot write a picture to a place where no file is yet (ExportWrite.keepAside takes "nothing there" for "cannot be kept" and refuses: "Couldn't export. Your drawing is safe"). Shown by the emulator for sending a drawing to an Avatar part and back (AvatarPartRoundTripTest, AvatarOddArtTest, red since about 12-25); by reading the same call serves Send to Studio and Share picture. Mend test first, then try all three on a phone | 3 | Surface, 12-30 | the Surface |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -284,10 +285,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (18)
+## App-wide UI (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| EMU-red | The full emulator run on every push has been red for days and hides new reds (read 12-30: tasks/specs/CLOUD_EMULATOR_KNOWN_RED.md, 24 classes). After JB-sendback: heavy MusicScape classes last or in their own part; longer waits where the emulator was a moment late; TitleScreenLettersTest turned round (0 is right); SmallButtonsTest 47 of 48 dp; MusicScapeImpatientTest's films without their look and JoybotUndoRoomsTest's Story Board folder step looked at on a phone; then a known-red list for what is still red every time | 3 | Surface, 12-30 | the Surface |
 | UI-crashfinds | The four finds MENDED and landed 12-29/30 (Sprite Lab and three more rooms say it when a phone has nothing to choose files with; TitleScreen makes no lobby clip with only a software encoder; the slide code's buttons stay in reach with the largest letters; the sideways test waits). Left: the other unguarded launches the audit listed (Detect's wall, export centre and gallery; classic Records twice; the home page; the QR scanner; the Shortcuts settings page; About's mail and web page; several of Android's settings pages); the puppet room's pickers catch it and only log, so a tap does nothing; TitleScreen's small moving preview after a refused clip | 1 | Surface, 12-29 | the Surface |
 | UI-ts-kbd | Small phone, TitleScreen with the keyboard up: the words box gets no height at all (an older fault), so a message covers the row of buttons under the picture and "keeps off the words" could not be tested there. Emulator only | 1 | Surface, 12-29 | worker |
 | UI-msgtight | A short message can still lie over what you are doing for its few seconds in two tight cases, never over the buttons: (1) largest letters, phone held sideways: the export line covers a question's title; (2) small phone held sideways, or largest letters upright with three buttons: a two-line message lies over the typing field, and in front of the keyboard if there is no other room. A matter of room; emulator only, no real phone | 1 | Surface, 12-29 | worker |
@@ -1334,3 +1336,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches: the 12-25 edge hunt and Joybot's hunt (the lines dated 12-25 just above came with them). Found at landing and fixed: a character deleted or undone while its save was still being written came back on a slow phone; Joybot said MusicScape had not answered when it was only slow: 0
 - 2026-12-29 New row BOT-cover +1 (found by the stop-and-carry-on test)
 - 2026-12-30 UI-crashfinds: the four finds mended, 2 to 1 (other unguarded launches left). Total 323
+- 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329

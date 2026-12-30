@@ -82,9 +82,52 @@ is_class("Windows line ends", output([("a", 0, ""), PHONE]).replace("\n", "\r\n"
 
 NOTE = "INSTRUMENTATION_STATUS: pictures=12\nINSTRUMENTATION_STATUS_CODE: 0\n"
 is_class("a test's own note is no method", NOTE + output([PHONE]), "NOT RUN com.fadcam.ATest (0 methods run, 1 left out): needs a phone")
-# A listener failed after the first method; the run still ended with OK, and the old reading called it a PASS (a run of 12-29).
+# A listener failed after the first method (the shape of its lines is from a run of 12-29): a FAIL even if the run ends with OK.
 is_class("a failure under an OK", output([("a", 0, ""), ("null", -2, F + "filmed with the wrong recorder")]),
          "FAIL com.fadcam.ATest (1 failed; 2 methods run, 0 left out)", "     failed: (outside its methods): filmed with the wrong recorder")
+
+# Several classes in one run (stu7-motion-emulator.yml)
+def run_of(what, text, asked, *want, **kw):
+    check(what, c.each(text, asked, **kw), list(want))
+
+
+def several(*classes, **kw):
+    """classes: (name, methods). One output, its methods counted through."""
+    plain = output([m for _, ms in classes for m in ms], **kw)
+    blocks, names = plain.split("INSTRUMENTATION_STATUS: class=" + N), [n for n, ms in classes for m in ms for _ in range(2 if m[1] is not None else 1)]
+    return blocks[0] + "".join("INSTRUMENTATION_STATUS: class=" + n + b.replace(N, n) for n, b in zip(names, blocks[1:]))
+
+
+ONE, TWO = ("a.One", [("a", 0, ""), PHONE]), ("a.Two", [("c", 0, "")])
+run_of("each: two classes, one partly run", several(ONE, TWO), "a.One,a.Two#c",
+       "PARTLY RUN a.One (1 method run, 1 left out)", "     left out: b: needs a phone", "PASS a.Two (1 method)")
+run_of("each: one class left out whole beside one that ran", several(("a.One", [PHONE]), TWO), "a.One,a.Two",
+       "NOT RUN a.One (0 methods run, 1 left out): needs a phone", "PASS a.Two (1 method)")
+run_of("each: a failure is its own class's", several(("a.One", [("a", -2, F + "no")]), TWO, end="FAILURES"), "a.One,a.Two",
+       "FAIL a.One (1 failed; 1 method run, 0 left out)", "     failed: a: no", "PASS a.Two (1 method)")
+run_of("each: a crash, and the class after it", several(("a.One", [("a", 0, ""), ("b", None, "")]), end="crash", planned=3), "a.One,a.Two",
+       "FAIL a.One (it broke off in b; 1 method run, 0 left out)", "NOT RUN a.Two (0 methods run, 0 left out): it told of no method at all")
+run_of("each: broken off between two classes", several(TWO, end="crash", planned=2), "a.Two,a.One",
+       "PASS a.Two (1 method)", "NOT RUN a.One (0 methods run, 0 left out): it told of no method at all",
+       "FAIL the run (it did not come to its end; 1 method run, 0 left out)")
+run_of("each: fewer methods than promised", several(TWO, planned=2), "a.Two", "PASS a.Two (1 method)",
+       "FAIL the run (only 1 of its 2 methods were heard of; 1 method run, 0 left out)")
+run_of("each: out of time, in stu7's words", several(("a.One", [("a", None, "")]), end="", tail="INSTRUMENT ENDED early (exit 124): the emulator may have died\n"),
+       "a.One", "FAIL a.One (out of time in a; 0 methods run, 0 left out)")
+run_of("each: no output", "", "a.One", "NOT RUN a.One (0 methods run, 0 left out): it told of no method at all",
+       "FAIL the run (it did not come to its end; 0 methods run, 0 left out)")
+
+# A class that stands twice in one run's list (first told to do it wrong, then rightly) never comes out as the better of the two.
+WRONG, RIGHT = ("a.One", [("a", -2, F + "the wrong recorder")]), ("a.One", [("a", 0, "")])
+twice = [line for _, ms in (WRONG, RIGHT) for line in c.one(output(ms, end="FAILURES" if ms[0][1] else "OK"), "a.One")]
+check("twice, each time by itself: two lines, first and second", twice,
+      ["FAIL a.One (1 failed; 1 method run, 0 left out)", "     failed: a: the wrong recorder", "PASS a.One (1 method)"])
+check("twice, by itself: the run is no pass", c.total("\n".join(twice)), "fail: 1 passed, 1 failed")
+for what, order in (("wrong first", (WRONG, RIGHT)), ("wrong last", (RIGHT, WRONG))):
+    run_of("twice in one go, %s: the worse of the two" % what, several(*order, end="FAILURES"), "a.One,a.One",
+           "FAIL a.One (1 failed; 2 methods run, 0 left out)", "     failed: a: the wrong recorder")
+run_of("twice in one go, left out the second time", several(RIGHT, ("a.One", [("a", -4, A + "SKIPPED: x")])), "a.One,a.One",
+       "PARTLY RUN a.One (1 method run, 1 left out)", "     left out: a: x")
 
 check("a run: all passed", c.total("PASS a (1 method)\nPASS b (2 methods)\n"), "pass: 2 passed")
 check("a run: the parts are counted apart", c.total("PASS a (1 method)\nPARTLY RUN b (1 method run, 1 left out)\n     left out: x: FAIL y\nNOT RUN c (0): d\n"),

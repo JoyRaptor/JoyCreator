@@ -50,7 +50,9 @@ public class DebugLogTest {
     static final Map<String, Integer> READ = new TreeMap<>();
     static {
         READ.put("RecordingService", 3);            // they only say true or false
-        for (String t : new String[]{"GLRecordingPipeline", "DEBUG_ASPECT", "DEBUG_COMPARISON", "DEBUG_RECORDING", "FAD-ENCODER", "MEDIACODEC_VERIFY",
+        // PiecedFilm, CameraTake (FR1-engine): they pass the place on into the film and say nothing of it; PiecedFilm names the kind
+        // of a thing the film could not hold, never the thing. DEBUG_ASPECT and DEBUG_COMPARISON left with the lines that used them.
+        for (String t : new String[]{"GLRecordingPipeline", "PiecedFilm", "CameraTake", "DEBUG_RECORDING", "FAD-ENCODER", "MEDIACODEC_VERIFY",
                 "FragmentedMp4MuxerWrap", "HomeFragment", "TorchDebug", "LibraryDetails", "WatermarkSettings"}) READ.put(t, 0);
     }
 

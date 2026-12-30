@@ -1,15 +1,35 @@
 diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
-index b91ee91ae7..a912df3a1c 100644
+index 6e79897972..9b6deac34e 100644
 --- a/.github/workflows/avatar-emulator.yml
 +++ b/.github/workflows/avatar-emulator.yml
-@@ -82,7 +82,9 @@ on:
+@@ -82,7 +82,10 @@ on:
  run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
  
  concurrency:
 -  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
-+  # not the whole list of tests: a group name past 400 letters is refused and the job never starts. A caller's list has its
-+  # part's name, a run started by cloud-build.ps1 its request's tag; otherwise the tests' own name (all, draw, one class).
-+  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.part || (inputs.request_id != 'call' && inputs.request_id != 'manual' && inputs.request_id) || inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
++  # Never the whole list of tests: GitHub refuses a group name past 400 letters, and then no job exists and nothing says why.
++  # A caller's list goes in by its part's name, a run started by cloud-build.ps1 by its request's tag, any other list by this
++  # run's number; only one name of tests (all, draw, one class) goes in as it is. The job's first step checks the lengths aloud.
++  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.part || (inputs.request_id != 'call' && inputs.request_id != 'manual' && inputs.request_id) || (contains(inputs.tests, ',') && github.run_id) || inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
    # 12-25: on joy-creator a run that has started is left to finish, as in studio-tests.yml
    cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/joy-creator' }}
  
+@@ -113,6 +116,18 @@ jobs:
+       SHARDS: 6
+       SHARD: ${{ matrix.shard }}
+     steps:
++      - name: The list of tests and the group's name are short enough
++        env:
++          TESTS: ${{ inputs.tests || 'all' }}
++          GROUP: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.part || (inputs.request_id != 'call' && inputs.request_id != 'manual' && inputs.request_id) || (contains(inputs.tests, ',') && github.run_id) || inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
++        run: |
++          # The second line of defence, and the loud one. The group's name above can no longer grow with the list; if somebody
++          # puts the list back into it, or a name of another kind grows, this says so instead of a run with no job.
++          bad=0
++          if [ "${#TESTS}" -gt 300 ]; then echo "::error::the list of tests is ${#TESTS} letters, the limit is 300: split it"; bad=1; fi
++          if [ "${#GROUP}" -gt 380 ]; then echo "::error::the group's name is ${#GROUP} letters, GitHub's limit is 400 and 380 is allowed here: shorten what it is built from"; bad=1; fi
++          echo "list of tests: ${#TESTS} letters (limit 300); group's name: ${#GROUP} letters (limit 380 of GitHub's 400)"
++          exit $bad
+       - name: Check out
+         uses: actions/checkout@v4
+         with:

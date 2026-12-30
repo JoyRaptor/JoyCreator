@@ -68,7 +68,7 @@ final class PortalOmnibar extends LinearLayout {
         void keep();
     }
 
-    private static final int TALL = 46, LABEL = 30, GAP = 4;
+    private static final int TALL = 46, LABEL = 44, GAP = 4;
 
     final PortalKeys keys;
     final Box box;
@@ -431,7 +431,7 @@ final class PortalOmnibar extends LinearLayout {
                     if (upDown()) return true;
                     switch (swipe.up(x / d, y / d, e.getEventTime(), scroller.end > 0, !keys.busy())) {
                         case PRESS:
-                            if (cap != null) press(cap);
+                            if (cap != null && !scroller.reveal(cap)) press(cap);
                             break;
                         case RIGHT:
                             keys.swipe(true, reversed);
@@ -587,6 +587,19 @@ final class PortalOmnibar extends LinearLayout {
 
         void clamp() {
             by(0);
+        }
+
+        /** A key that only peeks in, right beside Enter, comes in at a touch and is not pressed. True when it was so. */
+        boolean reveal(View key) {
+            if (key.getParent() != getChildAt(0)) return false;
+            int from = key.getLeft() - getScrollX(), to = key.getRight() - getScrollX();
+            int seen = Math.min(to, getWidth()) - Math.max(from, 0);
+            if (seen >= key.getWidth() * 2 / 3) return false;
+            int by = from < 0 ? from : to - getWidth();
+            glide.forceFinished(true);
+            glide.startScroll(getScrollX(), 0, Math.max(-getScrollX(), Math.min(end - getScrollX(), by)), 0, 160);
+            postInvalidateOnAnimation();
+            return true;
         }
 
         void home() {
@@ -796,6 +809,11 @@ final class PortalOmnibar extends LinearLayout {
                 }
             }
             return super.onKeyDown(code, e);
+        }
+
+        /** What the way down did is done: left to Android, Enter's way up would move on to the next button. */
+        @Override public boolean onKeyUp(int code, KeyEvent e) {
+            return taking && !e.isSystem() || code == KeyEvent.KEYCODE_ENTER || super.onKeyUp(code, e);
         }
 
         @Override public InputConnection onCreateInputConnection(@NonNull EditorInfo info) {

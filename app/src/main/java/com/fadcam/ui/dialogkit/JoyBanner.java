@@ -295,6 +295,8 @@ public final class JoyBanner {
         View over = host.findViewById(R.id.overlay_fragment_container);
         View tabs = over != null && over.getVisibility() == View.VISIBLE ? null : host.findViewById(R.id.nav_container);
         int above = Math.max(reach(host, host.findViewById(R.id.dialogkit_keep_clear)), reach(host, tabs));
+        // (a row that has an id of its own is marked by its tag: the Capture room's, with the red button)
+        above = Math.max(above, reach(host, host.findViewWithTag("dialogkit_keep_clear")));
         return above == 0 ? 0 : above + Math.round(8 * d);
     }
 

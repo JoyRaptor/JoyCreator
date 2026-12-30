@@ -592,6 +592,28 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.sourceDurationMs = sourceDurationMs;
     }
 
+    /**
+     * The long form the app's storage used before the card (12-29): nothing of ours calls it now, but the older app's own
+     * storage is still built against this class to prove it reads today's projects (run-wikicard.sh), so it stays.
+     */
+    public Clip(@NonNull String id, @NonNull Uri sourceUri, long inPointMs, long outPointMs, long sourceDurationMs,
+                float speedMultiplier, boolean audioMuted, float volumeLevel, int rotationDegrees, boolean flipHorizontal,
+                boolean flipVertical, @NonNull String cropPreset, float cropLeft, float cropTop, float cropRight,
+                float cropBottom) {
+        this(id, sourceUri, inPointMs, outPointMs, sourceDurationMs);
+        this.speedMultiplier = speedMultiplier;
+        this.audioMuted = audioMuted;
+        this.volumeLevel = volumeLevel;
+        this.rotationDegrees = rotationDegrees;
+        this.flipHorizontal = flipHorizontal;
+        this.flipVertical = flipVertical;
+        this.cropPreset = cropPreset;
+        this.cropLeft = cropLeft;
+        this.cropTop = cropTop;
+        this.cropRight = cropRight;
+        this.cropBottom = cropBottom;
+    }
+
     /** The same again as another clip, with an id of its own. */
     public Clip(@NonNull Clip other) {
         this(other, UUID.randomUUID().toString());

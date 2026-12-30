@@ -36,6 +36,9 @@ public final class ProjectShelf implements Shelf {
         /** What the folder's file {@code item} says when it is the copy this device last wrote or read, and no save waits; else null. */
         String inStep(String id, FolderIndex.Item item);
 
+        /** The folder copy this device last wrote or read; null when there was none, or a save waits. */
+        SharedCopy.Seen lastCopy(String id);
+
         /** What a project's folder form says. */
         String says(JsonObject folderForm);
 
@@ -123,12 +126,27 @@ public final class ProjectShelf implements Shelf {
         }
     }
 
-    @Override public Collection<String> uses(JoyFolder jf, String path) {
+    /** Only a project that still says what its last copy said: whatever else it is, it is not proved. */
+    @Override public Before before(JoyFolder jf, Thing t) throws IOException {
+        SharedCopy.Seen seen = studio.lastCopy(t.key);
+        String says = seen == null ? null : says(t);
+        if (says == null) return null;
+        JsonObject form = JsonParser.parseString(new String(studio.folderForm(jf, t.key), StandardCharsets.UTF_8)).getAsJsonObject();
+        return seen.hash.equals(studio.says(form))
+                ? new Before(t, seen.place, says, seen.hash, seen.size, seen.modified, filesOf(form)) : null;
+    }
+
+    private static Collection<String> filesOf(JsonObject form) {
         try {
-            return new ArrayList<>(read(jf, path).getAsJsonObject("joyFolder").getAsJsonObject("files").keySet());
+            return new ArrayList<>(form.getAsJsonObject("joyFolder").getAsJsonObject("files").keySet());
         } catch (RuntimeException none) {
             return Collections.emptyList();
         }
+    }
+
+    @Override public Collection<String> uses(JoyFolder jf, String path) {
+        JsonObject form = read(jf, path);
+        return form == null ? Collections.emptyList() : filesOf(form);
     }
 
     @Override public boolean busy(Thing t) {
@@ -140,11 +158,11 @@ public final class ProjectShelf implements Shelf {
         return t.key;
     }
 
-    @Override public void trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
-        jf.trashCopyFrom(from, new ByteArrayInputStream(studio.folderForm(jf, t.key)), null, now);
+    @Override public String trash(JoyFolder jf, Thing t, String from, long now) throws IOException {
+        return jf.trashCopyFrom(from, new ByteArrayInputStream(studio.folderForm(jf, t.key)), null, now);
     }
 
-    @Override public void takeOut(JoyFolder jf, Thing t, String says) throws IOException {
+    @Override public void takeOut(JoyFolder jf, Thing t, String says, String trashName) throws IOException {
         if (!says.equals(says(t)) || busy(t)) throw new IOException("a project has changed");
         File dir = new File(projects, t.key), to = new File(putAway, t.key);
         if (!putAway.isDirectory() && !putAway.mkdirs()) throw new IOException("no room to put a project away");
@@ -175,5 +193,13 @@ public final class ProjectShelf implements Shelf {
         }
         if (!projects.isDirectory() && !projects.mkdirs()) return false;
         return from.renameTo(to);
+    }
+
+    /**
+     * The person has emptied these out of the Trash for good: what was put away with them goes too, and nothing else does. A folder
+     * that another project still has files in stays. How many went.
+     */
+    public static int emptied(File projects, File putAway, Collection<JoyFolder.TrashItem> gone) {
+        return 0;   // MEND
     }
 }

@@ -57,6 +57,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         cc.joycreator.quiet.OldReports.onAppStart(this);         // usage reports an older version still kept: deleted once, before any detector
         cc.joycreator.record.AfterKill.onAppStart(this);         // a take the app died in: it no longer says it films
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written
+        cc.joycreator.foldergone.GoneLook.onAppStart(this);      // FOLDER-delete: first on the folder's thread, before anything is written there
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
     }
@@ -77,6 +78,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
     public void onAppBackgrounded() {
+        cc.joycreator.foldergone.GoneLook.onBehind();
         com.fadcam.joyfolder.android.PresetMirror.onAppBackground(this); // P084: settings (allow-list only) into the folder
         // App is in background, reset AppLock session
         SharedPreferencesManager.getInstance(this).setAppLockSessionUnlocked(false);
@@ -87,6 +89,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     @OnLifecycleEvent(Lifecycle.Event.ON_START)
     public void onAppForegrounded() {
+        cc.joycreator.foldergone.GoneLook.onFront(this);         // FOLDER-delete: what was deleted meanwhile, whatever screen opens
         // Don't send it for TextEditorActivity, TransparentPermissionActivity, etc.
         // which are transparent/standalone and shouldn't wake up the main app
         

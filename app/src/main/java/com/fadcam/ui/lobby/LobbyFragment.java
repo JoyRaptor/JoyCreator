@@ -498,6 +498,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             w.setNavigationBarColor(Studio.GROUND);
         } catch (Exception ignored) { }
         registerExportWatch();
+        cc.joycreator.foldergone.GoneLook.watch(o -> goneSeen(o, false));
         com.fadcam.joyfolder.studio.BackupActivity.maybeRemindFromLauncher(getActivity());   // BAK-1 weekly backup ask
         // First paint from what is already known (this visit's last read, or the last visit's),
         // then the disk is read off the main thread and the screen repaints once when it lands.
@@ -542,7 +543,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Override
     public void onPause() {
         ui.removeCallbacks(glanceAgain);
-        ui.removeCallbacks(goneAgain);
+        cc.joycreator.foldergone.GoneLook.watch(null);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
@@ -3136,7 +3137,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 FLog.w("Lobby", "projects not looked at in the folder", e);
             }
             io.execute(() -> {
-                lookForGone(app);   // after the news: what is new here is known by then
+                cc.joycreator.foldergone.GoneLook.run(app);   // after the news: what is new here is known by then
                 io.execute(supplies);
             });
         };
@@ -3150,24 +3151,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         });
     }
 
-    /** FOLDER-delete: what was deleted from the synced folder goes to the Trash, or is asked about when it is much. Folder thread. */
-    private void lookForGone(android.content.Context app) {
-        cc.joycreator.foldergone.GonePass.Outcome o;
-        try {
-            o = cc.joycreator.foldergone.GoneLook.look(app);
-        } catch (Exception e) {
-            FLog.w("Lobby", "what is gone from the folder was not looked at", e);
-            return;
-        }
-        if (o != null) ui.post(() -> goneSeen(o, false));
-    }
-
-    private final Runnable goneAgain = () -> {
-        if (!isAdded() || !isResumed()) return;
-        final android.content.Context app = requireContext().getApplicationContext();
-        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> lookForGone(app));
-    };
-
+    /** FOLDER-delete: what was deleted from the synced folder is in the Trash now, or is asked about when it is much. */
     private void goneSeen(@Nullable cc.joycreator.foldergone.GonePass.Outcome o, boolean answered) {
         if (!isAdded()) return;
         if (o != null && o.trashed > 0) {
@@ -3180,9 +3164,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             com.fadcam.ui.dialogkit.JoyToast.makeText(requireContext(), R.string.folder_gone_failed, android.widget.Toast.LENGTH_LONG).show();
         }
         if (o == null || !isResumed()) return;
-        ui.removeCallbacks(goneAgain);
-        long again = answered ? cc.joycreator.foldergone.GonePass.STILL_MS : o.again;   // no look ran while it was asked
-        if (again >= 0) ui.postDelayed(goneAgain, again + 1_000);
         if (o.askItems > 0 && !answered) cc.joycreator.foldergone.GoneLook.ask(requireActivity(), o, a -> goneSeen(a, true));
     }
 

@@ -185,7 +185,13 @@ pub(crate) fn forgot_us(inner: &Inner, peer: DeviceId) {
 
 /// It has told us what we may do there, so it knows us after all.
 pub(crate) fn knows_us(inner: &Inner, peer: DeviceId) {
-    lock(&inner.joybot).forgot_us.remove(&peer);
+    if lock(&inner.joybot).forgot_us.remove(&peer) {
+        inner.list_changed();
+    }
+}
+
+pub(crate) fn who_forgot_us(inner: &Inner) -> HashSet<DeviceId> {
+    lock(&inner.joybot).forgot_us.clone()
 }
 
 pub(crate) fn forget_device(inner: &Inner, peer: DeviceId) {

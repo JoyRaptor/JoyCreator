@@ -134,6 +134,12 @@ impl Real {
         Ok(real)
     }
 
+    /// After a lost key, once the owner said so: a new key, the old list put aside, and the engine started.
+    pub fn start_over(setup: Setup, events: EventFn) -> Result<Arc<Self>, String> {
+        joyportal_engine::start_over(&setup.data.join("engine"), Box::new(WindowsVault))?;
+        Self::start(setup, events)
+    }
+
     fn raw(&self, json: &str) -> String {
         match &*self.engine.read().unwrap_or_else(|e| e.into_inner()) {
             Some(engine) => engine.command(json),

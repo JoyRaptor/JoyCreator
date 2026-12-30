@@ -81,6 +81,7 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         hub = PortalHub.of(this);
         hub.acquire();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        PortalSkin.night(getWindow());
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(false);
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE

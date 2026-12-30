@@ -202,6 +202,13 @@ final class PortalSkin {
         }
     }
 
+    /** The strip with the clock, and the one under the page, in the wall's own black: the theme's gray stands out beside it. */
+    @SuppressWarnings("deprecation")    // Android 15 on draws no strip of its own there
+    static void night(android.view.Window w) {
+        w.setStatusBarColor(android.graphics.Color.BLACK);
+        w.setNavigationBarColor(android.graphics.Color.BLACK);
+    }
+
     /** Black with the room's graffiti wall, faint and in the room's blue, violet and pink; plain black if the picture cannot be read. */
     static Drawable wall(Context c) {
         Bitmap picture = null;

@@ -866,11 +866,39 @@ final class PortalOmnibar extends LinearLayout {
     /** The part of the row that moves. */
     private static final class Scroller extends FrameLayout {
         private final android.widget.OverScroller glide;
+        /** Takes the keys away softly where the row goes on, and nothing of the wall behind them. */
+        private final Paint soft = new Paint();
+        private final android.graphics.Matrix put = new android.graphics.Matrix();
+        private final int fade;
         int end;
 
         Scroller(Context c) {
             super(c);
             glide = new android.widget.OverScroller(c);
+            fade = PortalSkin.dp(c, 26);
+            soft.setShader(new LinearGradient(0, 0, 1, 0, 0xFF000000, 0, Shader.TileMode.CLAMP));
+            soft.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
+        }
+
+        /** The fade grows with what is still hidden on that side, so it comes and goes with the finger. */
+        @Override protected void dispatchDraw(@NonNull Canvas c) {
+            int x = getScrollX(), w = getWidth(), left = Math.min(fade, x), right = Math.min(fade, end - x);
+            if (left <= 0 && right <= 0) {
+                super.dispatchDraw(c);
+                return;
+            }
+            int kept = c.saveLayer(x, 0, x + w, getHeight(), null);
+            super.dispatchDraw(c);
+            if (left > 0) soften(c, x, left);
+            if (right > 0) soften(c, x + w, -right);
+            c.restoreToCount(kept);
+        }
+
+        private void soften(Canvas c, int edge, int by) {
+            put.setScale(by, 1);
+            put.postTranslate(edge, 0);
+            soft.getShader().setLocalMatrix(put);
+            c.drawRect(Math.min(edge, edge + by), 0, Math.max(edge, edge + by), getHeight(), soft);
         }
 
         @Override protected void measureChildWithMargins(View v, int w, int usedW, int h, int usedH) {

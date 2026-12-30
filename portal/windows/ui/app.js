@@ -316,7 +316,7 @@ Object.assign(P, {
     if (p.step === 'number') return `<h2>Same number on ${X(p.name)}?</h2><p class="num">${X(p.number)}</p><div class="row">${p.said ? `<p>Waiting for ${X(p.name)} to say yes…</p>` : btn('Yes, the same', 'yes', { c: 'hot' }) + btn('No', 'no')}</div>`;
     if (p.step === 'done') return `<div data-key="hk-${X(p.id)}" data-keep>${HandKeys.html({ ...byId(p.id), id: p.id, name: p.name }, 'computer')}</div>`;
     if (p.step === 'same') return `<div data-key="hs-${X(p.id)}" data-keep>${HandKeys.same({ kind: 'computer', ...byId(p.id), id: p.id, name: p.name }, { tone: colorOf(p.id), folders: !!keeps?.data.folders.some(f => (f.with || []).some(w => w.id === p.old)) })}</div>`;
-    return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>${p.again ? 'On your phone, open Joy Portal, tap this PC, and point it here.' : 'Open Joy Portal on the other device, choose Add a device, and point it here.'}</p><p class="tip">No camera? Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form></div></div><div class="row">${btn('Close', 'unpair')}</div>`;
+    return `<h2>Add a device</h2><div class="pair"><span class="qr">${p.qr ? `<img src="${X(p.qr)}" alt="Code to scan with the other device">` : 'Making the code…'}</span><div><p>Open Joy Portal on the other device, choose Add a device, and point it here.</p>${!p.blind ? '' : `<p class="tip">Paste one device’s ticket into the other.</p>${p.ticket ? btn(p.copied ? 'Ticket copied' : 'Copy my ticket', 'ticket') : ''}<form id="join"><label for="other">The other device’s ticket</label><div class="row"><input id="other" autocomplete="off" spellcheck="false" placeholder="Paste it here"><button class="b"><span>Join</span></button></div></form>`}</div></div><div class="row">${p.blind ? '' : btn('No camera?', 'blind')}${btn('Close', 'unpair')}</div>`;
   },
 });
 // What pairing makes: this PC, the other device, and the line that will join them.
@@ -380,8 +380,9 @@ const act = {
   share: () => run('pick_share').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }), unshare(i) { run('share_remove', { path: S.shared[i].path }).then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); },
   // The code to scan is there at once afterwards: it is the only thing left to do.
   solo() { C.solo = true; keep(); },
-  startover() { S.fresh = true; S.error = ''; draw(); run('start_over').then(d => { S.fresh = false; if (!d) return draw(); S.lost = false; S.failed = ''; begin(); act.add(); if (S.pair) S.pair.again = true; }); },
+  startover() { S.fresh = true; S.error = ''; draw(); run('start_over').then(d => { S.fresh = false; if (!d) return draw(); S.lost = false; S.failed = ''; begin(); act.add(); }); },
   add() { S.pair = { step: 'code' }; run('pair_open').then(d => { if (!S.pair || S.pair.step !== 'code') return; if (!d) { S.pair = null; return draw(); } S.pair.ticket = d.ticket; S.pair.qr = d.qr.startsWith('data:image/') ? d.qr : d.qr.includes('<svg') ? 'data:image/svg+xml,' + encodeURIComponent(d.qr) : ''; draw(); }); },
+  blind() { S.pair.blind = true; },
   ticket() { const t = document.createElement('textarea'); t.value = S.pair.ticket; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); S.pair.copied = 1; },
   yes() { S.pair.said = 1; run('pair_answer', { yes: true }).then(r => { if (r === null) { S.pair = null; draw(); } }); }, no() { S.pair = null; run('pair_answer', { yes: false }); },
   unpair() { const p = S.pair; S.pair = null; if (p?.step === 'same') S.twin = null; else if (p && p.step !== 'done') run('pair_close'); }, own(v) { if (!S.pair) return; const { id, later } = S.pair; S.pair = null; run('set_mine', { id, mine: v === '1' }).then(refresh); if (!later) { S.sel = id; S.panel = 'dev'; } if (v === '1') { S.given = id; askSame(); } },
@@ -1097,10 +1098,9 @@ let beat = 0; (function tick() { const n = performance.now(); if (!document.hidd
 
 drawNow();
 (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => Show.warm(), { timeout: 4000 });
-// The picture is served only together with the page.
-cmd('controllers').then(() => { const i = new Image(); i.onload = () => { S.hub = true; draw(); }; i.src = '/pad/art/bot.png'; }, () => {});
 const begin = () => run('status').then(s => {
   if (s?.failed) { S.failed = s.failed; S.lost = !!s.lost; return draw(); }
+  cmd('controllers').then(() => { const i = new Image(); i.onload = () => { S.hub = true; draw(); }; i.src = '/pad/art/bot.png'; }, () => {});   // refused until the engine runs; the picture is served only together with that page
   s?.errors?.forEach(showError); S.far = !!s?.far; // true once the program can open the far screen's window
   refresh().then(() => { loadClips(); loadPlays(); });
   run('receive_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); } });

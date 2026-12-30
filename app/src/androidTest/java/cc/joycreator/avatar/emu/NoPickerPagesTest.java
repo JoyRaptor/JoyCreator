@@ -28,6 +28,7 @@ import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
 import com.fadcam.forensics.ui.DetectChoice;
 import com.fadcam.forensics.ui.ForensicIntelligenceFragment;
 import com.fadcam.forensics.ui.ForensicsExportCenterFragment;
+import com.fadcam.joyfolder.studio.JoyFolderSetupActivity;
 import com.fadcam.shortcuts.HomeShortcut;
 import com.fadcam.ui.AboutFragment;
 import com.fadcam.ui.OverlayNavUtil;
@@ -70,6 +71,13 @@ public class NoPickerPagesTest extends EdgeChecks {
             throw new ActivityNotFoundException("No Activity found to handle " + intent);
         }
     };
+    /** The step that asks for the Joy Creator folder is not taken here: the main screen would go behind it. */
+    private final Instrumentation.ActivityMonitor folderStep = new Instrumentation.ActivityMonitor() {
+        @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+            return intent.getComponent() != null && JoyFolderSetupActivity.class.getName().equals(intent.getComponent().getClassName())
+                    ? new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) : null;
+        }
+    };
     private final List<String> heard = Collections.synchronizedList(new ArrayList<>());
     private SharedPreferences prefs;
     private boolean wall;
@@ -80,6 +88,7 @@ public class NoPickerPagesTest extends EdgeChecks {
         prefs = SharedPreferencesManager.getInstance(app).sharedPreferences;
         prefs.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         wall = DetectChoice.newWall(app);
+        Emu.ins().addMonitor(folderStep);
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             Emu.ins().getUiAutomation().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         }
@@ -91,6 +100,7 @@ public class NoPickerPagesTest extends EdgeChecks {
 
     @After public void after() {
         Emu.ins().removeMonitor(none);
+        Emu.ins().removeMonitor(folderStep);
         Emu.ins().getUiAutomation().setOnAccessibilityEventListener(null);
         DetectChoice.setNewWall(app, wall);
         QRScannerActivity.refuses = false;
@@ -243,7 +253,7 @@ public class NoPickerPagesTest extends EdgeChecks {
     /** This page over the main screen, as its own door opens it; the phone has nothing to open files, mail or web pages with from here on. */
     private Fragment page(Fragment f) throws Exception {
         Emu.ins().removeMonitor(none);
-        MainActivity m = open(MainActivity.class, new Intent().putExtra("navigate_to_tab", 0));
+        MainActivity m = open(MainActivity.class, new Intent());
         on = m;
         Emu.sleep(3000);
         ui(() -> { OverlayNavUtil.show(m, f, "test"); return null; });

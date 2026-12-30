@@ -59,6 +59,10 @@ N=$(count "seconds")     # every film is read with its length, and nothing else 
 has "wide film, 9 seconds" && res "PASS films: read aloud as name and length" || res "FAIL films: 'wide film, 9 seconds' is not what the screen reader gets"
 has "square film, 1 minute, 5 seconds" && res "PASS films: minutes and seconds are read" || res "FAIL films: 1 minute, 5 seconds is not read"
 
+# 3b. Scrolled by about half a film: the films fade out right under the head, with no uncut band above the fade.
+swipe 540 1300 540 1150 600; settle 2; shot films-scrolled
+swipe 540 1150 540 1500 600; settle 2
+
 # 4. Three chosen: numbered in the order of the taps, the button counts them.
 tap_text "wide film"; settle 2; tap_text "square film"; settle 2; tap_text "second tall"; settle 3; shot three-chosen; dump three-chosen
 has "Add 3 films" && res "PASS choosing: the button says Add 3 films" || res "FAIL choosing: the button does not say Add 3 films"
@@ -113,7 +117,12 @@ if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
     shot studio-chooser
     if in_front FilePickActivity; then
         res "PASS Studio: Add, Video clip opens our chooser"
-        tap_text "wide film"; settle 2; tap_text "Add this film"; settle 25; shot studio-added
+        # Two are chosen and one is removed before the button is pressed: Studio gets the other and says the line.
+        tap_text "wide film"; settle 2; tap_text "square film"; settle 2
+        adb shell "rm -f '$FILMS/square film.mp4'"; scan "$FILMS/square film.mp4"; settle 4
+        tap_text "Add 2 films"; sleep 2; shot studio-one-gone
+        has "no longer there" && res "PASS Studio: says that 1 film is no longer there" || res "FAIL Studio: the line about the film that is gone is not on the screen"
+        settle 22; shot studio-added
         in_front FaditorEditorActivity && res "PASS Studio: back in Studio after adding" || res "FAIL Studio: not back in Studio after adding"
         # Studio asks about the clip it just got, or keeps a copy of it among its own files
         K1=$(kept)

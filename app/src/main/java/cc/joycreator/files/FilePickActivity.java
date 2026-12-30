@@ -129,6 +129,14 @@ public final class FilePickActivity extends AppCompatActivity {
         };
         list.setVerticalFadingEdgeEnabled(true);
         list.setFadingEdgeLength(dp(24));
+        // The 12 above the first row belong to that row, not to the list: Android starts a list's fade below its
+        // top padding, and a scrolled film then showed uncut in that padding, above the fade.
+        list.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override public void getItemOffsets(@NonNull android.graphics.Rect out, @NonNull View view,
+                    @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                if (parent.getChildAdapterPosition(view) == 0) out.top = dp(12);
+            }
+        });
         list.setId(R.id.file_pick_list);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
@@ -178,7 +186,7 @@ public final class FilePickActivity extends AppCompatActivity {
             FrameLayout.LayoutParams underHead = (FrameLayout.LayoutParams) list.getLayoutParams();
             underHead.topMargin = b.top + dp(64);
             list.setLayoutParams(underHead);
-            list.setPadding(b.left, dp(12), b.right, dp(100) + b.bottom);
+            list.setPadding(b.left, 0, b.right, dp(100) + b.bottom);
             bottomBar = b.bottom;
             return in;
         });

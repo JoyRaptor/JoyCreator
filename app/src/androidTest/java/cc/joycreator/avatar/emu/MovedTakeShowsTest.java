@@ -33,7 +33,7 @@ import java.util.List;
  * app into the Joy Creator folder (FR2-d): afterwards it should still show in the list of takes and in the Library, as it did
  * before. Emulator only: it picks a folder through Android's picker. Test takes only: both are named "TEST fr2d ...", the
  * only names the move takes today (RecordingsMoveRun.REAL_TAKES is off, and the debug switch realForTest is NOT used here).
- * Today it does not show in the list of takes: a KNOWN FAULT. The checks for it pass while it is there and say so, and fail
+ * Today it shows in the Library (a plain check) but not in the list of takes: a KNOWN FAULT. The checks for it pass while it is there and say so, and fail
  * with "mended: turn this check round" once the takes show. The move itself, the files and putting back are plain checks.
  */
 @RunWith(AndroidJUnit4.class)
@@ -119,8 +119,9 @@ public class MovedTakeShowsTest {
         else {
             List<String> gone = new ArrayList<>();
             for (String n : NAMES) if (!shown.contains(n.substring(0, n.length() - 4))) gone.add(n);
+            // A plain check since run 52660683228: the Library shows both, each once, as recordings.
             if (gone.isEmpty()) say("the Library shows both after the move");
-            else say("KNOWN FAULT, still there: after the move a take whose name is not one of ours is not in the Library: " + gone);
+            else wrong.append("\nnot in the Library after the move: ").append(gone);
         }
 
         RecordingsMove.Result back = RecordingsMoveRun.work(app, false, true);

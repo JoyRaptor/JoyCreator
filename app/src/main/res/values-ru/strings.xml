@@ -166,8 +166,6 @@
     <string name="video_menu_copy_filename">Копировать имя файла</string>
 
     <!-- Video Info Strings -->
-    <string name="video_info_file_name">Имя файла</string>
-    <string name="video_info_last_modified">Последнее изменение</string>
     <string name="video_info_copy_clipboard">Копировать в буфер обмена</string>
     <string name="video_info_copy_subtitle">Копировать информацию о видео</string>
     <string name="video_menu_mark_viewed">Отметить как просмотренное</string>
@@ -329,7 +327,6 @@
     <string name="prefs_reset_not_matched">Ввод не соответствует DELETE</string>
     <string name="universal_confirm">Подтвердить</string>
     <string name="universal_close">Закрыть</string>
-    <string name="dialog_del_confirm">Удалить</string>
     <string name="dialog_multi_video_del_title">Удалить выбранные видео?</string>
     <string name="dialog_multi_video_del_note">Вы абсолютно, положительно уверены, что хотите стереть эти видео(а) из существования?</string>
     <string name="dialog_multi_video_del_yes">Удалить</string>
@@ -1766,11 +1763,8 @@ Joy Creator использует фрагментированный формат
 
     <string name="records_batch_save_custom_location_desc">Выберите одну папку для всех выбранных видео в этом запуске.</string>
 
-    <string name="records_batch_custom_export_started">Экспорт %1$d видео в выбранную папку…</string>
 
-    <string name="records_batch_custom_export_invalid_folder">Выбранная папка недоступна для записи.</string>
 
-    <string name="records_batch_custom_export_done">Экспорт завершён. Успешно: %1$d • Ошибки: %2$d</string>
 
     <string name="records_batch_faditor_sheet_title">Пакетные действия Studio</string>
 
@@ -2393,47 +2387,28 @@ Joy Creator использует фрагментированный формат
 
     <string name="forensics_insights_title">Аналитическая сводка</string>
 
-    <string name="forensics_insights_subtitle">24-часовой анализ угроз и ситуационный отчёт.</string>
 
     <string name="forensics_heatmap_cd">Тепловая карта активности</string>
 
     <string name="forensics_heatmap_legend">Яркие точки означают повторяющееся движение. Тусклые точки — меньше активности.</string>
 
-    <string name="intel_total_detections">ВСЕГО ОБНАРУЖЕНИЙ</string>
 
-    <string name="intel_threat_assessment">ОЦЕНКА УГРОЗ</string>
 
-    <string name="intel_detection_breakdown">РАЗБИВКА ОБНАРУЖЕНИЙ</string>
 
-    <string name="intel_activity_timeline">ХРОНОЛОГИЯ АКТИВНОСТИ</string>
 
-    <string name="intel_zone_analysis">АНАЛИЗ ЗОН</string>
 
-    <string name="intel_zone_desc">Распределение активности по секторам кадра камеры</string>
 
-    <string name="intel_key_observations">КЛЮЧЕВЫЕ НАБЛЮДЕНИЯ</string>
 
-    <string name="intel_personnel">ПЕРСОНАЛ</string>
 
-    <string name="intel_vehicles">ТРАНСПОРТ</string>
 
-    <string name="intel_animals">ЖИВОТНЫЕ</string>
 
-    <string name="intel_objects">ОБЪЕКТЫ</string>
 
-    <string name="intel_no_data">Данные аналитики отсутствуют.\nМониторинг активов активен.</string>
 
-    <string name="intel_time_window">24-часовое окно мониторинга</string>
 
-    <string name="intel_range_24h">24 Ч</string>
 
-    <string name="intel_range_7d">7 ДНЕЙ</string>
 
-    <string name="intel_range_30d">30 ДНЕЙ</string>
 
-    <string name="intel_range_all">ВСЁ ВРЕМЯ</string>
 
-    <string name="intel_range_summary_24h">Последние 24 часа</string>
 
 <!-- Audio Device Types -->
     <string name="audio_device_type_wired_headset">Проводная гарнитура</string>
@@ -2473,80 +2448,30 @@ Joy Creator использует фрагментированный формат
     <!-- Forensics Appearance -->
     <string name="forensics_clip_black">Чёрная скрепка</string>
     <string name="forensics_clip_red">Красная скрепка</string>
-    <string name="forensics_clip_style_helper">Выберите цвет скрепки для карточек галереи.</string>
-    <string name="forensics_clip_style_title">Стиль скрепки</string>
-    <string name="forensics_copy_done">Детали улик скопированы</string>
-    <string name="forensics_delete_selected_helper">Выбранные улики будут перемещены в Корзину и могут быть восстановлены из недавно удалённых.</string>
-    <string name="forensics_delete_selected_title">Удалить %1$d выбранных улик?</string>
-    <string name="forensics_detected_label">Обнаружено: %1$s</string>
     <string name="forensics_event_proof_frame">Кадр доказательства события</string>
-    <string name="forensics_evidence_details">Детали улик</string>
-    <string name="forensics_export_action">Экспортировать пакет улик</string>
-    <string name="forensics_export_done">Экспорт улик сохранён в: %1$s</string>
-    <string name="forensics_export_no_path">Место экспорта ещё не выбрано.</string>
-    <string name="forensics_export_pick_path">Выберите место экспорта</string>
-    <string name="forensics_export_pick_path_first">Сначала выберите место экспорта.</string>
-    <string name="forensics_export_running">Сборка экспорта улик…</string>
-    <string name="forensics_export_selected_path">Назначение: %1$s</string>
-    <string name="forensics_export_source_warning">Ссылки на исходное видео включены для отслеживаемости. Если медиафайл перемещён или удалён из исходного расположения, ссылки воспроизведения могут не работать, а снимки остаются основными уликами.</string>
-    <string name="forensics_export_stats">Готово к экспорту: %1$d снимков • %2$s</string>
-    <string name="forensics_export_subtitle">Создаёт пакет JSON метаданных + снимков из сохранённых форензика-улик.</string>
-    <string name="forensics_export_title">Центр экспорта</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Листайте кадры для предпросмотра моментов</string>
     <string name="forensics_frames_hint_fallback">Резервный предпросмотр (точные ключевые кадры могут отличаться)</string>
-    <string name="forensics_gallery_deleted_toast">%1$d перемещено в корзину • %2$d удалено</string>
     <string name="forensics_gallery_empty">Нет снимков улик для текущих фильтров.</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Нет улик, соответствующих этому фильтру</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">ИИ-обнаруженные кадры из ваших записей появятся здесь</string>
     <string name="forensics_gallery_empty_title">Доска улик пуста</string>
     <string name="forensics_gallery_selected_count">%1$d выбрано</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">Выбран %1$d</item>
-        <item quantity="few">Выбрано %1$d</item>
-        <item quantity="many">Выбрано %1$d</item>
-        <item quantity="other">Выбрано %1$d</item>
-    </plurals>
     <string name="forensics_gallery_sort_event_type">Тип события</string>
     <string name="forensics_gallery_source_missing">Видео отсутствует: доступны только снимки-улики.</string>
     <string name="forensics_gallery_stats">Элементов: %1$d • Хранилище снимков: %2$s</string>
     <string name="forensics_gallery_title">Галерея улик</string>
-    <string name="forensics_grid_1">1 колонка</string>
-    <string name="forensics_grid_2">2 колонки</string>
-    <string name="forensics_grid_3">3 колонки</string>
-    <string name="forensics_grid_4">4 колонки</string>
-    <string name="forensics_grid_5">5 колонок</string>
-    <string name="forensics_grid_helper">Выберите количество колонок в галерее.</string>
-    <string name="forensics_grid_option">Сетка</string>
-    <string name="forensics_info_body">Галерея улик хранит снимки, сделанные во время активных сессий записи.\n\nСнимки являются самостоятельными файлами улик и остаются просматриваемыми, даже если исходное видео перемещено или удалено.\n\nДля элементов, связанных с видео, используйте детали улик в просмотрщике фото, чтобы перейти к исходному видео, когда доступно.</string>
-    <string name="forensics_info_helper">Улики появляются здесь сразу после захвата снимков во время записи.</string>
-    <string name="forensics_info_line_1">Действия с исходным видео доступны только пока существует ссылка на оригинал.</string>
-    <string name="forensics_info_line_2">Если видео изменено или удалено, снимки остаются доступными как самостоятельные улики.</string>
-    <string name="forensics_info_line_3">Используйте Центр экспорта для упаковки снимков и метаданных в архив.</string>
-    <string name="forensics_info_title">Информация об уликах</string>
     <string name="forensics_media_all">Все источники</string>
     <string name="forensics_media_available">Видео доступно</string>
     <string name="forensics_media_missing">Оригинальное видео недоступно. Используются только сохранённые улики.</string>
     <string name="forensics_media_missing_only">Видео отсутствует</string>
-    <string name="forensics_not_available">Недоступно</string>
-    <string name="forensics_open_source_video">Открыть исходное видео</string>
-    <string name="forensics_section_actions">Действия</string>
-    <string name="forensics_section_appearance">Внешний вид</string>
     <string name="forensics_serial_strip">улики</string>
-    <string name="forensics_snapshot_only">Только снимок</string>
     <string name="forensics_sort_confidence">Наивысшая уверенность</string>
     <string name="forensics_sort_evidence_rich">Богатые уликами</string>
     <string name="forensics_sort_label">Сортировка: %1$s</string>
     <string name="forensics_source_label">Источник: %1$s</string>
     <string name="forensics_sort_newest">Сначала новые</string>
     <string name="forensics_tape_classic">Классическая лента</string>
-    <string name="forensics_tape_style_helper">Выберите дизайн ленты для меток индекса улик.</string>
-    <string name="forensics_tape_style_title">Стиль ленты</string>
     <string name="forensics_tape_torn">Рваная лента</string>
-    <string name="forensics_timeline_label">Позиция на хронологии</string>
-    <string name="forensics_unknown_source">Неизвестный источник</string>
     <string name="forensics_unknown_time">Неизвестное время</string>
-    <string name="forensics_video_linked">Видео связано</string>
 
     <!-- Front Video Mirror -->
     <string name="front_video_mirror_disable">Отключить отражение фронтального видео</string>
@@ -2574,16 +2499,9 @@ Joy Creator использует фрагментированный формат
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
 
     <!-- Intel Summaries -->
-    <string name="intel_range_summary_7d">Последние 7 дней</string>
-    <string name="intel_range_summary_30d">Последние 30 дней</string>
-    <string name="intel_range_summary_all">Все записанные данные</string>
-    <string name="intel_tap_bar_hint">Нажмите на столбец для почасовой разбивки</string>
-    <string name="intel_zone_desc_v2">Ваш вид камеры разделён на 9 зон. Ярче = больше активности обнаружено в этой области.</string>
 
     <!-- Lab -->
-    <string name="lab_hide_thumbnails_title">Режим секретности</string>
     <string name="lab_hide_thumbnails_redacted">ЗАРЕДАКТИРОВАНО</string>
-    <string name="lab_section_about">О программе</string>
 
     <!-- Mini Apps -->
     <string name="mini_apps_title">Мини-приложения</string>
@@ -2877,7 +2795,6 @@ Joy Creator использует фрагментированный формат
     <string name="watermark_utm_off">Выкл</string>
     <string name="watermark_utm_on">Вкл — координаты универсальной поперечной проекции Меркатора</string>
     <string name="watermark_utm_helper">UTM делит Землю на 60 зон и конвертирует широту/долготу в восточное и северное смещение в метрах. Используется военными, геодезистами и топографическими картами для точного позиционирования.\n\nКак читать: «Зона 42N — 372 684 м E, 3 512 334 м N» = Зона 42 в Северном полушарии, 372 684 метра восточного смещения, 3 512 334 метра северного смещения.</string>
-    <string name="export_center">Центр экспорта</string>
     <string name="remote_server_status">Статус сервера</string>
     <string name="remote_server_endpoints">Конечные точки сервера</string>
     <string name="remote_get_requests">GET-запросы</string>
@@ -3256,13 +3173,12 @@ Joy Creator использует фрагментированный формат
     <string name="trash_cannot_access_dir">Не удалось получить доступ к каталогу корзины.</string>
     <string name="trash_error_opening">Ошибка открытия файла.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Не указано место экспорта</string>
     <string name="generic_delete_failed">Удаление не удалось</string>
     <string name="generic_save_failed">Сохранение не удалось</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Экспорт не удался</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Живой предпросмотр доступен только для фронтальной/задней камеры</string>

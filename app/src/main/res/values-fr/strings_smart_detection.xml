@@ -3,12 +3,21 @@
 <resources>
     <string name="smart_detection_empty_title">Le Story Board est vide</string>
     <string name="smart_detection_empty_hint">Les images repérées par la caméra apparaîtront ici</string>
-    <string name="smart_detection_empty_glyph_desc">Rien détecté pour l\'instant</string>
-    <string name="smart_detection_tip_close">Fermer</string>
     <string name="smart_detection_tip_back">Retour</string>
     <string name="smart_detection_tip_menu">Menu Détection intelligente</string>
     <string name="smart_detection_tip_select_all">Tout sélectionner</string>
-    <string name="smart_detection_tip_sort">Trier</string>
-    <string name="smart_detection_tip_grid">Changer la grille</string>
-    <string name="smart_detection_tip_scroll">Remonter en haut</string>
+    <!-- Which of Detect's pages open, and saving its pictures (2026-12-29). -->
+    <string name="detect_choice_heading">Ancien et nouveau</string>
+    <string name="detect_choice_wall">Nouveau mur de photos</string>
+    <string name="detect_choice_wall_note">Un essai, dans le style de la Library</string>
+    <string name="detect_choice_pages">Pages classiques</string>
+    <string name="detect_choice_pages_note">L\'ancien résumé, l\'export, le menu et les détails de l\'image</string>
+    <string name="detect_do_save">Enregistrer</string>
+    <string name="detect_do_save_tip">Enregistrer ces images</string>
+    <string name="detect_save_copy">Copier dans Downloads</string>
+    <string name="detect_save_copy_note">Dans %1$s. Elles restent aussi dans Detect.</string>
+    <string name="detect_save_move">Déplacer dans Downloads</string>
+    <string name="detect_save_move_note">Dans %1$s. Elles quittent Detect.</string>
+    <string name="detect_save_folder">Copier dans un dossier</string>
+    <string name="detect_save_folder_note">Vous choisissez lequel</string>
 </resources>

@@ -1098,6 +1098,7 @@
   "title": "Change a card that sits on top of the video",
   "detail": "Double-tap a card that lies on top of the video to change its words or pick a style, picture or font from your online library, as you already can with a full-screen card. One Undo takes it back. Today only Joybot can change such a card.",
   "size": 3,
-  "source": "Left over from P121, 12-25. Reckoned at 40 to 60 lines in the editor plus tests; the model is set_slide in ai/actions/SlideActions.java, which changes both kinds of card with one Undo"
+  "source": "Left over from P121, 12-25. Reckoned at 40 to 60 lines in the editor plus tests; the model is set_slide in ai/actions/SlideActions.java, which changes both kinds of card with one Undo",
+  "status": "done"
  }
 ]

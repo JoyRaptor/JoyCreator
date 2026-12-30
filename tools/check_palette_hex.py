@@ -20,10 +20,7 @@ ALLOWED = {
         "the hover widget's rainbow: a wheel of every hue, which nobody edits; the cyan in it stands for itself, not for an accent",
 }
 # (file, the line's own words) -> the fault
-KNOWN = {
-    ("app/src/main/java/com/fadcam/ui/library/StoryBoardCardView.java", "tag = LibraryViews.line(c, 10f, 0xFF22D3EE, true, Type.MEDIUM);"):
-        "a Story Board card's small tag types the cyan by hand, where it should say Studio.ARMED",
-}
+KNOWN = {}
 bad, seen = [], set()
 for base in ("app/src/main/java", "joybrush-android/src/main", "joybrush/androidkit/src/main"):
     for p in (ROOT / base).rglob("*"):

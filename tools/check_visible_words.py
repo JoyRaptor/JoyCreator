@@ -66,10 +66,7 @@ ALLOWED = {
 }
 
 # (kind of hit, resource key) -> the fault
-KNOWN = {
-    ("OLDNAME", "screen_page_waves_look"): "the sound waves page says VisLab, where the room's name is MusicScape",
-    ("OLDNAME", "screen_page_waves_looks"): "the sound waves page's button and heading say VisLab looks, where the room's name is MusicScape",
-}
+KNOWN = {}
 
 UI_CALL = re.compile(
     r"(?:\.(?:setText|setTitle|setMessage|setHint|setContentDescription|setTooltipText|setSubtitle|setError|setLabel|setSummary|"

@@ -57,13 +57,13 @@ fn own_devices_are_introduced_only_with_the_setting_on_and_removals_reach_one_th
     assert_eq!(nb.event("introduced", |_| true)["mark"], there["mark"]);
     until("they connect by themselves", || (has(&nb, "Laptop")?["state"] == "online").then_some(()));
     // The phone knows the laptop only by introduction: it does not believe it about removing anybody.
-    nc.ok("forget", json!({"id": has(&nc, "Desk").unwrap()["id"]}));
+    nc.ok("forget", json!({"id": has(&nc, "Desk").unwrap()["id"], "everywhere": true}));
     std::thread::sleep(std::time::Duration::from_secs(2));
     assert!(has(&nb, "Desk").is_some(), "the phone kept the desk");
     // The desk removes the laptop while the phone is away.
     let laptop = has(&na, "Laptop").unwrap()["id"].clone();
     drop(nb);
-    na.ok("forget", json!({"id": laptop}));
+    na.ok("forget", json!({"id": laptop, "everywhere": true}));
     let nb = b.start();
     until("the removal arrives", || has(&nb, "Laptop").is_none().then_some(()));
     assert_eq!(nb.event("removed_by", |_| true)["by"], "Desk");
@@ -134,7 +134,7 @@ fn a_device_that_lies_gets_nowhere_and_what_it_brought_goes_with_it() {
     // A removed key does not come back.
     lie(&nb, "Desk", [1; 32], "One");
     let one = id_of(&na, "One");
-    na.ok("forget", json!({"id": one}));
+    na.ok("forget", json!({"id": one, "everywhere": true}));
     lie(&nb, "Desk", [1; 32], "One");
     // One by hand: the laptop, introduced first, then paired.
     let laptop = bytes(&id_of(&nb, "Laptop"));
@@ -150,13 +150,13 @@ fn a_device_that_lies_gets_nowhere_and_what_it_brought_goes_with_it() {
     settle();
     assert_eq!(names_of(&na), ["Extra 2", "Extra 3", "Extra 4", "Friend", "Laptop", "Liar"]);
     // Removing the liar takes what it brought, and says so.
-    let answer = na.ok("forget", json!({"id": id_of(&na, "Liar")}));
+    let answer = na.ok("forget", json!({"id": id_of(&na, "Liar"), "everywhere": true}));
     let mut also: Vec<&str> = answer["also"].as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap()).collect();
     also.sort();
     assert_eq!(also, ["Extra 2", "Extra 3", "Extra 4"]);
     assert_eq!(names_of(&na), ["Friend", "Laptop"]);
     // A removed one paired by hand again stays, also after a restart.
-    na.ok("forget", json!({"id": id_of(&na, "Friend")}));
+    na.ok("forget", json!({"id": id_of(&na, "Friend"), "everywhere": true}));
     nf.ok("forget", json!({"id": id_of(&nf, "Desk")}));
     pair_fresh(&na, &nf, "Friend");
     settle();
@@ -182,7 +182,7 @@ fn a_removal_takes_what_was_brought_on_a_device_that_was_away() {
     lie(&nb, "Tablet", [9; 32], "Stranger");
     until("introduced", || has(&nd, "Stranger").map(drop));
     drop(nd);
-    na.ok("forget", json!({"id": id_of(&na, "Liar")}));
+    na.ok("forget", json!({"id": id_of(&na, "Liar"), "everywhere": true}));
     let nd = d.start();
     let told = nd.event("removed_by", |_| true);
     assert_eq!((&told["name"], &told["also"][0]["name"]), (&json!("Liar"), &json!("Stranger")));
@@ -219,4 +219,37 @@ fn a_device_that_switches_on_late_is_still_told() {
     nb.ok("introduce", json!({"on": true}));
     nc.ok("introduce", json!({"on": true}));
     until("told after all", || (has(&nb, "Laptop").is_some() && has(&nc, "Phone").is_some()).then_some(()));
+}
+
+#[test]
+fn only_here_stays_here_and_everywhere_reaches_the_owners_other_devices_without_any_setting() {
+    let (a, b, c, f) = (Device::new("Desk"), Device::new("Phone"), Device::new("Laptop"), Device::new("Friend"));
+    let (na, nb, nc, nf) = (a.start(), b.start(), c.start(), f.start());
+    pair(&na, &nb);
+    own(&na, &nb, "Desk", "Phone");
+    pair_fresh(&na, &nc, "Laptop");
+    own(&na, &nc, "Desk", "Laptop");
+    pair_fresh(&nb, &nc, "Laptop");
+    own(&nb, &nc, "Phone", "Laptop");
+    // A friend of the phone, who also knows the laptop.
+    pair_fresh(&nb, &nf, "Friend");
+    pair_fresh(&nf, &nc, "Laptop");
+    // Only here, which is also what no word about it means.
+    na.ok("forget", json!({"id": id_of(&na, "Laptop"), "everywhere": false}));
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    assert_eq!((names_of(&na), names_of(&nb)), (vec!["Phone".to_owned()], vec!["Desk".into(), "Friend".into(), "Laptop".into()]));
+    // The friend says "everywhere": it is not the phone's owner, so the phone keeps the laptop.
+    nf.ok("forget", json!({"id": id_of(&nf, "Laptop"), "everywhere": true}));
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    assert_eq!(names_of(&nb), ["Desk", "Friend", "Laptop"]);
+    // Paired again by hand, and then everywhere, while the phone is away.
+    pair_fresh(&na, &nc, "Laptop");
+    own(&na, &nc, "Desk", "Laptop");
+    drop(nb);
+    na.ok("forget", json!({"id": id_of(&na, "Laptop"), "everywhere": true}));
+    let nb = b.start();
+    assert_eq!(nb.event("removed_by", |_| true)["by"], "Desk");
+    assert_eq!(names_of(&nb), ["Desk", "Friend"]);
+    // Nobody was introduced to anybody by all this.
+    assert_eq!(names_of(&na), ["Phone"]);
 }

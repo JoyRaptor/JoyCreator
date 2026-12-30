@@ -44,7 +44,7 @@ abstract class JoyBrushBlends extends JoyBrushDaily {
             String worst = "";
             for (int i = 0; i < is.length; i++) {
                 int under = at[1][i], over = at[2][i];
-                if (is[i] == 0 || under == 0 || over == 0 || !plain(under)) continue;      // (on the photos only, and not where two of the first one's colours meet)
+                if (is[i] == 0 || at[0][i] == 0 || under == 0 || over == 0 || !plain(under)) continue;      // (on the photos only, and not where two of the first one's colours meet)
                 if (mode.equals("Hue") && span(rgb(over)) < .15) continue;                                  // (a grey has no hue to read)
                 // it cuts through the paper too (GlPaintEngine's own words), and what a hole looks like is not the walk's to say: nothing of the three is left
                 double by = mode.equals("Erase below") ? Math.max(0, 40 - Math.min(apart(is[i], at[0][i]), Math.min(apart(is[i], under), apart(is[i], over)))) : beyond(mode, rgb(under), rgb(over), rgb(is[i])) * 255;

@@ -39,11 +39,22 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
         return share;
     }
 
+    /** The words and looks JoyBrush keeps on the layers. */
+    private String kept() {
+        StringBuilder s = new StringBuilder();
+        try {
+            Object canvas = get(jb, "canvas");
+            for (Object l : (Iterable<?>) call(call(canvas, "getLayers"), "getLayers")) s.append(call(canvas, "layerText", (String) call(l, "getId"))).append('\n');
+        } catch (Exception e) { throw new AssertionError(e); }
+        return s.toString();
+    }
+
     /**
      * The look picked and the pop-up's button pressed, until the words are drawn. A phone with no graphics chip can take longer over a look
      * than JoyBrush waits (30 s, StudioTextLab's TIMED_OUT in the phone's log): it then says so, and the look is tried again as a person would.
      */
     private void place(String look, String button, String shot) throws Exception {
+        String was = kept();
         for (int i = 1; i <= 5; i++) {
             if (Emu.find("The words to place on the drawing", 2000) == null) press("Text: type words");
             Emu.clickText("TitleScreen look", 15_000);
@@ -53,8 +64,8 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
             Emu.clickText("=" + button, 10_000);
             long t = android.os.SystemClock.uptimeMillis();
             boolean gone = until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null);
-            boolean not = Emu.find("That look could not be drawn", 2500) != null;
-            log.append(look).append(", try ").append(i).append(": ").append(not ? "JoyBrush says it could not be drawn" : "drawn").append(" after ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
+            boolean not = !until(8000, () -> !was.equals(kept()));                             // (what it says goes by itself, often before the pop-up is seen gone)
+            log.append(look).append(", try ").append(i).append(": ").append(not ? "not drawn" : "drawn").append(" after ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
             shot(shot + "-" + i + "-gone");
             check(gone, "the pop-up closes by itself");
             if (!not) { still(); return; }

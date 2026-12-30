@@ -70,11 +70,11 @@ public final class StudioBendMainTest {
                 String name = NAMES[i];
                 onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, TIMES[which]));
                 Thread.sleep(900);
-                onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, which));
-                Thread.sleep(600);
-                // A tap on the clip in the timeline chooses it on its row too; that is what puts the box on its picture.
-                onMain(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) field(a, "editorTimeline"))
-                        .selectLayerItemById(clip(which).getId()));
+                // The user's own tap on the clip in the timeline: what the timeline tells the editor then.
+                onMain(() -> {
+                    Object taps = field(field(a, "editorTimeline"), "listener");
+                    ((com.fadcam.ui.faditor.timeline.EditorTimelineView.OnSegmentActionListener) taps).onSegmentSelected(which);
+                });
                 Thread.sleep(1500);
                 shot(name + "-selected");
                 boolean button = !named("Bend").isEmpty();

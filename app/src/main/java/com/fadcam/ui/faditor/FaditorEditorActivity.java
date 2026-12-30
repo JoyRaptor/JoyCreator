@@ -1732,6 +1732,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         selectedClipIndex = index;
         Clip clip = getSelectedClip();
         selectedClipId = clip == null ? null : clip.getId();
+        // The handles are over ONE clip's picture: when the film moves on to another clip, they go.
+        if (transformSpineClipId != null && !transformSpineClipId.equals(selectedClipId)) exitTransformMode();
+    }
+
+    /**
+     * STU-bendmain: the user's own tap on a clip of the film puts the handles on its picture (the owner, 2026-09-04:
+     * "selecting a spine clip puts the eight smart handles on its picture"). The box was built and nothing led to it:
+     * a film clip is chosen by {@link #selectSegment}, never as a row item, and only row items asked for handles.
+     * A tap that lets the clip go takes them down.
+     */
+    private void filmClipHandles(int index) {
+        if (project == null || isPicking()) return;
+        Clip clip = index >= 0 && index < project.getTimeline().getClipCount() ? project.getTimeline().getClip(index) : null;
+        if (clip == null) {
+            if (transformSpineClipId != null) exitTransformMode();
+            return;
+        }
+        // A row item chosen before has let go by now (a film tap clears it); its handles must not stay under these.
+        updatePreviewHandlesForSelection(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                clip, project.getTimeline().clipStarts()[index]));
     }
 
     /** Selects a clip of the film, and shows it where the playhead stands in it; -1 selects none. */
@@ -4166,6 +4186,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
                 final boolean fromCard = letGoOfTransition();   // its card was open: the clip's drawer takes its place
                 selectSegment(index);
+                filmClipHandles(index);
                 if (fromCard && index >= 0 && getSelectedClip() != null) showMasterFxDrawer(getSelectedClip());
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:

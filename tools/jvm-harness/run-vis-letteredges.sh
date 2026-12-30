@@ -29,5 +29,5 @@ if [ -n "$GLSLC" ]; then
   done
   echo "ok   words.frag compiles for all seven Letters arrive choices"
 else
-  no_glslc
+  echo "NOT RUN: the shaders put through the compiler: no glslc on this machine"
 fi

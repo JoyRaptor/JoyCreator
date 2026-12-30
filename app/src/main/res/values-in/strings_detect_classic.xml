@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The words of Detect's classic pages (FadCam's gallery, insights, export, info sheet and side menu), kept while those
+         pages can still be chosen. They go with the pages, when the owner says so. -->
+    <string name="video_info_file_name">Nama File</string>
+    <string name="video_info_last_modified">Terakhir Diubah</string>
+    <string name="records_batch_custom_export_started">Mengekspor %1$d video ke folder yang dipilih…</string>
+    <string name="records_batch_custom_export_invalid_folder">Folder yang dipilih tidak dapat ditulis.</string>
+    <string name="records_batch_custom_export_done">Ekspor selesai. Berhasil: %1$d • Gagal: %2$d</string>
+    <string name="dialog_del_confirm">Hapus</string>
+    <string name="forensics_insights_subtitle">Analisis ancaman dan laporan situasi 24 jam.</string>
+    <string name="intel_total_detections">TOTAL DETEKSI</string>
+    <string name="intel_threat_assessment">PENILAIAN ANCAMAN</string>
+    <string name="intel_detection_breakdown">RINCIAN DETEKSI</string>
+    <string name="intel_activity_timeline">TIMELINE AKTIVITAS</string>
+    <string name="intel_zone_analysis">ANALISIS ZONA</string>
+    <string name="intel_zone_desc">Distribusi aktivitas sektor bingkai kamera</string>
+    <string name="intel_key_observations">OBSERVASI KUNCI</string>
+    <string name="intel_personnel">PERSONEL</string>
+    <string name="intel_vehicles">KENDARAAN</string>
+    <string name="intel_animals">HEWAN</string>
+    <string name="intel_objects">OBJEK</string>
+    <string name="intel_no_data">Belum ada data aktivitas.\nPemantauan aktivitas aktif.</string>
+    <string name="intel_time_window">Jendela pemantauan 24 jam</string>
+    <string name="intel_range_24h">24J</string>
+    <string name="intel_range_7d">7 HARI</string>
+    <string name="intel_range_30d">30 HARI</string>
+    <string name="intel_range_all">SEMUA WAKTU</string>
+    <string name="intel_range_summary_24h">24 jam terakhir</string>
+    <string name="intel_range_summary_7d">7 hari terakhir</string>
+    <string name="intel_range_summary_30d">30 hari terakhir</string>
+    <string name="intel_range_summary_all">Semua data tercatat</string>
+    <string name="intel_tap_bar_hint">Ketuk batang mana pun untuk rincian per jam</string>
+    <string name="intel_zone_desc_v2">Tampilan kamera Anda dibagi menjadi 9 zona. Lebih terang = lebih banyak aktivitas terdeteksi di area tersebut.</string>
+    <string name="forensics_gallery_deleted_toast">%1$d dipindahkan ke sampah • %2$d dihapus</string>
+    <plurals name="forensics_gallery_selected_count_plural">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="forensics_delete_selected_title">Hapus %1$d item bukti yang dipilih?</string>
+    <string name="forensics_delete_selected_helper">Bukti yang dipilih akan dipindahkan ke Sampah dan dapat dipulihkan dari Baru Saja Dihapus.</string>
+    <string name="forensics_grid_option">Tata Letak Grid</string>
+    <string name="forensics_grid_helper">Pilih berapa kolom yang ditampilkan di galeri.</string>
+    <string name="forensics_grid_2">2 kolom</string>
+    <string name="forensics_grid_3">3 kolom</string>
+    <string name="forensics_grid_4">4 kolom</string>
+    <string name="forensics_grid_1">1 kolom</string>
+    <string name="forensics_grid_5">5 kolom</string>
+    <string name="forensics_info_title">Info Bukti</string>
+    <string name="forensics_info_body">Galeri Snapshot menyimpan snapshot yang diambil selama sesi rekaman berlangsung.\n\nSnapshot adalah file mandiri dan tetap bisa dilihat walau video sumbernya dipindah atau dihapus.\n\nUntuk item yang terhubung ke video, pakai detail snapshot di penampil foto untuk melompat ke rekaman sumber kalau tersedia.</string>
+    <string name="forensics_info_helper">Bukti muncul di sini segera setelah snapshot diambil selama perekaman.</string>
+    <string name="forensics_info_line_1">Aksi video sumber hanya tersedia saat tautan video asli ada.</string>
+    <string name="forensics_info_line_2">Jika video diubah atau dihapus, snapshot tetap tersedia sebagai bukti mandiri.</string>
+    <string name="forensics_info_line_3">Gunakan Pusat Ekspor untuk membundel snapshot dan metadata ke dalam arsip.</string>
+    <string name="forensics_export_title">Pusat Ekspor</string>
+    <string name="forensics_gallery_empty_subtitle_no_data">Frame terdeteksi AI dari rekaman Anda akan muncul di sini</string>
+    <string name="forensics_gallery_empty_subtitle_filtered">Tidak ada bukti yang cocok dengan filter ini</string>
+    <string name="forensics_export_action">Ekspor paket bukti</string>
+    <string name="forensics_export_subtitle">Membuat paket metadata JSON + snapshot dari bukti forensik tersimpan.</string>
+    <string name="forensics_export_source_warning">Tautan video sumber disertakan untuk kemampuan lacak. Jika media dipindahkan atau dihapus dari lokasi asli, tautan pemutaran mungkin gagal dan snapshot tetap sebagai bukti utama.</string>
+    <string name="forensics_export_done">Ekspor bukti disimpan ke: %1$s</string>
+    <string name="forensics_export_running">Membangun ekspor bukti…</string>
+    <string name="forensics_export_stats">Siap ekspor: %1$d snapshot • %2$s</string>
+    <string name="forensics_export_pick_path">Pilih tujuan ekspor</string>
+    <string name="forensics_export_pick_path_first">Pilih tujuan ekspor terlebih dahulu.</string>
+    <string name="forensics_export_no_path">Belum ada tujuan ekspor yang dipilih.</string>
+    <string name="forensics_export_selected_path">Tujuan: %1$s</string>
+    <string name="forensics_open_source_video">Buka video sumber</string>
+    <string name="forensics_evidence_details">Detail bukti</string>
+    <string name="forensics_detected_label">Terdeteksi: %1$s</string>
+    <string name="forensics_section_actions">Aksi</string>
+    <string name="forensics_section_appearance">Tampilan</string>
+    <string name="forensics_clip_style_title">Gaya Klip Binder</string>
+    <string name="forensics_clip_style_helper">Pilih warna klip untuk kartu galeri.</string>
+    <string name="forensics_tape_style_title">Gaya Selotip</string>
+    <string name="forensics_tape_style_helper">Pilih desain selotip untuk tag indeks bukti.</string>
+    <string name="forensics_not_available">Tidak tersedia</string>
+    <string name="forensics_video_linked">Video tertaut</string>
+    <string name="forensics_snapshot_only">Hanya snapshot</string>
+    <string name="forensics_unknown_source">Sumber tidak diketahui</string>
+    <string name="forensics_timeline_label">Posisi timeline</string>
+    <string name="forensics_copy_done">Detail bukti disalin</string>
+    <string name="lab_hide_thumbnails_title">Mode Rahasia</string>
+    <string name="lab_section_about">Tentang</string>
+    <string name="export_center">Pusat Ekspor</string>
+    <string name="forensics_export_failed">Ekspor gagal</string>
+    <string name="library_save_gallery_queued">Menyimpan salinan ke galerimu. Kemajuannya tampil di Rekaman dan notifikasi.</string>
+    <plurals name="library_batch_save_queued">
+        <item quantity="other">Menyimpan %d video ke galerimu. Kemajuannya tampil di Rekaman dan notifikasi.</item>
+    </plurals>
+    <string name="smart_detection_empty_glyph_desc">Belum ada yang terdeteksi</string>
+    <string name="smart_detection_tip_close">Tutup</string>
+    <string name="smart_detection_tip_sort">Urutkan</string>
+    <string name="smart_detection_tip_grid">Ubah tata letak kisi</string>
+    <string name="smart_detection_tip_scroll">Gulir ke atas</string>
+</resources>

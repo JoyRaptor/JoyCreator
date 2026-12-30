@@ -205,7 +205,7 @@ public final class OnTimeAudioTest {
         }
         // finding the run-up, with a real AAC encoder (desktop FFmpeg's has 1024, and a second of its own put in front)
         boolean ffmpeg = hasFfmpeg();
-        if (!ffmpeg) System.out.println("NOT CHECKED here: finding the run-up in a real AAC file, 18 checks (no ffmpeg on this machine)");
+        if (!ffmpeg) System.out.println("NOT RUN: finding the run-up in a real AAC file, 18 checks: no ffmpeg on this machine");
         for (int ch : ffmpeg ? new int[]{1, 2, 6} : new int[0]) for (int extra : new int[]{0, 1024, 700}) {
             short[] burst = RunUp.burst();
             java.io.File raw = java.io.File.createTempFile("burst", ".pcm"), aac = java.io.File.createTempFile("burst", ".aac"), back = java.io.File.createTempFile("back", ".pcm");

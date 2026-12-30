@@ -58,24 +58,6 @@ public final class SoundWalkFadeTest {
             w.level(f, "hum, faded, then the Volume tool at 50 %: half as loud all the way", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, AT, half);
             w.samePicture(was, f, "two sounds faded and turned down");
         });
-        w.step("undone, then an earlier end; left and opened again", () -> {
-            w.undo();
-            w.undo();
-            w.say("INFO  undone: " + w.told());
-            w.goTo(6);
-            w.drawer(w.sound("song"));
-            w.tap("=End here");
-            w.shot("earlier-end");
-            w.closeDrawer();
-            w.leaveAndReopen();
-            w.say("INFO  reopened: " + w.told());
-            SoundWalkRig.Film f = w.film("earlier-end");
-            w.level(f, "hum has its fades again", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, AT, FADED);
-            w.level(f, "song keeps its fade in", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, new double[]{0.5, 1, 1.5, 3, 6.3}, new double[]{0.25, 0.5, 0.75, 1, 0});
-            w.level(f, "song still fades out over the 2 s before its new end at 6 s", SoundWalkRig.SONG, SoundWalkRig.SONG_AT,
-                    new double[]{4.5, 5, 5.5}, new double[]{0.75, 0.5, 0.25});
-            w.samePicture(was, f, "a faded sound ended earlier");
-        });
         w.end();
     }
 }

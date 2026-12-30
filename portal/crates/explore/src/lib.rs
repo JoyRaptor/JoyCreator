@@ -640,7 +640,7 @@ impl Inner {
                 .as_str()
                 .or_else(|| item["path"].as_str())
                 .unwrap_or_default();
-            let (real, place) = places.resolve(disk, path)?;
+            let (real, place) = self.changeable(places, path)?;
             if real == place.path {
                 return Err("A whole place cannot be put in the bin".into());
             }
@@ -711,6 +711,24 @@ impl Inner {
         Ok(answer)
     }
 
+    /// As [`Places::resolve`], for a thing that is to be moved, renamed or
+    /// binned: the asked path itself may not be a link or junction. Resolving
+    /// follows one to where it leads, and what would then be changed is the
+    /// folder it points at, not the link he sees.
+    fn changeable<'a>(
+        &self,
+        places: &'a Places,
+        path: &str,
+    ) -> Result<(PathBuf, &'a Place), Fault> {
+        let found = places.resolve(&*self.disk, path)?;
+        // As written, without what a trailing separator would make of it.
+        let asked: PathBuf = Path::new(path).components().collect();
+        if self.disk.seen(&asked).is_ok_and(|seen| seen.link) {
+            return Err("A link is left where it is".into());
+        }
+        Ok(found)
+    }
+
     fn changed(&self, dir: &Path) {
         if let Some(tell) = read(&self.tell) {
             tell(
@@ -747,6 +765,9 @@ impl Inner {
                 return Err(unknown());
             }
             for path in paths {
+                if disk.seen(&path).is_ok_and(|seen| seen.link) {
+                    return Err("A link is left where it is".into());
+                }
                 let real = disk.real(&path).map_err(|_| "That is no longer there")?;
                 if real
                     .file_name()
@@ -758,7 +779,7 @@ impl Inner {
             }
         }
         for from in args["from"].as_array().into_iter().flatten() {
-            let (real, place) = places.resolve(disk, &path_of(from))?;
+            let (real, place) = self.changeable(places, &path_of(from))?;
             if real == place.path {
                 return Err("A whole place cannot be moved or copied".into());
             }
@@ -881,7 +902,7 @@ impl Inner {
         let disk = &*self.disk;
         let name = args["name"].as_str().unwrap_or_default();
         put::good_name(name)?;
-        let (real, place) = places.resolve(disk, args["path"].as_str().unwrap_or_default())?;
+        let (real, place) = self.changeable(places, args["path"].as_str().unwrap_or_default())?;
         let id = put::fresh_id();
         let stop = AtomicBool::new(false);
         let mut quiet = |_: &str, _: u64| {};

@@ -266,6 +266,7 @@ final class ScreenTake implements ScreenFilm {
         cc.joycreator.record.TakeTimes.slowStart();
         recording = true;
         cc.joycreator.record.TakeTimes.mark("the take says it films");
+        pictureCame();      // a picture of the screen that is already waiting: not left for the still-screen drawing a second later
         if (!painted) return;
         shape.follow(drawing.handler());
         drawing.handler().postDelayed(still, STILL_MS);

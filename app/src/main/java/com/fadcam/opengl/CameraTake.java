@@ -246,6 +246,8 @@ public final class CameraTake implements CameraFilm {
             filming = true;
             cc.joycreator.record.TakeTimes.mark("the take says it films");
             keepWords();
+            // A camera that gave a picture before this moment tells of no other until that one is taken in: take it now.
+            pictureCame();
         } catch (RuntimeException e) {
             FLog.e(TAG, "The take did not begin", e);
             stopRecording();

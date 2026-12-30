@@ -68,6 +68,22 @@ class ExportWriteTest {
     }
 
     @Test
+    fun anOldFileThatCannotBeReadIsNotTouchedWhetherOrNotItsSizeIsKnown() {
+        for (size in listOf<Long?>(300L, null)) {
+            val old = ByteArray(300) { 7 }
+            val place = Place(old, room = 5000)
+            try {
+                ExportWrite.write(picture, place::open, { size }, place::remove,
+                    ExportWrite.Before({ throw java.io.FileNotFoundException("Permission denied") }, java.io.File.createTempFile("spare", ".bin")))
+                fail("nothing may be written over a file that could not be read (size $size)")
+            } catch (e: JbArchiveException) {
+                assertTrue(e.message!!, e.message!!.contains("has not been touched"))
+            }
+            assertArrayEquals(old, place.bytes)
+        }
+    }
+
+    @Test
     fun aWholeWriteIsLeftAlone() {
         val place = ByteArrayOutputStream()
         var removed = false

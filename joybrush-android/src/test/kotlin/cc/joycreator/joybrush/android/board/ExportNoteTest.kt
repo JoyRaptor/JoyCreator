@@ -70,9 +70,35 @@ class ExportNoteTest {
     @Test fun oneOnItsWayToTheJoyCreatorFolderIsClearedFromTheCache() {
         val app = RuntimeEnvironment.getApplication()
         val staged = FolderExport.stage(app.cacheDir, "Cat.png").apply { writeText("half") }
-        // Android's Uri.fromFile takes "C:\..." for a host name, so on a Windows PC the same place is written Java's way
-        note.begin(if (File.separatorChar == '\\') Uri.parse(staged.toURI().toString()) else Uri.fromFile(staged)); closed()
+        note.begin(at(staged)); closed()
         assertTrue(note.leftOver().single().startsWith("\"Cat.png\" wasn't finished"))
         assertFalse(staged.exists())
+    }
+
+    // Android's Uri.fromFile takes "C:\..." for a host name, so on a Windows PC the same place is written Java's way
+    private fun at(file: File) = if (File.separatorChar == '\\') Uri.parse(file.toURI().toString()) else Uri.fromFile(file)
+
+    private val picture = ByteArray(1000) { it.toByte() }
+
+    /** As JoyBrush writes a picture to [file]: what is there is kept safe first ([ExportNote.before]). */
+    private fun write(file: File, uri: Uri = at(file)) = ExportWrite.write(picture, { file.outputStream() },
+        { if (file.isFile) file.length() else throw java.io.FileNotFoundException("no such file") }, { file.delete() }, note.before(uri))
+
+    /** Back to Avatar, Send to Studio, Share a picture and an export into the Joy Creator folder all write a file that is not there yet (12-30). */
+    @Test fun aPictureIsWrittenWhereNoFileIsYet() {
+        val file = FolderExport.stage(RuntimeEnvironment.getApplication().cacheDir, "part.png")
+        assertFalse(file.exists())
+        write(file)
+        assertTrue(picture.contentEquals(file.readBytes()))
+    }
+
+    @Test fun whatIsThereAndCannotBeReadIsNotWrittenOver() {
+        val folder = File(RuntimeEnvironment.getApplication().cacheDir, "not a file").apply { mkdirs() }
+        val untouched = File(RuntimeEnvironment.getApplication().cacheDir, "untouched.png").apply { writeText("old") }
+        for (uri in listOf(at(folder), place)) {   // a place that is there, and one of another app's that will not say
+            val said = try { write(untouched, uri); "written" } catch (e: cc.joycreator.joybrush.androidkit.io.JbArchiveException) { e.message!! }
+            assertTrue("$uri: $said", "has not been touched" in said)
+            assertEquals("old", untouched.readText())
+        }
     }
 }

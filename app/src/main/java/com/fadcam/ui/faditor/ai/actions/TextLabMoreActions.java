@@ -171,7 +171,7 @@ final class TextLabMoreActions {
             boolean clear = Boolean.TRUE.equals(a.bool("clear"));
             if (clear && kind == LookExport.Kind.VIDEO) throw new ActionError("A video can't be see-through: a picture or a moving sheet can.");
             String where = TextLabHands.make(c.app, t.look, t.words, kind, at(SHAPES, a.str("shape"), 0), at(SIZES, a.str("size"), 1), clear, a.has("seconds") ? a.num("seconds") : 5);
-            if (where.contains("/")) AppUndo.did(kind == LookExport.Kind.VIDEO ? "video" : kind == LookExport.Kind.SHEET ? "moving sheet" : "picture", () -> LibraryHands.isThere(c.app, where) ? "there" : "gone", () -> {
+            if (LibraryHands.isThere(c.app, where)) AppUndo.did(kind == LookExport.Kind.VIDEO ? "video" : kind == LookExport.Kind.SHEET ? "moving sheet" : "picture", () -> LibraryHands.isThere(c.app, where) ? "there" : "gone", () -> {
                 com.fadcam.ui.library.VideoKeepRun.takeBack(c.app, where);
                 return "It is in the Trash.";
             });

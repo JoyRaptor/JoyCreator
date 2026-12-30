@@ -114,8 +114,47 @@ public final class RecordingsMoveHuntTests {
         is("the move leaves it on the folder's film", w.links.get("p9"), "joy:Mine/holiday.mp4");
         w.open().putBack(T0 + DAY + HOUR);
         is("the take's own projects are back inside", w.links.get("p1").startsWith("joy:"), false);
-        known("it still plays the folder's film, which is still there", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
+        is("it still plays the folder's film, which is still there", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
         w.whole("back");
+    }
+
+    /** The same when the move itself could not tell one project and took everything back at once. */
+    static void aFailedMoveLeavesOtherProjects() throws Exception {
+        part("a project that used the folder's own film: the move fails half-way");
+        RecordingsMoveTests.World w = RecordingsMoveTests.filled();
+        File there = new File(w.folder, "Mine/holiday.mp4");
+        there.getParentFile().mkdirs();
+        Files.write(there.toPath(), "first film".getBytes("UTF-8"));
+        w.links.put("p9", "joy:Mine/holiday.mp4");
+        w.films.put("p9", RecordingsMoveTests.sha(there));
+        w.breakLinks = 2;                          // p1 follows, p2 cannot be written
+        w.run(T0 + DAY);
+        is("the take stays inside the app, and its projects with it", state(w, "FadCam/Camera/Back/FadCam_1.mp4") + " " + w.links.get("p1").startsWith("joy:") + " " + w.links.get("p2").startsWith("joy:"), "kept false false");
+        is("the folder's project was not sent inside", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
+        w.whole("then");
+    }
+
+    /** Stopped between writing down who plays the folder's film and pointing the take's projects at it: asked once only. */
+    static void whoPlayedItIsAskedOnce() throws Exception {
+        part("a project that used the folder's own film: cut off and begun again");
+        for (int at = 1; at < 12; at++) {
+            RecordingsMoveTests.World w = RecordingsMoveTests.filled();
+            File there = new File(w.folder, "Mine/holiday.mp4");
+            there.getParentFile().mkdirs();
+            Files.write(there.toPath(), "first film".getBytes("UTF-8"));
+            w.links.put("p9", "joy:Mine/holiday.mp4");
+            w.films.put("p9", RecordingsMoveTests.sha(there));
+            w.breakLinks = at;                     // one project after another cannot be written, once
+            w.run(T0 + DAY);
+            w.breakLinks = 0;
+            w.run(T0 + DAY + HOUR);
+            w.run(T0 + DAY + 2 * HOUR);
+            w.open().putBack(T0 + DAY + 3 * HOUR);
+            w.open().putBack(T0 + DAY + 4 * HOUR);
+            is("cut at " + at + ": the folder's project still plays the folder's film", w.links.get("p9") + " " + there.isFile(), "joy:Mine/holiday.mp4 true");
+            is("cut at " + at + ": the take's own projects are inside", w.links.get("p1").startsWith("joy:") || w.links.get("p2").startsWith("joy:"), false);
+            w.whole("cut " + at);
+        }
     }
 
     // ── names ──
@@ -352,6 +391,8 @@ public final class RecordingsMoveHuntTests {
     public static void main(String[] a) throws Exception {
         putBackGoesOnPastOneThatCannot();
         putBackLeavesOtherProjects();
+        aFailedMoveLeavesOtherProjects();
+        whoPlayedItIsAskedOnce();
         namesAreKept();
         growsWhileCopied();
         theFolderRefusesOnce(true);

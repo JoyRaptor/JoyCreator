@@ -40,11 +40,11 @@ public class BannerAboveTabsTest extends MessageChecks {
     }
 
     @Test public void aMessageStandsAboveTheTabs() throws Exception {
-        Emu.turn();
         out = Emu.dir("banner-above-tabs");
         com.fadcam.SharedPreferencesManager.getInstance(app).sharedPreferences.edit()
                 .putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         AvatarSendToStudioTest.chooseFolder(app, out, log);
+        Emu.turn();                                                            // (after the folder: its button must be on the screen)
         stay(true);
         for (int i = 0; i < ROOM.length; i++) {
             final int tab = i;

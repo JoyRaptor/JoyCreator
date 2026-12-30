@@ -8,8 +8,10 @@
 # Heavy: each suite compiles part of the app with javac. It takes the machine's build lock
 # (jb-gradle.lock, see tasks/AGENT_START.md) for the whole run and refuses if someone holds it.
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = none failed).
-# A suite that cannot run here (a program is missing) prints "NOT RUN: <reason>" and exits 77: it is counted by itself,
-# neither passed nor failed. 77 without that line, or the line without 77, counts as what it would otherwise be.
+# A suite that cannot run here prints "NOT RUN: <what>: <why>" and exits 77: it is counted by itself, neither passed nor
+# failed. One that leaves only a part out prints the same line and exits 0: it is counted as partly run, not as passed. 77
+# without that line is a failure, and so is a suite that ends well without a word or with nothing counted. Each such line
+# stands in not-run.txt beside this file (tools/check_no_silent_skips.py).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 # Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
@@ -24,7 +26,7 @@ STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list abo
 STUDIO_SUITES="$STUDIO_SUITES avatar-drawingupdate avatar-filemoves avatar-joybrushdoor avatar-lidlimit avatar-looktones avatar-looseends avatar-meshlines avatar-topps-upgrade avatar-walkeralloc" # forgotten until 12-25: Avatar (own line)
 STUDIO_SUITES="$STUDIO_SUITES look-bench-judge sprite-v4bench spritelab-bench spritelab-features spritelab-edge" # forgotten until 12-25: the verdicts of the phone benches (own line)
 # tledges, tlgrow (and vis-letteredges) compile shaders with the NDK's glslc (glslc.sh finds it). Without one they pass on their
-# text checks alone, and a line NOT COMPLETE under their PASS says so.
+# text checks alone, and are counted as partly run.
 STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector siblingrelink scenedrops sheethold stretch" # forgotten until 12-25: the timeline and transitions (own line)
 STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
 STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
@@ -167,22 +169,32 @@ trap 'rm -f "$LOCK"' EXIT
 
 LOGS=tools/jvm-harness/out-studio-all
 mkdir -p "$LOGS"
-pass=0; fail=0; failed=""; notrun=0; skipped=""
+pass=0; fail=0; failed=""; notrun=0; skipped=""; partly=0; parts=""
 for s in $SUITES; do
   script="tools/jvm-harness/run-$s.sh"
   if [ ! -f "$script" ]; then echo "MISSING  $s"; fail=$((fail+1)); failed="$failed $s"; continue; fi
   start=$(date +%s)
   bash "$script" > "$LOGS/$s.log" 2>&1; rc=$?
-  if [ "$rc" = 0 ]; then
-    printf 'PASS     %-16s %3ss\n' "$s" "$(( $(date +%s) - start ))"; pass=$((pass+1))
-    grep '^NOT COMPLETE' "$LOGS/$s.log" | sed 's/^/           /'
-  elif [ "$rc" = 77 ] && why=$(grep -m1 '^NOT RUN: ' "$LOGS/$s.log"); then
-    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$(( $(date +%s) - start ))" "${why#NOT RUN: }"
+  took=$(( $(date +%s) - start ))
+  if [ "$rc" = 0 ] && ! grep -q '[^[:space:]]' "$LOGS/$s.log"; then
+    printf 'FAIL     %-16s %3ss  it ended well without a word: nothing shows that it tested anything\n' "$s" "$took"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && tail -1 "$LOGS/$s.log" | grep -qE '(^|[^0-9.])0 (pass(ed)?|checks|tests|assertions)\b'; then
+    printf 'FAIL     %-16s %3ss  it ended well and tested nothing: %s\n' "$s" "$took" "$(tail -1 "$LOGS/$s.log" | cut -c1-120)"
+    fail=$((fail+1)); failed="$failed $s"
+  elif [ "$rc" = 0 ] && grep -qE '^NOT RUN: .+: .+' "$LOGS/$s.log"; then
+    grep -E '^NOT RUN: .+: .+' "$LOGS/$s.log" | while IFS= read -r why; do
+      printf 'PARTLY   %-16s %3ss  not run: %s\n' "$s" "$took" "${why#NOT RUN: }"; done
+    partly=$((partly+1)); parts="$parts $s"
+  elif [ "$rc" = 0 ]; then
+    printf 'PASS     %-16s %3ss\n' "$s" "$took"; pass=$((pass+1))
+  elif [ "$rc" = 77 ] && why=$(grep -m1 -E '^NOT RUN: .+: .+' "$LOGS/$s.log"); then
+    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$took" "${why#NOT RUN: }"
     notrun=$((notrun+1)); skipped="$skipped $s"
   else
-    printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$(( $(date +%s) - start ))" "$LOGS/$s.log"
+    printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$took" "$LOGS/$s.log"
     fail=$((fail+1)); failed="$failed $s"
   fi
 done
-echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}"
+echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}${parts:+, $partly partly run ->$parts}"
 exit "$fail"

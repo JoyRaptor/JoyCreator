@@ -3,4 +3,6 @@
 # only adds a test script starts this list and not the gate.
 cd "$(dirname "$0")/../.." || exit 1
 PY=python; command -v python >/dev/null 2>&1 || PY=python3
-"$PY" -B tools/test_check_test_lists.py && "$PY" -B tools/check_test_lists.py
+"$PY" -B tools/test_check_test_lists.py && "$PY" -B tools/check_test_lists.py || exit 1
+# Nor does one leave work out without a word (tools/check_no_silent_skips.py).
+"$PY" -B tools/test_check_no_silent_skips.py && "$PY" -B tools/check_no_silent_skips.py

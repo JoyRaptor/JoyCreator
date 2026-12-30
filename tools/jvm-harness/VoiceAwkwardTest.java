@@ -59,7 +59,7 @@ public final class VoiceAwkwardTest {
             float[] x = r == null ? new float[0] : sides(r.bakedFile);
             check(r != null && Math.abs(x.length / 96000.0 - 5) < 0.1 && peak(x) < 0.02, String.format(Locale.US, "%s, %s: stays quiet (peak %.4f) %s", f.getName(), c, peak(x), err[0] == null ? "" : err[0]));
         }
-        if (said == null) { VoicePreviewTest.finish(); return; }
+        if (said == null) { System.out.println("NOT RUN: spoken words, awkward sound: SPEECH is not set"); VoicePreviewTest.finish(); return; }
         File talk = new File(dir, "talk.wav");
         VoiceEdgesTest.ffmpeg("-i", said, "-t", "12", "-ac", "1", "-ar", "48000", talk.getPath());
         String[][] kinds = {

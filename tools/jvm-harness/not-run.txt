@@ -1,0 +1,25 @@
+# The places where a test may leave work out. Each prints, at the start of a line,  NOT RUN: <what>: <why>  with the words below,
+# and then counts as "not run" or "partly run", never as passed. tools/check_no_silent_skips.py holds the scripts and this list
+# to each other: a place that is not here fails, and so does a line here whose place is gone.
+# (The two Kotlin files use JUnit's own skip, which cannot print our line; tools/cloud/junit_summary.py names those tests.)
+# file | what | why | on GitHub (read from the workflow files on 12-29, not from a run's log)
+tools/jvm-harness/run-loudness.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/CleanAudioAlignTest.java | the alignment with a real ffmpeg | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/JoinListTest.java | a real join, 2 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/OnTimeAudioTest.java | finding the run-up in a real AAC file, 18 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-reversebake.py | real films, frame for frame | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-tledges.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
+tools/jvm-harness/run-tlgrow.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
+tools/jvm-harness/run-vis-letteredges.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
+tools/jvm-harness/run-avatar-mask.sh | the phone against the pilot | no node on this machine | runs: the GitHub machine has node
+tools/jvm-harness/run-face.sh | the phone against the pilot | no node on this machine | runs: the GitHub machine has node
+tools/jvm-harness/run-debuglog.sh | the log line list | no python on this machine | runs: python is there
+tools/jvm-harness/run-stereo.sh | PreviewAudioTest | its file is not there | runs: the file is in the repository
+tools/jvm-harness/DeepFilterNetTest.java | our sound against the reference render | DFN_REF_IN and DFN_REF_OUT are not set | NEVER runs: the reference sound is not in the repository
+tools/jvm-harness/RoomEchoTest.java | our sound against the reference render | ECHO_IN16, ECHO_CLEAN48 and ECHO_REF are not set | NEVER runs: the reference sound is not in the repository
+tools/jvm-harness/run-frame-parity.sh | the live comparison | no film, time and phone were given | NEVER runs: it needs a phone; the planted faults do run
+tools/jvm-harness/VoiceAwkwardTest.java | spoken words, awkward sound | SPEECH is not set | NEVER runs: run-voicepreview.py, which starts it, is on no list
+tools/cloud/run-tests.sh | a whole runner | this branch does not have it | runs, unless the branch is older than the runner
+tools/cloud/run-tests.sh | the shader checks | this branch does not have them | runs when jb-gl is asked for, unless the branch is older
+joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/brush/imports/AbrRealFilesTest.kt | 4 tests of real brush files | testdata-local, or JOYBRUSH_TESTDATA, is not there | NEVER runs: the brush files are not in the repository
+joybrush-android/src/test/kotlin/cc/joycreator/joybrush/android/library/TwoPhonesTest.kt | 2 tests | Windows does not rename onto a file that is there | runs: Linux does

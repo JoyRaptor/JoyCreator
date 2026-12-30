@@ -32,6 +32,17 @@ public final class FolderIndex {
         public String origin;
         public final boolean plugin;
 
+        /**
+         * The day it was made, where the file's own date is not that day: a take brought into the folder on a phone that
+         * will not have a file's date set (FR2-d). 0 when the file's date is the day.
+         */
+        public long made;
+
+        /** The day to show for it. */
+        public long when() {
+            return made > 0 ? made : modified;
+        }
+
         Item(String path, long size, long modified, boolean plugin) {
             this.path = path;
             this.size = size;
@@ -56,6 +67,12 @@ public final class FolderIndex {
         it.fingerprint = fingerprint;
         it.origin = origin;
         byPath.put(path, it);
+    }
+
+    /** The day a file was made is not its own date: see {@link Item#made}. 0 takes that back. Nothing for a file not indexed. */
+    public synchronized void made(String path, long at) {
+        Item it = byPath.get(path);
+        if (it != null) it.made = at;
     }
 
     public synchronized void remove(String path) {
@@ -87,6 +104,8 @@ public final class FolderIndex {
                 } else if (old != null) {
                     it.origin = old.origin;
                 }
+                // The same file as long as it is as big: its date may be set at last, and the day it was made stays.
+                if (old != null && old.size == it.size && old.made != it.modified) it.made = old.made;
             }
             // Origins of vanished items carry over to an unclaimed new item with the same fingerprint later.
             for (Item old : byPath.values()) {
@@ -243,6 +262,7 @@ public final class FolderIndex {
             j.addProperty("modified", it.modified);
             if (it.fingerprint != null) j.addProperty("fp", it.fingerprint);
             if (it.origin != null) j.addProperty("origin", it.origin);
+            if (it.made > 0) j.addProperty("made", it.made);
             if (it.plugin) j.addProperty("plugin", true);
             arr.add(j);
         }
@@ -259,6 +279,7 @@ public final class FolderIndex {
                     j.get("modified").getAsLong(), j.has("plugin") && j.get("plugin").getAsBoolean());
             if (j.has("fp")) it.fingerprint = j.get("fp").getAsString();
             if (j.has("origin")) it.origin = j.get("origin").getAsString();
+            if (j.has("made")) it.made = j.get("made").getAsLong();
             idx.byPath.put(it.path, it);
         }
         return idx;

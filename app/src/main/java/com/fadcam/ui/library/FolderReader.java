@@ -179,7 +179,7 @@ public final class FolderReader {
         }
         LibraryKind kind = LibraryClassifier.kindOf(file, fi.origin, captureOf(file));
         LibraryItem it = new LibraryItem("folder:" + fi.path, kind, FileKind.baseOf(file),
-                fi.modified, fi.size, LibraryClassifier.isSharedIn(fi.origin));
+                fi.when(), fi.size, LibraryClassifier.isSharedIn(fi.origin));   // a take brought in: the day it was filmed
         it.fileKind = fk;
         it.fileName = file;
         it.folderPath = fi.path;

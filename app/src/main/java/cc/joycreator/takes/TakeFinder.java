@@ -208,6 +208,8 @@ public final class TakeFinder {
      */
     private void joyFolder(Uri tree, List<Doc> top) {
         Set<String> exports = new HashSet<>(), places = new LinkedHashSet<>(), filmed = new HashSet<>();
+        // A take whose file could not be given its date when it was brought in: the day it was filmed, as the Library shows it.
+        java.util.Map<String, Long> made = new java.util.HashMap<>();
         places.add("");
         // A take brought in from inside the app keeps the name the person gave it (FR2-d): it is a take all the same, of the
         // kind its original was. Without this the original was hidden, the copy not counted, and the take gone from the list.
@@ -220,6 +222,7 @@ public final class TakeFinder {
                 boolean export = "export".equals(it.origin), take = "recording".equals(it.origin);
                 if (export) exports.add(name);
                 if (take) filmed.add(it.path);       // put there by us as a take, under whatever name
+                if (it.made > 0) made.put(it.path, it.made);
                 if (export || take || RecordingStoragePaths.JoyKind.ofName(name) != null) places.add(Placement.parentOf(it.path));
             }
             for (Role r : new Role[]{Role.RECORDINGS, Role.EXPORTS}) if (jf.roles.get(r) != null) places.add(jf.roles.get(r));
@@ -235,6 +238,8 @@ public final class TakeFinder {
                 if (d.folder) continue;
                 String rel = Placement.join(place, d.name), from = moved.get(rel);
                 TakeKind k = from != null ? asInside(new File(from)) : TakeKind.loose(d.name);
+                Long day = made.get(rel);
+                if (day != null) d.modified = day;
                 add(tree, d, k != null ? k : exports.contains(d.name) ? TakeKind.EXPORT : filmed.contains(rel) ? TakeKind.UNKNOWN : null);
             }
         }

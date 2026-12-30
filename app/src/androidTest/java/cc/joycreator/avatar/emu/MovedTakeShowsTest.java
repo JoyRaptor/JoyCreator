@@ -123,6 +123,31 @@ public class MovedTakeShowsTest {
             else wrong.append("\nnot in the Library after the move: ").append(gone);
         }
 
+        // The day (run 52660683228: both moved cards said "just now" under TODAY, for takes of November 2023). Where Android
+        // will not have a copy's date set, the folder keeps the day it was filmed, and the Library and the list show that.
+        com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+        assertNotNull("the folder opens", jf);
+        jf.index.scan(jf.fs);
+        for (int i = 0; i < NAMES.length; i++) {
+            DocumentFile f = root.findFile(NAMES[i]);
+            say("the file's own date, " + NAMES[i] + ": " + (f == null ? "no file" : f.lastModified() == filmed(i) ? "the day it was filmed"
+                    : "Android would not set it (" + f.lastModified() + ")"));
+            com.fadcam.joyfolder.FolderIndex.Item it = jf.index.get(NAMES[i]);
+            if (it == null || it.when() != filmed(i)) {
+                wrong.append("\nthe Library's day for ").append(NAMES[i]).append(" is not the day it was filmed: ")
+                        .append(it == null ? "not in the folder's index" : String.valueOf(it.when()));
+            }
+        }
+        index.invalidateIndex();
+        for (TakeFile v : index.getVideos(prefs)) {
+            for (int i = 0; i < NAMES.length; i++) {
+                if (NAMES[i].equals(v.displayName) && v.lastModified != filmed(i)) {
+                    wrong.append("\nthe list of takes' day for ").append(NAMES[i]).append(" is not the day it was filmed: ").append(v.lastModified);
+                }
+            }
+        }
+        if (wrong.indexOf("day for") < 0) say("the Library and the list of takes show the day each was filmed");
+
         RecordingsMove.Result back = RecordingsMoveRun.work(app, false, true);
         assertNotNull("putting back ran", back);
         say("put back " + back.back);
@@ -145,6 +170,11 @@ public class MovedTakeShowsTest {
         said.append(line).append('\n');
         android.util.Log.i(Emu.TAG, "moved take: " + line);
     }
+    /** When take {@code i} was filmed: what {@link #put} dates its file. */
+    private static long filmed(int i) {
+        return 1_700_000_000_000L + (3000 + i) * 60_000L;
+    }
+
     private void put(String name, int size) throws Exception {
         cam.mkdirs();
         File f = new File(cam, name);

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 370 points**
+**Total open: 378 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 51 |
+| Studio | 59 |
 | JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,17 +35,21 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **370** |
+| **Total** | **378** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (51)
+## Studio (59)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| STU-w-soundin | Add > Music or sound goes straight to Android's file box: no pick from the app's Library and no built-in sounds; and no way to swap a sound for another (delete and add again) | 3 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-fade | Fade is hidden: hold the sound > More > "Fade selected", or double-tap into the sound editor; nothing in the sound's own toolbar or Volume panel says fade. A silent clip shows no sound controls and no word that it is silent | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-sndmore | "More" at the foot of the sound editor opens nothing (the word disappears); the editor's title is cut off and its small text sits over the picture | 2 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
 | STU-maskwhere | STATE claims masks without limit; the Mask tab exists only for pictures, video overlays and FX layers: no mask on titles, sprites, visualizers, cards, documents or main clips. Also the picture Mask tab itself says a mask alone shows only in the film, not while editing (preview unlike export) | 3 | Surface, 12-30 (read, not run) | open |
 | STU-bendmain | STATE says Bend works on main-track clips ("PiP + spine"); the button is switched off for main clips | 2 | Surface, 12-30 (read, not run) | open |
@@ -1361,3 +1365,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-stillwhite, STU-pip2, STU-pipmask closed: `order` passes 29 of 29 on the cloud emulator, and every effect, blend, mask, key and transition was held against the film (`StudioEveryEffectTest`); what differed is fixed in the same landing; new rows STU-trailset, STU-playrim, STU-filmpic for what stays open: -3 +3
 - 2026-12-30 JoyBrush walk JB-walk +8 and its first findings +5. Total 354
 - 2026-12-30 the first hands-on walk (Avatar Studio, Note 9): five rows, +16. Total 370
+- 2026-12-30 the Studio sound walk on the Note 9: four rows, +8. Total 378

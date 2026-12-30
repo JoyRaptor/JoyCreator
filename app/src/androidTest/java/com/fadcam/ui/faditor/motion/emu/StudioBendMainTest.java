@@ -92,7 +92,7 @@ public final class StudioBendMainTest {
                 if (!clip(which).hasMesh()) continue;
                 float[] first = clip(which).getMesh().handles().clone();
 
-                // A second dot, then Undo: back to the first bend, not to none.
+                // A second drag, then Undo: back to the first bend, not to none.
                 drag(4, -20, 22);
                 Thread.sleep(1200);
                 check(name + ": a second drag is a second step", undos() == steps + 2, (undos() - steps) + " steps");

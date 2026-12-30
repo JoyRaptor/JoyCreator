@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.provider.MediaStore;
 import android.view.View;
 
+import com.fadcam.ui.faditor.transform.TransformOverlayView;
+
 import org.junit.After;
 
 import java.io.OutputStream;
@@ -148,6 +150,45 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         shot("typed-" + words);
     }
 
+    /** The layer of these words picked in the layer column; whether T then offers to change them. The pop-up is closed again. */
+    boolean offersChange(String words, String shot) throws Exception {
+        layers(true);
+        if (!layersSaid().contains("IN HAND \"T " + words)) press("T " + words + " — ");
+        Emu.sleep(1500);
+        layers(false);
+        press("Text: type words");
+        if (Emu.find("The words to place on the drawing", 15_000) == null) throw new AssertionError("T does not open");
+        Emu.sleep(1500);
+        boolean change = Emu.find("Change the words", 3000) != null;
+        shot(shot);
+        Emu.clickText("=Cancel", 5000);
+        Emu.sleep(2000);
+        return change;
+    }
+
+    /** The words and looks JoyBrush keeps on the layers. */
+    String kept() {
+        StringBuilder s = new StringBuilder();
+        try {
+            Object canvas = get(jb, "canvas");
+            for (Object l : (Iterable<?>) call(call(canvas, "getLayers"), "getLayers")) s.append(call(canvas, "layerText", (String) call(l, "getId"))).append('\n');
+        } catch (Exception e) { throw new AssertionError(e); }
+        return s.toString();
+    }
+
+    /** The round button dragged round the box's middle by {@code deg} against the clock. */
+    void turn(double cx, double cy, double deg) {
+        View box = seen(v -> v instanceof TransformOverlayView && ((TransformOverlayView) v).rotateHandlePosition(new float[2]));
+        if (box == null) throw new AssertionError("no box with a turn button");
+        float[] k = new float[2];
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> { ((TransformOverlayView) box).rotateHandlePosition(k); box.getLocationOnScreen(at); });
+        double x = k[0] + at[0], y = k[1] + at[1], a = Math.atan2(y - cy, x - cx) - Math.toRadians(deg), r = Math.hypot(x - cx, y - cy) * .8;
+        double w = screenBox().width(), h = screenBox().height();
+        log.append(String.format(Locale.ROOT, "the turn button is at %.0f,%.0f\n", x, y));
+        act(() -> drag(x / w, y / h, (cx + r * Math.cos(a)) / w, (cy + r * Math.sin(a)) / h));
+    }
+
     /** Does it, and waits until the page shows it (a slow phone takes its time); a page that never changes is the checks' to tell. */
     void act(Runnable r) {
         Bitmap was = Emu.screen().copy(Bitmap.Config.ARGB_8888, false);
@@ -189,6 +230,15 @@ abstract class JoyBrushDaily extends JoyBrushHands {
     }
 
     // ── what the page shows ──
+
+    /** The middle of the screen in many small places: words are small beside the page. */
+    int[] fine(String shot) throws Exception {
+        Bitmap b = look(shot);
+        int[] c = new int[120 * 200];
+        for (int i = 0; i < c.length; i++)
+            c[i] = b.getPixel((int) ((.16 + .64 * (i % 120) / 119) * b.getWidth()), (int) ((.2 + .65 * (i / 120) / 199) * b.getHeight())) | 0xFF000000;
+        return c;
+    }
 
     /** The colours at the same places of the drawing each time, wherever the view stands; 0 where a place is off the screen's middle. */
     int[] page(String shot) throws Exception {

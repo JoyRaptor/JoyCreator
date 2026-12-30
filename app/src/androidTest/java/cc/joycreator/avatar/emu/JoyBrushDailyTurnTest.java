@@ -1,11 +1,8 @@
 package cc.joycreator.avatar.emu;
 
 import android.graphics.Bitmap;
-import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-
-import com.fadcam.ui.faditor.transform.TransformOverlayView;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -55,19 +52,6 @@ public class JoyBrushDailyTurnTest extends JoyBrushDaily {
             stretch = Math.max(stretch, Math.abs(Math.hypot(bx, by) / Math.hypot(ax, ay) - 1));
         }
         check(worst <= 3 && stretch <= .03, String.format(Locale.ROOT, "%s: turned by %.0f degrees, the same size and shape (seen:%s; %.1f%% off in size)", what, deg, s, stretch * 100));
-    }
-
-    /** The round button dragged round the box's middle by {@code deg} against the clock. */
-    private void turn(double cx, double cy, double deg) {
-        View box = seen(v -> v instanceof TransformOverlayView && ((TransformOverlayView) v).rotateHandlePosition(new float[2]));
-        if (box == null) throw new AssertionError("no box with a turn button");
-        float[] k = new float[2];
-        int[] at = new int[2];
-        Emu.ins().runOnMainSync(() -> { ((TransformOverlayView) box).rotateHandlePosition(k); box.getLocationOnScreen(at); });
-        double x = k[0] + at[0], y = k[1] + at[1], a = Math.atan2(y - cy, x - cx) - Math.toRadians(deg), r = Math.hypot(x - cx, y - cy) * .8;
-        double w = screenBox().width(), h = screenBox().height();
-        log.append(String.format(Locale.ROOT, "the turn button is at %.0f,%.0f\n", x, y));
-        act(() -> drag(x / w, y / h, (cx + r * Math.cos(a)) / w, (cy + r * Math.sin(a)) / h));
     }
 
     /** One corner went by (dx, dy) and the others stayed, within 2 hundredths of the screen's width. */

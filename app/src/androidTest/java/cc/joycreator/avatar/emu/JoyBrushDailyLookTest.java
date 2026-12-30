@@ -14,15 +14,6 @@ import java.util.Map;
 /** Words in a TitleScreen look over a photo, changed to another look, undone, redone, and as they were when the drawing is opened again. */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushDailyLookTest extends JoyBrushDaily {
-    /** The middle of the screen in many small places: words are small beside the page. */
-    private int[] fine(String shot) throws Exception {
-        Bitmap b = look(shot);
-        int[] c = new int[120 * 200];
-        for (int i = 0; i < c.length; i++)
-            c[i] = b.getPixel((int) ((.16 + .64 * (i % 120) / 119) * b.getWidth()), (int) ((.2 + .65 * (i / 120) / 199) * b.getHeight())) | 0xFF000000;
-        return c;
-    }
-
     /** The share of the page the words took, and that it is not one flat colour as plain letters are. */
     private double dressed(int[] photo, int[] now, String what) {
         Map<Integer, Integer> of = new HashMap<>();
@@ -37,16 +28,6 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
         double share = n / (double) now.length;
         check(share > .004 && of.size() >= 6 && most < n * .7, String.format(Locale.ROOT, "%s: dressed letters are on the photo (%.1f%% of it, %d kinds of colour, the commonest %.0f%% of them)", what, share * 100, of.size(), most * 100.0 / Math.max(1, n)));
         return share;
-    }
-
-    /** The words and looks JoyBrush keeps on the layers. */
-    private String kept() {
-        StringBuilder s = new StringBuilder();
-        try {
-            Object canvas = get(jb, "canvas");
-            for (Object l : (Iterable<?>) call(call(canvas, "getLayers"), "getLayers")) s.append(call(canvas, "layerText", (String) call(l, "getId"))).append('\n');
-        } catch (Exception e) { throw new AssertionError(e); }
-        return s.toString();
     }
 
     /**
@@ -77,6 +58,7 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
     public void wordsInALookOverAPhoto() throws Exception {
         newDrawing("jb-daily-look");
         int[][] page = new int[3][], fine = new int[3][];                                   // the photo, the first look, the second
+        String[] left = new String[1];
         step("words in a look over a photo", () -> {
             aPhoto();
             letGo();
@@ -111,11 +93,12 @@ public class JoyBrushDailyLookTest extends JoyBrushDaily {
             same(fine[2], fine("10-redone"), 12, "two Redos bring the second look back");
         });
         step("left and opened again", () -> {
-            log.append("left: ").append(layersSaid()).append('\n');
+            left[0] = kept();
             leaveAndReopen();
             page("11-reopened");
             same(fine[2], fine("11-reopened"), 12, "the look is as it was left");
-            log.append("opened: ").append(layersSaid()).append(" (that the words can no longer be changed is JoyBrushDailyTextTest's red)\n");
+            check(left[0].equals(kept()), "the words and their look are kept: left " + left[0].trim().replace("\n", ", ") + "; opened " + kept().trim().replace("\n", ", "));
+            check(offersChange("Joy", "12-change"), "with the words' layer picked, T changes the words");
         });
         end();
     }

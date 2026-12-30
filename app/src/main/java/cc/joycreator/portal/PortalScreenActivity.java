@@ -278,6 +278,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 place();
                 ready = r > l;
                 if (ready && watch == null && !asking) watchNow();
+                if (omniOn && wide() != or - ol > ob - ot) main.post(this::omniTurned);
             }
         });
         setContentView(root);
@@ -852,6 +853,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 .putString("choices", omni.keys.choices()).apply();
         omni.show();
         return true;
+    }
+
+    /** The phone was turned. On its side the bar would lie over the picture, so it goes away, unless he is typing. */
+    private void omniTurned() {
+        if (!omniOn || isFinishing()) return;
+        omniOut = typingOn || !wide();
+        omniPlace();
     }
 
     /** Upright it stays at the bottom, the keyboard coming in under it. On its side it is short, and away until asked for. */

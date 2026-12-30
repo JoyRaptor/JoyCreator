@@ -129,6 +129,61 @@ for what, order in (("wrong first", (WRONG, RIGHT)), ("wrong last", (RIGHT, WRON
 run_of("twice in one go, left out the second time", several(RIGHT, ("a.One", [("a", -4, A + "SKIPPED: x")])), "a.One,a.One",
        "PARTLY RUN a.One (1 method run, 1 left out)", "     left out: a: x")
 
+# Known faults (tools/cloud/known-red.txt)
+def refused(line):
+    try:
+        c.known_faults(line)
+        return False
+    except ValueError:
+        return True
+
+
+LIST = c.known_faults("# a note\n\n%s#b | FAIL  2: Studio opens ;; timed out (e2 | too slow | a phone\n" % N)
+check("the list: its words and its reason", LIST, {N + "#b": (["FAIL 2: Studio opens", "timed out (e2"], "too slow")})
+for line in ("a.B#c | words | reason", "a.B | words | reason | mend", "a.B#c |  | reason | mend", "a.B#c | w ;;  ;; x | r | m", "a.B#c | w | r | m\na.B#c | v | r | m"):
+    check("the list: a line that cannot be read stops it: " + line[:24], refused(line), True)
+LOG = "folder chosen\nPASS  1: fine\nFAIL  2: Studio opens with it"
+STILL = "KNOWN FAULT, still there: com.fadcam.ATest#b: too slow"
+is_class("known: with its words", output([("a", 0, ""), ("b", -2, F + LOG), ("c", -4, A + "SKIPPED: needs a phone")], end="FAILURES"),
+         STILL, "     left out: c: needs a phone", listed=LIST)
+is_class("known: without the list all is as it was, and the line that failed is shown", output([("b", -2, F + LOG)], end="FAILURES"),
+         "FAIL com.fadcam.ATest (1 failed; 1 method run, 0 left out)", "     failed: b: FAIL 2: Studio opens with it")
+is_class("known: other words", output([("b", -2, F + "FAIL  3: no sound")], end="FAILURES"),
+         "FAIL com.fadcam.ATest (1 failed; 1 method run, 0 left out)", "     failed: b: FAIL 3: no sound", listed=LIST)
+is_class("known: its words and another failure beside them", output([("b", -2, F + LOG + "\nFAIL  3: no sound")], end="FAILURES"),
+         "FAIL com.fadcam.ATest (1 failed; 1 method run, 0 left out)", "     failed: b: FAIL 2: Studio opens with it; FAIL 3: no sound", listed=LIST)
+is_class("known: another method fails too", output([("a", -2, F + "no"), ("b", -2, F + LOG)], end="FAILURES"),
+         "FAIL com.fadcam.ATest (2 failed; 2 methods run, 0 left out)", "     failed: a: no", "     failed: b: FAIL 2: Studio opens with it", listed=LIST)
+is_class("known: it passes now", output([("a", 0, ""), ("b", 0, "")]), "FAIL com.fadcam.ATest (mended: turn this check round; 2 methods run, 0 left out)",
+         "     mended: b: it passes now, so its line must go from the list of known faults", listed=LIST)
+is_class("known: left out is left out", output([("a", 0, ""), PHONE]), "PARTLY RUN com.fadcam.ATest (1 method run, 1 left out)",
+         "     left out: b: needs a phone", listed=LIST)
+SLOW = "INSTRUMENTATION_RESULT: longMsg=Input dispatching timed out (e2e7769 a/b is not responding)\nINSTRUMENTATION_CODE: 0\n"
+is_class("known: a time-out ends the process, its words stand at the end", output([("a", 0, ""), ("b", None, "")], end="") + SLOW, STILL, listed=LIST)
+is_class("known: a time-out with a method not reached", output([("b", None, "")], planned=2, end="") + SLOW,
+         "FAIL com.fadcam.ATest (it broke off in b; 0 methods run, 0 left out)", listed=LIST)
+is_class("known: never when the emulator died", output([("b", None, "")], end="") + SLOW,
+         "FAIL com.fadcam.ATest (it broke off in b, the emulator died: run it again; 0 methods run, 0 left out)", listed=LIST, device="error: device offline")
+ONES = c.known_faults("a.One#a | no | too slow | a phone")
+run_of("known, each: beside a class that passes", several(("a.One", [("a", -2, F + "no")]), TWO, end="FAILURES"), "a.One,a.Two",
+       "KNOWN FAULT, still there: a.One#a: too slow", "PASS a.Two (1 method)", listed=ONES)
+run_of("known, each: mended", several(("a.One", [("a", 0, "")]), TWO), "a.One,a.Two", "FAIL a.One (mended: turn this check round; 1 method run, 0 left out)",
+       "     mended: a: it passes now, so its line must go from the list of known faults", "PASS a.Two (1 method)", listed=ONES)
+run_of("known, each: it broke the run off before the next class", several(("a.One", [("a", None, "")]), end="", planned=2) + "INSTRUMENTATION_RESULT: longMsg=no\n",
+       "a.One,a.Two", "FAIL a.One (it broke off in a; 0 methods run, 0 left out)", "NOT RUN a.Two (0 methods run, 0 left out): it told of no method at all", listed=ONES)
+check("a run: known faults apart", c.total("PASS a (1 method)\n%s\n" % STILL), "pass: 1 passed, 1 known fault")
+check("a run: known faults only", c.total(STILL + "\n"), "fail: 0 passed, 1 known fault. Nothing ran, so nothing was proved")
+
+# The list itself: every line can be read, and names a test that is still there.
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+with open(os.path.join(ROOT, "tools", "cloud", "known-red.txt"), encoding="utf-8") as f:
+    REAL = c.known_faults(f.read())
+for place in REAL:
+    cls, method = place.split("#")
+    path = os.path.join(ROOT, "app", "src", "androidTest", "java", *cls.split(".")) + ".java"
+    source = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+    check("the list: %s is a test" % place, " void %s(" % method in source, True)
+
 check("a run: all passed", c.total("PASS a (1 method)\nPASS b (2 methods)\n"), "pass: 2 passed")
 check("a run: the parts are counted apart", c.total("PASS a (1 method)\nPARTLY RUN b (1 method run, 1 left out)\n     left out: x: FAIL y\nNOT RUN c (0): d\n"),
       "pass: 1 passed, 1 partly run, 1 not run")

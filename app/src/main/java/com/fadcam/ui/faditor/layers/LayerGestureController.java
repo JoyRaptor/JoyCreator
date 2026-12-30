@@ -37,14 +37,14 @@ import com.fadcam.ui.faditor.model.Timeline;
  * <p><b>Undo:</b> exactly one undo step per completed gesture — including a diagonal M10
  * drag that changes BOTH time-position and track membership (PLAN M10 acceptance (d)).
  * This class snapshots the payload's before-state at gesture start (mirroring
- * {@code FaditorEditorActivity#onOverlayDragStart}/{@code EditActions.AudioTrimAction}),
+ * {@code FaditorEditorActivity#onOverlayDragStart}/{@code EditActions.LambdaAction}),
  * applies live mutations during the drag for immediate visual feedback (mirroring
  * {@code doTrimDrag}/{@code doLayerDrag}), and on {@link #onRowBodyUp} reports the
  * finished gesture via, IN ORDER: {@link Callback#onItemMovedToTrack}/
  * {@link Callback#onItemDroppedOnNewLayer} (if the row/track also changed) THEN
  * {@link Callback#onGestureFinished} with the before-snapshot — so the activity can
  * stage the track mutation's undo/redo halves in the first call and fold them into the
- * SAME single {@code EditActions.OverlayTransformAction} / {@code EditActions.AudioTrimAction}
+ * SAME single {@code EditActions.OverlayTransformAction} / {@code EditActions.LambdaAction}
  * / {@code EditActions.LambdaAction} the second call records — the SAME undo classes
  * M6-era code already uses, not new parallel ones. Delete reports via
  * {@link Callback#onItemDeleteRequested} so the activity can reuse its existing
@@ -2654,7 +2654,7 @@ public final class LayerGestureController {
      * UP/CANCEL. Finalizes the gesture: records nothing itself (that's the caller's
      * job via {@link Callback#onGestureFinished}, which compares before/after and is
      * naturally no-op-guarded the same way {@code recordOverlayTimelineDrag} /
-     * {@code AudioTrimAction} recording already is upstream). Returns true if a
+     * {@code LambdaAction} recording already is upstream). Returns true if a
      * gesture was active (caller should consume the UP).
      *
      * <p><b>Ordering (deliberate, ONE-undo-step requirement):</b> the track-change

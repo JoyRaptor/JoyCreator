@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_nothing_opens.xml (2026-12-30). Keys and escapes match English. -->
+<resources>
+    <string name="no_mail_app">这部手机上没有邮件应用。</string>
+    <string name="no_app_settings_page">设置页面没有打开。请打开手机的“设置”，然后依次选择“应用”、“Joy Creator”，并在那里允许。</string>
+</resources>

@@ -956,10 +956,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_tool_sound">Ήχος</string>
     <string name="faditor_speed_title">Ταχύτητα Αναπαραγωγής</string>
     <string name="faditor_speed_reset">Επαναφορά στο 1x</string>
-    <string name="faditor_volume_title">Ένταση</string>
-    <string name="faditor_volume_warning">Πάνω από 100%% μπορεί να υποβαθμίσει την ποιότητα ήχου</string>
-    <string name="faditor_volume_mute">Σίγαση Ήχου</string>
-    <string name="faditor_volume_unmute">Αναίρεση Σίγασης Ήχου</string>
     <string name="faditor_tool_volume">Ένταση</string>
     <string name="faditor_tool_rotate">Περιστροφή</string>
     <string name="faditor_tool_flip">Αναστροφή</string>
@@ -990,7 +986,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_delete_last_segment">Δεν είναι δυνατή η διαγραφή του μοναδικού τμήματος</string>
     <string name="faditor_segment_deleted">Το τμήμα διαγράφηκε</string>
     <string name="faditor_segment_duplicated">Το τμήμα αντιγράφηκε</string>
-    <string name="faditor_crop_title">Λόγος Πλευρών Περικοπής</string>
     <string name="faditor_crop_free">Ελεύθερο</string>
     <string name="faditor_crop_applied">Η περικοπή εφαρμόστηκε</string>
     <string name="faditor_crop_cancelled">Η περικοπή ακυρώθηκε</string>

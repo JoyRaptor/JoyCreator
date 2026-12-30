@@ -100,10 +100,21 @@ final class TakeTrouble {
         throw new AssertionError("no " + kind.getSimpleName() + " is running");
     }
 
+    /** What does the camera service's work now. */
+    static Object camera() throws Exception {
+        return field(service(RecordingService.class), "work");
+    }
+
     /** What films in the take that is running now. */
     static Object film(boolean camera) throws Exception {
-        if (camera) return field(service(RecordingService.class), "glRecordingPipeline");
-        return field(field(service(com.fadcam.fadrec.services.ScreenRecordingService.class), "work"), "film");
+        if (camera) {
+            Object work = camera();     // ours keeps it in its take
+            return work.getClass().getSimpleName().equals("CameraSession") ? field(field(work, "take"), "film")
+                    : field(work, "glRecordingPipeline");
+        }
+        Object work = field(service(com.fadcam.fadrec.services.ScreenRecordingService.class), "work");
+        // the recorder before ours keeps it under another name
+        return field(work, work.getClass().getSimpleName().equals("OldScreenWork") ? "recordingPipeline" : "film");
     }
 
     static long pictures(Object film) {

@@ -30,6 +30,7 @@ import com.fadcam.shortcuts.ShortcutsPreferences;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.dialogkit.NoFilePicker;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.livepage.LivePage.Body;
@@ -266,7 +267,7 @@ public final class HomePageFragment extends Fragment {
         scroll.addView(line);
         b.put(scroll);
         LinearLayout more = new LinearLayout(c);
-        View any = SheetKit.pillButton(c, getString(R.string.home_page_picture_pick), false, v -> picker.launch(new String[]{"image/*"}));
+        View any = SheetKit.pillButton(c, getString(R.string.home_page_picture_pick), false, v -> NoFilePicker.ask(c, picker, new String[]{"image/*"}));
         any.setId(R.id.home_page_picture_pick);
         more.addView(any);
         b.put(more);

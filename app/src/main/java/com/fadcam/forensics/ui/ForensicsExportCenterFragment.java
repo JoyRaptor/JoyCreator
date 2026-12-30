@@ -2,6 +2,7 @@ package com.fadcam.forensics.ui;
 
 
 import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.dialogkit.NoFilePicker;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -81,7 +82,7 @@ public class ForensicsExportCenterFragment extends Fragment {
         if (pathButton != null) {
             pathButton.setOnClickListener(v -> {
                 String name = "forensics_export_" + System.currentTimeMillis() + ".zip";
-                createDocumentLauncher.launch(name);
+                NoFilePicker.ask(requireContext(), createDocumentLauncher, name);
             });
         }
         if (exportButton != null) {

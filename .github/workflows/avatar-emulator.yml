@@ -4,7 +4,7 @@
 #   AvatarDrawParityTest  Topps and Pip, five poses, solved and drawn with CharacterGl, against the web pilot's pictures
 #   AvatarRoomSmokeTest   the room opens with Topps, real taps through the four stages, then Pip the same way
 # "all" (the default, and every push) runs EVERY test class in that folder, found by name, so a new test cannot be left out:
-# split over six emulators (shards), each class run on its own, so one crash fails only that class.
+# split over eight emulators (shards), each class run on its own, so one crash fails only that class.
 # Pictures (phone, pilot difference, room screenshots), the instrument output and logcat are the run's artifact.
 #
 # Started by:  .\tools\cloud-build.ps1 avatar-emu <ref> [tests] [fault] [device] [gpu] [msaa]   (or the Actions tab, "Run workflow"),
@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all (every class in androidTest/.../avatar/emu, over six emulators), draw (AvatarDrawParityTest), room (AvatarRoomSmokeTest), studio (AvatarStudioDrawTest), send (AvatarSendToStudioTest: room to Studio), hand (AvatarStudioHandTest: a finger on a hand in Studio), face (AvatarFaceReplayTest: his face take in the room), shoulders (AvatarShoulderTest: shrugs in the room), cameras (AvatarCameraTest: a camera per tracker), or a test class name"
+        description: "all (every class in androidTest/.../avatar/emu, over eight emulators), draw (AvatarDrawParityTest), room (AvatarRoomSmokeTest), studio (AvatarStudioDrawTest), send (AvatarSendToStudioTest: room to Studio), hand (AvatarStudioHandTest: a finger on a hand in Studio), face (AvatarFaceReplayTest: his face take in the room), shoulders (AvatarShoulderTest: shrugs in the room), cameras (AvatarCameraTest: a camera per tracker), or a test class name"
         required: false
         default: all
       fault:
@@ -82,7 +82,10 @@ on:
 run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
 
 concurrency:
-  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
+  # Never the whole list of tests: GitHub refuses a group name past 400 letters, and then no job exists and nothing says why.
+  # A caller's list goes in by its part's name, a run started by cloud-build.ps1 by its request's tag, any other list by this
+  # run's number; only one name of tests (all, draw, one class) goes in as it is. The job's first step checks the lengths aloud.
+  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.part || (inputs.request_id != 'call' && inputs.request_id != 'manual' && inputs.request_id) || (contains(inputs.tests, ',') && github.run_id) || inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
   # 12-25: on joy-creator a run that has started is left to finish, as in studio-tests.yml
   cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/joy-creator' }}
 
@@ -106,13 +109,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # "all": six shards, each running every sixth class; a named test: one job
-        shard: ${{ fromJSON((inputs.tests || 'all') == 'all' && '[0,1,2,3,4,5]' || '[0]') }}
+        # "all": eight shards, about as long as each other (tools/cloud/class-minutes.txt); a named test: one job
+        shard: ${{ fromJSON((inputs.tests || 'all') == 'all' && '[0,1,2,3,4,5,6,7]' || '[0]') }}
     env:
       API: ${{ inputs.api || '30' }}
-      SHARDS: 6
+      SHARDS: 8
       SHARD: ${{ matrix.shard }}
     steps:
+      - name: The list of tests and the group's name are short enough
+        env:
+          TESTS: ${{ inputs.tests || 'all' }}
+          GROUP: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.part || (inputs.request_id != 'call' && inputs.request_id != 'manual' && inputs.request_id) || (contains(inputs.tests, ',') && github.run_id) || inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
+        run: |
+          # The second line of defence, and the loud one. The group's name above can no longer grow with the list; if somebody
+          # puts the list back into it, or a name of another kind grows, this says so instead of a run with no job.
+          bad=0
+          if [ "${#TESTS}" -gt 300 ]; then echo "::error::the list of tests is ${#TESTS} letters, the limit is 300: split it"; bad=1; fi
+          if [ "${#GROUP}" -gt 380 ]; then echo "::error::the group's name is ${#GROUP} letters, GitHub's limit is 400 and 380 is allowed here: shorten what it is built from"; bad=1; fi
+          echo "list of tests: ${#TESTS} letters (limit 300); group's name: ${#GROUP} letters (limit 380 of GitHub's 400)"
+          exit $bad
       - name: Check out
         uses: actions/checkout@v4
         with:
@@ -264,9 +279,13 @@ jobs:
             face) CLASSES=cc.joycreator.avatar.emu.AvatarFaceReplayTest ;;
             shoulders) CLASSES=cc.joycreator.avatar.emu.AvatarShoulderTest ;;
             cameras) CLASSES=cc.joycreator.avatar.emu.AvatarCameraTest ;;
-            all)  # every class with a @Test in the avatar emu folder, sorted; this shard takes every SHARDS-th one
-                  CLASSES=$(grep -l '@Test' app/src/androidTest/java/cc/joycreator/avatar/emu/*.java | grep -v /Store | xargs -n1 basename | sed 's/\.java$//' | sort \
-                    | awk -v n="$SHARDS" -v i="$SHARD" '(NR-1) % n == i { printf "%scc.joycreator.avatar.emu.%s", (c++ ? "," : ""), $0 }')
+            all)  # every class with a @Test in the avatar emu folder, dealt out over the shards, the heavy ones last (tools/cloud/shard_classes.py,
+                  # as it is in the commit this workflow comes from: the tested branch may be older)
+                  git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+                  git show "$GITHUB_SHA:tools/cloud/shard_classes.py" > "$RUNNER_TEMP/shard_classes.py"
+                  # the minutes it deals by, beside it; without them it deals by number and says so
+                  git show "$GITHUB_SHA:tools/cloud/class-minutes.txt" > "$RUNNER_TEMP/class-minutes.txt" || rm -f "$RUNNER_TEMP/class-minutes.txt"
+                  CLASSES=$(python3 "$RUNNER_TEMP/shard_classes.py" "$SHARD" "$SHARDS") && [ -n "$CLASSES" ] || { echo "FAIL tools/cloud/shard_classes.py gave no classes"; exit 1; }
                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
             *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated
                   [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.,#]+$ ]] || { echo "tests: class names are letters, digits, dots, commas (one method: full.Class#method)"; exit 1; }
@@ -282,6 +301,8 @@ jobs:
           READ="$RUNNER_TEMP/class_result.py"
           git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
           git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
+          # The known faults are the tested commit's own list: a branch that mends one takes its line out. An older branch has none.
+          KNOWN=(); [ -f tools/cloud/known-red.txt ] && KNOWN=(--known tools/cloud/known-red.txt)
           timeout 30 adb -e logcat -c
           adb -e logcat -v time > emu-out/logcat-live.txt 2>&1 &   # kept even if the emulator dies mid-test
           : > emu-out/instrument.txt; : > emu-out/classes.txt
@@ -342,7 +363,7 @@ jobs:
             fi
             cat emu-out/one.txt >> emu-out/instrument.txt
             # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL, or NOT RUN
-            python3 "$READ" one emu-out/one.txt "$C" "$(timeout 20 adb -e get-state 2>/dev/null)" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
+            python3 "$READ" one emu-out/one.txt "$C" "$(timeout 20 adb -e get-state 2>/dev/null)" "${KNOWN[@]}" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
             tee -a emu-out/classes.txt < emu-out/one-result.txt
             timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
             # this class's pictures, before the next clean start clears them

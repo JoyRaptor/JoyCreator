@@ -330,10 +330,13 @@ public class TitleScreenEdgeTest extends EdgeChecks {
             TextLabActivity a = room(new Intent().putExtra(TextLabActivity.EXTRA_LOOK_ID, "neon-sign").putExtra(TextLabActivity.EXTRA_WORDS, JAPANESE));
             folderDone();
             Emu.sleep(3000);
-            int[] n = {-1};
-            onStage(a, r -> n[0] = (Integer) call(r, "missed"));
-            check(n[0] == 2, "9: a glass-tube look counts the letters it has none of, so the room can say so (" + n[0] + ")");
+            int[] n = onTubes(a, JAPANESE);
+            check(n[0] == 0 && n[1] > 0, "9: a glass-tube look draws words it has no letters for in the plain font (" + n[0] + " left out, " + n[1] + " drawn)");
             shot("9-tubes");
+            ui(() -> { call(a, "setWordsFromJoybot", "NEON\u65E5"); return null; });
+            n = onTubes(a, "NEON\u65E5");
+            check(n[0] == 1 && n[1] > 0, "9: one strange letter among its own it leaves out and counts, so the room can say so (" + n[0] + " left out, " + n[1] + " drawn)");
+            shot("9-tubes-one-missing");
             leave(a);
         });
         drawn("hebrew", HEBREW, false, 0.75);
@@ -383,6 +386,20 @@ public class TitleScreenEdgeTest extends EdgeChecks {
         call(get(a, "stage"), "run", c);
         if (!l.await(180, TimeUnit.SECONDS)) throw new AssertionError("the picture has stopped");
         if (bad[0] != null) throw bad[0];
+    }
+
+    /** Once {@code words} are laid out on the stage: how many letters were left out, and how many pieces are drawn. */
+    private int[] onTubes(TextLabActivity a, String words) throws Exception {
+        int[] n = {-1, 0};
+        for (int i = 0; i < 60 && n[0] < 0; i++) {
+            onStage(a, r -> {
+                if (!words.equals(get(r, "text")) || (Boolean) get(r, "dirty")) return;
+                n[0] = (Integer) call(r, "missed");
+                n[1] = ((List<?>) get(get(r, "lay"), "letters")).size();
+            });
+            if (n[0] < 0) Emu.sleep(1000);
+        }
+        return n;
     }
 
     /** The words in a solid look: a picture for the eye, and the letters' shapes against Android's own drawing of them. */

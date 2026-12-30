@@ -330,7 +330,7 @@ public class PickMoveTest {
         Together.join(tl, these(onC.getId(), song.getId()));
         AudioClip[] half = com.fadcam.ui.faditor.model.ItemOpsBind.cut(song, song.getOffsetMs() + 600, 100);
         com.fadcam.ui.faditor.undo.EditActions.SplitAudioClipAction cutSong =
-                new com.fadcam.ui.faditor.undo.EditActions.SplitAudioClipAction(tl, 0, song, half[0], half[1]);
+                new com.fadcam.ui.faditor.undo.EditActions.SplitAudioClipAction(tl, song, half[0], half[1]);
         cutSong.execute(); tl.resyncLinkGroups();
         eq(Together.whole(tl, these(onC.getId())).size(), 3, "a sound cut in two: both pieces are with the title");
         cutSong.undo(); tl.resyncLinkGroups();

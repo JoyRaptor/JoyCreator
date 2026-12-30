@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 324 points**
+**Total open: 325 points**
 
 | Wing | Points |
 |---|---|
@@ -26,16 +26,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 64 |
 | VisLab | 5 |
 | TextLab | 3 |
-| Avatar/puppets/SpriteLab | 16 |
+| Avatar/puppets/SpriteLab | 15 |
 | Joybot | 25 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 75 |
+| FadCam freedom | 77 |
 | Library/files/safety | 26 |
 | App-wide UI | 18 |
 | Play build | 3 |
 | Store and legal | 27 |
 | Wave 1 | 12 |
-| **Total** | **328** |
+| **Total** | **323** |
 
 **Owner (needs the owner): 170 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 155.
@@ -146,13 +146,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TitleScreen, Joybot; and he sees the new names MusicScape / TitleScreen) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 
-## Avatar/puppets/SpriteLab (16)
+## Avatar/puppets/SpriteLab (15)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e) | 2 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3) | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
-| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g1 | Owner 12-27: Topps does not show in the character preview, and the open-a-character list shows no characters **12-29: not reproduced on the cloud emulator:** in the Menu every card gets its picture, the built-in characters and one saved in the folder (`AvatarLiveFingersTest`, run 52610794217, with the time each took). Open: which screen the owner means, and which build was on their phone (the Menu's pictures were reworked 12-23, 358a36dd3e). **Owner 12-29: the Menu's row of character cards. A fault that fits, found and fixed 12-29:** a card's picture is drawn by reading the whole character, one at a time (1 to 2 s each on the emulator), and was forgotten when the app closed, so with many characters of one's own the cards stood empty for a long while on every visit (12 own: 8 of 18 pictures after 4 s, fail-first 52628888617). The pictures are now kept between visits: all 18 on the screen at once (52630217219). The built-in ones stand after the person's own, so with many of one's own Topps is off the right edge until the row is scrolled (an earlier ruling). 1 left: the owner's look on their phone, since their case could not be seen | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g2 | Owner 12-27: moving Topps's head changes his body's rotation in the turn-around **Done 12-29:** the same fault as AVA-g5: a finger on his head took his body, and pulled down he tipped onto all fours (old build: the body turned 107 degrees; new: 0.3). **Owner 12-29: also the pad under the picture.** Not reproduced there: on today's build a finger on the head pad, to every side and corner, turns the head and leaves the body, a leg and the tail where they stand (`AvatarHeadPadTest`, 52620993075 and 52630217219, Topps and a hand-edited copy; pictures looked at). 1 left: their look after the next install, and which build they had | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
+| AVA-g3 | Owner 12-27: in Setup and Motion the in-between angles cannot be selected to change them **12-29:** a tap on the small diamond between two angle dots opens the in-between of those two drawings (the landmarks); it did nothing before (fail-first 52586811640, new 52610794217, Topps and a hand-edited copy). The dots themselves, the quarters too, did select on the old build. Left: the pad's hint says "Drag in the pad to turn it" and the pad cannot; and the owner's word on which of the three they meant. **Done 12-29 (owner: all three, parity with the design page):** a finger dragged across the pad now turns the head with it, part-way between two drawings, and the nearest drawing stays when it lifts (fail-first 52621672803, new 52621756554 and 52630217219); the dots select and the diamonds open the in-between. Side by side with the design page it is the owner's to judge after the next install | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g4 | Owner 12-27: in Motion and Arrange his head and paws cannot be moved to try a pose; they are stuck **Done 12-29 for Motion:** head, hands and feet go with the finger in Motion as in Perform, several fingers at once; a character that does not walk leans when pulled by its body. Arrange stays the stage where a part is placed with its box; if the owner wants to pose there too it is a new row | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-g5 | Owner 12-27: in Perform, grabbing his head to steer his look drags the whole body and the head does not turn **Done 12-29:** each finger takes what it lands on (a hand, a foot, the head, else the body); the head turns the way it is dragged and the body stays. Fail-first emulator 52586811640 (old build: 15 checks fail), new 52610794217, older Avatar tests 52600568245; PC `run-avatar-livegrab.sh` 26. Not on the owner's phone yet | 0 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
@@ -167,7 +167,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (27)
+## Joybot (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -212,7 +212,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -240,6 +240,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | **Step 1 landed 12-11 (5af041acc): read both, new takes in files/Joy Creator; emulator 3/3 (48880896117), fail-first 48879265978; phone check `fr2d-two-folders-any` queued. Left: the phone pass, then step 3 below (the move), then Forensics snapshots.** The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** **12-23: the move below is replaced by a reviewed plan, [FR2D_recordings_move_plan](specs/FR2D_recordings_move_plan.md): copy into the person's own folder, not a rename. Being built (remote-freedom); it stops after TEST takes on the Note 9, and no real take moves until the orchestrator has seen the results. The Space page now says what an uninstall would delete.** Older sketch: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FR2-d-edges | The recordings move at its edges, from the Surface's hunt (12-29). No film is lost in any of the three: putting back also re-points a project that used the folder's own copy of a film before the move; a take's name is tidied on the way (two spaces, very long names) though the 12-24 rule keeps names; originals out of reach for one start are taken for thrown away and then show beside their copies. Failing tests: `bash tools/jvm-harness/run-move-hunt.sh open` | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FLD-a | Note 9: Detect moments as timeline marks from a real take (the motion-started take and its sound passed 12-25; loud marks: the first fix of 12-25 still missed a bang in talk that was already at full height; put right the same day and found in a real take on the emulator, not yet seen on the phone; front and back as two files cannot work on this phone) | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -1292,3 +1293,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches, off the phone: the quick line of a held shape (JB-2.11c), wide pencil marks laid together (MED-e), and sliders on selected lines that draw only the newest look. Both rows stay open for their Note 9 look: 0
 - 2026-12-29 Landed from the parked branches: JoyBrush's 12-25 hunt through files, layers and crops (nine faults, tests failed first). They had no rows of their own: 0
 - 2026-12-29 Landed from the parked branches: Joybot's look picker (P066). It had no row: 0
+- 2026-12-29 AVA-g3 done (drag across the angle pad turns the head part-way; emulator 52621672803 fails, 52621756554 passes): -1. AVA-g1: the Menu's card pictures are kept between visits (52628888617 fails, 52630217219 passes), 1 left for the owner's look: -1. AVA-g2: the head pad half not reproduced (52620993075), 1 back for their look: +1. Total 323
+- 2026-12-29 The Surface's edge-case hunt on the recordings move (surface/hunt-move): four faults mended, each red first (19 failed parts to 0 of the mended ones): "put back" went no further than the first take that could not come back, so the others' originals went to the Trash a day later; a folder that refused the last step left the whole copy in its workroom and held that name against every later try; a take that grew while it was copied was put aside for good; a file moved to Downloads while it grew lost what came after. Three left as new row FR2-d-edges: +2. Total 325

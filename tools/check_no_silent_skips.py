@@ -259,6 +259,8 @@ def phone(lines):
             asked = set(re.findall(r"[A-Za-z_]\w*(?:\.\w+)*", condition)) - {"null", "words"}
             before = "\n".join(bare[:at].split("\n")[-5:])
             judged = re.findall(r"\b(?:check|assert\w*|fail)\s*\([^;]*", before)
+            if any(re.match(r"fail|check\([^;]*\bfalse\b", j) for j in judged[-1:]):
+                continue                                             # it has just been called a failure
             if not any(re.search(r"(?<![\w.])%s(?![\w.])" % re.escape(a), j) for a in asked for j in judged):
                 if not any(line == bare.count("\n", 0, at) - d and shape == "leaves by the device" for line, shape in found for d in range(4)):
                     add(at, "returns early")

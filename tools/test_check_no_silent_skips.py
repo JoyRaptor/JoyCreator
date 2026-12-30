@@ -137,6 +137,7 @@ on_phone("the device asked only to set something up", "  if (emulator()) still(a
 on_phone("a return that no check has judged", "  if (!put) return;\n  assertTrue(x);", ["returns early"])
 on_phone("a return after its check", '  check(item != null, "it opened");\n  if (item == null) return;\n  go();', [])
 on_phone("a return after another check", '  if (ears.film == null) {\n    assertNotNull("why", ears.why);\n    return;\n  }\n  look(ears.film);', ["returns early"])
+on_phone("a return that has just failed the test", '  if (!b.isShown()) { check("it is on screen", false, ""); return; }\n  go();', [])
 on_phone("a return inside a lambda", "  main(() -> {\n    if (x) return;\n    go();\n  });\n  assertTrue(y);", [])
 on_phone("a failure caught at the end", '  try {\n    assertTrue(x);\n  } catch (Throwable t) {\n    Log.w(TAG, "no");\n  }', ["a failure caught"])
 on_phone("a failure caught and thrown on", "  try {\n    assertTrue(x);\n  } catch (Throwable t) {\n    throw new RuntimeException(t);\n  }", [])

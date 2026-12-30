@@ -104,7 +104,7 @@ public class AvatarIjsDeviceLookTest {
                     check(Emu.find("=Export this scene", 4000) != null, "the scene's Export card opens");
                     long t0 = System.currentTimeMillis();
                     boolean pics = false;
-                    while (!pics && System.currentTimeMillis() - t0 < 60_000) {
+                    while (!pics && System.currentTimeMillis() - t0 < 20_000) {
                         pics = chipColours("Topps") >= 25 && chipColours("The set") >= 25;
                         if (!pics) Emu.sleep(500);
                     }
@@ -150,9 +150,10 @@ public class AvatarIjsDeviceLookTest {
         android.graphics.Rect r = new android.graphics.Rect();
         n.getBoundsInScreen(r);
         android.graphics.Bitmap sc = Emu.screen();
-        int top = Math.max(0, r.top - r.width() * 3 / 4), left = Math.max(0, r.left);
+        boolean whole = r.height() > r.width() / 2;                               // (the chip itself is found, or only the name under its picture)
+        int top = Math.max(0, whole ? r.top : r.top - r.width() * 3 / 4), end = whole ? r.bottom - r.height() / 3 : r.top, left = Math.max(0, r.left);
         java.util.Set<Integer> seen = new java.util.HashSet<>();
-        for (int y = top; y < r.top && y < sc.getHeight(); y += 2)
+        for (int y = top; y < end && y < sc.getHeight(); y += 2)
             for (int x = left; x < r.right && x < sc.getWidth(); x += 2) seen.add(sc.getPixel(x, y) & 0xF0F0F0);
         return seen.size();
     }

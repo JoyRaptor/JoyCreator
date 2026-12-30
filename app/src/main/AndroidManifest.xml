@@ -562,6 +562,8 @@
             android:screenOrientation="portrait" />
         <activity android:name=".ScreenShotCaptureActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
 
+        <!-- A room's own icon on the home screen. Each opening is a task of its own, so Back leads home and not into the app. -->
+        <activity android:name="cc.joycreator.rooms.RoomIconActivity" android:theme="@android:style/Theme.Black.NoTitleBar" android:exported="false" android:taskAffinity="" android:documentLaunchMode="always" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" />
         <activity android:name="cc.joycreator.intro.IntroScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
         <activity android:name="cc.joycreator.updates.WhatsNewScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
 
@@ -621,6 +623,14 @@
                 <action android:name="com.fadcam.TOGGLE_TORCH"/>
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
+        </receiver>
+
+        <!-- The chosen rooms on the home screen -->
+        <receiver android:name="cc.joycreator.rooms.RoomsWidget" android:exported="false" android:label="@string/rooms_widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rooms_widget_info" />
         </receiver>
 
         <!-- Clock App Widget Provider -->

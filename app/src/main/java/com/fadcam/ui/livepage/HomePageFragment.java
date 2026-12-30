@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -37,6 +38,9 @@ import com.fadcam.ui.type.Type;
 import cc.joycreator.clock.IslamicDate;
 import com.fadcam.widgets.ClockWidgetProvider;
 import cc.joycreator.clock.ClockChoices;
+import cc.joycreator.rooms.HomeRoom;
+import cc.joycreator.rooms.RoomPicks;
+import cc.joycreator.rooms.RoomsWidget;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -91,7 +95,11 @@ public final class HomePageFragment extends Fragment {
         page.setId(R.id.home_page);
         look = new HomeLook(c, this::pick);
         look.setId(R.id.home_page_look);
-        page.stage.addView(look);
+        ScrollView all = new ScrollView(c);         // more buttons than a phone's stage holds
+        all.setFillViewport(true);
+        all.setVerticalScrollBarEnabled(false);
+        all.addView(look);
+        page.stage.addView(all);
         choices(c);
         return page;
     }
@@ -108,7 +116,7 @@ public final class HomePageFragment extends Fragment {
 
     private void show() {
         if (page == null || !isAdded()) return;
-        does.setText(chosen == null ? R.string.home_page_clock_does : chosen.does);
+        does.setText(chosen == null ? getString(R.string.home_page_clock_does) : getString(chosen.does, getString(chosen.name)));
         look.show(chosen);
         page.refresh();
     }
@@ -138,7 +146,7 @@ public final class HomePageFragment extends Fragment {
         does.setGravity(Gravity.CENTER);
         does.setMinLines(2);
         Type.body(does, Type.REGULAR);
-        top.addView(does);
+        top.addView(does, new LinearLayout.LayoutParams(-2, -2));        // as wide as its words, not as the button
         View put = SheetKit.pillButton(c, getString(R.string.home_page_put), true, v -> put());
         put.setId(R.id.home_page_put);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -151,6 +159,9 @@ public final class HomePageFragment extends Fragment {
                 this::name).id(R.id.home_page_name).shown(() -> chosen != null));
         page.row(new Choice("image", getString(R.string.home_page_picture), this::picture, this::pictures)
                 .id(R.id.home_page_picture).shown(() -> chosen != null));
+
+        page.row(new Choice("widgets", getString(R.string.rooms_widget_title), this::rooms, this::rooms)
+                .id(R.id.home_page_rooms).shown(() -> chosen != null && chosen.room != null));
 
         page.row(new Choice("schedule", getString(R.string.home_page_hours), () -> hours(clock.is24HourFormat()), b ->
                 b.chips(Arrays.asList(hours(false), hours(true)), clock.is24HourFormat() ? 1 : 0, i -> {
@@ -277,6 +288,32 @@ public final class HomePageFragment extends Fragment {
         return v;
     }
 
+    // ── the rooms on the widget and in the icon's own list ──────────────────
+
+    private CharSequence rooms() {
+        List<String> names = new ArrayList<>();
+        for (HomeRoom r : RoomPicks.read(requireContext())) names.add(getString(r.name));
+        return android.text.TextUtils.join(", ", names);
+    }
+
+    private void rooms(Body b) {
+        Context c = b.context();
+        List<HomeRoom> all = HomeRoom.all(c), now = RoomPicks.read(c);
+        List<String> names = new ArrayList<>();
+        boolean[] on = new boolean[all.size()];
+        for (int i = 0; i < on.length; i++) {
+            names.add(getString(all.get(i).name));
+            on[i] = now.contains(all.get(i));
+        }
+        b.several(names, on, i -> RoomPicks.set(c, all.get(i), !on[i]));
+        b.say(getString(R.string.rooms_widget_say));
+        LinearLayout more = new LinearLayout(c);
+        View put = SheetKit.pillButton(c, getString(R.string.rooms_widget_put), false, v -> putWidget(RoomsWidget.class));
+        put.setId(R.id.home_page_rooms_put);
+        more.addView(put);
+        b.put(more);
+    }
+
     // ── the clock ───────────────────────────────────────────────────────────
 
     private static String hours(boolean day) {
@@ -303,15 +340,20 @@ public final class HomePageFragment extends Fragment {
     /** Android asks the person; what it puts there is what the picture shows. */
     private void put() {
         Context c = requireContext();
-        boolean can;
         if (chosen == null) {
-            AppWidgetManager m = AppWidgetManager.getInstance(c);
-            can = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && m.isRequestPinAppWidgetSupported()
-                    && m.requestPinAppWidget(new ComponentName(c, ClockWidgetProvider.class), null, null);
-        } else {
-            can = phone.isPinSupported();
-            if (can) phone.requestPin(phone.buildShortcutForPin(chosen.id, chosen.intent(c), chosen.picture, getString(chosen.name)));
+            putWidget(ClockWidgetProvider.class);
+            return;
         }
+        boolean can = phone.isPinSupported();
+        if (can) phone.requestPin(phone.buildShortcutForPin(chosen.id, chosen.intent(c), chosen.picture, getString(chosen.name)));
+        if (!can) JoyToast.warn(c, R.string.home_page_cannot, JoyToast.LENGTH_LONG).show();
+    }
+
+    private void putWidget(Class<?> widget) {
+        Context c = requireContext();
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        boolean can = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && m.isRequestPinAppWidgetSupported()
+                && m.requestPinAppWidget(new ComponentName(c, widget), null, null);
         if (!can) JoyToast.warn(c, R.string.home_page_cannot, JoyToast.LENGTH_LONG).show();
     }
 }

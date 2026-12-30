@@ -32,6 +32,9 @@ import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.size.ContentColumn;
 
+import cc.joycreator.rooms.FirstSteps;
+import cc.joycreator.rooms.HomeRoom;
+
 /** What a stranger sees first: what this is, what it promises, and straight on to choosing the folder. Two pages, no questions. */
 public final class IntroScreen extends AppCompatActivity {
 
@@ -134,6 +137,13 @@ public final class IntroScreen extends AppCompatActivity {
     /** Into the app. Where a folder is still to be chosen, that step opens above it in the same go, so the lobby does not flash between. */
     void done() {
         SharedPreferencesManager.getInstance(this).setShowOnboarding(false);
+        HomeRoom room = FirstSteps.room(this);
+        if (room != null) {                     // they came by a room's icon: on to that room, which asks for the folder on its way
+            startActivity(room.door(this));
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            finish();
+            return;
+        }
         Intent app = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         Intent folder = JoyFolderSetupActivity.requiredIntent(this);
         startActivities(folder == null ? new Intent[]{app} : new Intent[]{app, folder});

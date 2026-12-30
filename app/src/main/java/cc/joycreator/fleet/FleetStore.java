@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * What this phone remembers about others (REM-fleet): who may use it as a camera, which phones are its cameras, and
- * the takes on both sides. In the app's own private settings; the app is not backed up, so the secrets stay here.
+ * the takes on both sides. In the app's own private settings, in a store the backup rules leave on this phone
+ * (joy_fleet in tools/backup_inventory.txt), so the secrets stay here.
  */
 final class FleetStore {
 

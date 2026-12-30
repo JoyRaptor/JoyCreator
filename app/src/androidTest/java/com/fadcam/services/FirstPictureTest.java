@@ -8,8 +8,6 @@ import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.media.OldRecorder;
-
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -23,14 +21,9 @@ public class FirstPictureTest {
     private static final String TAG = "FirstPictureTest";
     private static final int ROUNDS = 16, WAIT_S = 14, LATE_MS = 3000;
     private TakeTrouble t;
-    private Boolean was;
 
     @After public void back() {
-        if (t != null) {
-            if (was != null) OldRecorder.set(t.rig.app, was);
-            OldRecorder.read(t.rig.app);
-            t.back();
-        }
+        if (t != null) t.back();
     }
 
     /** On purpose, not by chance: the camera's first picture is there before the take says it films. It must still be drawn. */
@@ -41,9 +34,7 @@ public class FirstPictureTest {
 
     private void thereFirst(boolean camera) throws Exception {
         t = new TakeTrouble();
-        was = OldRecorder.on(t.rig.app);
-        OldRecorder.set(t.rig.app, false);
-        OldRecorder.read(t.rig.app);
+        t.rig.recorder.want(false);
         cc.joycreator.record.TakeTimes.slowStartForTest = 1500;
         try {
             t.go(camera, true);
@@ -70,9 +61,7 @@ public class FirstPictureTest {
         for (int i = 0; i < ROUNDS * 2; i++) {
             boolean old = i % 2 == 1;
             t = new TakeTrouble();
-            if (was == null) was = OldRecorder.on(t.rig.app);
-            OldRecorder.set(t.rig.app, old);
-            OldRecorder.read(t.rig.app);
+            t.rig.recorder.want(old);
             long began = SystemClock.elapsedRealtime();
             t.go(true, true);
             boolean came = t.until(WAIT_S, () -> {

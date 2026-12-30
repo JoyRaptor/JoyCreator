@@ -33,6 +33,21 @@ public final class OldRecorder {
     /** A recorder wakes up. */
     public static void read(@NonNull Context c) {
         old = on(c);
+        wokeForTest = old ? "old" : "ours";
+    }
+
+    /** Tests only: which recorder the last one to wake chose, "old" or "ours"; null when none woke since it was cleared. */
+    public static volatile String wokeForTest;
+
+    /** True when a choice was ever saved on this phone. */
+    public static boolean saved(@NonNull Context c) {
+        return SharedPreferencesManager.getInstance(c).sharedPreferences.contains(KEY);
+    }
+
+    /** As if nobody had ever touched the tick. */
+    public static void forget(@NonNull Context c) {
+        SharedPreferencesManager.getInstance(c).sharedPreferences.edit().remove(KEY).apply();
+        old = on(c);
     }
 
     public static boolean on(@NonNull Context c) {

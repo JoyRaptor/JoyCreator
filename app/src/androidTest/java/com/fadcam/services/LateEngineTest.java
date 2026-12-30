@@ -36,6 +36,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class LateEngineTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
     private final SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
+    private final RecorderChoice recorder = new RecorderChoice(app);
+
+    @After public void recorderBack() { recorder.back(); }
     private final long usualWait = EngineWait.ms;
     private final List<Intent> heard = new CopyOnWriteArrayList<>();
     private final BroadcastReceiver ear = new BroadcastReceiver() {

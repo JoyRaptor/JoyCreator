@@ -59,6 +59,15 @@ import java.util.List;
  * ({@link RoomPlace}, TAB-1).
  */
 public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host, VisLabSession.Listener {
+    /** Every picker of this room opens through here: a phone with nothing to pick files with is told so (NoFilePicker). */
+    @Override
+    public void startActivityForResult(@NonNull Intent intent, int requestCode, @Nullable android.os.Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException e) {
+            com.fadcam.ui.dialogkit.NoFilePicker.told(this, intent, requestCode, e);
+        }
+    }
 
     public static final String EXTRA_LOOK = "vislab_look";
     /** Open on a new, empty look with its layers open: the lobby's "New" in the Viz Lab room. */

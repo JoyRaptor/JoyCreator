@@ -1997,7 +1997,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 @Override public void stopRecording() { stopVoiceoverRecording(); }
                 @Override public void openSound() {
                     relinkPendingIndex = -1;
-                    audioPickerLauncher.launch(openDocumentIntent("audio/*"));
+                    chooseSound(getString(R.string.studio_add_music), null);
                 }
                 @Override public boolean recording() { return recordingVoice(); }
                 @Override public long recordedMs() { return voiceTake == null ? 0 : voiceTake.recordedMs(); }
@@ -5476,6 +5476,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         initPicking();
         initSoundDesk();
         findViewById(R.id.tool_close_up).setOnClickListener(v -> { if (soundDesk != null) soundDesk.toggle(); });
+        findViewById(R.id.tool_replace_sound).setOnClickListener(v -> replaceSelectedSound());
         toolMove.setOnClickListener(v -> toggleMoveDrawer());
         initMoveDrawer();
         // (Sprites tool wired above; manager implementation below the tool handlers.)
@@ -10609,6 +10610,69 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         volumeBar.setVolume(vol);
         volumeBar.setOnKeyframe(onKf);
         refreshVolumeDrawerChrome();
+        refreshVolumeFades();
+    }
+
+    /** STU-w-fade: the picked sound's fades under its level, the same rows as in its drawer. Nothing for a film clip. */
+    private void refreshVolumeFades() {
+        android.widget.LinearLayout place = findViewById(R.id.volume_fades);
+        if (place == null) return;
+        final AudioClip ac = selectedAudioClipOrNull();
+        if (place.getTag() == ac && ac != null) {
+            Object refresh = place.getChildCount() > 0 ? place.getChildAt(0).getTag(R.id.faditor_tag_row_refresh) : null;
+            if (refresh instanceof Runnable) ((Runnable) refresh).run();
+            return;
+        }
+        place.removeAllViews();
+        place.setTag(ac);
+        // A fade is written into the volume line, so the level shown above changes with it.
+        if (ac != null && ac.getTrimmedDurationMs() > 0) {
+            place.addView(com.fadcam.ui.faditor.tools.AudioDrawerTabs.fades(this, ac, soundHost(ac), this::refreshVolumeDrawer));
+        }
+    }
+
+    /** What a film's file holds, asked once per file off the main thread; a file not asked yet or not readable is not in it. */
+    private final java.util.Map<Uri, Boolean> soundInFile = new java.util.HashMap<>();
+
+    /** True when the Volume tool acts on a clip that has nothing to hear. Until the file was asked: false. */
+    private boolean volumeClipIsSilent() {
+        if (project == null || editorTimeline == null || selectedAudioClipOrNull() != null) return false;
+        final Clip c = volumeClip();
+        if (c == null) return false;
+        if (c.isImageClip() || c.isGeneratedSlide()) return true;
+        final Uri file = c.getSourceUri();
+        if (!soundInFile.containsKey(file)) {
+            soundInFile.put(file, null);
+            audioExecutor.execute(() -> {
+                final Boolean has = soundIn(file);
+                runOnUiThread(() -> {
+                    soundInFile.put(file, has);
+                    if (has == null || has || isFinishing() || isDestroyed()) return;
+                    Clip now = volumeClip();
+                    if (now != null) updateVolumeUI(now.getVolumeLevel(), volumeShownMuted(now));
+                    refreshVolumeDrawer();
+                });
+            });
+        }
+        return Boolean.FALSE.equals(soundInFile.get(file));
+    }
+
+    /** Whether a film's file has a sound track; null when it cannot be read. Call off the main thread. */
+    @Nullable
+    private Boolean soundIn(@NonNull Uri file) {
+        android.media.MediaExtractor x = new android.media.MediaExtractor();
+        try {
+            x.setDataSource(this, file, null);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                String mime = x.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) return true;
+            }
+            return x.getTrackCount() > 0 ? Boolean.FALSE : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            x.release();
+        }
     }
 
     /** Update just the icon/value/stopwatch/mute chrome from the bar's current volume. */
@@ -10624,13 +10688,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Clip target = volumeClip();
             muted = target != null && volumeShownMuted(target);
         }
-        int color = (muted || vol > 1.01f) ? Studio.DANGER : Studio.GO;
+        final boolean silent = volumeClipIsSilent();
+        int color = silent ? Studio.INK_DIM : (muted || vol > 1.01f) ? Studio.DANGER : Studio.GO;
+        for (View v : new View[]{volumeBar, volumeDrawerIcon, volumeDrawerKeyframe}) {
+            if (v == null) continue;
+            v.setEnabled(!silent);
+            v.setAlpha(silent ? 0.4f : 1f);
+        }
         if (volumeDrawerValue != null) {
-            volumeDrawerValue.setText(muted ? "Muted" : Math.round(vol * 100f) + "%");
+            volumeDrawerValue.setText(silent ? getString(R.string.sound_none_in_clip) : muted ? "Muted" : Math.round(vol * 100f) + "%");
             volumeDrawerValue.setTextColor(color);
         }
         if (volumeDrawerIcon != null) {
-            volumeDrawerIcon.setText(muted || vol < 0.01f ? "volume_off"
+            volumeDrawerIcon.setText(silent || muted || vol < 0.01f ? "volume_off"
                     : vol <= 0.5f ? "volume_down" : "volume_up");
             volumeDrawerIcon.setTextColor(color);
         }
@@ -10710,6 +10780,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         int loud = Math.round(volume * 100f);
         if (toolMuteIcon == null) return;
+        if (volumeClipIsSilent()) {
+            toolMuteIcon.setText("volume_off");
+            if (toolMuteLabel != null) toolMuteLabel.setText(R.string.sound_none);
+            tintToolTile("mute", Studio.INK_FAINT, toolMuteIcon, toolMuteLabel);
+            return;
+        }
         toolMuteIcon.setText(muted ? "volume_off" : volume < 0.01f ? "volume_mute" : volume <= 0.5f ? "volume_down" : "volume_up");
         if (toolMuteLabel != null) {
             toolMuteLabel.setText(muted ? getString(R.string.faditor_tool_muted) : loud == 100 ? getString(R.string.faditor_tool_volume) : loud + "%");
@@ -38888,20 +38964,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         puppetSelectedPin = -1;
     }
 
-    private void showAudioDrawer(@NonNull AudioClip ac) {
-        if (project == null) return;
-        // G3: double-tap toggles — if same audio clip's drawer is already open, close it
-        if (soundDrawerOpen() && ac.getId().equals(lastAudioDrawerId)) {
-            objectDrawer.hide();
-            lastAudioDrawerId = null;
-            return;
-        }
-        lastAudioDrawerId = ac.getId();
-        audioDrawerClip = ac;
-        lastClipAudioDrawerId = null;
-        // AUD-1: the Effects tab needs a little more than the drawer's usual host (card refresh,
-        // Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
-        com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
+    /**
+     * What a sound's controls act on, in its drawer and in the Volume panel. AUD-1: the Effects tab needs a little more than
+     * the drawer's usual host (card refresh, Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host soundHost(@NonNull AudioClip ac) {
+        return new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
             private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
             @Override public void refreshCards() {
                 refreshAudioClipCards(ac);
@@ -38939,6 +39008,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public boolean supportsAudioReactiveLink() { return true; }
             @Override public void onAudioReactiveLinkRequested() { showAudioReactiveLinkSheet(ac); }
         };
+    }
+
+    private void showAudioDrawer(@NonNull AudioClip ac) {
+        if (project == null) return;
+        // G3: double-tap toggles — if same audio clip's drawer is already open, close it
+        if (soundDrawerOpen() && ac.getId().equals(lastAudioDrawerId)) {
+            objectDrawer.hide();
+            lastAudioDrawerId = null;
+            return;
+        }
+        lastAudioDrawerId = ac.getId();
+        audioDrawerClip = ac;
+        lastClipAudioDrawerId = null;
+        final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = soundHost(ac);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
         // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
         // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a
@@ -56373,11 +56456,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     final int relinkRow = takeRelinkPending();
+                    final String swapId = soundToReplace;
+                    soundToReplace = null;
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Uri uri = result.getData().getData();
                         if (uri != null) {
                             if (relinkRow == com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
-                                onAudioFilePicked(uri);
+                                if (swapId != null) swapSound(swapId, uri);
+                                else onAudioFilePicked(uri);
                             } else {
                                 handleRelinkPick(relinkRow, uri);
                             }
@@ -56447,20 +56533,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * it, so it trims, cuts, fades, keys and exports like any other sound. Its drawer opens on the card.
      */
     private void addToneObject() {
-        java.io.File silence = new java.io.File(new java.io.File(getFilesDir(), "faditor_audio"), "silence.m4a");
-        if (silence.length() == 0) {
-            java.io.File part = new java.io.File(silence.getPath() + ".part");
-            silence.getParentFile().mkdirs();
-            try (java.io.InputStream in = getAssets().open("audio/silence.m4a"); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
-                byte[] buf = new byte[1 << 16];
-                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            } catch (java.io.IOException e) {
-                FLog.w(TAG, "tone: no silent source", e);
-            }
-            if (part.length() == 0 || !part.renameTo(silence)) {
-                JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
-                return;
-            }
+        java.io.File silence = builtInSound("audio/silence.m4a", "silence.m4a");
+        if (silence == null) {
+            JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+            return;
         }
         final AudioClip ac = new AudioClip(Uri.fromFile(silence), 600_000);
         ac.setOutPointMs(5_000);
@@ -56568,6 +56644,142 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         refreshTotalTimeDisplay();
         saveProjectNow();
         saySongAdded(ac, R.string.faditor_audio_import_added);
+    }
+
+    // ── STU-w-soundin: which sound? The person's own first, the phone's files as one choice ─────
+
+    /** The sound whose place the file asked of the phone takes, or null: then it is added. */
+    @Nullable private String soundToReplace;
+
+    /** @param replaceId the sound whose place the chosen one takes, or null to add it at the playhead */
+    private void chooseSound(@NonNull String title, @Nullable String replaceId) {
+        com.fadcam.ui.library.FilmSheet.aSound(title).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
+            @Override
+            public void film(@NonNull Uri sound) {
+                if (replaceId != null) swapSound(replaceId, sound);
+                else onAudioFilePicked(sound);
+            }
+
+            @Override
+            public void fromThePhone() {
+                relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+                soundToReplace = replaceId;
+                audioPickerLauncher.launch(openDocumentIntent("audio/*"));
+            }
+
+            @Override
+            public void builtInSong() {
+                java.io.File song = builtInSound("vislab/demo/vislab_demo.m4a", "MusicScape demo song.m4a");
+                if (song == null) JoyToast.error(FaditorEditorActivity.this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+                else film(Uri.fromFile(song));
+            }
+        }).show(getSupportFragmentManager(), "soundSource");
+    }
+
+    /** The tool "Replace sound": another file for the sound that is picked, where it lies. */
+    private void replaceSelectedSound() {
+        AudioClip ac = selectedAudioClipOrNull();
+        if (ac == null) JoyToast.selectFirst(this, R.string.sound_replace_pick_first, Toast.LENGTH_SHORT).show();
+        else chooseSound(getString(R.string.sound_replace), ac.getId());
+    }
+
+    /**
+     * The sound keeps its place, its level, its fades and its effects; one Undo brings the old file back. What was made
+     * from the old recording goes with it: its written words and captions, the words struck from it, its cleaned copy.
+     */
+    private void swapSound(@NonNull String id, @NonNull Uri uri) {
+        AudioClip found = null;
+        for (AudioClip c : project.getTimeline().getAudioClips()) if (id.equals(c.getId())) found = c;
+        if (found == null) return;
+        final AudioClip ac = found;
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) { }
+        long ms = 0;
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(this, uri);
+            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            if (d != null) ms = Long.parseLong(d);
+        } catch (Exception e) {
+            FLog.w(TAG, "the other sound cannot be read", e);
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
+        if (ms <= 0) {
+            JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String plain = getString(R.string.faditor_add_asset_audio);
+        final String wasName = ac.getLabel(), newName = com.fadcam.ui.faditor.model.ItemLabel.audioFileName(shownFileName(uri), plain);
+        final boolean namedByFile = com.fadcam.ui.faditor.model.ItemLabel.audioFileName(shownFileName(ac.getSourceUri()), plain).equals(wasName);
+        final EditActions.LambdaAction file = relinkSound(ac, uri, newName, ms);
+        final int[] wave = ac.getWaveform();
+        final java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> words = new java.util.ArrayList<>(ac.getTranscripts());
+        final java.util.List<AudioClip.CaptionBinding> captions = new java.util.ArrayList<>(ac.getCaptionBindings());
+        final java.util.List<long[]> struck = new java.util.ArrayList<>(ac.getRemovedSpans());
+        final int active = ac.getActiveTranscriptIndex();
+        final boolean shown = ac.isCaptionsEnabled();
+        final String bakedUri = ac.getBakedFromUri(), bakedFile = ac.getBakedFromFile(), parked = ac.getParkedBakeFile(), kind = ac.getBakeKind();
+        Runnable apply = () -> {
+            file.execute();
+            if (namedByFile) ac.setLabel(newName);
+            ac.setWaveform(null);
+            ac.getTranscripts().clear();
+            ac.getCaptionBindings().clear();
+            ac.setActiveTranscriptIndex(-1);
+            ac.setCaptionsEnabled(false);
+            ac.setRemovedSpans(java.util.Collections.emptyList());
+            ac.setBakedFrom(null, null);
+            ac.setParkedBakeFile(null);
+            ac.setBakeKind(null);
+            drawSoundShape(ac);
+        };
+        Runnable restore = () -> {
+            file.undo();
+            ac.setWaveform(wave);
+            ac.getTranscripts().addAll(words);
+            ac.getCaptionBindings().addAll(captions);
+            ac.setActiveTranscriptIndex(active);
+            ac.setCaptionsEnabled(shown);
+            ac.setRemovedSpans(struck);
+            ac.setBakedFrom(bakedUri, bakedFile);
+            ac.setParkedBakeFile(parked);
+            ac.setBakeKind(kind);
+            if (wave == null) drawSoundShape(ac);
+        };
+        apply.run();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.sound_replace), apply, restore));
+        afterAudioClipsReplaced(id);
+        saveProjectNow();
+        JoyToast.done(this, R.string.sound_replaced, Toast.LENGTH_SHORT).show();
+    }
+
+    /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */
+    private void drawSoundShape(@NonNull AudioClip ac) {
+        final Uri of = ac.getSourceUri();
+        cc.joycreator.sound.SoundShape.of(this, of, waveform -> {
+            if (!of.equals(ac.getSourceUri())) return;
+            ac.setWaveform(waveform);
+            if (editorTimeline != null) editorTimeline.invalidate();
+        });
+    }
+
+    /** A sound that comes with the app, as a file a project can use; null when it could not be written. */
+    @Nullable
+    private java.io.File builtInSound(@NonNull String asset, @NonNull String name) {
+        java.io.File to = new java.io.File(new java.io.File(getFilesDir(), "faditor_audio"), name);
+        if (to.length() > 0) return to;
+        java.io.File part = new java.io.File(to.getPath() + ".part");
+        to.getParentFile().mkdirs();
+        try (java.io.InputStream in = getAssets().open(asset); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+            byte[] buf = new byte[1 << 16];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+        } catch (java.io.IOException e) {
+            FLog.w(TAG, "a built-in sound could not be written", e);
+            return null;
+        }
+        return part.renameTo(to) ? to : null;
     }
 
     /**
@@ -57657,9 +57869,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         AddAssetBottomSheet sheet = AddAssetBottomSheet.newInstance();
         sheet.setCallback(new AddAssetBottomSheet.Callback() {
             @Override
-            public void onAudioSelected() {
-                audioPickerLauncher.launch(openDocumentIntent("audio/*"));
-            }
+            public void onAudioSelected() { chooseSound(getString(R.string.studio_add_music), null); }
 
             @Override
             public void onToneSelected() { addToneObject(); }

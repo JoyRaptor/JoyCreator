@@ -1,0 +1,94 @@
+package cc.joycreator.avatar.emu;
+
+import static org.junit.Assert.assertEquals;
+
+import android.content.Context;
+import android.content.Intent;
+import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
+import android.util.Log;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.Arrays;
+
+import cc.joycreator.textlab.TextLabActivity;
+
+/**
+ * On a phone with only a software video encoder TitleScreen makes no lobby clip, and its lobby card is to move all the
+ * same: by the older small preview, the look's own 5 x 4 sheet, copied beside the hero's still once the room is left.
+ * In the lobby clip's runs that sheet was not there a minute after leaving. This waits for it for as long as a person
+ * might stay away, and says how long it took and what the folder and the previews' cache held meanwhile.
+ */
+@RunWith(AndroidJUnit4.class)
+public class TitleScreenSmallPreviewTest extends EdgeChecks {
+    /** Longer than this and the lobby has long been looked at without it. */
+    private static final long LONGEST_MS = 8 * 60_000L;
+
+    private static boolean hardware() {
+        for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (!info.isEncoder()) continue;
+            for (String type : info.getSupportedTypes()) {
+                if (type.equalsIgnoreCase("video/avc") && android.os.Build.VERSION.SDK_INT >= 29 && info.isHardwareAccelerated()) return true;
+            }
+        }
+        return false;
+    }
+
+    private static File sheetIn(File dir) {
+        File[] all = dir.listFiles();
+        if (all != null) for (File f : all) {
+            String n = f.getName();
+            if (n.startsWith("hero-") && n.contains(".sprite.") && !n.endsWith(".part") && f.length() > 0) return f;
+        }
+        return null;
+    }
+
+    private static String names(File dir) {
+        String[] n = dir.list();
+        if (n == null) return "(no folder)";
+        Arrays.sort(n);
+        return Arrays.toString(n);
+    }
+
+    @Test
+    public void afterTheRoomIsLeftItsSmallPreviewStandsBesideTheStill() throws Exception {
+        Assume.assumeFalse("SKIPPED: this phone has a hardware encoder, its lobby card plays the clip", hardware());
+        out = Emu.dir("titlescreen-small-preview");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
+        File dir = new File(app.getFilesDir(), "textlab"), cache = new File(app.getCacheDir(), "textlab/previews");
+        TextLabActivity a = open(TextLabActivity.class, new Intent().putExtra(TextLabActivity.EXTRA_LOOK_ID, "dark-steel"));
+        folderDone();
+        boolean kept = until(60_000, () -> app.getSharedPreferences("textlab", Context.MODE_PRIVATE).getString("hero_image", null) != null);
+        check(kept, "the room keeps its picture for the lobby");
+        Log.i(Emu.TAG, "small preview: before leaving, beside the still " + names(dir) + ", previews made " + names(cache));
+        ui(() -> {
+            field(a.getClass(), "dirty").set(a, false);
+            a.finish();
+            return null;
+        });
+        long t0 = System.currentTimeMillis(), said = 0;
+        File sheet = null;
+        while (sheet == null && System.currentTimeMillis() - t0 < LONGEST_MS) {
+            Emu.sleep(2000);
+            sheet = sheetIn(dir);
+            long now = System.currentTimeMillis() - t0;
+            if (sheet == null && now - said >= 30_000) {
+                said = now;
+                Log.i(Emu.TAG, "small preview: " + now / 1000 + " s after leaving, beside the still " + names(dir) + ", previews made " + names(cache));
+            }
+        }
+        long took = System.currentTimeMillis() - t0;
+        Log.i(Emu.TAG, "small preview: " + (sheet == null ? "not there" : sheet.getName() + ", " + sheet.length() + " bytes,") + " " + took / 1000
+                + " s after leaving; beside the still " + names(dir) + ", previews made " + names(cache));
+        check(sheet != null, "the small preview stands beside the still (" + took / 1000 + " s after leaving; " + names(dir) + ")");
+        check(sheet == null || took <= 60_000, "...within a minute of leaving (" + took / 1000 + " s)");
+        assertEquals(log.toString(), 0, fails);
+    }
+}

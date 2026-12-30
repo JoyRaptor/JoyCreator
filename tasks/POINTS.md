@@ -281,7 +281,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FOLDER-delete | A drawing deleted from the Joy Creator folder from outside the app (a file manager, the PC) comes back: ten test drawings deleted on 12-29 were in the folder again that night on the Note 9 (the app writes them again from its own copy; not traced in code). Decide what a deletion from outside means (kept in the app and written again, as now; or taken as the person's wish and sent to the app's Trash), because folder sync from the PC would have its deletions undone the same way. Design first, with the Portal lead | 2 | Portal lead, 12-30 | orchestrator |
+| FOLDER-delete | BUILT and landed 12-30 (tasks/specs/FOLDER_DELETE.md): an item seen in this folder whose copy is gone goes to the Trash once the folder has been still for 10 minutes, never written again; more than 10 files at once: kept, one question; presets get a Trash copy too; the folder backup now leaves .joy-portal alone. Left, on a real phone against the real sync tool (the Portal lead, six cases in the READY); known limits: put_away never cleaned, first start after the update writes back once what was already deleted, looks only in the lobby, characters and fonts not covered, words in English only | 2 | Portal lead, 12-30 | orchestrator |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1366,3 +1366,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 JoyBrush walk JB-walk +8 and its first findings +5. Total 354
 - 2026-12-30 the first hands-on walk (Avatar Studio, Note 9): five rows, +16. Total 370
 - 2026-12-30 the Studio sound walk on the Note 9: four rows, +8. Total 378
+- 2026-12-30 FOLDER-delete built and landed; stays 2 until a phone and the real sync tool show it. Total 378

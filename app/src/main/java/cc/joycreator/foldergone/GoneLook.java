@@ -38,7 +38,7 @@ public final class GoneLook {
             List<Shelf> shelves = new ArrayList<>();
             Shelf drawings = cc.joycreator.joybrush.android.library.DrawingLibrary.goneShelf(app);
             if (drawings != null) shelves.add(drawings);
-            shelves.add(StudioMirror.goneShelf(app));
+            shelves.add(StudioMirror.goneShelf(app, () -> com.fadcam.ui.faditor.export.ExportService.isRunning(app)));
             shelves.add(new PresetShelf(PresetMirror.store(app)));
             GonePass made = new GonePass(GoneHome.notes(app), shelves.toArray(new Shelf[0]));
             if (drawings == null) return made;   // the phone's storage is not ready: asked again at the next look

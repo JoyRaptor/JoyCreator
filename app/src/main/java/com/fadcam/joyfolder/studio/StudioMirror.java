@@ -1243,8 +1243,13 @@ public final class StudioMirror {
         return new File(c.getFilesDir(), "faditor/put_away");
     }
 
-    /** The projects as {@code GonePass} sees them. */
-    public static ProjectShelf goneShelf(Context context) {
+    /**
+     * The projects as {@code GonePass} sees them.
+     *
+     * @param exporting does an export run? Asked of the caller: the export pulls the whole app after it, and this class is
+     *                  compiled without it by the harness (run-cutspan.sh)
+     */
+    public static ProjectShelf goneShelf(Context context, java.util.function.BooleanSupplier exporting) {
         final Context app = context.getApplicationContext();
         return new ProjectShelf(projectsRoot(app), putAwayRoot(app), new ProjectShelf.Studio() {
             @Override public String placeOf(String id) {
@@ -1272,7 +1277,7 @@ public final class StudioMirror {
 
             @Override public boolean busy(String id) {
                 return id.equals(onScreen) || OPENED.contains(id) || DELETING.contains(id)
-                        || com.fadcam.ui.faditor.export.ExportService.isRunning(app);
+                        || exporting.getAsBoolean();
             }
 
             @Override public void moved(JoyFolder jf, String id, String path) throws IOException {

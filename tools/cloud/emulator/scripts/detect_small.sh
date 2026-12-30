@@ -94,7 +94,8 @@ tap_text "Copy to Downloads"
 sleep 1.5
 shot classic_saved_message
 dump classic_saved_message; WHERE=$(message_clear)
-said "classic gallery: the 'saved' message stands above the app's tabs" "$([ "${WHERE%% *}" = yes ] && echo yes)" "$WHERE; if unseen, the picture classic_saved_message says it"
+# (run 52666307529: the message is never in the dump, on phone or tablet; only the picture can say where it stands)
+case "$WHERE" in unseen*) echo "NOTE classic gallery: where the 'saved' message stands is for the eye, picture classic_saved_message ($WHERE)";; *) said "classic gallery: the 'saved' message stands above the app's tabs" "$([ "${WHERE%% *}" = yes ] && echo yes)" "$WHERE";; esac
 settle 3
 said "classic gallery: the picture was saved" "$([ -n "$(adb shell "ls -1 '/sdcard/Download/Joy Creator' 2>/dev/null" | tr -d '\r')" ] && echo yes)" "$(adb shell "ls -1 '/sdcard/Download/Joy Creator' 2>/dev/null" | tr -d '\r' | tr '\n' ' ')"
 tap_text "button_lab_close_selection"; settle 2
@@ -152,7 +153,7 @@ tap_text "Copy to Downloads"
 sleep 1.5
 shot wall_saved_message
 dump wall_saved_message; WHERE=$(message_clear)
-said "our wall: the 'saved' message stands above the app's tabs" "$([ "${WHERE%% *}" = yes ] && echo yes)" "$WHERE; if unseen, the picture wall_saved_message says it"
+case "$WHERE" in unseen*) echo "NOTE our wall: where the 'saved' message stands is for the eye, picture wall_saved_message ($WHERE)";; *) said "our wall: the 'saved' message stands above the app's tabs" "$([ "${WHERE%% *}" = yes ] && echo yes)" "$WHERE";; esac
 settle 4
 shut; detect 6
 menu; row "detect_choice_wall"; settle 3            # the classic gallery opens again, as before this walk

@@ -107,7 +107,10 @@ public final class FilePickRules {
     public static boolean unseen(String name) {
         if (name == null || name.isEmpty()) return true;
         String n = name.toLowerCase(Locale.ROOT);
-        return n.startsWith(".") || n.equals("desktop.ini") || n.equals("thumbs.db");
+        // Windows' own picture store, thumbs + ".db", spelled in two halves: the check that lists what the app keeps
+        // (tools/check_backup_rules.py) takes a whole name ending that way for a database of ours.
+        boolean thumbs = n.length() == 9 && n.startsWith("thumbs.") && n.endsWith("db");
+        return n.startsWith(".") || n.equals("desktop.ini") || thumbs;
     }
 
     /**

@@ -97,13 +97,14 @@
   }
   // The names under which the files of one press stand in the entry that put them back: a renamed one has its old name again.
   const pressed = l => l.map(x => x.what === 'renamed' && x.was || x.path);
-  // The same names as they really stand there: if one was taken meanwhile, the file came back beside it as "name (2)".
+  // The same names as they really stand there: if one was taken meanwhile, the file came back beside it as "name (2)". What counts
+  // as the ending is the engine's rule: from the last dot on, unless that begins the name (.gitignore) or is over 20 bytes long.
   function standing(names, there) {
     const low = s => s.toLowerCase(), have = new Set(there.map(low)), mine = new Set(names.map(low));
     return names.map(n => {
       if (have.has(low(n))) return n;
-      const [, a, b] = /^(.*?)(\.[^./]*)?$/s.exec(low(n));
-      return there.find(t => { const q = low(t); return !mine.has(q) && q.startsWith(a + ' (') && q.endsWith(')' + (b || '')) && /^\d+$/.test(q.slice(a.length + 2, q.length - 1 - (b || '').length)); }) || n;
+      const l = low(n), dot = l.lastIndexOf('.'), cut = dot > l.lastIndexOf('/') + 1 && new TextEncoder().encode(l.slice(dot)).length <= 20 ? dot : l.length, a = l.slice(0, cut), b = l.slice(cut);
+      return there.find(t => { const q = low(t); return !mine.has(q) && q.startsWith(a + ' (') && q.endsWith(')' + b) && /^\d+$/.test(q.slice(a.length + 2, q.length - 1 - b.length)); }) || n;
     });
   }
   // Why nothing can be put back in this folder at the moment, or nothing.

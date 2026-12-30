@@ -173,5 +173,6 @@ test('undo names the files of its own press, a renamed one by the name it has ag
   assert.deepStrictEqual(at('Art/old.png', ['Art/old (2).png', 'Art/older (2).png']), ['Art/old (2).png']);
   assert.deepStrictEqual(at(['a.png', 'b'], ['B (3)', 'A.png', 'a (2).png']), ['a.png', 'B (3)']);
   assert.deepStrictEqual(at(['a.png', 'a (2).png'], ['a (2).png']), ['a.png', 'a (2).png']);
+  assert.deepStrictEqual(at(['p/.gitignore', 'v1.2/notes', 'notes.from last summer in the garden'], ['p/.gitignore (2)', 'v1.2/notes (2)', 'notes.from last summer in the garden (2)']), ['p/.gitignore (2)', 'v1.2/notes (2)', 'notes.from last summer in the garden (2)']);
   assert.deepStrictEqual(at('a.png', ['a (new).png', 'b/a (2).png', 'a (2).jpg']), ['a.png']);
 });

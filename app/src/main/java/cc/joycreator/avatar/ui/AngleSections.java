@@ -47,6 +47,10 @@ final class AngleSections {
 
         /** Open the landmarks on two drawings of the set: what shapes the in-between of the two. */
         void between(String setId, String a, String b);
+
+        /** A finger drags across the set's pad: turn it to x, y on the stage ({@code xy} null: the finger lifted). */
+        default void turnPad(String setId, String dial, double[] xy) {
+        }
     }
 
     /** Move the dots: on for the session, as the pilot's {@code app.moveDots} (a copied angle switches it on). */
@@ -120,6 +124,18 @@ final class AngleSections {
             @Override
             public void between(String shownId, String otherId) {
                 host.between(sid, shownId, otherId);
+            }
+
+            @Override
+            public void turning(double x, double y) {
+                JSONObject pk = set.json.optJSONObject("pick");
+                host.turnPad(sid, pk == null ? "" : pk.optString("dial", ""), new double[]{x, y});
+            }
+
+            @Override
+            public void turned(double x, double y) {
+                host.turnPad(sid, "", null);
+                tapped(x, y);
             }
         });
         String padHover = c.getString(R.string.avatar_hover_angles_pad);

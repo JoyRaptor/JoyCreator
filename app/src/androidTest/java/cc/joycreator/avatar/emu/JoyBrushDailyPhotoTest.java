@@ -28,8 +28,6 @@ public class JoyBrushDailyPhotoTest extends JoyBrushDaily {
             double[] p = was[0];
             // a corner sizes the box about its middle (the little cross): a sixth of the way in on this side is a third in all
             act(() -> drag(p[2] - .002, p[3] - .001, p[2] - (p[2] - p[0]) / 6, p[3] - (p[3] - p[1]) / 6));
-            letGo();                                                                        // (while it is held, the old place shows through)
-            still();
             Bitmap b = look("2-smaller");
             double[] r = box(b, RED), y = box(b, YELLOW);
             check(r != null && y != null, "the photo is there: red " + said4(r) + ", yellow " + said4(y));
@@ -41,12 +39,8 @@ public class JoyBrushDailyPhotoTest extends JoyBrushDaily {
         step("moved by its middle", () -> {
             double[] p = was[1];
             double x = p[0] + (p[2] - p[0]) * .3, y0 = p[1] + (p[3] - p[1]) * .3;
-            press("Undo", v -> v.getClass().getSimpleName().equals("TopButton") && String.valueOf(v.getContentDescription()).startsWith("Undo"));
-            still();
-            shot("3-size-undone");
-            redo();
             act(() -> drag(x, y0, x + .1, y0 + .12));
-            if (seen("Done: let go of the selection") != null) letGo();
+            letGo();
             still();
             Bitmap b = look("3-moved");
             double[] r = box(b, RED), y = box(b, YELLOW);

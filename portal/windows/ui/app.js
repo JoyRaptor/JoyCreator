@@ -87,7 +87,7 @@ const sayState = (d, short) => { const j = jobsOf(d.id)[0]; if (j && flying(j)) 
 function morph(a, b) { const key = n => n.dataset && n.dataset.key, by = new Map([...a.childNodes].filter(key).map(n => [key(n), n])); let i = 0; for (const n of [...b.childNodes]) { const k = key(n); let o = k ? by.get(k) : a.childNodes[i]; if (o && !k && key(o)) o = null; if (!o || o.nodeName !== n.nodeName || key(o) !== k) { a.insertBefore(n, a.childNodes[i] || null); i++; continue; } if (a.childNodes[i] !== o) a.insertBefore(o, a.childNodes[i]); if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; } else if (o.nodeName !== 'CANVAS') { /* a canvas is left alone: touching its size wipes it */ for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name); for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value); if (!('keep' in o.dataset)) morph(o, n); } i++; } while (a.childNodes.length > i) a.lastChild.remove(); }
 let queued = false; const draw = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; drawNow(); }, 0); }; // not a frame timer: those stop while the window is hidden, and Portal starts hidden
 // The page's own width: a chat beside it takes its part.
-function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
+function drawNow() { const r = document.documentElement.style; COLORS[C.color].forEach((c, i) => r.setProperty('--p' + i, c)); r.setProperty('--wall', wallShade(C.wall)); const t = document.createElement('div'); t.innerHTML = view(); morph($('#app'), t); fit(); const own = $('#files'); own ? files.mount(own) : files?.gone(); if (S.joy) { if (Joy.at !== S.panel + S.sel) Joy.offer(S.panel); Joy.draw(); } }
 
 const sw = (t, act, v) => `<button type="button" class="sw" role="switch" aria-checked="${!!v}" data-act="${X(act)}"><span>${X(t)}</span><i></i></button>`;
 /*SHARED END*/
@@ -151,9 +151,9 @@ const CROSS = '<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d
 const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 1) >= 110;
 function stand() {
   const n = S.devices.length, w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68;
-  const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170));
+  const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170) * (low() ? .62 : 1));
   const few = n > 5 || w / (n + 1) < 92;
-  return `<div class="stand ${S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
+  return `<div class="stand ${low() ? 'low' : S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
     if (!d) return `<button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files" title="${powerWord(herePower())}">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<span class="nm">${power(herePower())}<b class="gt">This PC</b></span>${spoken(herePower())}<small></small></button>`;
     const j = jobsOf(d.id)[0], k = far(d), say = sayState(d, 1);
     return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
@@ -249,9 +249,20 @@ function crossing() {
 // Folders that are the same on his devices: the page of the phone too (portal/ui/folders.js). Without it, or before the engine knows them, nothing shows.
 const heard = {};
 const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canOpen: true, cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), look: () => ({ devices: S.devices, me: S.me, walls: Object.fromEntries(S.devices.filter(d => walls[d.id]).map(d => [d.id, 'data:image/jpeg;base64,' + walls[d.id]])) }), redraw: () => draw() });
+// This PC's own files (explorer.js). Until the engine answers for them the Files page is as it was.
+const files = window.PortalExplorer?.start({
+  cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), redraw: () => draw(), stops: () => PortalColour.stops(colorObj('here')), name: nameOf, others: () => S.devices.length > 0,
+  alone: () => !keptShown(), holds: v => document.body.classList.toggle('fx-holding', v), send: (id, paths, name) => track(cmd('send_files', { to: id, paths }), { to: id }, name),
+  received: p => PortalExplorer.rules.same(PortalExplorer.rules.up(p).replaceAll('\\', '/'), S.folder.replaceAll('\\', '/')), out: name => run('drag_out', { name }), addPlace: () => run('pick_share').then(l => { if (Array.isArray(l)) S.shared = l; return Array.isArray(l); })
+});
+// Deeper in, only the files show; what the devices are doing stands on the first page.
+const deep = () => files?.known && (files.path || files.q != null || files.look);
+// There the devices stand smaller, so that the files have the room, and nothing jumps while he carries; what is on its way needs the sky above them.
+const low = () => S.panel === 'files' && !S.pair && (deep() || files?.known && files.tree) && ![...S.jobs.values()].some(live);
+const keptShown = () => S.panel === 'files' && !S.pair && !deep() && keeps?.data.folders.length > 0;
 const P = {
   pads() { return '<iframe id="pads" class="pads" data-key="pads" data-keep title="Controls" src="/pad/hub.html"></iframe>'; },
-  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); return `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
+  files() { const J = [...S.jobs.values()].reverse().slice(0, 12); if (files?.known) return `${deep() ? '' : `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.filter(j => live(j) || j.state === 'failed').map(jobRow).join('')}`}<div id="files" data-key="files" data-keep></div>`; return `${keeps?.known() ? `<div class="keeps" data-key="keeps">${keeps.html()}</div>` : ''}${J.length ? J.map(jobRow).join('') : `<p>Drag files onto a device, or click it to take some.</p>`}${S.devices.some(d => d.state === 'online' && d.mine) ? `` : ''}<p class="land">Files land in <button type="button" class="path" data-act="landed" title="Open ${X(S.folder.replaceAll('/', '\\'))}">${X(S.folder.split(/[\\/]/).filter(Boolean).pop() || '')}</button></p>`; },
   dev() {
     const d = byId(S.sel); if (!d) return P.files();
     const up = d.mine && d.state === 'online', w = powerWord(d);
@@ -305,7 +316,7 @@ function view() {
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
   ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
-  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${!S.pair && S.panel === 'files' && keeps?.data.folders.length ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
+  ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}</div>` : `${S.devices.length ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${keptShown() ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
 }
 
 // ---------- doing things
@@ -326,9 +337,9 @@ const askLimits = () => cmd('clip_limits').then(l => { S.limits = l?.used ? l : 
 document.addEventListener('change', e => { const k = e.target.dataset?.limit; if (k) run('clip_limits', { [k]: +e.target.value }).then(l => { if (l) { S.limits = l; draw(); } else askLimits(); }); });
 const act = {
   joybot() { Joy.open(); }, unwatch() { cmd('keys_watch_stop').catch(e => showError(e.message)); },
-  panel(k) { if (k === 'set') { Joy.open('set'); return; } if (S.panel === 'pads' && k !== 'pads') leavePads(); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; },
+  panel(k) { if (k === 'set') { Joy.open('set'); return; } if (S.panel === 'pads' && k !== 'pads') leavePads(); if (k === 'files' && S.panel === k && !S.pair && deep()) files.goto(''); S.panel = k; S.pick = {}; S.pair && act.unpair(); S.sure = ''; },
   // On the Sound page a device up there is chosen for its sound; everywhere else it opens.
-  dev(id) { const d = byId(id); if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
+  dev(id) { const d = byId(id); if (S.panel === 'files' && files?.device(id)) return; if (S.panel === 'sound' && !S.pair && d?.mine && d.state === 'online') act.music(id); else act.about(id); },
   about(id) { S.sel = id; S.panel = 'dev'; S.sure = ''; if (S.pair) act.unpair(); },
   send(id) { track(cmd('pick_send', { to: id, folder: false }), { to: id }); }, sendf(id) { track(cmd('pick_send', { to: id, folder: true }), { to: id }); },
   take: id => look(id), browse: p => look(S.sel, p), up: () => look(S.sel, S.path.includes('/') ? S.path.replace(/\/[^/]*$/, '') : ''),
@@ -387,15 +398,15 @@ document.addEventListener('mousemove', e => { if (!pull || !(e.buttons & 1) || M
 let dragPaths = [];
 const under = (x, y) => { const z = devicePixelRatio || 1; const e = document.elementFromPoint(x / z, y / z)?.closest('.dev'); return e && byId(e.dataset.id) ? e : null; };
 const light = e => { for (const t of $$('.dev')) t.classList.toggle('over', t === e); };
-window.__portalDrag = ({ type, x, y, paths }) => {
+window.__portalDrag = ({ type, x, y, paths, ticket }) => {
   if (paths) dragPaths = paths;
-  if (type === 'leave') { dragPaths = []; S.drag = false; light(null); return draw(); }
+  if (type === 'leave') { files?.outside(type); dragPaths = []; S.drag = false; light(null); return draw(); }
   if (!S.drag && type !== 'drop') { S.drag = true; draw(); }
-  const e = under(x, y);
+  const e = under(x, y), z = devicePixelRatio || 1, taken = files?.outside(e ? 'leave' : type, x / z, y / z, dragPaths.length, ticket, dragPaths.map(p => p.split(/[\\/]/).pop()));
   if (type !== 'drop') return light(e);
   light(null); S.drag = false;
   if (e && dragPaths.length) { const n = dragPaths.length > 1 ? `${dragPaths.length} files` : dragPaths[0].split(/[\\/]/).pop(); track(cmd('send_files', { to: e.dataset.id, paths: dragPaths }), { to: e.dataset.id }, n); }
-  else if (dragPaths.length) showError('Let go on top of a device to send it there.');
+  else if (dragPaths.length && !taken) showError(files?.known ? 'Let go on a device to send it there, or in a folder to put it there.' : 'Let go on top of a device to send it there.');
   dragPaths = []; draw();
 };
 window.__portalHidden = () => { if (S.pair) { S.pair = null; draw(); } };

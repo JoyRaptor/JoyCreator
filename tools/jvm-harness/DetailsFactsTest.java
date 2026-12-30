@@ -145,7 +145,39 @@ public class DetailsFactsTest {
         eq("1904 with a zone is still no date", 0, filmed("1904-01-01T01:00:00+0100"));
     }
 
+    static long withTags(String formatTags) {
+        return DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080", formatTags)).filmedMs;
+    }
+
+    /**
+     * An iPhone's film carries two dates (12-29): creation_time, in UTC, which a program that copies or exports the film
+     * often sets anew, and Apple's own creation date, on the clock of the place it was filmed, with its zone. The one that
+     * names its zone is the better witness of when it was filmed, and wins.
+     */
+    static void appleDate() {
+        String utc = "\"creation_time\":\"2024-06-15T12:23:45.000000Z\"", apple = "\"com.apple.quicktime.creationdate\":\"2024-06-15T14:23:45+0200\"";
+        long filmed = 1718454225000L;
+        eq("an iPhone's film, both dates, the same moment", filmed, withTags(utc + "," + apple + ",\"com.apple.quicktime.make\":\"Apple\""));
+        eq("Apple's date alone", filmed, withTags(apple));
+        eq("the plain date alone, as before", filmed, withTags(utc));
+        eq("an exported copy: the plain date is the export's, Apple's is still the filming", filmed,
+                withTags("\"creation_time\":\"2025-01-03T09:00:00.000000Z\"," + apple));
+        eq("the same, the tags the other way round", filmed, withTags(apple + ",\"creation_time\":\"2025-01-03T09:00:00.000000Z\""));
+        eq("a zone behind, with a half hour", 1699184730000L, withTags("\"com.apple.quicktime.creationdate\":\"2023-11-05T08:15:30-0330\""));
+        eq("a zone far ahead: the day before in UTC", 1704022200000L, withTags("\"com.apple.quicktime.creationdate\":\"2024-01-01T00:30:00+1300\""));
+        eq("Apple's date that is none: the plain one counts", filmed, withTags(utc + ",\"com.apple.quicktime.creationdate\":\"0000-00-00T00:00:00+0000\""));
+        eq("Apple's date empty: the plain one counts", filmed, withTags(utc + ",\"com.apple.quicktime.creationdate\":\"\""));
+        // the plain date in a track's notes, Apple's in the file's
+        DetailsFacts f = DetailsFacts.ofProbe("{\"streams\":[{\"codec_type\":\"video\",\"codec_name\":\"hevc\",\"width\":1920,\"height\":1080,"
+                + "\"tags\":{\"creation_time\":\"2025-01-03T09:00:00.000000Z\"}}],\"format\":{\"duration\":\"3.2\",\"tags\":{" + apple + "}}}");
+        eq("the plain date on a track, Apple's on the file", filmed, f.filmedMs);
+        f = DetailsFacts.ofProbe("{\"streams\":[{\"codec_type\":\"video\",\"codec_name\":\"hevc\",\"width\":1920,\"height\":1080,"
+                + "\"tags\":{" + apple + "}}],\"format\":{\"duration\":\"3.2\",\"tags\":{\"creation_time\":\"2025-01-03T09:00:00.000000Z\"}}}");
+        eq("Apple's on a track, the plain date on the file", filmed, f.filmedMs);
+    }
+
     public static void main(String[] a) {
+        appleDate();
         // a phone held upright: the file is 1920 wide and says "turn me"; the sheet FadCam had called this 1920 x 1080
         DetailsFacts f = DetailsFacts.ofProbe(film("\"width\":1920,\"height\":1080,\"avg_frame_rate\":\"30000/1001\","
                 + "\"side_data_list\":[{\"side_data_type\":\"Display Matrix\",\"rotation\":-90}]",

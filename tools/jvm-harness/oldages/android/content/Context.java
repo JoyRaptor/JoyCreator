@@ -12,6 +12,7 @@ public class Context {
             case R.string.library_ago_days: case R.string.lobbyv2_ago_days: return String.format("%dd ago", n);
             case R.string.library_ago_months: case R.string.lobbyv2_ago_months: return String.format("%dmo ago", n);
             case R.string.details_unknown: return "Not known";
+            case R.string.project_meta_unknown_date: return "Date unknown";
             default: throw new IllegalArgumentException("a word this test does not know: " + id);
         }
     }

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 341 points**
+**Total open: 354 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 51 |
-| JoyBrush | 64 |
+| JoyBrush | 77 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 17 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **341** |
+| **Total** | **354** |
 
 **Owner (needs the owner): 173 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 168.
@@ -87,10 +87,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (64)
+## JoyBrush (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
+| JB-openrecent | No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 2 | Surface, 12-30 (read) | open |
+| JB-smallfinds | Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 3 | Surface, 12-30 (read) | open |
 | REC-phone | Recovery on a real phone: still owed, the Joy Creator folder removed (needs the system folder picker, which no script may tap). Painted pictures beside Earlier versions proven 12-25 on the Note 9 (queue 1522); full phone checked on the emulator 12-23 | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1351,3 +1354,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 new row BOT-bgcpu +2 (an animation runs on in the background). Total 327
 - 2026-12-30 the owner's end-to-end standard: STU-walk +8 and its first three findings +6. Total 341
 - 2026-12-30 STU-stillwhite, STU-pip2, STU-pipmask closed: `order` passes 29 of 29 on the cloud emulator, and every effect, blend, mask, key and transition was held against the film (`StudioEveryEffectTest`); what differed is fixed in the same landing; new rows STU-trailset, STU-playrim, STU-filmpic for what stays open: -3 +3
+- 2026-12-30 JoyBrush walk JB-walk +8 and its first findings +5. Total 354

@@ -3872,7 +3872,126 @@ public class FxPreviewTextureView extends TextureView
         }
     }
 
+    // ── STU-bendmain: the main clip's bend, drawn as the film draws it (ClipBendExportEffect.Place) ──
+
+    /** What the playhead clip's bend needs: the bend, the clip's own time and where the clip sits. */
+    private static final class SpineBend {
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec;
+        final long localMs;
+        final float[] pose;
+        SpineBend(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec, long localMs, float[] pose) {
+            this.spec = spec;
+            this.localMs = localMs;
+            this.pose = pose;
+        }
+    }
+
+    @Nullable private volatile SpineBend spineBend;
+    /** {texture, frame buffer, width, height}: the clip's picture lifted out of the frame, its top row first. */
+    @Nullable private int[] spineBendTop;
+    private boolean spineBendFailed;
+
+    /**
+     * The playhead clip's bend, or null for none. {@code pose} is the clip's place ({@code Clip.spinePoseAt}), the
+     * identity for a clip that sits where the fit put it. The bend and the place are drawn in one stroke, in the
+     * slot of the flat place pass, so a bend that swells past the clip's edge is not cut at the frame's.
+     */
+    public void setSpineBend(@Nullable com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec, long localMs,
+                             @Nullable float[] pose) {
+        if (spec == null) {
+            if (spineBend == null) return;
+            spineBend = null;
+            requestFrame();
+            return;
+        }
+        float[] p = new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
+        if (pose != null) System.arraycopy(pose, 0, p, 0, p.length);
+        else com.fadcam.ui.faditor.model.SpineTransform.identity(p);
+        spineBend = new SpineBend(spec, Math.max(0L, localMs), p);
+        requestFrame();
+    }
+
+    /** The picture's share of the frame's width and height once staged and cropped: the film's fit box. */
+    @NonNull
+    private float[] spineBox(int vw, int vh) {
+        float[] pr = pictureRect(vw, vh);
+        float[] c = clipCrop;
+        if (c == null || c.length < 4) return new float[]{pr[2], pr[3]};
+        float cw = c[2] - c[0], ch = c[3] - c[1];
+        if (cw <= 0.001f || ch <= 0.001f || cw > 1f || ch > 1f) return new float[]{pr[2], pr[3]};
+        int sw = sourceW > 0 ? sourceW : vw, sh = sourceH > 0 ? sourceH : vh;
+        float content = (cw * sw) / (ch * sh), frame = (float) vw / (float) vh;
+        return content >= frame ? new float[]{1f, frame / content} : new float[]{content / frame, 1f};
+    }
+
+    /** The bent clip at its place: {@code src} to the other slot; -1 when it cannot be drawn (the flat pass runs). */
+    private int drawSpineBend(@NonNull SpineBend bend, int src, int vw, int vh) {
+        if (spineBendFailed || cropProgram == 0) return -1;
+        try {
+            float[] box = spineBox(vw, vh);
+            int bw = Math.max(1, Math.round(box[0] * vw)), bh = Math.max(1, Math.round(box[1] * vh));
+            if (spineBendTop == null || spineBendTop[2] != bw || spineBendTop[3] != bh) {
+                if (spineBendTop != null) {
+                    GLES20.glDeleteFramebuffers(1, new int[]{spineBendTop[1]}, 0);
+                    GLES20.glDeleteTextures(1, new int[]{spineBendTop[0]}, 0);
+                }
+                int tex = androidx.media3.common.util.GlUtil.createTexture(bw, bh, false);
+                spineBendTop = new int[]{tex, androidx.media3.common.util.GlUtil.createFboForTexture(tex), bw, bh};
+            }
+            // The picture's box out of the frame, turned over: the stamp reads a picture top row first.
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, spineBendTop[1]);
+            GLES20.glViewport(0, 0, bw, bh);
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glUseProgram(cropProgram);
+            bindQuad(cropProgram);
+            setSampler(cropProgram, "uTexSampler", targets[src][0], 0, true);
+            setFn(cropProgram, "uCropSrc",
+                    new float[]{(1f - box[0]) / 2f, (1f - box[1]) / 2f + box[1], box[0], -box[1]}, 4);
+            setFn(cropProgram, "uCropDst", new float[]{0f, 0f, 1f, 1f}, 4);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+
+            float[] pose = bend.pose;
+            meshStamp.configure(vw, vh);
+            int stamp = meshStamp.renderTextureToStamp(spineBendTop[0], bend.spec, bend.localMs,
+                    pose[com.fadcam.ui.faditor.model.SpineTransform.CX], pose[com.fadcam.ui.faditor.model.SpineTransform.CY],
+                    com.fadcam.ui.faditor.export.ClipBend.across(pose) * box[0],
+                    com.fadcam.ui.faditor.export.ClipBend.down(pose) * box[1],
+                    pose[com.fadcam.ui.faditor.model.SpineTransform.ROT], 1f,
+                    com.fadcam.ui.faditor.export.ClipBend.mirrorX(pose),
+                    com.fadcam.ui.faditor.export.ClipBend.mirrorY(pose));
+            if (stamp == 0) return -1;
+            // The stamp is the whole frame already.
+            int dst = src == 0 ? 1 : 0;
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+            GLES20.glViewport(0, 0, vw, vh);
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+            GLES20.glUseProgram(cropProgram);
+            bindQuad(cropProgram);
+            setSampler(cropProgram, "uTexSampler", stamp, 0, true);
+            setFn(cropProgram, "uCropSrc", new float[]{0f, 0f, 1f, 1f}, 4);
+            setFn(cropProgram, "uCropDst", new float[]{0f, 0f, 1f, 1f}, 4);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            return dst;
+        } catch (Exception e) {
+            spineBendFailed = true;
+            FLog.w(TAG, "a bent main clip did not draw; it is shown flat", e);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[src][1]);
+            GLES20.glViewport(0, 0, vw, vh);
+            return -1;
+        }
+    }
+
     private int drawSpineWithShutter(int src, int width, int height) {
+        // A bent clip has no trail in the film either (ClipPicture): the bend and the place in one stroke.
+        SpineBend bend = spineBend;
+        if (bend != null) {
+            int bent = drawSpineBend(bend, src, width, height);
+            if (bent >= 0) return bent;
+        }
         var frame = motionFrame;
         var sampler = spineShutter;
         var source = RigidTextureShutterPass.Source.SPINE;

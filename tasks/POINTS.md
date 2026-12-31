@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 405 points**
+**Total open: 410 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 88 |
-| JoyBrush | 79 |
+| JoyBrush | 84 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **405** |
+| **Total** | **410** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
@@ -111,12 +111,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (79)
+## JoyBrush (84)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JB-lookfinds | MENDED and landed 12-30: one press places a TitleScreen look (JoyBrush gave up on the look's picture after 30 s though it was still being drawn; it now waits up to 3 minutes with the button saying "Drawing…", Cancel closes at once); "Change the words" marks and scrolls to the look in use. Left: a phone. Not faster, only no longer given up on: under the pop-up with Joybot moving a look took 60 to 117 s on the emulator against 6 s with him out of sight; the owner chooses whether Joybot rests while a look is drawn | 1 | Surface JoyBrush daily walks 2, 12-30 | open |
 | JB-hintover | On an empty page, words placed with "Keep the words editable" off leave the hint "Draw, or start from a photo" lying over them until the next stroke or Undo | 1 | Surface walk 12-30 (jb-daily-dress, 3-dressed.png) | open |
+| JB-wordsfreeze | Changing stretched, flipped and distorted words can end in "JoyBrush isn't responding": the new words are reshaped on the main thread (TextTool.change > clipOf > PaintClip.moved > Resample.warp, busy over 8.7 s; 1 of 3 runs); placing new words goes the same way. Phone time not measured. Also on the slow emulator the Text pop-up can stop answering keys while its little look pictures are drawn | 3 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
+| JB-cropdone | In "Crop or resize the page" the note with Done goes away by itself after a few seconds while the crop frame stays: no visible way to finish (jb-daily-crop/2-dragged.png) | 2 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
@@ -1411,3 +1413,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-stillblack closed (the test film's fault, not Studio's); STU-prevblack 5 to 3, corrected to the wrong moment. Total 404
 - 2026-12-30 second sound walk: sound cards, keys, beats, group, clean-up green; two new rows (+4), STU-picpip pinned by a walk. Total 408
 - 2026-12-30 on the Note 9: no standing picture after a cut and the four effects export whole; both were the emulator. STU-cutframes 2 to 1, STU-fxencode closed. Total 405
+- 2026-12-30 third JoyBrush daily walk: layers, merge, focus, paste, crop, shaped words green; two new rows (+5). Total 410

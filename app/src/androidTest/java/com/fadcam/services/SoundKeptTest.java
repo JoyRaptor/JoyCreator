@@ -128,6 +128,42 @@ public class SoundKeptTest {
         assertTrue("LOST: " + p, p.pictures > 3 && p.pictureTo > p.soundTo && p.soundTo > 4);
     }
 
+    /** Android ends the recorder in the middle of a stall: it does not hold the app's own thread for long, and the film is safe. */
+    @Test public void androidEndsItInAStall() throws Exception {
+        t.go(false, true);
+        t.filming();
+        move();
+        SystemClock.sleep(4000);
+        SoundFeed.busyForTest = true;
+        move();
+        java.util.concurrent.atomic.AtomicLong last = new java.util.concurrent.atomic.AtomicLong(SystemClock.elapsedRealtime()), longest = new java.util.concurrent.atomic.AtomicLong();
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        main.post(new Runnable() {
+            @Override public void run() {
+                long now = SystemClock.elapsedRealtime();
+                longest.accumulateAndGet(now - last.getAndSet(now), Math::max);
+                if (SoundFeed.busyForTest) main.postDelayed(this, 50);
+            }
+        });
+        SystemClock.sleep(1000);
+        long before = longest.getAndSet(0);
+        t.rig.app.stopService(new android.content.Intent(t.rig.app, com.fadcam.fadrec.services.ScreenRecordingService.class));
+        SystemClock.sleep(12_000);
+        long held = longest.get();
+        StringBuilder stuck = new StringBuilder();
+        Process log = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-b", "all"});
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(log.getInputStream()))) {
+            for (String l; (l = r.readLine()) != null; ) if (l.contains("ANR in " + t.rig.app.getPackageName()) || l.contains("am_anr") && l.contains(t.rig.app.getPackageName())) stuck.append(l).append('\n');
+        }
+        TakeTrouble.Piece p = only();
+        Log.i(TAG, "onDestroy held the app's thread for " + held + " ms (" + before + " at most before it); not responding: " + (stuck.length() == 0 ? "no" : stuck) + "; " + p);
+        assertTrue("it held the app's own thread for " + held + " ms", held < 6500);
+        assertEquals("Android said the app is not responding", "", stuck.toString());
+        assertTrue("LOST: " + p, p.pictures > 3 && p.sounds > 0 && p.soundTo > 3);
+        assertTrue("nobody was told: " + t.rig.heard(), t.heard("sound_has_gaps"));
+        assertEquals("NONE", t.rig.prefs.getScreenRecordingState());
+    }
+
     private boolean runs(boolean camera) { return camera ? t.rig.prefs.isRecordingInProgress() : t.rig.prefs.isScreenRecordingInProgress(); }
 
     private TakeTrouble.Piece only() throws Exception {

@@ -501,6 +501,8 @@ final class ScreenSession implements ScreenWork {
     @Override public void over() {
         leaves = true;
         if (!thread.isAlive()) return;
+        ScreenFilm f = film;
+        if (f != null) f.hurry();       // the film is closed in the time there is; only sound that still waits can miss it
         h.postAtFrontOfQueue(() -> {
             end(null);
             if (state != State.OVER) leave();

@@ -4,21 +4,59 @@
 //! input and whether a session is locked (reading only), and making, not sending, the input for a press.
 //! [`send`] is never called by a test: it would press on the real desktop.
 
-use crate::guard::Showing;
+use crate::guard::{Desktop, Event, Log, Showing};
 use crate::press::Press;
+use crate::store::{Unreadable, Vault};
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
-use std::ptr::null_mut;
+use std::fs::File;
+use std::io;
+use std::os::windows::io::FromRawHandle;
+use std::ptr::{null, null_mut};
+use std::sync::mpsc;
+use std::thread::JoinHandle;
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_SUCCESS, GENERIC_ALL, HANDLE,
+    HANDLE_FLAG_INHERIT, LocalFree, SetHandleInformation,
+};
+use windows_sys::Win32::Security::Authorization::{
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+};
+use windows_sys::Win32::Security::{
+    DuplicateTokenEx, SECURITY_ATTRIBUTES, SecurityImpersonation, SetTokenInformation,
+    TOKEN_ALL_ACCESS, TokenPrimary, TokenSessionId,
+};
+use windows_sys::Win32::System::EventLog::{
+    DeregisterEventSource, EVENTLOG_INFORMATION_TYPE, RegisterEventSourceW, ReportEventW,
+};
+use windows_sys::Win32::System::Pipes::CreatePipe;
+use windows_sys::Win32::System::Registry::{
+    HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_BINARY,
+    REG_CREATED_NEW_KEY, RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegDeleteTreeW,
+    RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+};
 use windows_sys::Win32::System::RemoteDesktop::{
     ProcessIdToSessionId, WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx,
 };
 use windows_sys::Win32::System::StationsAndDesktops::{
     CloseDesktop, DESKTOP_READOBJECTS, GetUserObjectInformationW, OpenInputDesktop, UOI_NAME,
 };
+use windows_sys::Win32::System::StationsAndDesktops::{HDESK, SetThreadDesktop};
 use windows_sys::Win32::System::Threading::GetCurrentProcessId;
+use windows_sys::Win32::System::Threading::{
+    CREATE_NO_WINDOW, CreateProcessAsUserW, GetCurrentProcess, GetCurrentThreadId,
+    OpenProcessToken, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOW, TerminateProcess,
+    WaitForSingleObject,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
     MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DestroyWindow, DispatchMessageW, GetMessageW, GetSystemMetrics, MSG,
+    PostThreadMessageW, SM_CXSCREEN, WM_QUIT, WS_BORDER, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    WS_EX_TOPMOST, WS_POPUP, WS_VISIBLE,
 };
 
 /// The desktop Windows shows the lock screen and the permission box on.
@@ -49,22 +87,52 @@ pub fn input_desktop() -> Option<String> {
         if desk.is_null() {
             return None;
         }
-        let mut name = [0u16; 128];
-        let mut used = 0u32;
-        let got = GetUserObjectInformationW(
+        let name = desktop_name(desk);
+        CloseDesktop(desk);
+        name
+    }
+}
+
+/// The name of a desktop this program has open.
+fn desktop_name(desk: HDESK) -> Option<String> {
+    let mut name = [0u16; 128];
+    let mut used = 0u32;
+    let got = unsafe {
+        GetUserObjectInformationW(
             desk,
             UOI_NAME,
             name.as_mut_ptr().cast::<c_void>(),
             std::mem::size_of_val(&name) as u32,
             &mut used,
-        );
-        CloseDesktop(desk);
-        if got == 0 {
+        )
+    };
+    if got == 0 {
+        return None;
+    }
+    let len = name.iter().position(|&c| c == 0)?;
+    Some(String::from_utf16_lossy(&name[..len]))
+}
+
+/// Puts the calling thread on the desktop that takes input, if that is the secure one. Gives the
+/// desktop back for closing later. Windows takes input only from a thread on the desktop that takes
+/// input, so what such a thread sends cannot land on the person's own desktop.
+fn onto_secure() -> Option<HDESK> {
+    unsafe {
+        let desk = OpenInputDesktop(0, 0, GENERIC_ALL);
+        if desk.is_null() {
             return None;
         }
-        let len = name.iter().position(|&c| c == 0)?;
-        Some(String::from_utf16_lossy(&name[..len]))
+        if desktop_name(desk).as_deref() == Some(SECURE) && SetThreadDesktop(desk) != 0 {
+            Some(desk)
+        } else {
+            CloseDesktop(desk);
+            None
+        }
     }
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    text.encode_utf16().chain([0]).collect()
 }
 
 /// The session this program runs in.
@@ -184,4 +252,473 @@ pub fn send(input: &[INPUT]) -> bool {
         )
     };
     sent as usize == input.len()
+}
+
+/// The sign on the computer's own screen: a small window at the top of the lock screen, on a thread of
+/// its own because a thread with a window cannot change desktop.
+struct Sign {
+    thread: u32,
+    done: JoinHandle<()>,
+}
+
+impl Sign {
+    fn show(device: &str) -> Option<Sign> {
+        let text = wide(&format!(
+            "{device} is at this lock screen through Joy Portal"
+        ));
+        let (said, hear) = mpsc::channel();
+        let done = std::thread::spawn(move || unsafe {
+            let Some(desk) = onto_secure() else {
+                let _ = said.send(None);
+                return;
+            };
+            let (width, height) = (560, 40);
+            let window = CreateWindowExW(
+                WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+                wide("STATIC").as_ptr(),
+                text.as_ptr(),
+                // 0x201: the words in the middle, across and down.
+                WS_POPUP | WS_VISIBLE | WS_BORDER | 0x201,
+                (GetSystemMetrics(SM_CXSCREEN) - width) / 2,
+                16,
+                width,
+                height,
+                null_mut(),
+                null_mut(),
+                null_mut(),
+                null(),
+            );
+            if window.is_null() {
+                let _ = said.send(None);
+                CloseDesktop(desk);
+                return;
+            }
+            let _ = said.send(Some(GetCurrentThreadId()));
+            let mut message: MSG = std::mem::zeroed();
+            while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+                DispatchMessageW(&message);
+            }
+            DestroyWindow(window);
+            CloseDesktop(desk);
+        });
+        match hear.recv().ok().flatten() {
+            Some(thread) => Some(Sign { thread, done }),
+            None => {
+                let _ = done.join();
+                None
+            }
+        }
+    }
+
+    fn take_down(self) {
+        unsafe {
+            PostThreadMessageW(self.thread, WM_QUIT, 0, 0);
+        }
+        let _ = self.done.join();
+    }
+}
+
+/// The real desktop, as the helper sees it. It presses and shows its sign on the secure desktop only.
+pub struct RealDesk {
+    session: Option<u32>,
+    on: Cell<HDESK>,
+    sign: RefCell<Option<Sign>>,
+}
+
+impl RealDesk {
+    /// For the session this program runs in.
+    pub fn new() -> RealDesk {
+        RealDesk {
+            session: own_session(),
+            on: Cell::new(null_mut()),
+            sign: RefCell::new(None),
+        }
+    }
+}
+
+impl Default for RealDesk {
+    fn default() -> RealDesk {
+        RealDesk::new()
+    }
+}
+
+impl Desktop for RealDesk {
+    fn showing(&self) -> Showing {
+        showing(
+            input_desktop().as_deref(),
+            self.session.and_then(session_locked),
+        )
+    }
+
+    fn press(&self, press: &Press) -> bool {
+        let Some(desk) = onto_secure() else {
+            return false;
+        };
+        let before = self.on.replace(desk);
+        if !before.is_null() {
+            unsafe {
+                CloseDesktop(before);
+            }
+        }
+        send(&to_input(press))
+    }
+
+    fn sign(&self, device: Option<&str>) -> bool {
+        if let Some(sign) = self.sign.borrow_mut().take() {
+            sign.take_down();
+        }
+        match device {
+            None => true,
+            Some(device) => {
+                let sign = Sign::show(device);
+                let shown = sign.is_some();
+                *self.sign.borrow_mut() = sign;
+                shown
+            }
+        }
+    }
+}
+
+/// The service's own place in Windows' registry.
+const PLACE: &str = r"SYSTEM\CurrentControlSet\Services\JoyPortalLock";
+
+/// Where made-up places for trying the calls go.
+const SCRATCH: &str = r"Software\JoyPortalLockTry";
+
+enum Kind {
+    /// The service's key: made readable by the system account only, by the service itself.
+    Key,
+    /// Only read here, as the ticked list is: the administrator step writes that.
+    List,
+    /// A made-up place of the signed-in person's, for trying the calls.
+    Scratch,
+}
+
+/// A place in Windows' registry where a few bytes are kept under a name.
+pub struct Registry {
+    root: HKEY,
+    path: Vec<u16>,
+    kind: Kind,
+}
+
+impl Registry {
+    /// Where the service keeps its own key. Only the system account can read it. It is made by the
+    /// first write and by nothing else: if the place is already there without a key in it, something
+    /// else made it, and nothing is written.
+    pub fn key() -> Registry {
+        Registry {
+            root: HKEY_LOCAL_MACHINE,
+            path: wide(&format!(r"{PLACE}\Key")),
+            kind: Kind::Key,
+        }
+    }
+
+    /// Where the ticked list is. Only administrators can write there; this program never does.
+    pub fn list() -> Registry {
+        Registry {
+            root: HKEY_LOCAL_MACHINE,
+            path: wide(&format!(r"{PLACE}\Parameters")),
+            kind: Kind::List,
+        }
+    }
+
+    /// A made-up place under the signed-in person's own software settings, for trying the calls.
+    pub fn scratch(name: &str) -> Option<Registry> {
+        let plain =
+            !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+        plain.then(|| Registry {
+            root: HKEY_CURRENT_USER,
+            path: wide(&format!(r"{SCRATCH}\{name}")),
+            kind: Kind::Scratch,
+        })
+    }
+
+    /// The same place, but only read, as the list is: nothing is written to it or taken away through it.
+    pub fn read_only(self) -> Registry {
+        Registry {
+            kind: Kind::List,
+            ..self
+        }
+    }
+
+    /// Takes a made-up place away again. Does nothing to the service's real places.
+    pub fn remove(&self) -> bool {
+        matches!(self.kind, Kind::Scratch)
+            && unsafe {
+                let gone = RegDeleteTreeW(self.root, self.path.as_ptr()) == ERROR_SUCCESS;
+                // The folder the made-up places are in goes too, once it is empty; Windows refuses
+                // while another place is still in it.
+                RegDeleteKeyW(self.root, wide(SCRATCH).as_ptr());
+                gone
+            }
+    }
+}
+
+impl Vault for Registry {
+    fn read(&self, name: &str) -> Result<Option<Vec<u8>>, Unreadable> {
+        const MOST: u32 = 64 * 1024;
+        unsafe {
+            let mut key: HKEY = null_mut();
+            match RegOpenKeyExW(self.root, self.path.as_ptr(), 0, KEY_QUERY_VALUE, &mut key) {
+                ERROR_SUCCESS => {}
+                ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND => return Ok(None),
+                _ => return Err(Unreadable),
+            }
+            let name = wide(name);
+            let (mut kind, mut len) = (0u32, 0u32);
+            let asked =
+                RegQueryValueExW(key, name.as_ptr(), null(), &mut kind, null_mut(), &mut len);
+            let answer = match asked {
+                ERROR_FILE_NOT_FOUND => Ok(None),
+                ERROR_SUCCESS if kind == REG_BINARY && len <= MOST => {
+                    let mut bytes = vec![0u8; len as usize];
+                    let mut got = len;
+                    let read = RegQueryValueExW(
+                        key,
+                        name.as_ptr(),
+                        null(),
+                        &mut kind,
+                        bytes.as_mut_ptr(),
+                        &mut got,
+                    );
+                    if read == ERROR_SUCCESS && kind == REG_BINARY && got == len {
+                        Ok(Some(bytes))
+                    } else {
+                        Err(Unreadable)
+                    }
+                }
+                _ => Err(Unreadable),
+            };
+            RegCloseKey(key);
+            answer
+        }
+    }
+
+    fn write(&self, name: &str, bytes: &[u8]) -> bool {
+        if matches!(self.kind, Kind::List) {
+            return false;
+        }
+        unsafe {
+            // Protected, so nothing is inherited: the system account has everything, nobody else anything.
+            let mut descriptor: *mut c_void = null_mut();
+            if matches!(self.kind, Kind::Key)
+                && ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                    wide("D:P(A;;KA;;;SY)").as_ptr(),
+                    SDDL_REVISION_1,
+                    &mut descriptor,
+                    null_mut(),
+                ) == 0
+            {
+                return false;
+            }
+            let rights = SECURITY_ATTRIBUTES {
+                nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: descriptor,
+                bInheritHandle: 0,
+            };
+            let mut key: HKEY = null_mut();
+            let mut made = 0u32;
+            let opened = RegCreateKeyExW(
+                self.root,
+                self.path.as_ptr(),
+                0,
+                null(),
+                0,
+                KEY_SET_VALUE,
+                if descriptor.is_null() {
+                    null()
+                } else {
+                    &rights
+                },
+                &mut key,
+                &mut made,
+            );
+            if !descriptor.is_null() {
+                LocalFree(descriptor);
+            }
+            if opened != ERROR_SUCCESS {
+                return false;
+            }
+            // The rights are only set when the place is made. One that was already there may be
+            // readable by others, so the key is not put into it.
+            let ours = !matches!(self.kind, Kind::Key) || made == REG_CREATED_NEW_KEY;
+            let kept = ours
+                && RegSetValueExW(
+                    key,
+                    wide(name).as_ptr(),
+                    0,
+                    REG_BINARY,
+                    bytes.as_ptr(),
+                    bytes.len() as u32,
+                ) == ERROR_SUCCESS;
+            RegCloseKey(key);
+            kept
+        }
+    }
+}
+
+/// Windows' own event log: who sat down at the lock screen from afar, and when it ended. Never what
+/// was pressed.
+pub struct EventLog;
+
+impl Log for EventLog {
+    fn note(&self, event: Event) {
+        let text = match event {
+            Event::Began(device) => {
+                format!("{device} sat down at the lock screen through Joy Portal.")
+            }
+            Event::Ended => "The device at the lock screen left.".to_owned(),
+            Event::Pressed | Event::Refused(_) => return,
+        };
+        unsafe {
+            let source = RegisterEventSourceW(null(), wide("JoyPortalLock").as_ptr());
+            if source.is_null() {
+                return;
+            }
+            let text = wide(&text);
+            let lines = [text.as_ptr()];
+            ReportEventW(
+                source,
+                EVENTLOG_INFORMATION_TYPE,
+                0,
+                1,
+                null_mut(),
+                1,
+                0,
+                lines.as_ptr(),
+                null(),
+            );
+            DeregisterEventSource(source);
+        }
+    }
+}
+
+/// The helper as the service started it.
+pub struct Started {
+    process: HANDLE,
+}
+
+impl Drop for Started {
+    /// The helper ends by itself when the service's ends of its pipes close. One that does not within
+    /// two seconds is ended.
+    fn drop(&mut self) {
+        unsafe {
+            if WaitForSingleObject(self.process, 2000) != 0 {
+                TerminateProcess(self.process, 1);
+            }
+            CloseHandle(self.process);
+        }
+    }
+}
+
+/// Starts this same program as the helper: as the system account, in `session`, on the secure desktop,
+/// with its input and output held by the caller alone. Gives what to read its answers from, what to
+/// write to it, and the helper itself. Only the system account can do this; for anyone else it fails.
+pub fn start_helper(session: u32) -> io::Result<(File, File, Started)> {
+    let program = std::env::current_exe()?;
+    let program = program.to_str().ok_or(io::ErrorKind::InvalidInput)?;
+    let mut line = wide(&format!("\"{program}\" helper"));
+    let mut desktop = wide(r"winsta0\Winlogon");
+    unsafe {
+        let inherit = SECURITY_ATTRIBUTES {
+            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: null_mut(),
+            bInheritHandle: 1,
+        };
+        let (mut its_in, mut to_it): (HANDLE, HANDLE) = (null_mut(), null_mut());
+        let (mut from_it, mut its_out): (HANDLE, HANDLE) = (null_mut(), null_mut());
+        if CreatePipe(&mut its_in, &mut to_it, &inherit, 0) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // From here on these two close themselves.
+        let to_it = File::from_raw_handle(to_it);
+        if CreatePipe(&mut from_it, &mut its_out, &inherit, 0) == 0 {
+            let failed = io::Error::last_os_error();
+            CloseHandle(its_in);
+            return Err(failed);
+        }
+        let from_it = File::from_raw_handle(from_it);
+        let close = |a: HANDLE, b: HANDLE| {
+            CloseHandle(a);
+            CloseHandle(b);
+        };
+        // Our own ends do not go to the helper.
+        SetHandleInformation(
+            std::os::windows::io::AsRawHandle::as_raw_handle(&to_it),
+            HANDLE_FLAG_INHERIT,
+            0,
+        );
+        SetHandleInformation(
+            std::os::windows::io::AsRawHandle::as_raw_handle(&from_it),
+            HANDLE_FLAG_INHERIT,
+            0,
+        );
+
+        let (mut own, mut token): (HANDLE, HANDLE) = (null_mut(), null_mut());
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut own) == 0 {
+            let failed = io::Error::last_os_error();
+            close(its_in, its_out);
+            return Err(failed);
+        }
+        let copied = DuplicateTokenEx(
+            own,
+            TOKEN_ALL_ACCESS,
+            null(),
+            SecurityImpersonation,
+            TokenPrimary,
+            &mut token,
+        );
+        let failed = io::Error::last_os_error();
+        CloseHandle(own);
+        if copied == 0 {
+            close(its_in, its_out);
+            return Err(failed);
+        }
+        if SetTokenInformation(
+            token,
+            TokenSessionId,
+            (&raw const session).cast::<c_void>(),
+            std::mem::size_of::<u32>() as u32,
+        ) == 0
+        {
+            let failed = io::Error::last_os_error();
+            close(its_in, its_out);
+            CloseHandle(token);
+            return Err(failed);
+        }
+        let mut start: STARTUPINFOW = std::mem::zeroed();
+        start.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+        start.lpDesktop = desktop.as_mut_ptr();
+        start.dwFlags = STARTF_USESTDHANDLES;
+        start.hStdInput = its_in;
+        start.hStdOutput = its_out;
+        let mut made: PROCESS_INFORMATION = std::mem::zeroed();
+        let started = CreateProcessAsUserW(
+            token,
+            wide(program).as_ptr(),
+            line.as_mut_ptr(),
+            null(),
+            null(),
+            1,
+            CREATE_NO_WINDOW,
+            null(),
+            null(),
+            &start,
+            &mut made,
+        );
+        let failed = io::Error::last_os_error();
+        close(its_in, its_out);
+        CloseHandle(token);
+        if started == 0 {
+            return Err(failed);
+        }
+        CloseHandle(made.hThread);
+        Ok((
+            from_it,
+            to_it,
+            Started {
+                process: made.hProcess,
+            },
+        ))
+    }
 }

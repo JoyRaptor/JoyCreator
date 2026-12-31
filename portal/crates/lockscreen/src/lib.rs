@@ -12,6 +12,7 @@
 //! - [`carry`]: the few things the carrier may say to the service, one message in and one out.
 //! - [`helper`]: the talk between the service and the helper it starts on the lock screen.
 //! - [`store`]: the service's own key, made at its first start, and the list it reads.
+//! - [`service`] (Windows): the service itself. Building it installs nothing; only Windows can start it.
 //! - [`win`] (Windows): what is showing by Windows' own word, and a press as Windows' input.
 //! - [`pipe`] (Windows): the local channel and who may open it. A thin fence, said plainly.
 //!
@@ -27,6 +28,9 @@ pub mod noise;
 #[allow(unsafe_code)]
 pub mod pipe;
 pub mod press;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod service;
 pub mod store;
 pub mod tick;
 pub mod ticked;

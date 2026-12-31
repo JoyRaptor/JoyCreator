@@ -400,6 +400,34 @@ fn nobody_sits_down_when_the_computer_cannot_show_it() {
 }
 
 #[test]
+fn a_device_taken_off_the_list_is_sent_away_at_once() {
+    let (mut guard, made, _) = guard();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
+    // The list read again with the device still on it: nothing changes.
+    let mut still = Ticked::default();
+    assert!(still.tick(Device {
+        key: PHONE,
+        name: "The phone".into()
+    }));
+    guard.relist(still);
+    assert_eq!(guard.sitting(), Some(PHONE));
+    assert!(made.sign.borrow().is_some());
+    // Unticked while it sits: away, sign off, and it does not get back in.
+    guard.relist(Ticked::default());
+    assert_eq!(guard.sitting(), None);
+    assert_eq!(*made.sign.borrow(), None);
+    assert_eq!(
+        guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1),
+        Err(Refused::Nobody)
+    );
+    assert_eq!(
+        begin(&mut guard, &PHONE, &first(&PHONE), 2).unwrap_err(),
+        Refused::NotTicked
+    );
+    assert!(made.pressed.borrow().is_empty());
+}
+
+#[test]
 fn presses_come_at_a_human_pace() {
     let (mut guard, made, _) = guard();
     begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();

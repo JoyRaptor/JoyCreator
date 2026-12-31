@@ -107,3 +107,50 @@ fn only_the_session_at_the_computers_own_screen_is_heard() {
     assert!(!at_the_screen(1, None));
     assert!(!at_the_screen(0, Some(0)));
 }
+
+#[test]
+fn whole_messages_go_in_and_out_and_a_hang_up_is_noticed() {
+    use std::io::{Read, Write};
+    let name = name("talk");
+    let server = Server::make(&name, &own_account().unwrap()).unwrap();
+    for round in 0..2u8 {
+        // After a hang-up the pipe takes nobody until the service waits again: whoever comes in
+        // between is told "busy" and has to come again.
+        if round == 1 {
+            assert_eq!(open(&name).unwrap_err().raw_os_error(), Some(231));
+        }
+        let comer = {
+            let name = name.clone();
+            std::thread::spawn(move || {
+                loop {
+                    match open(&name) {
+                        Ok(client) => break client,
+                        Err(_) => std::thread::sleep(std::time::Duration::from_millis(5)),
+                    }
+                }
+            })
+        };
+        server.wait().unwrap();
+        let mut client = comer.join().unwrap();
+        assert!(!server.waiting().unwrap());
+        // The longest message a carrier sends: one byte and a full sealed message.
+        let long = vec![round; 1 + 65535];
+        client.write_all(&long).unwrap();
+        assert!(server.waiting().unwrap());
+        assert_eq!(server.read().unwrap(), long);
+        server.write(&[round, 7]).unwrap();
+        let mut back = [0u8; 8];
+        assert_eq!(client.read(&mut back).unwrap(), 2);
+        assert_eq!(back[..2], [round, 7]);
+        if round == 0 {
+            // The carrier goes: the service notices and hangs up, and the next one can come.
+            drop(client);
+            assert!(server.waiting().is_err());
+            server.hang_up();
+        } else {
+            // The service hangs up: the carrier's end is dead.
+            server.hang_up();
+            assert!(client.write_all(&[1]).is_err());
+        }
+    }
+}

@@ -150,7 +150,7 @@ pub struct Guard<D: Desktop> {
 }
 
 impl<D: Desktop> Guard<D> {
-    /// The list is read once, here. A change to it takes a new guard: the service is started again.
+    /// With the list as it is now; [`Guard::relist`] brings a newer one.
     pub fn new(
         desktop: D,
         ticked: Ticked,
@@ -165,6 +165,22 @@ impl<D: Desktop> Guard<D> {
             sitting: None,
             number: None,
         }
+    }
+
+    /// The desktop, for asking whether the helper behind it still answers.
+    pub fn desktop(&self) -> &D {
+        &self.desktop
+    }
+
+    /// The list as it is now. A device that sits and is no longer on it is sent away at once.
+    pub fn relist(&mut self, ticked: Ticked) {
+        if self
+            .sitting()
+            .is_some_and(|device| ticked.find(&device).is_none())
+        {
+            self.end();
+        }
+        self.ticked = ticked;
     }
 
     /// The device that is at the lock screen, if one is.

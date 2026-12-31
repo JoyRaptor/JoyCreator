@@ -13,7 +13,9 @@
 use std::ffi::c_void;
 use std::io;
 use std::ptr::null_mut;
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, LocalFree};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_PIPE_CONNECTED, GetLastError, HANDLE, INVALID_HANDLE_VALUE, LocalFree,
+};
 use windows_sys::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
@@ -21,11 +23,14 @@ use windows_sys::Win32::Security::{
     GetTokenInformation, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
 use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX};
+use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
+use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, DisconnectNamedPipe, PeekNamedPipe};
 use windows_sys::Win32::System::Pipes::{
     CreateNamedPipeW, GetNamedPipeClientSessionId, PIPE_READMODE_MESSAGE,
     PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_MESSAGE, PIPE_WAIT,
 };
 use windows_sys::Win32::System::RemoteDesktop::WTSGetActiveConsoleSessionId;
+use windows_sys::Win32::System::RemoteDesktop::WTSQueryUserToken;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 /// What a client asks for when it opens the pipe: reading, writing data and the pipe's settings, and
@@ -54,6 +59,25 @@ pub fn own_account() -> io::Result<String> {
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
             return Err(io::Error::last_os_error());
         }
+        account_of(token)
+    }
+}
+
+/// The account of the person signed in to `session`. Only the system account may ask; nothing when
+/// nobody is signed in there.
+pub fn session_account(session: u32) -> io::Result<String> {
+    unsafe {
+        let mut token: HANDLE = null_mut();
+        if WTSQueryUserToken(session, &mut token) == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        account_of(token)
+    }
+}
+
+/// The account a token stands for. Closes the token.
+fn account_of(token: HANDLE) -> io::Result<String> {
+    unsafe {
         // Eight-byte words, so that what Windows writes into it lies as it must.
         let mut room = [0u64; 32];
         let mut used = 0u32;
@@ -153,6 +177,72 @@ impl Server {
                 return Err(failed);
             }
             Ok(Server(pipe))
+        }
+    }
+
+    /// Waits until somebody opens the pipe.
+    pub fn wait(&self) -> io::Result<()> {
+        unsafe {
+            if ConnectNamedPipe(self.0, null_mut()) == 0 && GetLastError() != ERROR_PIPE_CONNECTED {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether a message waits to be read. An error when whoever opened the pipe is gone.
+    pub fn waiting(&self) -> io::Result<bool> {
+        let mut there = 0u32;
+        if unsafe { PeekNamedPipe(self.0, null_mut(), 0, null_mut(), &mut there, null_mut()) } == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(there > 0)
+    }
+
+    /// One whole message. An error when it is longer than a message may be.
+    pub fn read(&self) -> io::Result<Vec<u8>> {
+        let mut message = vec![0u8; MESSAGE_MAX as usize];
+        let mut got = 0u32;
+        if unsafe {
+            ReadFile(
+                self.0,
+                message.as_mut_ptr(),
+                MESSAGE_MAX,
+                &mut got,
+                null_mut(),
+            )
+        } == 0
+        {
+            return Err(io::Error::last_os_error());
+        }
+        message.truncate(got as usize);
+        Ok(message)
+    }
+
+    /// One whole message back.
+    pub fn write(&self, message: &[u8]) -> io::Result<()> {
+        let mut put = 0u32;
+        if unsafe {
+            WriteFile(
+                self.0,
+                message.as_ptr(),
+                message.len() as u32,
+                &mut put,
+                null_mut(),
+            )
+        } == 0
+            || put as usize != message.len()
+        {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    /// Hangs up on whoever has the pipe open, so that the next one can come.
+    pub fn hang_up(&self) {
+        unsafe {
+            DisconnectNamedPipe(self.0);
         }
     }
 

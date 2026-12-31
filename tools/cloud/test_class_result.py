@@ -211,6 +211,14 @@ check("count: single methods are counted as they were asked for", c.count("PASS 
 check("count: nothing ran", c.count("NOT RUN a.One (0): x\n", SIX[:1]),
       "fail: 1 classes: 0 passed, 0 failed, 0 known, 0 never ran, 1 left themselves out. Nothing ran, so nothing was proved")
 
+# An older full run counted by hand: dead before its first method, or told of nowhere, is never ran
+import sweep_count  # noqa: E402
+DEAD = "FAIL a.Two (it did not come to its end, the emulator died: run it again; 0 methods run, 0 left out)"
+check("by hand: both kinds of loss are never ran", sweep_count.tell("PASS a.One (1 method)\n%s\nFAIL a.Four (1 failed)\n" % DEAD, ["a.One", "a.Two", "a.Three", "a.Four"]),
+      ["fail: 4 classes: 1 passed, 1 failed, 0 known, 2 never ran", "  FAIL a.Four (1 failed)", "  NEVER RAN a.Two: the emulator was dead",
+       "  NEVER RAN a.Three: no part has a line for it"])
+check("by hand: all well", sweep_count.tell("PASS a.One (1 method)\n", ["a.One"]), ["pass: 1 classes: 1 passed, 0 failed, 0 known, 0 never ran"])
+
 # The freezes in the log: a line every 5 seconds is one freeze, a new one begins at 5 again
 LINE = "I/WindowManager(  1): Input event dispatching timed out sending to com.fadcam.beta/cc.x.%s.  Reason: %s com.fadcam.beta/cc.x.%s (server) is not responding. Waited %dms for FocusEvent(hasFocus=false)\n"
 LOG = "".join(LINE % (a, w, a, ms) for a, w, ms in (("TextLab", "a1", 5003), ("TextLab", "a1", 10105), ("TextLab", "a1", 5012), ("VisLab", "b2", 5001)))

@@ -212,7 +212,7 @@ public final class JoyDialog extends AlertDialog {
                 .withEndAction(card::keepAsOnePicture).start();
         DialogJoybot bot = stage.joybot();
         if (bot != null) {
-            stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), null));
+            stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), stage.coming()));
         }
     }
 

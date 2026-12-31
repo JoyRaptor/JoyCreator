@@ -45,9 +45,11 @@
     if (!id) return;
     const take = r => { if (r && on && on.id === id && !said) { raw = fingers.pace.his = r.pace; fingers.pace.start = r.start; } };
     portal.cmd('app_pace', { to: id }).then(take, () => {});
+    // The first answer can be empty: what is known so far. The computer's own comes later.
     portal.cmd('screens', { to: id }).then(r => {
       const wide = Math.max(0, ...((r && r.screens) || []).map(s => s.width || 0));
-      if (wide) return portal.cmd('app_pace', { to: id, wide }).then(take);
+      if (!wide) throw new Error('not known yet');
+      return portal.cmd('app_pace', { to: id, wide }).then(take);
     }).catch(() => { if (again < 6 && on && on.id === id) askAgain = setTimeout(() => askPace(again + 1), 5000); });   // not reached yet
   }
 

@@ -30,6 +30,8 @@ mod explore;
 mod feel;
 mod lockfar;
 mod facts;
+mod folder_map;
+mod folder_move;
 mod folder_record;
 mod folders;
 mod media;

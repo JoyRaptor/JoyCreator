@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.23
+# Joy Portal: the contract, version 1.24
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.23. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
+A version is major.minor. Now 1.24. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -274,6 +274,7 @@ it or without it.
 | Fresh | root 4 · path path · size 8 · changed_ms 8 |
 | Said | me yes/no · text private text ≤ 8000. One line of the talk with the AI: his, or else Joybot's |
 | Stays | who key · through up to 8 key. Since 1.23 |
+| FolderHere | id id · name text ≤ 128 · how 1 · now 1 · files 8 · bytes 8 · behind 8. Since 1.24. See "What is where" |
 | Seen | size 8 · changed_ms 8. A file as the asker last saw it |
 | Point | at_us 4 · x 4 · y 4 · pressure 2 · tilt_x ±2 · tilt_y ±2 · twist 2 · flags 1. See "Pen" |
 
@@ -502,6 +503,8 @@ See "Joybot's AI" below.
 |---|---|---|---|---|---|
 | 0x0800 | SyncTalk | Talk | own device | 60012 | line 8 · bytes bytes ≤ 60000. A frame of the folder service. No bytes: that line is over |
 | 0x0801 | SyncData | Files | own device | 60012 | line 8 · bytes bytes ≤ 60000. At least 1 byte. The same, for contents of files |
+| 0x0802 | FoldersHere | Talk | own device | 22100 | all up to 128 FolderHere. Since 1.24. The folders this device keeps, in place of what it said before |
+| 0x0803 | FolderWish | Talk | own device | 89 | id id · who key · want 1 · n 8 · by key. Since 1.24. `want`: 0 not there, 1 there, 2 there, but only receiving. `n` is at least 1 |
 
 *Own device* means every right there is, on both sides: they are neither taken from nor sent to anyone else. What is in
 a frame is the folder service's own affair (`crates/sync`). Frames keep their order on each lane, and one that cannot be
@@ -512,6 +515,37 @@ connection, with a number at random; the other follows the first `SyncTalk` whos
 that very connection with that number. All other frames are ignored. When the connection ends, the line ends with it.
 When one side ends only the line, it says so with an empty `SyncTalk`, and the first device begins a new one after 2 s,
 then after twice as long each time, at most 5 minutes.
+
+**What is where (since 1.24).** Every own device knows which of them keeps which folder, and a folder can be put on any
+of them, or taken off, from any other.
+
+*What a device has* it says itself, with `FoldersHere`: at each connection, after a change, at most every 3 s and every
+10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy.
+`now`: 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is stuck,
+9 still counting, so that nobody knows yet how much it is. `behind`: files still to come. There is no place in it and no
+name of a file. A device speaks only for itself; of one that is away the last word counts, with its age.
+
+*What he wishes* is a `FolderWish`: this folder, on that device, yes, no, or only receiving. It is a state and not an
+order. For each folder and device every own device keeps the newest one, on its disk, and tells it to each other own
+device that has said another one or none; so it also reaches a device that was away for a month, through any other.
+Newest is the highest `n`; at the same `n` "not there" counts before "only receiving", and that before "there". The `n` of
+a new one is the time it was made, in milliseconds since 1970, but at least the highest known `n` plus one. An `n` further
+than 2^30 (12 days) above the highest known and the present time counts as that much above them, so whoever says a huge
+number does not have the last word. On a new connection all wishes go before the first `FoldersHere`: whoever hears of a
+folder knows by then whether he wants it.
+
+*Who does what:* a device that keeps the folder offers it to `who` or stops, if `who` is an own device of its own. `who`
+itself takes it or lets it go; its files stay. All others only remember it and pass it on.
+
+*What cannot be done from afar.* No message can name a place: a device takes a folder only into its own folder for that,
+and asks its person if files are there. A folder that it kept before goes on where it lies, but wished from afar only if
+all that lies there is as it was when it was let go: what was put there since is nobody's. What only receives, or was kept as a safe copy, takes part again only by a tap
+on that very device, also after it was off in between or the app was installed anew: how a folder was kept is written
+down inside it. A folder can only be switched if it is shared already. A device that was removed or made a guest is off
+the map on every device that hears of it, and what was wished for it before means nothing any more, also when it is his
+again; each finds that out for itself, and no "not there" is sent for it. What a removed device or a guest chose since
+then does not count either, whoever passes it on, nor what is said to be `by` this device and was not: whoever hears
+that says the wish it had once more, with a higher `n`.
 
 ### The lock screen from afar (0x0900 to 0x0901)
 

@@ -137,6 +137,8 @@ pub(crate) struct Inner {
     pub lockfar: Mutex<crate::lockfar::Far>,
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
+    /// Which device keeps which folder, and what he wishes. Its own locks; none is held while another is taken.
+    pub folder_map: crate::folder_map::Map,
     pub jobs: Mutex<Jobs>,
     /// Never held while anything else is locked.
     pub joybot: Mutex<crate::joybot::Joybot>,
@@ -277,6 +279,7 @@ pub(crate) fn start(
     let bars = crate::bar::load(&config.data_dir);
     let think = crate::think::Think::load(&config.data_dir);
     let host = config.host.unwrap_or_else(|| Arc::new(NoHost));
+    let folder_map = crate::folder_map::Map::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         speaks,
@@ -324,6 +327,7 @@ pub(crate) fn start(
         feels: Mutex::default(),
         lockfar: Mutex::new(lockfar),
         folders: Mutex::default(),
+        folder_map,
         joybot: Mutex::default(),
         think: Mutex::new(think),
         held: Mutex::default(),

@@ -685,6 +685,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::LockPiece(m) => crate::lockfar::piece_came(inner, talk, m.bytes.as_slice()),
         Message::SyncTalk(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), true),
         Message::SyncData(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), false),
+        Message::FoldersHere(m) => crate::folder_map::here_came(inner, talk, &m),
+        Message::FolderWish(m) => crate::folder_map::wish_came(inner, talk, &m),
         Message::Refused(_) | Message::NotUnderstood(_) => {
             if sync {
                 return crate::folders::refused(inner, talk);

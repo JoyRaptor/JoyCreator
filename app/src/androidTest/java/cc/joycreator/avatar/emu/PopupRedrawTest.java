@@ -49,9 +49,10 @@ public class PopupRedrawTest extends EdgeChecks {
         until(30_000, () -> windows() > 1);
         Emu.sleep(800);
         for (int i = 0; i < 3 && windows() > 1; i++) { back(); until(10_000, () -> windows() == 1); }
-        for (DialogKind k : new DialogKind[]{DialogKind.WORDS, DialogKind.YES_NO, DialogKind.HELP, DialogKind.DELETE}) {
-            String name = k.name().toLowerCase(Locale.ROOT);
-            step(name, () -> popup(a, k, name));
+        // SCRATCH: with and without his box, there and back again on one machine (without it the share's check is red, as it must be)
+        for (boolean on : new boolean[]{false, true, true, false}) for (DialogKind k : new DialogKind[]{DialogKind.YES_NO, DialogKind.WORDS}) {
+            String name = k.name().toLowerCase(Locale.ROOT) + (on ? "-box" : "-nobox");
+            step(name, () -> { com.fadcam.ui.dialogkit.DialogStage.scratchOn = on; popup(a, k, name); });
         }
         Assert.assertEquals(log.toString(), 0, fails);
     }

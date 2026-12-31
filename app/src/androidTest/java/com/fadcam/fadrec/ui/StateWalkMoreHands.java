@@ -1,0 +1,205 @@
+package com.fadcam.fadrec.ui;
+
+import static com.fadcam.fadrec.ui.HoverRig.byId;
+import static com.fadcam.fadrec.ui.HoverRig.drag;
+import static com.fadcam.fadrec.ui.HoverRig.main;
+import static com.fadcam.fadrec.ui.HoverRig.place;
+import static com.fadcam.fadrec.ui.HoverRig.shell;
+import static com.fadcam.fadrec.ui.HoverRig.shown;
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
+import static com.fadcam.fadrec.ui.HoverRig.tapAt;
+import static com.fadcam.fadrec.ui.HoverRig.ui;
+
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import com.fadcam.R;
+
+import org.junit.After;
+
+import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
+
+/** What the second group of Capture's STATE walks needs beside {@link StateWalkTakeCase}: Settings, photos, the notification. */
+abstract class StateWalkMoreHands extends StateWalkTakeCase {
+    private static final String SYSTEM = "com.android.systemui";
+    private Set<File> photosBefore;
+
+    @After public void nothingLeftOver() {
+        if (rig == null) return;
+        shell("cmd statusbar collapse");
+        if (photosBefore != null) for (File f : photos()) if (!photosBefore.contains(f)) f.delete();     // only what this walk took
+    }
+
+    // ---- the take
+
+    /** Into Capture on Camera, with its picture. */
+    void cameraRoom() {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+    }
+
+    /** The finger on Record ends the take; the last time its clock showed. */
+    int stopByFinger() {
+        int seen = clock();
+        hit(R.id.capture_record);
+        return stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+    }
+
+    /** The clock does not move for so long. */
+    void stands(String what, long ms) {
+        int at = clock();
+        long end = SystemClock.uptimeMillis() + ms;
+        while (SystemClock.uptimeMillis() < end) {
+            sleep(500);
+            int now = clock();
+            if (now == at) continue;
+            rig.shot(shot("lost"));
+            throw new AssertionError(what + ": the clock stood at " + at + " s and is now " + now + " s");
+        }
+    }
+
+    // ---- Settings
+
+    /** By the row of rooms at the foot of the screen to Settings, and there one row's page. */
+    void settings(int row, int page) {
+        hit(R.id.navigation_settings);
+        hit(row);
+        until("the page", 10_000, () -> shown(byId(page)));
+        sleep(3000);
+    }
+
+    /** The page's own back arrow, then the phone's Back to the lobby, and in again. */
+    void backToCapture(int row, int page) {
+        tap(byId(R.id.livepage_back));
+        until("Settings again", 8000, () -> !shown(byId(page)) && shown(byId(row)));
+        sleep(800);
+        shell("input keyevent 4");
+        until("the lobby", 8000, () -> shown(byId(R.id.lobby_new_row)));
+        sleep(2500);
+        lobbyToCapture();
+    }
+
+    // ---- photos
+
+    void countPhotos() { photosBefore = photos(); }
+
+    Set<File> newPhotos() {
+        Set<File> out = photos();
+        out.removeAll(photosBefore);
+        out.removeIf(f -> f.length() == 0);
+        return out;
+    }
+
+    private Set<File> photos() {
+        Set<File> out = new HashSet<>();
+        pictures(rig.app.getExternalFilesDir(null), out);
+        return out;
+    }
+
+    private static void pictures(File dir, Set<File> out) {
+        File[] all = dir == null ? null : dir.listFiles();
+        if (all == null) return;
+        for (File f : all) {
+            if (f.isDirectory()) pictures(f, out);
+            else if (f.getName().endsWith(".jpg")) out.add(f);
+        }
+    }
+
+    // ---- the notification
+
+    /** Out of the app by the phone's Home button. */
+    void home() {
+        shell("input keyevent 3");
+        until("the app is away", 8000, () -> !main(() -> activity().hasWindowFocus()));
+        sleep(2000);
+    }
+
+    void comeBack() {
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        sleep(3000);
+    }
+
+    /** A finger from the top edge down opens the shade; the take's notification is there. */
+    void shade(String title) {
+        AccessibilityServiceInfo how = ui().getServiceInfo();
+        how.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        ui().setServiceInfo(how);
+        for (int i = 0; i < 3 && inShade(title) == null; i++) {
+            drag(rig.w * 0.4f, 3, rig.w * 0.4f, rig.h * 0.7f);
+            sleep(2500);
+        }
+        if (inShade(title) == null) {
+            rig.shot(shot("lost"));
+            throw new AssertionError("LOST: no notification says \"" + title + "\"");
+        }
+    }
+
+    /** The button on it, or null; the notification is opened wide first when Android shows it folded. */
+    AccessibilityNodeInfo button(String word) {
+        AccessibilityNodeInfo b = inShade(word);
+        if (b != null) return b;
+        AccessibilityNodeInfo wide = inShade("Expand");
+        if (wide != null) {
+            touch(wide);
+            sleep(1500);
+        }
+        return inShade(word);
+    }
+
+    /** One touch on the notification's button. */
+    void press(String word) {
+        AccessibilityNodeInfo b = button(word);
+        rig.shot(shot("shade_" + word.toLowerCase(java.util.Locale.ROOT)));
+        if (b == null) throw new AssertionError("the notification has no \"" + word + "\"");
+        touch(b);
+        Log.i(TAG, "pressed on the notification: " + word);
+    }
+
+    void closeShade() {
+        shell("input keyevent 4");
+        sleep(1500);
+    }
+
+    private static void touch(AccessibilityNodeInfo n) {
+        Rect r = new Rect();
+        n.refresh();
+        n.getBoundsInScreen(r);
+        tapAt(r.centerX(), r.centerY());
+    }
+
+    /** What Android's own windows show that says exactly this, large or small letters alike. */
+    static AccessibilityNodeInfo inShade(String words) {
+        for (AccessibilityWindowInfo w : ui().getWindows()) {
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || !SYSTEM.contentEquals(String.valueOf(root.getPackageName()))) continue;
+            AccessibilityNodeInfo n = search(root, words);
+            if (n != null) return n;
+        }
+        return null;
+    }
+
+    private static AccessibilityNodeInfo search(AccessibilityNodeInfo n, String words) {
+        if (n == null) return null;
+        if (n.isVisibleToUser() && (words.equalsIgnoreCase(String.valueOf(n.getText()))
+                || words.equalsIgnoreCase(String.valueOf(n.getContentDescription())))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo hit = search(n.getChild(i), words);
+            if (hit != null) return hit;
+        }
+        return null;
+    }
+
+    static Rect picture() { return place(byId(R.id.capture_picture)); }
+
+    static View lens(int i) { return ((android.view.ViewGroup) byId(R.id.capture_lens_row)).getChildAt(i); }
+}

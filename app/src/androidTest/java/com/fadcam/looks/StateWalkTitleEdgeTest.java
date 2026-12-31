@@ -173,6 +173,21 @@ public final class StateWalkTitleEdgeTest {
                 Look.sleep(2500);
                 h.look.step(w[0] + "-" + w[1], () -> { String off = caretOff(h, o); if (off != null) throw new AssertionError(off); });
             }
+            // Fit: the letters are drawn larger than the title's size, the cursor's as large.
+            Look.main(() -> { o.setTextCase(TextOverlayItem.CASE_NONE); o.setFontFamily("default"); o.setWrapEm(7f); o.setFitWidth(true); });
+            Look.call(h.a, "refreshOverlayPreview");
+            Look.sleep(2500);
+            h.look.shot("fit");
+            h.look.step("fit", () -> {
+                float[] wide = new float[2];
+                Look.main(() -> {
+                    EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor");
+                    wide[0] = e.getLayout().getPrimaryHorizontal(e.length()) - e.getLayout().getPrimaryHorizontal(0);
+                    wide[1] = 7f * (Float) Look.get(e.getParent(), "fontPx");
+                });
+                if (Math.abs(wide[0] - wide[1]) > 0.03f * wide[1]) throw new AssertionError("the cursor's line is " + wide[0] + " px wide, the drawn one " + wide[1]);
+            });
+            Look.main(() -> { o.setWrapEm(0f); o.setFitWidth(false); });
             // Typed on, in small capitals: the new letters too.
             Look.main(() -> { o.setTextCase(TextOverlayItem.CASE_SMALL_CAPS); o.setFontFamily("default"); });
             Look.call(h.a, "refreshOverlayPreview");

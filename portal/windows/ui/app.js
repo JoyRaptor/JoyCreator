@@ -327,6 +327,12 @@ const P = {
 const OWN = '<p class="tip">Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>';
 const more = d => d.mine && S.devices.some(x => x.mine && x.id !== d.id); // "everywhere" means more than "only here"
 const K = window.PortalKnow;
+// Who sees this screen now: one line for all of them, and a Stop for each.
+function watchers() {
+  const L = S.watched || [], names = L.map(w => w.name || 'A device'), n = L.length;
+  if (!n) return '';
+  return `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(n > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : names[0])} ${n > 1 ? 'are' : 'is'} using this screen${L.some(w => w.hidden) ? ', and it is hidden from the room' : ''}. <span class="ends">${L.map((w, i) => btn(n > 1 ? 'Stop ' + names[i] : 'Stop', 'stopwatch:' + w.from, { c: 'hot' })).join('')}</span></p>`;
+}
 // Which of his devices know each other, as two pictures of them.
 const together = () => S.know == null || !K || !S.devices.some(d => d.mine) ? '' : K.html({ on: S.know, me: { kind: 'computer', color: colorObj('here') }, devices: S.devices }, k => `data-act="know:${k}"`);
 const lk = (says, act) => `<button type="button" class="lk" data-act="${act}">${X(says)}</button>`;
@@ -368,7 +374,7 @@ function view() {
   ${S.netNote ? `<p class="err seen" role="status" data-key="net">Windows may ask whether Joy Portal may use your network. Choose Allow, so that your own devices can find this computer directly. ${btn('OK', 'netok')}</p>` : ''}
   ${messages()}
   ${S.visited ? `<p class="err seen" role="status" data-key="visit">${ic('frame', 18)} ${X(S.visited.name)} has your mouse. ${btn('Stop', 'endvisit', { c: 'hot' })}</p>` : ''}
-  ${S.watched ? `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(S.watched.name)} is using this screen${S.watched.hidden ? ', and it is hidden from the room' : ''}. ${btn('Stop', 'stopwatch:' + S.watched.from, { c: 'hot' })}</p>` : ''}
+  ${watchers()}
   ${first ? `<div class="first" data-key="first">${PAIR}<h2>Bring in your first device</h2><p>A phone, a tablet or another PC. It takes a minute.</p>${btn('Add a device', 'add', { c: 'hot', i: 'plus' })}${files?.known ? btn('Look at my files first', 'solo', { c: 'solo' }) : ''}</div>` : `${S.devices.length || C.solo && files?.known ? stand() : ''}<main class="panel p-${S.pair ? 'pair' : S.panel} ${!S.pair && S.panel === 'clips' && C.clips === 'list' && S.clips.length ? 'lanes' : ''} ${keptShown() ? 'kept' : ''}" style="--n:${!S.pair && S.panel === 'files' ? holdersOf().length : lanes().length}" data-key="p-${S.pair ? 'pair' : S.panel}">${S.pair ? P.pair() : (P[S.panel] || P.files)()}</main>`}${tabs()}<div id="gag" data-key="gag" data-keep></div>${listenCover()}`;
 }
 
@@ -1048,8 +1054,9 @@ const on = {
   media(m) { (S.now ||= {})[m.to] = { ...m, got: Date.now() }; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },
   text(m) { const i = texts.findIndex(o => o.to === m.to && o.id === m.id); if (i >= 0) texts.splice(i, 1); texts.unshift({ ...m, key: ++textKey }); texts.length = Math.min(texts.length, 5); draw(); },
   text_replied({ to, id, ok }) { const i = texts.findIndex(m => m.to === to && m.id === id); if (i < 0) return; if (ok) texts.splice(i, 1); else { texts[i].sending = false; texts[i].failed = true; } draw(); },
-  visited(m) { S.visited = m.on ? m : null; draw(); },
-  watched(m) { S.watched = m.on ? m : null; draw(); },
+  visited(m) { if (m.on) S.visited = m; else if (S.visited?.from === m.from) S.visited = null; draw(); },
+  // Several may watch at once: each comes and goes by itself.
+  watched(m) { const L = (S.watched || []).filter(w => w.from !== m.from); S.watched = m.on ? [...L, m] : L; draw(); },
   error({ text }) { showError(text); if (S.pair?.said) { S.pair = null; } },
 };
 

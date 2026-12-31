@@ -519,7 +519,7 @@ const HandKeys = (() => {
   portal.on('removed_by', m => left_(wentWith(m)));
   // What another of his devices did for this one: said, never asked.
   const knows = r => { state.know = r && typeof r.on === 'boolean' ? r.on : null; if (state.view === 'know') draw(); tell(); };
-  const heard = (kind, press) => d => { devices(); know_.note(kind, { ...d, color: (state.devices.find(x => x.id === d.id) || {}).color }, press && press(d)); };
+  const heard = (kind, press) => d => devices().then(() => know_.note(kind, { ...d, color: (state.devices.find(x => x.id === d.id) || {}).color }, press && press(d)));   // the list first: it has the color
   portal.on('introduced', heard('added', d => ['Remove', () => ACT.forgetyes(d.id)]));
   portal.on('replaced', heard('again'));
   portal.on('demoted', heard('friend'));

@@ -146,14 +146,24 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "forget" => {
             let id = device(inner, args, "id")?;
             let everywhere = args["everywhere"].as_bool().unwrap_or(false);
-            let also = crate::intro::removed(inner, id, everywhere);
+            let also = crate::intro::removed(inner, id, everywhere, kept(args)?.as_deref())?;
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);
             Ok(json!({"also": crate::intro::names(&also)}))
         }
+        "brought" => {
+            let ids: Vec<String> =
+                crate::intro::hanging_on(inner, device(inner, args, "id")?).iter().map(|k| hex(&k.0)).collect();
+            let all = inner.devices();
+            let list = all.as_array().into_iter().flatten().filter(|d| ids.iter().any(|k| d["id"] == k.as_str()));
+            let list: Vec<Value> = list
+                .map(|d| json!({"id": d["id"], "name": d["name"], "kind": d["kind"], "online": d["state"] == "online"}))
+                .collect();
+            Ok(json!({"devices": list}))
+        }
         "demote" => {
             let id = device(inner, args, "id")?;
-            let done = crate::intro::demote(inner, id);
+            let done = crate::intro::demote(inner, id, kept(args)?.as_deref())?;
             let answer = json!({"removed": done.went, "also": crate::intro::names(&done.also)});
             lowered(inner, id, &done);
             Ok(answer)
@@ -403,6 +413,19 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     }
 }
 
+/// Which of those that hang on a device stay, when he was asked. An empty list: none. No list: he was not asked.
+fn kept(args: &Value) -> Result<Option<Vec<DeviceId>>, String> {
+    let bad = || "\"keep\" is not a list of devices.".to_owned();
+    match &args["keep"] {
+        Value::Null => Ok(None),
+        Value::Array(ids) => {
+            let ids = ids.iter().map(|k| k.as_str().and_then(unhex).map(DeviceId).ok_or_else(bad));
+            ids.collect::<Result<_, _>>().map(Some)
+        }
+        _ => Err(bad()),
+    }
+}
+
 /// All that goes with a device that is out of the door already.
 pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     // Each conversation tells the device it was removed, lets go of what it held and closes.
@@ -524,7 +547,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
 }
 
 /// It has just become his own.
-fn own_now(inner: &Arc<Inner>, id: DeviceId) {
+pub(crate) fn own_now(inner: &Arc<Inner>, id: DeviceId) {
     for talk in inner.talks(id) {
         crate::clips::offer_all(inner, &talk);
     }

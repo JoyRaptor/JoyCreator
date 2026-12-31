@@ -182,7 +182,7 @@ fn what_is_for_own_devices_alone_passes_only_between_them() {
         }
     }
     // The folder service's two, the lock screen's two, and four about who is his own.
-    assert_eq!(kinds, 8);
+    assert_eq!(kinds, 9);
 }
 
 #[test]

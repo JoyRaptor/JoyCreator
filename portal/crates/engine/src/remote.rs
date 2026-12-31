@@ -616,6 +616,16 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 crate::commands::stood(inner, m.who, s);
             }
         }
+        Message::Parted(m) => {
+            let p = crate::intro::parted(inner, talk, &m);
+            p.raised.iter().for_each(|id| crate::commands::own_now(inner, *id));
+            if let Some(t) = p.taken {
+                crate::commands::taken(inner, &t);
+            }
+            if let Some(s) = p.stood {
+                crate::commands::stood(inner, m.who, s);
+            }
+        }
         Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
         Message::SoundAsk(m) => crate::sound::asked(inner, talk, &m),
         Message::SoundStop(m) => crate::sound::stopped(inner, talk, &m),

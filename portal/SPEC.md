@@ -34,8 +34,9 @@ The page calls `portal.cmd(name, args)` and gets a promise; the app calls `porta
 | `pair_open` | | `{ticket, qr}`: the waiting side shows it |
 | `pair_join` | `{ticket}` | `{}`: then both get event `pair_number` |
 | `pair_answer` | `{yes}` | `{}` |
-| `forget` | `{id, everywhere?}` | `{}` |
-| `demote` | `{id}` | `{removed, also}`: a guest from now on, on all own devices; `set_mine {id, mine: true}` takes it back everywhere |
+| `brought` | `{id}` | `{devices: [{id, name, kind, online}]}`: the own devices that would go with it; ask before `forget` and `demote`. An engine without it answers with an error, and does not know `keep` |
+| `forget` | `{id, everywhere?, keep?: [ids]}` | `{also: [{id, name, mark}]}`. `keep`: who of `brought` stays; `[]` none, not given: as without the question |
+| `demote` | `{id, keep?: [ids]}` | `{removed, also}`: a guest from now on, on all own devices; `set_mine {id, mine: true}` takes it back everywhere |
 | `introduce` | `{on?}` | `{on, demote: true}` (`demote`: this engine has that command; older ones answer `{on}` alone): own devices come to know each other; on unless switched off |
 | `send_files` | `{to, paths[]}` | `{job}` |
 | `cancel` | `{job}` | `{}` |

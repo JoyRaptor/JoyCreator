@@ -344,6 +344,16 @@ record! {
     }
 }
 
+record! {
+    /// One that stays the owner's own when another goes.
+    Stays {
+        /// Which.
+        who: DeviceId,
+        /// As in `Vouch`, on the way to it, the one that stands for it last. Empty: the signer stands for it itself.
+        through: List<DeviceId, 8>,
+    }
+}
+
 fn ask_ok(m: &Ask) -> bool {
     let words = m.words.reveal();
     !words.is_empty() && words.chars().count() <= WORDS_MAX
@@ -1098,6 +1108,31 @@ messages! {
         again: bool,
     };
 
+    /// This key is gone everywhere, or a guest from now on, and who said so first. Between two that both know it, instead
+    /// of `Gone` and of `Standing` with `own` no. CONTRACT.md, "What stays when one goes". Since 1.23.
+    0x0220 Parted (Talk, Own, 9_500) {
+        /// Who said it first.
+        by: DeviceId,
+        /// The key.
+        who: DeviceId,
+        /// When, on the clock of `by`, in milliseconds since 1970.
+        at_ms: u64,
+        /// A guest from now on, or else gone.
+        guest: bool,
+        /// As in `Gone`. Not signed.
+        again: bool,
+        /// All that stay with `by`. Empty: nothing is said about that.
+        stays: List<Stays, 32>,
+        /// Ed25519, by the key `by`. All zeros: not signed, and then nothing may be said of who stays.
+        signature: Box<[u8; 64]>,
+        /// As in `Gone`. Not signed.
+        seen_ms: u64,
+        /// How long ago it was said, in milliseconds. Not signed.
+        age_ms: u64,
+        /// How long ago the first who had it from `by` itself did. Not signed.
+        told_ms: u64,
+    } where |m| m.by != m.who && (m.stays.as_slice().is_empty() || *m.signature != [0; 64]);
+
     // ---- 0x0240-0x027F: omniclip ----
 
     /// Something was copied. The same clip may be offered again when more is known.
@@ -1662,6 +1697,7 @@ impl Kind {
             Kind::Introduce | Kind::ForgetKey => 16,
             // 1.21 is the lock screen's.
             Kind::MachineMark | Kind::Standing | Kind::Vouch | Kind::Gone => 22,
+            Kind::Parted => 23,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,

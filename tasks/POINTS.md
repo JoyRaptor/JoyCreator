@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 437 points**
+**Total open: 445 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 69 |
+| FadCam freedom | 77 |
 | Library/files/safety | 21 |
 | App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **437** |
+| **Total** | **445** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -289,7 +289,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (69)
+## FadCam freedom (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -329,6 +329,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer. Landed 12-25: 1 JoyBrush opens a copy of a screen drawing, 2 the door ([plan and results](PLAN_FLDF2_THE_DOOR.md)). Left: 3 JoyBrush in the window (1: in the test build and good on the emulator; the Note 9's measures and 20-minute take are queued), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html), and Undo must first outlive switching the drawing off): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| CAP-savednotice | Both recorders: the "Saved" notice covers the Library's Camera / Screen row for 8 s; a tap on Screen soon after a take can press the notice's "Show in Library" instead (seen with a long notice time; a quick tap inside the 8 s not tried) | 2 | Surface Capture walk, 12-31 | worker |
+| CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
+| CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 
 ## Library/files/safety (21)
 
@@ -1474,3 +1477,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-w-vidsound mended, 3 to 1; new STU-replsilent 1, STU-openblack 2. Total 427
 - 2026-12-31 Studio walk 5: new STU-splitjoin 3, STU-rangepoint 2, STU-smallcaps 2, STU-smalltap 3, STU-casedouble 1. Total 438
 - 2026-12-31 STU-exportkilled mended, 3 to 2. Total 437
+- 2026-12-31 Capture walk 1: new CAP-savednotice 2, CAP-oldsound 3, CAP-walk2 3. Total 445

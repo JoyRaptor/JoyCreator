@@ -92,8 +92,8 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}h1{flex:1;margin:
 .from{display:flex;align-items:center;gap:7px;height:44px;flex:none;align-self:flex-start;color:var(--dim);font-size:14px;--s:26px}.from b{color:#fff;font-weight:600}.from i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.3px dashed #cfcbe4;color:#fff}.froms{max-height:46vh;overflow-y:auto}.froms [aria-pressed=false]{opacity:.45}.froms [aria-pressed=true] .app{box-shadow:0 0 0 2.5px #141021,0 0 0 4.5px #fff}
 
 /* the pieces: a round one is touched where it is drawn, a hollow one on its band only */
-#pad{isolation:isolate}.p.loop,.p.half{z-index:0}.in .p.rnd,.p.rnd{pointer-events:none}.hit{display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.rnd>.hit{display:block}.hit path{fill:none;stroke:#0000;pointer-events:stroke}
-.hit polygon{fill:#0000;pointer-events:fill}
+#pad{isolation:isolate}.p.loop,.p.half{z-index:0}.in .p.rnd,.p.rnd{pointer-events:none}.p>.hit{display:none;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.p.rnd>.hit{display:block}.p>.hit path{fill:none;stroke:#0000;pointer-events:stroke}
+.p>.hit polygon{fill:#0000;pointer-events:fill}
 /* what is drawn on top gets the finger: hollow things lie lowest, all others in their order */
 .p:not(.loop):not(.half){z-index:1}.ed .p.sel{z-index:2}.ed .p.rnd:after{pointer-events:auto}
 .say2{position:absolute;z-index:6;translate:-50% -50%;padding:7px 13px;border-radius:99px;background:#17122a;box-shadow:inset 0 0 0 1.1px #ffffff33;color:#fff;font:700 14px/20px Archivo,sans-serif;white-space:nowrap;pointer-events:none}
@@ -101,3 +101,5 @@ header{display:flex;align-items:center;gap:6px;min-height:48px}h1{flex:1;margin:
 .fan .now{color:var(--c1)}.fan .cur{background:color-mix(in srgb,var(--c1) 38%,#0000);box-shadow:inset 0 0 0 1.8px var(--c1);color:#fff}.fan .na{opacity:.42}
 .tabs.signs{gap:11px}.tabs.signs button{padding:0 1px}.tabs.signs .ic{display:block}
 .sets.jobs{display:flex;flex-wrap:wrap;gap:7px}.sets.jobs button{display:inline-flex;align-items:center;gap:7px;width:auto;height:40px;padding:0 13px 0 10px;border-radius:99px;font-size:14px;white-space:nowrap;flex:none}
+.sets button[aria-pressed=true] .ic .ks,.sets button[aria-pressed=true] .ic .k,.kbd [aria-pressed=true] .ic .ks{stroke:#f2f0fb}
+.gz.fat .hit{stroke-width:13}.gz.fat text{font-size:6.400px}

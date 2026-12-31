@@ -128,6 +128,13 @@ handle scrubs, `iflost` is on: a computer that loses the phone in the middle giv
   radians), `sn` clicks in degrees, `kind` of a ball (globe, xyz, cube, gyro, stars, dots) or of the handle (still, turn). Only `len` and `turn` are drawn so
   far. A value that makes no sense looks like none.
 
+- **A pad saved without places written down:** one made from a ready pad (`unlaid()`: its round things stand exactly where the ready pad has
+  them) is laid out as the ready one, whatever was changed on its keys. A ball is touched inside the circle that is drawn, never on its box.
+- **In the small layout** a key clearly taller than wide is rounded, whatever its shape. A word that does not fit gets a little smaller, then its
+  short form (`BRIEF` in `padbook.js`), then narrower letters. The 3D handle is larger there, with thicker grips.
+- **A slider claims only what the computer said.** Known are the computer's volume (sliders whose steps are `media louder`) and the time, when the
+  window in front carries the title that is heard (`playsHere()`). All others are an outline with a mark in the middle until a finger moves them.
+
 **What they do.**
 
 - **Hold keys** go down when the finger lands and up when it leaves; a finger between two holds both. They do not stay down after a tap.

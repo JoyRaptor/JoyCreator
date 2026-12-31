@@ -305,6 +305,7 @@ public class ExportService extends Service {
             asked.edit().clear().commit();
             throw refused;
         }
+        com.fadcam.ui.livestrip.LiveStrip.exportAsked();
     }
 
     /**

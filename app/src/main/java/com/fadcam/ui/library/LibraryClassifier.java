@@ -81,6 +81,12 @@ public final class LibraryClassifier {
         return fk == FileKind.IMAGE ? LibraryKind.IMAGES : fk == FileKind.AUDIO ? LibraryKind.AUDIO : LibraryKind.RECORDINGS;
     }
 
+    /** A film of two cameras: told by its name of today or of before, or, when it was renamed, by the folder it lies in. */
+    public static boolean ofTwoCameras(String fileName, String uri) {
+        if (fileName != null && (fileName.startsWith("Dual camera ") || fileName.startsWith("DualCam_"))) return true;
+        return uri != null && (uri.contains("/Dual/") || uri.contains("%2FDual%2F"));
+    }
+
     private static LibraryKind videoKind(String origin, Capture capture) {
         if (ORIGIN_EXPORT.equals(origin) || capture == Capture.STUDIO_OUTPUT) return LibraryKind.EXPORTS;
         if (ORIGIN_RECORDING.equals(origin) || capture == Capture.RECORDING) return LibraryKind.RECORDINGS;

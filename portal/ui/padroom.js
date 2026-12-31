@@ -118,7 +118,7 @@
     const solid = P => under(c, P), round = (x, y, w_, h_) => { const P = new Path2D(); P.roundRect(x, y, w_, h_, Math.min(w_, h_) / 2); solid(P); };
     dressed(l, STYLE[p.t], T_ => {
       if (p.t === 'btn' || p.t === 'shift' || p.t === 'mb') {
-        const O = l.corner && roundOf(d, o);
+        let O = l.corner && roundOf(d, o); if (O && !mini) O = { ...O, ...spread(d)(O) };
         if (O) {
           const b = el.parentElement, B_ = [O.x * b.clientWidth - el.offsetLeft, O.y * b.clientHeight - el.offsetTop], a = circle(O, O.w * b.clientWidth, O.h * b.clientHeight), x = a.x + B_[0], y = a.y + B_[1], q = (w / 2 > x ? 1 : 0) + (h / 2 > y ? 2 : 0);
           corn(c, T_, q, q % 2 ? w : 0, q > 1 ? h : 0, { x, y, R: a.R }, { hot, on: p.alt ? .5 : 0 }, $('.f', el));
@@ -220,7 +220,7 @@
   const numOf = (d, n) => { const p = counts(d, n); return p ? Math.round(vOf(p) * 100) : '\u2013'; };
   const tell = d => root.querySelectorAll('#pad .p.num').forEach(e => { const n = d.parts[+e.dataset.i], f_ = $('.f', e); if (n && f_) f_.textContent = numOf(d, n); });
   function face(d, p, o = p) {
-    const b = book(d), l = X(label(b, p)), corner_ = o => o.look && o.look.shape === 'corner' && roundOf(d, o), i = p.t === 'btn' && p.s.length === 1 && (B.known(b, p.s[0]) || [])[1], tight = p.w < .26, cv = STYLE[p.t] ? '<canvas></canvas>' : '';
+    const b = book(d), l = X(label(b, p)), corner_ = o => o.look && o.look.shape === 'corner' && roundOf(d, o), i = p.t === 'btn' && p.s.length === 1 && (B.known(b, p.s[0]) || [])[1], tight = (S.lay ? o : p).w < .26, cv = STYLE[p.t] ? '<canvas></canvas>' : '';
     if (p.t === 'shift') return `${cv}<span class="f sd both">${ic('shift', 22)}<span>${l}</span></span>`;
     // A part of a real controller says what is printed on it, and under that what it does.
     if (p.code) { const n = X(hard(d, p)); return `${cv}<span class="f">${l ? `<span>${l}</span><small>${n}</small>` : `<span>${n}</span>`}</span>`; }
@@ -239,8 +239,11 @@
   const place = p => `left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%`;
   const cls = (d, o, p, i) => `p ${p.t} ${o.look && o.look.shape === 'corner' && roundOf(d, o) ? 'crn' : ''} ${taught(p) ? '' : 'none'} ${o.on || p.t === 'shift' && S.layer ? 'dn' : ''} ${S.mode === 'edit' && S.sel === i ? 'sel' : ''} ${S.mode === 'edit' && S.top === i ? 'top' : ''} ${o.code && S.fell === o.code ? 'fall' : ''}`;
   const untried = d => d.parts.filter(p => p.guess && !p.tried);
-  const partsHtml = (d, every, tag = 'button', fresh = untried(d)) => d.parts.map((o, i) => {
-    const p = eff(o);
+  // Sideways on a phone, and only while it is used: the editor shows the pad as it is kept.
+  const lies = d => !!d && S.mode === 'use' && !api.hub && !(isPlain(d) && !S.held) && host.clientWidth > host.clientHeight * 1.4 && host.clientHeight < 520;
+  const spread = d => lies(d) && B.sideways(d.parts.filter(o => here(d, o))) || (p => p);
+  const partsHtml = (d, every, tag = 'button', fresh = untried(d), lay = tag === 'button' ? spread(d) : p => p) => d.parts.map((o, i) => {
+    const e = eff(o), q = lay(o), p = q === o ? e : { ...e, ...q };
     if (!(tag === 'span' ? !o.tab : here(d, o)) || !(every || taught(o) || o.s2 && o.s2.length)) return '';
     return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="${cls(d, o, p, i)}" data-i="${i}" style="${place(p)};--c1:${colorOf(d, o)[0]}${o.look && o.look.color ? `;--kin:url(#kin-${X(lookOf(d, o).color)})` : ''}" aria-label="${X(label(book(d), p) || KIND[p.t] || 'Part')}">${face(d, p, o)}${S.mode === 'edit' && tag === 'button' && fresh.length < 4 && fresh.includes(o) ? '<i class="gs"></i>' : ''}</${tag}>`;
   }).join('');
@@ -345,7 +348,7 @@
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
-    ph.className = (S.mode === 'edit' ? 'ed' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     if (S.mode === 'add') {
       const free = apps.filter(a => !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
       h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : `Every program open on ${on.name} has a pad.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
@@ -451,7 +454,7 @@
     },
     wave() { away.offer.push(B.program(front.app)); keepAway(); },
     shape(i) { const [n, f] = shapes()[+i], k = n.startsWith('Ready') && B.ready(book(S.make)); begin(k || { ...S.make, parts: f() }); S.before = ''; S.make = null; },
-    edit() { begin(cur()); },
+    edit() { S.lay ? toast('Hold the phone upright to change this pad.') : begin(cur()); },
     async done() {
       const d = S.pad;
       S.layer = 0; S.rec = null; S.sel = -1;
@@ -850,7 +853,7 @@
       draw();
       return true;
     },
-    resize() { if (shown) inkAll(); }, S, list: all,
+    resize() { if (!shown) return; if (lies(cur()) === S.lay) return inkAll(); drop(); letgo(); draw(); }, S, list: all,
     // For the PC's own page (portal/windows/ui/hub.js), which sets `hub`.
     hub: null, draw, begin, pressed, remove: d => act.remove(d), apps: () => apps, cross, sign: d => sign(appOf(d), d.name),
     // A press on the controller that is being taught: a new part comes onto the canvas, a known one lights up.

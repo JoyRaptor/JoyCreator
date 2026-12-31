@@ -216,6 +216,22 @@ on-device proof only under the phone lock, on folders the test made.
 3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
    the Files page on the PC. Not answered yet; the engine is the same either way.
 
+## The owner's answers (12-31)
+1. **Where it lives:** with the Library on the phone, not a room of its own. Portal cannot do without it, and any
+   room that asks for a file should be able to use it.
+2. **Joy Portal with folder sync may become a product of its own** as well as part of Joy Creator. So the explorer
+   must stand without Joy Creator: flexible and secure.
+3. **Google Play:** "shoot for the moon": ask Google for full access, take what they give, and have a fallback for
+   the Play build. The build from the website stays unencumbered.
+4. **Deleting outside the Joy folder:** OPEN. He asked for the pros and cons first. Nothing is built on it yet.
+
+What Google's page says (support.google.com, answer 10467955, read 12-31), for whoever writes the request: file
+managers, search on the device, backup, document management and phone transfer are named as permitted uses, only
+where that is the app's main purpose and its store text says so. Named as NOT permitted: reaching media files, and
+any screen where a person selects single files. So a Portal app of its own fits; Joy Creator's choosers must never
+be the reason given. Changed or undeclared use can cost the app or the developer account. The present Play build
+removes the permission (`app/src/play/AndroidManifest.xml`).
+
 ## Where it stands (12-29)
 **Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
 `files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through

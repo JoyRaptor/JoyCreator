@@ -32,7 +32,7 @@ public final class StateWalkLookTablesTest {
     private static final String[] LOOKS = {"Cinematic", "Cool", "Vivid", "Vintage"};
     private static final long[] AT = {1000, 3000, 5000, 7000};
     /** How far two pictures may lie apart, of 255, on the average point: half of Cool moves it by 10 and yet
-     * no point by the walk's own limit. The emulator's film encoder alone moves a plain colour by up to 5. */
+     * no point by the walk's own limit. Encoded films read here lie 1 to 5 from the preview, up to 2.3 without a look. */
     private static final double NEAR = 6;
     /** From this row down no clip has its moving block: there the look alone is seen, whichever frame the decoder has come to. */
     private static final int CLEAR = 130;

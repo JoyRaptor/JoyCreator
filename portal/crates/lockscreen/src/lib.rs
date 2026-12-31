@@ -8,6 +8,7 @@
 //! - [`tick`]: how a device gets onto that list: both sides show one number, as in pairing.
 //! - [`guard`]: the rules. Only a ticked device, only while Windows says the session is locked, never at
 //!   a permission box, one device at a time, at a human pace, and the computer shows that someone is there.
+//! - [`noise`]: the sealed way between a device and the service, by an established library.
 //! - [`pipe`] (Windows): the local channel and who may open it. A thin fence, said plainly.
 //!
 //! Building or testing this crate installs nothing, registers nothing and presses nothing real.
@@ -15,6 +16,7 @@
 #![deny(unsafe_code)]
 
 pub mod guard;
+pub mod noise;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod pipe;

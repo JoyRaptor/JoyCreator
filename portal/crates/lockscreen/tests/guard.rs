@@ -60,8 +60,8 @@ impl Channel for Toy {
         self.next += 1;
         Some(plain.to_vec())
     }
-    fn seal(&mut self, plain: &[u8]) -> Vec<u8> {
-        plain.to_vec()
+    fn seal(&mut self, plain: &[u8]) -> Option<Vec<u8>> {
+        Some(plain.to_vec())
     }
 }
 

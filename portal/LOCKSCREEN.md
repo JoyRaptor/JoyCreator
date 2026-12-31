@@ -86,7 +86,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen ticked phone | Whoever holds it reaches the lock screen | They still need the PIN; untick from any PC; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 19 tests, thirteen deliberate breaks each caught)
+## Built so far (`crates/lockscreen`, 25 tests, fourteen deliberate breaks each caught)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list, read whole or not at all. `tick`: the number on both sides, with a poser in the middle.
 - `guard`: the rules above on a made-up desktop: not ticked, wrong key, changed or replayed message, not
@@ -96,8 +96,14 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   ends the sitting and takes the sign off the PC's screen.
 - `pipe` (Windows): a real pipe made by the ordinary test process: another account is refused, also from a
   second process; the name cannot be taken twice; the allowed account cannot make a further end.
-- NOT built: the real handshake (waits for the lead's yes to fetch `snow`; tests use a toy in its place), the
-  service, the helper, the picture, the sign on the lock screen, the administrator window, the installer.
+- `noise`: the real sealed way, Noise KK through `snow` =0.10.3 (25519, AES-GCM, SHA-256), only its own
+  handshake and transport calls. Tested through the guard: a wrong key on either side, something posing as
+  the service, a press brought twice, out of order, with one left out, from an earlier sitting, or changed in
+  any single byte: all fail and end the sitting. What a carrier holds shows nothing typed. One thing a
+  carrier can do: bring the phone's first message again; that starts a sitting nobody can press in, which
+  ends within five seconds.
+- NOT built: the service, the helper, the picture, the sign on the lock screen, the administrator window,
+  the installer, and the phone's end (the same crate through `crates/android`, when this stands).
   None of those can be proven without an install, which is the owner's decision.
 
 ## For the phone side (names and fields, for the designer)

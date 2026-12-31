@@ -67,6 +67,23 @@ bring Microsoft's ready-made files instead. `keyring` 3 is the line before the p
 old. **When Microsoft's build tools are installed, move to the newest of both**; only `vault.rs` and one line in `key.rs`
 change, and what is stored stays readable. The new one can also keep an entry strictly on this computer (see the report).
 
+### Only in the lock screen crate (`crates/lockscreen`)
+
+Checked on 30 December 2026 at docs.rs and the project's repository. One library, for the sealed way between a device
+and the lock-screen service (Noise KK, 25519, AES-GCM, SHA-256). Pinned to exactly this version, default features off.
+What it uses for that (curve25519-dalek, aes-gcm, sha2, getrandom 0.4, subtle, zeroize and theirs) was in `Cargo.lock`
+before, from the libraries above and below.
+
+| Library | Version | Licence | Last release | Who | Audit |
+|---|---|---|---|---|---|
+| [snow](https://github.com/mcginty/snow) | =0.10.3 | Apache-2.0 or MIT | 2026-12-01 (docs.rs) | mcginty | Claims disagree (docs.rs readme: none; repository readme: one, by Trail of Bits); audit not read |
+
+**In the lock file, never built.** Cargo writes a library's optional parts into `Cargo.lock` whether or not they are
+turned on. These twelve belong to parts of snow that are off here (BLAKE2 and the P-256 curve). Cargo fetches
+their files into its own cache when it lists the tree, but they are never compiled; `cargo tree -e normal,build --target all -p joyportal-lockscreen` shows none
+of them. If one ever appears there, stop: blake2 0.11.0, hkdf 0.13.0, p256 0.14.0, ecdsa 0.17.1, elliptic-curve
+0.14.3, crypto-bigint 0.7.12, ff 0.14.0, group 0.14.0, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, wnaf 0.14.1.
+
 ## Recommended for Part 1
 
 | Library | Version | Licence | Last release | For |

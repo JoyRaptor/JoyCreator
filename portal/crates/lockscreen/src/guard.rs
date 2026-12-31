@@ -43,8 +43,8 @@ pub trait Desktop {
 pub trait Channel {
     /// Opens what the device sealed. Nothing when it was changed, made by someone else, or came twice.
     fn open(&mut self, sealed: &[u8]) -> Option<Vec<u8>>;
-    /// Seals an answer for the device.
-    fn seal(&mut self, plain: &[u8]) -> Vec<u8>;
+    /// Seals something for the device. Nothing when it is too large for one message.
+    fn seal(&mut self, plain: &[u8]) -> Option<Vec<u8>>;
 }
 
 /// The handshake's answering side: the service's secret key against one ticked device's public key.
@@ -276,6 +276,6 @@ impl<D: Desktop> Guard<D> {
     /// by forgetting to ask [`Guard::may_show`].
     pub fn seal(&mut self, plain: &[u8], now_ms: u64) -> Option<Vec<u8>> {
         self.look(now_ms);
-        self.sitting.as_mut().map(|s| s.channel.seal(plain))
+        self.sitting.as_mut().and_then(|s| s.channel.seal(plain))
     }
 }

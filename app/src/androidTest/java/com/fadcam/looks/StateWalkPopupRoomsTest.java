@@ -1,0 +1,126 @@
+package com.fadcam.looks;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.Constants;
+import com.fadcam.MainActivity;
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
+import com.fadcam.ui.player.PlayerActivity;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import cc.joycreator.joybrush.android.JoyBrushActivity;
+
+/**
+ * STATE walk, a pop-up and a sheet over other rooms (Studio: {@link StateWalkWindowBarsTest}). Where the room fills the screen,
+ * Android's clock and buttons stay away; where the room shows them, they stay as they were. The pop-ups are the kit's own, opened here.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StateWalkPopupRoomsTest {
+    private final Look look = new Look("walk-popup-rooms");
+
+    @Test public void theBarsStayAsTheRoomHasThem() throws Exception {
+        // FFmpeg's ARM code ends the app on this emulator.
+        if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
+        SharedPreferences app = SharedPreferencesManager.getInstance(Look.app()).sharedPreferences;
+        boolean first = app.getBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, false), done = app.getBoolean(Constants.COMPLETED_ONBOARDING_KEY, false);
+        File film = new File(Look.app().getCacheDir(), "TEST-walk-popup.mp4");
+        try {
+            app.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+            MotionFootageTransitionTest.film(film, 640, 360, 60);
+            look.step("lobby", () -> room("lobby", open(MainActivity.class, new Intent()), true));
+            look.step("camera-filling-the-screen", () -> {
+                MainActivity a = (MainActivity) open(MainActivity.class, new Intent());
+                Look.main(() -> a.setFullPicture(true));
+                Look.sleep(1500);
+                try { room("camera-full", a, false); } finally { Look.main(() -> a.setFullPicture(false)); }
+            });
+            look.step("player", () -> room("player", open(PlayerActivity.class, new Intent().setData(Uri.fromFile(film))), false));
+            look.step("joybrush", () -> room("joybrush", open(JoyBrushActivity.class, new Intent()), false));
+        } finally {
+            app.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, first).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, done).commit();
+            film.delete();
+        }
+        if (look.failures() > 0) throw new AssertionError(look.failures() + " step(s) failed:\n" + look.failedLines());
+    }
+
+    private static Activity open(Class<?> what, Intent i) {
+        Look.app().startActivity(i.setClass(Look.app(), what).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        long end = SystemClock.uptimeMillis() + 60_000;
+        while (SystemClock.uptimeMillis() < end) {
+            Activity a = Look.resumed();
+            if (what.isInstance(a)) { Look.sleep(6000); return a; }
+            Look.sleep(250);
+        }
+        throw new AssertionError(what.getSimpleName() + " did not come to the front");
+    }
+
+    /** {@code bars}: the room shows Android's bars, so its pop-ups must too. Everything is looked at before anything is judged. */
+    private void room(String name, Activity a, boolean bars) throws Exception {
+        List<String> wrong = new ArrayList<>();
+        see(name + "-alone", bars, wrong);
+        AlertDialog[] d = {null};
+        Look.main(() -> d[0] = StudioDialog.builder(a).kind(DialogKind.YES_NO).setTitle("TEST pop-up").setMessage("Only a look at the edges.")
+                .setPositiveButton(R.string.studio_ui_close, null).setNegativeButton(R.string.studio_ui_cancel, null).show());
+        Look.sleep(2500);
+        see(name + "-popup", bars, wrong);
+        Look.main(() -> d[0].dismiss());
+        Look.sleep(2500);
+        see(name + "-popup-closed", bars, wrong);
+        BottomSheetDialog[] s = {null};
+        Look.main(() -> {
+            s[0] = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
+            TextView t = new TextView(a);
+            t.setText("TEST sheet\n\nOnly a look at the edges.\n\nLast line");
+            t.setTextColor(0xFFFFFFFF);
+            t.setPadding(60, 60, 60, 60);
+            s[0].setContentView(SheetKit.fitNavBar(t));
+            SheetKit.install(s[0], null);
+            s[0].show();
+        });
+        Look.sleep(2500);
+        see(name + "-sheet", bars, wrong);
+        Look.main(() -> s[0].dismiss());
+        Look.sleep(2500);
+        see(name + "-sheet-closed", bars, wrong);
+        if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+    }
+
+    private void see(String name, boolean bars, List<String> wrong) throws Exception {
+        boolean[] is = {false, false};
+        Look.main(() -> {
+            List<View> all = Look.roots();
+            for (View r : all) {
+                WindowInsets in = r.hasWindowFocus() || all.size() == 1 ? r.getRootWindowInsets() : null;
+                if (in == null) continue;
+                is[0] = in.isVisible(WindowInsets.Type.statusBars());
+                is[1] = in.isVisible(WindowInsets.Type.navigationBars());
+            }
+        });
+        look.info(name + ": clock " + is[0] + ", buttons " + is[1]);
+        look.shot(name);
+        if (is[0] != bars) wrong.add(name + ": the clock's bar is " + (is[0] ? "up" : "gone"));
+        if (is[1] != bars) wrong.add(name + ": the buttons' bar is " + (is[1] ? "up" : "gone"));
+    }
+}

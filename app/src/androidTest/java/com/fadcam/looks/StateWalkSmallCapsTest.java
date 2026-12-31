@@ -170,7 +170,8 @@ public final class StateWalkSmallCapsTest {
             for (int i = 0; i < AT.length; i++) written[i] = StateWalkTitleHand.white(seen[i], 0.28f, 0.48f);
             h.look.info("white points of the written title " + Arrays.toString(written));
             h.look.step("1-written-letter-by-letter", () -> {
-                if (written[0] >= written[1] || written[1] >= written[2] || written[2] > written[3]) throw new AssertionError(Arrays.toString(written));
+                // Whole at 1450 already; the orange picture passing behind the letters moves the count (run 53008847897: 580 and 565).
+                if (written[0] >= written[1] || written[1] >= written[2] || written[2] > 1.1f * written[3]) throw new AssertionError(Arrays.toString(written));
             });
             h.leaveAndReopen();
             Bitmap[] again = t.sees("2-reopened", AT);

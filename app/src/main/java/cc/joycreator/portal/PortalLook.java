@@ -33,9 +33,9 @@ import org.json.JSONObject;
  */
 final class PortalLook {
     private static final String KEPT = "portal_omnibar", LOOK = "look";
-    /** Before the page has said anything: the look the app comes with (portal/ui/default-look.json), as its trackpad has it. */
-    private static final String FIRST = "{\"touch\":\"circuit\",\"letgo\":\"fade\",\"shape\":\"squircle\",\"flip\":\"off\",\"finish\":\"double\","
-            + "\"small\":\"wide\",\"pad\":\"outline\",\"padr\":0.35,\"behind\":\"#000000\",\"colors\":[\"#ff4f9a\",\"#b14dff\",\"#38c8ff\"],\"strength\":0.3,\"reach\":0.37,"
+    /** Before the page has said anything: the look the app comes with (portal/ui/default-look.json), as its room has it. */
+    private static final String FIRST = "{\"touch\":\"circuit\",\"letgo\":\"fade\",\"shape\":\"pill\",\"flip\":\"off\",\"finish\":\"double\","
+            + "\"small\":\"wide\",\"pad\":\"outline\",\"padr\":1,\"behind\":\"#000000\",\"colors\":[\"#ff4f9a\",\"#b14dff\",\"#38c8ff\"],\"strength\":0.3,\"reach\":0.37,"
             + "\"speed\":0,\"edge\":0.68,\"glow\":0.59,\"under\":0,\"round\":0.35,\"wall\":0.22}";
     private static volatile PortalLook now;
 
@@ -99,6 +99,22 @@ final class PortalLook {
     static void keep(Context c, JSONObject said) {
         c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).edit().putString(LOOK, said.toString()).remove("touch").apply();
         now = new PortalLook(said);
+    }
+
+    /** His first colour as letters: as light as it must be on a dark ground, as dark as it must be on a light one. */
+    static int voice(boolean onLight) {
+        int c = tones()[0] | 0xFF000000;
+        for (int i = 0; i < 20; i++) {
+            double l = androidx.core.graphics.ColorUtils.calculateLuminance(c);
+            if (onLight ? l <= .16 : l >= .36) break;
+            c = PortalInk.mix(c, onLight ? 0xFF000000 : 0xFFFFFFFF, .08f);
+        }
+        return c;
+    }
+
+    /** What a key's outline takes from the room for its words, left and right together, in dp. */
+    float sides() {
+        return ("double".equals(finish) ? 13 : 6) + ("hex".equals(shape) || "slant".equals(shape) ? 4 : 0);
     }
 
     /** His three colors, for what has no context at hand; the ones the app comes with before a screen has asked for the look. */
@@ -264,12 +280,12 @@ final class PortalLook {
         return color & 0xFFFFFF | byte_(a) << 24;
     }
 
-    /** `backdrop` of kit.js, layer for layer, with the horizon where the trackpad has it. w and h are in dp. */
+    /** `backdrop` of kit.js, layer for layer, with the horizon where the room has it. w and h are in dp. */
     void backdrop(@NonNull Canvas c, float dp, float w, float h, @Nullable Bitmap lines) {
         c.drawColor(0xFF040309);
         c.save();
         c.scale(dp, dp);
-        float y = h * .34f;
+        float y = h * .36f;
         int violet = colors[1];
         paint.setStyle(Paint.Style.FILL);
         if (horizon > 0) {

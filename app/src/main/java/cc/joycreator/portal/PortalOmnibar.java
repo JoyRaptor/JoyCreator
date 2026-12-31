@@ -1052,7 +1052,7 @@ final class PortalOmnibar extends LinearLayout {
             float size = part == SMALL ? sub() : part == PAIR ? both() : name();
             paint.setTextSize(size);
             float longest = part == PAIR ? Math.max(paint.measureText(key.label), paint.measureText(key.sub)) : paint.measureText(words);
-            return Math.min(size, size * (wide - 6 * dp) / longest);
+            return Math.min(size, size * (wide - look.sides() * dp) / longest);
         }
 
         /** How wide it must be for the small word under its name to be read whole. */
@@ -1060,7 +1060,7 @@ final class PortalOmnibar extends LinearLayout {
             String words = act(key).isEmpty() ? key.sub : PortalPlayerSign.word(act(key));
             if (words.isEmpty()) return 0;
             paint.setTextSize(least(9.5f));
-            return Math.round(paint.measureText(words) + 7 * dp);
+            return Math.round(paint.measureText(words) + (look.sides() + 1) * dp);
         }
 
         /** The smallest a row's common size gets, a little larger where the phone's letters are. */
@@ -1348,7 +1348,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** Smaller where it must be to fit, and cut with dots only when that would be too small to read. */
         private void text(Canvas c, String words, float x, float middle, float size, int colour) {
-            float room = getWidth() - 5 * dp;
+            float room = getWidth() - (look.sides() - 1) * dp;
             paint.setColor(colour);
             paint.setTextSize(size);
             float wide = paint.measureText(words);

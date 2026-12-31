@@ -754,6 +754,20 @@ public final class ObjectDrawer extends LinearLayout {
 
     public void setOnClose(@Nullable Runnable r) { this.onClose = r; }
 
+    /**
+     * A second thing to do when this drawer closes or shows another object, beside {@link #setOnClose}'s (the title's
+     * drawer has that one for its words; its Mask tab's Undo step goes here). One shot, as the first.
+     */
+    @Nullable private Runnable alsoOnClose;
+
+    public void setAlsoOnClose(@Nullable Runnable r) { this.alsoOnClose = r; }
+
+    private void runAlsoOnClose() {
+        Runnable r = alsoOnClose;
+        alsoOnClose = null;
+        if (r != null) r.run();
+    }
+
     /** Where a header toggle's undo step goes (the editor's undo stack). */
     public interface UndoSink { void record(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo); }
     @Nullable private UndoSink undoSink;
@@ -885,6 +899,7 @@ public final class ObjectDrawer extends LinearLayout {
         // it, so opening a second object's drawer dropped the first one's FX undo step entirely
         // -- or, worse, left it registered and fired it later against an object not on screen.
         if (onClose != null) { Runnable r = onClose; onClose = null; r.run(); }
+        runAlsoOnClose();
         // CANCEL A SLIDE-OUT IN FLIGHT. hide()'s end action sets GONE and wipes contentHost;
         // reopening within those 240ms left that action queued, so the freshly shown drawer was
         // destroyed a moment later — and because a GONE view gets no more onLayout, the preview
@@ -1279,6 +1294,7 @@ public final class ObjectDrawer extends LinearLayout {
                     Runnable closing = onClose;
                     onClose = null;
                     if (closing != null) closing.run();
+                    runAlsoOnClose();
                 }).start();
     }
 

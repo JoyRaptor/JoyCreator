@@ -1761,7 +1761,9 @@ public final class FxLivePreviewController {
         item.motionPlacementAt(playheadMs, position);
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
-                -position[3], 1f, null, playheadMs, null, 0f, width, height,
+                -position[3], 1f, null, playheadMs,
+                // STU-maskwhere: the title's mask as it stands now, cut in the frame as a picture's is.
+                com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) ? item.compositingAt(playheadMs, width, height) : null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         // A letter animation draws sharp, as the export's drawTitleMotion leaves it (its shutter needs one tile).
         if (clock == null || !item.blurInPreview() || !RigidTitleRaster.supportsPlain(item)) {
@@ -1974,6 +1976,11 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
+            if (com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing())) {
+                com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);
+                if (cut != null) sb.append("mask").append(cut.toJson()).append('|');
+            }
             if (tto.hasStyleSpans() && tto.getStyleSpans() != null) sb.append(tto.getStyleSpans().hashCode());
             sb.append(';');
         }
@@ -2149,12 +2156,17 @@ public final class FxLivePreviewController {
                 float cx = tto.animatedCenterX(playheadMs) * videoW;
                 float cy = tto.animatedCenterY(playheadMs) * videoH;
                 float rot = tto.animatedRotation(playheadMs);
+                // STU-maskwhere: the film's cut (CompositeExportOverlay.drawTextItem), in the same frame.
+                com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut = !com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing()) ? null
+                        : com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, tto.getCompositing(),
+                                tto.maskLinkPose(), playheadMs, videoW, videoH, 0f, 0f);
                 canvas.save();
                 canvas.rotate(rot, cx, cy);
                 TextBoxRenderer.draw(canvas, tto, shown,
                         cx - sz[0] / 2f, cy - sz[1] / 2f, fontPx, playheadMs,
                         timeline.getTotalDurationMs(), true, alpha);
                 canvas.restore();
+                if (cut != null) com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
             }
             SpriteOverlayItem sso = v.item.getSprite();
             if (sso != null && belowSpriteIds.contains(sso.getId()) && sso.isVisibleAt(playheadMs)) {

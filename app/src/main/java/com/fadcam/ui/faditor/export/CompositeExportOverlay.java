@@ -740,6 +740,21 @@ public class CompositeExportOverlay extends BitmapOverlay {
     int drawHeight() { return outH; }
 
     boolean drawTextItem(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs) {
+        // STU-maskwhere: THE ONE CUT for a title, a document, a card and a timer. A mask lies in the frame, so one
+        // bracket around whatever this method draws is the whole of it; the editor's TextOverlayLayer.drawChild opens
+        // the same bracket. A picture is cut elsewhere (ImageOverlayDraw, or the GPU for one that leaves the canvas).
+        if (o.isImage() || !com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing())) return drawTextItemWhole(canvas, o, timelineMs);
+        com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
+                com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(
+                        canvas, o.getCompositing(), o.maskLinkPose(), timelineMs, outW, outH, 0f, 0f);
+        try {
+            return drawTextItemWhole(canvas, o, timelineMs);
+        } finally {
+            com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
+        }
+    }
+
+    private boolean drawTextItemWhole(@NonNull Canvas canvas, @NonNull TextOverlayItem o, long timelineMs) {
         float opacity = o.animatedOpacity(timelineMs);
         if (opacity <= 0.001f) return false;
         if (o.isDocument()) return drawDocItem(canvas, o, timelineMs, opacity);

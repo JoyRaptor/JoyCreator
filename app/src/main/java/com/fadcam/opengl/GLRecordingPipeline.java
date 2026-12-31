@@ -454,6 +454,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 glRenderer.setHold(hold);
                 glRenderer.setStamps(ns -> {
                     long us = getSynchronizedVideoTimestamp(ns);
+                    if (us >= 0) cc.joycreator.record.TakeTimes.mark("first picture drawn into the film");
                     return us < 0 ? -1 : us * 1000L;
                 });
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);

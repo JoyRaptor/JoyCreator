@@ -15,6 +15,8 @@ import com.fadcam.Constants;
 import com.fadcam.media.MicReader;
 import com.fadcam.opengl.EngineWait;
 
+import cc.joycreator.record.TakeTimes;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -31,17 +33,19 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public class ShortTakeTest {
     private static final String TAG = "ShortTakeTest";
-    /** The film against what the app had counted: this near, in seconds. */
+    /** The film against the time it filmed: this near, in seconds. */
     private static final double NEAR = 1;
     private TakeTrouble t;
 
     @Before public void ready() {
         t = new TakeTrouble();
         EngineWait.picturesLateForTest = true;
+        EngineWait.slowForTestMs = 200;         // few pictures: an encoder nobody empties takes only so many
     }
 
     @After public void back() {
         EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
         if (t != null) t.back();
     }
 
@@ -68,11 +72,53 @@ public class ShortTakeTest {
 
     @Test public void fiveQuickTakesOurs() throws Exception { fiveQuickTakes(false); }
 
+    /** The camera's first picture reaches the film late, while the microphone already hears: 2.5 s, as at a carry-on. */
+    @Test public void firstPictureLateOld() throws Exception { firstPictureLate(true); }
+
+    @Test public void firstPictureLateOurs() throws Exception { firstPictureLate(false); }
+
+    /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
+    @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
+
+    @Test public void noPictureEndsInTimeOurs() throws Exception { noPictureEndsInTime(false); }
+
     private void byHand(boolean old) throws Exception {
         t.rig.recorder.want(old);
-        double counted = take(1000);
-        TakeTrouble.Piece p = film("by hand", counted);
-        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.5);
+        double filmed = take(1000);
+        TakeTrouble.Piece p = film("by hand", filmed);
+        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
+        assertTrue("of " + filmed + " s there is less picture: " + p, p.pictureTo > filmed - 0.7);
+        assertTrue("of " + filmed + " s there is less sound: " + p, p.soundTo > filmed - 0.7);
+    }
+
+    private void firstPictureLate(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        EngineWait.slowForTestMs = 500;
+        begin();
+        long from = drawn();
+        SystemClock.sleep(2500);
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        SystemClock.sleep(6000);
+        double filmed = stop(from);
+        TakeTrouble.Piece p = film("the first picture late", filmed);
+        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
+        assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
+        assertTrue("the sound ends before the picture: " + p, p.soundTo > p.pictureTo - 1);
+    }
+
+    private void noPictureEndsInTime(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        com.fadcam.media.FilmWatch.filmlessForTest.set(1);
+        begin();
+        SystemClock.sleep(3000);
+        long stopped = SystemClock.elapsedRealtime();
+        t.go(true, false);
+        boolean gone = t.until(20, () -> t.rig.fresh().isEmpty());
+        long ms = SystemClock.elapsedRealtime() - stopped;
+        Log.i(TAG, "no picture: over after " + ms + " ms, file gone " + gone);
+        assertTrue("a file with nothing in it stays", gone);
+        assertTrue("it took " + ms + " ms to end", ms < 8000);
     }
 
     private void carriedOn(boolean old) throws Exception {
@@ -81,13 +127,13 @@ public class ShortTakeTest {
         tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
         SystemClock.sleep(3000);
         tell(Constants.INTENT_ACTION_RESUME_RECORDING);
-        SystemClock.sleep(2500);
+        long from = drawn();
+        SystemClock.sleep(2000);
+        double filmed = (SystemClock.elapsedRealtime() - from) / 1000.0;
         tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
         SystemClock.sleep(1500);
-        double counted = counted();
-        t.go(true, false);
-        SystemClock.sleep(12_000);
-        film("carried on", counted);
+        stop(from);
+        film("carried on", filmed);
     }
 
     private void withoutSound(boolean old) throws Exception {
@@ -105,6 +151,7 @@ public class ShortTakeTest {
 
     private void fiveQuickTakes(boolean old) throws Exception {
         EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
         t.rig.recorder.want(old);
         for (int i = 0; i < 5; i++) take(i % 2 == 0 ? 1000 : 2000);
         List<TakeTrouble.Piece> all = t.kept();
@@ -112,14 +159,32 @@ public class ShortTakeTest {
         for (TakeTrouble.Piece p : all) assertTrue("no picture in " + p, p.pictures > 0);
     }
 
-    /** Record, so long, Stop, and time to close it. What the app had counted at Stop, in seconds. */
+    /** Record, so long from the first picture on, Stop, and time to close it. How long it filmed, in seconds. */
     private double take(long ms) throws Exception {
         begin();
+        long from = drawn();
         SystemClock.sleep(ms);
-        double counted = counted();
+        return stop(from);
+    }
+
+    private double stop(long from) {
+        double filmed = (SystemClock.elapsedRealtime() - from) / 1000.0;
         t.go(true, false);
         SystemClock.sleep(12_000);
-        return counted;
+        return filmed;
+    }
+
+    /**
+     * When the first picture was given to the encoder. An emulator's camera needs up to two seconds for it, and what lies
+     * before is not in a film: a take stopped before it rightly holds nothing.
+     */
+    private static long drawn() {
+        long end = SystemClock.elapsedRealtime() + 20_000;
+        while (TakeTimes.at("first picture drawn into the film") < 0) {
+            assertTrue("no picture ever reached the encoder", SystemClock.elapsedRealtime() < end);
+            SystemClock.sleep(20);
+        }
+        return SystemClock.elapsedRealtime();
     }
 
     private void begin() throws Exception {
@@ -129,25 +194,18 @@ public class ShortTakeTest {
 
     private long began() { return t.rig.prefs.sharedPreferences.getLong(Constants.PREF_RECORDING_START_TIME, 0); }
 
-    private double counted() {
-        long now = SystemClock.elapsedRealtime();
-        long pausedAt = t.rig.prefs.sharedPreferences.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0);
-        long rested = t.rig.prefs.sharedPreferences.getLong(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, 0);
-        return ((pausedAt > 0 ? pausedAt : now) - began() - rested) / 1000.0;
-    }
-
     private void tell(String action) {
         t.rig.app.startService(new Intent(t.rig.app, RecordingService.class).setAction(action));
     }
 
-    private TakeTrouble.Piece film(String what, double counted) throws Exception {
+    private TakeTrouble.Piece film(String what, double filmed) throws Exception {
         List<TakeTrouble.Piece> all = t.kept();
-        Log.i(TAG, what + ": counted " + counted + " s, kept " + all);
-        assertEquals(what + ": the app filmed " + counted + " s and kept " + all, 1, all.size());
+        Log.i(TAG, what + ": filmed " + filmed + " s, kept " + all);
+        assertEquals(what + ": the app filmed " + filmed + " s and kept " + all, 1, all.size());
         TakeTrouble.Piece p = all.get(0);
         assertTrue(what + ": no picture in it: " + p, p.pictures > 0);
         assertEquals(what + ": it does not begin with its first picture: " + p, 0, p.pictureFrom, 0.01);
-        assertTrue(what + ": " + counted + " s were counted: " + p, Math.abs(p.length() - counted) <= NEAR);
+        assertTrue(what + ": " + filmed + " s were filmed: " + p, Math.abs(p.length() - filmed) <= NEAR);
         inOrder(t.rig.take());
         return p;
     }

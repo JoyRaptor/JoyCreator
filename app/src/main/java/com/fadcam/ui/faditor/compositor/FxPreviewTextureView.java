@@ -2521,6 +2521,12 @@ public class FxPreviewTextureView extends TextureView
             var table = look;
             boolean graded = !degraded && g != null && g.rendersAnything();
             boolean looked = !degraded && table != null && lookReady(table);
+            // CONTROL, never to be merged: the sliders before the table.
+            if (graded) {
+                int dst = cur == 1 ? 0 : 1;
+                drawGrade(g, cur, dst, vw, vh);
+                cur = dst;
+            }
             if (looked) {
                 // First, as in the film: an export is made from a saved copy, whose sliders are effect cards, and those run
                 // after the table. The table is on the clip before it lies on the canvas: the bars beside it stay black.
@@ -2528,11 +2534,6 @@ public class FxPreviewTextureView extends TextureView
                 lookTarget(dst, clipRect(cropRect, vw, vh), vw, vh);
                 lookTable.draw(table, targets[cur][0]);
                 GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
-                cur = dst;
-            }
-            if (graded) {
-                int dst = cur == 1 ? 0 : 1;
-                drawGrade(g, cur, dst, vw, vh);
                 cur = dst;
             }
 

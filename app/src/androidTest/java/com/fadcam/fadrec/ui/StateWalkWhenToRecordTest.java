@@ -54,7 +54,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         int then = clock();
         lab(100, 0);
         until("and films again", 40_000, () -> clock() >= then + 5);
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File film = only();
         int length = finished(film, clock);
         library(R.string.library_kind_recordings);
@@ -86,7 +86,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         hit(R.id.capture_pause);
         until("carried on by hand it films", 20_000, () -> clock() >= 8);
         rig.shot(shot("filming"));
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File film = only();
         int length = finished(film, clock);
         library(R.string.library_kind_recordings);
@@ -119,9 +119,9 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         rig.shot(shot("filming"));
         until("it waits again by itself", 60_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
         rig.shot(shot("waiting_again"));
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File film = only();
-        int length = finished(film, clock);
+        int length = finished(film, clock, true, 0);        // it films 2 to 3 s, and the emulator's camera then gives one or two pictures
         library(R.string.library_kind_recordings);
         open(bare(film));
         plays(length, true);

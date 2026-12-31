@@ -10,15 +10,21 @@ import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.tapAt;
 import static com.fadcam.fadrec.ui.HoverRig.ui;
+import static org.junit.Assert.assertTrue;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
+import com.fadcam.Constants;
 import com.fadcam.R;
 
 import org.junit.After;
@@ -50,7 +56,6 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         }
     };
     private Set<File> photosBefore;
-    private int atFinger;
 
     /** Each walk of a class numbers its pictures from 1, so its first letters keep them apart. */
     @Override String shot(String what) { return super.shot(walk.getMethodName().split("_")[0] + "_" + what); }
@@ -70,26 +75,26 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         until("the camera's picture", 30_000, CameraRoomCase::live);
     }
 
-    /** The finger on Record ends the take; the last time its clock showed. */
-    int stopByFinger() {
-        int seen = clock();
-        atFinger = seen;
-        hit(R.id.capture_record);
-        return stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
-    }
+    /** The finger on Record ends the take. */
+    Stop stopByFinger() { return stopTake(false, false); }
 
     /**
-     * {@link #finished} for a take whose clock runs on for seconds after the finger: two cameras take that long to stop on the
-     * emulator. The film may end anywhere between the finger and the clock's last word.
+     * {@link #finished} for a take of two cameras: it forgets its times only once the film is put away, seconds after the finger on
+     * the emulator. The film may end anywhere between the finger and then.
+     *
+     * @param heard the second of two files is made without sound on purpose (SecondCameraFile): the first has it
      */
-    int filmed(File film, int last) throws Exception {
+    int filmed(File film, Stop stop, boolean heard) throws Exception {
         long[] ms = {0};
         until("the film can be read", 30_000, () -> {
             ms[0] = inIt(film)[1];
             return ms[0] > 0;
         });
-        Log.i(TAG, film.getName() + " lasts " + ms[0] + " ms; the clock: " + atFinger + " s at the finger, " + last + " s at the last");
-        return finished(film, Math.max(atFinger, Math.min(last, Math.round(ms[0] / 1000f))));
+        Log.i(TAG, film.getName() + " lasts " + ms[0] + " ms; the clock: " + stop.pill + " s at the finger, " + stop.app + " s when it was put away");
+        Stop end = new Stop();
+        end.app = Math.max(stop.pill, Math.min(stop.app, ms[0] / 1000f));
+        end.pill = Math.round(end.app);
+        return finished(film, end, heard, 5);
     }
 
     /** How many pictures and sounds a film holds, and its last moment in ms. As recorded it says itself that it lasts 0. */
@@ -245,6 +250,59 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         if (b == null) throw new AssertionError("the notification has no \"" + word + "\"");
         touch(b);
         Log.i(TAG, "pressed on the notification: " + word);
+    }
+
+    /**
+     * Stop on the notification, the shade open. The clock cannot be seen then, so the film is held against what the app itself had
+     * counted: for the camera when Stop reached it, for the screen (it forgets its start only with the film closed) at the touch.
+     */
+    Stop stopOnTheNotice(boolean screen, String word) {
+        SharedPreferences p = prefs.sharedPreferences;
+        String key = screen ? "screen_recording_start_time" : Constants.PREF_RECORDING_START_TIME;
+        long began = p.getLong(key, 0), rested = screen ? 0 : p.getLong(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, 0);
+        assertTrue("the app keeps no time of the take", began > 0);
+        long[] end = {0};
+        SharedPreferences.OnSharedPreferenceChangeListener forgets = (of, k) -> {
+            if (key.equals(k) && !of.contains(key) && end[0] == 0) end[0] = SystemClock.elapsedRealtime();
+        };
+        if (!screen) main(() -> { p.registerOnSharedPreferenceChangeListener(forgets); return null; });
+        Stop s = new Stop();
+        try {
+            press(word);
+            if (screen) end[0] = SystemClock.elapsedRealtime();
+            until("stopped from the notification", 60_000, () -> !(screen ? prefs.isScreenRecordingInProgress() : prefs.isRecordingInProgress())
+                    && main(() -> end[0]) > 0);     // the old screen recorder once took 33 s here: watched, no row
+        } finally {
+            if (!screen) main(() -> { p.unregisterOnSharedPreferenceChangeListener(forgets); return null; });
+        }
+        s.app = (end[0] - began - rested) / 1000f;
+        s.pill = Math.round(s.app);
+        Log.i(TAG, "stopped from the notification " + s.app + " s into the film, over " + (SystemClock.elapsedRealtime() - end[0]) + " ms later");
+        return s;
+    }
+
+    /** The camera take's notification as Android has it now: its words, then its buttons. */
+    String notice() {
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (n.getId() != 1) continue;
+            StringBuilder b = new StringBuilder(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)));
+            if (n.getNotification().actions != null) for (Notification.Action a : n.getNotification().actions) b.append(" [").append(a.title).append("]");
+            return b.toString();
+        }
+        return "none";
+    }
+
+    /** Written down each time it changes, for so long; how it stands at the end. */
+    String watchNotice(long ms) {
+        long from = SystemClock.uptimeMillis();
+        String was = null;
+        while (SystemClock.uptimeMillis() - from < ms) {
+            String is = notice();
+            if (!is.equals(was)) Log.i(TAG, "the notification after " + (SystemClock.uptimeMillis() - from) + " ms: " + is);
+            was = is;
+            sleep(50);
+        }
+        return was;
     }
 
     void closeShade() {

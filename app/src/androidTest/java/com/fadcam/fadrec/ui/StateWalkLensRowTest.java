@@ -58,7 +58,7 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
         until("back from the home screen the clock has gone on", 10_000, () -> clock() >= then + 6);
         assertTrue("still the front lens", front().isSelected() && prefs.getCameraSelection() == CameraType.FRONT);
         rig.shot(shot("front_filming"));
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File first = only();
         int firstLasts = finished(first, clock);
 
@@ -74,7 +74,7 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
         sleep(3000);
         hit(R.id.capture_record);
         until("filming", 30_000, () -> clock() >= 6);
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File first = only();
         finished(first, clock);
         sleep(4000);
@@ -92,7 +92,7 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
             hit(R.id.capture_record);
             until("filming with the back lens", 30_000, () -> clock() >= 12);
             rig.shot(shot("back_filming"));
-            int last = stopByFinger();
+            Stop last = stopByFinger();
             second = only();
             secondLasts = finished(second, last);
         } finally {

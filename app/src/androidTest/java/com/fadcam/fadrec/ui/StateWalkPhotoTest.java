@@ -46,7 +46,7 @@ public final class StateWalkPhotoTest extends StateWalkMoreHands {
         int at = clock();
         homeAndBack(6000);
         until("back from the home screen the clock has gone on", 10_000, () -> clock() >= at + 6);
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File film = only();
         int length = finished(film, clock);
         assertEquals("the take left no photo of its own", 1, newPhotos().size());
@@ -62,7 +62,7 @@ public final class StateWalkPhotoTest extends StateWalkMoreHands {
         begin();
         hit(R.id.capture_record);
         until("filming", 30_000, () -> clock() >= 6);
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         finished(only(), clock);
         sleep(4000);
         until("the camera's picture after the take", 40_000, CameraRoomCase::live);

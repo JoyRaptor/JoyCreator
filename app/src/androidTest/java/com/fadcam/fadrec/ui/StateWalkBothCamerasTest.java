@@ -67,9 +67,9 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         assertTrue("the small picture is still where it was put",
                 prefs.getDualCameraConfig().getPipPosition() == DualCameraConfig.PipPosition.TOP_LEFT && prefs.isDualFrontMain());
         rig.shot(shot("before_stop"));
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         File film = only();
-        int length = filmed(film, clock);
+        int length = filmed(film, clock, true);
 
         library(R.string.library_kind_recordings);
         open(bare(film));
@@ -102,7 +102,7 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         pauseAndGoOn();
         until("a while", 60_000, () -> clock() >= 40);         // the emulator gives two cameras few pictures a second
         rig.shot(shot("before_stop"));
-        int clock = stopByFinger();
+        Stop clock = stopByFinger();
         until("a film for each camera", 20_000, () -> fresh().size() == 2);
         File first = null, second = null;
         for (File f : fresh()) {
@@ -116,8 +116,8 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         }
         Log.i(TAG, "the two files: " + fresh());
         assertNotNull("the second is named after the first: " + fresh(), first);
-        int length = filmed(first, clock);
-        int other = filmed(second, clock);
+        int length = filmed(first, clock, true);
+        int other = filmed(second, clock, false);
 
         library(R.string.library_kind_recordings);
         open(bare(first));

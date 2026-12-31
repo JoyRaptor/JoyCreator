@@ -168,6 +168,10 @@ public final class TakeSound {
     private void listen(MediaCodec to) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
         SoundFeed feed = new SoundFeed(to, rate, channels, take);
+        feed.onLost(() -> {
+            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
+            return !muted;
+        });
         MicReader reader = new MicReader(mic, rate, channels, once ? null : this::again, tell);
         try {
             begin(mic);

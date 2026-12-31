@@ -56,6 +56,16 @@ public class StyleSpanTest {
         return sb.toString();
     }
 
+    /** x for a letter drawn small, - for one drawn whole. */
+    private static String smallOf(TextStyleResolver.Base base, String text) {
+        StringBuilder b = new StringBuilder();
+        for (TextStyleResolver.Run r : TextStyleResolver.cutSmallCaps(TextStyleResolver.resolve(base, new ArrayList<StyleSpan>(), text.length()), text)) {
+            if (r.start != b.length()) return "a gap at " + b.length();
+            for (int i = r.start; i < r.end; i++) b.append(r.small ? 'x' : '-');
+        }
+        return b.toString();
+    }
+
     public static void main(String[] a) {
         // ── Resolution ────────────────────────────────────────────────────────────────────────
         TextStyleResolver.Base base = base();
@@ -238,6 +248,24 @@ public class StyleSpanTest {
         sb.setLength(0);
         TextStyleResolver.applyCaseToRange(sb, "abc", 0, 3, TextStyleResolver.CASE_NONE, true);
         check("abc".equals(sb.toString()), "CASE_NONE is identity");
+
+        // ── small capitals: which letters are drawn smaller ───────────────────────────────────
+        base.textCase = TextStyleResolver.CASE_SMALL_CAPS;
+        check(smallOf(base, "The 2 Rivers").equals("-xx----xxxxx"), "small caps: lower case is small, capitals, digits and spaces are not");
+        check(smallOf(base, "\u00e9t\u00e9, na\u0308h").equals("xxx--xxxx"), "small caps: accents are as small as their letter");
+        check(smallOf(base, "THE").equals("---"), "small caps: capitals alone stay whole");
+        check(smallOf(base, "stra\u00dfe").equals("xxxxxx"), "small caps: a letter without a capital is small too");
+        List<StyleSpan> part = new ArrayList<>();
+        StyleSpan all = new StyleSpan(0, 3);
+        all.textCase = TextStyleResolver.CASE_ALL_CAPS;
+        part.add(all);
+        List<TextStyleResolver.Run> cut = TextStyleResolver.cutSmallCaps(TextStyleResolver.resolve(base, part, 7), "the end");
+        check(cut.size() == 3 && !cut.get(0).small && cut.get(0).end == 3 && !cut.get(1).small && cut.get(2).small && cut.get(2).start == 4 && cut.get(2).end == 7
+                && cut.get(2).fill == base.fillColor, "small caps beside all caps: three runs, each with its own style");
+        base.textCase = TextStyleResolver.CASE_ALL_CAPS;
+        check(smallOf(base, "The").equals("---"), "all caps: nothing is small");
+        base.textCase = TextStyleResolver.CASE_NONE;
+        check(TextStyleResolver.SMALL_CAPS_SIZE == 0.82f, "small capitals are 0.82 of the letters' size");
 
         // ── sparse JSON round-trip ─────────────────────────────────────────────────────────────
         StyleSpan j1 = new StyleSpan(0, 5);

@@ -130,7 +130,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 338 | An effect shows while paused | Drawer, Effects, a slider | at once | key, blend | StateWalkClipEffectTest: green |
 | 365 | An effect knob follows an object | effect card, follows, An object | the knob moves with it | keys | none (near: knobfollow_more, seeded, no film) |
 | 648 | An effect slider follows the music | effect card, music row | flashes on the drum | no music there | none |
-| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview (STU-lookprev). After leaving and reopening: the sheet, StateWalkFilterAgainTest; the film, StateWalkFilterReopenTest |
+| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: green since STU-lookprev (d916d7e23b, run 53035282327). After leaving and reopening: the sheet, StateWalkFilterAgainTest; the film, StateWalkFilterReopenTest |
 | 406 | Link by name | Link button, tap the parent, or Names | it follows; nothing jumps | groups, loops, cut | none (near: StudioNamesTest, no film) |
 | 333 | Link to a pin of a bent sprite | the same, choose a pin | rides the pin | bend keys | none |
 | 712 | Paint on a picture in JoyBrush | Drawer, Paint, Paint in JoyBrush, Back to Studio | the painting takes its place | mask, turn, blend | none |
@@ -146,8 +146,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest and StateWalkMotionsTest (eight more motions): green; StateWalkTimerTest: red (STU-timerhand), nothing in a title's drawer or tools makes it a timer or counter; one that is there counts right in the preview, after a cut, reopened and in the film |
-| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest: red, Small caps looks the same as All caps; the width is green |
+| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest and StateWalkMotionsTest (eight more motions): green; StateWalkTimerTest and StateWalkTimerHandTest: green since STU-timerhand (run 53043305882): the title's drawer, tab Text, makes it a timer or counter; one that is there counts right in the preview, after a cut, reopened and in the film |
+| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest, StateWalkSmallCapsTest |
 | 366, 1003 | Saved looks for text | Drawer, Text, Save look; tap it on another | whole look carried, one Undo | TitleScreen look | none (near: owed_look_apply, studio_saved_looks, no film) |
 | 682, 716 | A title wears a TitleScreen look | Drawer, Text, the Look row | the look shows, same in the film | effects, animation | none |
 | 370 | Look sliders on a title | Look row, Look sliders | redraws as it moves, one Undo a grab | - | none |

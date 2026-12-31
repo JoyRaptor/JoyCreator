@@ -214,7 +214,7 @@ run() {
     # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL, or NOT RUN
     python3 "$READ" one emu-out/one.txt "$C" "$STATE" "${KNOWN[@]}" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
     # and a line for each time a screen of the app did not answer, whether Android ended the test for it or waited
-    python3 "$READ" froze emu-out/logcat-live.txt "$SEEN" "$C" emu-out/one.txt >> emu-out/one-result.txt
+    python3 "$READ" froze emu-out/logcat-live.txt "$SEEN" "$C" emu-out/one.txt >> emu-out/one-result.txt || echo "FAIL $C (its log could not be read for freezes)" > emu-out/one-result.txt
     tee -a emu-out/classes.txt < emu-out/one-result.txt
     i=$((i + 1))
     if [ "$STATE" = device ]; then

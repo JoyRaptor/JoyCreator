@@ -1993,6 +1993,7 @@ public class FxPreviewTextureView extends TextureView
     @Override
     public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
         presented = false;
+        answerDrawn(drawnWait);
         HandlerThread t = glThread;
         releaseGl();
         if (t != null) {
@@ -2040,7 +2041,7 @@ public class FxPreviewTextureView extends TextureView
         if (presented) r.run(); else whenPresented = r;
     }
 
-    boolean isPresented() {
+    public boolean isPresented() {
         return presented;
     }
 
@@ -2048,6 +2049,7 @@ public class FxPreviewTextureView extends TextureView
     void forgetPresented() {
         presented = false;
         whenPresented = null;
+        answerDrawn(drawnWait);
     }
 
     /** Whoever waits for a clip's live picture to be drawn here; see {@link #whenPipDrawn}. */
@@ -2063,6 +2065,28 @@ public class FxPreviewTextureView extends TextureView
     void whenPipDrawn(@Nullable String clipId, @Nullable Runnable then) {
         pipWait = clipId == null || then == null ? null : new PipWait(clipId, then);
         if (pipWait != null) requestFrame();
+    }
+
+    @Nullable private volatile Runnable drawnWait;
+
+    /**
+     * Runs {@code then} once, on the main thread, when a frame begun after this call has gone to the screen, or when none will
+     * come (the draw failed, the view is hidden or gone). A later call takes the place of an earlier one. What this view gives
+     * back to its own view stays hidden there until then: until its next frame this one still shows it (STU-casedouble).
+     */
+    public void whenDrawn(@NonNull Runnable then) {
+        drawnWait = then;
+        requestFrame();
+    }
+
+    /** Any thread: {@code waiting} is answered, unless another has taken its place. */
+    private void answerDrawn(@Nullable Runnable waiting) {
+        if (waiting == null) return;
+        main.post(() -> {
+            if (drawnWait != waiting) return;
+            drawnWait = null;
+            waiting.run();
+        });
     }
 
     @Override
@@ -2427,6 +2451,7 @@ public class FxPreviewTextureView extends TextureView
         long frameStartNs = System.nanoTime();
         drawPacer.onDrawStart();   // this draw reads the newest state (STU-6a)
         final PipWait waiting = pipWait;
+        final Runnable waitingDrawn = drawnWait;
         boolean waitedDrawn = false;
         try {
             EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
@@ -2660,6 +2685,7 @@ public class FxPreviewTextureView extends TextureView
                     waiting.then().run();
                 });
             }
+            answerDrawn(waitingDrawn);
             // Pilot measurement: frame time
             long frameNs = System.nanoTime() - frameStartNs;
             if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame != null
@@ -2681,6 +2707,7 @@ public class FxPreviewTextureView extends TextureView
                 FLog.w(TAG, "preview draw failed; showing ungraded", e);
                 degraded = true;
             }
+            answerDrawn(waitingDrawn);
         }
     }
 

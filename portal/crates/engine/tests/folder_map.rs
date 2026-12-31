@@ -167,6 +167,10 @@ fn a_folder_lands_by_itself_and_both_see_where_it_is() {
     let said = nb.event("folder_landed", |e| e["id"] == id.as_str());
     assert_eq!((said["name"].as_str(), said["from"].as_str()), (Some("Art"), Some(nb.other().as_str())));
     assert_eq!(said["path"].as_str(), Some(to.join("Art").to_string_lossy().as_ref()));
+    // That stands until he has seen it.
+    let landed = &state(&nb, &id)["landed"];
+    assert!(landed["from"] == nb.other().as_str() && landed["at_ms"].as_u64() > Some(0), "{landed}");
+    assert!(state(&na, &id)["landed"].is_null());
     arrives(&to.join("Art/note.md"), "one");
     fs::write(to.join("Art/back.md"), "two").unwrap();
     arrives(&x.join("back.md"), "two");
@@ -186,6 +190,18 @@ fn a_folder_lands_by_itself_and_both_see_where_it_is() {
     assert_eq!(on(&na, &id, &at_b)["by"], "here");
     assert_eq!(on(&nb, &id, "here")["by"], at_a.as_str());
     assert!(na.ok("folder_map", json!({}))["room"].is_null() && nb.ok("folder_map", json!({}))["room"].as_u64() > Some(0));
+
+    // Also after a start in between, and then no more.
+    drop(nb);
+    let nb = b.start();
+    assert!(state(&nb, &id)["landed"]["from"] == at_a.as_str());
+    nb.ok("folder_seen", json!({"id": id}));
+    assert!(state(&nb, &id)["landed"].is_null());
+    drop(nb);
+    let nb = b.start();
+    assert!(state(&nb, &id)["landed"].is_null());
+    nb.other();
+    until("it said so again", || (on(&na, &id, &at_b)["age_ms"] == 0).then_some(()));
 
     // Away: its last word stays, and says how old it is.
     drop(nb);
@@ -385,6 +401,8 @@ fn it_asks_where_something_is_in_the_way_and_touches_nothing() {
     assert_eq!(o["path"].as_str(), Some(to.join("Art").to_string_lossy().as_ref()));
     nb.event("folder_offer", |e| e["id"] == id.as_str() && e["why"] == "files_there");
     says(&na, &id, &at_b, "", "on", true);
+    // The other one hears that it asks there.
+    until("both say that it asks", || (on(&na, &id, &at_b)["now"] == "asks" && on(&nb, &id, "here")["now"] == "asks").then_some(()));
     // A tap on this very device is no yes to files either.
     done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
     a_while();
@@ -393,6 +411,7 @@ fn it_asks_where_something_is_in_the_way_and_touches_nothing() {
     let r = done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "off"}));
     assert_eq!(r, json!({"waits": false}));
     until("the offer is gone", || offers(&nb).is_empty().then_some(()));
+    until("it asks no more", || (on(&na, &id, &at_b)["now"] != "asks").then_some(()));
     // Yes after all, and what was in the way is gone.
     done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
     offered(&nb, &id, "files_there");
@@ -470,6 +489,7 @@ fn what_only_received_takes_part_again_by_a_tap_on_that_device_alone() {
     done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
     says(&na, &id, &at_b, "receives", "on", true);
     until("it asks", || (on(&na, &id, &at_b)["now"] == "asks").then_some(()));
+    assert!(state(&nb, &id)["asked"] == true && state(&na, &id)["asked"] == false);
     fs::remove_file(x.join("note.md")).unwrap();
     a_while();
     assert!(state(&nb, &id)["receives"] == true && y.join("note.md").exists());
@@ -490,6 +510,7 @@ fn what_only_received_takes_part_again_by_a_tap_on_that_device_alone() {
     // His tap there.
     done(&nb, "folder_receive", json!({"id": id, "on": false}));
     says(&na, &id, &at_b, "same", "on", false);
+    assert_eq!(state(&nb, &id)["asked"], false);
     arrives(&x.join("note.md"), "one");
     fs::remove_file(x.join("note.md")).unwrap();
     until("now deletions count", || (!y.join("note.md").exists()).then_some(()));
@@ -762,6 +783,11 @@ fn nonsense_is_refused_in_plain_words() {
     ] {
         not_done(&na, "folder_set", args);
     }
+    let y = place(&a, "more");
+    for with in [json!([null]), json!([{"id": at_b}]), json!(at_b)] {
+        na.refused("folder_add", json!({"path": y, "mode": "same", "with": with}));
+    }
+    assert_eq!(na.ok("folders", json!({}))["folders"].as_array().unwrap().len(), 1);
     na.refused("folder_set", json!({"id": "x", "device": "here", "want": "on"}));
     na.refused("folder_set", json!({"id": id, "device": "here"}));
     assert!(keeps(&na, &id));

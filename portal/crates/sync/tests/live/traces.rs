@@ -172,10 +172,19 @@ fn t6_a_page_that_the_notebook_does_not_know() {
     disk.note(pages + 1, &[], &[], Notes::default()).unwrap();
     disk.note(pages + 2, &[], std::slice::from_ref(&last), Notes::default()).unwrap();
     drop(disk);
+    // The next start finds it done and says it again: it stands there once. What is done later is told each time.
+    let (_, _, mut disk) = open();
+    disk.note(pages + 1, &[], std::slice::from_ref(&last), Notes::default()).unwrap();
+    assert_eq!(disk.traces.len(), 2);
+    drop(disk);
     for _ in 0..3 {
         let (core, _, disk) = open();
         assert_eq!((core.pages, disk.traces.len(), &disk.traces[1].1), (pages, 2, &last));
     }
+    let (mut core, plans, mut disk) = open();
+    disk.save(&mut core, &plans, false).unwrap();
+    disk.note(pages + 4, &[], std::slice::from_ref(&last), Notes::default()).unwrap();
+    assert_eq!(disk.traces.len(), 3);
 }
 
 /// Joy Creator's own things stay where they are, in any capitals and at any depth.

@@ -268,7 +268,13 @@ impl<D: Disk> Engine<D> {
                 let there = self.disk.stat(to)?;
                 let it_is = there.is_some_and(|t| if e.stat.ino != 0 { t.ino == e.stat.ino } else { t == e.stat });
                 // the numbers from before stay: if they do not fit, the next look reads the file
-                if it_is || (there.is_some() && self.disk.stat(&e.path)?.is_none()) { self.core.did_rename(from, to, place, e.stat); }
+                if it_is || (there.is_some() && self.disk.stat(&e.path)?.is_none()) {
+                    // Another file may have lain there, and a person took the old one away: then this program renamed nothing, and must
+                    // not say so. Some disks give a file another number at each start; its length and its time tell them apart.
+                    let sure = it_is || there.is_some_and(|t| (t.size, t.mtime) == (e.stat.size, e.stat.mtime)) || self.core.flaw.is(111);
+                    self.core.did_rename(from, to, place, e.stat);
+                    if !sure { self.core.ours.remove(&(from.clone(), e.hash)); }
+                }
                 // neither name is there: a rename cannot do that, so a person took it away, and the next look will say so
             }
             Op::Create { item } => { if self.core.index.contains_key(&key(&item.path)) { return Ok(true); } match self.disk.read(&item.path)? { Some((b, s)) => if b.hash == item.hash { self.core.did_put(item, touched(s, item)) }, None => return Ok(self.disk.stat(&item.path)?.is_none()) } }

@@ -521,7 +521,8 @@ then after twice as long each time, at most 5 minutes.
 of them, or taken off, from any other.
 
 *What a device has* it says itself, with `FoldersHere`: at each connection, after a change, at most every 3 s and every
-10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy.
+10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy; 0 with `now` 4: it does not
+keep it yet and asks its person first (only what an own device offered it), and any other 0 is passed over.
 `now`: 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is stuck,
 9 still counting, so that nobody knows yet how much it is. `behind`: files still to come. There is no place in it and no
 name of a file. A device speaks only for itself; of one that is away the last word counts, with its age.

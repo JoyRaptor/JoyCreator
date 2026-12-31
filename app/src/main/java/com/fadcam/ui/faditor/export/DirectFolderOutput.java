@@ -152,7 +152,7 @@ final class DirectFolderOutput implements Muxer.Factory {
 
     /**
      * Put the finished export in its place in the folder (beside the project, or in its Exports
-     * folder) and index it. Off the main thread. Returns its path in the folder.
+     * folder). Off the main thread. Returns its path in the folder.
      */
     synchronized String finish(@Nullable String workRel) throws IOException {
         if (!isDirect() || folder == null || writingRel == null) throw new IOException("Nothing written in the folder");
@@ -176,8 +176,7 @@ final class DirectFolderOutput implements Muxer.Factory {
             folder.dropWrite(writingRel);
         }
         writingRel = null;
-        folder.saveIndex();
-        return rel;
+        return rel;   // the app puts it on the folder's list (LibraryArrivals): two processes writing that list lost it (LIB-indexrace)
     }
 
     /** A failed or stopped export: remove what it wrote. Any thread; the folder work runs off it. */

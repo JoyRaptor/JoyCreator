@@ -49,6 +49,13 @@ public final class PeakLine {
         return m;
     }
 
+    private float full = -1;
+
+    /** What a band at its full height stands for: the loudest of it, or what a tape that is compared with another was made against. */
+    public float full() { return full >= 0 ? full : loudest(); }
+
+    void full(float f) { full = f; }
+
     /** The highest sample from piece {@code from} up to, not with, {@code to}; 0 where there is no sound. */
     public float max(int from, int to) {
         from = Math.max(0, from);

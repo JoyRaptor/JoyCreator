@@ -321,13 +321,92 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** "+", its place and size in hundredths of the film, and "Show only inside the box": without that tick a mask cuts a hole. */
     void addMask(int x, int y, int w, int h) {
+        addShape(x, y, w, h);
+        tick(INSIDE, true);
+    }
+
+    /** "+", its place and size, and nothing else: the tick boxes stay as the app set them. */
+    void addShape(int x, int y, int w, int h) {
         pressInDrawer("Add a mask shape");
         Look.sleep(700);
         slide("Centre X", -100, x);
         slide("Centre Y", -100, y);
         slide("Width", 0, w);
         slide("Height", 0, h);
-        tick(INSIDE, true);
+    }
+
+    boolean ticked(String says) { return ((CheckBox) inDrawer(says)).isChecked(); }
+
+    /** What the picture shows right now, the drawer left open, at the screen's own sharpness. */
+    Bitmap sharpNow(String name) throws Exception {
+        Bitmap last = null;
+        for (int i = 0; i < 10; i++) {
+            Look.sleep(1000);
+            Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+            Rect c = canvas();
+            Bitmap now = Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height());
+            if (last != null && now.sameAs(last)) { last = now; break; }
+            last = now;
+        }
+        try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + ".png"))) { last.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        return last;
+    }
+
+    static Bitmap small(Bitmap sharp) { return Bitmap.createScaledBitmap(sharp, W, H, true); }
+
+    /**
+     * The picture while its Mask tab is open: inside the mask the object, outside it the object at {@code faint} of its strength over
+     * what lies under it (0: gone, as in the film); {@code hole}: the other way round. The mask's rim is left out: the outline is looked at by {@link #rim}.
+     */
+    void aided(String name, Bitmap sharp, Bitmap with, Bitmap without, RectF mask, float faint, boolean hole) throws Exception {
+        int[] s = px(small(sharp)), w = px(with), o = px(without), e = new int[W * H];
+        int out = 0, outOff = 0, in = 0, inOff = 0;
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+            int k = y * W + x;
+            boolean inside = x >= mask.left && x < mask.right && y >= mask.top && y < mask.bottom;
+            boolean shows = inside != hole;
+            e[k] = shows ? w[k] : Color.rgb(Math.round(Color.red(o[k]) + (Color.red(w[k]) - Color.red(o[k])) * faint),
+                    Math.round(Color.green(o[k]) + (Color.green(w[k]) - Color.green(o[k])) * faint),
+                    Math.round(Color.blue(o[k]) + (Color.blue(w[k]) - Color.blue(o[k])) * faint));
+            boolean edge = x > mask.left - EDGE && x < mask.right + EDGE && y > mask.top - EDGE && y < mask.bottom + EDGE
+                    && !(x > mask.left + EDGE && x < mask.right - EDGE && y > mask.top + EDGE && y < mask.bottom - EDGE);
+            if (edge || !far(w[k], o[k])) continue;
+            boolean bad = far(s[k], e[k]);
+            if (shows) { in++; if (bad) inOff++; } else { out++; if (bad) outOff++; }
+        }
+        save(Bitmap.createBitmap(e, W, H, Bitmap.Config.ARGB_8888), name + "-should-be");
+        String line = name + ": wrong where the object shows " + pct(inOff / (double) Math.max(1, in)) + " of " + in
+                + ", wrong where the mask hides it " + pct(outOff / (double) Math.max(1, out)) + " of " + out + " points";
+        look.info(line);
+        if (in < 100 || out < 100) throw new AssertionError("the pictures cannot show it: " + line);
+        if (inOff > in * SAME || outOff > out * SAME) throw new AssertionError(line);
+    }
+
+    /**
+     * The share of the mask's rim that carries a line: crossing the rim at many places, a point within a few screen points of it that is
+     * unlike the picture on both sides of it and unlike any mix of the two.
+     */
+    double rim(String name, Bitmap sharp, RectF mask) {
+        float sx = sharp.getWidth() / (float) W, sy = sharp.getHeight() / (float) H;
+        int reach = Math.max(4, Math.round(sx * 1.5f)), far = reach + Math.max(4, Math.round(sx * 2));
+        int crossings = 0, lines = 0;
+        for (int side = 0; side < 4; side++) for (int i = 1; i < 20; i++) {
+            boolean flat = side < 2;                                  // top and bottom: walk along x, cross in y
+            float along = flat ? mask.left + mask.width() * i / 20f : mask.top + mask.height() * i / 20f;
+            float at = side == 0 ? mask.top : side == 1 ? mask.bottom : side == 2 ? mask.left : mask.right;
+            int ax = Math.round((flat ? along : at) * sx), ay = Math.round((flat ? at : along) * sy);
+            int dx = flat ? 0 : 1, dy = flat ? 1 : 0;
+            if (ax - far < 0 || ay - far < 0 || ax + far >= sharp.getWidth() || ay + far >= sharp.getHeight()) continue;
+            int before = sharp.getPixel(ax - dx * far, ay - dy * far), after = sharp.getPixel(ax + dx * far, ay + dy * far);
+            crossings++;
+            for (int d = -reach; d <= reach; d++) {
+                int c = sharp.getPixel(ax + dx * d, ay + dy * d);
+                if (apart(c, before, after)) { lines++; break; }
+            }
+        }
+        double share = lines / (double) Math.max(1, crossings);
+        look.info(name + ": a line on " + pct(share) + " of " + crossings + " crossings of the mask's rim");
+        return share;
     }
 
     void closeDrawer() {
@@ -512,6 +591,17 @@ final class StateWalkMaskHand implements AutoCloseable {
         if (is == null || Math.abs(is.left - l) > e || Math.abs(is.top - t) > e || Math.abs(is.right - r) > e || Math.abs(is.bottom - b) > e) {
             throw new AssertionError(line);
         }
+    }
+
+    /** Unlike both colours and unlike every mix of the two: a soft edge between them is a mix, a drawn line is not. */
+    private static boolean apart(int c, int a, int b) {
+        float[] d = {Color.red(b) - Color.red(a), Color.green(b) - Color.green(a), Color.blue(b) - Color.blue(a)};
+        float[] v = {Color.red(c) - Color.red(a), Color.green(c) - Color.green(a), Color.blue(c) - Color.blue(a)};
+        float dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        float t = dd < 1 ? 0 : Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / dd));
+        float worst = 0;
+        for (int i = 0; i < 3; i++) worst = Math.max(worst, Math.abs(v[i] - t * d[i]));
+        return worst > 60;
     }
 
     private static boolean near(int a, int b) {

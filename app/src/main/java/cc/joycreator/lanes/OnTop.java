@@ -90,7 +90,7 @@ public final class OnTop {
         List<Track> band = tl.getVisualBand();
         int at = -1;
         for (int i = 0; i < band.size() && at < 0; i++) {
-            for (TimedItem it : band.get(i).getItems()) if (original.equals(it.getId())) at = i;
+            if (original(band.get(i), original)) at = i;
         }
         if (at < 0) return newLane(tl, kind, name);
         int next = COPY_ABOVE ? at - 1 : at + 1;
@@ -99,11 +99,15 @@ public final class OnTop {
         String made = tl.createLayerTrack(kind, name);
         int row = COPY_ABOVE ? at : at + 1;
         int own = band.get(at).getZIndex();
-        if (!COPY_ABOVE && (row == band.size() || band.get(row).getZIndex() < own || band.get(row).getKind() == TrackKind.VISUALIZER)) {
-            // of lanes with the same place the one made last lies lowest: just under the original, and no other row is touched
-            tl.getOrCreateTrackFlags(made).zIndex = own;
-            tl.pruneDefaultTrackFlags();
-            return made;
+        // the original's own place, or the one under it, is often enough: then no other row is touched. Which of two lanes with
+        // the same place lies higher depends on what they were made for, so it is looked at and not guessed.
+        for (int place = own; !COPY_ABOVE && place >= Math.max(0, own - 1); place--) {
+            tl.getOrCreateTrackFlags(made).zIndex = place;
+            List<Track> now = tl.getVisualBand();
+            if (row < now.size() && made.equals(now.get(row).getId()) && original(now.get(at), original)) {
+                tl.pruneDefaultTrackFlags();
+                return made;
+            }
         }
         int z = row < band.size() ? band.get(row).getZIndex() + 1 : own;
         tl.getOrCreateTrackFlags(made).zIndex = z;
@@ -114,6 +118,11 @@ public final class OnTop {
         }
         tl.pruneDefaultTrackFlags();
         return made;
+    }
+
+    private static boolean original(Track lane, String item) {
+        for (TimedItem it : lane.getItems()) if (item.equals(it.getId())) return true;
+        return false;
     }
 
     /** A locked or hidden row takes nothing; a row holds one sprite at most. */

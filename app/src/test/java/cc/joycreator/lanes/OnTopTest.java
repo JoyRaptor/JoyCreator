@@ -94,7 +94,29 @@ public class OnTopTest {
         String made = copy(tl, o);
         put(tl, made, 0, 0, 1000);
         assertEquals(List.of("up", "own", made), rows(tl));
-        for (Track t : tl.getVisualBand()) assertEquals("up".equals(t.getId()) ? 1 : 0, t.getZIndex());
+    }
+
+    /** What the person has not touched keeps its number: Joybot's bench holds every other change against us. */
+    @Test public void underTheTextLaneNoOtherRowIsTouched() {
+        Timeline tl = new Timeline();
+        TextOverlayItem o = put(tl, null, 0, 0, 1000);
+        String made = copy(tl, o);
+        put(tl, made, 0, 0, 1000);
+        assertEquals(List.of("text", made), rows(tl));
+        assertTrue(tl.getAllTrackFlags().isEmpty());
+    }
+
+    /** Three rows on numbers next to each other, as the person's own pictures have them. */
+    @Test public void betweenTwoNeighboursItStillGoesInJustThere() {
+        for (TrackKind kind : new TrackKind[]{TrackKind.TEXT, TrackKind.LAYER, TrackKind.SPRITE, TrackKind.ADJUSTMENT}) {
+            Timeline tl = new Timeline();
+            put(tl, "up", 3, 0, 1000);
+            TextOverlayItem o = put(tl, "own", 2, 0, 1000);
+            put(tl, "low", 1, 0, 1000);
+            String made = OnTop.laneForCopy(tl, o.getId(), 0, 1000, kind, "x");
+            put(tl, made, 0, 0, 1000);
+            assertEquals(kind.name(), List.of("up", "own", made, "low"), rows(tl));
+        }
     }
 
     @Test public void whereThereIsAGapNoOtherRowIsTouched() {

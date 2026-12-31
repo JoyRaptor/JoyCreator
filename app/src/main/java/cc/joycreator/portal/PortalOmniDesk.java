@@ -165,9 +165,12 @@ final class PortalOmniDesk {
         String owner = keys.owner();
         rows.add(page.getString(R.string.portal_omni_edit));
         rows.add(page.getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
+        rows.add(page.getString(R.string.portal_omni_look));
         String sends = PortalKeys.shortcut(k);
         PortalOmniSheet.list(page, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
-            if (i == 1) {
+            if (i == 2) {
+                PortalActivity.dress(page);
+            } else if (i == 1) {
                 profiles.hide(owner, k.entry);
                 keep();
             } else {

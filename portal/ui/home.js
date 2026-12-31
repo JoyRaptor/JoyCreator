@@ -886,6 +886,7 @@ const HandKeys = (() => {
   });
   portal.on('app_jobs', j => { state.jobs = j || []; draw(); });
   portal.on('app_scanned', code => { state.theirs = code; if (state.view === 'add') { state.typing = true; ACT.join(); } else draw(); });
+  portal.on('app_design', d => { design(true); if (d && d.screen && typeof goScreen === 'function') goScreen(d.screen); });
   portal.on('app_resume', () => { wake(); refresh(); });
   portal.on('error', d => {
     state.message = d.text;

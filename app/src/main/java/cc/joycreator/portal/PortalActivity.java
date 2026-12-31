@@ -679,9 +679,21 @@ public final class PortalActivity extends AppCompatActivity {
         });
     }
 
+    private static boolean dress;
+
+    /** From a key of the typing or live screen to where its look is chosen. */
+    static void dress(@NonNull Activity from) {
+        dress = true;
+        from.startActivity(new Intent(from, PortalActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (dress && engine != null) {
+            dress = false;
+            event("app_design", new JSONObject(java.util.Collections.singletonMap("screen", "keys")));
+        }
         if (joybot != null) joybot.onResume();
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile

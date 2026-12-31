@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.19
+# Joy Portal: the contract, version 1.20
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.19. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
+A version is major.minor. Now 1.20. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -250,6 +250,8 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Button | 1 Left, 2 Right, 3 Middle, 4 Back, 5 Forward |
 | TextField | 0 None, 1 Text, 2 Password |
 | MediaKey | 1 PlayPause, 2 Next, 3 Previous, 4 Stop, 5 Louder, 6 Quieter, 7 Mute |
+| Hold | 0 None, 1 Move, 2 Left, 3 Right, 4 Top, 5 Bottom, 6 TopLeft, 7 TopRight, 8 BottomLeft, 9 BottomRight |
+| PointerLook | 0 Own, 1 Arrow, 2 Text, 3 Link, 4 Busy, 5 Move, 6 EastWest, 7 NorthSouth, 8 Falling, 9 Rising, 10 Cross, 11 No |
 | BarAct | 1 Mask, 2 Chars, 3 Switch, 4 Pin, 5 Launch, 6 Lock, 7 Obs |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
@@ -464,6 +466,9 @@ together by name.
 | 0x0405 | WatchWishes | Talk | Screen | 18 | req id · hide yes/no · lock_after yes/no |
 | 0x0406 | PointerAt | Input | answer | 25 | req id · x 4 · y 4 · visible yes/no. As in "Position". The pointer is not in the pictures |
 | 0x0407 | PointerShape | Talk | answer | 65564 | req id · width 2 · height 2 · hot_x 2 · hot_y 2 · rgba bytes ≤ 65536. Width x height x 4 bytes, red, green, blue, solidness |
+| 0x0408 | Feel | Talk | Control | 33 | req id · screen 1 · x 4 · y 4 · rx 4 · ry 4. Since 1.20. What would a press here take hold of, for a finger that reaches rx and ry to each side? Moves and presses nothing |
+| 0x0409 | Felt | Talk | answer | 26 | req id · what Hold · x 4 · y 4 · full yes/no. Since 1.20. x, y: where a press really does it. Never says which window. A question that a newer one overtook gets `Failed` Busy |
+| 0x040E | PointerIs | Talk | answer | 17 | req id · look PointerLook. Since 1.20. Belongs to the `PointerShape` that follows it |
 | 0x040A | SoundAsk | Talk | Screen | 20 | req id · quiet yes/no. Since 1.14. Own devices only |
 | 0x040B | SoundStop | Talk | Screen | 16 | req id |
 | 0x040C | SoundState | Talk | Screen | 20 | req id · why 1 |

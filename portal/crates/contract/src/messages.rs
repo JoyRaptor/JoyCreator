@@ -166,6 +166,62 @@ choice! {
 }
 
 choice! {
+    /// What a press at a place of the screen would take hold of. Since 1.20.
+    Hold {
+        /// Nothing that moves or changes a window's size.
+        None = 0,
+        /// The window, to move it.
+        Move = 1,
+        /// Its left edge.
+        Left = 2,
+        /// Its right edge.
+        Right = 3,
+        /// Its top edge.
+        Top = 4,
+        /// Its bottom edge.
+        Bottom = 5,
+        /// A corner.
+        TopLeft = 6,
+        /// A corner.
+        TopRight = 7,
+        /// A corner.
+        BottomLeft = 8,
+        /// A corner.
+        BottomRight = 9,
+    }
+}
+
+choice! {
+    /// Which of the system's own pointers shows. Since 1.20.
+    PointerLook {
+        /// One that a program draws itself.
+        Own = 0,
+        /// The arrow.
+        Arrow = 1,
+        /// The bar for text.
+        Text = 2,
+        /// The hand.
+        Link = 3,
+        /// Waiting, with or without the arrow.
+        Busy = 4,
+        /// All four ways.
+        Move = 5,
+        /// Left and right.
+        EastWest = 6,
+        /// Up and down.
+        NorthSouth = 7,
+        /// Upper left to lower right.
+        Falling = 8,
+        /// Lower left to upper right.
+        Rising = 9,
+        /// The cross.
+        Cross = 10,
+        /// Not here.
+        No = 11,
+    }
+}
+
+choice! {
     /// A side of a screen.
     Edge {
         /// Left.
@@ -1376,6 +1432,44 @@ messages! {
     } where |m| m.width > 0 && m.height > 0
         && u64::from(m.width) * u64::from(m.height) * 4 == m.rgba.as_slice().len() as u64;
 
+    /// What would a press at this place take hold of? Nothing is moved or pressed. Since 1.20.
+    0x0408 Feel (Talk, Does(Right::Control), 33) {
+        /// Names the question.
+        req: Id,
+        /// Which screen.
+        screen: u8,
+        /// The place, as `PointerTo` says it.
+        x: u32,
+        /// The place, down.
+        y: u32,
+        /// How far a finger reaches to each side, in the same measure.
+        rx: u32,
+        /// The same, up and down.
+        ry: u32,
+    };
+
+    /// The answer. Never says which window or program it is. Since 1.20.
+    0x0409 Felt (Talk, Answer, 26) {
+        /// The question.
+        req: Id,
+        /// What it would take hold of.
+        what: Hold,
+        /// Where a press really does so; the place asked about when there is nothing.
+        x: u32,
+        /// The same, down.
+        y: u32,
+        /// Whether that window fills the screen.
+        full: bool,
+    };
+
+    /// Which pointer the next `PointerShape` shows; sent just before it. Since 1.20.
+    0x040E PointerIs (Talk, Answer, 17) {
+        /// The watch.
+        req: Id,
+        /// Which.
+        look: PointerLook,
+    };
+
     /// Send me what your speakers play; `quiet` keeps them silent meanwhile. Since 1.14.
     0x040A SoundAsk (Talk, Does(Right::Screen), 20) {
         /// Names this listening.
@@ -1493,6 +1587,7 @@ impl Kind {
             Kind::IfLost => 15,
             Kind::SyncTalk | Kind::SyncData => 17,
             Kind::Ask | Kind::AnswerPiece | Kind::AnswerEnd | Kind::AskStop | Kind::ThinkWatch | Kind::ThinkNow => 19,
+            Kind::Feel | Kind::Felt | Kind::PointerIs => 20,
             Kind::Introduce | Kind::ForgetKey => 16,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
@@ -1519,6 +1614,7 @@ impl Kind {
             Kind::FocusWatch => &[Kind::FocusNow, Kind::FieldNow, Kind::Failed],
             Kind::RootsAsk => &[Kind::Roots, Kind::Failed],
             Kind::DropAsk => &[Kind::DropAt, Kind::Failed],
+            Kind::Feel => &[Kind::Felt, Kind::Failed],
             Kind::MediaWatch => &[Kind::MediaNow, Kind::Failed],
             Kind::WallWatch => &[Kind::WallNow, Kind::Failed],
             Kind::TextsWatch => &[Kind::TextNotice, Kind::Failed],
@@ -1537,6 +1633,7 @@ impl Kind {
                 Kind::Picture,
                 Kind::PointerAt,
                 Kind::PointerShape,
+                Kind::PointerIs,
                 Kind::Failed,
             ],
             Kind::FileOffer => &[Kind::FileFrom, Kind::FileKept, Kind::FileDone, Kind::Failed],
@@ -1614,6 +1711,9 @@ impl Message {
             Message::WatchWishes(m) => m.req,
             Message::PointerAt(m) => m.req,
             Message::PointerShape(m) => m.req,
+            Message::PointerIs(m) => m.req,
+            Message::Feel(m) => m.req,
+            Message::Felt(m) => m.req,
             Message::FileOffer(m) => m.req,
             Message::FileStart(m) => m.req,
             Message::FileFrom(m) => m.req,
@@ -1645,7 +1745,8 @@ impl Message {
             | Message::Watching(_)
             | Message::Picture(_)
             | Message::PointerAt(_)
-            | Message::PointerShape(_) => false,
+            | Message::PointerShape(_)
+            | Message::PointerIs(_) => false,
             Message::Piece(p) => p.last,
             m => m.kind().class() == Class::Answer,
         }

@@ -14,6 +14,17 @@ fn not_here<T>() -> Result<T, String> {
     Err(NOT_HERE.to_owned())
 }
 
+/// What a press at a place would take hold of, see [`Host::feel`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Grab {
+    /// What.
+    pub what: crate::Hold,
+    /// Where a press really does it, in real pixels of the desktop.
+    pub at: (i32, i32),
+    /// Whether that window fills the screen.
+    pub full: bool,
+}
+
 /// What has the keyboard here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldKind {
@@ -219,6 +230,13 @@ pub trait Host: Send + Sync {
     /// is put anywhere. May take a moment; never called on a conversation's thread.
     fn folder_at(&self, x: i32, y: i32) -> Option<PathBuf> {
         let _ = (x, y);
+        None
+    }
+    /// What a press at this pixel of the desktop would take hold of, for a finger that reaches this many pixels to each
+    /// side. Only looks. Within about a tenth of a second; never called on a conversation's thread. `None`: this device
+    /// cannot say.
+    fn feel(&self, at: (i32, i32), reach: (i32, i32)) -> Option<Grab> {
+        let _ = (at, reach);
         None
     }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the

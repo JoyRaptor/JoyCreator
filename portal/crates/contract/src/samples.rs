@@ -480,6 +480,9 @@ pub fn all() -> Vec<Message> {
             rgba: good(Bytes::new(vec![255, 0, 0, 255])),
         }
         .into(),
+        Feel { req, screen: 1, x: 1, y: 2, rx: 3, ry: 4 }.into(),
+        Felt { req, what: Hold::BottomRight, x: 1, y: 2, full: false }.into(),
+        PointerIs { req, look: PointerLook::EastWest }.into(),
         SoundAsk { req, quiet: false }.into(),
         SoundStop { req }.into(),
         SoundState { req, why: 0 }.into(),

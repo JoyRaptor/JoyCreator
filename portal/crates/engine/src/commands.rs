@@ -255,6 +255,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let paths = paths(args)?.into_iter().map(Into::into).collect();
             crate::dropping::command(inner, to, args, paths)
         }
+        "screen_feel" => crate::feel::command(inner, online(inner, args, "to")?, args),
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_limits" => crate::clips::limits(inner, args),

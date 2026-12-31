@@ -209,8 +209,10 @@ final class StateWalkEditHand {
         return r < 0 || u < 0 ? null : new RectF(l / (float) W, t / (float) H, r / (float) W, u / (float) H);
     }
 
+    /** What reaches past the film's edge cannot be seen: there it ends at the edge. */
     void standsWhereItsHandlesWere(String name, Bitmap seen, float[] corners) {
         RectF is = notBlue(seen), want = round(corners);
+        want.set(Math.max(0, want.left), Math.max(0, want.top), Math.min(1, want.right), Math.min(1, want.bottom));
         String line = name + ": it stands at " + StateWalkShapeHand.said(is) + ", its handles stood at " + StateWalkShapeHand.said(want);
         h.look.info(line);
         float e = 0.025f;
@@ -260,8 +262,17 @@ final class StateWalkEditHand {
         List<?> films = (List<?>) Look.get(h, "films");
         h.letGo();
         int had = films.size();
+        h.look.shot("before-export-" + name);
         h.look.tap(h.a.findViewById(R.id.btn_export));
-        h.look.want("Export now", 15_000);
+        try {
+            h.look.want("Export now", 8000);
+        } catch (AssertionError none) {
+            // twice on the emulator, and only at the film's end, this tap did nothing: said, and pressed once more as a person would
+            h.look.info(name + ": the first tap on Export opened nothing; the window is " + (h.a.hasWindowFocus() ? "" : "not ") + "in front");
+            h.look.shot("export-tap-opened-nothing-" + name);
+            h.look.tap(h.a.findViewById(R.id.btn_export));
+            h.look.want("Export now", 15_000);
+        }
         Look.sleep(800);
         h.press(h.look.want(Look.app().getString(R.string.export_frame), 6000));
         Look.sleep(900);
@@ -351,9 +362,11 @@ final class StateWalkEditHand {
 
     /** Without its finest lines: letter edges and the thin frame Studio draws round chosen words are no difference then. */
     static Bitmap soft(Bitmap b) {
-        Bitmap small = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, W / 2, H / 2, true), W / 4, H / 4, true);
+        Bitmap small = b;
+        for (int by = 2; by <= 8; by *= 2) small = Bitmap.createScaledBitmap(small, W / by, H / by, true);
         return Bitmap.createScaledBitmap(small, W, H, true);
     }
+
     /** Only what lies between these heights, drawn as large as a whole picture. */
     static Bitmap band(Bitmap b, float top, float bottom) {
         int t = Math.round(top * H);

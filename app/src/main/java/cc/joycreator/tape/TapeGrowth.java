@@ -18,7 +18,7 @@ public final class TapeGrowth {
     public interface Look { long[] at(); }
 
     /** One stretch, and how many may be read in one go away from what is in sight. */
-    private static final int PIECE_MS = 20_000, IN_A_GO = 4;
+    private static final int PIECE_MS = 5_000, IN_A_GO = 16;
     /** A louder stretch than this against the loudest so far, and what is drawn is worked out again. */
     private static final float LOUDER = 1.05f;
     /** Read before a stretch so that its first moments follow on from the ones before, as frames. */
@@ -30,7 +30,9 @@ public final class TapeGrowth {
     public final BandedWaveformData raw;
     public final ShapedTape tape;
     private final PeakLine peaks;
-    private final int frames, per;
+    private final int frames;
+    /** How many frames a stretch has; what was read of one only in part is not kept. */
+    public final int per;
     private final long startMs;
     private final byte[] state;
     private final boolean[] drawn;
@@ -73,10 +75,10 @@ public final class TapeGrowth {
         }
         if (best < 0) return null;
         int from = best, to = best + 1;
-        if (best < first || best > last) {   // out of sight: longer stretches cost less
-            if (best < middle) while (from > 0 && state[from - 1] == FREE && to - from < IN_A_GO) from--;
-            else while (to < state.length && state[to] == FREE && to - from < IN_A_GO) to++;
-        }
+        // Out of sight more at a time costs less; and so it does when a great deal is in sight.
+        int many = look == null || best < first || best > last ? IN_A_GO : Math.max(1, Math.min(IN_A_GO, (last - first + 1) / 8));
+        if (best < middle) while (from > 0 && state[from - 1] == FREE && to - from < many) from--;
+        else while (to < state.length && state[to] == FREE && to - from < many) to++;
         for (int i = from; i < to; i++) state[i] = TAKEN;
         return new int[]{from * per, Math.min(frames, to * per)};
     }
@@ -92,6 +94,18 @@ public final class TapeGrowth {
         if (look == null) return true;
         for (int i = piece(look[0]); i <= piece(look[1]); i++) if (state[i] != READ) return false;
         return true;
+    }
+
+    /** Whether something of a look is not read, and nobody is at it. */
+    public synchronized boolean wants(long[] look) {
+        if (look == null) return false;
+        for (int i = piece(look[0]); i <= piece(look[1]); i++) if (state[i] == FREE) return true;
+        return false;
+    }
+
+    /** Frames that {@link #next} gave and that were not read after all. */
+    public synchronized void back(int from, int to) {
+        for (int i = from / per; i * per < to; i++) if (state[i] == TAKEN) state[i] = FREE;
     }
 
     /** Whether the frames from {@code from} up to {@code to} touch a look. */

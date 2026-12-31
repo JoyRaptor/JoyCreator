@@ -32,7 +32,8 @@ import java.util.function.Function;
  * STATE: the tape of a sound of an hour is there where one looks long before the whole hour is read, by finger and by what the
  * screen shows. "song" is a file of 60 minutes and "hum" one of 180; both sound for half of every second.
  *
- * <p>Said in measured.txt: how long to the first tape in sight, how long to the whole, and the longest the screen stood still.</p>
+ * <p>Said in measured.txt: how long to the first tape in sight, how much is read by then, and the longest the screen stood
+ * still. The cloud's emulator cannot read hours in the quarter of an hour a class has: the whole is in {@link SoundWalkWholeTapeTest}.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkLongTapeTest {
@@ -82,33 +83,12 @@ public final class SoundWalkLongTapeTest {
             w.shot("minute-100");
             w.check(there.early, "the tape at minute 100 came " + there.told());
         });
-        w.step("then all of it", () -> {
-            long from = SystemClock.uptimeMillis();
-            while ((reading(w, "song") || reading(w, "hum")) && SystemClock.uptimeMillis() - from < 900_000) Emu.sleep(250);
-            w.check(!reading(w, "song") && !reading(w, "hum"), "both are read to the end");
-            w.say("MEASURED  " + w.walk + ": both whole " + (SystemClock.uptimeMillis() - opening.from) + " ms after the first was begun, "
-                    + (SystemClock.uptimeMillis() - from) + " ms after the walk had seen the second");
-            for (int minute : new int[]{0, 13, 40, 59}) {
-                goTo(w, minute);
-                w.pick(w.sound("song"));
-                Emu.sleep(1500);
-                w.shot("whole-minute-" + minute);
-                w.check(tape(w, "song"), "a tape at minute " + minute);
-            }
-        });
+        w.say(String.format(Locale.US, "MEASURED  %s: %.1f %% of the hour and %.1f %% of the three hours are read %d s after the first was looked for", w.walk,
+                100 * read(w, "song"), 100 * read(w, "hum"), (SystemClock.uptimeMillis() - opening.from) / 1000));
         opening.done();
         w.step("the screen went on", () -> {
             w.say("MEASURED  " + w.walk + ": the screen stood still for " + opening.still + " ms at the longest");
             w.check(opening.still <= STILL_MS, "never longer than " + STILL_MS + " ms: " + opening.still);
-        });
-        w.step("left and opened again: kept", () -> {
-            Watch again = new Watch(w, "song");
-            w.leaveAndReopen();
-            again.start();
-            again.seen(30_000);
-            again.done();
-            w.shot("again");
-            w.check(again.first >= 0 && !reading(w, "song"), "the tape is there and nothing is read again: " + again.told());
         });
         w.end();
         for (File f : new File[]{song, hum}) if (!f.delete()) w.say("INFO  " + f.getName() + " stays");
@@ -117,7 +97,7 @@ public final class SoundWalkLongTapeTest {
     // ── what is watched ─────────────────────────────────────────────────────────────────────────────────────────
 
     /** Looks at a sound's bar beside the playhead again and again, and at how long the screen keeps one waiting. */
-    private static final class Watch extends Thread {
+    static final class Watch extends Thread {
         final SoundWalkRig w;
         final String label;
         volatile long from = -1, first = -1, whole = -1, still;
@@ -165,8 +145,15 @@ public final class SoundWalkLongTapeTest {
         }
     }
 
+    /** How much of a sound's file is read for its tape, 0 to 1. */
+    static float read(SoundWalkRig w, String label) throws Exception {
+        AudioClip c = w.sound(label);
+        return SoundWalkRig.ui(() -> ((com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache) SoundWalkRig.get(w.strip(), "tapeWaveformCache"))
+                .progressFor(c.getSourceUri(), c.getInPointMs(), c.getOutPointMs(), c.getSourceDurationMs()));
+    }
+
     /** Whether a sound's file is still being read for its tape. */
-    private static boolean reading(SoundWalkRig w, String label) throws Exception {
+    static boolean reading(SoundWalkRig w, String label) throws Exception {
         String file = "song".equals(label) ? "TEST_hour_song" : "TEST_hour_hum";
         return SoundWalkRig.ui(() -> {
             Object cache = SoundWalkRig.get(w.strip(), "tapeWaveformCache");
@@ -177,7 +164,7 @@ public final class SoundWalkLongTapeTest {
 
     /** Whether the bar shows a tape right of the playhead: bands that sound and stop on a dark ground, not one plain colour. */
     @SuppressWarnings("unchecked")
-    private static boolean tape(SoundWalkRig w, String label) throws Exception {
+    static boolean tape(SoundWalkRig w, String label) throws Exception {
         AudioClip c = w.sound(label);
         float d = w.app.getResources().getDisplayMetrics().density;
         Rect r = SoundWalkRig.ui(() -> {
@@ -207,7 +194,7 @@ public final class SoundWalkLongTapeTest {
     }
 
     /** The playhead at a minute, by the time display. */
-    private static void goTo(SoundWalkRig w, int minute) throws Exception {
+    static void goTo(SoundWalkRig w, int minute) throws Exception {
         w.tap(R.id.time_current);
         w.type(String.format(Locale.US, "%d:%02d:04.000", minute / 60, minute % 60));
         long at = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs());
@@ -217,7 +204,7 @@ public final class SoundWalkLongTapeTest {
     // ── the sounds ──────────────────────────────────────────────────────────────────────────────────────────────
 
     /** One minute of AAC, packet by packet, and what they are. */
-    private static MediaFormat minute(List<byte[]> packets) throws Exception {
+    static MediaFormat minute(List<byte[]> packets) throws Exception {
         MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 1);
         f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         f.setInteger(MediaFormat.KEY_BIT_RATE, 64_000);
@@ -261,7 +248,7 @@ public final class SoundWalkLongTapeTest {
     }
 
     /** That minute laid down again and again. */
-    private static File longSound(SoundWalkRig w, String name, int minutes, MediaFormat made, List<byte[]> packets) throws Exception {
+    static File longSound(SoundWalkRig w, String name, int minutes, MediaFormat made, List<byte[]> packets) throws Exception {
         long t0 = SystemClock.uptimeMillis();
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         File to = new File(w.app.getFilesDir(), "TEST_hour_" + name + ".m4a");

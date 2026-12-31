@@ -42,6 +42,23 @@ public final class ShapedTape {
         return new ShapedTape(m);
     }
 
+    /** New shaped values of a band from frame {@code from} on, in place (a sound that is read stretch by stretch). */
+    public void put(int b, int from, float[] shaped) {
+        byte[][] up = mip[b];
+        if (up == null || shaped.length == 0) return;
+        for (int i = 0; i < shaped.length; i++) up[0][from + i] = quant(shaped[i]);
+        int lo = from, hi = from + shaped.length - 1;
+        for (int L = 1; L < up.length; L++) {
+            byte[] was = up[L - 1], now = up[L];
+            lo >>= 1;
+            hi >>= 1;
+            for (int i = lo; i <= hi; i++) {
+                int a = was[2 * i] & 0xFF, c = 2 * i + 1 < was.length ? was[2 * i + 1] & 0xFF : a;
+                now[i] = (byte) Math.max(a, c);
+            }
+        }
+    }
+
     /** Build the quantized max-pool pyramid for one band (level 0 = full-res quantized). */
     public static byte[][] buildBand(float[] band) {
         byte[] lvl0 = new byte[band.length];

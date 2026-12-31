@@ -55,14 +55,16 @@ public final class EqCardProcessor extends TailAudioProcessor {
         return b;
     }
 
-    void setCard(AudioFxCard card) { keyed = null; set(EqBand.all(card), card.get("linear") > 0.5f, card.live); }
+    void setCard(AudioFxCard card) { keyed = null; keys = null; set(EqBand.all(card), card.get("linear") > 0.5f, card.live); }
 
     // keys: the card, the clip's clock where the next sample falls, and how far one sample moves it
     private AudioFxCard keyed;
+    private EqKeys keys;
     private double keyMs, keyPerFrame;
 
     /** For a card with keys, before every buffer. */
     void clock(AudioFxCard card, double clipMs, double msPerFrame) {
+        if (keyed != card || keys == null) keys = new EqKeys(card);
         keyed = card;
         keyMs = clipMs;
         keyPerFrame = msPerFrame;
@@ -197,11 +199,11 @@ public final class EqCardProcessor extends TailAudioProcessor {
 
     private void natural(ShortBuffer in, int frames, ShortBuffer o, EqLive l) {
         double k = 1 - Math.exp(-BLOCK / (0.012 * rate));   // about 12 ms to follow a finger
-        EqBand[] t = keyed != null ? EqBand.all(keyed, keyMs) : target;
+        EqBand[] t = keyed != null ? keys.at(keyMs) : target;
         if (now == null) now = new Cascade(t, channels, rate);
         short[] s = new short[channels];
         for (int f = 0; f < frames; ) {
-            if (keyed != null && phase == 0) t = EqBand.all(keyed, keyMs + f * keyPerFrame);
+            if (keyed != null && phase == 0) t = keys.at(keyMs + f * keyPerFrame);
             if (old == null && now.differs(t)) { old = now; now = new Cascade(t, channels, rate); fadeLeft = KIND_FADE; }
             if (phase == 0) now.glide(t, k);
             boolean idle = now.idle() && old == null;
@@ -296,7 +298,7 @@ public final class EqCardProcessor extends TailAudioProcessor {
             for (int ch = 0; ch < channels; ch++) pend[ch][fill] = in.get() / 32768f;
             owed++;
             if (++fill == HOP) {
-                if (keyed != null) target = EqBand.all(keyed, keyMs + (f - DELAY - HOP / 2) * keyPerFrame);
+                if (keyed != null) target = keys.at(keyMs + (f - DELAY - HOP / 2) * keyPerFrame);
                 convolve(o, l);
             }
         }

@@ -115,8 +115,16 @@
     </plurals>
     <!-- STU-w-soundin: which sound? The film chooser's sheet, for sounds. -->
     <string name="sound_replace">Replace sound</string>
-    <string name="sound_replace_pick_first">Tap a sound on the timeline first</string>
+    <string name="sound_replace_pick_first">Tap a sound or a video on the timeline first</string>
     <string name="sound_replaced">Sound replaced</string>
+    <string name="sound_words_gone">The words of the old sound were removed. Undo brings them back.</string>
+    <string name="sound_cuts_gone">The cuts made in the old sound were removed. Undo brings them back.</string>
+    <!-- STU-w-vidsound: another film in the place of a film clip, and its sound taken out once. -->
+    <string name="film_replace">Replace video</string>
+    <string name="film_replaced">Video replaced</string>
+    <string name="film_words_gone">The words of the old film were removed. Undo brings them back.</string>
+    <string name="film_cuts_gone">The cuts made in the old film were removed. Undo brings them back.</string>
+    <string name="sound_extract_off">This clip\'s sound is off or already taken out. Turn it on with Volume to take it out.</string>
     <string name="sound_sheet_sub">Take one of your own sounds, or a file from this phone</string>
     <string name="sound_sheet_phone_sub">Select any sound from your device</string>
     <string name="sound_sheet_song_sub">A song that comes with Joy Creator</string>

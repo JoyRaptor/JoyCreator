@@ -101,7 +101,8 @@ public final class StateWalkOverlaySeenTest {
             h.look.shot("chosen");
             h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
             for (int i = 0; i < 60 && overlays(h) == 0; i++) Look.sleep(500);
-            for (int i = 0; i < 15; i++) { h.look.shot("second-" + i); Look.sleep(1000); }
+            Look.sleep(3000);
+            for (int i = 0; i < 12; i++) { h.look.shot("landed-" + i); Look.sleep(700); }
             h.look.shot("on-top");
             if (overlays(h) != 1) throw new AssertionError("there are " + overlays(h) + " films on top, not one");
             Clip on = h.project().getTimeline().getOverlayClips().get(0);
@@ -113,6 +114,7 @@ public final class StateWalkOverlaySeenTest {
                 if (overlays(h) != 0) throw new AssertionError("Undo left it there");
                 h.redoTo(steps + 1);
                 if (overlays(h) != 1) throw new AssertionError("Redo did not bring it back");
+                for (int i = 0; i < 12; i++) { h.look.shot("redone-" + i); Look.sleep(700); }
             });
             h.end();
         }

@@ -137,6 +137,14 @@ class FingerModesHostTest {
         assertTrue(h.settings.turn); assertFalse(h.settings.zoom)
     }
 
+    @Test fun aFingerThatDrawsNothingIsToldOnceEverAndOfferedNothing() {
+        val h = host()
+        assertTrue(h.fingerFoundNothing()); assertFalse(h.fingerFoundNothing())
+        assertFalse("nor after a new start", host().fingerFoundNothing())
+        assertEquals(listOf("The pen draws. One finger selects, two move the page."), screen.said)
+        assertNull("no button", screen.action)
+    }
+
     @Test fun historyStepsBackAndForwardAndStopsAtTheEnds() {
         val h = host()
         h.drag(FingerJob.HISTORY, Phase.START, 0f)

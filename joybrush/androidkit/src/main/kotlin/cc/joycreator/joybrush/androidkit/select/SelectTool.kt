@@ -271,6 +271,9 @@ class SelectTool(
         }
         BeforeLine(points, widths, line.record.colorArgb)
     }
+    /** The touch that selects, or did last, is a finger's beside a brush: not somebody with Select in the hand. */
+    var fingerLoop = false
+        private set
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { router.tick() }
 
@@ -313,6 +316,7 @@ class SelectTool(
         val kind = kindOf(ev, pointerIndex)
         if (router.busy) return router.otherDown(id, kind)
         lines = visibleLines()
+        fingerLoop = kind == SelectRouter.Kind.FINGER && !selectToolInHand
         val button = kind == SelectRouter.Kind.PEN && (ev.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
         val owned = router.down(id, ev.getX(pointerIndex), ev.getY(pointerIndex), kind, button)
         if (owned && kind == SelectRouter.Kind.FINGER && routerEnv.crosshair) handler.postDelayed(tick, SelectRouter.CROSSHAIR_HOLD_MS)
@@ -353,6 +357,7 @@ class SelectTool(
 
     /** A box gesture starts: one snapshot of what it moves. */
     fun beginBox() {
+        fingerLoop = false
         countSession = null
         cancelWeight()
         quad0 = if (canTransform) boxDoc?.copyOf() else null

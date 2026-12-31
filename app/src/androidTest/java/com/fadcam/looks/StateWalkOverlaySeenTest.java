@@ -77,6 +77,16 @@ public final class StateWalkOverlaySeenTest {
         VideoIndexRepository.getInstance(Look.app()).invalidateIndex();
     }
 
+    /** The film's row in our chooser, then Add; the rows may still be filling in when its name first shows. */
+    private static void chooseTheFilm(StateWalkMaskHand h) throws Exception {
+        h.look.wantPart(FILM, 15_000);
+        Look.sleep(2000);
+        h.press(h.look.wantPart(FILM, 5000));
+        Look.sleep(1000);
+        h.look.shot("chosen");
+        h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
+    }
+
     private static int overlays(StateWalkMaskHand h) { return h.project().getTimeline().getOverlayClips().size(); }
 
     @Test public void aFilmOnTopIsSeenAndStaysSeen() throws Exception {
@@ -87,8 +97,7 @@ public final class StateWalkOverlaySeenTest {
             h.tool("Add");
             h.press(h.look.want("Video overlay", 6000));
             h.press(h.look.want("Browse device", 15_000));
-            h.press(h.look.wantPart(FILM, 15_000));
-            h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
+            chooseTheFilm(h);
             for (int i = 0; i < 300 && (overlays(h) == 0 || Look.resumed() != h.a); i++) Look.sleep(100);
             if (overlays(h) != 1 || Look.resumed() != (Activity) h.a) throw new AssertionError("the film is not on top: " + overlays(h) + " there");
             h.look.step("added", () -> seen(h, "added", under));
@@ -116,8 +125,7 @@ public final class StateWalkOverlaySeenTest {
             h.tool("Add");
             h.press(h.look.want("Video overlay", 6000));
             h.press(h.look.want("Browse device", 15_000));
-            h.press(h.look.wantPart(FILM, 15_000));
-            h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
+            chooseTheFilm(h);
             for (int i = 0; i < 300 && (overlays(h) == 0 || Look.resumed() != h.a); i++) Look.sleep(100);
             if (overlays(h) != 1) throw new AssertionError("the film is not on top: " + overlays(h) + " there");
             // Noted as FxPreviewTextureView.pipProgramFor notes a refused program; again and again, for the composite forgets it as it starts.

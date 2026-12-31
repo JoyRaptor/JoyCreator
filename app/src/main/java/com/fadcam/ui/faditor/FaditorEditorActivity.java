@@ -1039,6 +1039,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         && (playerManager.isPlaying() || playerManager.getPlayWhenReady()))
                     || audioTailActive
                     || transitionPlaybackActive || imagePlaybackActive) {
+                playheadHandler.removeCallbacks(this);   // a timer started within this tick has posted it already: one clock, not two
                 playheadHandler.postDelayed(this, PLAYHEAD_UPDATE_INTERVAL_MS);
             }
         }
@@ -3936,6 +3937,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (markerPopup != null) markerPopup.dismiss();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
         playheadHandler.removeCallbacks(playheadUpdater);
+        if (stillHolds()) {   // its timer runs on the wall's clock: coming back later it would play on by itself
+            stopImagePlayback();
+            loopStillExtensionStartMs = -1;
+        }
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -4484,6 +4489,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // not the editor's own seek, nor the seek back when a held clip is put down where it was
                 if (!editorSeeking && !editorTimeline.isReorderMode()) justAdded().playheadMoved();
                 loopVisualOffsetMs = 0;
+                if (stillHolds()) stopImagePlayback();   // the hold was playing on the editor's timer: it stops as the film does
                 loopStillExtensionStartMs = -1;
                 // Only a real DRAG latches. A discrete seek (isDragging=false — a tap, a
                 // tap-a-word jump) has no matching drag-finished edge to clear it, so latching
@@ -8094,9 +8100,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else {
                 if (clip != null && clip.isGeneratedSlide()) { hideSlidePreview(); loadClipForPlayback(clip); }
                 if (playerManager == null) { markerPlaybackRequested = false; return; }
-                if (clip != null) playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
+                final long held = intoStillHold(clip, target);
+                if (clip != null) playerManager.seekInClip(clip, held >= 0 ? PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, target)
+                        : PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
                 resume = () -> {
                     if (!markerPlaybackRequested || isFinishing() || isDestroyed()) return;
+                    if (held >= 0) { startStillHold(held); return; }
                     playerManager.play(); updatePlayPauseButton(true);
                     playheadHandler.removeCallbacks(playheadUpdater); playheadHandler.post(playheadUpdater);
                 };
@@ -8509,8 +8518,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     playheadHandler.removeCallbacks(playheadUpdater);
                     playheadHandler.post(playheadUpdater);
                 }
-                // Don't override button state during audio-tail (video paused, audio playing)
-                if (!audioTailActive) {
+                // Don't override button state during audio-tail (video paused, audio playing), nor while a Still holds
+                if (!audioTailActive && !stillHolds()) {
                     updatePlayPauseButton(isPlaying);
                 }
                 // M-COMP-2: the overlay decoder must see every master play/pause EDGE —
@@ -8526,7 +8535,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Sync audio player with ExoPlayer state
                 if (isPlaying) {
                     syncAndPlayAudioPlayer();
-                } else if (!audioTailActive) {
+                } else if (!audioTailActive && !stillHolds()) {
                     pauseAudioPlayer();
                 }
             }
@@ -9828,7 +9837,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // except mid-blend, where the outgoing clip may have ended under a running blend.
                 boolean transportRolling = playerManager.isPlaying()
                         || (playerManager.getPlayWhenReady()
-                                && (!playerManager.isEnded() || transitionPlaybackActive));
+                                && (!playerManager.isEnded() || transitionPlaybackActive))
+                        || stillHolds();   // the player rests while a Still holds, and the film goes on
                 // STU-8 B-1: a tap while play is still STARTING is a pause too. Play waits up to 400 ms for the
                 // sound lanes; in that window no player is rolling yet, so the tap used to take the play branch
                 // again and the film started anyway (owner: "pause does not pause"). pauseAudioPlayer() below is
@@ -9838,6 +9848,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (!transportRolling && !audioTailActive) FLog.d(TAG, "Pause tap while play was still starting: the start is called off");
                     final boolean pausedInSoundTail = audioTailActive;   // past the last picture: the clock is not the player's
                     final boolean pausedInsideBlend = transitionPlaybackActive;
+                    final boolean pausedInHold = stillHolds();   // the playhead is where the timer took it
                     audioTailActive = false;
                     playIntent.pauseTapped();
                     playerManager.pause();
@@ -9848,8 +9859,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // the playhead — which is what "stop doesn't stop" looked like on device.
                     stopImagePlayback();
                     updatePlayPauseButton(false);
+                    if (pausedInHold) { loopStillExtensionStartMs = -1; loopVisualOffsetMs = 0; }
                     if (pausedInsideBlend) restInsideBlend();   // STU-8d: the blend stops with the film
-                    else if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
+                    else if (!pausedInSoundTail && !pausedInHold) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
                 } else {
                     playTapped(tapAt);
                     lookAtPreviewWay();
@@ -9925,6 +9937,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (playClip != null && playClip.isImageClip() && playerManager.isGapless()) {
                             playerManager.loadClip(playClip);
                         }
+                        final long held = intoStillHold(playClip, playheadMs);
+                        if (held >= 0) relativePlayheadMs = PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, playheadMs);
                         if (playClip != null) {
                             playerManager.seekInClip(playClip, relativePlayheadMs);
                         } else {
@@ -9936,7 +9950,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         audioLayerSync.armForPlay(armPh, () -> {
                             final boolean go = playIntent.mayStartByItself();
                             playIntent.startRan();
-                            if (go) playerManager.play();
+                            if (go && held >= 0) startStillHold(held);
+                            else if (go) playerManager.play();
                         });
                     }
                 }
@@ -15018,6 +15033,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.post(playheadUpdater);
     }
 
+    /** A Still holds its last frame and the film goes on: the editor's timer plays it, as it plays a picture clip. */
+    private boolean stillHolds() { return imagePlaybackActive && loopStillExtensionStartMs >= 0; }
+
+    /** How far {@code ms} of the timeline is into this clip's held last frame; -1 when it is not in one. */
+    private long intoStillHold(@Nullable Clip clip, long ms) {
+        if (clip == null || clip.isImageClip() || clip.getLoopMode() != Clip.LOOP_MODE_STILL || clip.getLoopAfterMs() <= 0
+                || playerManager == null || playerManager.isGapless()) return -1L;
+        int at = project.getTimeline().getClips().indexOf(clip);
+        if (at < 0) return -1L;
+        long into = ms - project.getTimeline().getClipStartMs(at) - clip.getLoopBeforeMs() - clip.getTrimmedDurationMs();
+        return into < clip.getLoopAfterMs() ? Math.max(-1L, into) : -1L;
+    }
+
+    /**
+     * The held last frame plays from {@code intoMs} on; below 0 when the clip's last moments are still to go. The player
+     * rests, so nothing it reports keeps the clock going: without the timer the film stood still here for good.
+     */
+    private void startStillHold(long intoMs) {
+        loopStillExtensionStartMs = android.os.SystemClock.elapsedRealtime() - intoMs;
+        startImagePlayback(0L);   // before the player rests: its pause must find the hold playing
+    }
+
     /**
      * Stop image clip playback timer.
      */
@@ -15185,7 +15222,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // At STATE_ENDED, isPlaying() returns false, so the loop-restart
         // code must live OUTSIDE the isPlaying check or the clip freezes
         // on its last frame.
-        if (isAtEnd && clip.hasLoopExtension()) {
+        if ((isAtEnd || stillHolds()) && clip.hasLoopExtension()) {
             long currentPos = playerManager.getCurrentPosition();
             long trimmedDur = clip.getTrimmedDurationMs();
             long visualDuration = clip.getVisualDurationMs();
@@ -15305,27 +15342,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Still mode: player stays frozen on the last frame, but the
             // timeline playhead should advance through the after-extension
             // at real-time speed, then advance to the next clip.
-            if (loopStillExtensionStartMs < 0) {
-                loopStillExtensionStartMs = android.os.SystemClock.elapsedRealtime();
+            if (!stillHolds()) {
+                if (!playerManager.getPlayWhenReady()) return;   // paused at the clip's end: nothing plays on
+                // The end is told up to 150 ms early: the hold begins that much later, and shows the clip's last frame.
+                startStillHold(PreviewClock.editorSpan(clip.getSpeedMultiplier(), currentPos) - trimmedDur);
                 playerManager.pause();
+                playerManager.setExactSeek(true);
+                playerManager.seekInClip(clip, Math.max(0L, clip.getOutPointMs() - clip.getInPointMs() - PreviewClock.STILL_HOLD_BACK_MS));
+                playerManager.setExactSeek(false);
             }
             long elapsed = android.os.SystemClock.elapsedRealtime() - loopStillExtensionStartMs;
             long afterMs = clip.getLoopAfterMs();
             if (elapsed >= afterMs) {
                 loopStillExtensionStartMs = -1;
                 loopVisualOffsetMs = 0;
+                imagePlaybackActive = false;
                 Timeline timeline = project.getTimeline();
                 int nextIndex = selectedClipIndex + 1;
                 if (nextIndex < timeline.getClipCount()) {
                     advanceToSegment(nextIndex, true);
+                } else if (editorTimeline.getTimelineEndMs() > totalEffectiveMs()) {
+                    soundsGoOn();
                 } else {
+                    editorTimeline.setPlayheadPositionMs(totalEffectiveMs());
                     pauseAudioPlayer();
                     updatePlayPauseButton(false);
                     long totalMs = timeline.getTotalDurationMs();
                     timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
                 }
             } else {
-                loopVisualOffsetMs = elapsed;
+                loopVisualOffsetMs = Math.max(0L, elapsed);   // below 0 while the clip's last moments run out
                 long visualPosMs = clip.getLoopBeforeMs() + clip.getTrimmedDurationMs()
                         + Math.min(elapsed, afterMs);
                 Timeline tl = project.getTimeline();
@@ -57699,7 +57745,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long end = editorTimeline.getTimelineEndMs();
         int last = project.getTimeline().getClipCount() - 1;
         boolean atTrimEndOfLast = end <= totalEffectiveMs() && playerManager != null && playerManager.isAtTrimEnd()
-                && last >= 0 && editorTimeline.getSegmentAtPlayhead() == last;
+                && last >= 0 && editorTimeline.getSegmentAtPlayhead() == last
+                && intoStillHold(project.getTimeline().getClip(last), playheadMs) < 0;   // held: the film goes on yet
         return atTrimEndOfLast || (playerManager != null && playerManager.isEnded())
                 || (end > 0 && playheadMs >= end - END_REPLAY_EPSILON_MS);
     }

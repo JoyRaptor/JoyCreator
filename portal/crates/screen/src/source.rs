@@ -32,6 +32,36 @@ pub struct PointerImage {
     pub rgba: Vec<u8>,
 }
 
+/// Which of the system's own pointers it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PointerLook {
+    /// A program draws its own.
+    #[default]
+    Own,
+    /// The arrow.
+    Arrow,
+    /// The bar for text.
+    Text,
+    /// The hand.
+    Link,
+    /// Waiting.
+    Busy,
+    /// All four ways.
+    Move,
+    /// Left and right.
+    EastWest,
+    /// Up and down.
+    NorthSouth,
+    /// Upper left to lower right.
+    Falling,
+    /// Lower left to upper right.
+    Rising,
+    /// The cross.
+    Cross,
+    /// Not here.
+    No,
+}
+
 /// News of the pointer on the watched screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PointerNews {
@@ -44,6 +74,8 @@ pub struct PointerNews {
     pub visible: bool,
     /// Only when it changed.
     pub image: Option<PointerImage>,
+    /// Which one `image` is. Means nothing without it.
+    pub look: PointerLook,
 }
 
 /// What one look produced.

@@ -234,6 +234,10 @@
             android:theme="@style/Theme.FadCam.JoyCreator"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|smallestScreenSize|uiMode|density"
             android:exported="false" />
+        <!-- What the pen says on this glass, and whether trouble is the glass or the pen. -->
+        <activity android:name="cc.joycreator.portal.PortalPenActivity"
+            android:theme="@style/Theme.FadCam.JoyCreator"
+            android:exported="false" />
         <!-- Messages on the owner's own computer (job 21): off until he gives access and ticks apps. -->
         <activity android:name="cc.joycreator.portal.PortalTextsActivity"
             android:theme="@style/Theme.FadCam.JoyCreator"

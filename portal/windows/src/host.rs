@@ -4,7 +4,7 @@
 //! keys, volume or clipboard. What would have happened is written to `effects.log`.
 
 use crate::smooth::Pointer;
-use joyportal_engine::{Button, FieldKind, Host, Input, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
+use joyportal_engine::{Button, FieldKind, Grab, Hold, Host, Input, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -360,6 +360,26 @@ impl Host for WinHost {
             return None;
         }
         win_host::dropzone::folder_at(x, y).ok().flatten()
+    }
+
+    fn feel(&self, at: (i32, i32), reach: (i32, i32)) -> Option<Grab> {
+        if self.dry.is_some() {
+            return None;
+        }
+        let found = win_host::grab::at(at, reach);
+        let what = match found.what {
+            win_host::grab::Hold::None => Hold::None,
+            win_host::grab::Hold::Move => Hold::Move,
+            win_host::grab::Hold::Size(-1, -1) => Hold::TopLeft,
+            win_host::grab::Hold::Size(1, -1) => Hold::TopRight,
+            win_host::grab::Hold::Size(-1, 1) => Hold::BottomLeft,
+            win_host::grab::Hold::Size(1, 1) => Hold::BottomRight,
+            win_host::grab::Hold::Size(-1, _) => Hold::Left,
+            win_host::grab::Hold::Size(1, _) => Hold::Right,
+            win_host::grab::Hold::Size(_, -1) => Hold::Top,
+            win_host::grab::Hold::Size(..) => Hold::Bottom,
+        };
+        Some(Grab { what, at: found.at, full: found.full })
     }
 
     fn media_position(&self) -> Option<(u32, u32)> {

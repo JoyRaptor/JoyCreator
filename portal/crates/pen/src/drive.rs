@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use joyportal_contract::messages::Pen;
 use joyportal_contract::pen::{
-    BUTTON, BUTTON_2, ERASER, Point, TILT_KNOWN, TOUCHING, TWIST_KNOWN, Take, Track,
+    BUTTON, ERASER, Point, TILT_KNOWN, TOUCHING, TWIST_KNOWN, Take, Track,
 };
 use joyportal_contract::wire::List;
 
@@ -211,13 +211,16 @@ impl<G: Glass> Driver<G> {
             y: sum::to_desktop(q.y, s.top, s.height),
             pressure: 0,
             tilt: has(TILT_KNOWN).then(|| {
+                let old = self.now.and_then(|n| n.tilt);
                 (
-                    sum::tilt_to_windows(q.tilt_x),
-                    sum::tilt_to_windows(q.tilt_y),
+                    sum::lean(old.map(|t| t.0), q.tilt_x),
+                    sum::lean(old.map(|t| t.1), q.tilt_y),
                 )
             }),
             twist: has(TWIST_KNOWN).then(|| sum::twist_to_windows(q.twist)),
-            button: has(BUTTON) || has(BUTTON_2),
+            // Windows' pen has one button. A second one is not that one: what it does is made of it before it is sent
+            // (the engine's `pens.rs`), so here it draws as if it were up.
+            button: has(BUTTON),
             eraser: has(ERASER),
         };
         if !self.glass.clear(f.x, f.y) {
@@ -272,6 +275,8 @@ impl<G: Glass> Drop for Driver<G> {
 #[cfg(test)]
 mod tests {
     use std::sync::{Arc, Mutex};
+
+    use joyportal_contract::pen::BUTTON_2;
 
     use super::*;
 
@@ -466,6 +471,24 @@ mod tests {
         assert_eq!(d.points(1, 0, &line(0, 5)), Err(PenError::NotClear));
         assert_eq!(drawn(&fake), [0, 1]);
         assert!(fake.got.lock().unwrap().iter().all(|f| f.x < 2));
+    }
+
+    #[test]
+    fn the_second_button_is_not_the_first() {
+        let (mut d, f) = start();
+        d.points(1, 0, &[point(0, 1, BUTTON_2), point(1, 1, BUTTON)]).unwrap();
+        let got: Vec<bool> = f.got.lock().unwrap().iter().map(|f| f.button).collect();
+        assert_eq!(got, [false, true]);
+    }
+
+    #[test]
+    fn a_lean_that_shivers_between_two_degrees_stays_on_one() {
+        let (mut d, f) = start();
+        let lean = |at, tilt_x| Point { tilt_x, ..point(at, 1, TOUCHING | TILT_KNOWN) };
+        let all: Vec<Point> = [3040, 3055, 3045, 3060, 3040, 3090, 4000].iter().zip(0..).map(|(t, i)| lean(i, *t)).collect();
+        d.points(1, 0, &all).unwrap();
+        let got: Vec<i32> = f.got.lock().unwrap().iter().filter(|f| f.phase != Phase::Hover).map(|f| f.tilt.unwrap().0).collect();
+        assert_eq!(got, [30, 30, 30, 30, 30, 31, 40]);
     }
 
     #[test]

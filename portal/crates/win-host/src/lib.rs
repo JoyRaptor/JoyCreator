@@ -13,6 +13,7 @@ pub mod field;
 pub mod files;
 pub mod focus;
 pub mod gamepad;
+pub mod grab;
 mod image;
 pub mod input;
 pub mod loopback;

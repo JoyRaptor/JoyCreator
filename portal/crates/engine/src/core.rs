@@ -129,6 +129,7 @@ pub(crate) struct Inner {
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
+    pub feels: Mutex<crate::feel::Feels>,
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
     pub jobs: Mutex<Jobs>,
@@ -311,6 +312,7 @@ pub(crate) fn start(
         hops: Mutex::default(),
         texts: Mutex::default(),
         drops: Mutex::default(),
+        feels: Mutex::default(),
         folders: Mutex::default(),
         joybot: Mutex::default(),
         think: Mutex::new(think),

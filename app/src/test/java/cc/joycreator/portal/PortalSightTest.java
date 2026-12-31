@@ -261,7 +261,7 @@ public class PortalSightTest {
         assertEquals(0, upright[1], 0.001);
         StringBuilder pts = new StringBuilder();
         PortalStylus.point(pts, 5, 0.5, 0.25, 0.7, null, PortalStylus.ERASER);
-        assertEquals("[5,0.50000,0.25000,0.0000,0.00,0.00,0,8]", pts.toString());
+        assertEquals("[5,0.500000,0.250000,0.00000,0.00,0.00,0,8]", pts.toString());
     }
 
     @Test

@@ -44,7 +44,7 @@ pub struct Frame {
     pub tilt: Option<(i32, i32)>,
     /// Whole degrees, 0 to 359, if known.
     pub twist: Option<u32>,
-    /// A side button (Windows has one; both of the contract's arrive as it).
+    /// The side button (Windows has one).
     pub button: bool,
     /// The eraser end.
     pub eraser: bool,
@@ -82,6 +82,15 @@ pub fn pressure_from_windows(p: u32) -> u16 {
 /// Hundredths of a degree to Windows' whole degrees of lean.
 pub fn tilt_to_windows(h: i16) -> i32 {
     ((f64::from(h) / 100.0).round() as i32).clamp(-90, 90)
+}
+
+/// The same for the next moment of a pen that leaned `old`: a hand that is on the border of two degrees does not flip
+/// between them. The degree before stays until the pen is three quarters of one away.
+pub fn lean(old: Option<i32>, h: i16) -> i32 {
+    match old {
+        Some(d) if (i32::from(h) - d * 100).abs() < 75 => d,
+        _ => tilt_to_windows(h),
+    }
 }
 
 /// Windows' degrees of lean to hundredths.

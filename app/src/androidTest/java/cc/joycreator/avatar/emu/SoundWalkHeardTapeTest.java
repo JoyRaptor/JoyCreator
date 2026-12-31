@@ -111,7 +111,7 @@ public final class SoundWalkHeardTapeTest {
         w.end();
     }
 
-    /** Another kind of card: an EQ that takes a very high tone away, by finger, and what is left of it in the tape. */
+    /** Another kind of card: an EQ that turns a very high tone down by some 18 dB, by finger, and how much lower it stands in the tape. */
     @Test public void eq() throws Exception {
         SoundWalkRig w = new SoundWalkRig("heard-tape-eq");
         SoundWalkClipMarksTest.prefs(w).edit().remove("wave_viz_followVolume").commit();
@@ -120,30 +120,32 @@ public final class SoundWalkHeardTapeTest {
         w.open(p);
         w.pick(w.sound("song"));
         Emu.sleep(4000);
+        double[] full = {0};
         w.step("the very high tone stands", () -> {
             sounds(w, 5.25, "without a card");
+            full[0] = wave(w, 5.25);
             w.shot("dry");
         });
-        w.step("EQ, Phone call: it is gone from the tape", () -> {
+        w.step("EQ, Phone call: it stands lower in the tape", () -> {
             w.effects(w.sound("song"));
             w.addEffect("EQ");
             w.tap("Phone call");
             w.say("INFO  " + w.cardsTold("song"));
             w.leaveEffects();
-            silent(w, 5.25, "with Phone call");
-            silent(w, 2.25, "with Phone call");
+            for (double s : new double[]{5.25, 2.25}) lower(w, s, full[0], "with Phone call");
             w.shot("phone-call");
         });
-        w.step("off it is back, on it is gone", () -> {
+        w.step("off it is back, on it is lower", () -> {
             w.effects(w.sound("song"));
             w.tap("EQ on or off");
             w.check(!w.cards("song").get(0).enabled, "the card is off");
             w.leaveEffects();
-            sounds(w, 5.25, "EQ off");
+            double off = wave(w, 5.25);
+            w.check(Math.abs(off - full[0]) <= 1.5, "EQ off, as high as before: " + off + " dp");
             w.effects(w.sound("song"));
             w.tap("EQ on or off");
             w.leaveEffects();
-            silent(w, 5.25, "EQ on again");
+            lower(w, 5.25, full[0], "EQ on again");
         });
         w.end();
     }
@@ -225,6 +227,11 @@ public final class SoundWalkHeardTapeTest {
     }
 
     private static double wave(SoundWalkRig w, double second) throws Exception { return SoundWalkClipMarksTest.column(w, "song", second).waveDp; }
+
+    private static void lower(SoundWalkRig w, double second, double full, String when) throws Exception {
+        double dp = wave(w, second);
+        w.check(dp < full - 6 && dp > RESTS + 3, when + ": lower, not gone, at " + second + " s: " + full + " then " + dp + " dp");
+    }
 
     private static void silent(SoundWalkRig w, double second, String when) throws Exception {
         double dp = wave(w, second);

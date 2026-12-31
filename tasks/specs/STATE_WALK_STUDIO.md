@@ -48,11 +48,11 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 286 | A tap exactly on a cut shows the later clip | tap the timeline on the cut | picture, chosen clip and film agree | transitions | StateWalkCutTapTest: green |
 | 322 | Splits and saved trims keep the length | Strip Split on a sped-up clip | the project's length does not change | speed, loop | StateWalkSpeedCutTest: green, also for a film that is shorter than the project noted |
 | 302 | Speed | Strip 1x | clip plays faster, gets shorter, film the same | sound, titles over it, loop | StateWalkSpeedTest: green |
-| 302 | Zoom (crop to a part) and crop | Strip Crop, shape chips, Done | only the kept part shows, here and in the film | rotate, filters | none (near: StudioCropAndTakeSoundTest, no film) |
-| 302 | Flip and rotate | Strip Flip, Strip Rotate | mirrored or turned, here and in the film | crop, corner pin | none (near: StudioSheetUndoTest, no film) |
-| 373 | Loop, ping-pong, still | Strip Loop | the return leg plays backwards, also in the film | speed, motion blur, sound | none |
-| 1371 | A tap on a sped-up clip lands where pointed | tap the clip | the picture is the playhead's | loop | none |
-| 99 | One line says what a length change moved | trim, speed, loop or delete | "Moved 1 layer...", Leave them, one Undo | every layer kind | none (near: ripple_check, pictures only) |
+| 302 | Zoom (crop to a part) and crop | Strip Crop, shape chips, Done | only the kept part shows, here and in the film | rotate, filters | StateWalkCropTest: green (a cropped clip, turned, showed a narrower part: STU-croprot) |
+| 302 | Flip and rotate | Strip Flip, Strip Rotate | mirrored or turned, here and in the film | crop, corner pin | StateWalkTurnTest: green (Flip on a clip turned on its side mirrored the other way: STU-flipturn) |
+| 373 | Loop, ping-pong, still | Strip Loop | the return leg plays backwards, also in the film | speed, motion blur, sound | StateWalkLoopTest, StateWalkPingPongTest, StateWalkStillTest: green (layers during a Still, and the frame it holds: STU-stilllayers). StateWalkStillPlayTest: red, play stops for good where a Still begins to hold: the player rests and the editor's clock stops with it (STU-stillplay) |
+| 1371 | A tap on a sped-up clip lands where pointed | tap the clip | the picture is the playhead's | loop | StateWalkFastTapTest: green |
+| 99 | One line says what a length change moved | trim, speed, loop or delete | "Moved 1 layer...", Leave them, one Undo | every layer kind | StateWalkMovedLineTest, StateWalkPreviewAfterEditTest: green (the preview after a trim, a loop or a new speed left the playhead's frame: STU-prevblack) |
 | 411 | Layers stay on their footage | any length change; Relink media | layers after it move with their footage | keys, groups | none (near: StudioEditBracketTest, by the editor's methods) |
 | 367 | Landing line for trims and reorders | drag an end, drag a clip | the purple line stands where it will land | zoomed timeline | none (near: owed_captions_seam, owed_drag_seam) |
 | 295, 1387 | Fade or trim many at once | Strip Select, pick, More, Fade selected or Trim selected | all change, one Undo | mixed kinds, locked lane | none (near: owed_studio_batch, menu only) |

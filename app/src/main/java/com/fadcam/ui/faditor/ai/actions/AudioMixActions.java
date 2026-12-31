@@ -50,7 +50,7 @@ final class AudioMixActions {
                         + " from the clip's flat level. remove=true deletes the point near that moment instead."
                         + " Use for \"quieter at the end\" or \"fade it down here\".")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("Studio › tap an audio clip › Level › ◇ (drop a point) and the Level slider")
+                .where("Studio › tap an audio clip › Level › ◇ (drop a point), then drag its dot up or down on the timeline")
                 .id("clip", "audio", true, CLIP_HELP)
                 .param("atMs", Type.TIME_MS, true, "Where in the clip, in milliseconds from its start")
                 .number("level", false, "Loudness there: 0 silent, 1 as set, 2 twice as loud (200%)", 0.0, 2.0)

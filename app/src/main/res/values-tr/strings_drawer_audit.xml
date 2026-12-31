@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Çıkış</string>
     <string name="lane_b_audio_env_flat">Sabit kazanç — ◇ ilk zarf noktasını siler</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Zarf · %1$d nokta — kaydırıcı ▶︎ altındaki noktayı yönetir</item>
-        <item quantity="other">Zarf · %1$d nokta — kaydırıcı ▶︎ altındaki noktayı yönetir</item>
+        <item quantity="one">Zarf · %1$d nokta — Düzey hepsini açar veya kısar</item>
+        <item quantity="other">Zarf · %1$d nokta — Düzey hepsini açar veya kısar</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">İşleniyor…</string>
     <string name="lane_b_audio_bake_in_use">İşlenmiş ses kullanımda — orijinal saklandı.</string>

@@ -146,6 +146,9 @@ LOG = "folder chosen\nPASS  1: fine\nFAIL  2: Studio opens with it"
 STILL = "KNOWN FAULT, still there: com.fadcam.ATest#b: too slow"
 is_class("known: with its words", output([("a", 0, ""), ("b", -2, F + LOG), ("c", -4, A + "SKIPPED: needs a phone")], end="FAILURES"),
          STILL, "     left out: c: needs a phone", listed=LIST)
+check("known: a run asked for that one method", c.one(output([("b", -2, F + LOG)], end="FAILURES"), N + "#b", listed=LIST), [STILL])
+check("known: that one method passes now", c.one(output([("b", 0, "")]), N + "#b", listed=LIST)[0],
+      "FAIL com.fadcam.ATest#b (mended: turn this check round; 1 method run, 0 left out)")
 is_class("known: without the list all is as it was, and the line that failed is shown", output([("b", -2, F + LOG)], end="FAILURES"),
          "FAIL com.fadcam.ATest (1 failed; 1 method run, 0 left out)", "     failed: b: FAIL 2: Studio opens with it")
 is_class("known: other words", output([("b", -2, F + "FAIL  3: no sound")], end="FAILURES"),

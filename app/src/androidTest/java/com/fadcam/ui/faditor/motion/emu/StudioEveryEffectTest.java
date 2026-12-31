@@ -485,7 +485,8 @@ public final class StudioEveryEffectTest {
 
     private void verdict() {
         MotionEmu.log("EVERY looked at " + looked + ", wrong " + wrong.size());
-        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\n" + String.join("\n", wrong),
+        // One FAIL line each: tools/cloud/known-red.txt excuses single lines, and no other beside them.
+        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\nFAIL  " + String.join("\nFAIL  ", wrong),
                 looked > 0 && wrong.isEmpty());
     }
 
@@ -503,7 +504,7 @@ public final class StudioEveryEffectTest {
 
     private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
         int n = times.length;
-        Bitmap[] film = filmed(sheet, p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
+        Bitmap[] film = filmed(sheet + " " + String.join(" ", names), p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         all.setDensity(Bitmap.DENSITY_NONE);   // or a phone set to another density has its screenshots drawn larger here
         Canvas c = new Canvas(all);

@@ -72,12 +72,12 @@
     <string name="lane_b_audio_fade_out_short">خروج</string>
     <string name="lane_b_audio_env_flat">تضخيم ثابت — ◇ تُسقط أول نقطة في المنحنى</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="zero">المنحنى · %1$d نقطة — المنزلق يحرّك النقطة تحت ▶︎</item>
-        <item quantity="one">المنحنى · %1$d نقطة — المنزلق يحرّك النقطة تحت ▶︎</item>
-        <item quantity="two">المنحنى · %1$d نقطتان — المنزلق يحرّك النقطة تحت ▶︎</item>
-        <item quantity="few">المنحنى · %1$d نقاط — المنزلق يحرّك النقطة تحت ▶︎</item>
-        <item quantity="many">المنحنى · %1$d نقطة — المنزلق يحرّك النقطة تحت ▶︎</item>
-        <item quantity="other">المنحنى · %1$d نقطة — المنزلق يحرّك النقطة تحت ▶︎</item>
+        <item quantity="zero">المنحنى · %1$d نقطة — المستوى يرفعه أو يخفضه كله</item>
+        <item quantity="one">المنحنى · %1$d نقطة — المستوى يرفعه أو يخفضه كله</item>
+        <item quantity="two">المنحنى · %1$d نقطتان — المستوى يرفعه أو يخفضه كله</item>
+        <item quantity="few">المنحنى · %1$d نقاط — المستوى يرفعه أو يخفضه كله</item>
+        <item quantity="many">المنحنى · %1$d نقطة — المستوى يرفعه أو يخفضه كله</item>
+        <item quantity="other">المنحنى · %1$d نقطة — المستوى يرفعه أو يخفضه كله</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">جارٍ المعالجة…</string>
     <string name="lane_b_audio_bake_in_use">الصوت المعالَج قيد الاستخدام — الأصلي محفوظ.</string>

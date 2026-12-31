@@ -29,6 +29,8 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
 
     private volatile long lastUs;
     private volatile boolean drawn;
+    /** A frame's time is known at all. */
+    private volatile boolean any;
     @Nullable private volatile VideoFrameMetadataListener next;
     private final Timeline.Window window = new Timeline.Window();
 
@@ -43,6 +45,12 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         @Override
         public void onTimelineChanged(@NonNull Timeline timeline, int reason) {
             drawn = false;
+        }
+
+        /** Told after the jump it belongs to: a frame drawn before the main thread heard of that jump counts again. */
+        @Override
+        public void onRenderedFirstFrame() {
+            if (any) drawn = true;
         }
     };
 
@@ -92,6 +100,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, @NonNull Format format,
                                               @Nullable android.media.MediaFormat mediaFormat) {
         lastUs = presentationTimeUs;
+        any = true;
         drawn = true;
         VideoFrameMetadataListener follower = next;
         if (follower != null) {

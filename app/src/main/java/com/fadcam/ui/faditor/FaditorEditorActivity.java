@@ -15873,7 +15873,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (clip.isImageClip() || clip.isGeneratedSlide()) return;
             long sourceDuration = clip.getSourceDurationMs();
             if (sourceDuration <= 0) return;
-            drawn = playerManager.frameDrawnSinceSeek();
+            drawn = playerManager.restsOnDrawnFrame();
             if (!playerManager.restOnDrawnFrame()) return;
             followPlayerPosition(clip, sourceDuration);
         }

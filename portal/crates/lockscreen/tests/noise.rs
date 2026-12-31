@@ -66,7 +66,8 @@ fn world() -> World {
 
 /// The phone sits down, the honest way.
 fn sit(w: &mut World, now: u64) -> Way {
-    let (knock, first) = Knock::first(&w.phone, &w.service_key).unwrap();
+    let number = w.guard.knock(now).unwrap();
+    let (knock, first) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
     let reply = w.guard.begin(&w.phone_key, &first, now).unwrap();
     knock.answered(&reply).unwrap()
 }
@@ -110,24 +111,29 @@ fn a_handshake_with_a_wrong_key_on_either_side_fails() {
     let (other, other_key) = Secret::fresh().unwrap();
 
     // Someone without the phone's secret key says it is the phone.
-    let (_, first) = Knock::first(&other, &w.service_key).unwrap();
+    let number = w.guard.knock(0).unwrap();
+    let (_, first) = Knock::first(&other, &w.service_key, &number).unwrap();
     assert_eq!(
         w.guard.begin(&w.phone_key, &first, 0),
         Err(Refused::Handshake)
     );
     // The same someone under its own key: not ticked.
+    let number = w.guard.knock(0).unwrap();
+    let (_, first) = Knock::first(&other, &w.service_key, &number).unwrap();
     assert_eq!(
         w.guard.begin(&other_key, &first, 0),
         Err(Refused::NotTicked)
     );
     // The phone itself, but holding another computer's service key.
-    let (_, first) = Knock::first(&w.phone, &other_key).unwrap();
+    let number = w.guard.knock(0).unwrap();
+    let (_, first) = Knock::first(&w.phone, &other_key, &number).unwrap();
     assert_eq!(
         w.guard.begin(&w.phone_key, &first, 0),
         Err(Refused::Handshake)
     );
     // Anything that is not a handshake at all.
     for junk in [&b""[..], &[0u8; 48], &[7u8; 2000], &vec![1u8; 70_000]] {
+        w.guard.knock(0).unwrap();
         assert_eq!(
             w.guard.begin(&w.phone_key, junk, 0),
             Err(Refused::Handshake)
@@ -139,13 +145,16 @@ fn a_handshake_with_a_wrong_key_on_either_side_fails() {
     // The other way round: something poses as the service. It cannot read the phone's first message,
     // and whatever it answers, the phone does not take it.
     let poser = Service::new(other);
-    let (knock, first) = Knock::first(&w.phone, &w.service_key).unwrap();
-    assert!(poser.answer(&w.phone_key, &first).is_none());
+    let number = poser.fresh().unwrap();
+    let (knock, first) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
+    assert!(poser.answer(&w.phone_key, &number, &first).is_none());
     assert!(knock.answered(&[0u8; 48]).is_none());
     // Not even the real service's answer to another sitting fits this one.
-    let (_, earlier) = Knock::first(&w.phone, &w.service_key).unwrap();
+    let number = w.guard.knock(0).unwrap();
+    let (_, earlier) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
     let old_reply = w.guard.begin(&w.phone_key, &earlier, 0).unwrap();
-    let (knock, _) = Knock::first(&w.phone, &w.service_key).unwrap();
+    let number = w.guard.knock(0).unwrap();
+    let (knock, _) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
     assert!(knock.answered(&old_reply).is_none());
 }
 
@@ -182,16 +191,80 @@ fn a_press_brought_twice_or_out_of_order_fails() {
     let _again = sit(&mut w, 1);
     assert_eq!(w.guard.take(&old, 2), Err(Refused::Sealed));
     assert!(w.made.pressed.borrow().is_empty());
+}
 
-    // The phone's first message brought again by the carrier: a sitting begins that nobody can press in.
+#[test]
+fn the_phones_first_message_brought_again_fits_nothing_and_shows_no_sign() {
     let mut w = world();
-    let (knock, first) = Knock::first(&w.phone, &w.service_key).unwrap();
+    let number = w.guard.knock(0).unwrap();
+    let (knock, first) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
     let reply = w.guard.begin(&w.phone_key, &first, 0).unwrap();
     let mut way = knock.answered(&reply).unwrap();
-    let pressed = way.seal(&key(0x31)).unwrap();
-    w.guard.begin(&w.phone_key, &first, 1).unwrap();
-    assert_eq!(w.guard.take(&pressed, 2), Err(Refused::Sealed));
-    assert!(w.made.pressed.borrow().is_empty());
+    w.guard
+        .take(&way.seal(&Ask::End.to_bytes()).unwrap(), 1)
+        .unwrap();
+    assert_eq!(*w.made.sign.borrow(), None);
+
+    // Brought again without asking for a number: the old number is spent.
+    assert_eq!(
+        w.guard.begin(&w.phone_key, &first, 2),
+        Err(Refused::NoNumber)
+    );
+    // Brought again after asking for a number, as often as it likes: it was made for another number.
+    for at in 3..40 {
+        let fresh = w.guard.knock(at).unwrap();
+        assert_ne!(fresh, number);
+        assert_eq!(
+            w.guard.begin(&w.phone_key, &first, at),
+            Err(Refused::Handshake)
+        );
+        assert_eq!(*w.made.sign.borrow(), None, "the sign showed for a repeat");
+        assert_eq!(w.guard.sitting(), None);
+    }
+    // And it does not push out a phone that is really there.
+    let mut real = sit(&mut w, 50);
+    w.guard.knock(51).unwrap();
+    assert_eq!(
+        w.guard.begin(&w.phone_key, &first, 51),
+        Err(Refused::Handshake)
+    );
+    assert_eq!(w.made.sign.borrow().as_deref(), Some("The phone"));
+    w.guard.take(&real.seal(&key(0x31)).unwrap(), 52).unwrap();
+    assert_eq!(w.made.pressed.borrow().len(), 1);
+}
+
+#[test]
+fn a_number_is_good_once_and_for_a_few_seconds() {
+    use joyportal_lockscreen::guard::NUMBER_MS;
+    let mut w = world();
+    // Used once: a second handshake made with the same number is not even looked at.
+    let number = w.guard.knock(0).unwrap();
+    let (_, one) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
+    let (_, two) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
+    w.guard.begin(&w.phone_key, &one, 1).unwrap();
+    assert_eq!(w.guard.begin(&w.phone_key, &two, 2), Err(Refused::NoNumber));
+    // Spent by a failed try as well.
+    w.guard.knock(3).unwrap();
+    assert_eq!(
+        w.guard.begin(&w.phone_key, b"junk", 3),
+        Err(Refused::Handshake)
+    );
+    assert_eq!(w.guard.begin(&w.phone_key, &two, 3), Err(Refused::NoNumber));
+    // Too old.
+    let number = w.guard.knock(100).unwrap();
+    let (_, late) = Knock::first(&w.phone, &w.service_key, &number).unwrap();
+    assert_eq!(
+        w.guard.begin(&w.phone_key, &late, 100 + NUMBER_MS),
+        Err(Refused::NoNumber)
+    );
+    // A new number replaces the one before.
+    let old = w.guard.knock(200).unwrap();
+    w.guard.knock(201).unwrap();
+    let (_, with_old) = Knock::first(&w.phone, &w.service_key, &old).unwrap();
+    assert_eq!(
+        w.guard.begin(&w.phone_key, &with_old, 202),
+        Err(Refused::Handshake)
+    );
 }
 
 #[test]
@@ -247,7 +320,8 @@ fn whoever_carries_it_can_read_nothing_and_make_nothing() {
     // The carrier has seen the whole handshake and every message, and has a key of its own. It can
     // neither open one nor seal one that the service takes.
     let (own, _) = Secret::fresh().unwrap();
-    let (_, own_first) = Knock::first(&own, &w.service_key).unwrap();
+    let number = w.guard.knock(1).unwrap();
+    let (_, own_first) = Knock::first(&own, &w.service_key, &number).unwrap();
     assert_eq!(
         w.guard.begin(&w.phone_key, &own_first, 1),
         Err(Refused::Handshake)

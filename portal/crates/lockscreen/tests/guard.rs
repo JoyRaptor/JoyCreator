@@ -73,7 +73,15 @@ fn first(device: &DeviceId) -> Vec<u8> {
 }
 
 impl Handshake for ToyShake {
-    fn answer(&self, device: &DeviceId, message: &[u8]) -> Option<(Vec<u8>, Box<dyn Channel>)> {
+    fn fresh(&self) -> Option<[u8; 32]> {
+        Some([42; 32])
+    }
+    fn answer(
+        &self,
+        device: &DeviceId,
+        _: &[u8; 32],
+        message: &[u8],
+    ) -> Option<(Vec<u8>, Box<dyn Channel>)> {
         (message == first(device)).then(|| {
             let channel: Box<dyn Channel> = Box::new(Toy {
                 secret: device.0,
@@ -117,6 +125,17 @@ fn guard() -> (Guard<Made>, Made, Notes) {
     (guard, made, notes)
 }
 
+/// Asks for a number first, as every honest device does; the toy handshake does not look at it.
+fn begin(
+    guard: &mut Guard<Made>,
+    device: &DeviceId,
+    first: &[u8],
+    now: u64,
+) -> Result<Vec<u8>, Refused> {
+    guard.knock(now).unwrap();
+    guard.begin(device, first, now)
+}
+
 fn key(code: u16) -> Vec<u8> {
     Ask::Press(Press::Key { code, down: true }).to_bytes()
 }
@@ -124,7 +143,10 @@ fn key(code: u16) -> Vec<u8> {
 #[test]
 fn a_ticked_device_types_at_the_lock_screen_and_the_computer_shows_it() {
     let (mut guard, made, _) = guard();
-    assert_eq!(guard.begin(&PHONE, &first(&PHONE), 0).unwrap(), b"welcome");
+    assert_eq!(
+        begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap(),
+        b"welcome"
+    );
     assert_eq!(made.sign.borrow().as_deref(), Some("The phone"));
     assert_eq!(guard.sitting(), Some(PHONE));
 
@@ -155,15 +177,15 @@ fn nobody_gets_in_who_is_not_ticked_or_does_not_hold_the_key() {
     let (mut guard, made, _) = guard();
     // Not on the list, though its handshake would fit its own key.
     assert_eq!(
-        guard.begin(&STRANGER, &first(&STRANGER), 0),
+        begin(&mut guard, &STRANGER, &first(&STRANGER), 0),
         Err(Refused::NotTicked)
     );
     // Names a ticked device but cannot do that device's handshake.
     assert_eq!(
-        guard.begin(&PHONE, &first(&STRANGER), 0),
+        begin(&mut guard, &PHONE, &first(&STRANGER), 0),
         Err(Refused::Handshake)
     );
-    assert_eq!(guard.begin(&PHONE, b"", 0), Err(Refused::Handshake));
+    assert_eq!(begin(&mut guard, &PHONE, b"", 0), Err(Refused::Handshake));
     // Presses without a sitting.
     assert_eq!(
         guard.take(&seal(&PHONE.0, 0, &key(0x31)), 0),
@@ -190,7 +212,7 @@ fn a_message_that_was_changed_replayed_or_made_up_ends_the_sitting() {
     ];
     for bad in wrong {
         let (mut guard, made, _) = guard();
-        guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+        begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
         guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1).unwrap();
         let why = guard.take(&bad, 2).unwrap_err();
         assert!(matches!(why, Refused::Sealed | Refused::Unknown), "{why:?}");
@@ -215,12 +237,12 @@ fn only_while_locked_and_never_at_a_permission_box() {
         // Not to begin with.
         let (mut guard, made, _) = guard();
         made.showing.set(showing);
-        assert_eq!(guard.begin(&PHONE, &first(&PHONE), 0), Err(why));
+        assert_eq!(begin(&mut guard, &PHONE, &first(&PHONE), 0), Err(why));
         assert_eq!(*made.sign.borrow(), None);
 
         // And when it changes under a sitting, the very next press is not done and the sitting is over.
         made.showing.set(Showing::Lock);
-        guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+        begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
         guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1).unwrap();
         made.showing.set(showing);
         assert_eq!(
@@ -238,7 +260,7 @@ fn only_while_locked_and_never_at_a_permission_box() {
     }
     // Windows saying so is enough, without any press arriving.
     let (mut guard, made, _) = guard();
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
     made.showing.set(Showing::Person);
     guard.look(1);
     assert_eq!(guard.sitting(), None);
@@ -248,11 +270,14 @@ fn only_while_locked_and_never_at_a_permission_box() {
 #[test]
 fn one_device_at_a_time_and_it_ends_when_nothing_comes() {
     let (mut guard, made, _) = guard();
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
-    assert_eq!(guard.begin(&TABLET, &first(&TABLET), 1), Err(Refused::Busy));
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
+    assert_eq!(
+        begin(&mut guard, &TABLET, &first(&TABLET), 1),
+        Err(Refused::Busy)
+    );
     assert_eq!(made.sign.borrow().as_deref(), Some("The phone"));
     // The same device may come again after a break; its old counter is gone with the old way.
-    guard.begin(&PHONE, &first(&PHONE), 2).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 2).unwrap();
     guard.take(&seal(&PHONE.0, 0, &key(0x31)), 3).unwrap();
 
     // It says it is there every second but presses nothing: over after the idle time, not before.
@@ -271,7 +296,7 @@ fn one_device_at_a_time_and_it_ends_when_nothing_comes() {
     );
     assert_eq!(*made.sign.borrow(), None);
     // And then the tablet may.
-    guard.begin(&TABLET, &first(&TABLET), 4 + IDLE_MS).unwrap();
+    begin(&mut guard, &TABLET, &first(&TABLET), 4 + IDLE_MS).unwrap();
     assert_eq!(made.sign.borrow().as_deref(), Some("The tablet"));
 }
 
@@ -279,7 +304,7 @@ fn one_device_at_a_time_and_it_ends_when_nothing_comes() {
 fn it_is_over_within_seconds_when_the_phone_or_portal_is_gone() {
     // The phone falls silent: nothing heard for a few seconds, and the sign is off the screen.
     let (mut guard, made, _) = guard();
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
     guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1000).unwrap();
     guard.look(1000 + QUIET_MS - 1);
     assert_eq!(guard.sitting(), Some(PHONE));
@@ -288,7 +313,7 @@ fn it_is_over_within_seconds_when_the_phone_or_portal_is_gone() {
     assert_eq!(*made.sign.borrow(), None);
     const { assert!(QUIET_MS <= 5_000) };
     // Noise that is not the phone's does not count as a sign of life: it ends the sitting at once.
-    guard.begin(&PHONE, &first(&PHONE), 20_000).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 20_000).unwrap();
     assert_eq!(
         guard.take(b"still here, honest", 21_000),
         Err(Refused::Sealed)
@@ -296,7 +321,7 @@ fn it_is_over_within_seconds_when_the_phone_or_portal_is_gone() {
     assert_eq!(guard.sitting(), None);
 
     // Portal hangs up: over at once, without waiting for anything.
-    guard.begin(&PHONE, &first(&PHONE), 30_000).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 30_000).unwrap();
     assert_eq!(made.sign.borrow().as_deref(), Some("The phone"));
     guard.gone();
     assert_eq!(guard.sitting(), None);
@@ -311,13 +336,13 @@ fn the_picture_is_held_back_wherever_presses_are() {
     assert!(!guard.may_show(0));
     assert_eq!(guard.seal(b"a piece of the picture", 0), None);
 
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
     assert!(guard.may_show(1));
     assert!(guard.seal(b"a piece of the picture", 1).is_some());
 
     for showing in [Showing::PermissionBox, Showing::Person, Showing::Unknown] {
         made.showing.set(Showing::Lock);
-        guard.begin(&PHONE, &first(&PHONE), 10).unwrap();
+        begin(&mut guard, &PHONE, &first(&PHONE), 10).unwrap();
         made.showing.set(showing);
         // Asked or not asked: nothing is sealed for the device, and the sitting is over.
         assert_eq!(
@@ -332,7 +357,7 @@ fn the_picture_is_held_back_wherever_presses_are() {
         assert!(!guard.may_show(12));
     }
     // Silence stops the picture as it stops the presses.
-    guard.begin(&PHONE, &first(&PHONE), 100).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 100).unwrap();
     assert!(guard.may_show(100 + QUIET_MS - 1));
     assert!(!guard.may_show(100 + QUIET_MS));
 }
@@ -340,7 +365,7 @@ fn the_picture_is_held_back_wherever_presses_are() {
 #[test]
 fn presses_come_at_a_human_pace() {
     let (mut guard, made, _) = guard();
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
     let mut n = 0u64;
     let mut send = |guard: &mut Guard<Made>, at: u64| {
         let sent = guard.take(&seal(&PHONE.0, n, &key(0x41)), at);
@@ -369,7 +394,7 @@ fn presses_come_at_a_human_pace() {
 #[test]
 fn nothing_that_was_typed_can_be_read_in_what_is_written_down() {
     let (mut guard, _, notes) = guard();
-    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    begin(&mut guard, &PHONE, &first(&PHONE), 0).unwrap();
     // A PIN of rare keys and characters, and a place on the screen, each with a number that would stand out.
     let typed = [
         Ask::Press(Press::Key {

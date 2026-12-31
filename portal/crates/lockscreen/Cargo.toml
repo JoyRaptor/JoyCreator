@@ -11,6 +11,8 @@ joyportal-contract.workspace = true
 snow = { version = "=0.10.3", default-features = false, features = [
     "default-resolver", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom", "std",
 ] }
+# Random numbers from the system. The same one snow uses.
+getrandom = "0.4.4"
 # Wiping keys from memory. Already used by `trust`.
 zeroize = "1.9.2"
 

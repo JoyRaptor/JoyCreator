@@ -6,8 +6,8 @@
 //! Only the library's own handshake and transport calls are used. The keys here are for the lock screen
 //! and nothing else: not a device's connection key.
 //!
-//! One thing a carrier can do: bring a device's first message again later. That starts a sitting nobody
-//! can use (no press can be made for it) and it ends by itself within seconds. It cannot press anything.
+//! The service hands out a fresh random number before every handshake, and both ends mix it in. So a
+//! device's first message fits one number only: brought again later, it fits nothing.
 
 use crate::guard::{Channel, Handshake};
 use joyportal_contract::wire::DeviceId;
@@ -17,7 +17,7 @@ use zeroize::Zeroize;
 /// What both ends speak. A change here is a change on the phone too.
 const PATTERN: &str = "Noise_KK_25519_AESGCM_SHA256";
 /// Mixed into every handshake, so that one made for anything else never fits here.
-const PROLOGUE: &[u8] = b"joy portal lock screen 1";
+const PROLOGUE: &[u8; 24] = b"joy portal lock screen 1";
 const MESSAGE_MAX: usize = 65535;
 const SEAL: usize = 16;
 /// The most that goes into one sealed message. A picture is sent in pieces no larger than this.
@@ -61,9 +61,21 @@ impl std::fmt::Debug for Secret {
     }
 }
 
-fn builder<'a>(mine: &'a Secret, theirs: &'a DeviceId) -> Option<Builder<'a>> {
+/// What both ends mix into the handshake: our own mark, then the service's number for this one time.
+fn prologue(number: &[u8; 32]) -> [u8; 56] {
+    let mut out = [0u8; 56];
+    out[..24].copy_from_slice(PROLOGUE);
+    out[24..].copy_from_slice(number);
+    out
+}
+
+fn builder<'a>(
+    mine: &'a Secret,
+    theirs: &'a DeviceId,
+    prologue: &'a [u8; 56],
+) -> Option<Builder<'a>> {
     Builder::new(PATTERN.parse().ok()?)
-        .prologue(PROLOGUE)
+        .prologue(prologue)
         .ok()?
         .local_private_key(&mine.0)
         .ok()?
@@ -113,8 +125,22 @@ impl Channel for Sealed {
 }
 
 impl Handshake for Service {
-    fn answer(&self, device: &DeviceId, first: &[u8]) -> Option<(Vec<u8>, Box<dyn Channel>)> {
-        let mut state = builder(&self.0, device)?.build_responder().ok()?;
+    fn fresh(&self) -> Option<[u8; 32]> {
+        let mut number = [0u8; 32];
+        getrandom::fill(&mut number).ok()?;
+        Some(number)
+    }
+
+    fn answer(
+        &self,
+        device: &DeviceId,
+        number: &[u8; 32],
+        first: &[u8],
+    ) -> Option<(Vec<u8>, Box<dyn Channel>)> {
+        let prologue = prologue(number);
+        let mut state = builder(&self.0, device, &prologue)?
+            .build_responder()
+            .ok()?;
         let mut none = [0u8; MESSAGE_MAX];
         // The handshake carries nothing of its own; one that does is not ours.
         if first.len() > MESSAGE_MAX || state.read_message(first, &mut none).ok()? != 0 {
@@ -132,10 +158,11 @@ impl Handshake for Service {
 pub struct Knock(HandshakeState);
 
 impl Knock {
-    /// Begins: the device's secret key and the service's public key as kept from the ticking. Gives
-    /// the first message to send.
-    pub fn first(mine: &Secret, service: &DeviceId) -> Option<(Knock, Vec<u8>)> {
-        let mut state = builder(mine, service)?.build_initiator().ok()?;
+    /// Begins: the device's secret key, the service's public key as kept from the ticking, and the
+    /// number the service just gave. Gives the first message to send.
+    pub fn first(mine: &Secret, service: &DeviceId, number: &[u8; 32]) -> Option<(Knock, Vec<u8>)> {
+        let prologue = prologue(number);
+        let mut state = builder(mine, service, &prologue)?.build_initiator().ok()?;
         let mut first = vec![0u8; 128];
         let n = state.write_message(&[], &mut first).ok()?;
         first.truncate(n);

@@ -49,9 +49,16 @@ pub trait Channel {
 
 /// The handshake's answering side: the service's secret key against one ticked device's public key.
 pub trait Handshake {
+    /// 32 fresh random bytes from the system, or nothing when the system gave none.
+    fn fresh(&self) -> Option<[u8; 32]>;
     /// Answers a device's first message. Gives the bytes to send back and the sealed way, or nothing when
-    /// the message was not made with that device's key for this service.
-    fn answer(&self, device: &DeviceId, first: &[u8]) -> Option<(Vec<u8>, Box<dyn Channel>)>;
+    /// the message was not made with that device's key, for this service, and for this very `number`.
+    fn answer(
+        &self,
+        device: &DeviceId,
+        number: &[u8; 32],
+        first: &[u8],
+    ) -> Option<(Vec<u8>, Box<dyn Channel>)>;
 }
 
 /// Why something was not done.
@@ -67,6 +74,8 @@ pub enum Refused {
     Busy,
     /// The handshake did not fit the device's key.
     Handshake,
+    /// No number was asked for first, or it was used already, or it is too old.
+    NoNumber,
     /// A message was changed, made by someone else, or came twice. The sitting is over.
     Sealed,
     /// The message was none of the few that exist. The sitting is over.
@@ -98,6 +107,8 @@ pub trait Log {
     fn note(&self, event: Event);
 }
 
+/// A number from [`Guard::knock`] is good for one handshake, begun within this long.
+pub const NUMBER_MS: u64 = 10_000;
 /// A sitting ends when nothing was pressed for this long.
 pub const IDLE_MS: u64 = 120_000;
 /// A sitting ends when nothing at all was heard from the device for this long: the phone or Portal is
@@ -126,6 +137,8 @@ pub struct Guard<D: Desktop> {
     handshake: Box<dyn Handshake>,
     log: Box<dyn Log>,
     sitting: Option<Sitting>,
+    /// The number handed out last, and when. Good once.
+    number: Option<([u8; 32], u64)>,
 }
 
 impl<D: Desktop> Guard<D> {
@@ -142,6 +155,7 @@ impl<D: Desktop> Guard<D> {
             handshake,
             log,
             sitting: None,
+            number: None,
         }
     }
 
@@ -163,8 +177,17 @@ impl<D: Desktop> Guard<D> {
         }
     }
 
-    /// A device asks to sit down: `device` is the key it says it has, `first` its handshake message.
-    /// Gives the handshake's answer to send back.
+    /// The first step, before any handshake: a fresh random number for the device to make its
+    /// handshake with. It is good once and for a few seconds, so a first message kept from earlier fits
+    /// nothing later. A new number replaces the one before.
+    pub fn knock(&mut self, now_ms: u64) -> Option<[u8; 32]> {
+        let number = self.handshake.fresh()?;
+        self.number = Some((number, now_ms));
+        Some(number)
+    }
+
+    /// A device asks to sit down: `device` is the key it says it has, `first` its handshake message,
+    /// made with the number from [`Guard::knock`]. Gives the handshake's answer to send back.
     pub fn begin(
         &mut self,
         device: &DeviceId,
@@ -172,6 +195,11 @@ impl<D: Desktop> Guard<D> {
         now_ms: u64,
     ) -> Result<Vec<u8>, Refused> {
         self.look(now_ms);
+        // Spent here, whatever comes of it.
+        let number = match self.number.take() {
+            Some((number, at)) if now_ms.saturating_sub(at) < NUMBER_MS => number,
+            _ => return Err(self.refuse(Refused::NoNumber)),
+        };
         let Some(known) = self.ticked.find(device) else {
             return Err(self.refuse(Refused::NotTicked));
         };
@@ -183,7 +211,7 @@ impl<D: Desktop> Guard<D> {
         if self.sitting.as_ref().is_some_and(|s| s.device != *device) {
             return Err(self.refuse(Refused::Busy));
         }
-        let Some((answer, channel)) = self.handshake.answer(device, first) else {
+        let Some((answer, channel)) = self.handshake.answer(device, &number, first) else {
             return Err(self.refuse(Refused::Handshake));
         };
         self.sitting = Some(Sitting {

@@ -105,6 +105,7 @@ public final class StateWalkPopupRoomsTest {
         });
         Look.sleep(2500);
         see(name + "-sheet", a, bars, wrong);
+        if (!bars) edge(name + "-sheet", s[0], wrong);
         Look.main(() -> s[0].dismiss());
         Look.sleep(2500);
         see(name + "-sheet-closed", a, bars, wrong);
@@ -127,6 +128,27 @@ public final class StateWalkPopupRoomsTest {
         look.shot(name);
         if (is[0] != bars) wrong.add(name + ": the clock's bar is " + (is[0] ? "up" : "gone"));
         if (is[1] != bars) wrong.add(name + ": the buttons' bar is " + (is[1] ? "up" : "gone"));
+    }
+
+    /** With the buttons gone nothing of the room may show under the sheet: it stands on the screen's own bottom edge. */
+    private void edge(String name, BottomSheetDialog d, List<String> wrong) {
+        Look.main(() -> {
+            View all = d.getWindow().getDecorView(), floor = d.findViewById(com.google.android.material.R.id.coordinator);
+            View sheet = d.findViewById(com.google.android.material.R.id.design_bottom_sheet), frame = (View) floor.getParent();
+            WindowInsets in = all.getRootWindowInsets();
+            int gap = low(all) - low(sheet);
+            look.info(name + ": the sheet ends " + gap + " px above the screen's edge; window " + all.getHeight() + ", frame ends " + low(frame) + " with "
+                    + frame.getPaddingBottom() + " kept free, floor ends " + low(floor) + ", sheet ends " + low(sheet) + ", state " + d.getBehavior().getState()
+                    + ", asked " + Integer.toHexString(all.getSystemUiVisibility()) + ", buttons " + in.getInsets(WindowInsets.Type.navigationBars()).bottom
+                    + ", older way " + in.getSystemWindowInsetBottom());
+            if (gap > 2) wrong.add(name + ": the sheet ends " + gap + " px above the screen's edge");
+        });
+    }
+
+    private static int low(View v) {
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return at[1] + v.getHeight();
     }
 
     private static void picker(boolean on) {

@@ -733,8 +733,13 @@ impl Core {
     fn hold_twins(&mut self, left: &BTreeSet<Hash>, going: &BTreeSet<&String>) {
         if left.is_empty() || self.flaw.is(18) { return; }
         let mut twins: BTreeMap<Hash, String> = BTreeMap::new();
-        for (k, e) in &self.index { if left.contains(&e.hash) && !going.contains(k) { twins.entry(e.hash).or_insert_with(|| k.clone()); } }
+        for (k, e) in &self.index { if left.contains(&e.hash) && !going.contains(k) && !self.given_away(e) { twins.entry(e.hash).or_insert_with(|| k.clone()); } }
         for k in twins.into_values() { self.hold(&k); }
+    }
+    /// Whether this version only still lies here: this very device has said just now that it goes, or that something else takes its place,
+    /// and that is not done on the disk yet.
+    fn given_away(&self, e: &Entry) -> bool {
+        !self.flaw.is(107) && self.recs.get(&e.id).is_some_and(|r| !r.wants(&e.hash) && (r.gone_in(&e.hash) == self.life || r.body.live.iter().any(|b| b.0.life == self.life && b.1.by == self.me)))
     }
     /// Whether this place is left out here.
     pub fn leaves_out(&self, path: &str) -> bool { self.skip.has(path) }

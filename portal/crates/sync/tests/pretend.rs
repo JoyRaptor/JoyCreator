@@ -1246,6 +1246,24 @@ fn rules_on_the_disk() {
         let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.as_ref().is_some_and(|n| n.hash == sum(b"two, and longer"))).collect();
         assert_eq!((s.len(), s.iter().all(|s| s.by == 1)), (1, flaw == 0), "mistake {flaw}: {s:?}");
     }
+    for (flaw, new) in [(0, false), (107, false), (0, true), (107, true)] { // one of two equal files is put back, then the other one is changed: what was put back stays so
+        let first: &[(&str, &[u8])] = if new { &[] } else { &[("a.md", b"one"), ("b.md", b"two")] };
+        let mut d = pair(if new { 1070 } else { 107 }, flaw, first);
+        d[1].0.scan(9).unwrap(); // what was there before is no news
+        for n in ["a.md", "b.md"] { std::fs::write(d[1].1.join(n), b"the same").unwrap(); }
+        rest();
+        d[1].0.scan(9).unwrap();
+        let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.as_ref().is_some_and(|n| n.path == "a.md")).collect();
+        assert_eq!(d[1].0.put_back(&s.iter().collect::<Vec<_>>(), 1).unwrap(), [true]);
+        std::fs::write(d[1].1.join("b.md"), b"written since").unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        d[1].0.disk.arrived_small(b"one").unwrap();
+        d[1].0.apply().unwrap();
+        let there: Vec<(String, Vec<u8>)> = d[1].0.core.index.values().map(|e| (e.path.clone(), std::fs::read(d[1].1.join(&e.path)).unwrap())).collect();
+        let b = ("b.md".to_string(), b"written since".to_vec());
+        assert_eq!(there == if new { vec![b] } else { vec![("a.md".into(), b"one".to_vec()), b] }, flaw == 0, "mistake {flaw}, new {new}: {there:?}");
+    }
     for flaw in [0, 80] { // one of two versions was deleted: the diary knows that another one stayed
         let (mut d, _, _, three) = two(80, flaw);
         std::fs::remove_file(d[1].1.join(d[1].0.core.index[&three].path.clone())).unwrap();

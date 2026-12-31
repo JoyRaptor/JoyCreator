@@ -51,9 +51,10 @@ fn stuff(seed: u64, n: usize) -> Vec<u8> { let mut r = Rng(seed); let mut v = Ve
 struct Dev { hub: Hub, at: PathBuf, me: u64, name: &'static str, _ev: Mutex<Receiver<Event>> }
 struct Place(PathBuf);
 impl Drop for Place { fn drop(&mut self) { if !std::thread::panicking() { let _ = fs::remove_dir_all(&self.0); } } }
-/// Phones cannot tell whether somebody is still writing a file, so one that was saved a moment ago is left alone, and counts as news when the
-/// folder is given to somebody in that moment. A test that wrote its files just now waits for that.
-fn rested(d: &Dev) -> &Dev { if cfg!(unix) { std::thread::sleep(Duration::from_millis(700)); } d }
+/// Phones cannot tell whether somebody is still writing a file, and on Windows the virus scanner may still have it open. So one that was
+/// saved a moment ago is left alone, and counts as news when the folder is given to somebody in that moment. A test that wrote its files
+/// just now waits for that.
+fn rested(d: &Dev) -> &Dev { std::thread::sleep(Duration::from_millis(if cfg!(unix) { 700 } else { 400 })); d }
 fn place(name: &str) -> Place { let p = std::env::temp_dir().join(format!("joyportal-test-{name}-{}", std::process::id())); let _ = fs::remove_dir_all(&p); fs::create_dir_all(&p).unwrap(); Place(p) }
 fn dev(root: &Path, me: u64, name: &'static str) -> Dev {
     let at = root.join(name);

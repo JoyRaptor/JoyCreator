@@ -49,7 +49,7 @@
     if (need[0] === 'asked') return ['Shall it take part again?', count];
     const w = (f.with || []).find(x => x.here && x.lacks && x.lacks.files);
     const calm = { paused: 'Paused', drive_away: 'Its drive is not plugged in', looking: 'Looking through it', no_room: `Waiting for room, ${size(n.bytes || 0)}`, alone: 'Waiting for the others',
-      coming: `${files(n.files || 0)} to come, ${size(n.bytes || 0)}`, giving: w ? w.name + ' is still getting its files' : 'On its way' }[n.is];
+      coming: `${files(n.files || 0)} to come, ${size(n.bytes || 0)}`, giving: w ? `${w.name} still needs ${files(w.lacks.files)}, ${size(w.lacks.bytes || 0)}` : 'On its way' }[n.is];
     if (!calm || n.is === 'alone') { const o = (f.with || []).find(x => old(x.id, versions)); if (o) return [old(o.id, versions, o.name), 0]; }
     return [calm || (f.mode !== 'same' ? 'Safe copy, ' : f.receives ? 'Only receives, ' : '') + files(f.files || 0), 0];
   }

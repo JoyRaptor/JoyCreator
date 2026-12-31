@@ -783,6 +783,11 @@ fn nonsense_is_refused_in_plain_words() {
     ] {
         not_done(&na, "folder_set", args);
     }
+    let y = place(&a, "more");
+    for with in [json!([null]), json!([{"id": at_b}]), json!(at_b)] {
+        na.refused("folder_add", json!({"path": y, "mode": "same", "with": with}));
+    }
+    assert_eq!(na.ok("folders", json!({}))["folders"].as_array().unwrap().len(), 1);
     na.refused("folder_set", json!({"id": "x", "device": "here", "want": "on"}));
     na.refused("folder_set", json!({"id": id, "device": "here"}));
     assert!(keeps(&na, &id));

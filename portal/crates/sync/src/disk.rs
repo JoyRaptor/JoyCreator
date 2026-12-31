@@ -250,6 +250,14 @@ pub const REMEMBER: i64 = 180 * 24 * 3600 * 1_000_000_000;
 pub fn mark_of(device: u64) -> u64 { let h = blake3::hash(&device.to_le_bytes()); u64::from_le_bytes(h.as_bytes()[..8].try_into().unwrap_or_default()) & 0x3fff }
 /// The mark of the device that did this, and one bit so that it is never 0; 0 if nobody did it.
 fn mark(s: &Step) -> u64 { match (s.by, s.life) { (0, 0) => 0, (0, l) => 0x4000 | l & 0x3fff, (d, _) => 0x4000 | mark_of(d) } }
+impl RealDisk {
+    /// Files with the same contents wait in one place, which has the time of whichever was asked for last. So each gets its own time just
+    /// before it is put in place, and on the drive as well: after a power cut it must not look as if somebody had touched it.
+    fn own_date(&self, from: &Path, item: &Item) -> Res<()> {
+        if fs::metadata(from).and_then(|m| m.modified()).map_or(true, |t| t == at_time(item.mtime)) { return Ok(()); }
+        File::options().write(true).open(from).and_then(|f| { f.set_modified(at_time(item.mtime))?; f.sync_all() }).map_err(stop("cannot set the time of", from))
+    }
+}
 /// Reads the list, up to the first thing in it that is damaged, or that the notebook does not know after a crash, and opens it for writing.
 /// Of what the notebook does not know only that stays which this program did to the files here: it was done all the same.
 /// What is older than half a year goes, now and then.
@@ -801,6 +809,7 @@ impl Disk for RealDisk {
     fn create(&mut self, item: &Item) -> Res<Option<Stat>> {
         self.fit.remove(&item.path);
         let (from, to) = (self.arrived_at(&item.hash), self.real(&item.path));
+        self.own_date(&from, item)?;
         let Ok(Some((_, mine))) = self.stat_at(&from) else { return Ok(None) };
         if !self.safe(&to) { return Ok(None); }
         match self.stat_at(&to) { Ok(None) => {} Err(e) if odd(&e) => return Ok(None), _ => return Ok(None) }
@@ -816,6 +825,7 @@ impl Disk for RealDisk {
         let (from, at, to, out) = (self.arrived_at(&item.hash), self.real(&old.path), self.real(&item.path), self.out(n));
         if out.exists() || !from.exists() || !self.safe(&at) || sys::being_written(&at) { return Ok(None); }
         keep_birth(&at, &from);
+        self.own_date(&from, item)?;
         let Ok(Some((_, mine))) = self.stat_at(&from) else { return Ok(None) };
         // Two steps, neither of which can ever write over something. (The one call that Windows has for this does: it destroys a file
         // that somebody saves in its midst.) The plan in the notebook covers the moment between them.

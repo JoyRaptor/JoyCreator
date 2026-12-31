@@ -42,15 +42,17 @@
   function from(r, look) {
     const me = { id: 'here', name: '', me: true, kind: look.here === 'phone' ? 'phone' : 'computer', color: look.me, state: 'online', room: r.room }, own = (look.devices || []).filter(d => d.mine);
     const lines = [], folders = (r.folders || []).map(f => {
-      const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0));
+      const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0)), whole = Math.max(0, ...L.map(x => x.bytes || 0));
       for (const x of L) {
         if (x.want === 'off' || x.device !== 'here' && !own.some(d => d.id === x.device)) continue;
         const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), idle = x.now === 'waits',      // nobody who has it is there: whatever is missing is not known, so it is never called done
-          part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
+          // By size, not by number: many small files are little of a folder with films in it.
+          left = x.how && (behind || idle) ? Math.max(0, whole - (x.bytes || 0)) : 0,
+          part = !x.how ? 0 : left ? (x.bytes || 0) / whole : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
           // Chosen for this very device: it only comes when one that has it is there.
           first = x.device === 'here' && !x.how, giver = first && L.some(y => y.how && y.device !== 'here' && own.some(d => d.id === y.device && d.state === 'online')),
           why = x.device === 'here' && (look.folders || []).some(q => q.id === f.id && q.moves) ? 'moves' : !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
-        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why, idle: idle || first });
+        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left, togo: behind, why, idle: idle || first });
       }
       return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
     });

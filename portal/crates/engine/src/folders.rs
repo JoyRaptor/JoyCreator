@@ -532,6 +532,15 @@ fn words(args: &Value, key: &str) -> Vec<String> {
     args[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect()
 }
 
+/// The same, where one that is no text must not be passed over: he would think that it was heard.
+fn all_words(args: &Value, key: &str) -> Result<Vec<String>, String> {
+    match &args[key] {
+        Value::Null => Ok(vec![]),
+        Value::Array(all) if all.iter().all(Value::is_string) => Ok(words(args, key)),
+        _ => Err(format!("\"{key}\" is not a list of texts.")),
+    }
+}
+
 fn whole_path(args: &Value) -> Result<PathBuf, String> {
     let path = PathBuf::from(text(args, "path")?);
     path.is_absolute().then_some(path).ok_or_else(|| "Choose a whole folder path.".into())
@@ -757,10 +766,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
                 "keep" => Mode::Keep,
                 _ => return Err("That purpose is not known.".into()),
             };
-            let with = words(args, "with").iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
+            let with = all_words(args, "with")?.iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
             let name = args["name"].as_str().filter(|n| !n.trim().is_empty()).map(str::to_owned);
             let name = name.or_else(|| path.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
-            let leave = words(args, "leave_out");
+            let leave = all_words(args, "leave_out")?;
             later(inner, move |inner| {
                 let _alone = inner.folder_map.alone();
                 // What is left out, and who shall have it, must be known before anybody hears of a file.

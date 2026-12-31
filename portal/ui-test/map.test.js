@@ -51,7 +51,7 @@ test('from the engine: only his own devices, what he took off is gone, and a fol
   const s = M.from({ folders: [{ id: 'm', name: 'Music', on: [{ device: 'a', how: 'same', now: 'same', files: 100, bytes: 9e9, behind: 0, want: 'on' }, { device: 'b', how: 'receives', now: 'room', files: 25, bytes: 1e9, behind: 75, want: 'receive' }, { device: 'g', how: 'same', now: 'same', files: 100, want: 'on' }] },
     { id: 'n', name: 'Notes', on: [{ device: 'here', how: 'same', now: 'working', files: 50, behind: 50, want: 'on' }, { device: 'a', how: 'same', now: 'same', files: 100, want: 'off' }, { device: 'b', want: 'on', waits: true }] }] }, look);
   assert.deepEqual(s.devices.map(d => d.id), ['here', 'a', 'b']);
-  assert.deepEqual(s.lines.map(l => [l.folder, l.device, l.mode, l.is, l.part]), [['m', 'a', 'same', 'done', 1], ['m', 'b', 'copy', 'room', .25], ['n', 'here', 'same', 'moving', .5], ['n', 'b', 'same', 'waits', 0]]);
+  assert.deepEqual(s.lines.map(l => [l.folder, l.device, l.mode, l.is, l.part]), [['m', 'a', 'same', 'done', 1], ['m', 'b', 'copy', 'room', 1 / 9], ['n', 'here', 'same', 'moving', .5], ['n', 'b', 'same', 'waits', 0]]);
   assert.equal(M.told(s.lines[2], s.devices[0]), 'is on its way to this phone, 50 files to come.');
   assert.equal(s.folders[0].bytes, 9e9);
 });
@@ -87,4 +87,15 @@ test('a folder that has not arrived is never called the same, and he is told wha
   assert.equal(says([here({ now: 'same', files: 9 })], 'offline')[0], 'is the same on this phone.');
   assert.equal(says([{ device: 'a', want: 'on', how: 'same', now: 'waits', files: 0, behind: 0 }], 'offline')[0], 'goes to Desk when it is back.');
   assert.equal(says([{ device: 'a', want: 'on', how: 'same', now: 'waits', files: 0, behind: 0 }], 'online')[0], 'comes to Desk when a device that has it is back.');
+});
+
+test('a line is as full as the bytes that are there, not as the number of files', () => {
+  const look = { here: 'phone', me: null, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, state: 'online', kind: 'computer', color: col }] };
+  const l = x => M.from({ folders: [{ id: 'f', name: 'F', on: [{ device: 'here', how: 'same', now: 'same', want: 'on', files: 1140, bytes: 5.8e9, behind: 0 }, { device: 'a', how: 'same', now: 'working', want: 'on', ...x }] }] }, look).lines[1];
+  const some = l({ files: 905, bytes: .8e9, behind: 235 });
+  assert.ok(Math.abs(some.part - .8 / 5.8) < .001);
+  assert.match(M.told(some, look.devices[0]), /is on its way to Desk, 5 GB to come/);
+  // Only a changed file is missing, and the size says nothing: then the number does.
+  assert.equal(l({ files: 1139, bytes: 5.8e9, behind: 1 }).part, 1139 / 1140);
+  assert.equal(l({ now: 'same', files: 1140, bytes: 5.8e9, behind: 0 }).part, 1);
 });

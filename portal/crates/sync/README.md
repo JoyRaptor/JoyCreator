@@ -83,6 +83,8 @@ Every device keeps a list for itself: who did what, in sittings. A sitting ends 
 - It is written down in one piece. What only another device still has comes when that device is here again. If nobody has it any more, `State::lost` names the file.
 - A folder that got its new name only with its files goes when these get their old names back.
 
+`Hub::traces` is for other programs on this device that keep copies of the files, like Joy Creator on the phone: what this program itself took away or renamed here, step by step and as it lay, and until when that is all. What was done here by a person or another program is not in it.
+
 ## A longer memory for notes
 
 For text files of up to 1 MB (Markdown, plain text, canvas and a few more) history keeps one version a week for years. A tenth of its room is reserved for them, so that large pictures do not push them out.

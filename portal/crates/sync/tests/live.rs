@@ -29,6 +29,8 @@ mod review5f;
 mod keeps;
 #[path = "live/closing.rs"]
 mod closing;
+#[path = "live/traces.rs"]
+mod traces;
 #[path = "live/full.rs"]
 mod full;
 use joyportal_sync::{disk::*, hub::*};

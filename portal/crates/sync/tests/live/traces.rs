@@ -1,0 +1,123 @@
+//! What this program itself took away or renamed in a folder, for other programs that keep copies of its files.
+use super::*;
+
+fn two(name: &str, first: &[(&str, &[u8])]) -> (Place, Dev, Dev, Fid, Cable) {
+    let r = place(name);
+    let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
+    for (p, x) in first { put(&a, p, x); }
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+    let c = cable(&a, &b, 0);
+    b.hub.accept(&offered(&b, &f), &b.at).unwrap();
+    calm(&[&a, &b], &f, 30);
+    ms(700);
+    (r, a, b, f, c)
+}
+fn ms(n: u64) { std::thread::sleep(Duration::from_millis(n)); }
+/// Where it lay and where it went, in the order in which it was done; what was done together, by name.
+fn went(d: &Dev, f: &Fid) -> Vec<(String, Option<String>)> { let mut v: Vec<_> = d.hub.traces(f).unwrap().done; v.sort_by(|a, b| (a.0, &a.1.path).cmp(&(b.0, &b.1.path))); v.into_iter().map(|t| (t.1.path, t.1.to)).collect() }
+fn pairs(v: &[(&str, &str)]) -> Vec<(String, Option<String>)> { v.iter().map(|x| (x.0.into(), (!x.1.is_empty()).then(|| x.1.into()))).collect() }
+fn since_1970(t: std::time::SystemTime) -> i64 { t.duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as i64 }
+
+#[test]
+fn t1_what_it_did_here() {
+    let (r, a, b, f, c) = two("t1", &[("gone.json", b"gone"), ("old.json", b"old name"), ("caps.json", b"caps"), ("Set/a.json", b"a"), ("Set/b.json", b"b"), ("twice.json", b"twice"), ("both.json", b"both"), ("mine.json", b"mine"), ("moved.json", b"moved"), ("new.json", b"new")]);
+    assert_eq!((went(&a, &f), went(&b, &f)), (vec![], vec![]), "the first copy takes nothing away");
+    let time = since_1970(fs::metadata(b.at.join("gone.json")).unwrap().modified().unwrap());
+    // on the phone itself: none of it is this program's doing, there. On the laptop it is
+    fs::remove_file(b.at.join("mine.json")).unwrap();
+    fs::rename(b.at.join("moved.json"), b.at.join("here.json")).unwrap();
+    put(&b, "new.json", b"changed here");
+    calm(&[&a, &b], &f, 20);
+    assert_eq!(went(&b, &f), vec![]);
+    assert_eq!(went(&a, &f), pairs(&[("mine.json", ""), ("moved.json", "here.json")]));
+    // elsewhere: deleted, renamed, only its capitals, a whole folder
+    let before = since_1970(std::time::SystemTime::now());
+    fs::remove_file(a.at.join("gone.json")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    let t = b.hub.traces(&f).unwrap();
+    assert_eq!((t.root.clone(), t.done.len(), t.coming.len()), (b.at.clone(), 1, 0));
+    assert!(before < t.done[0].0 && t.done[0].0 <= t.until && t.until <= since_1970(std::time::SystemTime::now()));
+    assert_eq!((t.done[0].1.size, t.done[0].1.mtime), (4, time), "the time that it had on this disk");
+    fs::rename(a.at.join("old.json"), a.at.join("later.json")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    fs::rename(a.at.join("caps.json"), a.at.join("Caps.json")).unwrap();
+    until("the capitals", 20, || went(&b, &f).len() == 3);
+    fs::rename(a.at.join("Set"), a.at.join("Sets")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    let mut all = vec![("gone.json", ""), ("old.json", "later.json"), ("caps.json", "Caps.json"), ("Set/a.json", "Sets/a.json"), ("Set/b.json", "Sets/b.json")];
+    assert_eq!(went(&b, &f), pairs(&all));
+    // renamed and then deleted, while it was there for both and in one go
+    fs::rename(a.at.join("twice.json"), a.at.join("second.json")).unwrap();
+    until("the new name", 20, || b.at.join("second.json").exists());
+    fs::remove_file(a.at.join("second.json")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    c.cut.store(true, Relaxed);
+    ms(300);
+    fs::rename(a.at.join("both.json"), a.at.join("other.json")).unwrap();
+    ms(500);
+    fs::remove_file(a.at.join("other.json")).unwrap();
+    ms(500);
+    let _c = cable(&a, &b, 0);
+    until("gone", 20, || !b.at.join("both.json").exists());
+    calm(&[&a, &b], &f, 20);
+    all.extend([("twice.json", "second.json"), ("second.json", ""), ("both.json", "")]);
+    assert_eq!(went(&b, &f), pairs(&all));
+    // changed and renamed is renamed; and something else is there under the old name again
+    put(&a, "Caps.json", b"changed too");
+    fs::rename(a.at.join("Caps.json"), a.at.join("caps2.json")).unwrap();
+    until("changed too", 20, || fs::read(b.at.join("caps2.json")).is_ok_and(|x| x == b"changed too"));
+    calm(&[&a, &b], &f, 20);
+    let is = went(&b, &f);
+    assert!(is.contains(&("Caps.json".into(), Some("caps2.json".into()))) && !is.contains(&("Caps.json".into(), None)), "{is:?}");
+    // paused: nothing is said, and what was said last still holds
+    b.hub.pause(&f, true).unwrap();
+    until("paused", 10, || st(&b, &f).now == Now::Paused);
+    assert_eq!(b.hub.traces(&f), None);
+    b.hub.pause(&f, false).unwrap();
+    until("again", 20, || b.hub.traces(&f).is_some());
+    assert_eq!(went(&b, &f), is);
+    // and it is still known after a restart
+    b.hub.stop();
+    assert_eq!((b.hub.traces(&f), b.hub.all_folders().is_none(), b.hub.folders().len()), (None, true, 0), "closed is not given up");
+    let b = dev(&r.0, 2, "Phone");
+    until("said again", 20, || b.hub.traces(&f).is_some());
+    assert_eq!((went(&b, &f), b.hub.all_folders().unwrap().len()), (is, 1));
+    a.hub.stop();
+    b.hub.stop();
+}
+
+/// A new file that is taken back by "put back" on this very device is taken away by this program, and so is an answer to a question.
+#[test]
+fn t2_put_back_and_answers() {
+    let (_r, a, b, f, _c) = two("t2", &[("one.json", b"one"), ("two.json", b"two")]);
+    put(&a, "more.json", b"more");
+    fs::remove_file(a.at.join("one.json")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    assert_eq!(went(&b, &f), pairs(&[("one.json", "")]));
+    let n = b.hub.diary(&f, None, 1)[0].n;
+    assert_eq!(b.hub.put_back(&f, n, None).unwrap().back, 2);
+    until("put back", 20, || !b.at.join("more.json").exists() && b.at.join("one.json").exists());
+    calm(&[&a, &b], &f, 20);
+    assert_eq!(went(&b, &f), pairs(&[("one.json", ""), ("more.json", "")]));
+    assert_eq!(went(&a, &f), pairs(&[("more.json", "")]));
+    // two versions of one file, and the person on this device keeps one of them
+    b.hub.pause(&f, true).unwrap();
+    until("paused", 10, || st(&b, &f).now == Now::Paused);
+    put(&a, "two.json", b"from the laptop");
+    put(&b, "two.json", b"from the phone");
+    ms(700);
+    b.hub.pause(&f, false).unwrap();
+    until("two versions", 20, || st(&b, &f).doubles.len() == 1 && tree(&b.at).values().filter(|v| v.starts_with(b"from")).count() == 2);
+    calm(&[&a, &b], &f, 20);
+    let (before, d) = (tree(&b.at), st(&b, &f).doubles[0].clone());
+    assert!(b.hub.keep_other(&f, &d).is_some());
+    until("one version", 20, || tree(&b.at).values().filter(|v| v.starts_with(b"from")).count() == 1);
+    calm(&[&a, &b], &f, 20);
+    // of the two names one is gone, and that is said on the device where it was chosen too
+    let missing: Vec<String> = before.keys().filter(|k| !b.at.join(k).exists()).cloned().collect();
+    assert_eq!(missing.len(), 1);
+    assert!(went(&b, &f).iter().any(|t| t.0 == missing[0]), "{missing:?}: {:?}", went(&b, &f));
+    assert!(b.at.join("two.json").exists(), "the one that stays takes the plain name");
+    a.hub.stop();
+    b.hub.stop();
+}

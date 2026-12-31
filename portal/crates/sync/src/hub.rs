@@ -3,7 +3,7 @@
 //! The app gives it a [`Line`] for every device that is connected, and the paths that the system reports as changed. Everything
 //! else happens in here, in threads of its own; no call waits for the network.
 use crate::core::*;
-use crate::diary::{Sitting, Step, What};
+use crate::diary::{Sitting, Step, Trace, What};
 use crate::disk::*;
 use crate::engine::*;
 use crate::sys::{self, Kind};
@@ -417,6 +417,19 @@ pub struct Happened {
     /// So many were changed since in another way: these stay as they are when the rest is put back.
     pub since: usize,
 }
+/// What this program itself took away or renamed in one folder on this device, for other programs here that keep copies of its files.
+/// Paths are relative to `root`, with `/`, as the files lay on this disk.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Traces {
+    /// Where the folder lies.
+    pub root: PathBuf,
+    /// Until this moment it is all of that, in billionths of a second since 1970.
+    pub until: i64,
+    /// What was done in the last half year, the oldest first, and when it was written down: soon after it was done.
+    pub done: Vec<(i64, Trace)>,
+    /// These were taken away, or are missing, and come back to the same place: nobody deleted them.
+    pub coming: Vec<String>,
+}
 /// The answer to [`Hub::put_back`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PutBack {
@@ -607,6 +620,7 @@ enum Cmd {
     Diary(Option<u64>, usize, Sender<Vec<Happened>>),
     Happened(u64, Option<String>, usize, Sender<Option<Vec<Did>>>),
     PutBack(u64, Option<HashSet<String>>, Sender<Option<PutBack>>),
+    Traces(Sender<Traces>),
     BringBack(u64),
     /// Which of the two goes, if they are still what the person saw.
     Choose(Double, bool, Sender<Option<Undo>>),
@@ -864,6 +878,9 @@ impl Hub {
     }
     /// All folders of this device.
     pub fn folders(&self) -> Vec<Setup> { lock(&self.0.folders).values().map(|f| f.setup.clone()).collect() }
+    /// The same for whoever clears up after folders that are not kept any more: nothing once this has been stopped, because then they are
+    /// not gone, only closed.
+    pub fn all_folders(&self) -> Option<Vec<Setup>> { let all = self.folders(); (!self.0.over.load(Relaxed)).then_some(all) }
     /// What to show for one.
     pub fn state(&self, id: &Fid) -> Option<State> { let mut s = lock(&self.0.folders).get(id).map(|f| State { moving: lock(&f.moving).values().cloned().collect(), ..lock(&f.state).clone() })?;
         // known at once, even while the folder is busy with something long
@@ -918,6 +935,10 @@ impl Hub {
     /// The files of one entry, by name, at most `most`; to go on, give the last name as `after`. Nothing if there is no such entry (any
     /// more). Files with the same name always come together, so there may be a few more.
     pub fn happened(&self, id: &Fid, n: u64, after: Option<&str>, most: usize) -> Option<Vec<Did>> { let (tx, rx) = channel(); self.tell(id, Cmd::Happened(n, after.map(String::from), most, tx)); rx.recv_timeout(Duration::from_secs(20)).ok()? }
+    /// What this program itself did in the folder here, and until when that is all. What was done here by a person or another program is not
+    /// in it. Nothing while it cannot be said: the folder is paused, its drive is away, or something was cut off and not looked at since.
+    /// Then what was said last still holds, until the moment named there.
+    pub fn traces(&self, id: &Fid) -> Option<Traces> { let (tx, rx) = channel(); self.tell(id, Cmd::Traces(tx)); rx.recv_timeout(Duration::from_secs(20)).ok() }
     /// Undoes an entry on all devices, or only the files named: each becomes again what it was before. What was changed since stays as it
     /// is, and what goes now goes to history. This is an entry of its own, so it can be undone in the same way. Nothing if it cannot be done now, because the folder is paused, its
     /// drive is away, this device only keeps a safe copy, or the entry is too old. Contents that no device has any more: see
@@ -1724,6 +1745,15 @@ impl Worker {
                 let most = most.max(1);
                 if all.len() > most { let last = all[most - 1].path.clone(); let n = all.iter().take_while(|d| d.path <= last).count(); all.truncate(n); }
                 let _ = to.send(Some(all));
+            }
+            Cmd::Traces(to) => {
+                // the time first: whatever is done later is later than that
+                let until = now();
+                let Some(e) = self.eng.as_ref().filter(|e| !self.setup.paused && e.all_noted()) else { return Ok(()) };
+                let done = e.disk.traces.iter().filter(|t| t.0 >= until - REMEMBER).cloned().collect();
+                let coming = e.watch.coming().filter(|p| !e.core.index.contains_key(&key(p))).map(String::from).collect::<Vec<_>>();
+                let Some(e) = &mut self.eng else { return Ok(()) };
+                let _ = to.send(Traces { root: self.setup.path.clone(), until, done, coming: coming.iter().map(|p| e.disk.lies_at(p)).collect() });
             }
             Cmd::PutBack(n, only, to) => {
                 if self.setup.paused || self.setup.keeps() || !self.begin()? { let _ = to.send(None); return Ok(()); }

@@ -32,7 +32,7 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: give && d == 0, keep: only_gets(d), kept: one && !only_gets(d), joining: only_gets(d), young: Some(BTreeSet::new()), ..Default::default() };
         let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: 0, busy: 0, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: true, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: true, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         c.start(d, false);
     }
@@ -387,6 +387,7 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
         m.did.extend(m.mine.iter().map(|x| (*x.0, *x.1))); m.ever.extend(m.mine.iter().map(|x| (*x.0, *x.1)));
         for (w, d) in &m.mine { m.first.entry(*w).or_insert(*d); }
         for o in 0..n { if let Some(e) = wrong_list(&mut c, o, &mut lay[o], &m, crash > 0, &mut hist[o]) { return Err(fail(&c, format!("LIST on D{}: {e}", o + 1))); } }
+        for o in 0..n { if let Some(e) = wrong_record(c.devs[o].eng.as_ref().unwrap()) { return Err(fail(&c, format!("RECORD on D{}: {e}", o + 1))); } }
         m.mine.clear();
         // what somebody is still asked about shows in the list only after the answer
         m.did.retain(|x| (0..n).any(|o| c.questions(o).values().any(|w| *w == x.0)));

@@ -475,6 +475,9 @@ pub struct Core {
     pub asking: Option<i64>,
     /// Deleted here just now.
     pub dropped: BTreeSet<(Id, Hash)>,
+    /// What this program itself took away, replaced or renamed on this disk since that was last written down: where it lay, which contents,
+    /// and the time that it had there.
+    pub ours: BTreeMap<(String, Hash), i64>,
     /// What this device wrote down in each of these runs after that number, nobody else has heard of.
     pub alone: BTreeMap<u64, u64>,
     /// Of those that are asked about, the ones that did not vanish: what lies in their place was damaged. With what lies there.
@@ -1211,6 +1214,7 @@ impl Core {
     /// A person chose: this version goes. If another version lies beside it, that one takes the plain name. The file itself has to be
     /// taken away first.
     pub fn discard(&mut self, k: &str) {
+        self.by_us(k);
         let id = self.index.get(k).map(|e| e.id);
         self.gone(k);
         // the other one is chosen, and that is said aloud: if somebody else chooses the other way round at the same time, both stay
@@ -1459,13 +1463,16 @@ impl Core {
     /// The file is really there, so what is new about it holds for it too.
     pub fn did_know(&mut self, k: &str, i: &Item) { if let Some(e) = self.index.get_mut(k) { (e.dots, e.place, e.main) = (i.dots.clone(), i.place.clone(), i.main); self.new_index.insert(k.into()); } }
     /// A file has its new name.
-    pub fn did_rename(&mut self, from: &str, to: &str, place: &[Dot], stat: Stat) { if let Some(mut e) = self.take_entry(from) { (e.path, e.stat) = (to.into(), stat); if !self.flaw.is(9) { e.place = place.to_vec(); } self.put_entry(e); } }
+    pub fn did_rename(&mut self, from: &str, to: &str, place: &[Dot], stat: Stat) { self.by_us(from); if let Some(mut e) = self.take_entry(from) { (e.path, e.stat) = (to.into(), stat); if !self.flaw.is(9) { e.place = place.to_vec(); } self.put_entry(e); } }
     /// New contents are in place.
     pub fn did_put(&mut self, i: &Item, stat: Stat) {
+        self.by_us(&key(&i.path));
         self.put_entry(Entry { id: i.id, path: i.path.clone(), hash: i.hash, size: i.size, mtime: i.mtime, dots: i.dots.clone(), place: i.place.clone(), main: i.main, stat });
     }
     /// A file is no longer here, by the engine's own doing.
-    pub fn did_remove(&mut self, k: &str) { self.take_entry(k); }
+    pub fn did_remove(&mut self, k: &str) { self.by_us(k); self.take_entry(k); }
+    /// What lies there goes, or gets another name, by the engine's own doing.
+    fn by_us(&mut self, k: &str) { if let Some(e) = self.index.get(k) { self.ours.insert((k.into(), e.hash), e.stat.mtime); } }
     /// The time was set.
     pub fn did_time(&mut self, k: &str, mtime: i64, stat: Stat) { if let Some(e) = self.index.get_mut(k) { (e.mtime, e.stat) = (mtime, stat); self.new_index.insert(k.into()); } }
     /// A folder is there.

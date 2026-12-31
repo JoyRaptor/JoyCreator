@@ -1953,6 +1953,9 @@ public final class FxLivePreviewController {
 
     /** Build the content signature for the below-blend bitmap cache (spec §2). */
     @NonNull
+    /** Draw the frame again as it stands: something outside the plan changed how it is drawn (the mask's editing aids). */
+    public void drawAgain() { view.requestFrame(); }
+
     private static String buildBelowBlendSignature(
             @NonNull java.util.List<TextOverlayItem> visTexts,
             @NonNull java.util.List<SpriteOverlayItem> visSprites,

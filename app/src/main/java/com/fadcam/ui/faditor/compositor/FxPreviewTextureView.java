@@ -208,6 +208,9 @@ public class FxPreviewTextureView extends TextureView
             + "uniform float uPipMaskFeather[__MASKN__];\n"
             + "uniform float uPipMaskOp[__MASKN__];\n"
             + "uniform float uPipMaskInvert;\n"
+            // MaskAids: the least the mask may hide the object to while its Mask tab is open (0 otherwise, and
+            // always 0 in the film, which has no such uniform).
+            + "uniform float uPipMaskFaint;\n"
             + "uniform vec2 uPipTexel;\n"
             + "uniform float uMatteOn;\n"
             + "uniform sampler2D uMatteSampler;\n"
@@ -253,7 +256,7 @@ public class FxPreviewTextureView extends TextureView
             + "      }\n"
             // HOLE BY DEFAULT — see fxMaskCover in MaskSdf.GLSL_MASK_FN, the single
             // statement of this policy shared by all three GL consumers.
-            + "      cover = fxMaskCover(inside, uPipMaskInvert);\n"
+            + "      cover = max(fxMaskCover(inside, uPipMaskInvert), uPipMaskFaint);\n"
             + "    }\n"
             + "    if (uMatteOn > 0.5) {\n"
             + "      vec2 mp = vFxUv - uMatteCentre;\n"
@@ -3800,6 +3803,9 @@ public class FxPreviewTextureView extends TextureView
         Integer compiled = shapesCompiled.get(program);
         PipGl.applyUniforms(program, p, Math.round(vw / texelScale), Math.round(vh / texelScale),
                 compiled == null ? -1 : compiled);   // uTexel in SOURCE pixels (STU-7j)
+        // MaskAids, the EDITOR only: set here and not in PipGl, which the film draws through too. The film's
+        // programs never have this uniform written, so there it stays 0.
+        setF(program, "uPipMaskFaint", com.fadcam.ui.faditor.tools.MaskAids.faintOf(p.clipId));
         setSampler(program, "uTexSampler", targets[src][0], 0, true);
         int loc = GLES20.glGetUniformLocation(program, "uPipTexture");
         if (loc >= 0) {

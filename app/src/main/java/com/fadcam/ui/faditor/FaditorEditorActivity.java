@@ -4025,6 +4025,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Override
     protected void onDestroy() {
+        com.fadcam.ui.faditor.tools.MaskAids.unlisten(maskAidsRedraw);
         com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);   // not on pause: drawing a card pauses this screen, and that is when it asks
         cc.joycreator.textlab.LookQuiet.exportingGone(exportRunning);
         dropChatHere();
@@ -4170,6 +4171,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         transitionPreviewOverlay = findViewById(R.id.transition_preview_overlay);
         glTransitionPreviewView = findViewById(R.id.gl_transition_preview_view);
         overlayLayer = findViewById(R.id.overlay_layer);
+        // The mask's editing aids (outline, hidden part faint) come and go with the Mask tab: draw the picture again.
+        com.fadcam.ui.faditor.tools.MaskAids.listen(maskAidsRedraw);
         layerImageOverlay = findViewById(R.id.layer_image_overlay);
         if (layerImageOverlay != null) {
             layerImageOverlay.setRectProvider(this::computeCanvasRect);
@@ -36768,6 +36771,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * covered no device the GL path does not, and keeping it meant maintaining a second
      * translation of every effect body that no one would notice going stale.</p>
      */
+    private final Runnable maskAidsRedraw = () -> {
+        if (overlayLayer != null) overlayLayer.invalidate();
+        if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+        if (fxLivePreview != null) fxLivePreview.drawAgain();
+    };
+
     private void syncAdjustmentPreview(long absoluteMs) {
         if (project == null) return;
         // SPEC J — the CORRECTED overlay clock, once at the door. Every caller passes the
@@ -39032,9 +39041,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         ctx, c, tabHost::onChanged)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, c, spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), c.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.chromaTab(
@@ -43484,10 +43493,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // a PiP does, so BOTH export paths honour them), and the preview shows them too: no caveat.
                 // "Move with the object" is offered now: the image supplies its pose on the
                 // timeline clock (TextOverlayItem.timelinePose), which is what was missing.
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
                         spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 // Chroma key reaches the export shader (ImageBlendGlEffect, the same shared
@@ -46400,9 +46409,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         compSession = compositingSession(spec, apply);
         return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
-                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)));
+                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId()));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */

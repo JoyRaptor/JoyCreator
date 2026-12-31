@@ -10,6 +10,8 @@ import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.ui.dialogkit.JoyBanner;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -21,7 +23,7 @@ import org.junit.runner.RunWith;
  */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushFingerHintTest extends JoyBrushHands {
-    private static final String TOLD = "The pen draws. One finger selects, two move the page.", BUTTON = "Let a finger", MISLEADS = "The selection has no area";
+    private static final String TOLD = "The pen draws. One finger selects, two move the page.", MISLEADS = "The selection has no area";
 
     private boolean penBefore;
 
@@ -146,7 +148,7 @@ public class JoyBrushFingerHintTest extends JoyBrushHands {
         long from = SystemClock.uptimeMillis();
         while (SystemClock.uptimeMillis() < from + 8000) {
             line |= seen("=" + TOLD) != null;
-            button |= seen(BUTTON) != null;
+            button |= line && seen(v -> v instanceof android.widget.TextView && v.isClickable() && isIn(v, JoyBanner.showing())) != null;
             misleads |= seen(MISLEADS) != null;
             if (!pictured && (line || button || misleads || SystemClock.uptimeMillis() > from + 2000)) {
                 Emu.sleep(600);                                                             // (it slides in)
@@ -161,6 +163,11 @@ public class JoyBrushFingerHintTest extends JoyBrushHands {
         check(!button, "it offers no button");
         check(!misleads, "it does not say \"" + MISLEADS + "\"");
         until(10_000, () -> seen(TOLD) == null && seen(MISLEADS) == null);
+    }
+
+    private static boolean isIn(View v, View whole) {
+        for (Object p = v; p instanceof View; p = ((View) p).getParent()) if (p == whole) return whole != null;
+        return false;
     }
 
     /** How many places of the middle of the page, where the finger went, are not as they were. */

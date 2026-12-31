@@ -146,7 +146,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest: green; counters and timers none (near: TextEntranceParityTest, by code) |
-| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest: red, Small caps looks the same as All caps; the width is green |
+| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest, StateWalkSmallCapsTest |
 | 366, 1003 | Saved looks for text | Drawer, Text, Save look; tap it on another | whole look carried, one Undo | TitleScreen look | none (near: owed_look_apply, studio_saved_looks, no film) |
 | 682, 716 | A title wears a TitleScreen look | Drawer, Text, the Look row | the look shows, same in the film | effects, animation | none |
 | 370 | Look sliders on a title | Look row, Look sliders | redraws as it moves, one Undo a grab | - | none |

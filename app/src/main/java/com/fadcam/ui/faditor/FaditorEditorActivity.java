@@ -2988,6 +2988,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     });
                 }, "project-integrity").start();
                 offerCutShortFilms(scanTarget);
+                holdClipsToTheirFilms(scanTarget);
                 // DURABILITY (road_map Tier-1): rescue any extracted-audio clips still pointing at the
                 // OS-cleanable cache dir by copying them into the durable files/ dir + rewriting the URI.
                 migrateAudioClipsToDurableStorage();
@@ -9155,6 +9156,57 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             if (!old.isEmpty()) runOnUiThread(() -> askCutShortFilms(p, old, 0));
         }, "cut-short-films").start();
+    }
+
+    /**
+     * STU-shortfilm: a film put back shorter than the project noted. The export ends its clip where the film ends, so the
+     * project does too, and everything after it follows. {@link #correctDurationFromPlayer} sees only the first clip played.
+     */
+    private void holdClipsToTheirFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p) {
+        final java.util.Map<Uri, Long> films = new java.util.LinkedHashMap<>();
+        final Timeline tl = p.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (!c.isImageClip() && !c.isGeneratedSlide() && c.getSourceUri() != null) films.put(c.getSourceUri(), 0L);
+        }
+        if (films.isEmpty()) return;
+        new Thread(() -> {
+            for (java.util.Map.Entry<Uri, Long> film : films.entrySet()) {
+                try {
+                    film.setValue(cc.joycreator.film.RealFilmLength.of(
+                            getApplicationContext(), resolveToFile(film.getKey()), film.getKey()));
+                } catch (Exception e) {
+                    FLog.w(TAG, "length of a film not read", e);
+                }
+            }
+            runOnUiThread(() -> shortenToFilms(p, films));
+        }, "film-lengths").start();
+    }
+
+    private void shortenToFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
+        if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
+        final Timeline tl = p.getTimeline();
+        final java.util.List<Clip> shorter = new java.util.ArrayList<>();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            Long film = c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null ? null : films.get(c.getSourceUri());
+            // Half a second passes, as in correctDurationFromPlayer; a clip that starts past the film's end has nothing to end at.
+            if (film != null && film > c.getInPointMs() && c.getSourceDurationMs() - film > 500) shorter.add(c);
+        }
+        if (shorter.isEmpty()) return;
+        boolean moved = false;
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+        for (Clip c : shorter) {
+            long film = films.get(c.getSourceUri());
+            FLog.w(TAG, "The film is shorter than the project says: " + film + " ms, not " + c.getSourceDurationMs());
+            if (c.getOutPointMs() > film) {
+                c.setOutPointMs(film);
+                moved = true;
+            }
+            c.setSourceDurationMs(film);
+        }
+        endStructuralEdit(anchorsBefore, "durationCorrection");
+        if (moved) rippleAnswerHost().applyLayerTimes(() -> { });   // the player and the save follow
     }
 
     /** "15 s", "1 min 5 s". */

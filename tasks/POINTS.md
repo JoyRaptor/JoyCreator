@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 385 points**
+**Total open: 412 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 67 |
+| Studio | 94 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,22 +35,32 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **385** |
+| **Total** | **412** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (67)
+## Studio (94)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
-| STU-cutframes | In the exported film each clip's first picture stands still and the next four are missing (about a sixth of a second) after every cut, seen on the emulator only (its decoder may be the cause): one export on a phone decides. And two pictures that end exactly at a cut still show on the first picture after it in the film; the paused preview has them gone (StateWalkCutFramesTest stays red) | 3 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
-| STU-cuttap | A tap just right of a cut puts the playhead a hair before it and picks the earlier clip (the 4 dp after a clip belong to that clip in EditorTimelineView.hitTestSegment; StateWalkCutTapTest stays red) | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
-| STU-shortfilm | When a film file is shorter than the project noted, the project opens 8.5 s long and the film comes out 7.0 s (StateWalkSpeedCutTest stays red on this part) | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-cutframes | Second half MENDED and landed 12-30: what ends exactly at a cut is no longer on the first film picture after it (8.5 % to 0.3 %); titles, sprites, small films and visualizers ending at a cut follow the same rule but were not walked. OPEN: in the exported film each clip's first picture stands still and the next four are missing after every cut, seen on the emulator only: one export on a phone decides (on the walk session's list) | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | With stained_glass, led_board, flag_wave or steamed_glass on a clip, still or layer the film is not written on the emulator (its own encoder errors): a person would see the export fail. Which of the four, and whether a phone does it, unknown: one export of each on a phone decides | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-stillblack | IN DOUBT since 12-30 evening (the test's own film may be at fault, not Studio; the Surface is proving it; do not mend before): Still with "Extend to start" on a 2x clip: the exported film is black for that second, only the layers show, and the preview is black too; the clip's first frame should be held (2 of 2 exports; StateWalkStillTest stays red) | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-prevblack | After a trim, a speed change or a loop the preview goes black at the playhead and stays black for 8 s and more until the playhead moves (2 of 2 runs; whether the edit or the tap on "Leave them" does it is open). Also seen once: from the next clip back to 0 on a 2x clip, black for 8 s with the layers visible | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stilllayers | During a Still the layers stand still in the preview but move on in the film; a moving picture freezes at the clip's last moment and shows past its own end; with a held start the layers are 1 s behind over the clip. Right after Still is set the preview sticks on the frame under the playhead over the whole clip and hold. Small: the film's Still holds one frame later than the preview | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-croprot | Rotate on a cropped clip shows a different narrow strip, not the kept part turned (4 of 4 runs; StateWalkCropTest stays red) | 2 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-flipturn | On a clip turned a quarter, "Flip horizontal" mirrors top to bottom and "Flip vertical" left to right (3 of 3 runs; StateWalkTurnTest stays red) | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-w-overlayadd | Add > Video overlay opens Android's folder access screen for the whole phone, so no video can be put on top without granting it, while "Video clip" and New project use the app's own list (M4). The top pin "Media browser" opens the same screen (M3). Both should use our own chooser | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-newunder | A new text layer and a duplicated layer land UNDER what is there and cannot be seen, with no word of why (M14, M16): new things belong on top | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-paintframe | "Paint on this frame in JoyBrush": what comes back is the whole frozen video frame with the paint on it, which hides the moving film, not just the paint (M8). Android Back in JoyBrush drops the way home without a word, and the real way is Joybot > Files > Export > Back to Studio; nothing on the paint screen says Studio is waiting (M6, M7) | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-imagepick | The strip's "Image" goes straight to Android's "Complete action using" box, and Add image offers no pick from the app's own Library (M1, M2) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The wrong "preview shows the whole image" text (M10) was already taken out in STU-masksmall after this phone's build; the default of a new mask (hole or inside) is the owner's open choice | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
@@ -1390,3 +1400,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-w-voldrag mended, 3 to 1. Total 378
 - 2026-12-30 Studio walk of cuts and speed: four new rows (+8). The motion-order class ran to its end green (27 cases) on the lane mend. Total 386
 - 2026-12-30 STU-maskwhere: masks on titles built and walked (StateWalkMaskTitleTest 2 of 2 in the cloud, failed before; the Surface's mask-stack and mask-move walks and the Studio suite pass with it). 3 to 2: documents, cards, sprites, visualizers and main clips are left. Net -1
+- 2026-12-30 Studio walk of crop, turn, loop, still: five new rows (+16). Total 401
+- 2026-12-30 STU-shortfilm mended, 2 to 1. Total 400
+- 2026-12-30 STU-cutframes 3 to 2 (second half mended), STU-cuttap mended (phone left), STU-stillblack in doubt. Total 399
+- 2026-12-30 hands-on Studio walk on the Note 9: a picture's mask holds stacked (under, over, blend, linked and not, split, undo, reopen, film = preview) and a video's own volume and mute reach the film; five new rows from what it met on the way (+13). Total 412

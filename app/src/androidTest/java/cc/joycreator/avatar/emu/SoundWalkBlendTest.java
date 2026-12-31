@@ -1,0 +1,448 @@
+package cc.joycreator.avatar.emu;
+
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+
+import androidx.annotation.NonNull;
+import androidx.media3.common.Player;
+import androidx.media3.transformer.ExportResult;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.ui.faditor.audio.fx.AudioFxTypes;
+import com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer;
+import com.fadcam.ui.faditor.export.ExportManager;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.SolidColourFile;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.model.Transition;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * STATE: the sound under transitions (STU-transfade), in the film made in one go, in the film made in parts, in the sound alone and
+ * in the preview. Both clips are heard for the whole blend, one going down as the other comes up. What the second clip's start
+ * should be is taken from the same film without transitions, so its level, volume line, echo, speed and trim are all in it.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class SoundWalkBlendTest {
+    private static final double A = 1900, B = 2500, C = 3100, TICK = 6000, AT = 0.3, HUM = SoundWalkRig.HUM, HUM_AT = SoundWalkRig.HUM_AT;
+    private static final int RATE = 44100;
+
+    // ── the films ────────────────────────────────────────────────────────────────
+
+    /** The rig's silent film with a pitch of its own; {@code ticks} = a tick of 20 ms every 300 ms, from 150 ms on. */
+    private static File heard(SoundWalkRig w, String name, double hz, boolean ticks) throws Exception {
+        int n = RATE * 8;
+        ByteBuffer b = ByteBuffer.allocate(44 + n * 4).order(ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes()).putInt(36 + n * 4).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 2)
+                .putInt(RATE).putInt(RATE * 4).putShort((short) 4).putShort((short) 16).put("data".getBytes()).putInt(n * 4);
+        for (int i = 0; i < n; i++) {
+            double x = AT * Math.sin(2 * Math.PI * hz * i / RATE), ms = i * 1000.0 / RATE;
+            if (ticks && ms >= 150 && (ms - 150) % 300 < 20) x += AT * Math.sin(2 * Math.PI * TICK * i / RATE);
+            short s = (short) Math.round(32767 * x);
+            b.putShort(s).putShort(s);
+        }
+        File wav = new File(w.app.getFilesDir(), "TEST_blend_" + name + ".wav");
+        try (FileOutputStream o = new FileOutputStream(wav)) { o.write(b.array()); }
+        return w.heard(new File(w.app.getFilesDir(), "TEST_walk_film.mp4"), wav, "TEST_blend_" + name + ".mp4");
+    }
+
+    private static Clip clip(File f, long in, long out, float speed) {
+        Clip c = new Clip(Uri.fromFile(f), 8000);
+        c.setOutPointMs(out);
+        c.setInPointMs(in);
+        c.setSpeedMultiplier(speed);
+        return c;
+    }
+
+    private static Clip picture(SoundWalkRig w) throws Exception {
+        Clip c = new Clip(SolidColourFile.ensure(w.app, Color.RED, 0f), 4000);
+        c.setImageClip(true);
+        return c;
+    }
+
+    /** The rig's project with these clips for its film, hum from 5 to 6.5 s, and a blend of 1 s at every cut or none. */
+    private static FaditorProject project(SoundWalkRig w, boolean blends, Clip... clips) throws Exception {
+        FaditorProject p = new FaditorProject("TEST sound walk " + w.walk);
+        Timeline t = p.getTimeline();
+        for (Clip c : clips) t.addClip(c);
+        AudioClip hum = new AudioClip(Uri.fromFile(w.tone("hum", HUM, HUM_AT, 10)), 10_000);
+        hum.setOutPointMs(1500);
+        hum.setLabel("hum");
+        hum.setLayerId("audio-2");
+        t.addAudioClip(hum, false);
+        t.setClipsOverlapAtTransitions(true);
+        if (blends) for (int i = 0; i + 1 < clips.length; i++) t.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 1000, i));
+        hum.setOffsetMs(5000);
+        return p;
+    }
+
+    /** One plain clip; one trimmed, turned down, with a volume line and an echo; one trimmed, faster, with ticks to tell the time by. */
+    private static FaditorProject rich(SoundWalkRig w, File a, File b, File c, boolean blends) throws Exception {
+        Clip two = clip(b, 1000, 5000, 1f);
+        two.setVolumeLevel(0.6f);
+        two.addOrUpdateVolumeKeyframe(0, 0.5f);
+        two.addOrUpdateVolumeKeyframe(4000, 1f);
+        two.getOrCreateAudioFx().add(AudioFxTypes.ECHO);
+        return project(w, blends, clip(a, 0, 4000, 1f), two, clip(c, 1000, 5500, 1.5f));
+    }
+
+    private interface Way { void go(ExportManager m, ExportManager.ExportListener l); }
+
+    private static SoundWalkRig.Film made(SoundWalkRig w, String name, Way way) throws Exception {
+        HandlerThread thread = new HandlerThread("blend-export");
+        thread.start();
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<String> path = new AtomicReference<>();
+        AtomicReference<Exception> bad = new AtomicReference<>();
+        ExportManager.ExportListener l = new ExportManager.ExportListener() {
+            @Override public void onExportStarted(@NonNull String outputPath) { }
+            @Override public void onExportProgress(float progress) { }
+            @Override public void onExportProgressDetailed(float pr, int ii, int ic, long b, long e) { }
+            @Override public void onExportFinalizing() { }
+            @Override public void onChunkPhase(@NonNull String phase) { }
+            @Override public void onExportCompleted(@NonNull String outputPath, @NonNull ExportResult result) { path.set(outputPath); done.countDown(); }
+            @Override public void onExportError(@NonNull Exception e) { bad.set(e); done.countDown(); }
+        };
+        try {
+            new Handler(thread.getLooper()).post(() -> {
+                ExportManager m = new ExportManager(w.app, SharedPreferencesManager.getInstance(w.app));
+                m.setExportListener(l);
+                way.go(m, l);
+            });
+            if (!done.await(400, TimeUnit.SECONDS)) throw new AssertionError(name + ": the export did not finish in time");
+        } finally {
+            thread.quitSafely();
+        }
+        if (bad.get() != null) throw bad.get();
+        SoundWalkRig.Film f = new SoundWalkRig.Film(Emu.exportedFile(w.app, path.get(), "blend-" + name), false);
+        w.say("INFO  " + w.walk + ": " + name + " is " + f);
+        return f;
+    }
+
+    private static SoundWalkRig.Film film(SoundWalkRig w, String name, FaditorProject p) throws Exception {
+        return made(w, name + ".mp4", (m, l) -> m.export(p));
+    }
+
+    /** How loud a pitch is in so many ms around a moment. */
+    private static double in(SoundWalkRig.Film f, double second, double hz, int ms) {
+        int n = f.rate * ms / 1000, from = (int) Math.round(second * f.rate) - n / 2;
+        if (from < 0 || from + n > f.left.length) return 0;
+        double re = 0, im = 0, all = 0;
+        for (int i = 0; i < n; i++) {
+            double w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n), p = 2 * Math.PI * hz * i / f.rate;
+            re += w * f.left[from + i] * Math.cos(p);
+            im += w * f.left[from + i] * Math.sin(p);
+            all += w;
+        }
+        return 2 * Math.hypot(re, im) / all;
+    }
+
+    /** Where the tick near a moment is loudest, in s, and how loud. */
+    private static double[] tick(SoundWalkRig.Film f, double near) {
+        double best = -1, at = 0;
+        for (double s = near - 0.06; s < near + 0.06; s += 0.002) {
+            double v = in(f, s, TICK, 16);
+            if (v > best) { best = v; at = s; }
+        }
+        return new double[]{at, best};
+    }
+
+    /** Hum's first and last moment, to 5 ms. */
+    private static double[] hum(SoundWalkRig.Film f) {
+        double from = -1, to = -1;
+        for (double s = 4.5; s < 7; s += 0.005) if (in(f, s, HUM, 30) > HUM_AT / 2) { if (from < 0) from = s; to = s; }
+        return new double[]{from, to};
+    }
+
+    /** A pitch at some moments of the film against the film without transitions {@code later} s further on, times {@code part}. */
+    private static void against(SoundWalkRig w, String what, SoundWalkRig.Film f, SoundWalkRig.Film plain, double hz, double later,
+                                double[] at, double[] part) {
+        StringBuilder s = new StringBuilder();
+        boolean ok = true;
+        for (int i = 0; i < at.length; i++) {
+            double got = f.at(at[i], hz) / AT, want = plain.at(at[i] + later, hz) / AT * part[i];
+            boolean near = Math.abs(got - want) <= SoundWalkRig.LEVEL_TOLERANCE;
+            ok &= near;
+            s.append(String.format(Locale.US, " %.2f s: %.2f (should be %.2f)%s;", at[i], got, want, near ? "" : " <--"));
+        }
+        w.check(ok, what + ":" + s);
+    }
+
+    /** All that must hold of a film with the two blends, however it was made. */
+    private static void look(SoundWalkRig w, String how, SoundWalkRig.Film f, SoundWalkRig.Film plain) {
+        w.check(Math.abs(f.lengthMs - 9000) <= SoundWalkRig.LENGTH_TOLERANCE_MS, how + ": 9 s long: " + f.lengthMs + " ms");
+        against(w, how + ": the first clip, to the end of its blend", f, plain, A, 0, new double[]{0.5, 2.8, 3.25, 3.5, 3.75, 4.2},
+                new double[]{1, 1, 0.75, 0.5, 0.25, 0});
+        against(w, how + ": the second clip's start, its level, line and echo in it", f, plain, B, 1, new double[]{2.8, 3.25, 3.5, 3.75},
+                new double[]{0, 0.25, 0.5, 0.75});
+        against(w, how + ": the second clip on, and down under the next blend", f, plain, B, 1, new double[]{4.9, 5.8, 6.25, 6.5, 6.75, 7.2},
+                new double[]{1, 1, 0.75, 0.5, 0.25, 0});
+        against(w, how + ": the third clip, 1.5 times as fast", f, plain, C, 2, new double[]{5.8, 6.25, 6.5, 6.75, 7.2, 8, 8.7},
+                new double[]{0, 0.25, 0.5, 0.75, 1, 1, 1});
+        w.say(String.format(Locale.US, "INFO  %s: the echo starts over where the second clip's own piece begins (4 s): %.2f, %.2f, %.2f, %.2f at 4.1, 4.2, 4.3, 4.5 s;"
+                        + " without a cut %.2f, %.2f, %.2f, %.2f", how, f.at(4.1, B) / AT, f.at(4.2, B) / AT, f.at(4.3, B) / AT, f.at(4.5, B) / AT,
+                plain.at(5.1, B) / AT, plain.at(5.2, B) / AT, plain.at(5.3, B) / AT, plain.at(5.5, B) / AT));
+        // the ticks of the third clip: each once, where it was
+        StringBuilder s = new StringBuilder();
+        boolean ok = true;
+        for (int k = 3; 150 + k * 300 < 5400; k++) {
+            double at = 6 + (150 + k * 300 + 10 - 1000) / 1500.0;
+            if (at < 6.25) continue;
+            double[] here = tick(f, at), there = tick(plain, at + 2);
+            double off = (here[0] - (there[0] - 2)) * 1000, up = Math.min(1, at - 6), between = in(f, at + 0.1, TICK, 16);
+            boolean near = Math.abs(off) <= 10 && here[1] > 0.6 * up * there[1] && here[1] < 1.5 * up * there[1] + 0.01 && between < 0.25 * there[1];
+            ok &= near;
+            s.append(String.format(Locale.US, " %.2f s: %+.0f ms, %.2f of %.2f, between %.2f%s;", at, off, here[1] / there[1], up, between / there[1], near ? "" : " <--"));
+        }
+        w.check(ok, how + ": the third clip's ticks, once each and in their place, through the end of the blend (7 s):" + s);
+        double least = 9, most = 0;
+        s = new StringBuilder();
+        for (double at = 6.9; at < 7.1; at += 0.01) {
+            double v = in(f, at, C, 30) / AT / Math.min(1, at - 6);
+            least = Math.min(least, v);
+            most = Math.max(most, v);
+            s.append(String.format(Locale.US, " %.2f", v));
+        }
+        w.check(least > 0.6 && most < 1.3, how + ": no hole and no doubling where the third clip's own piece begins, 6.9 to 7.1 s:" + s);
+        double[] here = hum(f), there = hum(plain);
+        w.check(Math.abs(here[0] - there[0]) < 0.02 && Math.abs(here[1] - there[1]) < 0.02, String.format(Locale.US,
+                "%s: hum stays where it is: %.3f to %.3f s, without transitions %.3f to %.3f s", how, here[0], here[1], there[0], there[1]));
+    }
+
+    private static void same(SoundWalkRig w, String what, SoundWalkRig.Film one, SoundWalkRig.Film two) {
+        double most = 0, at = 0;
+        for (double s = 0.3; s < 8.7; s += 0.1) for (double hz : new double[]{A, B, C, HUM}) {
+            double d = Math.abs(one.at(s, hz) - two.at(s, hz)) / AT;
+            if (d > most) { most = d; at = s; }
+        }
+        w.check(most <= SoundWalkRig.LEVEL_TOLERANCE, String.format(Locale.US, "%s: furthest apart by %.3f, at %.1f s", what, most, at));
+    }
+
+    @Test public void films() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-films");
+        w.project();   // makes the silent film
+        File silent = new File(w.app.getFilesDir(), "TEST_walk_film.mp4");
+        File a = heard(w, "a", A, false), b = heard(w, "b", B, false), c = heard(w, "c", C, true);
+        SoundWalkRig.Film[] of = new SoundWalkRig.Film[4];
+        w.step("without transitions", () -> {
+            of[0] = film(w, "plain", rich(w, a, b, c, false));
+            w.level(of[0], "the first clip, then nothing of it", A, AT, new double[]{0.5, 2, 3.8, 4.2, 6}, new double[]{1, 1, 1, 0, 0});
+            w.level(of[0], "the third clip where it lies", C, AT, new double[]{4, 7.8, 8.2, 9.5, 10.7}, new double[]{0, 0, 1, 1, 1});
+        });
+        w.step("two transitions, one after the other", () -> {
+            of[1] = film(w, "blends", rich(w, a, b, c, true));
+            look(w, "film", of[1], of[0]);
+        });
+        w.step("the sound alone", () -> {
+            FaditorProject p = rich(w, a, b, c, true);
+            File to = new File(w.app.getCacheDir(), "TEST_blend_sound.m4a");
+            of[2] = made(w, "sound.m4a", (m, l) -> m.exportAudioOnly(p, to.getPath(), l));
+            look(w, "sound alone", of[2], of[0]);
+        });
+        w.step("the way a long film is made", () -> {
+            FaditorProject p = rich(w, a, b, c, true);
+            File to = new File(w.app.getCacheDir(), "TEST_blend_long.mp4");
+            of[3] = made(w, "long.mp4", (m, l) -> m.exportChunked(p, to.getPath()));
+            look(w, "in parts", of[3], of[0]);
+            same(w, "made in parts and in one go", of[3], of[1]);
+        });
+        w.step("a picture first, a film without sound last", () -> {
+            SoundWalkRig.Film f = film(w, "mute", project(w, true, picture(w), clip(a, 1000, 5000, 1f), clip(silent, 0, 4000, 1f)));
+            w.check(Math.abs(f.lengthMs - 10_000) <= SoundWalkRig.LENGTH_TOLERANCE_MS, "10 s long: " + f.lengthMs + " ms");
+            w.level(f, "comes up under the picture's blend, stays at full to the end of the other", A, AT,
+                    new double[]{2.8, 3.25, 3.5, 3.75, 4.2, 5.8, 6.25, 6.5, 6.75, 7.2}, new double[]{0, 0.25, 0.5, 0.75, 1, 1, 1, 1, 1, 0});
+        });
+        w.end();
+    }
+
+    // ── the preview ──────────────────────────────────────────────────────────────
+
+    private static final class Ear {
+        final SoundWalkRig.Tape tape;
+        Ear(SoundWalkRig.Tape t) { tape = t; }
+    }
+
+    /** What the second clip's start was played as; the app calls that sound "blend". */
+    private final List<Ear> ears = new CopyOnWriteArrayList<>();
+    /** {playhead s, the film's own player's volume, 1 when the second clip's start plays}. */
+    private final List<double[]> seen = new ArrayList<>();
+
+    private void listen() {
+        AudioClipPreviewPlayer.debugTail = (clip, clock) -> {
+            SoundWalkRig.Tape t = new SoundWalkRig.Tape(clip.getOffsetMs(), clock);
+            if ("blend".equals(clip.getLabel())) ears.add(new Ear(t));
+            return t;
+        };
+    }
+
+    private static Player headPlayer(SoundWalkRig w) {
+        try {
+            Object p = SoundWalkRig.get(SoundWalkRig.get(w.a, "blendHead"), "player");
+            return p == null ? null : (Player) SoundWalkRig.get(p, "player");
+        } catch (Exception | Error none) {
+            return null;
+        }
+    }
+
+    /** From {@code from} by the Play button to {@code to}; stopped there by the same button. */
+    private void play(SoundWalkRig w, double from, double to) throws Exception {
+        w.goTo(from);
+        Emu.sleep(1500);
+        ears.clear();
+        seen.clear();
+        w.tap(R.id.btn_play_pause);
+        long end = SystemClock.uptimeMillis() + 60_000;
+        double at = 0;
+        while (SystemClock.uptimeMillis() < end && at < to) {
+            at = SoundWalkRig.ui(() -> {
+                double head = w.strip().getPlayheadPositionMs() / 1000.0;
+                Player film = (Player) SoundWalkRig.get(SoundWalkRig.get(w.a, "playerManager"), "player"), second = headPlayer(w);
+                seen.add(new double[]{head, film == null ? -1 : film.getVolume(), second != null && second.isPlaying() ? 1 : 0});
+                return head;
+            });
+            SystemClock.sleep(25);
+        }
+        w.tap(R.id.btn_play_pause);
+        w.check(at >= to - 0.1, "the preview played from " + from + " to " + to + " s: it got to " + at);
+    }
+
+    /** The loudest any of its players gave a moment. */
+    private double second(double at, double hz) {
+        double most = 0;
+        for (Ear e : ears) {
+            double v = e.tape.at(at, hz, false);
+            if (!Double.isNaN(v)) most = Math.max(most, v);
+        }
+        return most / AT;
+    }
+
+    private void secondIs(SoundWalkRig w, String what, double hz, double[] at, double[] want) {
+        StringBuilder s = new StringBuilder();
+        boolean ok = true;
+        for (int i = 0; i < at.length; i++) {
+            double got = second(at[i], hz);
+            ok &= Math.abs(got - want[i]) <= SoundWalkRig.LEVEL_TOLERANCE;
+            s.append(String.format(Locale.US, " %.2f s: %.2f (should be %.2f);", at[i], got, want[i]));
+        }
+        w.check(ok, what + ":" + s);
+    }
+
+    /** The film's own player: at full outside the blend (3 to 4 s), {@code down} as the blend goes on, else at full in it too. */
+    private void firstIs(SoundWalkRig w, String what, boolean down) {
+        StringBuilder s = new StringBuilder();
+        boolean ok = true;
+        int in = 0;
+        double last = -1;
+        for (double[] x : seen) {
+            boolean blend = x[0] > 3.1 && x[0] < 3.95, clear = x[0] < 2.9 || x[0] > 4.3;
+            if (!blend && !clear) continue;
+            double want = blend && down ? 4 - x[0] : 1;
+            boolean near = Math.abs(x[1] - want) <= 0.13;   // set twenty times a second, read in between
+            ok &= near;
+            if (blend) in++;
+            if (!near || x[0] - last > 0.2) { s.append(String.format(Locale.US, " %.2f s: %.2f (should be %.2f)%s;", x[0], x[1], want, near ? "" : " <--")); last = x[0]; }
+        }
+        w.check(ok && in > 2, what + ", " + in + " looks in the blend:" + s);
+    }
+
+    private void silentNow(SoundWalkRig w, String when) throws Exception {
+        long before = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs());
+        boolean plays = false;
+        for (int i = 0; i < 12; i++) {
+            plays |= SoundWalkRig.ui(() -> { Player p = headPlayer(w); return p != null && (p.isPlaying() || p.getPlayWhenReady()); });
+            Emu.sleep(200);
+        }
+        long after = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs());
+        w.check(!plays && before == after, when + ": the second clip's sound does not go on by itself (" + plays + "), the playhead rests at " + before + ", " + after);
+    }
+
+    @Test public void preview() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-preview");
+        w.project();
+        File a = heard(w, "a", A, false), b = heard(w, "b", B, false);
+        listen();
+        try {
+            w.open(project(w, true, clip(a, 0, 4000, 1f), clip(b, 1000, 6000, 1f)));
+            w.step("played through the blend", () -> {
+                play(w, 1, 5.5);
+                w.shot("played");
+                secondIs(w, "the second clip comes up under the blend", B, new double[]{3.25, 3.5, 3.75}, new double[]{0.25, 0.5, 0.75});
+                firstIs(w, "the first goes down, and the film's own player is at full after it", true);
+                boolean late = false;
+                for (double[] x : seen) late |= x[0] > 4.3 && x[2] > 0;
+                w.check(!late, "the second clip's start is not played on past the blend");
+                silentNow(w, "after it");
+            });
+            w.step("play pressed in the middle of the blend", () -> {
+                play(w, 3.4, 5);
+                secondIs(w, "the second clip from there on", B, new double[]{3.8}, new double[]{0.8});
+                w.check(second(3.15, B) < 0.02, "and not from its start: " + second(3.15, B));
+            });
+            w.step("paused in the middle of the blend, then on", () -> {
+                play(w, 2, 3.35);
+                Emu.sleep(600);
+                w.shot("paused");
+                w.check(!ears.isEmpty() && second(3.25, B) > 0.15, "it was heard: " + second(3.25, B));
+                silentNow(w, "paused");
+                double at = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs()) / 1000.0;
+                w.check(at > 3.1 && at < 4, "paused inside the blend: " + at);
+                w.tap(R.id.btn_play_pause);
+                w.check(SoundWalkRig.until(20_000, () -> w.strip().getPlayheadPositionMs() > 4800), "it plays on");
+                w.tap(R.id.btn_play_pause);
+                silentNow(w, "played out of it");
+            });
+            w.step("the second clip muted", () -> {
+                w.pickClip(1);
+                w.tap(R.id.tool_mute);
+                w.tap(R.id.volume_drawer_icon);
+                w.tap(R.id.volume_drawer_close);
+                w.check(SoundWalkRig.ui(() -> w.timeline().getClip(1).isAudioMuted()), "muted");
+                play(w, 2, 3.95);
+                w.check(second(3.5, B) < 0.02, "it is not heard: " + second(3.5, B));
+                firstIs(w, "the first stays at full through the blend", false);
+            });
+        } finally {
+            SoundWalkRig.listenOff();
+            w.end();
+        }
+    }
+
+    @Test public void previewFromAPicture() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-preview-picture");
+        w.project();
+        File b = heard(w, "b", B, false);
+        listen();
+        try {
+            w.open(project(w, true, picture(w), clip(b, 1000, 6000, 1f)));
+            w.step("played from a picture into a film", () -> {
+                play(w, 1, 5);
+                secondIs(w, "the film comes up under the blend", B, new double[]{3.25, 3.5, 3.75}, new double[]{0.25, 0.5, 0.75});
+                silentNow(w, "after it");
+            });
+        } finally {
+            SoundWalkRig.listenOff();
+            w.end();
+        }
+    }
+}

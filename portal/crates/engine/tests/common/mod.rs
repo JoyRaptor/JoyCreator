@@ -59,6 +59,8 @@ pub struct Shell {
     pub played_asks: std::sync::atomic::AtomicUsize,
     pub like_a_phone: AtomicBool,
     pub share: PathBuf,
+    /// Where folders go that this device takes by itself; `None`: it takes none.
+    pub landing: Mutex<Option<PathBuf>>,
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
     pub pointed: Mutex<Vec<(i32, i32)>>,
@@ -232,6 +234,9 @@ impl Shell {
 impl Host for Shell {
     fn machine(&self) -> Option<Machine> {
         self.machine.lock().unwrap().clone()
+    }
+    fn landing(&self) -> Option<PathBuf> {
+        self.landing.lock().unwrap().clone()
     }
     fn screen_locked(&self) -> Option<bool> {
         *self.locked.lock().unwrap()

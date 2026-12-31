@@ -1,7 +1,7 @@
 //! The one engine of this process. Nothing here knows about Java, so it is tested on a PC.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread,
     time::{Duration, Instant},
@@ -27,11 +27,24 @@ pub static SHELF: Shelf = Shelf::new();
 
 /// What the phone's engine can do here: put text on the clipboard (it goes to the app as an event that the app keeps to
 /// itself, never shown to the page, never logged), and, where Java offers it, show its screen and be touched.
-struct Phone(EventFn, Option<Arc<dyn show::Phone>>, Option<Machine>);
+/// The last is the folder for shared folders that it takes by itself.
+struct Phone(EventFn, Option<Arc<dyn show::Phone>>, Option<Machine>, Option<PathBuf>);
+
+/// `Joy Portal` where he sees his own files, in the same user's part as the folder the app was given for received ones.
+fn landing(receive: &Path) -> Option<PathBuf> {
+    let rest = receive.strip_prefix("/storage/emulated").ok()?;
+    let user = rest.components().next()?.as_os_str().to_str()?;
+    user.parse::<u32>().ok()?;
+    Some(Path::new("/storage/emulated").join(user).join("Joy Portal"))
+}
 
 impl Host for Phone {
     fn machine(&self) -> Option<Machine> {
         self.2.clone()
+    }
+
+    fn landing(&self) -> Option<PathBuf> {
+        self.3.clone()
     }
 
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
@@ -122,6 +135,7 @@ impl Slot {
         if slot.is_some() {
             return String::new();
         }
+        let lands = landing(&receive_dir);
         let config = Config {
             data_dir,
             receive_dir,
@@ -133,6 +147,7 @@ impl Slot {
                 events.clone(),
                 self.2.lock().unwrap_or_else(PoisonError::into_inner).clone(),
                 self.3.lock().unwrap_or_else(PoisonError::into_inner).clone(),
+                lands,
             ))),
             folder_record,
         };
@@ -287,7 +302,7 @@ mod tests {
     fn the_clipboard_goes_to_the_app_as_an_event() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let keep = seen.clone();
-        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None, None);
+        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None, None, None);
         assert!(phone.screens().is_none() && phone.pointer_to(1, 1).is_err());
         assert_eq!(phone.set_clipboard("say \"hi\"\n"), Ok(()));
         let sent: serde_json::Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();

@@ -1,0 +1,1090 @@
+//! Folders that land by themselves, and which device keeps which, set from any of them. Real engines on loopback,
+//! made-up files only.
+
+mod common;
+
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+
+use common::*;
+use joyportal_contract::{
+    DeviceId, Id, Message,
+    messages::{FolderHere, FolderWish, FoldersHere},
+    wire::{Line, List},
+};
+use serde_json::{Value, json};
+
+fn place(d: &Device, name: &str) -> PathBuf {
+    let p = d.dir.path().join(name);
+    fs::create_dir_all(&p).unwrap();
+    p
+}
+
+/// This device takes folders by itself, into here.
+fn lands(d: &Device) -> PathBuf {
+    let p = d.dir.path().join("lands");
+    *d.shell.landing.lock().unwrap() = Some(p.clone());
+    p
+}
+
+fn wait(n: &Node, cmd: &str, args: Value) -> Value {
+    let ask = n.ok(cmd, args)["ask"].clone();
+    n.event("folder_answer", |e| e["ask"] == ask)
+}
+
+fn done(n: &Node, cmd: &str, args: Value) -> Value {
+    let a = wait(n, cmd, args);
+    assert_eq!(a["ok"], true, "{cmd}: {a}");
+    a["data"].clone()
+}
+
+fn not_done(n: &Node, cmd: &str, args: Value) -> String {
+    let a = wait(n, cmd, args);
+    assert_eq!(a["ok"], false, "{cmd}: {a}");
+    a["error"].as_str().unwrap().to_owned()
+}
+
+fn text(p: &Path) -> Option<String> {
+    fs::read_to_string(p).ok()
+}
+
+fn has(n: &Node, name: &str) -> Option<Value> {
+    n.devices().into_iter().find(|d| d["name"] == name)
+}
+
+fn id_of(n: &Node, name: &str) -> String {
+    until(name, || has(n, name))["id"].as_str().unwrap().to_owned()
+}
+
+fn online(n: &Node, name: &str) -> String {
+    until(name, || n.devices().into_iter().find(|d| d["name"] == name && d["state"] == "online"))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// Each calls the other its own, by name.
+fn own(a: &Node, b: &Node, a_name: &str, b_name: &str) {
+    let (at_b, at_a) = (online(a, b_name), online(b, a_name));
+    a.ok("set_mine", json!({"id": at_b, "mine": true}));
+    b.ok("set_mine", json!({"id": at_a, "mine": true}));
+    until("the rights", || {
+        let may = |n: &Node, to: &str| n.ask("input", json!({"to": to, "ev": []}))["ok"] == true;
+        (may(a, &at_b) && may(b, &at_a)).then_some(())
+    });
+}
+
+fn join(a: &Node, b: &Node, a_name: &str, b_name: &str) {
+    a.events.lock().unwrap().clear();
+    b.events.lock().unwrap().clear();
+    let (x, y) = numbers(a, b);
+    assert_eq!(x["number"], y["number"]);
+    a.ok("pair_answer", json!({"yes": true}));
+    b.ok("pair_answer", json!({"yes": true}));
+    until("paired", || has(a, b_name).map(drop));
+    own(a, b, a_name, b_name);
+}
+
+fn hexed(id: &[u8]) -> String {
+    id.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn bytes<const N: usize>(id: &str) -> [u8; N] {
+    std::array::from_fn(|i| u8::from_str_radix(&id[i * 2..i * 2 + 2], 16).unwrap())
+}
+
+/// `a` offers a new folder of this name to these.
+fn give(a: &Node, from: &Path, name: &str, mode: &str, with: &[&str]) -> String {
+    let made = done(a, "folder_add", json!({"path": from, "mode": mode, "name": name, "with": with}));
+    made["id"].as_str().unwrap().to_owned()
+}
+
+/// What the map of `n` says of this folder on this device; null if nothing.
+fn on(n: &Node, id: &str, device: &str) -> Value {
+    let map = n.ok("folder_map", json!({}));
+    let f = map["folders"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap_or_default();
+    f["on"].as_array().into_iter().flatten().find(|e| e["device"] == device).cloned().unwrap_or_default()
+}
+
+fn says(n: &Node, id: &str, device: &str, how: &str, want: &str, waits: bool) {
+    let mut last = Value::Null;
+    let end = Instant::now() + LIMIT;
+    while Instant::now() < end {
+        last = on(n, id, device);
+        if last["how"] == how && last["want"] == want && last["waits"] == waits {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    panic!("the map never said {how}, {want}, waits {waits}. Last: {last}");
+}
+
+fn keeps(n: &Node, id: &str) -> bool {
+    n.ask("folder_state", json!({"id": id}))["ok"] == true
+}
+
+fn state(n: &Node, id: &str) -> Value {
+    n.ok("folder_state", json!({"id": id}))
+}
+
+fn offers(n: &Node) -> Vec<Value> {
+    n.ok("folders", json!({}))["offers"].as_array().unwrap().clone()
+}
+
+fn offered(n: &Node, id: &str, why: &str) -> Value {
+    until(why, || offers(n).into_iter().find(|o| o["id"] == id && o["why"] == why))
+}
+
+fn arrives(path: &Path, words: &str) {
+    until(&path.display().to_string(), || (text(path).as_deref() == Some(words)).then_some(()));
+}
+
+fn a_while() {
+    std::thread::sleep(Duration::from_secs(3));
+}
+
+#[test]
+fn a_folder_lands_by_itself_and_both_see_where_it_is() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&na.other()]);
+    let said = nb.event("folder_landed", |e| e["id"] == id.as_str());
+    assert_eq!((said["name"].as_str(), said["from"].as_str()), (Some("Art"), Some(nb.other().as_str())));
+    assert_eq!(said["path"].as_str(), Some(to.join("Art").to_string_lossy().as_ref()));
+    arrives(&to.join("Art/note.md"), "one");
+    fs::write(to.join("Art/back.md"), "two").unwrap();
+    arrives(&x.join("back.md"), "two");
+    // Nothing was asked, not for a moment.
+    let asked = nb.events.lock().unwrap().iter().filter(|e| e["name"] == "folder_offer").count();
+    assert_eq!((asked, offers(&nb).len()), (0, 0));
+
+    let (at_b, at_a) = (na.other(), nb.other());
+    for (n, other) in [(&na, &at_b), (&nb, &at_a)] {
+        says(n, &id, "here", "same", "on", false);
+        says(n, &id, other, "same", "on", false);
+        until("both files are counted there", || {
+            let e = on(n, &id, other);
+            (e["files"] == 2 && e["bytes"] == 6 && e["behind"] == 0 && e["now"] == "same" && e["age_ms"] == 0).then_some(())
+        });
+    }
+    assert_eq!(on(&na, &id, &at_b)["by"], "here");
+    assert_eq!(on(&nb, &id, "here")["by"], at_a.as_str());
+    assert!(na.ok("folder_map", json!({}))["room"].is_null() && nb.ok("folder_map", json!({}))["room"].as_u64() > Some(0));
+
+    // Away: its last word stays, and says how old it is.
+    drop(nb);
+    until("it is away", || (has(&na, "Laptop")?["state"] != "online").then_some(()));
+    std::thread::sleep(Duration::from_millis(300));
+    let e = on(&na, &id, &at_b);
+    assert!(e["age_ms"].as_u64() > Some(200) && e["files"] == 2, "{e}");
+    // Also when this one was started again.
+    drop(na);
+    let na = a.start();
+    let e = on(&na, &id, &at_b);
+    assert!(e["age_ms"].as_u64() > Some(200) && e["files"] == 2 && e["how"] == "same", "{e}");
+}
+
+#[test]
+fn a_folder_that_was_let_go_does_not_come_back_until_it_is_wished_again() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let at_b = na.other();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let y = to.join("Art");
+    arrives(&y.join("note.md"), "one");
+    done(&nb, "folder_forget", json!({"id": id}));
+    until("the other hears of it", || on(&na, &id, &at_b).is_null().then_some(()));
+    fs::write(x.join("later.md"), "two").unwrap();
+    a_while();
+    drop((na, nb));
+    let (na, nb) = (a.start(), b.start());
+    na.other();
+    a_while();
+    assert!(!keeps(&nb, &id) && offers(&nb).is_empty() && !y.join("later.md").exists() && y.join("note.md").exists());
+
+    // Deleted while it was not kept: that says nothing. It goes on in its old place, and what is missing comes back.
+    fs::remove_file(y.join("note.md")).unwrap();
+    fs::write(y.join("made.md"), "three").unwrap();
+    let r = done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    assert_eq!(r, json!({"waits": true}));
+    arrives(&y.join("note.md"), "one");
+    arrives(&y.join("later.md"), "two");
+    arrives(&x.join("made.md"), "three");
+    says(&na, &id, &at_b, "same", "on", false);
+    assert_eq!(fs::read_dir(&to).unwrap().count(), 1, "in its old place, not beside it");
+
+    // The other way round, and the answer says where the files stay.
+    let r = done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "off"}));
+    assert_eq!(r["path"].as_str(), Some(y.to_string_lossy().as_ref()));
+    assert!(!keeps(&nb, &id) && y.join("note.md").exists());
+    until("it is off for all", || on(&na, &id, &at_b).is_null().then_some(()));
+
+    // The last one lets go too: nobody has it now. Undone, it goes on where it lies, for the last one alone.
+    done(&na, "folder_set", json!({"id": id, "device": "here", "want": "off"}));
+    until("nobody has it", || (na.ok("folder_map", json!({}))["folders"] == json!([])).then_some(()));
+    assert!(not_done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"})).contains("not shared"));
+    fs::remove_file(x.join("later.md")).unwrap();
+    done(&na, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
+    assert!(keeps(&na, &id) && state(&na, &id)["name"] == "Art" && !keeps(&nb, &id));
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    until("it is there again", || keeps(&nb, &id).then_some(()));
+    arrives(&x.join("later.md"), "two");
+}
+
+#[test]
+fn it_asks_where_something_is_in_the_way_and_touches_nothing() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    fs::create_dir_all(to.join("Art")).unwrap();
+    fs::write(to.join("Art/old.md"), "his").unwrap();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let o = offered(&nb, &id, "files_there");
+    assert_eq!(o["path"].as_str(), Some(to.join("Art").to_string_lossy().as_ref()));
+    nb.event("folder_offer", |e| e["id"] == id.as_str() && e["why"] == "files_there");
+    says(&na, &id, &at_b, "", "on", true);
+    // A tap on this very device is no yes to files either.
+    done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
+    a_while();
+    assert_eq!(fs::read_dir(to.join("Art")).unwrap().count(), 1);
+    // He says no: the offer goes, on this one without a place.
+    let r = done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "off"}));
+    assert_eq!(r, json!({"waits": false}));
+    until("the offer is gone", || offers(&nb).is_empty().then_some(()));
+    // Yes after all, and what was in the way is gone.
+    done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
+    offered(&nb, &id, "files_there");
+    fs::rename(to.join("Art"), to.join("Other")).unwrap();
+    arrives(&to.join("Art/note.md"), "one");
+    assert_eq!(text(&to.join("Other/old.md")).as_deref(), Some("his"));
+
+    // It would be the one that gives: never by itself.
+    let z = place(&a, "copy");
+    let give_id = give(&na, &z, "Copy", "keep", &[&at_b]);
+    let o = offered(&nb, &give_id, "gives");
+    assert!(o["path"].is_null() && o["mode"] == "give", "{o}");
+    // The other way round it lands, as the safe copy that it is.
+    let w = place(&a, "gives");
+    fs::write(w.join("song.md"), "la").unwrap();
+    let copy = give(&na, &w, "Songs", "give", &[&at_b]);
+    arrives(&to.join("Songs/song.md"), "la");
+    says(&na, &copy, &at_b, "copy", "on", false);
+    says(&na, &copy, "here", "gives", "on", false);
+    assert!(not_done(&na, "folder_set", json!({"id": copy, "device": at_b, "want": "on"})).contains("safe copy"));
+    assert!(not_done(&nb, "folder_set", json!({"id": copy, "device": na_id(&nb), "want": "receive"})).contains("cannot only receive"));
+}
+
+fn na_id(nb: &Node) -> String {
+    nb.other()
+}
+
+#[test]
+fn odd_names_and_two_of_one_name_each_get_a_place() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let names = [
+        ("Art", "Art"),
+        ("Art", "Art (2)"),
+        ("ART", "ART (3)"),
+        ("a/../b\\c:d?", "a .. b c d"),
+        ("CON", "Folder"),
+        ("..", "Folder (2)"),
+        ("Gr\u{fc}\u{df}e \u{1f98b}", "Gr\u{fc}\u{df}e \u{1f98b}"),
+    ];
+    for (i, (name, folder)) in names.iter().enumerate() {
+        let x = place(&a, &format!("from {i}"));
+        fs::write(x.join("which.md"), format!("{i}")).unwrap();
+        give(&na, &x, name, "same", &[&at_b]);
+        arrives(&to.join(folder).join("which.md"), &format!("{i}"));
+    }
+    assert_eq!(fs::read_dir(&to).unwrap().count(), names.len());
+    assert!(offers(&nb).is_empty());
+}
+
+#[test]
+fn what_only_received_takes_part_again_by_a_tap_on_that_device_alone() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let y = to.join("Art");
+    arrives(&y.join("note.md"), "one");
+    // The careful way works from afar.
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "receive"}));
+    says(&na, &id, &at_b, "receives", "receive", false);
+    let note = nb.event("folder_set_by", |e| e["id"] == id.as_str());
+    assert_eq!((note["device"].as_str(), note["want"].as_str()), (Some("here"), Some("receive")));
+    assert_eq!(note["by"], nb.other());
+    // The other way asks there, and changes nothing meanwhile.
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    says(&na, &id, &at_b, "receives", "on", true);
+    until("it asks", || (on(&na, &id, &at_b)["now"] == "asks").then_some(()));
+    fs::remove_file(x.join("note.md")).unwrap();
+    a_while();
+    assert!(state(&nb, &id)["receives"] == true && y.join("note.md").exists());
+    // Not by switching it off and on again either.
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "off"}));
+    until("it is let go", || (!keeps(&nb, &id)).then_some(()));
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    until("it is here again", || keeps(&nb, &id).then_some(()));
+    until("it asks", || (on(&na, &id, &at_b)["now"] == "asks").then_some(()));
+    a_while();
+    assert!(state(&nb, &id)["receives"] == true && y.join("note.md").exists());
+    // Nor after a start in between.
+    drop(nb);
+    let nb = b.start();
+    na.other();
+    a_while();
+    assert!(state(&nb, &id)["receives"] == true && y.join("note.md").exists());
+    // His tap there.
+    done(&nb, "folder_receive", json!({"id": id, "on": false}));
+    says(&na, &id, &at_b, "same", "on", false);
+    arrives(&x.join("note.md"), "one");
+    fs::remove_file(x.join("note.md")).unwrap();
+    until("now deletions count", || (!y.join("note.md").exists()).then_some(()));
+}
+
+#[test]
+fn a_new_app_goes_on_with_the_folder_that_lies_there_and_is_never_bolder_than_the_old_one() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let mut all = Vec::new();
+    for (name, want) in [("Art", "on"), ("Notes", "receive"), ("Old", "on")] {
+        let x = place(&a, name);
+        fs::write(x.join("note.md"), name).unwrap();
+        let id = give(&na, &x, name, "same", &[&at_b]);
+        arrives(&to.join(name).join("note.md"), name);
+        done(&na, "folder_set", json!({"id": id, "device": at_b, "want": want}));
+        says(&na, &id, &at_b, if want == "on" { "same" } else { "receives" }, want, false);
+        until("how it is kept is written down", || {
+            let how = text(&to.join(name).join(".joy-portal/portal.json"))?;
+            how.contains(if want == "on" { "\"same\"" } else { "\"receives\"" }).then_some(())
+        });
+        all.push((id, x, to.join(name)));
+    }
+    drop(nb);
+    // Installed anew: nothing known, another key. One folder is from an app that did not write down how it was kept.
+    fs::remove_dir_all(b.dir.path().join("data")).unwrap();
+    b.vault.lose_everything();
+    fs::remove_file(to.join("Old/.joy-portal/portal.json")).unwrap();
+    for (_, _, y) in &all {
+        fs::remove_file(y.join("note.md")).unwrap();
+    }
+    let nb = b.start();
+    na.events.lock().unwrap().clear();
+    pair(&na, &nb);
+    own(&na, &nb, "Desk", "Laptop");
+    let at_b = online(&na, "Laptop");
+    a_while();
+    assert!(nb.ok("folders", json!({}))["folders"] == json!([]), "nothing by itself: nobody wished it on this one");
+    for (id, ..) in &all {
+        done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    }
+    arrives(&all[0].2.join("note.md"), "Art");
+    arrives(&all[1].2.join("note.md"), "Notes");
+    says(&na, &all[0].0, &at_b, "same", "on", false);
+    says(&na, &all[1].0, &at_b, "receives", "on", true);
+    let o = offered(&nb, &all[2].0, "files_there");
+    assert_eq!(o["path"].as_str(), Some(all[2].2.to_string_lossy().as_ref()));
+    for (_, x, _) in &all {
+        assert!(x.join("note.md").exists(), "what was missing there was not deleted");
+    }
+    assert_eq!(fs::read_dir(&to).unwrap().count(), 3);
+}
+
+#[test]
+fn a_device_that_is_no_longer_his_is_off_the_map_and_stays_off_when_it_is_his_again() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    arrives(&to.join("Art/note.md"), "one");
+    says(&na, &id, &at_b, "same", "on", false);
+    na.ok("set_mine", json!({"id": at_b, "mine": false}));
+    assert!(on(&na, &id, &at_b).is_null());
+    std::thread::sleep(Duration::from_secs(1));
+    fs::write(x.join("secret.md"), "not for you").unwrap();
+    // His again, on both.
+    na.ok("set_mine", json!({"id": online(&na, "Laptop"), "mine": true}));
+    nb.ok("set_mine", json!({"id": online(&nb, "Desk"), "mine": true}));
+    a_while();
+    assert!(!to.join("Art/secret.md").exists(), "it was shared again without a word");
+    assert!(on(&na, &id, "here")["how"] == "same" && keeps(&nb, &id), "nobody lost his own");
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    arrives(&to.join("Art/secret.md"), "not for you");
+    says(&na, &id, &at_b, "same", "on", false);
+}
+
+#[test]
+fn set_from_any_device_for_one_that_is_away() {
+    let (a, b, c) = (Device::new("Desk"), Device::new("Laptop"), Device::new("Tablet"));
+    let (to_b, to_c) = (lands(&b), lands(&c));
+    let (na, nb, nc) = (a.start(), b.start(), c.start());
+    join(&na, &nb, "Desk", "Laptop");
+    join(&na, &nc, "Desk", "Tablet");
+    for (n, name) in [(&nb, "Tablet"), (&nc, "Laptop")] {
+        online(n, name);
+    }
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&id_of(&na, "Laptop")]);
+    arrives(&to_b.join("Art/note.md"), "one");
+    // The tablet has no part in it, and sees it all the same.
+    says(&nc, &id, &id_of(&nc, "Desk"), "same", "on", false);
+    says(&nc, &id, &id_of(&nc, "Laptop"), "same", "on", false);
+    assert!(on(&nc, &id, "here").is_null());
+    // From the laptop, for the tablet that is away; the desk is away when it comes back.
+    drop(nc);
+    until("it is away", || (has(&nb, "Tablet")?["state"] != "online").then_some(()));
+    let r = done(&nb, "folder_set", json!({"id": id, "device": id_of(&nb, "Tablet"), "want": "on"}));
+    assert_eq!(r, json!({"waits": true}));
+    says(&na, &id, &id_of(&na, "Tablet"), "", "on", true);
+    assert_eq!(na.event("folder_set_by", |e| e["id"] == id.as_str())["by"], id_of(&na, "Laptop"));
+    drop(na);
+    let nc = c.start();
+    arrives(&to_c.join("Art/note.md"), "one");
+    // It is switched off from afar while the laptop is away: passed on by the one in the middle.
+    let na = a.start();
+    online(&nc, "Desk");
+    drop(nb);
+    done(&nc, "folder_set", json!({"id": id, "device": id_of(&nc, "Laptop"), "want": "off"}));
+    says(&na, &id, &id_of(&na, "Laptop"), "same", "off", true);
+    drop(nc);
+    let nb = b.start();
+    until("it is let go there", || (!keeps(&nb, &id)).then_some(()));
+    assert!(to_b.join("Art/note.md").exists(), "its files stay");
+    until("and the map says so", || on(&na, &id, &id_of(&na, "Laptop")).is_null().then_some(()));
+}
+
+#[test]
+fn a_phone_lands_nothing_on_a_line_that_costs() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start_as(joyportal_engine::Kind::Phone, None));
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    a_while();
+    assert!(!to.exists() && offers(&nb).is_empty(), "nobody said yet which line it is");
+    nb.ok("folder_pace", json!({"pace": "small"}));
+    a_while();
+    assert!(!to.join("Art").exists() && offers(&nb).is_empty());
+    says(&na, &id, &at_b, "", "on", true);
+    nb.ok("folder_pace", json!({"pace": "gentle"}));
+    arrives(&to.join("Art/note.md"), "one");
+}
+
+#[test]
+fn an_older_portal_is_asked_and_told_as_ever() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&a);
+    lands(&b);
+    let (na, nb) = (a.start(), b.start_as(joyportal_engine::Kind::Computer, Some(23)));
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (at_b, at_a) = (na.other(), nb.other());
+    let y = place(&b, "notes");
+    // Its offer says nothing of a wish: it is asked about, with a place to take.
+    fs::write(y.join("theirs.md"), "two").unwrap();
+    let theirs = give(&nb, &y, "Notes", "same", &[&at_a]);
+    let o = until("the offer", || offers(&na).into_iter().find(|o| o["id"] == theirs.as_str()));
+    assert!(o["why"].is_null() && o["path"].as_str() == Some(to.join("Notes").to_string_lossy().as_ref()), "{o}");
+    done(&na, "folder_accept", json!({"id": theirs, "path": o["path"]}));
+    arrives(&to.join("Notes/theirs.md"), "two");
+    // It is on the map by what the folder service knows of it.
+    until("it is on the map", || {
+        let e = on(&na, &theirs, &at_b);
+        (e["how"] == "same" && e["now"] == "same" && e["files"] == 1 && e["waits"] == false).then_some(())
+    });
+    // And as ever it is asked about a folder of ours: nothing lands there, and nothing waits here for ever.
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    nb.event("folder_offer", |o| o["id"] == id.as_str());
+    says(&na, &id, &at_b, "", "on", true);
+    let y = b.dir.path().join("Art");
+    done(&nb, "folder_accept", json!({"id": id, "path": y}));
+    arrives(&y.join("note.md"), "one");
+    says(&na, &id, &at_b, "same", "on", false);
+}
+
+#[test]
+fn what_a_stolen_device_says_moves_no_file_of_his() {
+    let (a, b) = (Device::new("Desk"), Device::new("Liar"));
+    let to = lands(&a);
+    lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let (at_b, at_a) = (na.other(), nb.other());
+    let say = |m: Message| until("it is said", || nb.engine.send_as_is(bytes(&at_a), &m).then_some(()));
+    let wish = |id: &str, who: [u8; 32], want: u8, n: u64| -> Message {
+        FolderWish { id: Id(bytes(id)), who: DeviceId(who), want, n, by: DeviceId(bytes(&at_b)) }.into()
+    };
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    // As a guest it is not even heard.
+    let id = give(&na, &x, "Art", "same", &[]);
+    na.ok("set_mine", json!({"id": at_b, "mine": false}));
+    nb.ok("set_mine", json!({"id": at_a, "mine": true}));
+    say(wish(&id, bytes(&at_b), 1, 5));
+    say(wish(&id, bytes(&at_a), 0, 5));
+    a_while();
+    assert!(keeps(&na, &id) && offers(&nb).is_empty() && on(&na, &id, &at_b).is_null());
+
+    mine(&na, &nb);
+    // A stranger gets nothing, and is on no map.
+    say(wish(&id, [7; 32], 1, 9));
+    a_while();
+    assert_eq!(state(&na, &id)["with"], json!([]));
+    assert_eq!(na.ok("folder_map", json!({}))["folders"][0]["on"].as_array().unwrap().len(), 1);
+
+    // A folder that nobody has ends nowhere, and has no name to be shown.
+    say(wish(&"ab".repeat(16), bytes(&at_a), 1, 1));
+    // The highest number there is: whoever says it does not have the last word.
+    say(wish(&id, bytes(&at_a), 0, u64::MAX));
+    until("off is always allowed: the files stay", || (!keeps(&na, &id)).then_some(()));
+    assert!(x.join("note.md").exists());
+    assert_eq!(na.ok("folder_map", json!({}))["folders"], json!([]));
+
+    // What it says it has goes on the map as its own word only. No name of it is a place.
+    let here = |name: &str, how: u8, now: u8| -> Message {
+        let f = FolderHere { id: Id([3; 16]), name: Line::tidy(name), how, now, files: u64::MAX, bytes: u64::MAX, behind: u64::MAX };
+        FoldersHere { all: List::new(vec![f.clone(), f]).unwrap() }.into()
+    };
+    for (how, now) in [(0, 0), (9, 200), (1, 9), (3, 1)] {
+        say(here("..\\..\\Windows", how, now));
+        a_while();
+        let map = na.ok("folder_map", json!({}));
+        let all = map["folders"].as_array().unwrap();
+        assert!(all.len() <= 1 && all.iter().all(|f| f["on"].as_array().unwrap().len() == 1), "{map}");
+    }
+    done(&na, "folder_set", json!({"id": "03".repeat(16), "device": "here", "want": "on"}));
+    a_while();
+    assert!(!to.exists() || fs::read_dir(&to).unwrap().count() == 0);
+
+    // His own next choice counts, whatever number came before.
+    let w = place(&a, "songs");
+    let songs = give(&na, &w, "Songs", "same", &[]);
+    say(wish(&songs, bytes(&at_b), 0, u64::MAX));
+    a_while();
+    done(&na, "folder_set", json!({"id": songs, "device": at_b, "want": "on"}));
+    until("it is there", || keeps(&nb, &songs).then_some(()));
+}
+
+#[test]
+fn nonsense_is_refused_in_plain_words() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    let id = give(&na, &place(&a, "art"), "Art", "same", &[]);
+    let at_b = na.other();
+    for args in [
+        json!({"id": id, "device": at_b, "want": "on"}),
+        json!({"id": id, "device": "here", "want": "maybe"}),
+        json!({"id": id, "device": "zz", "want": "on"}),
+        json!({"id": "00".repeat(16), "device": "here", "want": "on"}),
+    ] {
+        not_done(&na, "folder_set", args);
+    }
+    na.refused("folder_set", json!({"id": "x", "device": "here", "want": "on"}));
+    na.refused("folder_set", json!({"id": id, "device": "here"}));
+    assert!(keeps(&na, &id));
+    drop(nb);
+}
+
+// ---------------------------------------------------------------- another place
+
+fn moved(a: &Device, apart: bool) {
+    let b = Device::new("Laptop");
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let x = place(a, "art");
+    fs::create_dir_all(x.join("deep/er")).unwrap();
+    fs::create_dir_all(x.join("empty")).unwrap();
+    fs::write(x.join("deep/er/note.md"), "one").unwrap();
+    let big = write_random(&x.join("sea.psd"), 5 << 20);
+    let old = std::time::SystemTime::now() - Duration::from_secs(4_000_000);
+    fs::File::options().write(true).open(x.join("sea.psd")).unwrap().set_modified(old).unwrap();
+    let id = give(&na, &x, "Art", "same", &[&na.other()]);
+    let y = to.join("Art");
+    until("it came", || (fs::read(y.join("sea.psd")).ok()? == big).then_some(()));
+    // From the other device, so that this one keeps the older one.
+    fs::write(y.join("deep/er/note.md"), "one and a half").unwrap();
+    arrives(&x.join("deep/er/note.md"), "one and a half");
+    let mv = |to: &Path| json!({"id": id, "path": to, "apart": apart});
+
+    // Into itself, where it lies, and where something is: no, and nothing changes.
+    not_done(&na, "folder_move", mv(&x));
+    let up = json!({"id": id, "path": x.parent().unwrap(), "apart": apart});
+    na.ok("folder_rename", json!({"id": id, "name": "art"}));
+    assert!(not_done(&na, "folder_move", up).contains("lies there already"));
+    na.ok("folder_rename", json!({"id": id, "name": "Art"}));
+    not_done(&na, "folder_move", mv(&x.join("deep")));
+    not_done(&na, "folder_move", mv(&x.join("new")));
+    let full = place(a, "full");
+    fs::create_dir_all(full.join("Art")).unwrap();
+    fs::write(full.join("Art/his.md"), "his").unwrap();
+    assert!(not_done(&na, "folder_move", mv(&full)).contains("already"));
+    assert!(!x.join("new").exists() && state(&na, &id)["paused"] == false);
+
+    // To a place that has other things in it: inside, under its name.
+    fs::remove_file(full.join("Art/his.md")).unwrap();
+    fs::write(full.join("other.md"), "o").unwrap();
+    let r = done(&na, "folder_move", mv(&full));
+    let new = full.join("Art");
+    assert_eq!(r["path"].as_str(), Some(new.to_string_lossy().as_ref()));
+    assert_eq!(state(&na, &id)["path"], r["path"]);
+    assert_eq!(r["old"].as_str(), apart.then(|| x.to_string_lossy()).as_deref());
+    assert!(fs::read(new.join("sea.psd")).unwrap() == big && new.join("empty").is_dir());
+    assert_eq!(fs::metadata(new.join("sea.psd")).unwrap().modified().unwrap(), old, "its time goes with it");
+    assert_eq!(x.exists(), apart, "to another drive the old one stays");
+    if apart {
+        assert!(fs::read(x.join("sea.psd")).unwrap() == big);
+    }
+    fs::write(new.join("after.md"), "two").unwrap();
+    arrives(&y.join("after.md"), "two");
+    fs::remove_file(y.join("after.md")).unwrap();
+    until("deleted at the new place", || (!new.join("after.md").exists()).then_some(()));
+    assert!(fs::read(y.join("sea.psd")).unwrap() == big && y.join("empty").is_dir());
+    // What it knew before goes along.
+    let before = done(&na, "folder_history", json!({"id": id, "path": "deep/er/note.md"}));
+    assert_eq!(before["files"][0]["why"], "replaced", "{before}");
+    if apart {
+        // The old one is a folder like any other now.
+        fs::write(x.join("on its own.md"), "x").unwrap();
+        a_while();
+        assert!(!new.join("on its own.md").exists() && !y.join("on its own.md").exists());
+    }
+
+    // Paused before, paused after.
+    na.ok("folder_pause", json!({"id": id, "on": true}));
+    let last = a.dir.path().join("somewhere/new");
+    done(&na, "folder_move", mv(&last));
+    assert!(state(&na, &id)["paused"] == true && last.join("sea.psd").exists());
+    na.ok("folder_pause", json!({"id": id, "on": false}));
+    fs::write(last.join("again.md"), "three").unwrap();
+    arrives(&y.join("again.md"), "three");
+    let left: Vec<_> = fs::read_dir(a.dir.path().join("somewhere")).unwrap().flatten().map(|e| e.file_name()).collect();
+    assert_eq!(left, ["new"], "no half copy stays");
+}
+
+#[test]
+fn a_folder_gets_another_place_on_the_same_drive() {
+    moved(&Device::new("Desk"), false);
+}
+
+#[test]
+fn a_folder_gets_another_place_on_another_drive() {
+    moved(&Device::new("Desk"), true);
+}
+
+/// A stop at each step of a move, as it would lie on the disk then.
+#[test]
+fn a_move_that_was_cut_short_is_made_good() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (mut na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let first = place(&a, "art");
+    fs::write(first.join("note.md"), "one").unwrap();
+    let id = give(&na, &first, "Art", "same", &[&na.other()]);
+    let y = to.join("Art");
+    arrives(&y.join("note.md"), "one");
+    let copy = |from: &Path, to: &Path, mark: bool| {
+        fs::create_dir_all(to.join(".joy-portal/in")).unwrap();
+        fs::create_dir_all(to.join(".joy-portal/out")).unwrap();
+        for e in fs::read_dir(from).unwrap().flatten().filter(|e| e.path().is_file()) {
+            fs::copy(e.path(), to.join(e.file_name())).unwrap();
+        }
+        for e in fs::read_dir(from.join(".joy-portal")).unwrap().flatten().filter(|e| e.path().is_file()) {
+            if e.file_name() != "in-use" && (mark || e.file_name() != "folder") {
+                fs::copy(e.path(), to.join(".joy-portal").join(e.file_name())).unwrap();
+            }
+        }
+    };
+    let mut at = first;
+    let steps = ["begun", "half", "whole", "named", "taken over", "not named", "moved", "away"];
+    for (round, step) in steps.iter().enumerate() {
+        // The service writes down that it is paused before the first step.
+        na.ok("folder_pause", json!({"id": id, "on": true}));
+        until("it lets go", || (state(&na, &id)["now"]["is"] == "paused").then_some(()));
+        std::thread::sleep(Duration::from_secs(1));
+        drop(na);
+        let new = a.dir.path().join(format!("new {round}"));
+        let half = a.dir.path().join(format!("new {round} (coming 1)"));
+        let mark = at.join(".joy-portal/folder");
+        let taken = match *step {
+            "begun" => false,
+            "half" => {
+                fs::create_dir_all(half.join("deep")).unwrap();
+                fs::write(half.join("note.md"), "o").unwrap();
+                false
+            }
+            "whole" => {
+                copy(&at, &half, true);
+                false
+            }
+            "named" => {
+                copy(&at, &new, true);
+                false
+            }
+            "taken over" => {
+                copy(&at, &new, true);
+                fs::rename(&mark, mark.with_extension("moved")).unwrap();
+                true
+            }
+            // The last step is on the disk and the one before it is not.
+            "not named" => {
+                copy(&at, &half, true);
+                fs::rename(&mark, mark.with_extension("moved")).unwrap();
+                true
+            }
+            "moved" => {
+                fs::rename(&at, &new).unwrap();
+                true
+            }
+            // Neither place is there: a drive that comes back later.
+            _ => {
+                fs::rename(&at, a.dir.path().join("away")).unwrap();
+                false
+            }
+        };
+        let file = a.dir.path().join("data/folder_wishes.json");
+        let mut v: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        v["moving"] = json!([[id, at, new, half, false]]);
+        fs::write(&file, v.to_string()).unwrap();
+        na = a.start();
+        na.other();
+        if *step == "away" {
+            a_while();
+            assert_eq!(state(&na, &id)["paused"], true, "nothing is done while neither is there");
+            na.refused("folder_pause", json!({"id": id, "on": false}));
+            drop(na);
+            fs::rename(a.dir.path().join("away"), &at).unwrap();
+            na = a.start();
+            na.other();
+        }
+        until(step, || (state(&na, &id)["paused"] == false).then_some(()));
+        let old = at.clone();
+        at = if taken { new.clone() } else { at };
+        assert_eq!(state(&na, &id)["path"].as_str(), Some(at.to_string_lossy().as_ref()), "{step}");
+        let word = format!("after {step}.md");
+        fs::write(at.join(&word), step).unwrap();
+        arrives(&y.join(&word), step);
+        assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"), "{step}: nothing counts as deleted");
+        assert!(!half.exists(), "{step}: the half copy is gone");
+        assert_eq!(new.exists(), taken || *step == "named", "{step}");
+        assert_eq!(old.exists(), *step != "moved", "{step}");
+        let v: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!(v["moving"], json!([]), "{step}");
+    }
+}
+
+// ---------------------------------------------------------------- one sample for the page's test too
+
+/// Every value the page can meet, in the answer of a real `folder_map`. The page's own test reads the same file.
+#[test]
+fn the_page_and_the_engine_mean_the_same_words() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    lands(&a);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (at_b, at_a) = (na.other(), nb.other());
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[]);
+    let copy = give(&na, &place(&a, "songs"), "Songs", "give", &[&at_b]);
+    let keep = give(&na, &place(&a, "safe"), "Safe", "keep", &[]);
+    until("counted", || (on(&na, &id, "here")["files"] == 1 && on(&na, &keep, "here")["now"] == "same").then_some(()));
+    na.ok("folder_pause", json!({"id": keep, "on": true}));
+    let one = |id: [u8; 16], name: &str, how: u8, now: u8, n: u64| FolderHere {
+        id: Id(id),
+        name: Line::tidy(name),
+        how,
+        now,
+        files: 10 * n,
+        bytes: 1000 * n,
+        behind: n / 2,
+    };
+    // One by one what the other device can say of its own.
+    let mut all = vec![one(bytes(&id), "Art", 1, 2, 4)];
+    all.extend((1..=9).map(|now| one([now; 16], &format!("Word {now}"), [1, 2, 1, 2, 3, 4, 1, 2, 1][now as usize - 1], now, now.into())));
+    let m: Message = FoldersHere { all: List::new(all).unwrap() }.into();
+    // It speaks for itself as well, so this is said until it is what counts.
+    let map = until("every word", || {
+        nb.engine.send_as_is(bytes(&at_a), &m);
+        std::thread::sleep(Duration::from_millis(200));
+        if on(&na, &hexed(&[4; 16]), &at_b)["want"] == "receive" {
+            done(&na, "folder_set", json!({"id": hexed(&[4; 16]), "device": at_b, "want": "on"}));
+            done(&na, "folder_set", json!({"id": hexed(&[7; 16]), "device": at_b, "want": "off"}));
+            return None;
+        }
+        let map = na.ok("folder_map", json!({}));
+        let paused = map["folders"].as_array()?.iter().any(|f| f["id"] == keep.as_str() && f["on"][0]["now"] == "paused");
+        (map["folders"].as_array()?.len() == 12 && paused && on(&na, &hexed(&[4; 16]), &at_b)["want"] == "on").then_some(map)
+    });
+    // Numbers of this run have no place in it.
+    let mut names: Vec<(String, String)> = vec![(at_b, "d".repeat(64)), (at_a, "a".repeat(64))];
+    for (i, id) in [id, copy, keep].into_iter().enumerate() {
+        names.push((id, format!("{:032x}", 0xf0 + i)));
+    }
+    let mut said = map.to_string();
+    for (is, shown) in &names {
+        said = said.replace(is, shown);
+    }
+    let mut map: Value = serde_json::from_str(&said).unwrap();
+    map["room"] = json!(200_000_000_000u64);
+    let folders = map["folders"].as_array_mut().unwrap();
+    folders.sort_by_key(|f| f["name"].as_str().unwrap().to_owned());
+    for e in folders.iter_mut().flat_map(|f| f["on"].as_array_mut().unwrap()) {
+        if e["age_ms"] != 0 {
+            e["age_ms"] = 60_000.into();
+        }
+    }
+    let every = |key: &str, words: &[&str]| {
+        let there = |w: &str| map["folders"].as_array().unwrap().iter().flat_map(|f| f["on"].as_array().unwrap()).any(|e| e[key] == w);
+        for w in words {
+            assert!(there(w), "no {key} says {w}: {map:#}");
+        }
+    };
+    every("how", &["same", "receives", "gives", "copy", ""]);
+    every("now", &["same", "working", "waits", "asks", "room", "paused", "missing", "stuck", ""]);
+    every("want", &["on", "receive", "off"]);
+    every("by", &["here"]);
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui-test/folder_map.json");
+    let new = serde_json::to_string_pretty(&map).unwrap() + "\n";
+    if std::env::var_os("JOYPORTAL_WRITE_VECTORS").is_some() {
+        fs::write(&file, &new).unwrap();
+    }
+    let kept = text(&file).unwrap_or_default().replace("\r\n", "\n");
+    assert!(kept == new, "the page's sample is not what the engine says. JOYPORTAL_WRITE_VECTORS=1 writes it.\n{new}");
+}
+
+// ---------------------------------------------------------------- all at once
+
+/// Five devices, everybody switches everything on and off, some are stopped and started. In the end all know the same,
+/// each folder is exactly where it is wished, nothing that lay anywhere is gone or changed, and nothing that only
+/// received ever took part again without a tap on that device. `JOYPORTAL_ROUNDS`, `JOYPORTAL_SEED`.
+#[test]
+#[ignore = "takes minutes"]
+fn everybody_sets_everything() {
+    let number = |name: &str, or: u64| std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(or);
+    let (rounds, mut seed) = (number("JOYPORTAL_ROUNDS", 150), number("JOYPORTAL_SEED", 1));
+    println!("seed {seed}, {rounds} rounds");
+    let mut dice = move |n: usize| {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        ((seed >> 33) as usize) % n
+    };
+    let names = ["Desk", "Laptop", "Tablet", "Fold", "Studio"];
+    let all: Vec<Device> = names.iter().map(|n| Device::new(n)).collect();
+    let bases: Vec<PathBuf> = all.iter().map(lands).collect();
+    let mut nodes: Vec<Option<Node>> = all.iter().map(|d| Some(d.start())).collect();
+    for i in 1..names.len() {
+        join(nodes[0].as_ref().unwrap(), nodes[i].as_ref().unwrap(), names[0], names[i]);
+    }
+    let mut ids = vec![vec![String::new(); names.len()]; names.len()];
+    for i in 0..names.len() {
+        for j in (0..names.len()).filter(|j| *j != i) {
+            ids[i][j] = online(nodes[i].as_ref().unwrap(), names[j]);
+        }
+    }
+    let id_in = |i: usize, j: usize| if i == j { "here".to_owned() } else { ids[i][j].clone() };
+    // What lay there before anything was shared, one of them in the place of a folder that will come.
+    let mut lay: Vec<(PathBuf, String)> = Vec::new();
+    for (i, b) in bases.iter().enumerate() {
+        fs::create_dir_all(b.join("Private")).unwrap();
+        lay.push((b.join("Private/diary.md"), format!("{i}")));
+    }
+    fs::create_dir_all(bases[2].join("From Desk")).unwrap();
+    lay.push((bases[2].join("From Desk/his.md"), "his".into()));
+    for (p, words) in &lay {
+        fs::write(p, words).unwrap();
+    }
+    let mut folders = Vec::new();
+    for i in 0..names.len() {
+        let x = place(&all[i], "own");
+        lay.push((x.join("first.md"), format!("first of {i}")));
+        fs::write(&lay.last().unwrap().0, &lay.last().unwrap().1).unwrap();
+        folders.push(give(nodes[i].as_ref().unwrap(), &x, &format!("From {}", names[i]), "same", &[]));
+    }
+    until("all are known everywhere", || {
+        let map = |n: &Node| n.ok("folder_map", json!({}))["folders"].as_array().unwrap().len() == names.len();
+        nodes.iter().flatten().all(map).then_some(())
+    });
+    let mut only_received = vec![vec![false; folders.len()]; names.len()];
+    let mut written = 0;
+    for round in 0..rounds {
+        let i = dice(names.len());
+        let act = dice(12);
+        if nodes[i].is_none() {
+            nodes[i] = Some(all[i].start());
+            println!("{round}: {} starts", names[i]);
+        } else if act == 0 && nodes.iter().flatten().count() > 2 {
+            nodes[i] = None;
+            println!("{round}: {} stops", names[i]);
+        } else if act < 3 {
+            // A new file in one that is kept here.
+            let n = nodes[i].as_ref().unwrap();
+            let kept = n.ok("folders", json!({}))["folders"].as_array().unwrap().clone();
+            if !kept.is_empty() {
+                let f = &kept[dice(kept.len())];
+                let p = Path::new(f["path"].as_str().unwrap()).join(format!("{round} on {}.md", names[i]));
+                fs::write(&p, format!("round {round}")).unwrap();
+                lay.push((p, format!("round {round}")));
+                written += 1;
+            }
+        } else if act == 3 {
+            // His tap on the device itself.
+            let n = nodes[i].as_ref().unwrap();
+            let f = dice(folders.len());
+            if only_received[i][f] && keeps(n, &folders[f]) {
+                let r = wait(n, "folder_receive", json!({"id": folders[f], "on": false}));
+                println!("{round}: {} takes part in {f} again: {r}", names[i]);
+                if r["ok"] == true {
+                    takes_part(n, &folders[f]);
+                    only_received[i][f] = false;
+                }
+            }
+        } else {
+            let (f, j) = (dice(folders.len()), dice(names.len()));
+            let want = ["on", "on", "on", "receive", "off"][dice(5)];
+            let r = wait(nodes[i].as_ref().unwrap(), "folder_set", json!({"id": folders[f], "device": id_in(i, j), "want": want}));
+            println!("{round}: {} wants {f} {want} on {}: {}", names[i], names[j], r["ok"]);
+            if i == j && want == "on" && r["ok"] == true {
+                // Also a tap on the device itself.
+                takes_part(nodes[i].as_ref().unwrap(), &folders[f]);
+                only_received[i][f] = false;
+            }
+        }
+        std::thread::sleep(Duration::from_millis([20, 200, 1500][dice(3)]));
+        for (i, n) in nodes.iter().enumerate().filter_map(|(i, n)| Some((i, n.as_ref()?))) {
+            for (f, id) in folders.iter().enumerate() {
+                let s = n.ask("folder_state", json!({"id": id}));
+                if s["ok"] != true {
+                    continue;
+                }
+                let receives = s["data"]["receives"] == true;
+                assert!(receives || !only_received[i][f], "round {round}: {} takes part in {f} again without a tap", names[i]);
+                only_received[i][f] = receives;
+            }
+        }
+    }
+    for (i, n) in nodes.iter_mut().enumerate() {
+        n.get_or_insert_with(|| all[i].start());
+    }
+    let nodes: Vec<Node> = nodes.into_iter().flatten().collect();
+    let want = |i: usize, f: usize, j: usize| on(&nodes[i], &folders[f], &id_in(i, j));
+    let end = Instant::now() + Duration::from_secs(120);
+    loop {
+        let mut wrong = Vec::new();
+        for f in 0..folders.len() {
+            let nobody = nodes.iter().all(|n| !keeps(n, &folders[f]));
+            for j in 0..names.len() {
+                let first = want(j, f, j);
+                let (how, wish) = (first["how"].as_str().unwrap_or_default(), first["want"].as_str().unwrap_or("off"));
+                let asks = offers(&nodes[j]).iter().any(|o| o["id"] == folders[f].as_str());
+                let right = match (how, wish) {
+                    ("", "off") | ("same", "on") | ("receives", "receive") => true,
+                    ("receives", "on") => first["now"] == "asks",
+                    // His own files are in the way, or nobody has it any more.
+                    ("", _) => asks || nobody,
+                    _ => false,
+                };
+                if !right || (how != "") != keeps(&nodes[j], &folders[f]) {
+                    wrong.push(format!("{} has {f} as {how:?}, wished {wish}: {first}", names[j]));
+                }
+                for i in (0..names.len()).filter(|i| *i != j) {
+                    let e = want(i, f, j);
+                    if (e["how"].as_str().unwrap_or_default(), e["want"].as_str().unwrap_or("off")) != (how, wish) {
+                        wrong.push(format!("{} thinks {} has {f} so: {e}, but it is so: {first}", names[i], names[j]));
+                    }
+                }
+            }
+        }
+        // All that take part hold the same.
+        for id in &folders {
+            let tops: Vec<PathBuf> = nodes
+                .iter()
+                .map(|n| n.ask("folder_state", json!({"id": id})))
+                .filter(|s| s["ok"] == true && s["data"]["receives"] == false)
+                .map(|s| s["data"]["path"].as_str().unwrap().into())
+                .collect();
+            let sets: Vec<Vec<String>> = tops.iter().map(|t| in_it(t)).collect();
+            if sets.windows(2).any(|w| w[0] != w[1]) {
+                wrong.push(format!("not the same everywhere: {:?}", sets.iter().map(Vec::len).collect::<Vec<_>>()));
+            }
+        }
+        if wrong.is_empty() {
+            break;
+        }
+        assert!(Instant::now() < end, "never settled:\n{}", wrong.join("\n"));
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    for (p, words) in &lay {
+        assert_eq!(text(p).as_ref(), Some(words), "{} is not as it was", p.display());
+    }
+    assert_eq!(fs::read_dir(bases[2].join("From Desk")).unwrap().count(), 1, "his own folder was left alone");
+    println!("{written} files written, all of them where they were put");
+}
+
+/// What is shown follows a moment after the tap.
+fn takes_part(n: &Node, id: &str) {
+    until("it takes part", || {
+        let s = n.ask("folder_state", json!({"id": id}));
+        (s["ok"] != true || s["data"]["receives"] == false).then_some(())
+    });
+}
+
+fn in_it(top: &Path) -> Vec<String> {
+    let mut all: Vec<String> = fs::read_dir(top)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name() != ".joy-portal")
+        .map(|e| format!("{}: {}", e.file_name().to_string_lossy(), text(&e.path()).unwrap_or_default()))
+        .collect();
+    all.sort();
+    all
+}

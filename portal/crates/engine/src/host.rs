@@ -345,6 +345,11 @@ pub trait Host: Send + Sync {
         let _ = path;
         not_here()
     }
+    /// Where folders go that this device takes by itself, each into its own folder there. It need not exist yet.
+    /// `None`: nothing lands by itself here, he is asked for the place.
+    fn landing(&self) -> Option<PathBuf> {
+        None
+    }
     /// The folders the owner chose on this device, by name and real path, for this device's own file pages.
     fn folders(&self) -> Vec<(String, PathBuf)> {
         Vec::new()

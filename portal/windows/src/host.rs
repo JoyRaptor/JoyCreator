@@ -41,6 +41,8 @@ pub struct WinHost {
     input: Arc<Mutex<win_host::input::Input>>,
     pointer: OnceLock<Pointer>,
     dry: Option<PathBuf>,
+    /// Where shared folders go that this computer takes by itself. Not said: none does.
+    landing: OnceLock<PathBuf>,
     /// Dry run only: stands in for the clipboard watcher, to show nothing echoes.
     pub echo: OnceLock<std::sync::mpsc::Sender<win_host::clipboard::Content>>,
 }
@@ -62,8 +64,14 @@ impl WinHost {
             input: Arc::default(),
             pointer: OnceLock::new(),
             dry: dry.then(|| data.join("effects.log")),
+            landing: OnceLock::new(),
             echo: OnceLock::new(),
         }
+    }
+
+    /// Said once, at the start.
+    pub fn lands_in(&self, path: PathBuf) {
+        let _ = self.landing.set(path);
     }
 
     fn would(&self, what: &str) -> bool {
@@ -377,6 +385,10 @@ impl Host for WinHost {
         };
         let log: crate::screens::Log = std::sync::Arc::new(move |what: &str| note(&file, what));
         Some(std::sync::Arc::new(crate::screens::DryScreens { real, log }))
+    }
+
+    fn landing(&self) -> Option<PathBuf> {
+        self.landing.get().cloned()
     }
 
     fn folder_at(&self, x: i32, y: i32) -> Option<PathBuf> {

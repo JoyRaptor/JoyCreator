@@ -48,7 +48,7 @@ import cc.joycreator.film.RealFilmLength;
  */
 @RunWith(AndroidJUnit4.class)
 public class FilmEndTest extends EdgeChecks {
-    private static final int W = 320, H = 240, FPS = 10, RATE = 48000;
+    private static final int W = 320, H = 240, FPS = 10, KEY = 25, RATE = 48000;
 
     private final List<File> files = new ArrayList<>();
     private final List<String> made = new ArrayList<>();
@@ -87,11 +87,11 @@ public class FilmEndTest extends EdgeChecks {
     @Test public void aTheLengths() {
         for (boolean old : new boolean[]{true, false}) {
             String who = old ? "the old recorder's writer, " : "ours, ";
-            step(who + "sound to the end", () -> reads(who + "sound to the end", film(old, 60, 0, 6.1, 0), 6100));
-            step(who + "sound that came late", () -> reads(who + "sound that came late", film(old, 60, 0, 6.2, 3.5), 6200));
-            step(who + "sound that ended early", () -> reads(who + "sound that ended early", film(old, 60, 0, 2.8, 0), 6000));
-            step(who + "silent", () -> reads(who + "silent", film(old, 60, 0, 0, 0), 6000));
-            step(who + "several last pictures", () -> reads(who + "several last pictures", film(old, 67, 0, 6.8, 0), 6700));
+            step(who + "sound to the end", () -> reads(who + "sound to the end", film(old, 50, 0, 5.1, 0), 5100));
+            step(who + "sound that came late", () -> reads(who + "sound that came late", film(old, 50, 0, 5.2, 3.5), 5200));
+            step(who + "sound that ended early", () -> reads(who + "sound that ended early", film(old, 50, 0, 2.8, 0), 5000));
+            step(who + "silent", () -> reads(who + "silent", film(old, 50, 0, 0, 0), 5000));
+            step(who + "several last pictures", () -> reads(who + "several last pictures", film(old, 57, 0, 5.8, 0), 5800));
         }
     }
 
@@ -124,19 +124,19 @@ public class FilmEndTest extends EdgeChecks {
     /** Opened, closed, opened again: nobody touched the film, so its end is still there. */
     @Test public void bTheEndStays() {
         for (boolean old : new boolean[]{true, false}) step(old ? "the old recorder's" : "ours", () -> {
-            File f = film(old, 60, 0, 6.1, 0);
+            File f = film(old, 50, 0, 5.1, 0);
             FaditorProject p = new FaditorProject("TEST film end " + (old ? "old" : "ours"));
-            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 6100));
+            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 5100));
             String id = keep(p);
             for (int visit = 1; visit <= 2; visit++) {
                 FaditorEditorActivity a = editor(id);
                 Emu.sleep(5000);
                 Clip c = timeline(a).getClip(0);
-                check(c.getOutPointMs() == 6100, "visit " + visit + ": the clip ends at " + c.getOutPointMs() + " ms, was 6100");
+                check(c.getOutPointMs() == 5100, "visit " + visit + ": the clip ends at " + c.getOutPointMs() + " ms, was 5100");
                 shot((old ? "old" : "ours") + "-visit" + visit);
                 if (visit == 2) toTheEnd(a);
                 close(a);
-                check(end(id, 0) == 6100, "visit " + visit + ": the saved project's clip ends at " + end(id, 0) + " ms");
+                check(end(id, 0) == 5100, "visit " + visit + ": the saved project's clip ends at " + end(id, 0) + " ms");
             }
         });
     }
@@ -145,36 +145,36 @@ public class FilmEndTest extends EdgeChecks {
     private void toTheEnd(FaditorEditorActivity a) throws Exception {
         Object m = get(a, "playerManager");
         long lasts = ui(() -> ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).getDuration());
-        check(Math.abs(lasts - 6100) < 150, "the player says it lasts " + lasts + " ms");
-        ui(() -> { ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).seekTo(5900); return null; });
+        check(Math.abs(lasts - 5100) < 150, "the player says it lasts " + lasts + " ms");
+        ui(() -> { ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).seekTo(4900); return null; });
         Emu.sleep(3000);
         long at = ui(() -> ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).getCurrentPosition());
-        check(Math.abs(at - 5900) < 150, "a jump to 5900 ms stands at " + at + " ms");
+        check(Math.abs(at - 4900) < 150, "a jump to 4900 ms stands at " + at + " ms");
     }
 
     /** Clips that do run past their films (a silent take read 2 s too long): all in one go, told in one line, one Undo, not saved by it. */
     @Test public void cReallyShorter() {
         step("really shorter", () -> {
-            File silent = film(true, 60, 0, 0, 0), late = film(true, 60, 0, 6.2, 3.5);
+            File silent = film(true, 50, 0, 0, 0), late = film(true, 50, 0, 5.2, 3.5);
             FaditorProject p = new FaditorProject("TEST film end shorter");
             Timeline t = p.getTimeline();
-            t.addClip(new Clip(Uri.fromFile(silent), 8000));
+            t.addClip(new Clip(Uri.fromFile(silent), 7000));
             Clip still = new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 3000);
             still.setSourceDurationMs(3_600_000L);
             still.setImageClip(true);
             t.addClip(still);
-            t.addClip(new Clip(Uri.fromFile(late), 9200));
+            t.addClip(new Clip(Uri.fromFile(late), 8200));
             t.addClip(new Clip(still, "TEST-last"));
             TextOverlayItem title = new TextOverlayItem("over the last", 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
-            title.setTimeRange(20_500, 22_000);
+            title.setTimeRange(18_500, 20_000);
             t.addTextOverlay(title);
-            AudioClip sound = new AudioClip(Uri.fromFile(late), 6200);
+            AudioClip sound = new AudioClip(Uri.fromFile(late), 5200);
             sound.setLabel("TEST after");
-            sound.setOffsetMs(20_600);
+            sound.setOffsetMs(18_600);
             sound.setLayerId("audio");
             t.addAudioClip(sound, false);
             String id = keep(p);
-            second(u -> u.equals(Uri.fromFile(silent)) ? 6000 : u.equals(Uri.fromFile(late)) ? 6200 : 0);
+            second(u -> u.equals(Uri.fromFile(silent)) ? 5000 : u.equals(Uri.fromFile(late)) ? 5200 : 0);
             FaditorEditorActivity a = editor(id);
             String says = app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()) == 0 ? "?"
                     : app.getString(app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()), "1, 3", "5 s");
@@ -182,21 +182,21 @@ public class FilmEndTest extends EdgeChecks {
             shot("shorter-told");
             check(told, "it says: " + says);
             Timeline now = timeline(a);
-            check(Math.abs(now.getClip(0).getOutPointMs() - 6000) < 150 && Math.abs(now.getClip(2).getOutPointMs() - 6200) < 150,
+            check(Math.abs(now.getClip(0).getOutPointMs() - 5000) < 150 && Math.abs(now.getClip(2).getOutPointMs() - 5200) < 150,
                     "both end where their films do: " + now.getClip(0).getOutPointMs() + ", " + now.getClip(2).getOutPointMs());
-            long less = 17_200 - now.getClip(0).getOutPointMs() - now.getClip(2).getOutPointMs();
-            check(starts(now) == 20_500 - less && now.getAudioClips().get(0).getOffsetMs() == 20_600 - less,
+            long less = 15_200 - now.getClip(0).getOutPointMs() - now.getClip(2).getOutPointMs();
+            check(starts(now) == 18_500 - less && now.getAudioClips().get(0).getOffsetMs() == 18_600 - less,
                     "the title and the sound after them went along by " + less + ": " + starts(now) + ", " + now.getAudioClips().get(0).getOffsetMs());
             Emu.sleep(6000);
-            check(end(id, 0) == 8000 && end(id, 2) == 9200, "the cut did not save the project by itself: " + end(id, 0) + ", " + end(id, 2));
+            check(end(id, 0) == 7000 && end(id, 2) == 8200, "the cut did not save the project by itself: " + end(id, 0) + ", " + end(id, 2));
             File[] copies = new File(st.projectDir(id), "backups").listFiles((d, n) -> n.startsWith("replaced-"));
             check(copies != null && copies.length == 1, "a copy of the project was kept: " + (copies == null ? 0 : copies.length));
             Object undo = get(a, "undoManager");
             check(((Number) call(undo, "getUndoCount")).intValue() == 1, "one Undo step: " + call(undo, "getUndoCount"));
             ui(() -> call(a, "performUndo"));
             Emu.sleep(6000);
-            check(now.getClip(0).getOutPointMs() == 8000 && now.getClip(2).getOutPointMs() == 9200 && starts(now) == 20_500
-                    && now.getAudioClips().get(0).getOffsetMs() == 20_600, "one Undo puts all of it back, and it stays: " + now.getClip(0).getOutPointMs()
+            check(now.getClip(0).getOutPointMs() == 7000 && now.getClip(2).getOutPointMs() == 8200 && starts(now) == 18_500
+                    && now.getAudioClips().get(0).getOffsetMs() == 18_600, "one Undo puts all of it back, and it stays: " + now.getClip(0).getOutPointMs()
                     + ", " + now.getClip(2).getOutPointMs() + ", " + starts(now) + ", " + now.getAudioClips().get(0).getOffsetMs());
             shot("shorter-undone");
             close(a);
@@ -207,11 +207,11 @@ public class FilmEndTest extends EdgeChecks {
 
     /** A film that is really shorter, but the second reader is wrong, silent or late, or the film is being written, or gone; and with no stand-in's word. */
     @Test public void dNothingIsCut() {
-        nothing("the second reader says another length", f -> second(u -> 7400), f -> { });
+        nothing("the second reader says another length", f -> second(u -> 6400), f -> { });
         nothing("the second reader has no answer", f -> second(u -> -1), f -> { });
-        nothing("the second reader is late, as on a slow folder", f -> second(u -> { Emu.sleep(16_000); return 6000; }), f -> { });
-        nothing("the film is still being written", f -> second(u -> 6000), f -> f.setLastModified(System.currentTimeMillis() + 60_000));
-        nothing("the film is gone", f -> second(u -> 6000), File::delete);
+        nothing("the second reader is late, as on a slow folder", f -> second(u -> { Emu.sleep(16_000); return 5000; }), f -> { });
+        nothing("the film is still being written", f -> second(u -> 5000), f -> f.setLastModified(System.currentTimeMillis() + 60_000));
+        nothing("the film is gone", f -> second(u -> 5000), File::delete);
         nothing("Android's own reader only", f -> second(null), f -> { });
     }
 
@@ -219,16 +219,16 @@ public class FilmEndTest extends EdgeChecks {
 
     private void nothing(String what, On reader, On film) {
         step(what, () -> {
-            File f = film(true, 60, 0, 0, 0);
+            File f = film(true, 50, 0, 0, 0);
             FaditorProject p = new FaditorProject("TEST film end nothing");
-            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 8000));
+            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 7000));
             String id = keep(p);
             reader.film(f);
             film.film(f);
             FaditorEditorActivity a = editor(id);
             Emu.sleep(what.contains("late") ? 22_000 : 6000);
             Clip c = timeline(a).getClip(0);
-            check(c.getOutPointMs() == 8000 && c.getSourceDurationMs() == 8000, what + ": the clip stays, " + c.getOutPointMs() + " of " + c.getSourceDurationMs() + " ms");
+            check(c.getOutPointMs() == 7000 && c.getSourceDurationMs() == 7000, what + ": the clip stays, " + c.getOutPointMs() + " of " + c.getSourceDurationMs() + " ms");
             close(a);
             second(null);
         });
@@ -383,12 +383,13 @@ public class FilmEndTest extends EdgeChecks {
     }
 
     /**
-     * A film of pictures 0 to {@code last} (ten a second, a key every two seconds) with sound from {@code from} to {@code to} seconds, given
+     * A film of pictures 0 to {@code last} (ten a second, a key every 2.5 s: a piece begins at a key picture two seconds or more after the last) with sound from {@code from} to {@code to} seconds, given
      * to the file {@code late} seconds after the pictures of its time, as a slow phone does; no sound when {@code to} is 0.
      */
     private File film(boolean old, int last, double from, double to, double late) throws Exception {
         File f = new File(app.getFilesDir(), "TEST-film-end-" + files.size() + (old ? "-old" : "-ours") + ".mp4");
         files.add(f);
+        noCopy(f);
         OldRecorder.set(app, old);
         FilmFile film = FilmFile.at(f.getPath(), new FileLine());
         int sound = to > 0 ? film.addTrack(soundIs) : -1, picture = film.addTrack(pictureIs);
@@ -407,6 +408,15 @@ public class FilmEndTest extends EdgeChecks {
         return f;
     }
 
+    /** Two minutes after the opening the film's flat copy is made, by an FFmpeg this emulator cannot run: it took the app with it. As if it waited already. */
+    @SuppressWarnings("unchecked")
+    private static void noCopy(File f) throws Exception {
+        Field w = Class.forName("cc.joycreator.film.FlatCopies").getDeclaredField("WAITING");
+        w.setAccessible(true);
+        java.util.Set<String> waiting = (java.util.Set<String>) w.get(null);
+        synchronized (waiting) { waiting.add(f.getAbsolutePath()); }
+    }
+
     private static void write(FilmFile film, int track, Sample s) {
         MediaCodec.BufferInfo b = new MediaCodec.BufferInfo();
         b.set(0, s.data.remaining(), s.us, s.flags);
@@ -418,7 +428,7 @@ public class FilmEndTest extends EdgeChecks {
         v.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
         v.setInteger(MediaFormat.KEY_BIT_RATE, 400_000);
         v.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
-        v.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+        v.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 100);
         List<Sample> p = new ArrayList<>(), a = new ArrayList<>();
         pictureIs = run(v, 7 * FPS + 1, p);
         MediaFormat s = MediaFormat.createAudioFormat("audio/mp4a-latm", RATE, 1);
@@ -427,7 +437,7 @@ public class FilmEndTest extends EdgeChecks {
         soundIs = run(s, 7 * RATE / 1024, a);
         for (int i = 0; i < p.size(); i++) {
             boolean key = (p.get(i).flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
-            Assert.assertTrue("a key every two seconds, and only there: picture " + i, key == (i % (2 * FPS) == 0));
+            Assert.assertTrue("a key every 2.5 s, and only there: picture " + i, key == (i % KEY == 0));
         }
         sounds = a;
         pictures = p;
@@ -448,7 +458,7 @@ public class FilmEndTest extends EdgeChecks {
                 c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                 in++;
             } else if (i >= 0 && video) {
-                if (in % (2 * FPS) == 0) {
+                if (in % KEY == 0) {
                     Bundle key = new Bundle();
                     key.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
                     c.setParameters(key);

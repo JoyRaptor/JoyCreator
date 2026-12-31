@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 459 points**
+**Total open: 462 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
 | Library/files/safety | 21 |
-| App-wide UI | 20 |
+| App-wide UI | 23 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **459** |
+| **Total** | **462** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -362,7 +362,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (20)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -391,6 +391,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
+| APP-popbars | Every pop-up over a full-screen room brings the system's bars back: in Studio the clock lies over the top bar and back/home/recents over the tool row while "Export failed", "Rename project", the Export window or the "Film shape" sheet is open, gone about 3 s after it closes (StateWalkWindowBarsTest, run 52957528501). A pop-up is its own window and never asks for full screen. Mend: a pop-up over a full-screen screen asks for the same, one helper from dialogkit/JoyDialog plus the sheets | 3 | Surface, 12-31 | owner |
 
 ## Play build (3)
 
@@ -1483,3 +1484,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-exportkilled mended, 3 to 2. Total 437
 - 2026-12-31 Capture walk 1: new CAP-savednotice 2, CAP-oldsound 3, CAP-walk2 3. Total 445
 - 2026-12-31 Studio walk 6: new STU-lookprev 5, STU-filterreopen 4, STU-pausecut 3, STU-w6small 2. Total 459
+- 2026-12-31 new APP-popbars 3. Total 462

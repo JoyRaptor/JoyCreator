@@ -8,11 +8,11 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Id, Lane, Message, Right,
+    DeviceId, Id, Kind, Lane, Message, Right,
     engine::Route,
     messages::{
-        Cancel, DeviceKind, Fail, Failed, KeyAsk, Picture, PictureGot, PointerAt, PointerShape, PointerTo,
-        SLICE_MAX, ScreenShape, Screens, ScreensAsk, VideoCodec, WatchAsk, WatchWishes, Watching,
+        Cancel, DeviceKind, Fail, Failed, KeyAsk, Picture, PictureGot, PointerAt, PointerIs, PointerLook, PointerShape,
+        PointerTo, SLICE_MAX, ScreenShape, Screens, ScreensAsk, VideoCodec, WatchAsk, WatchWishes, Watching,
     },
     wire::{Bytes, List},
 };
@@ -56,6 +56,8 @@ struct View {
     screen: u8,
     /// Width and height, once `Watching` came.
     size: Option<(u32, u32)>,
+    /// Which pointer the next shape is.
+    look: Option<PointerLook>,
     /// The picture being put together: number, time, key, whole length, bytes so far.
     part: Option<(u32, u64, bool, u32, Vec<u8>)>,
 }
@@ -94,7 +96,7 @@ pub(crate) fn position(v: f64) -> u32 {
     (v.clamp(0.0, 1.0) * 4_294_967_296.0).min(f64::from(u32::MAX)) as u32
 }
 
-fn part_of_one(v: u32) -> f64 {
+pub(crate) fn part_of_one(v: u32) -> f64 {
     f64::from(v) / 4_294_967_296.0
 }
 
@@ -195,10 +197,12 @@ pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &WatchAsk) {
 }
 
 fn watched_event(inner: &Inner, peer: DeviceId, on: bool, hidden: bool) {
-    let name = inner.peer(&peer).map(|p| p.name.as_str().to_owned());
+    let peer_ = inner.peer(&peer);
+    let own = peer_.as_ref().is_some_and(|p| p.rights.is_mine());
+    let name = peer_.map(|p| p.name.as_str().to_owned());
     inner.emit(
         "watched",
-        json!({"from": hex(&peer.0), "name": name, "on": on, "hidden": hidden}),
+        json!({"from": hex(&peer.0), "name": name, "own": own, "on": on, "hidden": hidden}),
     );
 }
 
@@ -334,6 +338,10 @@ fn serve(
             if let Some(i) = news.image.take()
                 && let Ok(rgba) = Bytes::new(i.rgba)
             {
+                // Only a hint: a full lane may lose it, and then the page knows the picture alone.
+                if talk.knows(Kind::PointerIs) {
+                    let _ = talk.send(&PointerIs { req, look: look_of(news.look) }.into());
+                }
                 shape = Some(
                     PointerShape {
                         req,
@@ -520,6 +528,7 @@ pub(crate) fn watch(inner: &Inner, to: DeviceId, w: &Wanted) -> Result<Value, St
         talk: talk.clone(),
         screen: w.screen,
         size: None,
+        look: None,
         part: None,
     };
     {
@@ -730,12 +739,56 @@ pub(crate) fn pointer_at(inner: &Inner, m: &PointerAt) {
     }
 }
 
+pub(crate) fn pointer_is(inner: &Inner, m: &PointerIs) {
+    if let Some(v) = lock(&inner.watch).views.get_mut(&m.req.0) {
+        v.look = Some(m.look);
+    }
+}
+
+fn look_of(look: joyportal_screen::PointerLook) -> PointerLook {
+    use joyportal_screen::PointerLook as Seen;
+    match look {
+        Seen::Own => PointerLook::Own,
+        Seen::Arrow => PointerLook::Arrow,
+        Seen::Text => PointerLook::Text,
+        Seen::Link => PointerLook::Link,
+        Seen::Busy => PointerLook::Busy,
+        Seen::Move => PointerLook::Move,
+        Seen::EastWest => PointerLook::EastWest,
+        Seen::NorthSouth => PointerLook::NorthSouth,
+        Seen::Falling => PointerLook::Falling,
+        Seen::Rising => PointerLook::Rising,
+        Seen::Cross => PointerLook::Cross,
+        Seen::No => PointerLook::No,
+    }
+}
+
+/// As the page reads it.
+fn look_word(look: PointerLook) -> &'static str {
+    match look {
+        PointerLook::Own => "",
+        PointerLook::Arrow => "arrow",
+        PointerLook::Text => "text",
+        PointerLook::Link => "link",
+        PointerLook::Busy => "busy",
+        PointerLook::Move => "move",
+        PointerLook::EastWest => "ew",
+        PointerLook::NorthSouth => "ns",
+        PointerLook::Falling => "nwse",
+        PointerLook::Rising => "nesw",
+        PointerLook::Cross => "cross",
+        PointerLook::No => "no",
+    }
+}
+
 pub(crate) fn pointer_shape(inner: &Inner, m: &PointerShape) {
-    if lock(&inner.watch).views.contains_key(&m.req.0) {
+    let look = lock(&inner.watch).views.get_mut(&m.req.0).map(|v| v.look.take());
+    if let Some(look) = look {
         inner.emit(
             "cursor_shape",
             json!({"watch": hex(&m.req.0), "width": m.width, "height": m.height,
-                   "hot_x": m.hot_x, "hot_y": m.hot_y, "rgba": base64(m.rgba.as_slice())}),
+                   "hot_x": m.hot_x, "hot_y": m.hot_y, "rgba": base64(m.rgba.as_slice()),
+                   "kind": look.map_or("", look_word)}),
         );
     }
 }

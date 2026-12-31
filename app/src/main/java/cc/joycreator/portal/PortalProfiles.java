@@ -23,6 +23,10 @@ final class PortalProfiles {
         final boolean own;
         /** What it is known by in the owner's part. */
         final String id;
+        /** What it does in a player, or "": then a sign of {@link PortalPlayerSign} stands on it instead of its name. */
+        String act = "";
+        /** How many seconds it jumps; 0: not known. */
+        int jump;
 
         Entry(String label, String sub, String send, String desc, boolean repeat, boolean confirm, boolean enter,
               boolean own, String id) {
@@ -39,6 +43,12 @@ final class PortalProfiles {
 
         static Entry of(String label, String sub, String send, String desc, boolean repeat, boolean confirm) {
             return new Entry(label, sub, send, desc, repeat, confirm, false, false, send + "|" + desc);
+        }
+
+        Entry player(String act, int jump) {
+            this.act = act;
+            this.jump = jump;
+            return this;
         }
     }
 
@@ -97,7 +107,7 @@ final class PortalProfiles {
         String send = k.optString("send"), desc = k.optString("desc"), label = k.optString("label");
         if (PortalShortcut.read(send) == null || label.isEmpty()) return null;
         return new Entry(label, k.optString("sub"), send, desc, k.optBoolean("repeat"), k.optBoolean("confirm"),
-                k.optBoolean("enter"), own, own ? k.optString("id") : send + "|" + desc);
+                k.optBoolean("enter"), own, own ? k.optString("id") : send + "|" + desc).player(k.optString("act"), k.optInt("jump"));
     }
 
     boolean has(String id) {
@@ -148,8 +158,9 @@ final class PortalProfiles {
                 boolean same = send.equals(e.send);
                 if (PortalShortcut.read(send) != null) {
                     String label = edit.optString("label", e.label);
+                    boolean named = !label.equals(e.label);       // his own name is to be read
                     e = new Entry(label, label.equals(e.label) ? e.sub : "", send, same ? e.desc : label, e.repeat,
-                            e.confirm, e.enter, false, e.id);
+                            e.confirm, e.enter, false, e.id).player(named ? "" : e.act, e.jump);
                 }
             }
             out.add(e);

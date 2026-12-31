@@ -192,6 +192,10 @@
   const label = (b, p) => p.l || (p.t === 'shift' ? 'Shift' : p.t === 'ring' ? 'Ring' : p.t === 'btn' ? p.s.length ? B.nameOf(b, p.s[0]) : '' : p.t === 'ball' ? '' : SPAN[(B.known(b, (p.up || p.down || [''])[0] || '') || [])[0]] || '');
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => !d.tabs || p.tab == null || p.tab === tabNow(d);
+  const iconOf = (b, k) => (B.known(b, k) || [])[1] || '';
+  // A place on a ring: the tool's picture, else its name, else a small dot where nothing lies yet.
+  const ringSign = (b, L, x, y) => { const n = L.length ? iconOf(b, L[0]) : ''; return n ? ic(n).replace('<svg', `<svg x="${x - 10}" y="${y - 10}" width="20" height="20"`).replace(/ style="[^"]*"/, '') : L.length ? `<text class="rn" x="${x}" y="${y + 3}">${X(B.nameOf(b, L[0]))}</text>` : `<circle cx="${x}" cy="${y}" r="2.500" fill="#ffffff59"/>`; };
+  const inRing = (b, k) => { const n = iconOf(b, k); return `<span>${n ? ic(n, 24) : ''}${X(B.nameOf(b, k))}</span>`; };
   const spots = r => [0, 1, 2, 3, 4, 5].map(i => [Math.sin(i * Math.PI / 3) * r, -Math.cos(i * Math.PI / 3) * r]);
   // A ball without poles: a geosphere, so that every way it rolls looks alike and none is up. Twelve lit points show the rolling.
   const GEO = (() => {
@@ -230,7 +234,7 @@
     if (p.t === 'txt') return `<span class="f"><span>${l}</span></span>`;
     if (p.t === 'btn' && corner_(p)) return `${cv}<span class="f">${i ? ic(i, 23) : `<span>${l || '?'}</span>`}</span>`;
     if (p.t === 'btn') return `${cv}<span class="f${(i && p.w > .4 && p.h < .17 ? ' sd' : '') + (i && !tight ? ' both' : '') + (o.look && o.look.color ? ' kin' : '')}">${i ? ic(i, p.h > .22 ? 36 : p.h > .13 ? 29 : 24) : ''}${i && tight ? '' : `<span>${l || (S.mode === 'edit' ? 'Tap' : '')}</span>`}${p.hold && p.hold.length && !tight && p.h > .13 ? `<small>Hold: ${X(B.nameOf(b, p.hold[0]).toLowerCase())}</small>` : ''}</span>${p.turns && p.turns.length ? `<span class="tn">${[0].concat(p.turns).map((c, i) => `<i class="${i === (p.at || 0) ? 'on' : ''}"></i>`).join('')}</span>` : ''}`;
-    if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle class="bd" cx="50" cy="50" r="47" stroke="#ffffff66"/>${spots(31).map(([x, y], i) => `<circle cx="${50 + x}" cy="${50 + y}" r="${itemsOf(p)[i] && itemsOf(p)[i].length ? 6 : 2.5}" fill="${itemsOf(p)[i] && itemsOf(p)[i].length ? 'var(--c1)' : '#ffffff59'}"/>`).join('')}</svg><span class="lb">${l}</span>`;
+    if (p.t === 'ring') return `<svg class="rd" viewBox="0 0 100 100"><circle class="bd" cx="50" cy="50" r="47" stroke="#ffffff66"/>${spots(30).map(([x, y], i) => ringSign(b, itemsOf(p)[i] || [], 50 + x, 50 + y)).join('')}</svg><span class="lb">${l}</span>`;
     if (p.t === 'ball') return `<svg class="rd ball${p.l ? ' named' : ''}" viewBox="0 0 100 100"><circle class="bd" cx="50" cy="50" r="48" stroke="#ffffff66"/><g class="gl">${globe()}</g></svg>${p.l ? `<span class="lb">${X(p.l)}</span>` : ''}`;
     if (p.t === 'giz') { const g = plugOf(d), ok = anyOf(g), s = ok ? window.PadHandle.draw(window.PadPlugs.told(g, wayOf(g).called), eyeOf(g), lookGiz(d, o)) : S.mode === 'edit' ? window.PadHandle.draw(ANY(), undefined, lookGiz(d, o)) : ''; return (ok ? ownCorners(g) : '') + (s.includes('data-g="o"') ? '<canvas class="ro"></canvas>' : '') + s; }
     return `${cv}<span class="lb">${l}</span>`;
@@ -301,7 +305,7 @@
     else if (o.t === 'touch') body = '<p class="way">One finger moves the mouse, two scroll. A tap clicks.</p>';
     else if (o.t === 'mb') body = `<div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'left') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
     else if (o.t === 'shift') body = `${swRow('stay', 'Stays on until I tap again', o.stay)}<p class="way">${o.stay ? 'While it is on' : 'While you hold it'}, the buttons you choose do something else.</p><button type="button" class="press main" data-act="layer">Choose what it changes</button>`;
-    else if (o.t === 'ring') body = `<div class="whl">${spots(84).map(([x, y], i) => `<button type="button" class="it ${i === S.wedge ? 'cur' : ''}" data-act="wedge:${i}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px">${itemsOf(o)[i] && itemsOf(o)[i].length ? X(B.nameOf(b, itemsOf(o)[i][0])) : '+'}</button>`).join('')}</div>${slot(b, 'item', '', itemsOf(o)[S.wedge] || [], true)}`;
+    else if (o.t === 'ring') body = `<div class="whl">${spots(84).map(([x, y], i) => `<button type="button" class="it ${i === S.wedge ? 'cur' : ''}" data-act="wedge:${i}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px">${itemsOf(o)[i] && itemsOf(o)[i].length ? inRing(b, itemsOf(o)[i][0]) : '+'}</button>`).join('')}</div>${slot(b, 'item', '', itemsOf(o)[S.wedge] || [], true)}`;
     else if (o.t === 'stick') body = `<div class="sets">${Object.entries(SETS).map(([k, [w]]) => `<button type="button" data-act="set:${k}" aria-pressed="${setOf(o) === k}">${w}</button>`).join('')}</div>` + (o.mouse ? '<p class="way">Slow near the middle, fast at the edge.</p>' : setOf(o) && !S.extra ? '<button type="button" class="quiet" data-act="extra">Each way by itself</button>' : WAYS.stick.map(([k, w]) => slot(b, k, w, L(k))).join(''));
     else body = WAYS[o.t].map(([k, w]) => slot(b, k, w, L(k))).join('');
     if (d.tabs && !S.layer && S.side === 'does' && (S.extra || o.t !== 'btn')) body += swRow('every', 'On every tab', o.tab == null);
@@ -695,8 +699,11 @@
     const r = $('#pad').getBoundingClientRect(), R = 122, m = document.createElement('div'), b = book(q.d);
     q.cx = clamp(e.clientX, r.left + R, r.right - R); q.cy = clamp(e.clientY, r.top + R, r.bottom - R);
     m.className = 'whl open'; m.style.cssText = `left:${q.cx - r.left}px;top:${q.cy - r.top}px`;
-    m.innerHTML = spots(84).map(([x, y], i) => { const L = itemsOf(q.p)[i] || []; return `<span class="it ${L.length ? '' : 'no'}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px">${L.length ? X(B.nameOf(b, L[0])) : ''}</span>`; }).join('');
+    m.innerHTML = spots(84).map(([x, y], i) => { const L = itemsOf(q.p)[i] || []; return `<span class="it ${L.length ? '' : 'no'}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px">${L.length ? inRing(b, L[0]) : ''}</span>`; }).join('');
     $('#pad').append(m); q.menu = m; q.pick = -1;
+    // A quick tap right on a tool's picture is that tool; from the middle, or held, the finger slides to it.
+    const k = q.el.querySelector('.rd').getBoundingClientRect(), x = e.clientX - k.x - k.width / 2, y = e.clientY - k.y - k.height / 2;
+    q.tap = Math.hypot(x, y) < Math.min(k.width, k.height) * .17 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; q.since = Date.now();
   }
   // A stick's keys stay down as long as it leans. One that must be allowed first goes the engine's way instead.
   function lean(q, u, v) {
@@ -805,7 +812,7 @@
       if (p.t === 'shift' && p.stay) { /* it stays as it is */ }
       else if (p.t === 'shift') { if (up && !q.used && !q.was && Date.now() - q.since < 280) shift(1, 1); else shift(0); }
       else { for (const k in at) if (at[k].p && at[k].p.t === 'shift') at[k].used = 1; if (S.once && p.t === 'btn') shift(0); }
-      if (q.menu) { q.menu.remove(); if (up && (itemsOf(p)[q.pick] || []).length) does(q, 'item' + q.pick); }
+      if (q.menu) { q.menu.remove(); if (q.pick < 0 && Date.now() - q.since < 350) q.pick = q.tap; if (up && (itemsOf(p)[q.pick] || []).length) does(q, 'item' + q.pick); }
       if (p.t === 'stick') { el.u = el.v = 0; }
       if (STYLE[p.t] === 'bars' || p.t === 'dial') delete q.o.v;
       if (p.t !== 'shift') { el.classList.toggle('dn', !!q.o.on); ink(el); }

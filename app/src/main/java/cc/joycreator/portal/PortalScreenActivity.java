@@ -66,6 +66,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private static final String TO = "to";
     private static final String NAME = "name";
     private static final String PHONE = "phone";
+    private static final String HEAR = "hear";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService out = Executors.newSingleThreadExecutor();
@@ -84,6 +85,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Behind the list: a tap outside closes it and reaches nothing. */
     private View outside;
     private ImageButton moreSign;
+    /** Under the name: his other devices. With {@link #naming}, what is open is this and not the More list. */
+    private PortalJump jump;
+    private boolean naming;
+    private java.util.List<PortalJump.Other> others = java.util.Collections.emptyList();
     private PortalBar bar;
     private final PortalBar.Pull pull = new PortalBar.Pull();
     private final PortalBar.Black black = new PortalBar.Black();
@@ -143,7 +148,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private PortalOmnibar omni;
     /** The computer's own colours, for its folders on the omnibar; null until they are known. */
     private int[] folders;
-    private PortalProfiles profiles;
+    private PortalOmniDesk desk;
     private View tab;
     private boolean omniOn, omniOut, omniRight, turning;
     private ImageButton glass;
@@ -166,6 +171,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean soundWanted;
     private PortalSound sound;
     private android.widget.ImageButton ear;
+    private PortalVolume volume;
 
     /** Pointer and wheel, merged while they wait: old movement never piles up behind a slow link. */
     private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
@@ -204,6 +210,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         bar = new PortalBar(getPreferences(MODE_PRIVATE).getInt("bar_hints", 0), SystemClock.uptimeMillis());
         build();
+        if (getIntent().getBooleanExtra(HEAR, false)) ear(true);
         AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
         if (spoken != null) {
             spoken.addTouchExplorationStateChangeListener(reader);
@@ -211,7 +218,9 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (typingOn) typeEnd();
+                naming = false;
+                if (locked() && lockBox.writing()) lockBox.numbers();
+                else if (typingOn) typeEnd();
                 else if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
                 else showBar();
             }
@@ -246,6 +255,15 @@ public final class PortalScreenActivity extends AppCompatActivity
             @Override public void moved() {
                 place();
             }
+
+            @Override public void feel(double u, double v) {
+                PortalScreenActivity.this.feel(u, v);
+            }
+
+            @Override public void took() {
+                over.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                eye();
+            }
         }, density);
         sight.finger = phone;
 
@@ -258,6 +276,13 @@ public final class PortalScreenActivity extends AppCompatActivity
         stage.addView(surface, new FrameLayout.LayoutParams(1, 1));
         over = new Over(this);
         stage.addView(over);
+        loupe = new PortalLoupe(this, surface, (c, x, y, u, v, wide, tall) -> {
+            if (cursorOn) over.pointer(c, (float) (x + (cursorU - u) * wide), (float) (y + (cursorV - v) * tall), (float) (wide / farWide()));
+        });
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        corner.topMargin = dp(6);
+        stage.addView(loupe, corner);
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -296,6 +321,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ready = r > l;
                 if (ready && watch == null && !asking) watchNow();
                 if (omniOn && wide() != or - ol > ob - ot) main.post(this::omniTurned);
+                if (locked()) main.post(this::lockPlace);
             }
         });
         setContentView(root);
@@ -384,7 +410,22 @@ public final class PortalScreenActivity extends AppCompatActivity
             ear(!soundWanted);
             if (soundWanted) hear();
             else unhear();
+            if (soundWanted && !getPreferences(MODE_PRIVATE).getBoolean("volume_told", false)) {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("volume_told", true).apply();
+                volume.hint(ear);
+            }
         });
+        volume = new PortalVolume(this, new PortalVolume.Ear() {
+            @Override public boolean hears() {
+                return soundWanted;
+            }
+
+            @Override public void hear() {
+                ear(true);
+                PortalScreenActivity.this.hear();
+            }
+        });
+        volume.on(ear);
         glass = top.sign(R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> glass(!sight.pad));
         glass.setVisibility(View.GONE);
         ImageButton write = top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
@@ -396,7 +437,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             write.setVisibility(View.GONE);
         }
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> full(!full));
-        moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> list(!bar.open()));
+        moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> {
+            boolean open = naming || !bar.open();
+            list(false);
+            list(open);
+        });
         stage.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP));
 
         outside = new View(this);
@@ -404,6 +449,14 @@ public final class PortalScreenActivity extends AppCompatActivity
         outside.setOnClickListener(v -> list(false));
         outside.setVisibility(View.GONE);
         stage.addView(outside);
+        stage.addView(volume, new FrameLayout.LayoutParams(dp(PortalVolume.WIDE + 2 * PortalVolume.SIDE), dp(PortalVolume.TALL), Gravity.TOP | Gravity.START));
+
+        jump = new PortalJump(this, this::jump);
+        jump.setVisibility(View.GONE);
+        FrameLayout.LayoutParams j = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        j.setMargins(dp(40), dp(48), dp(8), dp(8));
+        stage.addView(jump, j);
 
         menu = new PortalBarView.Menu(this);
         menu.row(getString(R.string.portal_live_turn), null, v -> {
@@ -443,6 +496,40 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         m.setMargins(0, dp(48), dp(4), dp(8));
         stage.addView(menu, m);
+    }
+
+    /** Which others there are to go to. With none, the name is only a name. */
+    private void others(@Nullable JSONArray devices) {
+        others = PortalJump.others(devices, to);
+        top.named(getString(R.string.portal_jump, computer), others.isEmpty() ? null : v -> names());
+        if (!naming) return;
+        if (others.isEmpty()) list(false);
+        else jump.show(others);
+    }
+
+    private void names() {
+        boolean open = !naming;
+        list(false);
+        if (!open) return;
+        naming = true;
+        jump.show(others);
+        list(true);
+        jump.drop();
+    }
+
+    /** Over to another one's screen. This one is let go of first, and heard on over there when it was heard here. */
+    private void jump(PortalJump.Other other) {
+        if (leaving) return;
+        leaving = stopped = true;
+        boolean heard = soundWanted && !other.phone;
+        list(false);
+        typeEnd();
+        letGo();
+        unhear();
+        stopWatch();
+        startActivity((other.phone ? phone(this, other.id, other.name) : intent(this, other.id, other.name)).putExtra(HEAR, heard));
+        super.finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     private void addComputerRows() {
@@ -579,7 +666,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void addPhoneKeys() {
         // The keys a PC sends for the same three (portal/windows/ui/far.js).
         phoneKeys = new PortalPhoneBar(this, () -> press("escape"), () -> press("win"), () -> press("menu"), this::write);
-        phoneKeys.light(getSharedPreferences("portal_omnibar", MODE_PRIVATE).getString("touch", "circuit"));
+        phoneKeys.light(PortalOmniDesk.light(this));
         stage.addView(phoneKeys);
         placePhoneKeys();
     }
@@ -595,7 +682,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private int besideKeys() {
-        return phone && wide() ? dp(PortalPhoneBar.WIDE) : 0;
+        return !wide() ? 0 : phone ? dp(PortalPhoneBar.WIDE) : locked() ? dp(LOCK_WIDE) : 0;
     }
 
     private int underKeys() {
@@ -620,6 +707,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     // ---------------------------------------------------------------- typing over the picture
 
     private void write() {
+        if (locked()) {                             // words of the omnibar would go nowhere
+            lockBox.turn();
+            main.post(this::lift);
+            return;
+        }
         if (typingOn) {
             typeEnd();
             return;
@@ -725,6 +817,14 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** How tall the keyboard is over the stage (nothing when it floats), and whether it is out. */
     private void keys(int tall, boolean out_) {
         keysTall = tall;
+        if (locked() && lockBox.writing()) {
+            if (out_) {
+                keysSeen = true;
+            } else if (keysSeen) {
+                keysSeen = false;
+                lockBox.numbers();
+            }
+        }
         if (typingOn) {
             if (out_) {
                 keysSeen = true;
@@ -739,7 +839,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void lift() {
-        double goal = omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
+        double goal = locked() ? (lockBox.writing() ? keysTall : 0) + (wide() ? 0 : lockBox.getHeight()) : omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
                 : typingOn ? keysTall + strip.getHeight() : 0;
         if (phoneKeys != null) phoneKeys.writing(typingOn);
         if (lifting != null) lifting.cancel();
@@ -756,6 +856,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lifted(double px) {
         lift = px;
         sight.cover(px);
+        if (locked()) {
+            lockBox.setTranslationY((float) Math.min(0, (wide() ? 0 : lockBox.getHeight()) - px));
+            place();
+            return;
+        }
         if (omniOn) {
             omni.setTranslationY((float) Math.min(0, omni.getHeight() - px));
             place();
@@ -835,28 +940,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void addOmnibar() {
-        android.content.SharedPreferences kept = getSharedPreferences("portal_omnibar", MODE_PRIVATE);
-        try (java.io.InputStream in = getAssets().open("portalui/keybar-profiles.json")) {
-            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
-            byte[] piece = new byte[16384];
-            for (int n; (n = in.read(piece)) > 0; ) all.write(piece, 0, n);
-            profiles = new PortalProfiles(all.toString("UTF-8"), kept.getString("own", ""));
-        } catch (java.io.IOException | JSONException e) {
-            throw new IllegalStateException("the omnibar's keys are not in the app", e);
-        }
-        PortalKeys keys = new PortalKeys(profiles, new PortalKeys.Out() {
-            @Override public void carry(java.util.List<JSONObject> events_) {
-                StringBuilder words = new StringBuilder();
-                for (JSONObject e : events_) if ("text".equals(e.optString("t"))) words.append(e.optString("s"));
-                PortalScreenActivity.this.carry(events_, words.toString());
+        desk = new PortalOmniDesk(this, computer, new PortalOmniDesk.Place() {
+            @Override public void carry(java.util.List<JSONObject> events_, String words) {
+                PortalScreenActivity.this.carry(events_, words);
             }
 
-            @Override public void changed() {
-                if (omni != null) omni.show();
-            }
-        });
-        keys.choices(kept.getString("choices", "{}"));
-        omni = new PortalOmnibar(this, keys, new PortalOmnibar.Host() {
             @Override public void keyboard(boolean out_) {
                 if (out_ && !typingOn) {
                     fieldV = cursorOn ? cursorV : -1;
@@ -869,61 +957,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 }
             }
 
-            @Override public void more(PortalKeys.Key key) {
-                omniMore(key);
-            }
-
-            @Override public void addKey() {
-                PortalOmniSheet.key(PortalScreenActivity.this, getString(R.string.portal_omni_add, keys.app()), "", "",
-                        (label, send) -> profiles.add(keys.owner(), label, send) && omniKeep());
-            }
-
-            @Override public void addFavorite() {
-                java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
-                java.util.List<String> names = new java.util.ArrayList<>();
-                for (PortalKeys.Window w : keys.windows()) {
-                    if (keys.favorite(w.app) || names.contains(w.name)) continue;
-                    open.add(w);
-                    names.add(w.name);
-                }
-                if (open.isEmpty()) {
-                    omni.tell(getString(R.string.portal_omni_none_open));
-                    return;
-                }
-                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pin), names, i -> {
-                    keys.favor(open.get(i));
-                    omniKeep();
-                });
-            }
-
-            @Override public void pick() {
-                java.util.List<String> ids = new java.util.ArrayList<>();
-                java.util.List<String> rows = PortalOmniSheet.programs(PortalScreenActivity.this, profiles.names(), ids);
-                if (profiles.changed(keys.owner())) {
-                    ids.add(1, "\n");
-                    rows.add(1, getString(R.string.portal_omni_restore));
-                }
-                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pick,
-                        keys.app().isEmpty() ? computer : keys.app()), rows, i -> {
-                    if (ids.get(i).equals("\n")) profiles.restore(keys.owner());
-                    else keys.pick(ids.get(i));
-                    omniKeep();
-                });
-            }
-
-            @Override public void keep() {
-                omniKeep();
-            }
-
             @Override public boolean writing() {
                 return typingOn;
             }
         });
+        omni = desk.bar;
         omni.colours(folders);
-        omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
         omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
-        omni.pinkNames(getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false));
-        omni.light(kept.getString("touch", "circuit"));
         omni.setVisibility(View.GONE);
         stage.addView(omni, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
@@ -942,13 +982,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.BOTTOM | Gravity.START);
         p.setMargins(dp(8), 0, dp(8), dp(8));
         stage.addView(tab, p);
-    }
-
-    private boolean omniKeep() {
-        getSharedPreferences("portal_omnibar", MODE_PRIVATE).edit().putString("own", profiles.own())
-                .putString("choices", omni.keys.choices()).apply();
-        omni.show();
-        return true;
     }
 
     /** The phone was turned. On its side the bar would lie over the picture, so it goes away, unless he is typing. */
@@ -977,8 +1010,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             m.gravity = Gravity.BOTTOM | (omniRight && lying ? Gravity.START : Gravity.END);
             map.setLayoutParams(m);
         }
-        omni.setVisibility(omniOn && omniOut ? View.VISIBLE : View.GONE);
-        tab.setVisibility(omniOn && !omniOut ? View.VISIBLE : View.GONE);
+        omni.setVisibility(omniOn && omniOut && !locked() ? View.VISIBLE : View.GONE);
+        tab.setVisibility(omniOn && !omniOut && !locked() ? View.VISIBLE : View.GONE);
         main.post(this::lift);
         main.removeCallbacks(omniLook);
         main.post(omniLook);
@@ -991,7 +1024,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** What of the picture lies under the omnibar, very small and a few times a second: its names and sign are black or white by it. */
     private void omniLook() {
         main.removeCallbacks(omniLook);
-        if (!omniOn || !omniOut || !started || isFinishing()) return;
+        if (!omniOn || !omniOut || locked() || !started || isFinishing()) return;
         main.postDelayed(omniLook, 350);
         int[] at_ = new int[2];
         omni.getLocationInWindow(at_);
@@ -1035,54 +1068,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void omniSaid(String name, JSONObject d) {
-        if ("bar".equals(name)) {
-            JSONObject f = d.optJSONObject("front");
-            JSONArray list = d.optJSONArray("windows");
-            java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
-            for (int i = 0; list != null && i < list.length(); i++) {
-                JSONObject w = list.optJSONObject(i);
-                if (w != null) open.add(new PortalKeys.Window(w.optString("window"), w.optString("app"),
-                        w.optString("name"), w.optString("title")));
-            }
-            if (f == null) f = new JSONObject();
-            omni.keys.front(f.optString("window"), f.optString("app"), f.optString("name"), f.optString("profile"),
-                    open, SystemClock.uptimeMillis());
-        } else if ("bar_icon".equals(name)) {
-            byte[] png = Base64.decode(d.optString("png"), Base64.DEFAULT);
-            Bitmap made = png.length == 0 ? null : android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
-            if (made != null) omni.icon(d.optString("app"), made);
-            omni.show();
-        } else if ("bar_let_go".equals(name)) {
-            omni.keys.lost();
-        } else if ("bar_said".equals(name)) {
-            say(d.optString("error"));
-        }
-    }
-
-    /** What can be done with a held key. */
-    private void omniMore(PortalKeys.Key k) {
-        java.util.List<String> rows = new java.util.ArrayList<>();
-        if (k.what == PortalKeys.Do.FAVORITE) {
-            rows.add(getString(R.string.portal_omni_unfavor));
-            PortalOmniSheet.list(this, k.sub, rows, i -> {
-                omni.keys.unfavor(k.arg);
-                omniKeep();
-            });
-            return;
-        }
-        String owner = omni.keys.owner();
-        rows.add(getString(R.string.portal_omni_edit));
-        rows.add(getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
-        String sends = PortalKeys.shortcut(k);
-        PortalOmniSheet.list(this, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
-            if (i == 1) {
-                profiles.hide(owner, k.entry);
-                omniKeep();
-            } else {
-                PortalOmniSheet.key(this, getString(R.string.portal_omni_change), k.entry.label, k.entry.send,
-                        (label, send) -> profiles.edit(owner, k.entry, label, send) && omniKeep());
-            }
-        });
+        String wrong = desk.said(name, d);
+        if (wrong != null) say(wrong);
     }
 
     /** A password's box: no picture of it, nothing learned from it. */
@@ -1160,6 +1147,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void list(boolean open) {
+        if (!open) naming = false;
         bar.open(open, SystemClock.uptimeMillis());
         showBar();
     }
@@ -1168,9 +1156,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void showBar() {
         main.removeCallbacks(barTime);
         boolean open = bar.open();
-        menu.setVisibility(open ? View.VISIBLE : View.GONE);
+        menu.setVisibility(open && !naming ? View.VISIBLE : View.GONE);
+        jump.setVisibility(open && naming ? View.VISIBLE : View.GONE);
         outside.setVisibility(open ? View.VISIBLE : View.GONE);
-        moreSign.setSelected(open);
+        moreSign.setSelected(open && !naming);
         long fade = android.provider.Settings.Global.getFloat(getContentResolver(),
                 android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0 ? 0 : 160;
         top.animate().cancel();
@@ -1320,6 +1309,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 JSONArray list = new JSONObject(engine.command("{\"cmd\":\"devices\"}")).optJSONArray("data");
                 main.post(() -> {
                     for (int i = 0; list != null && i < list.length(); i++) colour(list.optJSONObject(i));
+                    if (list != null) others(list);
                 });
             } catch (JSONException | RuntimeException e) {
                 FLog.w("Portal", "the computer's colour could not be read");
@@ -1351,6 +1341,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             started = false;
             typeEnd();
             letGo();
+            lock("none");                       // it is said again when he is back
             omniEnd();
             unhear();
             stopWatch();
@@ -1609,6 +1600,11 @@ public final class PortalScreenActivity extends AppCompatActivity
                 cursorOn = d.optBoolean("visible");
                 follow();
                 over.invalidate();
+                if (sight.points()) eye();
+            } else if ("feel".equals(name) && to.equals(d.optString("to"))) {
+                felt(d);
+            } else if ("lock".equals(name) && to.equals(d.optString("to"))) {
+                lock(d.optString("state"));
             } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
@@ -1624,6 +1620,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void devices(@Nullable JSONArray list) {
+        if (list != null) others(list);
         for (int i = 0; list != null && i < list.length(); i++) {
             JSONObject d = list.optJSONObject(i);
             if (d == null || !to.equals(d.optString("id"))) continue;
@@ -1650,6 +1647,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         shape = made;
         hotX = d.optInt("hot_x");
         hotY = d.optInt("hot_y");
+        cursorKind = d.optString("kind");
+        if (sight.points()) eye();
         over.invalidate();
     }
 
@@ -1704,7 +1703,179 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void pointer(double u, double v) {
         clickV = v;
+        sentU = u;
+        sentV = v;
         waiting.point(screen(), u, v);
+    }
+
+    // ---------------------------------------------------------------- the computer is locked
+
+    private static final int LOCK_WIDE = 300;
+    /** The keys for its PIN, in the place of the omnibar; there only while it is locked. */
+    @Nullable private PortalLockBox lockBox;
+
+    private boolean locked() {
+        return lockBox != null;
+    }
+
+    /**
+     * What the computer says of its lock screen (portal/LOCKSCREEN.md). It asks nothing here: the keys come and go by themselves.
+     * After two quiet minutes the sitting is over, but the keys stay: the next one opens it again.
+     */
+    private void lock(String state) {
+        PortalLockBox.At at_ = "open".equals(state) || "quiet".equals(state) ? PortalLockBox.At.OPEN
+                : "taken".equals(state) ? PortalLockBox.At.TAKEN : "asking".equals(state) ? PortalLockBox.At.ASKING
+                : "off".equals(state) ? PortalLockBox.At.OFF : null;
+        if (phone || at_ == null) {                 // unlocked, or the connection dropped, which the page says itself
+            if (!locked()) return;
+            lockBox.numbers();
+            stage.removeView(lockBox);
+            lockBox = null;
+            secret(false);
+            lockRoom();
+            omniPlace();
+            return;
+        }
+        if (!locked()) {
+            letGo();
+            typeEnd();
+            secret(true);
+            lockBox = new PortalLockBox(this, computer, new PortalLockBox.Out() {
+                @Override public void typed(String character) {
+                    lockKey(character);
+                }
+
+                @Override public void backspace() {
+                    lockKey("backspace");
+                }
+
+                @Override public void enter() {
+                    lockKey("enter");
+                }
+
+                @Override public void other() {
+                    lockKey("other");
+                }
+            });
+            lockBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (b - t != ob - ot) main.post(this::lift);
+            });
+            stage.addView(lockBox, stage.indexOfChild(omni) + 1, new FrameLayout.LayoutParams(0, 0));
+            lockRoom();
+            lockPlace();
+            omniPlace();
+        }
+        if (at_ != PortalLockBox.At.OPEN || !lockBox.open()) lockBox.show(at_);
+    }
+
+    private void lockRoom() {
+        sight.view(stage.getWidth() - besideKeys(), stage.getHeight() - underKeys());
+        place();
+        main.post(this::lift);
+    }
+
+    private void lockPlace() {
+        if (!locked()) return;
+        boolean lying = wide();
+        lockBox.setLayoutParams(new FrameLayout.LayoutParams(lying ? dp(LOCK_WIDE) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | (lying ? Gravity.END : Gravity.CENTER_HORIZONTAL)));
+    }
+
+    /** One press, at once, kept nowhere: one character, or "backspace", "enter", "other". Never logged, not even when it fails. */
+    private void lockKey(String key) {
+        send("{\"cmd\":\"lock_key\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"key\":" + JSONObject.quote(key) + "}}", null, this::say);
+    }
+
+    // ---------------------------------------------------------------- the loupe, and what a finger can take hold of
+
+    private PortalLoupe loupe;
+    private double sentU, sentV;
+    private float fingerX, fingerY;
+    /** The finger has rested long enough: it is no quick tap. */
+    private boolean rested;
+    private final Runnable resting = () -> {
+        rested = true;
+        eye();
+    };
+    /** What the far pointer stands on, in the engine's words; what is under the finger, in the loupe's; which question that answers. */
+    private String cursorKind = "", grip = "", keptKind = "";
+    private int felt;
+    /** This computer, or our engine, does not know the question: it is not asked again. */
+    private boolean feels = true;
+    /** How near an edge a finger catches it, in dp. */
+    private static final int REACH = 14;
+
+    private double farWide() {
+        JSONObject s = screens.optJSONObject(at);
+        double w = s == null ? 0 : s.optDouble("width");
+        return w > 0 ? w : picW > 0 ? picW : 1920;
+    }
+
+    private void feel(double u, double v) {
+        grip = "";
+        if (!feels) return;
+        int n = ++felt;
+        JSONObject args = new JSONObject();
+        try {
+            args.put("to", to).put("screen", screen()).put("x", u).put("y", v).put("rx", dp(REACH) / sight.width())
+                    .put("ry", dp(REACH) / sight.height()).put("n", n);
+            send(new JSONObject().put("cmd", "screen_feel").put("args", args).toString(), data -> { }, why -> feels = why.contains("be reached"));
+        } catch (JSONException e) {
+            feels = false;
+        }
+    }
+
+    private void felt(JSONObject d) {
+        if (d.optInt("n") != felt || !sight.points()) return;
+        String what = d.optString("what");
+        switch (what) {
+            case "move": grip = "move"; break;
+            case "left": case "right": grip = "ew"; break;
+            case "up": case "down": grip = "ns"; break;
+            case "upleft": case "downright": grip = "nwse"; break;
+            case "upright": case "downleft": grip = "nesw"; break;
+            default: return;
+        }
+        if (d.optBoolean("full")) grip = "";        // crossing the top must not shrink a maximized window
+        else sight.grip(d.optDouble("x"), d.optDouble("y"), SystemClock.uptimeMillis());
+        eye();
+    }
+
+    private void eye(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            rested = false;
+            keptKind = "";
+            main.removeCallbacks(resting);
+            main.postDelayed(resting, 150);
+        }
+        fingerX = e.getX();
+        fingerY = e.getY();
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) main.removeCallbacks(resting);
+        eye();
+    }
+
+    /** Show the loupe, or not, as things are now. */
+    private void eye() {
+        if (phone || watch == null || picW <= 0 || turning || muted || fingersSpoilt || !sight.points() || !rested && !sight.underWay()) {
+            loupe.away();
+            return;
+        }
+        boolean on = sight.underWay();
+        double u = sight.pad ? cursorU : on ? sentU : sight.u(fingerX), v = sight.pad ? cursorV : on ? sentV : sight.v(fingerY);
+        // While it is held the pointer may change its looks: the sign stays what was taken.
+        if (!sight.holds()) keptKind = !sight.pad && !on || !grip.isEmpty() ? grip : signed(cursorKind);
+        else if (keptKind.isEmpty()) keptKind = grip;
+        loupe.sign(keptKind, sight.holds());
+        loupe.aim(!on && !sight.pad);
+        loupe.picture(picW, picH);
+        double wide = loupe.enlarged(sight.width(), farWide());
+        loupe.look(u, v, wide, wide * sight.height() / sight.width(), fingerX, fingerY);
+    }
+
+    /** An arrow says nothing that is not seen. */
+    private static String signed(String kind) {
+        return "arrow".equals(kind) || "cross".equals(kind) ? "" : kind;
     }
 
     // ---------------------------------------------------------------- fingers and pen
@@ -1713,12 +1884,23 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean penDown, penHover, penIsMouse, fingersSpoilt;
     private long penAway;
     private long penSince;
+    private final PortalStylus.Steady leans = new PortalStylus.Steady();
+    private final PortalStylus.Lane penLane = new PortalStylus.Lane(work -> {
+        if (!out.isShutdown()) out.execute(work);
+    }, this::penCarry);
+    /** The last pen seen, and what the engine is told of it, near and touching. */
+    private int penDevice = -1;
+    private String penNear, penOn;
+    private boolean penLeans, penPresses, penAtOnce;
     private final Runnable penLeft = () -> {
+        leans.reset();
+        penLane.seal();
         if (!penIsMouse) send(PortalStylus.leave(to));
     };
     private final Runnable holding = () -> {
         if (!sight.held(SystemClock.uptimeMillis())) return;
         pull.free();
+        eye();
         if (!phone) over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     };
 
@@ -1730,7 +1912,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Lifting everything: nothing stays held over there. */
     private void letGo() {
         main.removeCallbacks(holding);
+        main.removeCallbacks(resting);
         sight.cancel();
+        loupe.away();
         turn(false);
         if (penDown && penIsMouse) waiting.button("left", false);
         if (penDown || penHover) penLeft.run();
@@ -1749,6 +1933,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 fingersSpoilt = true;
             }
             boolean mineNow = index == pen;
+            // Each point as it comes, not gathered up for the next picture.
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE && !penAtOnce) {
+                over.requestUnbufferedDispatch(e);
+                penAtOnce = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                penAtOnce = false;
+            }
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && mineNow) {
                 pull.free();
                 if (sight.inside(e.getX(pen), e.getY(pen))) work();
@@ -1816,9 +2007,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_HOVER_EXIT) {
             penHover = false;
+            if (Build.VERSION.SDK_INT >= 30) over.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE);
             penAway = SystemClock.uptimeMillis();
             main.postDelayed(penLeft, 150);         // it also "leaves" just before it touches
         } else {
+            if (!penHover && Build.VERSION.SDK_INT >= 30) over.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
             penHover = true;
             sight.cancel();
             pen(e, 0, false, false, false);
@@ -1844,69 +2037,78 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (last && omniOn) omni.keys.clicked();
             }
         } else {
-            int flags = (touching ? PortalStylus.TOUCHING : 0) | (side ? PortalStylus.SIDE : 0)
-                    | ((e.getButtonState() & MotionEvent.BUTTON_STYLUS_SECONDARY) != 0 ? PortalStylus.SECOND : 0)
-                    | (e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER ? PortalStylus.ERASER : 0);
-            InputDevice device = e.getDevice();
-            boolean leans = device != null && device.getMotionRange(MotionEvent.AXIS_TILT) != null;
+            penKnow(e.getDevice());
+            int flags = (touching ? PortalStylus.TOUCHING : 0)
+                    | PortalStylus.buttons(e.getButtonState(), e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER);
             StringBuilder points = new StringBuilder();
             for (int h = 0; h <= e.getHistorySize(); h++) {
                 boolean now = h == e.getHistorySize();
                 double x = now ? e.getX(i) : e.getHistoricalX(i, h), y = now ? e.getY(i) : e.getHistoricalY(i, h);
-                double[] tilt = !leans ? null : PortalStylus.tilt(
+                long micros = (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000;
+                double[] tilt = !penLeans ? null : leans.next(PortalStylus.tilt(
                         now ? e.getAxisValue(MotionEvent.AXIS_TILT, i)
                                 : e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h),
-                        now ? e.getOrientation(i) : e.getHistoricalOrientation(i, h));
-                PortalStylus.point(points, (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000,
-                        sight.u(x), sight.v(y), now ? e.getPressure(i) : e.getHistoricalPressure(i, h), tilt, flags);
+                        now ? e.getOrientation(i) : e.getHistoricalOrientation(i, h)), micros);
+                double pressure = !penPresses ? 0.5 : now ? e.getPressure(i) : e.getHistoricalPressure(i, h);
+                PortalStylus.point(points, micros, sight.u(x), sight.v(y), pressure, tilt, flags);
             }
             if (touching && first) {
                 clickV = sight.v(e.getY(i));
                 clicked(true);
             }
-            penSend(PortalStylus.command(to, screen(), points));
+            waiting.seal();
+            penLane.add(PortalStylus.head(to, screen(), touching || last ? penOn : penNear), points);
             if (touching && !last) penTouched = true;
             if (last && penTouched) {
                 penTouched = false;
                 if (omniOn) omni.keys.clicked();
             }
         }
-        if (last) penDown = false;
+        if (last) {
+            penDown = false;
+            main.postDelayed(penLeft, 300);         // unless it hovers on: some pens are not seen above the glass
+        }
+    }
+
+    private void penKnow(@Nullable InputDevice device) {
+        int id = device == null ? -2 : device.getId();
+        if (id == penDevice) return;
+        penDevice = id;
+        penLeans = device != null && device.getMotionRange(MotionEvent.AXIS_TILT) != null;
+        penPresses = device == null || device.getMotionRange(MotionEvent.AXIS_PRESSURE) != null;
+        penNear = PortalPenActivity.about(device, true);
+        penOn = PortalPenActivity.about(device, false);
     }
 
     /** A pen point is never dropped: a full link is waited for. Where the pen lane is missing, it is a mouse. */
-    private void penSend(String command) {
-        if (out.isShutdown()) return;
-        waiting.seal();
+    private void penCarry(String command) {
         PortalEngine engine = hub.engine;
-        out.execute(() -> {
-            try {
-                for (int tries = 0; tries < 150; tries++) {
-                    JSONObject reply = new JSONObject(engine.command(command));
-                    if (reply.optBoolean("ok")) return;
-                    String why = reply.optString("error");
-                    if (!why.contains("keeping up")) {
-                        boolean never = PortalStylus.cannotDraw(why);
-                        main.post(() -> {
-                            if (!never) {
-                                say("The pen did not arrive: " + why);
-                                return;
-                            }
-                            if (penIsMouse) return;
-                            penIsMouse = true;
-                            penDown = false;
-                            say("No pen pressure here: the pen works as a mouse");
-                        });
-                        return;
-                    }
-                    Thread.sleep(20);
+        try {
+            for (int tries = 0; tries < 150; tries++) {
+                JSONObject reply = new JSONObject(engine.command(command));
+                if (reply.optBoolean("ok")) return;
+                String why = reply.optString("error");
+                if (!why.contains("keeping up")) {
+                    boolean never = PortalStylus.cannotDraw(why);
+                    main.post(() -> {
+                        if (!never) {
+                            say("The pen did not arrive: " + why);
+                            return;
+                        }
+                        if (penIsMouse) return;
+                        penIsMouse = true;
+                        penDown = false;
+                        say("No pen pressure here: the pen works as a mouse");
+                    });
+                    return;
                 }
-            } catch (JSONException e) {
-                FLog.w("Portal", "a pen point could not be sent");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                Thread.sleep(20);
             }
-        });
+        } catch (JSONException e) {
+            FLog.w("Portal", "a pen point could not be sent");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** The far pointer, drawn here (it is not in the pictures), and where fingers and the pen are read. */
@@ -1920,7 +2122,9 @@ public final class PortalScreenActivity extends AppCompatActivity
 
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent e) {
-            return touch(e);
+            boolean taken = touch(e);
+            eye(e);
+            return taken;
         }
 
         @Override public boolean onHoverEvent(MotionEvent e) {
@@ -1938,8 +2142,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
             if (!cursorOn || watch == null) return;
             float x = (float) (sight.left() + cursorU * sight.width()), y = (float) (sight.top() + cursorV * sight.height());
-            JSONObject s = screens.optJSONObject(at);
-            float scale = s != null && s.optDouble("width") > 0 ? (float) (sight.width() / s.optDouble("width")) : 1;
+            pointer(c, x, y, (float) (sight.width() / farWide()));
+        }
+
+        /** The far pointer with its tip here. */
+        void pointer(Canvas c, float x, float y, float scale) {
             if (shape != null) {
                 float size = Math.max(scale, dp(14) / (float) shape.getHeight());
                 c.save();

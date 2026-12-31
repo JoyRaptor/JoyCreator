@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- W1-P014, editing sound: the Sound door, picking a stretch, ums and gaps, the close-up, the Tidy list. -->
 <resources>
+    <!-- STU-w-fade: the Volume tool and its panel, for a clip without a sound. -->
+    <string name="sound_none">No sound</string>
+    <string name="sound_none_in_clip">No sound in this clip</string>
     <string name="sound_door">Sound</string>
     <string name="sound_door_sub">Record, or bring in a sound: podcast, voiceover, music</string>
     <string name="sound_start_record">Record</string>
@@ -110,4 +113,15 @@
         <item quantity="one">Take out %d um</item>
         <item quantity="other">Take out %d ums</item>
     </plurals>
+    <!-- STU-w-soundin: which sound? The film chooser's sheet, for sounds. -->
+    <string name="sound_replace">Replace sound</string>
+    <string name="sound_replace_pick_first">Tap a sound on the timeline first</string>
+    <string name="sound_replaced">Sound replaced</string>
+    <string name="sound_sheet_sub">Take one of your own sounds, or a file from this phone</string>
+    <string name="sound_sheet_phone_sub">Select any sound from your device</string>
+    <string name="sound_sheet_song_sub">A song that comes with Joy Creator</string>
+    <string name="sound_sheet_yours">Your sounds</string>
+    <string name="sound_sheet_how">Tap a sound to use it. Hold it to hear it first.</string>
+    <string name="sound_sheet_looking">Looking for your sounds…</string>
+    <string name="sound_sheet_none">No sounds here yet. The ones you keep in your Joy Creator folder show up here.</string>
 </resources>

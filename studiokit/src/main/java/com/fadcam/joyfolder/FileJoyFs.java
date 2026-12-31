@@ -27,6 +27,11 @@ public class FileJoyFs implements JoyFs {
         return root.getAbsolutePath();
     }
 
+    @Override
+    public String diskPath() {
+        return root.getAbsolutePath();
+    }
+
     private File f(String rel) {
         return rel == null || rel.isEmpty() ? root : new File(root, rel.replace('/', File.separatorChar));
     }

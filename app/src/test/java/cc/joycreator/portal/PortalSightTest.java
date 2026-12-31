@@ -261,7 +261,7 @@ public class PortalSightTest {
         assertEquals(0, upright[1], 0.001);
         StringBuilder pts = new StringBuilder();
         PortalStylus.point(pts, 5, 0.5, 0.25, 0.7, null, PortalStylus.ERASER);
-        assertEquals("[5,0.50000,0.25000,0.0000,0.00,0.00,0,8]", pts.toString());
+        assertEquals("[5,0.500000,0.250000,0.00000,0.00,0.00,0,8]", pts.toString());
     }
 
     @Test
@@ -384,5 +384,55 @@ public class PortalSightTest {
             @Override public void scroll(int dx, int dy) { }
             @Override public void moved() { }
         };
+    }
+
+    @Test
+    public void aSlideThatBeginsOnAnEdgeTakesHoldOfIt() {
+        fit();
+        sight.down(1, 250, 375, 0);
+        sight.grip(0.26, 0.25, 40);                 // the edge is a little beside the finger
+        sight.move(1, 350, 375);
+        sight.up(1, 450, 375, 400);
+        assertEquals("[to 0.26 0.25, left down, to 0.36 0.25, to 0.46 0.25, left up]", sent.toString());
+    }
+
+    @Test
+    public void aTapOnAnEdgeStaysATapWhereTheFingerIs() {
+        fit();
+        sight.down(1, 250, 375, 0);
+        sight.grip(0.26, 0.25, 40);
+        sight.up(1, 250, 375, 100);
+        assertEquals("[to 0.25 0.25, left down, left up]", sent.toString());
+    }
+
+    @Test
+    public void anAnswerThatComesLateTakesHoldOnlyAtTheVeryStart() {
+        fit();
+        sight.down(1, 250, 375, 0);
+        sight.move(1, 270, 375);
+        sight.grip(0.25, 0.25, 100);
+        assertEquals("[to 0.27 0.25, to 0.25 0.25, left down, to 0.27 0.25]", sent.toString());
+        sight.up(1, 270, 375, 200);
+        sent.clear();
+        sight.down(1, 250, 375, 1000);
+        sight.move(1, 270, 375);
+        sight.grip(0.25, 0.25, 1300);
+        assertTrue(sight.points());
+        assertFalse(sight.holds());
+        sight.up(1, 270, 375, 1400);
+        sight.grip(0.25, 0.25, 1410);               // nobody is there any longer
+        assertEquals("[to 0.27 0.25]", sent.toString());
+    }
+
+    @Test
+    public void whatOneFingerFoundIsNotTheNextOnes() {
+        fit();
+        sight.down(1, 250, 375, 0);
+        sight.grip(0.26, 0.25, 40);
+        sight.up(1, 250, 375, 100);
+        sent.clear();
+        sight.down(1, 600, 500, 2000);
+        sight.move(1, 700, 500);
+        assertEquals("[to 0.70 0.50]", sent.toString());
     }
 }

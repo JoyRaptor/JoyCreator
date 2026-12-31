@@ -180,9 +180,9 @@ public final class PortalActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                // An open box in the page closes first, then the page goes back to its first screen.
+                // An open box hears of it first, as from a keyboard: it may go one step back itself. Then the page goes back to its first screen.
                 web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');"
-                        + "if(d){d.close();return true}return !!(window.portalBack&&portalBack())})()", closed -> {
+                        + "if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return !!(window.portalBack&&portalBack())})()", closed -> {
                     if (!"true".equals(closed)) finish();
                 });
             }
@@ -287,6 +287,13 @@ public final class PortalActivity extends AppCompatActivity {
                     return;
                 case "app_stop":              // the copies being made are the service's to stop
                     hub.startService(PortalService.cancel(this));
+                    break;
+                case "app_pen":               // the plain page with what the pen says on this glass
+                    startActivity(new Intent(this, PortalPenActivity.class));
+                    break;
+                case "app_pen_feel":          // {on}: while the page says "press the button you mean" (pen_learn)
+                    penFeel = args.getBoolean("on");
+                    penSaid = -1;
                     break;
                 case "app_texts":
                     startActivity(new Intent(this, PortalTextsActivity.class));
@@ -650,8 +657,32 @@ public final class PortalActivity extends AppCompatActivity {
         if (joybot != null) joybot.chat.onConfigurationChanged(c);
     }
 
+    private boolean penFeel;
+    private int penSaid;
+
+    /** A web page is not told all of a pen's buttons, so while one is being learned the engine hears them from here. */
+    private void penFelt(android.view.MotionEvent e, boolean touch) {
+        int tool = e.getToolType(0), action = e.getActionMasked();
+        boolean eraser = tool == android.view.MotionEvent.TOOL_TYPE_ERASER;
+        if (!penFeel || !eraser && tool != android.view.MotionEvent.TOOL_TYPE_STYLUS) return;
+        boolean touching = touch && action != android.view.MotionEvent.ACTION_UP && action != android.view.MotionEvent.ACTION_CANCEL;
+        int now = (touching ? PortalStylus.TOUCHING : 0) | PortalStylus.buttons(e.getButtonState(), eraser);
+        if (now == penSaid) return;
+        penSaid = now;
+        android.view.InputDevice d = e.getDevice();
+        String pen = PortalPenActivity.about(d, !touch);
+        input.execute(() -> engine.command("{\"cmd\":\"pen_feel\",\"args\":{\"pen\":" + pen + ",\"flags\":" + now + "}}"));
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+        penFelt(e, false);
+        return super.dispatchGenericMotionEvent(e);
+    }
+
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        penFelt(e, true);
         if (joybot != null) joybot.chat.onTouch(e);
         return super.dispatchTouchEvent(e);
     }

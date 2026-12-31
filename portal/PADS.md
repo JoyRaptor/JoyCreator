@@ -20,7 +20,7 @@ from the steps ("Ctrl Z" is Undo). A list of steps is always the engine's own `[
 | Slider, dial | `t:'bar'`, `'hbar'`, `'dial'`, `up`, `down` | `kind:"slider"`, `look:"tall"`, `"wide"` or `"dial"`, `up` and `down`: steps, sent once for each 4% of the way |
 | Stick, keys | `t:'stick'`, `up down left right` | `kind:"stick"`, `up down left right`: steps |
 | Stick, mouse | `mouse: 1` | `kind:"stick"`, `mouse:true` |
-| Ring | `t:'ring'`, `items` | `kind:"ring"`, `items`: at most six `{steps, label}`, from the top, clockwise; a place may be empty |
+| Ring | `t:'ring'`, `items` | `kind:"ring"`, `items`: at most six `{steps, label}`, from the top, clockwise; a place may be empty. A quick tap on a picture is that tool; held, the wheel opens and the finger slides to it |
 | Shift | `t:'shift'` | `kind:"shift"`, no steps of its own |
 | Turning a model | `t:'ball'` | `kind:"turn"`, `button:"right"` or `"middle"` (ZBrush right, Blender middle) |
 | Joybot is not sure | `guess: 1` | `guess:true`; the page hides its mark once `tried` is true or the steps are taught anew |

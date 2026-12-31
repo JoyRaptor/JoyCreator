@@ -25,7 +25,7 @@ for this page.
 2. **Masks on titles, sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
    tab is built only for a picture layer, a video overlay and an FX adjustment layer.
 3. **Project menu, "Link selected" and "Unlink selected"** (title, then More). Both rows only show a line of words ("Pick target to link",
-   "Unlinked"); nothing is linked or unlinked. The working door is the Link button.
+   "Unlinked"); nothing is linked or unlinked. The working door is the Link button. **Mended 12-30** (STU-linkmenu): both rows now do the work; test `StudioLinkMenuTest` (key `linkmenu`).
 
 Doors that moved, so STATE sends people to the wrong place (the feature is still reachable):
 
@@ -35,19 +35,18 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
    has no caller); bold is the **B** chip in the word drawer.
 6. **Gather, bundle out and bundle in** (STATE 979, 988) have one door: tap the project title, then More. The link button that also led there
    shows only when a file is missing.
-7. **A mask on a picture does not show while editing** (STATE 289), and the Mask tab says so itself: "Masks on an image are applied when you
-   export. The preview shows the whole image, unless the image also carries an effect, a green screen or a blend mode." So the preview is not
-   the film there. Read from the app's words, not yet seen; the mask walk checks it.
+7. **Not so: a mask on a picture does show while editing** (STATE 289). The mask walk (StateWalkMaskPictureTest, StateWalkMaskStackTest) proved
+   that the preview shows it as the film does; the note that said otherwise is taken out. Stacks with an effect layer: STU-maskfx, STU-fxexport.
 ## Film, cuts and time
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 77 | Add a film with our own chooser | Strip Add, Video clip | the chosen films land in the tapped order | long and tall films | file_pick (choosing and adding) |
-| 285 | Split, trim, reorder | Strip Split; drag a clip's end; hold a clip and drag | pieces meet, nothing lost, order as dropped | transitions, sounds, titles | none (near: edge_studio_undo_mix, no film) |
-| 97 | Every frame up to a cut is kept | Strip Split, then Export | the last frame before the cut shows, paused and in the film | speed, B-frame films | none |
-| 286 | A tap exactly on a cut shows the later clip | tap the timeline on the cut | picture, chosen clip and film agree | transitions | none |
-| 322 | Splits and saved trims keep the length | Strip Split on a sped-up clip | the project's length does not change | speed, loop | none (near: StudioSpeedTest, no film) |
-| 302 | Speed | Strip 1x | clip plays faster, gets shorter, film the same | sound, titles over it, loop | none (near: StudioSpeedTest, StudioSheetUndoTest, no film) |
+| 285 | Split, trim, reorder | Strip Split; drag a clip's end; hold a clip and drag | pieces meet, nothing lost, order as dropped | transitions, sounds, titles | StateWalkCutsTest: green |
+| 97 | Every frame up to a cut is kept | Strip Split, then Export | the last frame before the cut shows, paused and in the film | speed, B-frame films | StateWalkCutFramesTest: the frames before a cut are all there; red after it, the film holds the first picture of each clip for 0.17 s and drops the next four (cloud emulator; a phone not looked at) |
+| 286 | A tap exactly on a cut shows the later clip | tap the timeline on the cut | picture, chosen clip and film agree | transitions | StateWalkCutTapTest: red, a tap just right of the cut goes to the end of the earlier clip and chooses it |
+| 322 | Splits and saved trims keep the length | Strip Split on a sped-up clip | the project's length does not change | speed, loop | StateWalkSpeedCutTest: green for splits and a saved end; red for a film that is shorter than the project noted |
+| 302 | Speed | Strip 1x | clip plays faster, gets shorter, film the same | sound, titles over it, loop | StateWalkSpeedTest: green |
 | 302 | Zoom (crop to a part) and crop | Strip Crop, shape chips, Done | only the kept part shows, here and in the film | rotate, filters | none (near: StudioCropAndTakeSoundTest, no film) |
 | 302 | Flip and rotate | Strip Flip, Strip Rotate | mirrored or turned, here and in the film | crop, corner pin | none (near: StudioSheetUndoTest, no film) |
 | 373 | Loop, ping-pong, still | Strip Loop | the return leg plays backwards, also in the film | speed, motion blur, sound | none |

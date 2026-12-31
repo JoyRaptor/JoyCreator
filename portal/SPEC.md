@@ -53,7 +53,7 @@ Events: `devices`, `pair_number {number,name}`, `paired {id}`, `job {job,name,do
 - Drawers: Sound, Computers, Files, Omniclip, Controls, Agents. Default Slides open. Drawers share space with the touchpad, never cover it, can be pulled to size and remember it. Left and right hand setting.
 - Three ways in: Beside (touchpad), Inside (live screen), Browse (just now). The main area is a slot.
 - Tap a computer to jump to it: pointer, keyboard, files and clipboard follow. Hold to arrange. Edge hopping is a switch.
-- Pen: pressure, tilt, side button. Every point numbered and in order. The heart of the product.
+- Pen: pressure, tilt, side button. Every point numbered and in order. The heart of the product. What each pen's buttons and ends do, and the fields its settings page needs: `PEN.md`.
 - Controllers: made by the user, presets offered, shift with the program in front, never change while a finger is down. Sticks smooth, 4 or 8 way. Tap, hold, let-go steps, turbo, sticky, sets.
 - Every style option stays in the app; looks export and import. Joybot runs settings, top right.
 - Lines and flashes only show what is truly in control or truly changed.

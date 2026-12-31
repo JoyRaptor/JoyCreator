@@ -14,11 +14,14 @@ body.there .there{border-color:var(--c);box-shadow:0 0 12px -2px var(--c)}
 body.there svg{transform:translateX(66px);animation:go .52s var(--ease) both}
 .home svg{animation:back .52s var(--ease) both}
 .visit svg{animation:back .52s var(--ease) both}
+/* Seen or heard from there: nobody's mouse moves. */
+.seen svg{display:none}
+.seen .there{border-color:var(--c);box-shadow:0 0 12px -2px var(--c)}
 .turned svg{left:76px}
 .turned.there svg{transform:translateX(-66px);animation-name:goleft}
 .turned.home svg{animation-name:backleft}
 body.there s,.turned.home s{animation:runr .52s var(--ease) both}
-.home s,.visit s,.turned.there s{animation:runl .52s var(--ease) both}
+.home s,.visit s,.seen s,.turned.there s{animation:runl .52s var(--ease) both}
 @keyframes go{from{transform:none}to{transform:translateX(66px)}}
 @keyframes back{from{transform:translateX(66px)}to{transform:none}}
 @keyframes goleft{from{transform:none}to{transform:translateX(-66px)}}

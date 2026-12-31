@@ -73,12 +73,12 @@ final class PortalTouchLight extends Drawable {
     }
 
     /** The key the finger came down on, or nothing. */
-    void key(float left, float top, float right, float bottom) {
+    void key(float left, float top, float right, float bottom, float corner) {
         key.set(left, top, right, bottom);
         cap.rewind();
         round.rewind();
         if (key.isEmpty()) return;
-        cap.addRoundRect(key, 10 * dp, 10 * dp, Path.Direction.CW);
+        cap.addRoundRect(key, corner, corner, Path.Direction.CW);
         round.setFillType(Path.FillType.EVEN_ODD);          // all but the key
         round.addPath(cap);
         round.addRect(key.left - 400 * dp, key.top - 400 * dp, key.right + 400 * dp, key.bottom + 400 * dp, Path.Direction.CW);

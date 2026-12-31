@@ -85,7 +85,8 @@ fn a_screen_is_watched_pointed_at_hidden_and_locked_after() {
     }
     let cursor = phone.event("cursor", |_| true);
     assert_eq!((&cursor["x"], &cursor["y"]), (&json!(0.5), &json!(0.25)));
-    assert_eq!(phone.event("cursor_shape", |_| true)["rgba"], "AQIDBA==");
+    let shape = phone.event("cursor_shape", |_| true);
+    assert_eq!((&shape["rgba"], &shape["kind"]), (&json!("AQIDBA=="), &json!("ew")));
     desk.event("watched", |d| d["on"] == true);
 
     // Tap where you see: the second screen lies left of the main one.
@@ -98,6 +99,17 @@ fn a_screen_is_watched_pointed_at_hidden_and_locked_after() {
     });
     let at = s.computer.shell.pointed.lock().unwrap().clone();
     assert!(at.contains(&(-1440, 1079)), "{at:?}");
+
+    // What would a press there take hold of? The pointer stays.
+    for (n, x, what, back) in [(1, 0.25, "left", 440.5 / 1920.0), (2, 0.75, "none", 0.75)] {
+        let ask = json!({"to": to, "screen": 1, "x": x, "y": 0.5, "rx": 0.03, "ry": 0.02, "n": n});
+        phone.ok("screen_feel", ask);
+        let felt = phone.event("feel", |d| d["n"] == n);
+        assert_eq!((&felt["what"], &felt["full"], &felt["to"]), (&json!(what), &json!(false), &json!(to)));
+        assert!((felt["x"].as_f64().unwrap() - back).abs() < 1e-6, "{felt}");
+        assert!((felt["y"].as_f64().unwrap() - 0.5).abs() < 1e-3, "{felt}");
+    }
+    assert_eq!(*s.computer.shell.pointed.lock().unwrap(), at);
 
     let before = s.screens.keys.load(Ordering::SeqCst);
     phone.ok("watch_key", json!({"watch": watch}));

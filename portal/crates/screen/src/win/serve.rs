@@ -2,9 +2,14 @@
 
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 
+use windows::Win32::UI::WindowsAndMessaging::{
+    CURSORINFO, GetCursorInfo, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IDC_NO, IDC_SIZEALL,
+    IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_WAIT, LoadCursorW,
+};
+
 use super::{Curtain, LiveScreen, Target, lock, open_screen, start};
 use crate::source::{fit_size, fraction};
-use crate::{LiveSource, PointerNews, ScreenInfo, ScreenSource, SourceStep, pointer};
+use crate::{LiveSource, PointerLook, PointerNews, ScreenInfo, ScreenSource, SourceStep, pointer};
 
 /// The screens of this Windows computer.
 #[derive(Debug, Default)]
@@ -48,6 +53,37 @@ fn arranged() -> Vec<(u32, ScreenInfo)> {
         s.screen = i as u8;
     }
     all
+}
+
+/// Which of Windows' own pointers shows now. Their handles are the same in every program.
+fn look() -> PointerLook {
+    let mut now = CURSORINFO {
+        cbSize: size_of::<CURSORINFO>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: reads only; a shared pointer of the system needs no giving back.
+    unsafe {
+        if GetCursorInfo(&mut now).is_err() || now.hCursor.is_invalid() {
+            return PointerLook::Own;
+        }
+        [
+            (IDC_ARROW, PointerLook::Arrow),
+            (IDC_IBEAM, PointerLook::Text),
+            (IDC_HAND, PointerLook::Link),
+            (IDC_WAIT, PointerLook::Busy),
+            (IDC_APPSTARTING, PointerLook::Busy),
+            (IDC_SIZEALL, PointerLook::Move),
+            (IDC_SIZEWE, PointerLook::EastWest),
+            (IDC_SIZENS, PointerLook::NorthSouth),
+            (IDC_SIZENWSE, PointerLook::Falling),
+            (IDC_SIZENESW, PointerLook::Rising),
+            (IDC_CROSS, PointerLook::Cross),
+            (IDC_NO, PointerLook::No),
+        ]
+        .into_iter()
+        .find(|(id, _)| LoadCursorW(None, *id).is_ok_and(|c| c == now.hCursor))
+        .map_or(PointerLook::Own, |(_, look)| look)
+    }
 }
 
 impl ScreenSource for WindowsScreens {
@@ -121,6 +157,7 @@ impl LiveSource for Watched {
                 x: fraction(c.x + self.hot.0, self.info.width),
                 y: fraction(c.y + self.hot.1, self.info.height),
                 visible: c.visible,
+                look: if image.is_some() { look() } else { PointerLook::Own },
                 image,
             }
         });

@@ -119,6 +119,11 @@ public final class ProjectShelf implements Shelf {
         return says == null || file == null ? null : new Step(says, file);
     }
 
+    @Override public long copiedAt(Thing t) {
+        SharedCopy.Seen seen = studio.lastCopy(t.key);
+        return seen == null ? -1 : seen.modified;
+    }
+
     @Override public String says(Thing t) {
         File dir = new File(projects, t.key);
         String marks = studio.sidecars(dir);

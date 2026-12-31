@@ -3150,7 +3150,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="faditor_image_inert_key">Belum berlaku untuk overlay gambar — key-mu tersimpan, tapi tidak memengaruhi pratinjau maupun ekspor.</string>
     <string name="faditor_image_inert_fx">Belum berlaku untuk overlay gambar — efekmu tersimpan, tapi tidak memengaruhi pratinjau maupun ekspor.</string>
     <string name="faditor_image_fx_export_note">Blur dan efek lain yang butuh proses sendiri dilewati — baik saat ekspor maupun di sini.</string>
-    <string name="faditor_image_mask_export_note">Mask pada gambar diterapkan saat kamu mengekspor. Pratinjau menampilkan seluruh gambar, kecuali gambar itu juga membawa efek, chroma key, atau mode campuran — maka di sini juga di-mask.</string>
     <string name="faditor_blend_normal">Normal</string>
     <string name="faditor_blend_multiply">Kali</string>
     <string name="faditor_blend_screen">Layar</string>

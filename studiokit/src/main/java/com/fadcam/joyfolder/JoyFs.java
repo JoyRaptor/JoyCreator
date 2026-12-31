@@ -109,6 +109,11 @@ public interface JoyFs {
         return null;
     }
 
+    /** Where this folder lies on this device, as a path; null when that can't be told. For comparing only ({@link StorageIds#sameFolder}). */
+    default String diskPath() {
+        return null;
+    }
+
     /** When the person picked this folder on this device (the last time); 0 when that can't be told. */
     default long pickedAt() {
         return 0;

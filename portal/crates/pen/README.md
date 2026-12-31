@@ -27,8 +27,9 @@ Windows' limits, from Microsoft: one pen movement per call
 no two within 0.1 ms
 ([POINTER_INFO](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-pointer_info); we try again),
 places counted from the top left of the whole desktop (same first page; we subtract it, so screens left of or above the
-main one should land right). Pressure has 1,024 steps, lean and turn whole degrees. Windows has one side button, so
-the second one arrives as the first. Windows 10 1809 or newer, no driver, no administrator.
+main one should land right). Pressure has 1,024 steps, lean and turn whole degrees. Windows has one side button; the
+second one is not passed on here (what it does is decided before sending, see `portal/PEN.md`). A lean that shivers on the
+border of two degrees stays on one of them. Windows 10 1809 or newer, no driver, no administrator.
 
 ## Measured: `cargo run -p joyportal-pen --example pen_probe`
 

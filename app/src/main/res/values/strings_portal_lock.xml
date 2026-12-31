@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A computer's lock screen on the phone (portal/LOCKSCREEN.md). -->
+<resources>
+    <string name="portal_lock_pin">Type your PIN</string>
+    <string name="portal_lock_letters">Letters</string>
+    <string name="portal_lock_other">Other ways to sign in</string>
+    <string name="portal_lock_other_short">Other\nsign-in</string>
+    <string name="portal_lock_taken">Someone else is at %1$s’s lock screen.</string>
+    <string name="portal_lock_asking">%1$s asks for permission for something. Answer it at the computer.</string>
+    <string name="portal_lock_unticked">%1$s is locked. This phone may not unlock it yet.</string>
+    <string name="portal_lock_set_up">Set it up</string>
+    <string name="portal_lock_quiet">Closed after two quiet minutes.</string>
+    <string name="portal_lock_again">Open it again</string>
+    <string name="portal_lock_lost">The connection to %1$s dropped.</string>
+    <string name="portal_lock_retry">Try again</string>
+</resources>

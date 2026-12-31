@@ -356,6 +356,12 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Material3.Dark.NoActionBar" />
+        <activity
+            android:name="cc.joycreator.portal.LockLookActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Material3.Dark.NoActionBar" />
         <!-- A badly behaved app for the share-in checks (walk share_awkward). -->
         <provider
             android:name="com.fadcam.debug.AwkwardFilesProvider"

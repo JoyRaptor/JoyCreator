@@ -59,3 +59,6 @@ Video overlay mask and FX layer mask; keyed mask; keyed moves on the neighbours;
 
 ## Left on the phone
 'TEST walk colours.mp4' (pushed by this walk), film 'Untitled 21' and its three exports, two 'Frame from Untitled 21' drawings. Media volume was found at 8 and set to 0.
+- Build 7816ebe7f8 (own cloud build, without the Portal line) installed over the old app, 12-30 21:35.
+- C1. STU-cutframes: film clip split at 2.5 and 5.0 s, exported: 240 frames, none repeated, and each frame after both cuts is the source's frame of the same number. PASS (nothing stands still, nothing missing).
+- C2. STU-fxencode: Stained Glass, LED Board, Flag Wave, Steamed Glass, one at a time on the film clip: every export finished, 8 s, 240 frames, the effect in the film (four-effects-exported.jpg). PASS. Steamed Glass's drops sit in a visibly regular grid: a look for the art eye.

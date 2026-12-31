@@ -53,8 +53,15 @@ public class PopupCardCostTest extends JoyBrushLooks {
         double seconds;
         final List<double[]> pose = new ArrayList<>();      // when (s), x, y (dp), turn, wide, tall, size, which drawing
         final List<Long> looks = new ArrayList<>();
+        /** Processor time in seconds: the whole app, its main thread, its RenderThread, and Android's own surfaceflinger. */
+        final double[] busy = new double[4];
         double rate() { return draws / seconds; }
-    }
+
+        /** In shares of one core, and what one picture costs: a phone draws at its full rate either way, so there the cost of one picture is what counts. */
+        String cost() {
+            return String.format(Locale.ROOT, "%.1f draws a second; of one core: the app %.0f %%, its main thread %.0f %%, RenderThread %.0f %%, surfaceflinger %.0f %%; for one picture: the app %.1f ms, main thread %.1f ms, RenderThread %.1f ms",
+                    rate(), 100 * busy[0] / seconds, 100 * busy[1] / seconds, 100 * busy[2] / seconds, 100 * busy[3] / seconds, 1000 * busy[0] / draws, 1000 * busy[1] / draws, 1000 * busy[2] / draws);
+        }    }
 
     @Test
     public void theCardIsNotPaintedAnewForJoybot() throws Exception {
@@ -79,6 +86,7 @@ public class PopupCardCostTest extends JoyBrushLooks {
             turn(kept, View.LAYER_TYPE_HARDWARE, "kept as one picture (set by the test)", round);
         }
         String rates = String.format(Locale.ROOT, "%.1f draws a second in the app, %.1f with the card painted anew, %.1f with it kept by the test", app.rate(), anew.rate(), kept.rate());
+        log.append("COST in the app: ").append(app.cost()).append("\nCOST painted anew: ").append(anew.cost()).append("\nCOST kept by the test: ").append(kept.cost()).append('\n');
         check(app.rate() >= anew.rate() * MORE, String.format(Locale.ROOT, "the pop-up is drawn at least %.2f times as often as with its card painted anew: %.2f times (%s)", MORE, app.rate() / anew.rate(), rates));
         check(app.played > 5 && anew.played > 5, "the marked look's picture went on playing: " + app.played + " and " + anew.played + " steps");
 
@@ -133,17 +141,22 @@ public class PopupCardCostTest extends JoyBrushLooks {
             } catch (IllegalAccessException e) { throw new AssertionError(e); }
             last[0] = SystemClock.uptimeMillis();
         };
+        String flinger = Emu.shell("pidof surfaceflinger").trim();
+        double[] before = cores(flinger);
         long from = SystemClock.uptimeMillis();
         Emu.ins().runOnMainSync(() -> pop.window.getViewTreeObserver().addOnDrawListener(on));
         Emu.sleep(SECONDS * 1000L);
         Emu.ins().runOnMainSync(() -> pop.window.getViewTreeObserver().removeOnDrawListener(on));
         double secs = (SystemClock.uptimeMillis() - from) / 1000.0;
+        double[] after = cores(flinger);
+        for (int i = 0; i < 4; i++) s.busy[i] += after[i] - before[i];
         s.draws += draws[0];
         s.seconds += secs;
         s.played += played[0];
         for (int i = 1; i < pose.size(); i++) if (!java.util.Arrays.equals(tail(pose.get(i)), tail(pose.get(i - 1)))) s.poses++;
         s.pose.addAll(pose);
-        log.append(String.format(Locale.ROOT, "DRAWS round %d, %s: %.1f a second; the look's picture took %d steps\n", round, what, draws[0] / secs, played[0]));
+        log.append(String.format(Locale.ROOT, "DRAWS round %d, %s: %.1f a second; the app %.2f s of processor in %.1f s, main thread %.2f, RenderThread %.2f, surfaceflinger %.2f; the look's picture took %d steps\n",
+                round, what, draws[0] / secs, after[0] - before[0], secs, after[1] - before[1], after[2] - before[2], after[3] - before[3], played[0]));
         android.util.Log.i(Emu.TAG, "round " + round + " " + what + " " + draws[0]);
     }
 
@@ -170,6 +183,27 @@ public class PopupCardCostTest extends JoyBrushLooks {
             if (busy() - was < 10) break;
         }
         log.append("the graphics threads rest after ").append(SystemClock.uptimeMillis() - from).append(" ms\n");
+    }
+
+    /** Processor seconds so far: this app, its main thread, its RenderThread, surfaceflinger. */
+    private static double[] cores(String flinger) {
+        double main = 0, render = 0;
+        File[] all = new File("/proc/self/task").listFiles();
+        if (all != null) for (File t : all) {
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new File(t, "stat")))) {
+                String l = r.readLine();
+                if (t.getName().equals(String.valueOf(android.os.Process.myPid()))) main += seconds(l);
+                else if (l.contains("(RenderThread)")) render += seconds(l);
+            } catch (Exception gone) { /* a thread that ended */ }
+        }
+        double sf = 0;
+        try { sf = seconds(Emu.shell("cat /proc/" + flinger + "/stat")); } catch (RuntimeException e) { /* not told here */ }
+        return new double[]{android.os.Process.getElapsedCpuTime() / 1000.0, main, render, sf};
+    }
+
+    private static double seconds(String stat) {
+        String[] p = stat.substring(stat.lastIndexOf(')') + 2).trim().split("\\s+");
+        return (Long.parseLong(p[11]) + Long.parseLong(p[12])) / 100.0;
     }
 
     /** Processor time of the app's own graphics threads, in hundredths of a second. */

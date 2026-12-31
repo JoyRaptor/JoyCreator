@@ -4178,6 +4178,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         overlayLayerBelow = findViewById(R.id.overlay_layer_below);
         spriteOverlayViewBelow = findViewById(R.id.sprite_overlay_layer_below);
         overlayVideoLayer = findViewById(R.id.overlay_video_layer);
+        if (overlayVideoLayer != null) overlayVideoLayer.drawnBy(findViewById(R.id.fx_preview_view));
         angleStrip = findViewById(R.id.angle_strip);
         angleStrip.attach(new cc.joycreator.angles.AngleStrip.Host() {
             @Override

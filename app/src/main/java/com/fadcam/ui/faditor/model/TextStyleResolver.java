@@ -46,6 +46,9 @@ public final class TextStyleResolver {
     public static final String CASE_ALL_CAPS = "ALL_CAPS";
     public static final String CASE_SMALL_CAPS = "SMALL_CAPS";
 
+    /** The size of a small capital against a full one: what LibreOffice and Firefox take where a font has none of its own. */
+    public static final float SMALL_CAPS_SIZE = 0.8f;
+
     /** The span-overridable properties. Everything else on a text overlay stays item-level. */
     public enum Prop {
         FONT_FAMILY, BOLD, ITALIC, UNDERLINE, TEXT_CASE,
@@ -87,6 +90,8 @@ public final class TextStyleResolver {
         public int glow;
         public int shadow;
         public int background;
+        /** Small capitals: these letters were lower case and are drawn at {@link #SMALL_CAPS_SIZE}. Set by {@link #cutSmallCaps}. */
+        public boolean small;
 
         /** True when every field agrees — the merge predicate for adjacent intervals. */
         boolean sameStyleAs(@NonNull Run o) {
@@ -137,6 +142,59 @@ public final class TextStyleResolver {
             merged = r;
         }
         return out;
+    }
+
+    /**
+     * Cuts each SMALL_CAPS run of {@code text} (the AUTHORED words, before they are made capitals) where lower case begins
+     * and ends, and marks the lower-case parts {@link Run#small}. Capitals, digits, signs and spaces stay whole; an accent
+     * that is a sign of its own goes with its letter. Runs of any other case are given back as they are.
+     */
+    @NonNull
+    public static List<Run> cutSmallCaps(@NonNull List<Run> runs, @NonNull String text) {
+        List<Run> out = null;
+        for (int k = 0; k < runs.size(); k++) {
+            Run r = runs.get(k);
+            if (!CASE_SMALL_CAPS.equals(r.textCase)) {
+                if (out != null) out.add(r);
+                continue;
+            }
+            if (out == null) out = new ArrayList<>(runs.subList(0, k));
+            int from = r.start;
+            boolean small = false;
+            for (int i = r.start; i < r.end; i++) {
+                char c = text.charAt(i);
+                int kind = Character.getType(c);
+                boolean mark = kind == Character.NON_SPACING_MARK || kind == Character.COMBINING_SPACING_MARK
+                        || kind == Character.ENCLOSING_MARK || kind == Character.FORMAT;
+                boolean now = i > r.start && mark ? small : Character.isLowerCase(c);
+                if (i > from && now != small) {
+                    out.add(part(r, from, i, small));
+                    from = i;
+                }
+                small = now;
+            }
+            out.add(part(r, from, r.end, small));
+        }
+        return out == null ? runs : out;
+    }
+
+    @NonNull
+    private static Run part(@NonNull Run r, int start, int end, boolean small) {
+        Run p = new Run();
+        p.start = start;
+        p.end = end;
+        p.fontFamily = r.fontFamily;
+        p.bold = r.bold;
+        p.italic = r.italic;
+        p.underline = r.underline;
+        p.textCase = r.textCase;
+        p.fill = r.fill;
+        p.stroke = r.stroke;
+        p.glow = r.glow;
+        p.shadow = r.shadow;
+        p.background = r.background;
+        p.small = small;
+        return p;
     }
 
     private static void addUnique(@NonNull List<Integer> bounds, int v) {

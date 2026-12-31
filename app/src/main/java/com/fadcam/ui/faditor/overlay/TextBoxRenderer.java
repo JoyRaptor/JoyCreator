@@ -147,14 +147,15 @@ public final class TextBoxRenderer {
      * base style when the box has no spans — so one machinery serves both paths. A TIMER's string
      * is computed, so its indices share nothing with the span indices (authored text) — spans are
      * ignored for timers entirely (spec §3.8; the drawer also refuses to create them).
+     * Small capitals are cut here, so {@code authored} must be the words as typed, never the display string.
      */
     @NonNull
-    private static List<TextStyleResolver.Run> runsFor(@NonNull TextOverlayItem o, int len) {
-        return TextStyleResolver.resolve(o.resolveBase(),
+    private static List<TextStyleResolver.Run> runsFor(@NonNull TextOverlayItem o, @NonNull String authored) {
+        return TextStyleResolver.cutSmallCaps(TextStyleResolver.resolve(o.resolveBase(),
                 o.isTimer() || !o.hasStyleSpans()
                         ? java.util.Collections.<StyleSpan>emptyList()
                         : o.getStyleSpans(),
-                len);
+                authored.length()), authored);
     }
 
     /** What actually gets drawn — the authored string run through each run's case transform.
@@ -254,21 +255,15 @@ public final class TextBoxRenderer {
      */
     public static void measure(@NonNull TextOverlayItem o, @NonNull String text, float fontPx,
                                @NonNull float[] out) {
-        measure(o, text, fontPx, out, true);
+        String authored = normalise(text);
+        List<TextStyleResolver.Run> runs = runsFor(o, authored);
+        String t = wrapFor(o, displayFor(o, authored, runs), runs, fontPx);
+        fontPx = fitFontPx(o, t, runs, fontPx);
+        boxOf(layout(t, runs, fontPx, null, null), fontPx, out);
     }
 
-    /**
-     * @param applyFit false when {@code fontPx} is ALREADY the fitted size ({@link #draw} passes
-     *                 its own): fitting is a scale relative to the font it is given, so applying
-     *                 it twice compounds and the box stops matching what is drawn.
-     */
-    private static void measure(@NonNull TextOverlayItem o, @NonNull String text, float fontPx,
-                                @NonNull float[] out, boolean applyFit) {
-        String authored = normalise(text);
-        List<TextStyleResolver.Run> runs = runsFor(o, authored.length());
-        String t = wrapFor(o, displayFor(o, authored, runs), runs, fontPx);
-        if (applyFit) fontPx = fitFontPx(o, t, runs, fontPx);
-        LineLayout[] lines = layout(t, runs, fontPx, null, null);
+    /** The box around these laid-out lines; {@code fontPx} is the size they were laid out at (already fitted). */
+    private static void boxOf(@NonNull LineLayout[] lines, float fontPx, @NonNull float[] out) {
         float widest = 1f;
         float totalH = 0f;
         for (LineLayout ln : lines) {
@@ -342,7 +337,7 @@ public final class TextBoxRenderer {
         // the video. Every text path (preview views, GPU texture cache, export) draws here.
         if (o.isProxy()) return;
         String authored = normalise(text);
-        List<TextStyleResolver.Run> runs = runsFor(o, authored.length());
+        List<TextStyleResolver.Run> runs = runsFor(o, authored);
         // Normalise ONCE, at the top, and use this string for everything below. Getting this
         // wrong crashed the editor: splitLines substituted " " for an empty box while the unit
         // map was still sized from the original zero-length string, so the first character of the
@@ -353,7 +348,7 @@ public final class TextBoxRenderer {
         float pad = fontPx * PAD_EM;
 
         float[] size = new float[2];
-        measure(o, t, fontPx, size, false);
+        boxOf(layout(t, runs, fontPx, null, null), fontPx, size);
 
         if (o.getBackgroundColorInt() != Color.TRANSPARENT) {
             Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -555,9 +550,11 @@ public final class TextBoxRenderer {
                 p.getTextWidths(line, i, j, widths);
                 int w = j - i;
                 for (int k = 0; k < w; k++) ln.adv[i + k] = widths[k];
+                // Small capitals keep the full letters' line: it does not jump as the first capital is typed.
                 Paint.FontMetrics fm = p.getFontMetrics();
-                ln.maxAscent = Math.min(ln.maxAscent, fm.ascent);
-                ln.maxDescent = Math.max(ln.maxDescent, fm.descent);
+                float whole = 1f / sizeOf(run);
+                ln.maxAscent = Math.min(ln.maxAscent, fm.ascent * whole);
+                ln.maxDescent = Math.max(ln.maxDescent, fm.descent * whole);
                 i = j;
             }
             ln.lineW = 0f;
@@ -568,8 +565,9 @@ public final class TextBoxRenderer {
             // font so such a line is not zero-tall.
             if (n == 0) {
                 Paint.FontMetrics fm = paintForRun(runs.get(0), fontPx).getFontMetrics();
-                ln.maxAscent = fm.ascent;
-                ln.maxDescent = fm.descent;
+                float whole = 1f / sizeOf(runs.get(0));
+                ln.maxAscent = fm.ascent * whole;
+                ln.maxDescent = fm.descent * whole;
             }
             // Pass B: cells = unit ∩ run spans, sharing the same run pointer walk.
             // A line with right-to-left text is also cut where the direction changes, and its cells
@@ -691,7 +689,8 @@ public final class TextBoxRenderer {
 
         Paint.FontMetrics fm = p.getFontMetrics();
         float ucx = unitX + unitW / 2f;
-        float ucy = baseY - (fm.descent - fm.ascent) * 0.35f;
+        // (over sizeOf: the small and the full letters of one word turn about the same point)
+        float ucy = baseY - (fm.descent - fm.ascent) / sizeOf(run) * 0.35f;
 
         c.save();
         c.translate(t.dx, t.dy);
@@ -792,7 +791,9 @@ public final class TextBoxRenderer {
                                  @NonNull TextPaint p, @NonNull TextOverlayItem o,
                                  @NonNull String runText, float x, float baseY, float fontPx,
                                  float animAlpha, float presetGlowPx, long mediaMs) {
-        p.setUnderlineText(run.underline);
+        // Under small capitals the line is drawn by itself, at the full letters' depth, or it would go up and down in a word.
+        boolean ownLine = run.underline && run.small;
+        p.setUnderlineText(run.underline && !run.small);
         // The PRESET's own glow (NEON_FLICKER), in the run's own fill colour. Drawn before the
         // object's optional passes so the user's stroke and glow still sit on top of it, and
         // cleared by the applyShadow below, which every path already reaches.
@@ -801,7 +802,7 @@ public final class TextBoxRenderer {
                     CaptionAnimator.applyAlpha(run.fill, animAlpha));
             p.setStyle(Paint.Style.FILL);
             p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-            c.drawText(runText, x, baseY, p);
+            ink(c, p, runText, x, baseY, fontPx, ownLine);
             p.clearShadowLayer();
         }
         float strokeWidthPx = o.animatedStrokeWidthPx(mediaMs);
@@ -809,7 +810,7 @@ public final class TextBoxRenderer {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(com.fadcam.ui.faditor.model.TextOverlayItem.decorRadiusPx(strokeWidthPx, fontPx));
             p.setColor(CaptionAnimator.applyAlpha(run.stroke, animAlpha));
-            c.drawText(runText, x, baseY, p);
+            ink(c, p, runText, x, baseY, fontPx, ownLine);
         }
         float glowRadiusPx = o.animatedGlowRadiusPx(mediaMs);
         if (glowRadiusPx > 0f && run.glow != Color.TRANSPARENT) {
@@ -819,14 +820,37 @@ public final class TextBoxRenderer {
                     CaptionAnimator.applyAlpha(run.glow, animAlpha));
             p.setStyle(Paint.Style.FILL);
             p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-            c.drawText(runText, x, baseY, p);
+            ink(c, p, runText, x, baseY, fontPx, ownLine);
         }
         applyShadow(p, run.shadow, fontPx, mediaMs, o, animAlpha);
         p.setStyle(Paint.Style.FILL);
         p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-        c.drawText(runText, x, baseY, p);
+        ink(c, p, runText, x, baseY, fontPx, ownLine);
         p.clearShadowLayer();
         p.setUnderlineText(false);
+    }
+
+    /** One pass of the letters; {@code ownLine}: their underline too, as an underlined space of the full size drawn as wide as they are. */
+    private static void ink(@NonNull Canvas c, @NonNull TextPaint p, @NonNull String runText, float x, float baseY,
+                            float fontPx, boolean ownLine) {
+        c.drawText(runText, x, baseY, p);
+        if (!ownLine) return;
+        float small = p.getTextSize(), wide = p.measureText(runText);
+        p.setTextSize(Math.max(1f, fontPx));
+        float space = p.measureText(" ");
+        if (space > 0f && wide > 0f) {
+            p.setUnderlineText(true);
+            p.setTextScaleX(wide / space);
+            c.drawText(" ", x, baseY, p);
+            p.setTextScaleX(1f);
+            p.setUnderlineText(false);
+        }
+        p.setTextSize(small);
+    }
+
+    /** How big this run's letters are drawn, against the text size. */
+    private static float sizeOf(@NonNull TextStyleResolver.Run run) {
+        return run.small ? TextStyleResolver.SMALL_CAPS_SIZE : 1f;
     }
 
     /**
@@ -854,7 +878,7 @@ public final class TextBoxRenderer {
     // ── Shared paint setup ───────────────────────────────────────────────────────────────────
 
     /**
-     * The paint a resolved run draws with: the run's family/bold/italic typeface at {@code fontPx}.
+     * The paint a resolved run draws with: the run's family/bold/italic typeface at {@code fontPx}, small capitals at their share of it.
      * Colours and toggles are applied per pass in {@link #paintRun} — this is only the glyph
      * shape. Cached per thread on the family/bold/italic triple: {@code drawCell} may run per
      * glyph per frame but the distinct typefaces in a box are few.
@@ -873,7 +897,7 @@ public final class TextBoxRenderer {
             p.setTextAlign(Paint.Align.LEFT);
             cache.put(k, p);
         }
-        p.setTextSize(Math.max(1f, fontPx));
+        p.setTextSize(Math.max(1f, fontPx * sizeOf(run)));
         return p;
     }
 

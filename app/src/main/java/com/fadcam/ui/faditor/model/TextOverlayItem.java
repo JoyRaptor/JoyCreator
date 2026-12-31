@@ -161,16 +161,22 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
      * string they are about to lay out, so a case choice can never look different in preview
      * vs export.
      *
-     * <p>SMALL_CAPS has no real small-caps glyphs available on stock Android type — it upper-
-     * cases like ALL_CAPS. Kept as a distinct value anyway (rather than aliased to ALL_CAPS)
-     * because a future font swap could give it real small-caps metrics without a model change.
+     * <p>SMALL_CAPS gives capitals here, one for each letter (never "ß" to "SS": the places of the letters must hold);
+     * which of them are drawn smaller is {@link TextStyleResolver#cutSmallCaps}'s, from the words as typed.
      */
     @NonNull
     public String applyCase(@NonNull String text) {
         switch (textCase) {
             case CASE_ALL_CAPS:
-            case CASE_SMALL_CAPS:
                 return text.toUpperCase(java.util.Locale.getDefault());
+            case CASE_SMALL_CAPS: {
+                StringBuilder sb = new StringBuilder(text.length());
+                for (int i = 0; i < text.length(); i++) {
+                    String up = text.substring(i, i + 1).toUpperCase(java.util.Locale.getDefault());
+                    sb.append(up.length() == 1 ? up.charAt(0) : text.charAt(i));
+                }
+                return sb.toString();
+            }
             case CASE_CAPITALIZE_FIRST: {
                 StringBuilder sb = new StringBuilder(text.length());
                 boolean atWordStart = true;

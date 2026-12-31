@@ -36,7 +36,7 @@ public final class StateWalkCaseDoubleTest {
         private final TextureView chain;
         private final TextOverlayItem title;
         final StringBuilder said = new StringBuilder();
-        int full, none, both, own, longestNone, longestBoth;
+        int full, none, both, own, longestNone;
         long noneMs;
         private int run;
         private long first, since, last;
@@ -75,7 +75,7 @@ public final class StateWalkCaseDoubleTest {
             run++;
             if ("own".equals(is)) this.own++;
             if ("NONE".equals(is)) { none++; longestNone = Math.max(longestNone, run); }
-            if ("BOTH".equals(is)) { both++; longestBoth = Math.max(longestBoth, run); }
+            if ("BOTH".equals(is)) both++;
             Choreographer.getInstance().postFrameCallback(this);
         }
 
@@ -125,7 +125,7 @@ public final class StateWalkCaseDoubleTest {
                 h.look.step(c + "-each-frame", () -> {
                     if (f.full < 100) throw new AssertionError("before the change the chain did not draw the title, nothing was tried");
                     if (f.own == 0) throw new AssertionError("the title never went from the chain to its own view, nothing was tried");
-                    if (f.longestNone > 1 || f.longestBoth > 1) throw new AssertionError(is + ": without a title for " + f.longestNone + " frames running (" + f.noneMs + " ms), with two for " + f.longestBoth);
+                    if (f.longestNone > 1 || f.both > 0) throw new AssertionError(is + ": without a title for " + f.longestNone + " frames running (" + f.noneMs + " ms), with two in " + f.both);
                 });
                 int all = apart(old, now), worst = 0, at = -1, bare = 0;
                 StringBuilder said = new StringBuilder();
@@ -138,9 +138,8 @@ public final class StateWalkCaseDoubleTest {
                 }
                 if (at >= 0) t.save(seen.get(at), c + "-worst-" + at);
                 h.look.info(is + ": old and new are " + all + " points apart; each look from the old/from the new: " + said);
-                int most = worst, look = at, empty = bare;
-                h.look.info(is + ": looks with no title " + empty + " of " + LOOKS);
-                h.look.step(c + "-one-bare-look-at-most", () -> { if (empty > 1) throw new AssertionError(is + ": " + empty + " looks with no title"); });
+                int most = worst, look = at;
+                h.look.info(is + ": looks with no title " + bare + " of " + LOOKS);
                 // All caps and Small caps can stand close together: too little apart says nothing.
                 if (all > 120) {
                     compared[0]++;

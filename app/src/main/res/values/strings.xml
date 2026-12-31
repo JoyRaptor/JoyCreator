@@ -3234,6 +3234,10 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_mask_rotate">Rotation</string>
     <string name="faditor_mask_soften">Soften edges</string>
     <string name="faditor_mask_only_inside">Show only inside the box</string>
+    <string name="faditor_mask_outline">Outline</string>
+    <string name="faditor_mask_outline_hint">A thin line along the mask while this tab is open. Never in the film.</string>
+    <string name="faditor_mask_faint">Hidden part, faint</string>
+    <string name="faditor_mask_faint_hint">What the mask hides stays faintly visible while this tab is open. Never in the film.</string>
     <string name="faditor_mask_section_shape">Shape</string>
     <!-- The keyframe diamond's refusal. Measured 2026-08-05: a tap outside the object's span
          wrote a key where the evaluator clamps flat, and NOTHING on screen said so — which is

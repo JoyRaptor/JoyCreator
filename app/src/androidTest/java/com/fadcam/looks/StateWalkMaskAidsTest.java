@@ -109,7 +109,7 @@ public final class StateWalkMaskAidsTest {
             RectF mask = StateWalkMaskHand.mask(50, 50, 40, 40);
             h.look.step("the-saved-hole-is-a-hole", () -> h.masked("2-hole", h.preview(2000, "2-hole"), with, without, mask, true));
             h.look.step("its-tab-says-so", () -> {
-                h.maskTab(h.item("red").getId(), 0.25f, 0.5f, false);
+                h.maskTab(h.item("red").getId(), 0.26f, 0.38f, false);
                 if (h.ticked(StateWalkMaskHand.INSIDE)) throw new AssertionError("a saved hole is shown as \"" + StateWalkMaskHand.INSIDE + "\"");
             });
             h.look.step("the-hole-shows-faintly-while-the-tab-is-open", () -> {

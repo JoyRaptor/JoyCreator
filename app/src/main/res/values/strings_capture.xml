@@ -19,6 +19,7 @@
     <string name="capture_ui_photo">Take a photo</string>
     <!-- After Stop, while the film is being closed -->
     <string name="capture_ui_saving">Saving your film…</string>
+    <string name="capture_ui_still_saving">Your last film is still being saved.</string>
     <string name="capture_ui_photo_after">Saving your film first. Your photo comes right after.</string>
     <string name="capture_ui_photo_dropped">Your film is still being saved. Press again for the photo.</string>
     <string name="capture_ui_eye_hide">Hide the picture</string>

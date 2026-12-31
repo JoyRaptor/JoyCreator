@@ -11,6 +11,8 @@ param([string]$Out)
 #   .\tools\phone-queue-add.ps1 -Script tools\phone-queue\entries\stu-framewrong-note9.ps1 -Name NN-stu-framewrong -Device note9
 # Read result.txt: "PASS whole" = the loss is the emulator's. "FAIL" names the missing pictures of each film; what "bare" loses too is
 # not Studio's own. What the single frames were taken from is in the INFO lines and in single-*-small.mp4.
+# WAITS counts how often an export stood still for pictures its decoder never handed over ("Forcing EOS" in the log), and for how long.
+# A count above 0 means that the phone's decoder loses pictures too, and that every person's export waits those seconds for nothing.
 $ErrorActionPreference = "Continue"
 $tree = "TREE_PATH"
 $apkDir = "APK_DIR"
@@ -49,6 +51,8 @@ $o | Set-Content (Join-Path $Out "instrument.txt") -Encoding utf8
 $log = & $ph adb logcat -d
 $log | Set-Content (Join-Path $Out "logcat.txt") -Encoding utf8
 foreach ($l in ($log | Where-Object { $_ -match "OwedLook *: (INFO|PASS|FAIL)" })) { Add-Result ("  " + ($l -replace '^.*?OwedLook *: ', '')) }
+$waits = @($log | ForEach-Object { if ("$_" -match "Forcing EOS after missing (\d+) frames for (\d+) ms") { [int]$Matches[2] } })
+Add-Result ("WAITS {0}, together {1} s, for pictures the decoder never handed over (0 is right)" -f $waits.Count, (($waits | Measure-Object -Sum).Sum / 1000))
 
 $bad = 0; $read = 0
 foreach ($f in (Invoke-Sh "run-as $pkg ls $pics")) {

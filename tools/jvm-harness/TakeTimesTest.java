@@ -232,6 +232,75 @@ public final class TakeTimesTest {
         check(s.told == 0, "a recorder that stops while the encoder is full has lost nothing to tell of (" + s.told + ")");
     }
 
+    // ── the sound is kept through a stall (CAP-soundkeep) ──
+
+    /** Who takes the microphone's blocks to the encoder. */
+    interface Hands { void take(byte[] pcm, int n, long heardAt); void over(); }
+
+    /** The recorder of today: whoever listens also waits for the encoder. */
+    static Hands today(SoundFeed f) {
+        return new Hands() {
+            @Override public void take(byte[] pcm, int n, long heardAt) { f.feed(ByteBuffer.wrap(pcm, 0, n), n, heardAt, () -> true); }
+            @Override public void over() { }
+        };
+    }
+
+    /** What came of a take: sound that was spoken, sound that is in the film, and whether the person was told. */
+    static final class Kept implements SoundFeed.Into {
+        final long from, until;     // the encoder takes nothing between these two, in ms of the take
+        long began, words, silence, last;
+        int told;
+        ByteBuffer b;
+        Kept(long from, long until) { this.from = from; this.until = until; }
+        long ms() { return (System.nanoTime() - began) / MS; }
+        @Override public ByteBuffer room() {
+            long now = ms();
+            if (now < from || now >= until) return b = ByteBuffer.allocate(4096).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            try { Thread.sleep(10); } catch (InterruptedException x) { throw new RuntimeException(x); }
+            return b = null;
+        }
+        @Override public void give(int bytes, long at) {
+            for (int i = 0; i < bytes / 2; i++) if (b.getShort(i * 2) == 0) silence++; else words++;
+            last = at / 1000 + bytes / 96;
+        }
+    }
+
+    /** A take of so many ms: a microphone that keeps one second for whoever is late, as Android's does, and an encoder that stalls. */
+    static Kept take(long ms, long from, long until) throws Exception {
+        Kept k = new Kept(from, until);
+        TakeClock c = new TakeClock();
+        SoundFeed f = new SoundFeed(k, 48000, 1, c);
+        f.onLost(() -> { k.told++; return true; });
+        Hands h = today(f);
+        k.began = System.nanoTime();
+        c.start(k.began);
+        byte[] word = new byte[4096];
+        java.util.Arrays.fill(word, (byte) 7);
+        long read = 0, all = ms * 48;
+        while (read < all) {
+            long spoken = Math.min(all, k.ms() * 48);
+            read = Math.max(read, spoken - 48000);
+            int n = (int) Math.min(2048, all - read);
+            if (spoken - read < n) { Thread.sleep(5); continue; }
+            h.take(word, n * 2, k.began + read * S / 48000);
+            read += n;
+        }
+        h.over();
+        return k;
+    }
+
+    static void keeps() throws Exception {
+        Kept k = take(5000, 1000, 1500);
+        check(k.words > 4990 * 48 && k.told == 0, "an encoder that is busy for half a second costs nothing (" + k.words / 48 + " of 5000 ms)");
+        k = take(7000, 1000, 4000);
+        check(k.words > 6990 * 48 && k.silence == 0, "one that is busy for 3 s costs nothing either (" + k.words / 48 + " of 7000 ms are what was said, " + k.silence / 48 + " are silence put in)");
+        check(k.told == 0, "  so there is nothing to tell (" + k.told + ")");
+        k = take(12000, 1000, 9000);
+        check(k.words > 11990 * 48 && k.silence == 0, "nor one that is busy for 8 s (" + k.words / 48 + " of 12000 ms, " + k.silence / 48 + " silence)");
+        k = take(4000, 2500, 5500);
+        check(k.words > 3990 * 48, "Stop in the middle of a stall: what was said before it is in the film (" + k.words / 48 + " of 4000 ms)");
+    }
+
     // ── one 0 ──
 
     static final class File implements TakeZero.Out {
@@ -335,6 +404,7 @@ public final class TakeTimesTest {
         heard();
         feed();
         stalls();
+        keeps();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

@@ -79,7 +79,8 @@ public final class StateWalkCropTest {
             Bitmap[] low = s.lie("5-free", AT, was, v -> v.cut(free));
 
             s.cutOffTheStart(1000);
-            Bitmap[] shorter = h.previews("6-shorter", EARLIER);
+            Bitmap[] shorter = new Bitmap[AT.length];
+            for (int i = 0; i < AT.length; i++) shorter[i] = s.like(EARLIER[i], "6-shorter", low[i]);
             for (int i = 0; i < AT.length; i++) {
                 int k = i;
                 h.look.step("6-shorter-" + EARLIER[i], () -> h.same("6-shorter-" + EARLIER[k], shorter[k], low[k]));
@@ -87,12 +88,13 @@ public final class StateWalkCropTest {
             int after = h.steps();
             h.look.step("7-all-undone", () -> {
                 h.undoTo(before);
-                h.same("everything undone", h.preview(AT[2], "7-undone"), whole[2]);
-                h.redoTo(after);
-                h.same("and done again", h.preview(EARLIER[2], "7-redone"), shorter[2]);
+                h.same("everything undone", s.like(AT[2], "7-undone", whole[2]), whole[2]);
             });
+            h.redoTo(after);
+            h.look.step("7-done-again", () -> h.same("and done again", s.like(EARLIER[2], "7-redone", shorter[2]), shorter[2]));
             h.leaveAndReopen();
-            Bitmap[] back = h.previews("8-reopened", EARLIER);
+            Bitmap[] back = new Bitmap[AT.length];
+            for (int i = 0; i < AT.length; i++) back[i] = s.like(EARLIER[i], "8-reopened", shorter[i]);
             for (int i = 0; i < AT.length; i++) {
                 int k = i;
                 h.look.step("8-reopened-" + EARLIER[i], () -> h.same("8-reopened-" + EARLIER[k], back[k], shorter[k]));

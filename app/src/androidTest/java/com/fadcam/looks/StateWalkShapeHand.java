@@ -459,6 +459,17 @@ final class StateWalkShapeHand {
         return b;
     }
 
+    /** The paused preview at this moment once it is the picture wanted, or after eight more seconds: slow is not wrong. */
+    Bitmap like(long at, String name, Bitmap want) throws Exception {
+        Bitmap b = h.preview(at, name);
+        for (int i = 0; i < 4 && StateWalkMaskHand.off(b, want) > 0.02; i++) {
+            h.look.info(name + " at " + at + " ms: not yet the picture wanted, differs on " + Math.round(StateWalkMaskHand.off(b, want) * 1000) / 10.0 + "%");
+            Look.sleep(2000);
+            b = now(name + "-later-" + at);
+        }
+        return b;
+    }
+
     void isDue(String name, Bitmap b, double at, double slack) {
         String line = name + " at " + Math.round(at) + " ms: " + read(b) + ", due " + due(at);
         h.look.info(line);

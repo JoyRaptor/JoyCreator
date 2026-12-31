@@ -90,6 +90,12 @@ public final class StateWalkRegionCutTest {
         return v[0] != null;
     }
 
+    /** The film's own picture there: the strip at the bottom left out, where two layers lie that began before the cut and so stay. */
+    private Bitmap film(String name, long ms) throws Exception {
+        Bitmap b = f.preview(name, 1, ms);
+        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight() * 3 / 4);
+    }
+
     private interface Edit { void run() throws Exception; }
 
     /** The edit, what the marks then are, one Undo, one Redo, and Undo again. */
@@ -129,8 +135,8 @@ public final class StateWalkRegionCutTest {
             h.look.step("0-made", () -> are("made", MADE));
             f.split(2000, 0);
             h.look.step("1-a-cut-takes-nothing-away", () -> are("cut in two", MADE));
-            Bitmap verse = f.preview("0-verse-starts", 1, region("Verse").inMs);
-            Bitmap ends = f.preview("0-end-starts", 1, region("End").inMs);
+            Bitmap verse = film("0-verse-starts", region("Verse").inMs);
+            Bitmap ends = film("0-end-starts", region("End").inMs);
 
             String gone = "Across 0-600; Long 0-3500; Verse 500-1500; End 2500-3500; bookmark 1000";
             String[] said = {null, null};
@@ -149,7 +155,7 @@ public final class StateWalkRegionCutTest {
             h.look.step("3-left-where-they-stood", () -> {
                 delete(0);
                 h.look.tap(h.look.want("Leave them", 5000));
-                said[1] = line("at their time");
+                said[1] = line("at its time");
                 h.look.shot("3-left");
                 are("left", MADE);
                 if (said[1].contains("went with")) throw new AssertionError("after Leave them the line says \"" + said[1] + "\"");
@@ -175,13 +181,13 @@ public final class StateWalkRegionCutTest {
             Look.sleep(7000);
             h.look.step("8-the-same-picture-where-they-start", () -> {
                 are("deleted again", gone);
-                h.same("Verse starts", f.preview("8-verse-starts", 1, region("Verse").inMs), verse);
-                h.same("End starts", f.preview("8-end-starts", 1, region("End").inMs), ends);
+                h.same("Verse starts", film("8-verse-starts", region("Verse").inMs), verse);
+                h.same("End starts", film("8-end-starts", region("End").inMs), ends);
             });
             h.look.step("9-reopened", () -> {
                 h.leaveAndReopen();
                 are("reopened", gone);
-                h.same("Verse starts, reopened", f.preview("9-verse-starts", 1, region("Verse").inMs), verse);
+                h.same("Verse starts, reopened", film("9-verse-starts", region("Verse").inMs), verse);
             });
             h.look.step("10-the-export-is-handed-the-moved-region", () -> inTheSheet(verse));
             for (int i = 0; i < 4 && shown("Export now"); i++) { Look.back(); Look.sleep(1200); }
@@ -194,7 +200,7 @@ public final class StateWalkRegionCutTest {
         MarkerWorkspace.Region r = region("Verse");
         ExportRange.Result range = ExportRange.resolve(ExportRange.Mode.REGION, 0, f.timeline().getTotalDurationMs(), r.inMs, r.outMs, null, null);
         h.look.info("the region hands over " + range.startMs + "-" + range.endMs);
-        h.same("the range starts", f.preview("10-range-starts", 1, range.startMs), verse);
+        h.same("the range starts", film("10-range-starts", range.startMs), verse);
         h.letGo();
         h.look.tap(h.a.findViewById(R.id.btn_export));
         h.look.want("Export now", 15_000);

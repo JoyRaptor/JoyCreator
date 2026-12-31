@@ -135,6 +135,7 @@ public class FilmMarksTest {
         cutInside();
         cutAcross();
         cutWhole();
+        pieceOut();
         trimmedEnd();
         gapMode();
         leaveAndMove();
@@ -150,6 +151,25 @@ public class FilmMarksTest {
         told_once();
         System.out.println("FilmMarksTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
+    }
+
+    /** A piece cut out of a clip in one step, the clip staying as the first part (Joybot's cut): what lay after it finds the second part. */
+    static void pieceOut() {
+        film("ripple", 2);
+        region("R", 2_000, 6_000);
+        region("In", 3_200, 3_800);
+        region("Late", 7_000, 12_000);
+        point("A", 1_000);
+        point("B", 3_500);
+        point("C", 8_000);
+        String was = told();
+        Clip first = tl.getClip(0), second = clip(10_000);
+        second.setInPointMs(4_000);
+        edit(new EditActions.LambdaAction("a piece out",
+                () -> { first.setOutPointMs(3_000); tl.addClip(1, second); },
+                () -> { tl.removeClip(1); first.setOutPointMs(10_000); }));
+        is("R 2000-5000 Late 6000-11000 A 1000 B 3000 C 7000", "a piece cut out");
+        undoAndRedo(was, "a piece cut out");
     }
 
     static void cutBefore() {

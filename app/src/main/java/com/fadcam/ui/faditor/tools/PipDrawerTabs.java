@@ -754,6 +754,18 @@ public final class PipDrawerTabs {
     public static View maskTab(@NonNull Context ctx, @Nullable LinkSource linkSource,
                                 @NonNull CompositingSpec spec, @NonNull Runnable apply,
                                 @NonNull PlayheadSource playheadMs) {
+        return maskTab(ctx, linkSource, spec, apply, playheadMs, linkSource != null);
+    }
+
+    /**
+     * {@code object}: the mask cuts a thing that is drawn (a picture, a title, a clip), so "Hidden part, faint" is
+     * offered; false for an effect layer, whose mask only says where the effect lands. A main clip is an object with
+     * no {@code linkSource}: its place keys run on the clip's own clock, a mask's on the film's.
+     */
+    @NonNull
+    public static View maskTab(@NonNull Context ctx, @Nullable LinkSource linkSource,
+                                @NonNull CompositingSpec spec, @NonNull Runnable apply,
+                                @NonNull PlayheadSource playheadMs, boolean object) {
         LinearLayout root = column(ctx);
         // NO MASK UNTIL ASKED FOR. Opening this tab used to CREATE a full-frame shape, so every
         // PiP arrived already masked and the user had to notice and remove something they never
@@ -1025,10 +1037,10 @@ public final class PipDrawerTabs {
         CheckBox outline = check(ctx, R.string.faditor_mask_outline, MaskAids.outlineTicked(ctx));
         ObjectDrawer.Kit.describe(outline, ctx.getString(R.string.faditor_mask_outline_hint));
         outline.setOnCheckedChangeListener((b, on) -> MaskAids.tickOutline(ctx, on));
-        aidRow.addView(outline, linkSource != null
+        aidRow.addView(outline, object
                 ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) : new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        if (linkSource != null) {
+        if (object) {
             CheckBox faint = check(ctx, R.string.faditor_mask_faint, MaskAids.faintTicked(ctx));
             ObjectDrawer.Kit.describe(faint, ctx.getString(R.string.faditor_mask_faint_hint));
             faint.setOnCheckedChangeListener((b, on) -> MaskAids.tickFaint(ctx, on));

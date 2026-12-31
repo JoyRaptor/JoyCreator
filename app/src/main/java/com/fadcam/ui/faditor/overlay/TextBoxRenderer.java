@@ -909,6 +909,8 @@ public final class TextBoxRenderer {
         if (space > 0f && wide > 0f) {
             p.setUnderlineText(true);
             p.setTextScaleX(wide / space);
+            float got = p.measureText(" ");        // a small space is measured in whole points: the line ended before the last letter
+            if (got > 0f) p.setTextScaleX(wide / space * wide / got);
             c.save();
             if (line != null) c.clipRect(line.cutFrom - back, -FAR, line.cutTo, FAR);
             c.drawText(" ", from, baseY, p);

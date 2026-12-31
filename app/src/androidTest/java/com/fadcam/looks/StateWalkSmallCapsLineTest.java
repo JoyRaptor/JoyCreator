@@ -136,10 +136,12 @@ public final class StateWalkSmallCapsLineTest {
         check(wrong, "two fonts", o, 1f, 3);
         // With its shadow: the letters' own shadow may lie on it a little, a cut may not be seen.
         o = title("Sea", TextOverlayItem.CASE_SMALL_CAPS);
-        o.setShadowColorInt(0xFF000000);
         for (boolean screen : new boolean[]{false, true}) {
+            o.setShadowColorInt(Color.TRANSPARENT);
             Bitmap b = drawn(o, screen, 0, 1f);
-            int[] r = rows(b, b.getWidth() / 2);
+            int[] r = rows(b, b.getWidth() / 2);        // told without the shadow, which joins the line to the letters
+            o.setShadowColorInt(0xFF000000);
+            b = drawn(o, screen, 0, 1f);
             int y = (r[0] + r[1]) / 2, x = 60, worst = 0, at = 0, dark = 255;
             while (off(b.getPixel(x, y), Color.WHITE) > 6) x++;
             for (int end = b.getWidth() - 70; x < end; x++) {
@@ -149,6 +151,28 @@ public final class StateWalkSmallCapsLineTest {
             }
             android.util.Log.i("OwedLook", "INFO  small-caps-line: with a shadow, " + (screen ? "screen" : "film") + ": the greatest step is " + worst + " at " + at + ", the darkest " + dark);
             if (worst > 6 || dark < 235) wrong.add("with a shadow, " + (screen ? "on the screen" : "in the film") + ": a step of " + worst + " at " + at + ", darkest " + dark + " of 255");
+        }
+        if (!wrong.isEmpty()) throw new AssertionError(String.join("; ", wrong));
+    }
+
+    /** As wide as the word is laid out, in small letters too: the line reaches the end of the last letter. */
+    @Test public void theLineIsAsWideAsTheWord() {
+        List<String> wrong = new ArrayList<>();
+        for (float px : new float[]{160, 61, 33.4f}) {
+            TextOverlayItem o = title("Sea", TextOverlayItem.CASE_SMALL_CAPS);
+            float[] line = new float[2];
+            TextBoxRenderer.measure(o, o.getText(), px, line);
+            Bitmap b = Bitmap.createBitmap((int) Math.ceil(line[0]) + 40, (int) Math.ceil(line[1]) + 40, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            c.drawColor(BLUE);
+            TextBoxRenderer.draw(c, o, o.getText(), 20, 20, px, 0, 4000, false, 1f);
+            int[] r = rows(b, b.getWidth() / 2);
+            int y = (r[0] + r[1]) / 2, from = 0, to = b.getWidth() - 1, inkTo = 0;
+            while (from < to && off(b.getPixel(from, y), BLUE) < 100) from++;
+            while (to > from && off(b.getPixel(to, y), BLUE) < 100) to--;
+            for (int x = 0; x < b.getWidth(); x++) for (int k = 0; k < r[0] - 2; k++) if (off(b.getPixel(x, k), BLUE) >= 100) inkTo = x;
+            android.util.Log.i("OwedLook", "INFO  small-caps-line: at " + px + " the line is " + from + "-" + to + ", the letters end at " + inkTo);
+            if (to < inkTo - 1) wrong.add("at " + px + " the line ends at " + to + ", the letters at " + inkTo);
         }
         if (!wrong.isEmpty()) throw new AssertionError(String.join("; ", wrong));
     }

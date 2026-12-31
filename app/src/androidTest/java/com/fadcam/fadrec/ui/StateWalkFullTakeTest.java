@@ -44,12 +44,12 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
 
     @Test public void everythingOnInOneTake() throws Exception {
         filmsWith(false);
-        walk();
+        withFilms(this::walk);
     }
 
     @Test public void everythingOnInOneTakeOldRecorder() throws Exception {
         filmsWith(true);
-        walk();
+        withFilms(this::walk);
     }
 
     private void walk() throws Exception {
@@ -141,7 +141,6 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         until("the photo opens", 15_000, () -> shown(byId(R.id.look_picture)));
         sleep(2500);
         rig.shot(shot("photo"));
-        soundWasWhole();
     }
 
     private static String script() {

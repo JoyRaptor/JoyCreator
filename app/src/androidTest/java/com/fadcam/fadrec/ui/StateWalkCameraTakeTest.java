@@ -24,12 +24,12 @@ public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
 
     @Test public void fromTheButtonToTheFilmPlayed() throws Exception {
         filmsWith(false);
-        walk();
+        withFilms(this::walk);
     }
 
     @Test public void fromTheButtonToTheFilmPlayedOldRecorder() throws Exception {
         filmsWith(true);
-        walk();
+        withFilms(this::walk);
     }
 
     private void walk() throws Exception {
@@ -48,7 +48,6 @@ public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
             before.remove(first);       // both go when the test is over
         }
         assertTrue("both films are there", first.length() > 0 && second.length() > 0);
-        soundWasWhole();
     }
 
     private File take(boolean away) throws Exception {

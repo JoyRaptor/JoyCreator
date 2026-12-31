@@ -105,8 +105,19 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
 
     private final StringBuilder shortSound = new StringBuilder();
 
-    /** The end of a walk with films. Told only here, so that a film short of sound does not keep the rest from being walked. */
-    void soundWasWhole() {
+    interface Walk { void go() throws Exception; }
+
+    /**
+     * A walk with films. A film short of sound is told at the end, so that it does not keep the rest from being walked, and beside
+     * whatever else stopped the walk: each on a line of its own beginning with FAIL, as tools/cloud/class_result.py reads them.
+     */
+    void withFilms(Walk walk) throws Exception {
+        try {
+            walk.go();
+        } catch (AssertionError other) {
+            if (shortSound.length() == 0) throw other;
+            throw new AssertionError("\nFAIL " + shortSound + "\nFAIL " + other.getMessage(), other);
+        }
         assertTrue(shortSound.toString(), shortSound.length() == 0);
     }
 

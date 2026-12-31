@@ -29,12 +29,12 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
 
     @Test public void setBeforeAndDuringATake() throws Exception {
         filmsWith(false);
-        walk();
+        withFilms(this::walk);
     }
 
     @Test public void setBeforeAndDuringATakeOldRecorder() throws Exception {
         filmsWith(true);
-        walk();
+        withFilms(this::walk);
     }
 
     private void walk() throws Exception {
@@ -92,7 +92,6 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
         PageTouch.open(R.id.camera_page_way);
         assertTrue("and the way up", picked(word(R.string.camera_page_sideways)));
         rig.shot(shot("page_after"));
-        soundWasWhole();
     }
 
     private int lasts;

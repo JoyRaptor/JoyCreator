@@ -39,6 +39,10 @@ public final class StateWalkScreenTakeTest extends StateWalkTakeCase {
     }
 
     @Test public void fromTheButtonToTheFilmPlayed() throws Exception {
+        withFilms(this::walk);
+    }
+
+    private void walk() throws Exception {
         String pkg = rig.app.getPackageName();
         Log.i(TAG, "SKIPPED: Android's question before a take of the screen: it is allowed beforehand, a script never answers it");
         shell("appops set " + pkg + " PROJECT_MEDIA allow");
@@ -82,6 +86,5 @@ public final class StateWalkScreenTakeTest extends StateWalkTakeCase {
         outOfTheLibrary();
         lobbyToCapture();
         assertTrue("Capture still stands on Screen", says(word(R.string.capture_ui_mode_screen_hint)).isSelected());
-        soundWasWhole();
     }
 }

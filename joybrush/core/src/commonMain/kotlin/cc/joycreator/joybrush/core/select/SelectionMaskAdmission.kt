@@ -14,6 +14,8 @@ object SelectionMaskAdmission {
      */
     const val MAX_COVERAGE_TILES: Int = PaintFloat.MAX_SOURCE_TILES
 
+    const val NO_AREA = "The selection has no area"
+
     data class Plan(
         /** Same floor/ceil pixel rectangle used by [Lasso.rasterise]. */
         val x: Int,
@@ -58,7 +60,7 @@ object SelectionMaskAdmission {
         val spanX = right - left
         val spanY = bottom - top
         if (spanX <= 0.0 || spanY <= 0.0) {
-            return Result.Refused("The selection has no area")
+            return Result.Refused(NO_AREA)
         }
         if (!spanX.isFinite() || !spanY.isFinite() || spanX > MAX_SELECT_SPAN || spanY > MAX_SELECT_SPAN) {
             return Result.Refused("The selection is too large")

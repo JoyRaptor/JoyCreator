@@ -39,10 +39,15 @@ a program of the system account. The fallback is a plain copy of the desktop's p
 
 Nothing else: no Windows setting, no policy, no firewall rule, no driver, no start-up entry, no network
 port. The service opens no network connection and writes no file. No device is on the list after
-installing, and in this first run nothing brings one (Portal's end of that is not built), so nobody can sit
-down and nothing can be pressed. Know the price before a later step that does bring devices: by the owner's
-ruling there is no question per device, so a bad program already running as him could bring a key of its
-own while the screen is unlocked (`LOCKSCREEN.md`, "The price, plainly").
+installing.
+
+**Portal's end is built now, so mind which Portal is running.** A Portal that has the lock screen part in it
+(everything from `claude/portal-folders` 74d871cfeb on) brings every device that is "mine" onto the list by
+itself, asking nothing, as soon as it runs as him while the service runs and the screen is unlocked. That is
+the owner's ruling, and it is step 2 of section 6. For a first minute in which nobody can sit down and
+nothing can be pressed, **quit Portal on this PC before section 3** and start it again only at that step.
+Know the price before then: there is no question per device, so a bad program already running as him could
+bring a key of its own while the screen is unlocked (`LOCKSCREEN.md`, "The price, plainly").
 
 ## 3. Putting it in (administrator PowerShell, three lines)
 

@@ -177,6 +177,20 @@ pub(crate) fn clear(inner: &Inner) -> Value {
     json!({})
 }
 
+/// `new` is the app that `old` was, installed again: what was played there was played on it.
+pub(crate) fn carry(inner: &Inner, old: DeviceId, new: DeviceId) {
+    let mut plays = lock(&inner.plays);
+    let (from, to) = (hex(&old.0), hex(&new.0));
+    let mut any = false;
+    for p in plays.list.iter_mut().filter(|p| p["device"] == from.as_str()) {
+        p["device"] = to.as_str().into();
+        any = true;
+    }
+    if any {
+        tell(inner, &plays);
+    }
+}
+
 pub(crate) fn forget_device(inner: &Inner, id: DeviceId) {
     let mut plays = lock(&inner.plays);
     let (device, before) = (hex(&id.0), plays.list.len());

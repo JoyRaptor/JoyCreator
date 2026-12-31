@@ -28,6 +28,8 @@ engine.stop();
 | Command | Args | Why |
 |---|---|---|
 | `set_mine` | `{id, mine}` | A new device may only send files until this. Both sides must set it to share clips |
+| `demote` | `{id}` | Not mine any more, on all own devices: a guest where it was paired by hand, gone where it was only introduced. `{removed, also}`. `set_mine {mine:true}` takes it back on all |
+| `introduce` | `{on?}` | `{on, demote: true}` (`demote`: that command is there). Own devices come to know each other, whichever two are paired. On unless he switched it off |
 | `pair_close` | | The owner left the pairing screen. `pair_answer {yes:false}` does it too |
 | `copied` | `{text, private}` | The shell's clipboard watcher. `private` items are dropped |
 | `copied` | `{picture, private}` | `picture`: path of a PNG or JPEG, read at once; the shell may delete it after the answer |
@@ -35,6 +37,11 @@ engine.stop();
 | `background` | `{on}` | A phone in a pocket with "Stay connected": on when its screen is left, off when it opens. Sleeps until something happens |
 | `sleeping` | | Before the device sleeps, so that others show "asleep" |
 
+- **Host::machine:** what outlives a reinstall (`ANDROID_ID` and the package; `MachineGuid` and the data folder). Only
+  hashes of it are told. Without it a reinstalled app leaves its old entry behind.
+- **Quiet notes, never questions:** `replaced {id, name, old}` (an app installed again took its old place; what a page
+  keeps by device id can move from `old` to `id`), `demoted {id, name, by, removed, also}`, `mine_again {id, name, by}`,
+  `introduced {id, name, mark, by}`, `removed_by {id, name, by, also}`.
 - **Events besides the spec's:** `browse {to, path, items}` and `just_now {to, items}`. The command answers at once
   with what is already known (`browse` adds `pending`); the fresh list follows as the event. Items carry `path` too.
 - `on` in clips is a list of device ids, `at` is milliseconds since 1970.

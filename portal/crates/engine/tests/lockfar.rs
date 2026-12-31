@@ -342,3 +342,49 @@ fn a_stranger_on_the_list_is_taken_off_and_said_in_one_quiet_line() {
     let said = desk.event("lockscreen", |d| d["unknown"].is_array());
     assert_eq!(said["unknown"], json!(["Somebody"]));
 }
+
+#[test]
+fn one_that_is_not_his_any_more_is_off_the_list_at_once_whoever_said_so() {
+    let (pc, phone, tablet) = (Device::new("Desk"), Device::new("Phone"), Device::new("Tablet"));
+    let service = Service_::at(&pc);
+    let (desk, np, nt) = (pc.start(), phone.start(), tablet.start());
+    let id = |n: &Node, name: &str| {
+        until(name, || n.devices().into_iter().find(|d| d["name"] == name && d["state"] == "online"))["id"].clone()
+    };
+    let join = |a: &Node, a_name: &str, b: &Node, b_name: &str| {
+        for n in [a, b] {
+            n.events.lock().unwrap().clear();
+        }
+        pair(a, b);
+        let (at_b, at_a) = (id(a, b_name), id(b, a_name));
+        a.ok("set_mine", json!({"id": at_b, "mine": true}));
+        b.ok("set_mine", json!({"id": at_a, "mine": true}));
+    };
+    let listed = |names: &[&str]| {
+        until("the list", || {
+            let mut now = service.listed();
+            now.sort();
+            (now == names).then_some(())
+        });
+    };
+    join(&desk, "Desk", &np, "Phone");
+    listed(&["Phone"]);
+    // Brought by the phone, and on the list by itself.
+    join(&np, "Phone", &nt, "Tablet");
+    listed(&["Phone", "Tablet"]);
+    // The phone says that the tablet is a guest: the desk hears it.
+    let at_phone = id(&np, "Tablet");
+    np.ok("demote", json!({"id": at_phone}));
+    listed(&["Phone"]);
+    np.ok("set_mine", json!({"id": at_phone, "mine": true}));
+    listed(&["Phone", "Tablet"]);
+    // Removed everywhere on the phone.
+    np.ok("forget", json!({"id": at_phone, "everywhere": true}));
+    listed(&["Phone"]);
+    // A guest from now on, said here, of one that stays paired.
+    desk.ok("demote", json!({"id": id(&desk, "Phone")}));
+    listed(&[]);
+    // And his own again.
+    desk.ok("set_mine", json!({"id": id(&desk, "Phone"), "mine": true}));
+    listed(&["Phone"]);
+}

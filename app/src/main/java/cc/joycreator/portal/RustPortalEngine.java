@@ -65,6 +65,7 @@ final class RustPortalEngine implements PortalEngine {
     /** Empty when it runs, else why not, in plain words. */
     synchronized String start() {
         if (running) return "";
+        tellMachine();
         String name = Settings.Global.getString(app.getContentResolver(), "device_name");
         String said = PortalNative.start(app, new File(base(), "data").getAbsolutePath(),
                 inbox(app).getAbsolutePath(), name == null || name.trim().isEmpty() ? Build.MODEL : name,
@@ -83,6 +84,20 @@ final class RustPortalEngine implements PortalEngine {
         FLog.e("Portal", "engine did not start: " + said);
         if (lost) return app.getString(com.fadcam.R.string.portal_key_lost);
         return said == null ? app.getString(com.fadcam.R.string.portal_share_failed) : said;
+    }
+
+    /**
+     * What stays the same when the app is installed again. ANDROID_ID is this app's alone (its signing key, the user
+     * and the phone); the engine tells only a hash of it, and only to the owner's own devices.
+     */
+    private void tellMachine() {
+        String id = Settings.Secure.getString(app.getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (id == null || !PortalNative.LOADED) return;
+        try {
+            PortalNative.machine(id, app.getPackageName());
+        } catch (UnsatisfiedLinkError e) {
+            FLog.w("Portal", "this engine cannot be known again after a reinstall");
+        }
     }
 
     /** Charger and charge, told to the engine while it runs. Needs no permission; the system says it at once. */

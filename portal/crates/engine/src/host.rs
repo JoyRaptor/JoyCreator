@@ -182,6 +182,11 @@ pub struct Item {
 
 /// The shell's abilities.
 pub trait Host: Send + Sync {
+    /// Which app on which machine this is: asked once, at the start. Own devices are told only a hash of it, each
+    /// another one, so that they know this app again when it is installed anew. `None`: this device cannot say.
+    fn machine(&self) -> Option<crate::Machine> {
+        None
+    }
     /// Whether this app's own window is in front. Controllers then only show what they press.
     fn own_in_front(&self) -> bool {
         false

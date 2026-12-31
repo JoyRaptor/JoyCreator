@@ -123,7 +123,7 @@ fn hostile_bytes() {
                 // Except where a later version may know more: unknown rights and device kinds are read as less.
                 let grows = matches!(
                     kind,
-                    Kind::Hello | Kind::HelloBack | Kind::YouMay | Kind::PairAsk | Kind::PairWord | Kind::Introduce
+                    Kind::Hello | Kind::HelloBack | Kind::YouMay | Kind::PairAsk | Kind::PairWord | Kind::Introduce | Kind::Vouch
                 );
                 let again = m.encode().unwrap();
                 assert!(

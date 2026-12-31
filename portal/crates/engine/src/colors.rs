@@ -216,6 +216,14 @@ pub(crate) fn wallpaper(inner: &Inner, device: DeviceId, jpeg: &[u8]) {
     inner.list_changed();
 }
 
+/// `new` is the app that `old` was, installed again: the same wish until its wallpaper comes. Saved with the next change.
+pub(crate) fn carry(inner: &Inner, old: DeviceId, new: DeviceId) {
+    let mut colors = lock(&inner.colors);
+    if let Some(h) = colors.wishes.remove(&old) {
+        colors.wishes.entry(new).or_insert(h);
+    }
+}
+
 /// The colour of every device known here. The owner's own devices are placed among themselves, so that each of
 /// them works out the same; others get what is left.
 pub(crate) fn all(inner: &Inner, own: &[DeviceId], others: &[DeviceId]) -> HashMap<DeviceId, usize> {

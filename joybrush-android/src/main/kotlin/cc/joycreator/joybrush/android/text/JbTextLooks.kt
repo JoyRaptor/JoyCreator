@@ -15,24 +15,26 @@ object JbTextLooks {
     /** What the app provides. Every member is called on the main thread; [render] answers on the main thread. */
     interface Host {
         /**
-         * The looks as picture chips the person picks from, previewing [sample]. [onPick] hears the chosen look's key
-         * (the first look is chosen when the list arrives; null while there is none).
+         * The looks as picture chips the person picks from, previewing [sample]. With [inUse], the key of the look the
+         * words are in, that look is marked and [onPick] hears only what the person taps. Without it the first look is
+         * chosen when the list arrives, and [onPick] hears it.
          */
-        fun picker(context: Context, sample: String, onPick: (String?) -> Unit): View
+        fun picker(context: Context, sample: String, inUse: String?, onPick: (String?) -> Unit): View
 
         /**
          * [words] drawn in the look [lookKey], see-through, at [letterPx] px to the em, as the look stands once its
          * letters have arrived. [done] gets the picture (the caller owns it) or null when it could not be drawn, and the
-         * px to the em it was really drawn at (a picture has a largest size, so long words come back smaller).
+         * px to the em it was really drawn at (a picture has a largest size, so long words come back smaller). A slow
+         * phone can take a minute over it: [wanted] is asked now and then, from any thread, and false gives it up.
          */
-        fun render(context: Context, lookKey: String, words: String, letterPx: Double, done: (Bitmap?, Double) -> Unit)
+        fun render(context: Context, lookKey: String, words: String, letterPx: Double, wanted: () -> Boolean, done: (Bitmap?, Double) -> Unit)
 
         /**
          * W1-P037 ink as letters: [ink] (the selected paint, straight alpha, as it stands) dressed in the look [lookKey]
          * as the letters, its marks drawn the size they are in [ink]. [done] gets the picture and where its top-left goes
-         * in [ink]'s pixels, or null when it could not be drawn. The caller leaves [ink] alone after.
+         * in [ink]'s pixels, or null when it could not be drawn. The caller leaves [ink] alone after. [wanted] as in [render].
          */
-        fun dressInk(context: Context, lookKey: String, ink: Bitmap, done: (Dressed?) -> Unit)
+        fun dressInk(context: Context, lookKey: String, ink: Bitmap, wanted: () -> Boolean, done: (Dressed?) -> Unit)
     }
 
     /** A dressed drawing: [picture] (the caller owns it) with its top-left at ([x], [y]) in the drawing's pixels. */

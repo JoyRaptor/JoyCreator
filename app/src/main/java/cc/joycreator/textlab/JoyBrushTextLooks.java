@@ -20,9 +20,11 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 import cc.joycreator.joybrush.android.text.JbTextLooks;
 import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
 
@@ -40,10 +42,13 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
     /** One renderer for JoyBrush's pictures, kept apart from every Studio title's. */
     private static final String RENDER_KEY = "joybrush:text";
     /**
-     * How long Place waits for TextLab's picture. The pop-up says "Drawing…" all along; a look's first frame compiles
-     * its shaders, which took past Studio's 5 s on the cloud emulator (P037, owed-checks run 48602538765: TIMED_OUT).
+     * How long Place waits for TextLab's picture. The pop-up says "Drawing…" all along and its Cancel gives up at once.
+     * On a phone with no graphics chip to speak of the picture takes 5 to 10 s alone, but over a minute under the open
+     * pop-up, whose moving parts share the processor with it: at 30 s one press after the other was given up on (12-30).
      */
-    static final long PICTURE_WAIT_MS = 30_000;
+    static final long PICTURE_WAIT_MS = 180_000;
+    /** {@link LookQuiet}: the pop-up's little pictures wait while the one asked for is drawn; they nearly doubled its time. */
+    private static final String DRAWING = "joybrush";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -56,10 +61,11 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
 
     @NonNull
     @Override
-    public View picker(@NonNull Context context, @NonNull String sample, @NonNull Function1<? super String, Unit> onPick) {
+    public View picker(@NonNull Context context, @NonNull String sample, @Nullable String inUse,
+                       @NonNull Function1<? super String, Unit> onPick) {
         LookChipRow row = new LookChipRow(context);
         List<TextLookShelf.Item> shelf = new ArrayList<>(TextLookShelf.builtIn(context));
-        show(context, row, shelf, onPick);
+        show(row, shelf, inUse, onPick);
         Context app = context.getApplicationContext();
         JoyFolderHome.io().execute(() -> {
             List<TextLookShelf.Item> mine = TextLookShelf.inFolder(app);
@@ -68,14 +74,14 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
                 if (!row.isAttachedToWindow()) return;
                 String chosen = row.chosen() >= 0 && row.chosen() < shelf.size() ? shelf.get(row.chosen()).key : null;
                 shelf.addAll(mine);
-                show(context, row, shelf, onPick);
+                show(row, shelf, inUse, onPick);
                 for (int i = 0; i < shelf.size(); i++) if (shelf.get(i).key.equals(chosen)) row.choose(i);
             });
         });
         return row;
     }
 
-    private void show(@NonNull Context context, @NonNull LookChipRow row, @NonNull List<TextLookShelf.Item> shelf,
+    private void show(@NonNull LookChipRow row, @NonNull List<TextLookShelf.Item> shelf, @Nullable String inUse,
                       @NonNull Function1<? super String, Unit> onPick) {
         List<LookChipRow.Chip> chips = new ArrayList<>();
         for (TextLookShelf.Item it : shelf) {
@@ -84,7 +90,15 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
         }
         row.setChips(chips);
         row.setOnPick(i -> onPick.invoke(i >= 0 && i < shelf.size() ? shelf.get(i).key : null));
-        if (row.chosen() < 0 && !shelf.isEmpty()) {
+        if (row.chosen() >= 0) return;
+        if (inUse != null) {
+            // a look of the person's own comes with the folder's: no chip is marked until then
+            for (int i = 0; i < shelf.size(); i++) if (shelf.get(i).key.equals(inUse)) {
+                row.choose(i);
+                row.scrollToPosition(i);
+                return;
+            }
+        } else if (!shelf.isEmpty()) {
             row.choose(0);
             onPick.invoke(shelf.get(0).key);
         }
@@ -92,19 +106,20 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
 
     @Override
     public void render(@NonNull Context context, @NonNull String lookKey, @NonNull String words, double letterPx,
-                       @NonNull Function2<? super Bitmap, ? super Double, Unit> done) {
+                       @NonNull Function0<Boolean> wanted, @NonNull Function2<? super Bitmap, ? super Double, Unit> done) {
         TextLookShelf.Item item = offered.get(lookKey);
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             Bitmap picture = null;
             double em = letterPx;
+            LookQuiet.hold(DRAWING, true);
             try {
                 JSONObject look = item != null ? item.look : TextLookShelf.load(app, lookKey);
                 if (look != null) {
                     TitleLook t = TitleLook.of(lookKey, item != null ? item.name : lookKey, look.toString());
                     t.light = TitleLook.STILL;
                     StudioTextLab.Frame f = StudioTextLab.get(app).renderBlocking(RENDER_KEY, t, words,
-                            t.settledMs(words, Math.round(LookExport.PICTURE_AT * 1000)), letterPx, PICTURE_WAIT_MS);
+                            t.settledMs(words, Math.round(LookExport.PICTURE_AT * 1000)), letterPx, PICTURE_WAIT_MS, () -> !wanted.invoke());
                     if (f != null) {
                         picture = f.bitmap;
                         em = f.em;
@@ -113,6 +128,8 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "JoyBrush text not drawn", e);
                 picture = null;
+            } finally {
+                LookQuiet.hold(DRAWING, false);
             }
             Bitmap result = picture;
             double drawnEm = em > 0 ? em : letterPx;
@@ -127,15 +144,18 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
      */
     @Override
     public void dressInk(@NonNull Context context, @NonNull String lookKey, @NonNull Bitmap ink,
-                         @NonNull Function1<? super JbTextLooks.Dressed, Unit> done) {
+                         @NonNull Function0<Boolean> wanted, @NonNull Function1<? super JbTextLooks.Dressed, Unit> done) {
         TextLookShelf.Item item = offered.get(lookKey);
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             JbTextLooks.Dressed dressed = null;
+            LookQuiet.hold(DRAWING, true);
             try {
-                dressed = dress(app, item, lookKey, ink);
+                dressed = dress(app, item, lookKey, ink, () -> !wanted.invoke());
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "JoyBrush drawing not dressed", e);
+            } finally {
+                LookQuiet.hold(DRAWING, false);
             }
             // ink is not recycled here: a picture given up on may still be read on the GL thread
             JbTextLooks.Dressed result = dressed;
@@ -145,7 +165,8 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
 
     @Nullable
     private static JbTextLooks.Dressed dress(@NonNull Context app, @Nullable TextLookShelf.Item item,
-                                             @NonNull String lookKey, @NonNull Bitmap ink) throws Exception {
+                                             @NonNull String lookKey, @NonNull Bitmap ink,
+                                             @NonNull BooleanSupplier cancelled) throws Exception {
         int w = ink.getWidth(), h = ink.getHeight();
         int[] px = new int[w * h];
         ink.getPixels(px, 0, w, 0, 0, w, h);
@@ -158,11 +179,11 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
         StudioTextLab lab = StudioTextLab.get(app);
         long at = Math.round(LookExport.PICTURE_AT * 1000);
         double em = marks[3] / 0.7;   // most faces' capitals are about 0.7 em: the marks are drawn that tall
-        StudioTextLab.Frame f = lab.renderInkBlocking(INK_KEY, t, ink, at, em, PICTURE_WAIT_MS);
+        StudioTextLab.Frame f = lab.renderInkBlocking(INK_KEY, t, ink, at, em, PICTURE_WAIT_MS, cancelled);
         if (f == null || f.inkBox == null) return null;
         if (f.inkBox[3] > 0 && Math.abs(f.inkBox[3] - marks[3]) > Math.max(2, marks[3] * 0.02)) {
             double better = f.em * marks[3] / f.inkBox[3];
-            StudioTextLab.Frame g = lab.renderInkBlocking(INK_KEY, t, ink, at, better, PICTURE_WAIT_MS);
+            StudioTextLab.Frame g = lab.renderInkBlocking(INK_KEY, t, ink, at, better, PICTURE_WAIT_MS, cancelled);
             if (g != null && g.inkBox != null) {
                 f.bitmap.recycle();
                 f = g;

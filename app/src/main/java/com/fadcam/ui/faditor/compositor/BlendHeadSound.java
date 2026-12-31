@@ -118,6 +118,7 @@ public final class BlendHeadSound {
             begin();
         }
     }
+
     private void begin() {
         waitsAt = -1;
         if (player == null) return;

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Таймер</string>
+    <string name="title_timer_off">Выкл.</string>
+    <string name="title_timer_down">Обратный отсчёт</string>
+    <string name="title_timer_up">Прямой отсчёт</string>
+    <string name="title_timer_of">Считает</string>
+    <string name="title_timer_of_title">Этот титр</string>
+    <string name="title_timer_of_film">Весь фильм</string>
+    <string name="title_timer_shows">Показывает</string>
+    <string name="title_timer_frames">Кадры</string>
+    <string name="title_timer_thousandths">Тысячные</string>
+    <string name="title_timer_note_title">Считает от начала до конца титра. «Выкл.» вернёт ваши слова.</string>
+    <string name="title_timer_note_film">Следует времени фильма. «Выкл.» вернёт ваши слова.</string>
+    <string name="title_timer_tip_off">Показать набранные слова</string>
+    <string name="title_timer_tip_down">Превратить титр в обратный отсчёт</string>
+    <string name="title_timer_tip_up">Превратить титр в счётчик, идущий вверх</string>
+    <string name="title_timer_tip_of_title">Считать время этого титра, от начала до конца</string>
+    <string name="title_timer_tip_of_film">Считать вместе со временем фильма</string>
+    <string name="title_timer_tip_frames">Показывать кадры после секунд</string>
+    <string name="title_timer_tip_thousandths">Показывать тысячные доли секунды</string>
+    <string name="title_timer_tip_shows">Показать или скрыть: %1$s</string>
+    <string name="title_timer_undo_off">Таймер выключен</string>
+    <string name="title_timer_undo_of">Что считает таймер</string>
+    <string name="title_timer_undo_shows">Что показывает таймер</string>
+</resources>

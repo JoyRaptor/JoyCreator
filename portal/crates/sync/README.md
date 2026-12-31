@@ -43,6 +43,10 @@ An app uses `hub::Hub`. `Hub::start` gives the service and a channel of events, 
 - File numbers are a hint and no proof: Android gives the number of a deleted file to the next new one.
 - One program at a time per folder. A second one waits.
 
+## What is never shared
+
+Its own things (`.joyportal`), those of other sync programs, half-written files of other programs, the lists that every device makes for itself (Obsidian's open notes, thumbnails), and everything in a `.joycreator` folder at any depth: Joy Creator's index and Trash. `whose` in `disk.rs` is the whole list. It is not counted, not asked about, and stays where it lies. If an earlier version kept something that is on the list today, it is forgotten on every device, and nobody takes that for a deletion.
+
 ## The question after many deletions
 
 If many files vanish within ten minutes (more than 20 and more than a quarter), or all of them, nobody deletes anything elsewhere until a person has answered: all, none, or only some of them. There is no hurry; the question can stay open for days, also over restarts.

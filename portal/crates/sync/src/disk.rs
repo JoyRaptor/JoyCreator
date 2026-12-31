@@ -120,9 +120,10 @@ pub fn whose(at: &str, name: &str) -> Whose {
     let n = name.to_lowercase();
     // the hidden folder has a second, short name on some disks
     if n.starts_with("joy-po~") || n.len() == 8 && n.starts_with("jo") && n.as_bytes()[6] == b'~' && n.as_bytes()[2..6].iter().all(u8::is_ascii_hexdigit) { return Whose::Nobody; }
-    if matches!(n.as_str(), SIDE | ".stfolder" | ".stversions" | ".stignore" | "desktop.ini" | "thumbs.db" | ".ds_store" | "$recycle.bin" | "system volume information" | ".thumbnails" | "found.000")
+    if matches!(n.as_str(), SIDE | ".stfolder" | ".stversions" | ".stignore" | ".joycreator" | "desktop.ini" | "thumbs.db" | ".ds_store" | "$recycle.bin" | "system volume information" | ".thumbnails" | "found.000")
         || [".stfolder", "~syncthing~", ".syncthing.", "~$", ".trashed-", ".pending-", ".~lock."].iter().any(|p| n.starts_with(p))
-        // which notes are open is different on every device
+        // which notes are open is different on every device, and so is what Joy Creator keeps for itself: its list, its Trash, what it is
+        // just writing. It makes all that anew by itself, and a third one writing there could cost it its list
         || matches!(n.as_str(), "workspace.json" | "workspace-mobile.json") && key(at).split('/').next_back() == Some(".obsidian") { return Whose::Nobody; }
     if n == ".git" || [".tmp", ".crdownload", ".part", ".partial", ".swp", ".blend@", ".arriving"].iter().any(|p| n.ends_with(p)) { return Whose::Working; }
     Whose::Person

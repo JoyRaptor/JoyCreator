@@ -1163,6 +1163,7 @@ impl Worker {
                 core.keep = self.setup.keeps();
                 core.gives = self.setup.mode == Mode::Give;
                 core.kept = self.kept();
+                core.never_kept(&skipped);
                 core.leave_out(Skip::new(&self.setup.skip));
                 let mut e = Engine::open(core, plans, disk, new_life(self.hub.me))?;
                 if self.setup.mode == Mode::Give { e.heard = true; }

@@ -1,5 +1,6 @@
-//! What this program itself took away or renamed in a folder, for other programs that keep copies of its files.
+//! What this program itself took away or renamed in a folder, for other programs that keep copies of its files. And what is Joy Creator's own.
 use super::*;
+use joyportal_sync::{core::Place as At, engine::Disk};
 
 fn two(name: &str, first: &[(&str, &[u8])]) -> (Place, Dev, Dev, Fid, Cable) {
     let r = place(name);
@@ -118,6 +119,65 @@ fn t2_put_back_and_answers() {
     assert_eq!(missing.len(), 1);
     assert!(went(&b, &f).iter().any(|t| t.0 == missing[0]), "{missing:?}: {:?}", went(&b, &f));
     assert!(b.at.join("two.json").exists(), "the one that stays takes the plain name");
+    a.hub.stop();
+    b.hub.stop();
+}
+
+/// Joy Creator's own things stay where they are, in any capitals and at any depth.
+#[test]
+fn t3_joy_creators_own() {
+    let own = [".joycreator/index.json", "Books/.JoyCreator/Trash/old.json", ".joycreator/tmp/half"];
+    let (_r, a, b, f, _c) = two("t3", &[("a.json", b"a"), (own[0], b"the laptop's list"), (own[1], b"trash"), (own[2], b"half")]);
+    assert_eq!(st(&a, &f).files, 1);
+    assert_eq!(a.hub.count(&a.at, &[]).files, 1);
+    assert_eq!(tree(&b.at).keys().collect::<Vec<_>>(), ["a.json"]);
+    put(&b, own[0], b"the phone's list");
+    put(&a, own[2], b"half and half");
+    fs::remove_dir_all(a.at.join("Books")).unwrap();
+    put(&a, "b.json", b"b");
+    until("b", 20, || b.at.join("b.json").exists());
+    ms(1500);
+    assert_eq!((fs::read(a.at.join(own[0])).unwrap(), fs::read(b.at.join(own[0])).unwrap()), (b"the laptop's list".to_vec(), b"the phone's list".to_vec()));
+    for d in [&a, &b] { let s = st(d, &f); assert_eq!((s.files, s.vanished.len(), s.doubles.len(), s.stuck.len(), s.now), (2, 0, 0, 0, Now::Same), "{}", d.name); }
+    assert!(!b.at.join(own[2]).exists());
+    a.hub.stop();
+    b.hub.stop();
+}
+
+/// An earlier version kept them: then they are forgotten, and not deleted anywhere.
+#[test]
+fn t4_known_from_before() {
+    let (r, a, b, f, c) = two("t4", &[("a.json", b"a"), ("xjoycreator/index.json", b"list"), ("xjoycreator/Trash/old.json", b"old"), ("xjoycreator/Trash/older.json", b"older")]);
+    assert_eq!(st(&b, &f).files, 4);
+    drop(c);
+    a.hub.stop();
+    b.hub.stop();
+    // as if that folder had had this name all along
+    for d in [&a, &b] {
+        fs::rename(d.at.join("xjoycreator"), d.at.join(".joycreator")).unwrap();
+        let (mut core, _, mut disk) = RealDisk::open(&d.at, f, &r.0.join(format!("{}-app", d.name)).join(format!("{}.count", hex(&f)))).unwrap();
+        let new = |p: &str| p.replace("xjoycreator", ".joycreator");
+        for (id, x) in &mut core.recs { for p in &mut x.place.live { let (At::At { path, .. } | At::Gone { path, .. }) = &mut p.1; *path = new(path); } core.new_recs.insert(*id); }
+        for (k, mut e) in std::mem::take(&mut core.index) { e.path = new(&e.path); core.new_index.insert(k.clone()); core.new_index.insert(new(&k)); core.index.insert(new(&k), e); }
+        core.dirs = std::mem::take(&mut core.dirs).into_iter().map(|(k, v)| (new(&k), (new(&v.0), v.1))).collect();
+        assert_eq!(core.index.keys().filter(|k| k.starts_with(".joycreator/")).count(), 3);
+        disk.save(&mut core, &[], true).unwrap();
+    }
+    let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
+    let _c = cable(&a, &b, 0);
+    calm(&[&a, &b], &f, 30);
+    fs::remove_file(a.at.join(".joycreator/index.json")).unwrap();
+    put(&b, "b.json", b"b");
+    until("b", 20, || a.at.join("b.json").exists());
+    ms(1500);
+    for d in [&a, &b] {
+        let s = st(d, &f);
+        assert_eq!((s.files, s.vanished.len(), s.stuck.len(), s.now), (2, 0, 0, Now::Same), "{}", d.name);
+        assert_eq!(fs::read(d.at.join(".joycreator/Trash/old.json")).unwrap(), b"old");
+        assert_eq!(went(d, &f), vec![]);
+        assert!(d.hub.history(&f, "", None, 10).is_empty() && d.hub.diary(&f, None, 10).iter().all(|h| h.deleted == 0));
+    }
+    assert!(b.at.join(".joycreator/index.json").exists() && !a.at.join(".joycreator/index.json").exists());
     a.hub.stop();
     b.hub.stop();
 }

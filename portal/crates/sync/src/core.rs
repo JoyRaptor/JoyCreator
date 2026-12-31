@@ -525,6 +525,18 @@ impl Core {
         self.asked.dirs.retain(|k, _| !s.has(k));
         self.new_asked |= n > self.asked.files.len() + self.asked.dirs.len();
     }
+    /// This version does not keep files with these names any more, and an earlier one did. All that is known of them is forgotten, on every
+    /// device alike. What lies there stays, and nobody has deleted it.
+    pub fn never_kept(&mut self, no: &dyn Fn(&str) -> bool) {
+        self.recs.retain(|_, r| !r.place.live.iter().any(|p| { let (Place::At { path, .. } | Place::Gone { path, .. }) = &p.1; no(path) }));
+        for k in self.index.iter().filter(|x| no(&x.1.path) || !self.recs.contains_key(&x.1.id)).map(|x| x.0.clone()).collect::<Vec<_>>() { self.take_entry(&k); }
+        self.dirs.retain(|_, d| !no(&d.0));
+        let n = self.asked.files.len() + self.asked.dirs.len();
+        let recs = &self.recs;
+        self.asked.files.retain(|_, e| !no(&e.path) && recs.contains_key(&e.id));
+        self.asked.dirs.retain(|_, p| !no(p));
+        self.new_asked |= n > self.asked.files.len() + self.asked.dirs.len();
+    }
     /// A file that is asked about lies here again.
     /// What was asked about lies here again. Meanwhile another version may have got the plain name, or somebody has moved it.
     fn put_again(&mut self, mut e: Entry) -> Entry {

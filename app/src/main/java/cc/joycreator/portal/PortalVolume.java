@@ -44,6 +44,8 @@ final class PortalVolume extends View {
     /** Beside the column, the first time only. */
     private String words = "";
     private boolean before;
+    /** The ear is at the foot of the screen: the column stands over it. */
+    private boolean over;
 
     PortalVolume(Context c, Ear ear) {
         super(c);
@@ -77,7 +79,7 @@ final class PortalVolume extends View {
         if (manager == null || manager.isVolumeFixed()) return;
         int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         sign.setOnTouchListener(new OnTouchListener() {
-            private float y0, from, above;
+            private float y0, from, above, below;
             private boolean slides;
 
             @Override public boolean onTouch(View v, MotionEvent e) {
@@ -85,7 +87,9 @@ final class PortalVolume extends View {
                     case MotionEvent.ACTION_DOWN:
                         y0 = e.getRawY();
                         from = now();
-                        above = Math.max(24 * dp, y0 - 6 * dp);
+                        float far = (TALL - 20) * dp;       // of a bar at the foot the way up would be the whole glass
+                        above = Math.max(24 * dp, Math.min(far, y0 - 6 * dp));
+                        below = Math.max(24 * dp, Math.min(far, v.getRootView().getHeight() - y0 - 6 * dp));
                         slides = false;
                         return false;
                     case MotionEvent.ACTION_MOVE:
@@ -100,7 +104,7 @@ final class PortalVolume extends View {
                             words = "";
                             show(v, from);
                         }
-                        set(v, loud(from, e.getRawY() - y0, above, (TALL - 20) * dp));
+                        set(v, loud(from, e.getRawY() - y0, above, below));
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
@@ -153,12 +157,35 @@ final class PortalVolume extends View {
         float x = its[0] - mine[0] - 6 * dp - WIDE * dp;
         before = x > SIDE * dp;
         setTranslationX(x - SIDE * dp);
-        setTranslationY(its[1] - mine[1] + sign.getHeight() + 2 * dp);
+        over = its[1] - mine[1] > ((View) getParent()).getHeight() / 2;
+        setTranslationY(its[1] - mine[1] + (over ? -(TALL + 2) * dp : sign.getHeight() + 2 * dp));
         animate().cancel();
         if (getVisibility() != VISIBLE) setAlpha(0);
         setVisibility(VISIBLE);
         animate().alpha(1).setDuration(140).withEndAction(null);
         invalidate();
+    }
+
+    /** The light in a column, from `low` up to `high`: all colours are there from the start, more of them is seen the louder it is. */
+    static void light(Canvas c, Paint paint, float x, float low, float high, float level, float dp) {
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(7 * dp);
+        paint.setColor(0x26FFFFFF);
+        c.drawLine(x, low, x, high, paint);
+        if (level > 0) {
+            float to = low + (high - low) * level;
+            paint.setColor(0xFF000000);
+            paint.setShader(new LinearGradient(0, low, 0, high, new int[]{PortalSkin.BLUE, PortalSkin.VIOLET, PortalSkin.PINK}, null, Shader.TileMode.CLAMP));
+            paint.setAlpha(70);
+            paint.setStrokeWidth(15 * dp);
+            c.drawLine(x, low, x, to, paint);
+            paint.setAlpha(255);
+            paint.setStrokeWidth(7 * dp);
+            c.drawLine(x, low, x, to, paint);
+            paint.setShader(null);
+        }
+        paint.setStyle(Paint.Style.FILL);
     }
 
     @Override protected void onDraw(@NonNull Canvas c) {
@@ -173,27 +200,7 @@ final class PortalVolume extends View {
         paint.setColor(0x40FFFFFF);
         c.drawRoundRect(at, round, round, paint);
         paint.setStyle(Paint.Style.FILL);
-        // The light in it: all colours are there from the start, more of them is seen the louder it is.
-        float in = 11 * dp, x = (left + right) / 2, low = bottom - in, high = dp + in;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeCap(Paint.Cap.ROUND);
-        paint.setStrokeWidth(7 * dp);
-        paint.setColor(0x26FFFFFF);
-        c.drawLine(x, low, x, high, paint);
-        if (level > 0) {
-            float to = low + (high - low) * level;
-            Shader light = new LinearGradient(0, low, 0, high, new int[]{PortalSkin.BLUE, PortalSkin.VIOLET, PortalSkin.PINK}, null, Shader.TileMode.CLAMP);
-            paint.setColor(0xFF000000);
-            paint.setShader(light);
-            paint.setAlpha(70);
-            paint.setStrokeWidth(15 * dp);
-            c.drawLine(x, low, x, to, paint);
-            paint.setAlpha(255);
-            paint.setStrokeWidth(7 * dp);
-            c.drawLine(x, low, x, to, paint);
-            paint.setShader(null);
-        }
-        paint.setStyle(Paint.Style.FILL);
+        light(c, paint, (left + right) / 2, bottom - 11 * dp, 12 * dp, level, dp);
         if (words.isEmpty()) return;
         paint.setTextSize(Math.min(14 * getResources().getDisplayMetrics().scaledDensity, 18 * dp));
         float room = (before ? getTranslationX() + left : ((View) getParent()).getWidth() - getTranslationX() - right) - 18 * dp, asked = paint.measureText(words);
@@ -201,7 +208,7 @@ final class PortalVolume extends View {
         paint.setColor(PortalSkin.INK);
         paint.setTextAlign(before ? Paint.Align.RIGHT : Paint.Align.LEFT);
         paint.setShadowLayer(4 * dp, 0, 0, 0xFF000000);
-        c.drawText(words, before ? left - 10 * dp : right + 10 * dp, 24 * dp, paint);
+        c.drawText(words, before ? left - 10 * dp : right + 10 * dp, over ? getHeight() - 15 * dp : 24 * dp, paint);
         paint.clearShadowLayer();
     }
 }

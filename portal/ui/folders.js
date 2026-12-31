@@ -161,9 +161,11 @@
   // The list. `lanes(f, k)` draws the wires of a row where the page has them.
   function rows(s, lanes) {
     const row = (f, k) => { const [words, n] = say(f, s.devices, s.versions); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
-    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>From ${esc(d.name || 'your device')}${o.files ? ', ' + files(o.files) : ''}</small></span></button></li>`; };
+    // Why it did not land by itself.
+    const WHY = { files_there: 'Files are in its place already', no_room: 'Not enough room here', not_allowed: 'Files are not allowed yet', many: 'Many at once: say yes', guest: 'From a friend’s device' };
+    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>${o.why ? esc(WHY[o.why] || WHY.guest) : `From ${esc(d.name || 'your device')}${o.files ? ', ' + files(o.files) : ''}`}</small></span></button></li>`; };
     const none = !s.folders.length && !s.offers.length;
-    return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li></ul>`;
+    return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li>${s.map && s.map.folders && s.map.folders.length ? `<li><button type="button" class="fo-f add" data-fo="map"><span class="fo-p"><svg class="fo-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6C12 6 12 18 18.500 18M5.500 6h13M5.500 18C9 18 10 15 11 13"/><circle cx="4" cy="6" r="1.500"/><circle cx="4" cy="18" r="1.500"/><circle cx="20" cy="6" r="1.500"/><circle cx="20" cy="18" r="1.500"/></svg></span><span class="fo-t"><b>What is where</b></span></button></li>` : ''}</ul>`;
   }
 
   // ---------- what opens on top
@@ -302,11 +304,13 @@
           + `<button type="button" class="fo-b fo-go" data-fo="addgo"${o.found && many && !o.busy ? '' : ' disabled'}>${o.busy ? 'Starting…' : o.mode === 'same' ? 'Keep it the same' : 'Keep a safe copy'}</button>`
           : '<p class="fo-n">It needs another device of your own. Add one first.</p>') + '</div>';
     },
+    map: () => head('What is where') + '<div class="fo-map"></div>',
     offer(o, s) {
       const q = s.offers.find(x => x.id === o.id);
       if (!q) return '';
       const from = nameOf(q.from, s.devices) || 'your device', a = o.about;
       return head(`Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${q.files ? `${files(q.files)}, ${size(q.bytes)}, from` : 'From'} ${esc(from)}. ${q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
+        + (q.why === 'files_there' && o.to === q.path ? '<p class="fo-n">Files are in its place already. They stay, and the two become one.</p>' : q.why === 'no_room' ? '<p class="fo-n">There is not enough room where it would go. Another place may have more.</p>' : '')
         + (o.error ? `<div class="fo-q"><p>${esc(o.error)}</p></div>` : '')
         + (o.to ? `<div class="fo-to">${paint.fileIcon('folder', s.me, 28)}<span><b>${esc(base(o.to))}</b><small>${esc(place_(o.to))}</small></span>${btn('offerto', 'Change', 'small')}</div><p class="fo-n">${!a ? 'Looking what is there already…' : a.here ? `You already have ${a.here >= a.files ? 'all of them' : `${num(a.here)} of ${num(a.files)}`}. ${a.bytes ? size(a.bytes) + ' to come.' : ''}` : a.bytes ? `${size(a.bytes)} to come.` : ''}${a && a.room && a.bytes > a.room ? ` But there is room for only ${size(a.room)}.` : ''}</p>`
           + `<button type="button" class="fo-b fo-go" data-fo="take"${o.busy || !a ? ' disabled' : ''}>${o.busy ? 'Taking it…' : 'Take it'}</button>`
@@ -475,7 +479,7 @@
   if (typeof document === 'undefined') return;
 
   const CSS = `.fo-l,.fo ul{list-style:none;margin:0;padding:0}.fo-i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}
-.fo-l button,.fo button{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-width:0}
+.fo:has(.fo-map){width:min(920px,calc(100vw - 8px));max-width:none}.fo-map{height:min(76vh,720px);margin:0 4px}.fo-l button,.fo button{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0;min-width:0}
 .fo-f{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:6px 4px!important;border-radius:16px}.fo-t{flex:1;min-width:0}.fo-t b,.fo-t small{display:block;overflow-wrap:anywhere}.fo-t b{font-size:16px;font-weight:700;line-height:1.2}.fo-t small{margin-top:3px;font-size:13px;color:#b5b0ca}.need .fo-t small{color:#ffd166}
 .fo-f em{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#ffd166;color:#14111f;font:800 13px/24px Archivo,system-ui,sans-serif;text-align:center}
 .fo-p{position:relative;flex:none;width:62px;height:54px;display:grid;place-items:center}.fo-p i{position:absolute;inset:8px 11px;border-radius:7px;background:center/cover;box-shadow:0 0 0 1px #07060d}.fo-p i:nth-child(1):not(:last-child){rotate:-13deg;translate:-7px 1px}.fo-p i:nth-child(2):not(:last-child){rotate:12deg;translate:7px 1px}.fo-p i:only-child{inset:5px 7px}.ghost .fo-p{opacity:.55}.ghost{box-shadow:inset 0 0 0 1.300px color-mix(in srgb,var(--c) 45%,#0000)}
@@ -517,9 +521,9 @@
     toast.setAttribute('role', 'status');
     toast.hidden = true;
     document.body.append(box, toast);
-    const data = { known: false, folders: [], offers: [], versions: [], ready: [], pics: {}, texts: {}, apart: {} };
+    const data = { known: false, folders: [], offers: [], versions: [], ready: [], pics: {}, texts: {}, apart: {}, map: null };
     const early = new Map(), waits = new Map(), asked = new Set();
-    let top = null, noPics = false, sayT = 0, undo = null;
+    let top = null, chart = null, noPics = false, sayT = 0, undo = null;
 
     const words = e => e && e.message || 'Joy Portal could not do that.';
     const settle = (w, a) => a.ok ? w.yes(a.data) : w.no(new Error(a.error));
@@ -582,6 +586,8 @@
     function paintTop() {
       if (sounding && (!top || top.k !== 'two')) hush();
       if (!top) { if (box.open) box.close(); was = ''; return; }
+      if (top.k !== 'map' && chart) { chart.close(); chart = null; }
+      if (top.k === 'map' && chart) { chart.update(root.PortalMap.from(data.map, seen())); return; }
       const html = SHEETS[top.k](top, seen());
       if (!html) { shut(); return; }
       if (html === was && box.open) return;
@@ -598,10 +604,18 @@
       if (y || !same && top.y) box.querySelector('.fo-body').scrollTop = y || top.y;
       const back = had && box.querySelector(had);
       if (back) { back.focus(); if (typed) { back.value = typed[0]; back.setSelectionRange(typed[1], typed[1]); } } else if (!same) (box.querySelector('input') || box.querySelector('h2')).focus();
+      if (top.k === 'map') chart = root.PortalMap.open(box.querySelector('.fo-map'), root.PortalMap.from(data.map, seen()), wish);
+    }
+    // A line drawn or taken off: shown at once, and set right by the engine's next answer.
+    function wish(what, q) {
+      const want = what === 'off' ? 'off' : q.mode === 'copy' ? 'receive' : 'on', f = data.map.folders.find(x => x.id === q.folder), old = f && f.on;
+      if (f) f.on = [...old.filter(x => x.device !== q.device), { how: '', now: '', files: 0, bytes: 0, behind: 0, ...old.find(x => x.device === q.device), device: q.device, want, ...(what === 'mode' ? { how: want === 'on' ? 'same' : 'receives' } : {}) }];
+      paintTop();
+      cmd('folder_set', { id: q.folder, device: q.device, want }).then(load, e => { if (f) f.on = old; if (chart) chart.update({ ...root.PortalMap.from(data.map, seen()), wrong: words(e) }); });
     }
     const CSS_ = v => root.CSS && root.CSS.escape ? root.CSS.escape(v) : String(v).replace(/["\\]/g, '\\$&');
     const open = q => { const b = box.querySelector('.fo-body'); if (top && b) top.y = b.scrollTop; top = q; paintTop(); pictures(); };
-    function shut() { top = null; if (box.open) box.close(); was = ''; if (toast.parentNode === box) document.body.append(toast); }
+    function shut() { top = null; if (chart) { chart.close(); chart = null; } if (box.open) box.close(); was = ''; if (toast.parentNode === box) document.body.append(toast); }
     // Back from a look or a comparison is the folder it belongs to.
     const back = () => top && top.up ? open(top.up) : top && /^(look|two|earlier|diary)$/.test(top.k) ? open({ k: 'folder', id: top.id }) : shut();
     box.addEventListener('cancel', e => { e.preventDefault(); back(); });
@@ -699,6 +713,7 @@
         if (first) o.cmd('folder_ready', {}).then(l => { data.ready = Array.isArray(l) ? l : []; redraw(); }, () => {});
         changedLook();
         if (top && top.k === 'diary' && top.list) diary();
+        askMap();
         offerUndo();
         piles();
         pictures();
@@ -706,6 +721,26 @@
       }, () => {}).then(() => { asking = null; if (again) { again = false; return load(); } });
       return asking;
     }
+    // Of all his folders, also those this device does not hold. An engine that does not know the command has no map, and it is not asked again.
+    let noMap = false;
+    function askMap() { if (!noMap && root.PortalMap) cmd('folder_map').then(r => { data.map = r && Array.isArray(r.folders) ? r : null; if (chart && data.map) paintTop(); redraw(); }, () => { noMap = true; }); }
+    // A folder of his own that came by itself, and one that was taken off from another device: said, never asked.
+    const K = root.PortalKnow, landed = [];
+    let landT = 0;
+    o.on('folder_landed', f => {
+      load();
+      if (!K) return;
+      landed.push(f);
+      clearTimeout(landT);
+      landT = setTimeout(() => {                                  // several at once are one note
+        const L = landed.splice(0), n = L.length, one = L[0];
+        K.put(n > 1 ? `${n > 3 ? `${n} folders` : K.list(L.map(x => x.name))} are now here too` : `${one.name} is now here too`, colorOf(one.from), n > 1 ? [['OK', () => {}]] : [['Move it', () => ACT.move(one.id)], ['Not on this one', () => off(one.id, one.name)]], true);
+      }, 600);
+    });
+    o.on('folder_set_by', m => { load(); const f = m.device === 'here' && m.want === 'off' && data.folders.find(x => x.id === m.id); if (f && K) K.put(`${f.name} is no longer kept here. Its files stay`, colorOf(m.by), [], true); });
+    o.on('folder_map', askMap);
+    const colorOf = id => (o.look().devices.find(d => d.id === id) || {}).color || null;
+    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here. What has arrived stays${r && r.path ? ' in ' + r.path : ''}.`, () => cmd('folder_set', { id, device: 'here', want: 'on' }).then(load, oops)); return load(); }, oops);
     o.on('folder', load);
     o.on('folder_offer', load);
     o.on('folder_version', load);
@@ -811,7 +846,7 @@
       undo() { const u = undo; toast.hidden = true; undo = null; if (u) u(); },
       open(id) { open({ k: 'folder', id }); },
       dev(id) { top.dev = top.dev === id ? '' : id; paintTop(); },
-      share(id) { const f = folder(), who = nameOf(id, o.look().devices); cmd('folder_share', { id: f.id, with: id }).then(() => { say(`The whole folder is offered to ${who}. Say yes on it.`, () => cmd('folder_unshare', { id: f.id, with: id }).then(load, oops)); return load(); }, oops); },
+      share(id) { const f = folder(), who = nameOf(id, o.look().devices); cmd('folder_share', { id: f.id, with: id }).then(() => { say(data.map ? `The whole folder goes to ${who}` : `The whole folder is offered to ${who}. Say yes on it.`, () => cmd('folder_unshare', { id: f.id, with: id }).then(load, oops)); return load(); }, oops); },
       unshare(id) { const f = folder(), who = nameOf(id, o.look().devices) || 'that device'; top.dev = ''; cmd('folder_unshare', { id: f.id, with: id }).then(() => { say(`The files on ${who} stay there. Your other devices may still share it.`, () => cmd('folder_share', { id: f.id, with: id }).then(load, oops)); return load(); }, oops); },
       pause() { const f = folder(); cmd('folder_pause', { id: f.id, on: !f.paused }).then(load, oops); },
       show() { cmd('folder_show', { id: top.id }).catch(oops); },
@@ -897,8 +932,17 @@
         // What only makes work is left out before the other device has said yes, so none of it ever travels.
         const out = (q.found.fits || []).filter(i => data.ready[i] && !(q.all || {})[i]).flatMap(i => data.ready[i].what);
         return out.length && r && r.id ? cmd('folder_leave_out', { id: r.id, what: out }).catch(oops) : null;
-      }).then(() => { if (top === q) shut(); say(`${q.name} is on its way. Say yes on the other device.`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); },
-      offer(id) { open({ k: 'offer', id }); },
+      }).then(() => { if (top === q) shut(); say(`${q.name} is on its way${data.map ? '' : '. Say yes on the other device.'}`); return load(); }, e => { q.busy = false; q.error = words(e); if (top === q) paintTop(); }); },
+      map() { if (data.map) open({ k: 'map' }); },
+      move(id) {
+        place().then(path => path && cmd('folder_move', { id, path }).then(r => { say(r && r.old ? `Moved. The old folder is still in ${r.old}` : 'Moved'); return load(); })).catch(oops);
+      },
+      offer(id) {
+        const of = data.offers.find(x => x.id === id), q = { k: 'offer', id };
+        if (of && of.path && of.why === 'files_there') q.to = of.path;            // the place it would have taken, looked into at once
+        open(q);
+        if (q.to) cmd('folder_compare', { id, path: q.to }).then(a => { q.about = a; }, e => { q.error = words(e); q.to = ''; }).then(() => { if (top === q) paintTop(); });
+      },
       offerto() {
         const q = top, of = data.offers.find(x => x.id === q.id);
         place().then(async path => {

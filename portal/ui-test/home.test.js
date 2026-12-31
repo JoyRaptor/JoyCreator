@@ -165,11 +165,13 @@ test('a removed device says by name who went with it', () => {
 
 test('what Joybot offers belongs to the page he is called on, and everything is one step further', () => {
   const d = { id: 'pc', name: 'Laptop', kind: 'computer', mine: true, state: 'online', path: 'direct' }, limits = { pins: 50, megabytes: 200, days: 0, list: 100, used: { pins: 12, megabytes: 33.6 } };
-  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits }, ids = o => o.rows.map(r => r.id);
+  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits, demote: true }, ids = o => o.rows.map(r => r.id);
   assert.deepStrictEqual(ids(H.options('omni', q)), ['way', 'pins']);
-  assert.deepStrictEqual(ids(H.options('room', q)), ['mine:pc', 'forget:pc', 'stay']);
+  assert.deepStrictEqual(ids(H.options('room', q)), ['friend:pc', 'forget:pc', 'stay']);
+  // An engine that cannot do it on all his devices is not offered it.
+  assert.deepStrictEqual(ids(H.options('room', { ...q, demote: false })), ['forget:pc', 'stay']);
   assert.deepStrictEqual(ids(H.options('files', q)), ['stay']);
-  assert.deepStrictEqual(ids(H.options('device', q)), ['screen:pc', 'type:pc', 'send:pc', 'mine:pc', 'forget:pc']);
+  assert.deepStrictEqual(ids(H.options('device', q)), ['screen:pc', 'type:pc', 'send:pc', 'friend:pc', 'forget:pc']);
   assert.deepStrictEqual(ids(H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press: 'Allow it' } })), ['way', 'allow', 'pins']);
   // What only Android can allow leads out of the chat; what the app can turn on by itself is done where it stands.
   const need = press => H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press } }).rows[1];
@@ -178,7 +180,7 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   for (const o of [H.options('add', q), H.options('files', { ...q, stay: null }), H.options('omni', {}), H.options('room', { limits })]) { assert.strictEqual(o.all, null); assert.ok(o.rows.length && o.say); }
   // Every page can reach everything, and nothing that can be lost goes without a question.
   const flat = L => L.flatMap(r => [r, ...flat(r.rows || [])]), all = flat(H.options('room', q).all.rows);
-  for (const id of ['stay', 'way', 'pins', 'limit:pins', 'limit:megabytes', 'limit:days', 'limit:list', 'mine:pc', 'forget:pc', 'design', 'texts', 'wall', 'ownwall']) assert.ok(all.some(r => r.id === id), id);
+  for (const id of ['stay', 'way', 'pins', 'limit:pins', 'limit:megabytes', 'limit:days', 'limit:list', 'friend:pc', 'forget:pc', 'design', 'texts', 'wall', 'ownwall']) assert.ok(all.some(r => r.id === id), id);
   for (const r of all) { assert.match(r.kind, /^(switch|choice|group|go|do|ask|fix)$/); assert.ok(r.words); if (r.kind === 'choice') assert.ok(r.all.some(a => a[0] === r.now), r.id); }
   const f = all.find(r => r.id === 'forget:pc');
   assert.deepStrictEqual([f.kind, f.no], ['ask', 'Keep it']);
@@ -187,9 +189,10 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   const far = (x, L) => H.options('room', { ...q, d: { ...d, ...x }, devices: L }).rows.find(r => r.id === 'forget:pc'), desk = m => ({ ...d, id: 'desk', name: 'Desk', mine: m });
   assert.deepStrictEqual([far({}, [d, desk(true)]).yes, far({}, [d, desk(true)]).other], ['Only here', 'Everywhere']);
   for (const r of [far({}, [d]), far({}, [d, desk(false)]), far({ mine: false }, [d, desk(true)])]) assert.deepStrictEqual([r.yes, r.other], ['Yes, forget it', undefined]);
-  // Making a device his own hands over the keys, which is a page: the chat has to step aside. Taking it back is a switch.
+  // Making a device his own hands over the keys, which is a page: the chat has to step aside. Making it a friend's asks once, for it
+  // counts on all his devices.
   assert.strictEqual(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].kind, 'go');
-  assert.strictEqual(H.options('room', q).rows[0].kind, 'switch');
+  assert.strictEqual(H.options('room', q).rows[0].kind, 'ask');
   // The phone's AI: one switch, only for a computer that is his own, and only where the app can say what the AI is.
   const think = (x, ai) => H.options('room', { ...q, ai, d: { ...d, ...x } }).rows.find(r => r.id === 'think:pc');
   assert.deepStrictEqual(think({}, { service: 'OpenRouter' }), { id: 'think:pc', kind: 'switch', words: 'Joybot on Laptop may use this phone’s AI', on: false, note: 'Your key stays on this phone. What you ask there goes through it to OpenRouter.' });
@@ -198,9 +201,9 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   // He says plainly how it is, and that it takes both; "everything" has every device, the middle one first.
   const say = x => H.options('room', { ...q, d: { ...d, ...x } }).say;
   assert.deepStrictEqual([say({}), say({ path: 'relay' }), say({ state: 'asleep' }), say({ state: 'offline' })], ['Laptop is connected.', 'Laptop is connected, through a relay.', 'Laptop is asleep.', 'Laptop is not reachable right now.']);
-  assert.match(H.options('room', q).rows[0].note, /^Has to be on in both places: here and on Laptop\./);
+  assert.match(H.options('room', { ...q, d: { ...d, mine: false } }).rows[0].note, /^Has to be on in both places: here and on Laptop\./);
   const every = H.options('room', { ...q, devices: [{ ...d, id: 'desk', name: 'Desk', mine: false, state: 'asleep' }, d] }).all.rows.filter(r => r.id.startsWith('its:'));
-  assert.deepStrictEqual(every.map(r => [r.words, r.now, r.rows.map(x => x.id).join()]), [['Laptop', 'My own device', 'mine:pc,forget:pc'], ['Desk', '', 'mine:desk,forget:desk']]);
+  assert.deepStrictEqual(every.map(r => [r.words, r.now, r.rows.map(x => x.id).join()]), [['Laptop', 'My own device', 'friend:pc,forget:pc'], ['Desk', '', 'mine:desk,forget:desk']]);
 });
 
 test('on the PC: opened again the card stands above the last exchange, ideas that do not fit are left out, and his buttons reach pages that exist', () => {

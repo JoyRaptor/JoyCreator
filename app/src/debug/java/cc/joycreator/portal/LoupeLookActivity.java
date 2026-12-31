@@ -138,7 +138,18 @@ public final class LoupeLookActivity extends Activity implements SurfaceHolder.C
             what = "move";
             kind = "move";
         }
-        if (!kind.isEmpty()) sight.grip(gx / W, gy / H, SystemClock.uptimeMillis());
+        if (!kind.isEmpty()) {
+            if (!what.equals("move") && !rested) {
+                over.postDelayed(() -> {
+                    if (sight.points() && !sight.underWay()) answer(x, y, reach);
+                    else kind = what = "";
+                }, 60);
+                kind = "";
+                return;
+            }
+            sight.grip(gx / W, gy / H, SystemClock.uptimeMillis());
+            eye();
+        }
     }
 
     private void pull() {

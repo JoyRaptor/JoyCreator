@@ -46,7 +46,7 @@ class TextTool(
             // lines keep the width they have; a drawing from before lines wrapped keeps its long line, if it is one
             val wrap = old.wrapEm?.times(stand.shownPx) ?: maxOf(lineWidth(), old.w * stand.shownPx / old.letterPx)
             TextToolDialog(context, kit, JbTextLooks.host(), stand.shownPx, canvas.strokeColor, old, wrap,
-                { picture, next, wanted, _ -> change(layer, stand, picture, next, wanted) }, say).show()
+                { picture, next, wanted, _, ready -> change(layer, stand, picture, next, wanted, ready) }, say).show()
         }
     }
 
@@ -63,16 +63,19 @@ class TextTool(
         canvas.paintBox(layer) { box -> done(box?.let { standing(recipe, it) }) }
     }
 
-    /** [next]'s [picture] in place of the words of [layer], standing as they stood ([stand]), letters [wanted] px. ONE undo press. */
-    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double) {
-        val clip = clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted)) ?: return
-        if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return
-        val was = stand.recipe.words
-        // a layer the person named keeps its name
-        val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
-        canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
-        say(context.getString(R.string.jb_text_changed))
-    }
+    /**
+     * [next]'s [picture] in place of the words of [layer], standing as they stood ([stand]), letters [wanted] px. ONE undo press.
+     * The words are shaped on a thread of their own; [ready] then gets, on the main thread, what puts them down.
+     */
+    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double, ready: (put: () -> Unit) -> Unit) =
+        clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted), ready) put@{ clip ->
+            if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return@put
+            val was = stand.recipe.words
+            // a layer the person named keeps its name
+            val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
+            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
+            say(context.getString(R.string.jb_text_changed))
+        }
 
     /** Plain letters as the pop-up draws them, with their recipe (WordsBench). */
     internal fun drawn(words: String, font: String, argb: Int, px: Double, wrapEm: Double?): Pair<Bitmap, TextRecipe>? =
@@ -87,6 +90,13 @@ class TextTool(
     }
 
     private fun letterPx(): Double = TextStamp.letterPx(canvas.height / canvas.view.zoom.toDouble())
+
+    /**
+     * How much smaller words in a look, [w] px wide as drawn, are put down: a look is one line and never wraps, so at Size
+     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one.
+     */
+    private fun fitting(recipe: TextRecipe, w: Int): Double =
+        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, lineWidth() * recipe.letterPx / (w * letterPx()))
 
     /** Most of what is on the screen, or of the page when that is narrower: words wrap there. */
     private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9
@@ -107,31 +117,49 @@ class TextTool(
         return Standing(same, same.placeFrom(box, ink))
     }
 
-    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
+    /** New words in the middle of what is on the screen; [ready] as in [change]. */
+    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean, ready: (put: () -> Unit) -> Unit) {
         val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val f = wanted / recipe.letterPx
+        val f = wanted / recipe.letterPx * fitting(recipe, picture.width)
         val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
-        val placed = clipOf(picture, recipe, at) ?: return
-        val clip = if (editable) placed else PaintClip(placed.tiles, placed.cover)
-        // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
-        if (!editable) { placePaint(clip); return }
-        if (placeEditable(clip, layerName(recipe.words), clip.words!!)) say(context.getString(R.string.jb_text_placed_editable))
+        clipOf(picture, recipe, at, ready) { placed ->
+            // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
+            if (!editable) placePaint(PaintClip(placed.tiles, placed.cover))
+            else if (placeEditable(placed, layerName(recipe.words), placed.words!!)) say(context.getString(R.string.jb_text_placed_editable))
+        }
     }
 
-    /** [picture] (straight colour) as paint put down through [at], with its words; null (said) when it can't be. */
-    private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography): PaintClip? {
+    /**
+     * [picture] (straight colour) as paint put down through [at], with its words, or why it can't be. Worked out off the main
+     * thread: big or bent words take seconds on a slow phone, and Android ends an app that answers nothing for five.
+     */
+    private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography, ready: (put: () -> Unit) -> Unit, put: (PaintClip) -> Unit) {
+        SHAPING.execute {
+            var why = R.string.jb_text_not_drawn
+            val clip = try {
+                shaped(picture, recipe) { why = R.string.jb_text_too_big; it.moved(at) }
+            } catch (e: OutOfMemoryError) { why = R.string.jb_text_too_big; null }
+            catch (e: Exception) { android.util.Log.w("JoyBrushText", "words not shaped", e); why = R.string.jb_text_not_drawn; null }
+            UI.post { ready { if (clip != null) put(clip) else say(context.getString(why)) } }
+        }
+    }
+
+    /** [picture] as paint at the page's corner, given to [move]; null when nothing is drawn on it. */
+    private fun shaped(picture: Bitmap, recipe: TextRecipe, move: (PaintClip) -> PaintClip?): PaintClip? {
         val w = picture.width
         val h = picture.height
         val px = IntArray(w * h)
         // getPixels gives straight (not premultiplied) colour, which is what TextStamp takes
         picture.getPixels(px, 0, w, 0, 0, w, h)
         picture.recycle()
-        val stamp = TextStamp.of(px, w, h, 0, 0) ?: run { say(context.getString(R.string.jb_text_not_drawn)); return null }
-        return PaintClip(stamp.tiles, stamp.cover, recipe.at(Homography.IDENTITY)).moved(at)
-            ?: run { say(context.getString(R.string.jb_text_too_big)); null }
+        val stamp = TextStamp.of(px, w, h, 0, 0) ?: return null
+        return move(PaintClip(stamp.tiles, stamp.cover, recipe.at(Homography.IDENTITY)))
     }
 
     companion object {
+        private val SHAPING = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "jb-words").apply { isDaemon = true } }
+        private val UI = android.os.Handler(android.os.Looper.getMainLooper())
+
         /** A text layer is named by its words, a T first so it reads as text in the layer list. */
         fun layerName(words: String): String = "T " + TextStamp.cut(words.trim().replace(Regex("\\s+"), " "), 24)
 

@@ -257,7 +257,64 @@ public final class JoyBanner {
         if (over) card.post(() -> card.announceForAccessibility(aloud));   // (its window is not up yet)
         else card.announceForAccessibility(aloud);
         long least = under ? Math.max(ms, ACTION2_MS) : action != null ? Math.max(ms, ACTION_MS) : ms;
-        MAIN.postDelayed(() -> dismiss(layer), BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
+        MAIN.postDelayed(() -> { if (!layer.stands) dismiss(layer); }, BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
+    }
+
+    /**
+     * A banner for something that is going on ("Drag an edge to crop", with Done): it stays as long as {@code goesOn} says so and
+     * goes when that ends. Another message may take its place; it comes back when that one has gone. Main thread.
+     */
+    public static void showWhile(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, @NonNull CharSequence action,
+                                 @NonNull Runnable onAction, float liftDp, @NonNull java.util.function.BooleanSupplier goesOn) {
+        standing = new Standing(new WeakReference<>(a), words, kind, action, onAction, liftDp, goesOn);
+        stand(standing, a);
+        MAIN.removeCallbacks(LOOK);
+        MAIN.postDelayed(LOOK, LOOK_MS);
+    }
+
+    private static final class Standing {
+        final WeakReference<Activity> screen;
+        final CharSequence words, action;
+        final Kind kind;
+        final Runnable onAction;
+        final float liftDp;
+        final java.util.function.BooleanSupplier goesOn;
+
+        Standing(WeakReference<Activity> screen, CharSequence words, Kind kind, CharSequence action, Runnable onAction, float liftDp,
+                 java.util.function.BooleanSupplier goesOn) {
+            this.screen = screen;
+            this.words = words;
+            this.kind = kind;
+            this.action = action;
+            this.onAction = onAction;
+            this.liftDp = liftDp;
+            this.goesOn = goesOn;
+        }
+    }
+
+    private static final long LOOK_MS = 400L;
+    @Nullable private static Standing standing;
+    private static final Runnable LOOK = JoyBanner::look;
+
+    private static void look() {
+        Standing s = standing;
+        if (s == null) return;
+        Activity a = s.screen.get();
+        if (a == null || a.isFinishing() || a.isDestroyed() || !s.goesOn.getAsBoolean()) {
+            standing = null;
+            Layer up = showing.get();
+            if (up != null && up.stands && !up.leaving) dismiss(up);
+            return;
+        }
+        if (showing() == null) stand(s, a);
+        MAIN.postDelayed(LOOK, LOOK_MS);
+    }
+
+    private static void stand(@NonNull Standing s, @NonNull Activity a) {
+        Layer was = showing.get();
+        show(a, s.words, s.kind, LONG_MS, s.action, s.onAction, s.liftDp);
+        Layer now = showing.get();
+        if (now != null && now != was) now.stands = true;
     }
 
     private static void arrive(@NonNull View card) {
@@ -397,6 +454,8 @@ public final class JoyBanner {
         /** How far above the bottom the card rests, in pixels. */
         int raised;
         boolean buttons, over, leaving;
+        /** It has no time of its own: {@link #showWhile} takes it away. */
+        boolean stands;
         /** What gives way to a field being typed in, and the empty space above and below it in the card, px. */
         BannerParts.Words words;
         @Nullable BannerParts.Column column;

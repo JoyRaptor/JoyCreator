@@ -2311,6 +2311,7 @@ public class EditorTimelineView extends View {
     public void setTimeline(@NonNull Timeline timeline, int selected) {
         liveTimeline = timeline;
         takeTapeLook();
+        List<String> reordering = isReorderMode ? clipIds() : null;
         segments.clear();
         Set<String> files = new HashSet<>();
         for (Clip clip : timeline.getClips()) {
@@ -2342,6 +2343,7 @@ public class EditorTimelineView extends View {
         // by the time anyone double-taps a drawer open the tape is (being) built, instead of
         // starting a minutes-long analysis at first open (JoyRaptor 2026-07-16, 45-min lecture).
         primeBackgroundTapeAnalysis();
+        if (reordering != null && !reordering.equals(clipIds())) filmChangedUnderReorder();
         access.changed();
     }
 
@@ -7466,6 +7468,22 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         reorder.shut();
         invalidate();
+    }
+
+    private List<String> clipIds() {
+        List<String> ids = new ArrayList<>();
+        for (SegmentData sd : segments) ids.add(sd.clipId);
+        return ids;
+    }
+
+    /**
+     * Other clips, or in another order, while the window is open: Undo, Redo and the Move drawer stay in reach. It starts afresh on
+     * the film as it is now, and goes when there is nothing left to reorder.
+     */
+    private void filmChangedUnderReorder() {
+        reorderEntryPlayheadMs = -1L;   // a place in the film as it was
+        if (segments.size() < 2) exitReorderMode(false);
+        else reorder.open(Math.max(0, Math.min(selectedIndex, segments.size() - 1)));
     }
 
     // ── What a finger does ──

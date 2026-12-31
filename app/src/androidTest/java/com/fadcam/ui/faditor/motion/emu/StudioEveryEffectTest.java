@@ -54,6 +54,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * once and paused in each. Two pictures are "apart" on the share of a quarter-size picture that differs by more
  * than 24 levels, and "off" by the mean difference in levels, which also sees a faint tint. A case that changes
  * nothing in the film is logged as NOTHING. Sheets: columns are cases; rows are untouched film, film, preview.</p>
+ *
+ * <p>A batch takes three to six minutes on the cloud emulator, and one entry of a run there has fifteen: a sweep is dealt
+ * to numbered methods of at most three batches (captions1, captions2), each asked for as an entry of its own. A new
+ * effect falls to one of them by itself. All of them together are far too long for one entry.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioEveryEffectTest {
@@ -76,19 +80,40 @@ public final class StudioEveryEffectTest {
 
     private final Context app = MotionEmu.ins().getTargetContext();
     private final List<String> wrong = new ArrayList<>();
-    private int looked;
+    private int looked, batch, part = 1, parts = 1;
+
+    /** This method looks at every {@code of}-th batch only, beginning with number {@code which}. */
+    private void part(int which, int of) {
+        part = which;
+        parts = of;
+    }
+
+    /** Asked once before each batch. */
+    private boolean mine() { return batch++ % parts == part - 1; }
 
     // ── Alone ───────────────────────────────────────────────────────────────
 
-    @Test public void effectsOnAClip() throws Exception { sweep("fx", On.CLIP, effects()); }
-    @Test public void effectsOnAStill() throws Exception { sweep("fx", On.STILL, effects()); }
-    @Test public void effectsOnAPip() throws Exception { sweep("fx", On.PIP, effects()); }
-    @Test public void effectsOnAPicture() throws Exception { sweep("fx", On.PICTURE, effects()); }
-    @Test public void effectsOnATitle() throws Exception { sweep("fx", On.TITLE, effects()); }
-    @Test public void effectsOnALayer() throws Exception { sweep("fx", On.LAYER, effects()); }
+    @Test public void effectsOnAClip1() throws Exception { part(1, 3); sweep("fx", On.CLIP, effects()); }
+    @Test public void effectsOnAClip2() throws Exception { part(2, 3); sweep("fx", On.CLIP, effects()); }
+    @Test public void effectsOnAClip3() throws Exception { part(3, 3); sweep("fx", On.CLIP, effects()); }
+    @Test public void effectsOnAStill1() throws Exception { part(1, 3); sweep("fx", On.STILL, effects()); }
+    @Test public void effectsOnAStill2() throws Exception { part(2, 3); sweep("fx", On.STILL, effects()); }
+    @Test public void effectsOnAStill3() throws Exception { part(3, 3); sweep("fx", On.STILL, effects()); }
+    @Test public void effectsOnAPip1() throws Exception { part(1, 3); sweep("fx", On.PIP, effects()); }
+    @Test public void effectsOnAPip2() throws Exception { part(2, 3); sweep("fx", On.PIP, effects()); }
+    @Test public void effectsOnAPip3() throws Exception { part(3, 3); sweep("fx", On.PIP, effects()); }
+    @Test public void effectsOnAPicture1() throws Exception { part(1, 3); sweep("fx", On.PICTURE, effects()); }
+    @Test public void effectsOnAPicture2() throws Exception { part(2, 3); sweep("fx", On.PICTURE, effects()); }
+    @Test public void effectsOnAPicture3() throws Exception { part(3, 3); sweep("fx", On.PICTURE, effects()); }
+    @Test public void effectsOnATitle1() throws Exception { part(1, 3); sweep("fx", On.TITLE, effects()); }
+    @Test public void effectsOnATitle2() throws Exception { part(2, 3); sweep("fx", On.TITLE, effects()); }
+    @Test public void effectsOnATitle3() throws Exception { part(3, 3); sweep("fx", On.TITLE, effects()); }
+    @Test public void effectsOnALayer1() throws Exception { part(1, 3); sweep("fx", On.LAYER, effects()); }
+    @Test public void effectsOnALayer2() throws Exception { part(2, 3); sweep("fx", On.LAYER, effects()); }
+    @Test public void effectsOnALayer3() throws Exception { part(3, 3); sweep("fx", On.LAYER, effects()); }
 
     /** A turned video, and a sprite and a picture turned, mirrored and corner pinned: their effects lie in the object, not in the frame. */
-    @Test public void effectsWhereTheObjectLies() throws Exception {
+    private void effectsWhereTheObjectLies() throws Exception {
         List<Case> some = new ArrayList<>();
         for (Case c : effects()) {
             if (java.util.Arrays.asList("tiles", "caustics", "burn_away", "vignette", "brushed_metal", "flash").contains(c.name)) some.add(c);
@@ -99,6 +124,9 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
+    @Test public void effectsWhereTheObjectLies1() throws Exception { part(1, 2); effectsWhereTheObjectLies(); }
+    @Test public void effectsWhereTheObjectLies2() throws Exception { part(2, 2); effectsWhereTheObjectLies(); }
+
     /** The one effect that remembers earlier frames, on everything: it is where a paused preview is likeliest to differ. */
     @Test public void echoTrails() throws Exception {
         for (On on : new On[]{On.CLIP, On.STILL, On.PIP, On.PICTURE, On.TITLE, On.LAYER}) {
@@ -108,20 +136,33 @@ public final class StudioEveryEffectTest {
     }
 
     /** Blends of a video, a picture and a title over the film. */
-    @Test public void blendsOfObjects() throws Exception {
+    private void blendsOfObjects() throws Exception {
         for (On on : new On[]{On.PIP, On.PICTURE, On.TITLE}) run("blend", on, blends());
         verdict();
     }
 
+    @Test public void blendsOfObjects1() throws Exception { part(1, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects2() throws Exception { part(2, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects3() throws Exception { part(3, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects4() throws Exception { part(4, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects5() throws Exception { part(5, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects6() throws Exception { part(6, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects7() throws Exception { part(7, 7); blendsOfObjects(); }
+
     /** Blends of a whole effect layer, and of one card inside it. */
-    @Test public void blendsOfLayers() throws Exception {
+    private void blendsOfLayers() throws Exception {
         run("blend", On.LAYER, blends());
         run("card", On.LAYER, cardBlends());
         verdict();
     }
 
+    @Test public void blendsOfLayers1() throws Exception { part(1, 4); blendsOfLayers(); }
+    @Test public void blendsOfLayers2() throws Exception { part(2, 4); blendsOfLayers(); }
+    @Test public void blendsOfLayers3() throws Exception { part(3, 4); blendsOfLayers(); }
+    @Test public void blendsOfLayers4() throws Exception { part(4, 4); blendsOfLayers(); }
+
     /** Not on a clip, a still or a title: there a mask or a key does nothing, in the film and the preview alike (12-25). */
-    @Test public void masksAndKeys() throws Exception {
+    private void masksAndKeys() throws Exception {
         for (On on : new On[]{On.PIP, On.PICTURE, On.LAYER}) {
             List<Case> all = masks();
             all.addAll(keys(on));
@@ -130,20 +171,33 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
-    @Test public void transitionsFilmToPicture() throws Exception { seams("film-picture", true, false); }
-    @Test public void transitionsPictureToPicture() throws Exception { seams("picture-picture", false, false); }
-    @Test public void transitionsFilmToFilm() throws Exception { seams("film-film", true, true); }
+    @Test public void masksAndKeys1() throws Exception { part(1, 3); masksAndKeys(); }
+    @Test public void masksAndKeys2() throws Exception { part(2, 3); masksAndKeys(); }
+    @Test public void masksAndKeys3() throws Exception { part(3, 3); masksAndKeys(); }
+
+    @Test public void transitionsFilmToPicture1() throws Exception { part(1, 3); seams("film-picture", true, false); }
+    @Test public void transitionsFilmToPicture2() throws Exception { part(2, 3); seams("film-picture", true, false); }
+    @Test public void transitionsFilmToPicture3() throws Exception { part(3, 3); seams("film-picture", true, false); }
+    @Test public void transitionsPictureToPicture1() throws Exception { part(1, 3); seams("picture-picture", false, false); }
+    @Test public void transitionsPictureToPicture2() throws Exception { part(2, 3); seams("picture-picture", false, false); }
+    @Test public void transitionsPictureToPicture3() throws Exception { part(3, 3); seams("picture-picture", false, false); }
+    @Test public void transitionsFilmToFilm1() throws Exception { part(1, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm2() throws Exception { part(2, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm3() throws Exception { part(3, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm4() throws Exception { part(4, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm5() throws Exception { part(5, 5); seams("film-film", true, true); }
 
     /**
      * Blends between clips that carry something of their own: an effect, a turn, a mirror, a place on the canvas, an
      * opacity, a fade, a crop. Through a blend each keeps it, as beside the blend (12-25: the film dropped them all for
      * the length of every transition, and the editor kept some of the outgoing clip's and none of the incoming one's).
      */
-    @Test public void blendsOfTreatedClips() throws Exception {
+    private void blendsOfTreatedClips() throws Exception {
         for (boolean onlyFilm : new boolean[]{true, false}) {
             for (Transition.Type type : new Transition.Type[]{Transition.Type.CROSS_DISSOLVE, Transition.Type.PUSH_LEFT}) {
                 List<String> looks = new ArrayList<>(TREATED.keySet());
                 for (int from = 0; from < looks.size(); from += 4) {
+                    if (!mine()) continue;
                     List<String> some = looks.subList(from, Math.min(from + 4, looks.size()));
                     int n = some.size();
                     List<Transition> ts = new ArrayList<>();
@@ -161,6 +215,11 @@ public final class StudioEveryEffectTest {
         }
         verdict();
     }
+
+    @Test public void blendsOfTreatedClips1() throws Exception { part(1, 4); blendsOfTreatedClips(); }
+    @Test public void blendsOfTreatedClips2() throws Exception { part(2, 4); blendsOfTreatedClips(); }
+    @Test public void blendsOfTreatedClips3() throws Exception { part(3, 4); blendsOfTreatedClips(); }
+    @Test public void blendsOfTreatedClips4() throws Exception { part(4, 4); blendsOfTreatedClips(); }
 
     private interface Treat { void to(Clip c); }
     private static final java.util.Map<String, Treat> TREATED = new java.util.LinkedHashMap<>();
@@ -242,16 +301,20 @@ public final class StudioEveryEffectTest {
      * top, where the preview lays them over its picture, and under an effect layer and a screened picture, where the live
      * preview draws them itself. StudioCaptionsTest compares the caption layers alone, never the live preview's own.
      */
-    @Test public void captions() throws Exception {
+    private void captions() throws Exception {
         com.fadcam.ui.faditor.transcript.CaptionStyleStore.ensureInit(app);
         List<String> names = java.util.Arrays.asList("plain", "boxed-left", "next-word", "long-word", "arabic", "three-tracks");
         long[] times = new long[names.size()];
         for (int i = 0; i < times.length; i++) times[i] = i * SLOT + AT;
         for (String over : new String[]{"nothing", "video", "layer", "screen"}) {
+            if (!mine()) continue;
             look("caps-" + over + "-0", names, captioned(over, true), captioned(over, false), times);
         }
         verdict();
     }
+
+    @Test public void captions1() throws Exception { part(1, 2); captions(); }
+    @Test public void captions2() throws Exception { part(2, 2); captions(); }
 
     private static Clip.CaptionBinding words(Clip c, String[] words, String style, float y) {
         com.fadcam.ui.faditor.transcript.NamedTranscript nt = c.addTranscript(
@@ -320,16 +383,26 @@ public final class StudioEveryEffectTest {
     // ── In pairs ────────────────────────────────────────────────────────────
 
     /** Two effects on one thing, one pair for each way their code can meet (PAIRS). */
-    @Test public void effectPairs() throws Exception {
+    private void effectPairs() throws Exception {
         for (On on : new On[]{On.CLIP, On.PIP, On.PICTURE, On.TITLE, On.LAYER}) run("fx2", on, pairs());
         verdict();
     }
 
+    @Test public void effectPairs1() throws Exception { part(1, 5); effectPairs(); }
+    @Test public void effectPairs2() throws Exception { part(2, 5); effectPairs(); }
+    @Test public void effectPairs3() throws Exception { part(3, 5); effectPairs(); }
+    @Test public void effectPairs4() throws Exception { part(4, 5); effectPairs(); }
+    @Test public void effectPairs5() throws Exception { part(5, 5); effectPairs(); }
+
     /** Effects under a mask, a key and a blend; and those two at a time. */
-    @Test public void mixedPairs() throws Exception {
+    private void mixedPairs() throws Exception {
         for (On on : new On[]{On.PIP, On.PICTURE, On.LAYER}) run("mix", on, mixed(on));
         verdict();
     }
+
+    @Test public void mixedPairs1() throws Exception { part(1, 3); mixedPairs(); }
+    @Test public void mixedPairs2() throws Exception { part(2, 3); mixedPairs(); }
+    @Test public void mixedPairs3() throws Exception { part(3, 3); mixedPairs(); }
 
     // ── The cases ───────────────────────────────────────────────────────────
 
@@ -485,12 +558,14 @@ public final class StudioEveryEffectTest {
 
     private void verdict() {
         MotionEmu.log("EVERY looked at " + looked + ", wrong " + wrong.size());
-        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\n" + String.join("\n", wrong),
+        // One FAIL line each: tools/cloud/known-red.txt excuses single lines, and no other beside them.
+        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\nFAIL  " + String.join("\nFAIL  ", wrong),
                 looked > 0 && wrong.isEmpty());
     }
 
     private void run(String kind, On on, List<Case> cases) throws Exception {
         for (int from = 0; from < cases.size(); from += BATCH) {
+            if (!mine()) continue;
             List<Case> some = cases.subList(from, Math.min(cases.size(), from + BATCH));
             List<String> names = new ArrayList<>();
             for (Case c : some) names.add(c.name);
@@ -503,7 +578,7 @@ public final class StudioEveryEffectTest {
 
     private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
         int n = times.length;
-        Bitmap[] film = filmed(sheet, p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
+        Bitmap[] film = filmed(sheet + " " + String.join(" ", names), p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         all.setDensity(Bitmap.DENSITY_NONE);   // or a phone set to another density has its screenshots drawn larger here
         Canvas c = new Canvas(all);
@@ -811,6 +886,7 @@ public final class StudioEveryEffectTest {
             names.add(t.glTransitionId);
         }
         for (int from = 0; from < all.size(); from += BATCH) {
+            if (!mine()) continue;
             int n = Math.min(all.size() - from, BATCH);
             long[] times = new long[n];
             for (int i = 0; i < n; i++) times[i] = 800L * (i + 1) + 200;

@@ -30,8 +30,8 @@ public final class AddImageTest {
 
     public static void main(String[] args) {
         check(Arrays.asList(AddImageChoice.values()).equals(Arrays.asList(
-                AddImageChoice.GENERATE, AddImageChoice.PAINT, AddImageChoice.PASTE, AddImageChoice.FILES)),
-                "Generate, Paint on this frame in JoyBrush (DOOR-4), Paste, Files");
+                AddImageChoice.LIBRARY, AddImageChoice.GENERATE, AddImageChoice.PAINT, AddImageChoice.PASTE, AddImageChoice.FILES)),
+                "Library (STU-w-imagepick), Generate, Paint on this frame in JoyBrush (DOOR-4), Paste, Files");
 
         Stack s = new Stack();
         s.record("earlier edit");

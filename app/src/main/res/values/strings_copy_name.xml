@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What a copy of a layer is called: "Cat copy", then "Cat copy 2". %1$s is the name of the original, %2$d counts the copies. -->
+    <string name="copy_name">%1$s copy</string>
+    <string name="copy_name_again">%1$s copy %2$d</string>
+</resources>

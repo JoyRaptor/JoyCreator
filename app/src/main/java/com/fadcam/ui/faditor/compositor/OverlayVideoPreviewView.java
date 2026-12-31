@@ -167,6 +167,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
     // in onDraw = behind the TextureView child = correct z (stills are always
     // below the live top-most by definition).
     private static final long STILL_BUCKET_MS = 400;
+    /** The longest edge a still picture on a layer is read at. */
+    private static final int PICTURE_EDGE = 1920;
     private final java.util.Map<String, StillFrame> stills = new java.util.HashMap<>();
     private java.util.concurrent.ExecutorService stillExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -177,6 +179,67 @@ public class OverlayVideoPreviewView extends FrameLayout {
         @Nullable android.graphics.Bitmap bitmap;
         long bucketMs = Long.MIN_VALUE;     // source bucket the bitmap shows
         long pendingBucketMs = Long.MIN_VALUE; // bucket a worker decode is in flight for
+        /** The picture with its colour key taken out, for the plain preview, and the key it was made and asked with. */
+        @Nullable android.graphics.Bitmap keyed;
+        @Nullable float[] keyedWith, keyAsked;
+        boolean keying;   // one at a time: a slider asks sixty times a second
+    }
+
+    /** A picture's colour key as numbers, or null without one: colour, then parameters, as the film's shader takes them. */
+    @Nullable
+    private static float[] keyOf(@NonNull Clip c) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = c.getCompositing();
+        if (!c.isImageClip() || !com.fadcam.ui.faditor.model.ChromaKey.isActive(cs)) return null;
+        float[] k = java.util.Arrays.copyOf(com.fadcam.ui.faditor.model.ChromaKey.packColor(cs), 7);
+        System.arraycopy(com.fadcam.ui.faditor.model.ChromaKey.packParams(cs), 0, k, 3, 4);
+        return k;
+    }
+
+    /** A copy of the picture without its key colour; null when there is no memory for it, or the picture went away. */
+    @Nullable
+    private static android.graphics.Bitmap keyed(@NonNull android.graphics.Bitmap b, @NonNull float[] key) {
+        try {
+            int w = b.getWidth(), h = b.getHeight();
+            int[] px = new int[w * h];
+            b.getPixels(px, 0, w, 0, 0, w, h);
+            com.fadcam.ui.faditor.model.ChromaKey.keyPixels(px, java.util.Arrays.copyOf(key, 3), java.util.Arrays.copyOfRange(key, 3, 7));
+            return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        } catch (OutOfMemoryError | IllegalStateException e) {
+            FLog.w(TAG, "a still's colour key could not be drawn", e);
+            return null;
+        }
+    }
+
+    /** What the plain preview draws for a still: the picture, or with a colour key on it the keyed one (STU-stillkey). */
+    @NonNull
+    private android.graphics.Bitmap shownStill(@NonNull Clip c, @NonNull StillFrame sf) {
+        float[] key = keyOf(c);
+        if (key == null) return sf.bitmap;
+        if (!sf.keying && !java.util.Arrays.equals(key, sf.keyedWith) && !java.util.Arrays.equals(key, sf.keyAsked)) {
+            sf.keyAsked = key;
+            final android.graphics.Bitmap from = sf.bitmap;
+            // From a copy: the picture may be given back while the worker still reads it.
+            final android.graphics.Bitmap own;
+            try { own = from.copy(android.graphics.Bitmap.Config.ARGB_8888, false); } catch (OutOfMemoryError e) { return from; }
+            final String id = c.getId();
+            try {
+                sf.keying = true;
+                stillExecutor.execute(() -> {
+                    final android.graphics.Bitmap made = own == null ? null : keyed(own, key);
+                    if (own != null) own.recycle();
+                    post(() -> {
+                        sf.keying = false;
+                        if (made == null) return;
+                        if (stills.get(id) != sf || sf.bitmap != from) { made.recycle(); invalidate(); return; }
+                        if (sf.keyed != null) sf.keyed.recycle();
+                        sf.keyed = made;
+                        sf.keyedWith = key;
+                        invalidate();
+                    });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException ignored) { sf.keying = false; }   // detached
+        }
+        return sf.keyed != null ? sf.keyed : sf.bitmap;
     }
 
     // Gesture state (SpriteOverlayView contract).
@@ -671,7 +734,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         return fxRouted && player != null && player == fxRoutedPlayer
                 && !masterPlaying && !player.getPlayWhenReady()
                 && videoW > 0 && videoH > 0 && active != null
-                && active == topVisibleAt(currentTimeMs);
+                && active == topVideoAt(currentTimeMs);
     }
 
     private void postPausedFxPipReady() {
@@ -825,6 +888,19 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " hit=" + (top != null) + " kv=" + (kv != null)
                     + " routed=" + keyedRouted + " baseW=" + baseW + " baseH=" + baseH);
         }
+        if (top != null && top.isImageClip()) {
+            StillFrame sf = stills.get(top.getId());
+            RectF box = drawnRectFor(top);
+            if (sf == null || sf.bitmap == null || box == null || !box.contains(x, y)
+                    || Math.abs(readValue(top, KeyframeSet.ROTATION, 0f)) > 0.5f) {
+                sink.onColorSampled(null);
+                return;
+            }
+            int w = sf.bitmap.getWidth(), h = sf.bitmap.getHeight();
+            sink.onColorSampled(sf.bitmap.getPixel(Math.min(w - 1, (int) ((x - box.left) / box.width() * w)),
+                    Math.min(h - 1, (int) ((y - box.top) / box.height() * h))) & 0xFFFFFF);
+            return;
+        }
         if (top == null || !fxRouted && (kv == null || !keyedRouted)) {
             sink.onColorSampled(null);
             return;
@@ -922,13 +998,16 @@ public class OverlayVideoPreviewView extends FrameLayout {
 
     private void syncToTime() {
         if (callback == null) return;
-        Clip top = topVisibleAt(currentTimeMs);
+        Clip top = topVideoAt(currentTimeMs);
         syncExtraLive(top);
         syncSoundTier(top);   // W1-P015: the stills' sound
         refreshStills(top);
+        // A picture is drawn by this view itself, so its keys, place and mask show only when it is drawn again.
+        if (fxSurface == null && showsPicture()) invalidate();
         if (top == null) {
             applyHostVisibility(false);
             if (player != null) player.pause();
+            setClipBounds(null);   // an earlier video's bounds may be of another canvas size; drawStills clips by itself
             return;
         }
         ensureActive(top);
@@ -1212,7 +1291,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             long end = start + Math.max(0, c.getTrimmedDurationMs());
             if (currentTimeMs < start || currentTimeMs > end) continue;
             visibleIds.add(c.getId());
-            long sourceMs = c.overlaySourceMsAt(currentTimeMs);
+            long sourceMs = c.isImageClip() ? 0L : c.overlaySourceMsAt(currentTimeMs);   // a picture is read once
             long bucket = (sourceMs / STILL_BUCKET_MS) * STILL_BUCKET_MS;
             StillFrame sf = stills.get(c.getId());
             if (sf == null) {
@@ -1230,6 +1309,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             java.util.Map.Entry<String, StillFrame> e = it.next();
             if (!visibleIds.contains(e.getKey())) {
                 if (e.getValue().bitmap != null) recycleStill(e.getValue().bitmap);
+                if (e.getValue().keyed != null) e.getValue().keyed.recycle();
                 it.remove();
                 changed = true;
             }
@@ -1238,12 +1318,15 @@ public class OverlayVideoPreviewView extends FrameLayout {
     }
 
     private void decodeStillAsync(@NonNull Clip clip, long bucketMs) {
-        final Uri uri = callback != null ? callback.resolveSeekable(clip) : clip.getSourceUri();
+        final boolean picture = clip.isImageClip();
+        final Uri uri = callback != null && !picture ? callback.resolveSeekable(clip) : clip.getSourceUri();
         final String id = clip.getId();
+        final float[] key = fxSurface == null ? keyOf(clip) : null;
         final Runnable task = () -> {
             android.graphics.Bitmap frame = null;
             android.media.MediaMetadataRetriever r = null;
-            try {
+            if (picture) frame = ImageBaseStillCache.decode(getContext(), uri, PICTURE_EDGE);
+            else try {
                 r = new android.media.MediaMetadataRetriever();
                 r.setDataSource(getContext(), uri);
                 frame = r.getFrameAtTime(bucketMs * 1000L,
@@ -1254,16 +1337,26 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 if (r != null) { try { r.release(); } catch (Exception ignored) { } }
             }
             final android.graphics.Bitmap result = frame;
+            // Keyed at once, so its key colour never shows for a moment first.
+            final android.graphics.Bitmap without = result == null || key == null ? null : keyed(result, key);
             post(() -> {
                 StillFrame sf = stills.get(id);
                 if (sf == null) { // clip left visibility while we decoded
                     if (result != null) recycleStill(result);
+                    if (without != null) without.recycle();
                     return;
+                }
+                if (picture && result == null) {   // cannot be read: not asked again on every tick
+                    sf.bucketMs = bucketMs;
                 }
                 if (result != null) {
                     if (sf.bitmap != null) recycleStill(sf.bitmap);
                     sf.bitmap = result;
                     sf.bucketMs = bucketMs;
+                    if (sf.keyed != null) sf.keyed.recycle();
+                    sf.keyed = without;
+                    sf.keyedWith = without == null ? null : key;
+                    sf.keyAsked = null;
                 }
                 if (sf.pendingBucketMs == bucketMs) sf.pendingBucketMs = Long.MIN_VALUE;
                 invalidate();
@@ -1280,6 +1373,14 @@ public class OverlayVideoPreviewView extends FrameLayout {
     @Override
     protected void onDraw(android.graphics.Canvas canvas) {
         super.onDraw(canvas);
+        drawStills(canvas, false);
+    }
+
+    /**
+     * The stills under the playing video layer, or ({@code above}) the pictures over it: a picture can lie on top of
+     * a video, a video's own still never does.
+     */
+    private void drawStills(@NonNull android.graphics.Canvas canvas, boolean above) {
         if (callback == null || stills.isEmpty()) return;
         // While the FX composite owns the pixels, every still is graded INSIDE its chain in
         // z-order; drawing them here too would double every PiP AND hoist them ABOVE the
@@ -1288,10 +1389,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (fxSurface != null) return;
         RectF r = callback.getVideoContentRect();
         if (r.width() <= 0 || r.height() <= 0) return;
-        Clip top = topVisibleAt(currentTimeMs);
-        // List order = z bottom→top; stills are all below the live TextureView child.
-        for (Clip c : clips) {
-            if (c == top) continue;
+        Clip top = topVideoAt(currentTimeMs);
+        int live = top == null ? clips.size() : clips.indexOf(top);
+        // List order = z bottom→top.
+        for (int i = above ? live + 1 : 0, end = above ? clips.size() : live; i < end; i++) {
+            Clip c = clips.get(i);
             StillFrame sf = stills.get(c.getId());
             if (sf == null || sf.bitmap == null || sf.bitmap.isRecycled()) continue;
             KeyframeSet kf = c.getOverlayTransform();
@@ -1317,9 +1419,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope ms =
                     com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(
                             canvas, cspec, kf, t, r.width(), r.height(), r.left, r.top);
+            int kept = canvas.save();
+            canvas.clipRect(r);   // the film ends at the canvas (applyTransform does this for the playing video)
             if (rot != 0f) canvas.rotate(rot, cx, cy);
-            canvas.drawBitmap(sf.bitmap, null, new RectF(
+            canvas.drawBitmap(shownStill(c, sf), null, new RectF(
                     cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f), stillPaint);
+            canvas.restoreToCount(kept);
             com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, ms);
         }
     }
@@ -1518,6 +1623,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     @Override
     protected void dispatchDraw(@NonNull android.graphics.Canvas canvas) {
         super.dispatchDraw(canvas);
+        drawStills(canvas, true);
         try {
             drawOffStageGhosts(canvas);
         } catch (RuntimeException e) {
@@ -1528,12 +1634,29 @@ public class OverlayVideoPreviewView extends FrameLayout {
 
     private Clip topVisibleAt(long t) {
         for (int i = clips.size() - 1; i >= 0; i--) {
-            Clip c = clips.get(i);
-            long start = c.getOverlayStartMs();
-            long end = start + Math.max(0, c.getTrimmedDurationMs());
-            if (t >= start && t <= end) return c;
+            if (shownAt(clips.get(i), t)) return clips.get(i);
         }
         return null;
+    }
+
+    /** The topmost visible VIDEO, the one the decoder is for. A still picture on a layer is no video (STU-picpip). */
+    @Nullable
+    private Clip topVideoAt(long t) {
+        for (int i = clips.size() - 1; i >= 0; i--) {
+            Clip c = clips.get(i);
+            if (!c.isImageClip() && shownAt(c, t)) return c;
+        }
+        return null;
+    }
+
+    private static boolean shownAt(@NonNull Clip c, long t) {
+        long start = c.getOverlayStartMs();
+        return t >= start && t <= start + Math.max(0, c.getTrimmedDurationMs());
+    }
+
+    private boolean showsPicture() {
+        for (Clip c : clips) if (c.isImageClip() && shownAt(c, currentTimeMs)) return true;
+        return false;
     }
 
     private void ensureActive(@NonNull Clip clip) {
@@ -1700,6 +1823,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
 
     private void applyTransform(@NonNull Clip clip) {
         if (callback == null) return;
+        if (clip.isImageClip()) { invalidate(); return; }   // drawn by drawStills; the host below is a video's
         RectF r = callback.getVideoContentRect();
         if (r.width() <= 0 || r.height() <= 0) return;
         updateBaseLayout();
@@ -1857,6 +1981,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // "fall through to the PiP below" needs multi-PiP hit-testing, which this view does not
         // have yet (it drives one live decoder).
         if (top != null && top.isPassThrough()) return null;
+        if (top != null && top.isImageClip()) {
+            RectF box = drawnRectFor(top);
+            if (box == null) return null;
+            float least = 24f * getResources().getDisplayMetrics().density / 2f;
+            return Math.abs(x - box.centerX()) <= Math.max(box.width() / 2f, least)
+                    && Math.abs(y - box.centerY()) <= Math.max(box.height() / 2f, least) ? top : null;
+        }
         // The ROUTED host again: hit-testing the plain view while the keyed one is on screen
         // would make a keyed PiP ungrabbable — the drag would silently do nothing.
         TextureView host = videoHost();
@@ -1896,6 +2027,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         releasePlayer();
         for (StillFrame sf : stills.values()) {
             if (sf.bitmap != null && !sf.bitmap.isRecycled()) recycleStill(sf.bitmap);
+            if (sf.keyed != null) sf.keyed.recycle();
         }
         stills.clear();
         stillExecutor.shutdownNow();

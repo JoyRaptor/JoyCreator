@@ -68,6 +68,13 @@ public final class LayerRowRenderer {
     /** AV3: expanded AUDIO rows are taller so the two-lane quad-band tape (and the volume
      *  keyframe rubber-band drawn over it) have room. Floating layer rows keep 34dp. */
     private static final float ROW_HEIGHT_AUDIO_EXPANDED_DP = 76f;
+    /** Every sound's row opens by itself, so many of them share this much height: from the fourth open one on each is lower,
+     *  or the rows would push the film's picture off the screen and their own last ones past its foot. */
+    private static final float OPEN_AUDIO_ROWS_SHARE_DP = 3 * ROW_HEIGHT_AUDIO_EXPANDED_DP;
+    /** The lowest an open sound row gets: its waveform and name can still be read and a finger still hits it. */
+    private static final float ROW_HEIGHT_AUDIO_EXPANDED_MIN_DP = 24f;
+    /** Height of an open sound row now; follows how many are open (see {@link #shareAudioRowHeight}). */
+    private float openAudioRowDp = ROW_HEIGHT_AUDIO_EXPANDED_DP;
     private static final float ROW_GAP_DP = 3f;
     /** FADE_KNOBS §2.1 top-pad: outboard knobs float ~20dp above the clip's top edge. The study
      *  flagged "the top row has nothing above it to float into" — fix is a reserved pad on the
@@ -843,6 +850,7 @@ public final class LayerRowRenderer {
      *  {@link #measureLayerContentPx}. */
     public float measureAudioContentPx(@NonNull List<Track> audioTracks) {
         if (audioTracks.isEmpty()) return 0f;
+        shareAudioRowHeight(audioTracks);
         float rowGap = ROW_GAP_DP * density;
         float total = AUDIO_BAND_TOP_GAP_DP * density;
         for (Track t : audioTracks) total += rowHeightPx(t) + rowGap;
@@ -860,13 +868,24 @@ public final class LayerRowRenderer {
      * of height that the layer band above is now allowed to take.</p>
      */
     public float audioCollapseSlackPx(@NonNull List<Track> audioTracks) {
-        float slack = 0f;
-        for (Track t : audioTracks) {
-            if (t.isCollapsed()) {
-                slack += (ROW_HEIGHT_AUDIO_EXPANDED_DP - ROW_HEIGHT_COLLAPSED_DP) * density;
-            }
-        }
-        return slack;
+        int folded = 0;
+        for (Track t : audioTracks) if (t.isCollapsed()) folded++;
+        if (folded == 0) return 0f;
+        int all = audioTracks.size(), open = all - folded;
+        float now = open * openAudioRowDpFor(open) + folded * ROW_HEIGHT_COLLAPSED_DP;
+        return Math.max(0f, all * openAudioRowDpFor(all) - now) * density;
+    }
+
+    private static float openAudioRowDpFor(int open) {
+        return Math.max(ROW_HEIGHT_AUDIO_EXPANDED_MIN_DP,
+                Math.min(ROW_HEIGHT_AUDIO_EXPANDED_DP, OPEN_AUDIO_ROWS_SHARE_DP / Math.max(1, open)));
+    }
+
+    /** Asked of the rows themselves by the measure pass and the draw pass alike, so the two cannot disagree. */
+    private void shareAudioRowHeight(@NonNull List<Track> audioTracks) {
+        int open = 0;
+        for (Track t : audioTracks) if (!t.isCollapsed()) open++;
+        openAudioRowDp = openAudioRowDpFor(open);
     }
 
     /** SPEC_U §4 — one usable row's worth of a band, the floor below which a region with
@@ -943,7 +962,7 @@ public final class LayerRowRenderer {
 
     private float rowHeightPx(@NonNull Track t) {
         if (t.isCollapsed()) return ROW_HEIGHT_COLLAPSED_DP * density;
-        if (t.getKind() == TrackKind.AUDIO) return ROW_HEIGHT_AUDIO_EXPANDED_DP * density;
+        if (t.getKind() == TrackKind.AUDIO) return openAudioRowDp * density;
         return ROW_HEIGHT_EXPANDED_DP * density + laneAudioDrawerPx(t);
     }
 
@@ -1101,6 +1120,7 @@ public final class LayerRowRenderer {
         // scrolls (uncapped; the measured view height reserves the full band, exactly like
         // the legacy audio lanes did). Same rows list, so id-based lookups, cross-band drag
         // proxy/highlight and the gesture controller see one unified row world.
+        shareAudioRowHeight(audioTracks);
         float ay = AUDIO_BAND_TOP_GAP_DP * density;
         for (Track t : audioTracks) ay = addRow(t, ay, hScrollOffsetPx, widthPx, rowGap, false);
         // SPEC_U §4: draw exactly the height the measure pass reserved — the clip below uses
@@ -1799,8 +1819,44 @@ public final class LayerRowRenderer {
             float x0 = timeToX.map(item.getTimelineStartMs());
             long dur = item.getDisplayDurationMs(totalMs);
             float x1 = Math.max(x0 + 2f * density, timeToX.map(item.getTimelineStartMs() + dur));
-            canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
+            float named = item.getAudioClip() == null ? Float.NaN : drawFoldedSoundName(canvas, row, item, x0, x1, timeToX);
+            if (Float.isNaN(named)) {
+                canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
+                continue;
+            }
+            // The line stops for the name: its first bit marks where the sound begins, the rest runs on after the name.
+            canvas.drawRect(x0, midY - h / 2f, x0 + 2f * density, midY + h / 2f, stripPaint);
+            if (x1 > named) canvas.drawRect(named, midY - h / 2f, x1, midY + h / 2f, stripPaint);
         }
+    }
+
+    /**
+     * A folded sound says which one it is: its name at the head of its line, riding the row's left edge while the head is
+     * scrolled away (as the open row's name does), and never over the next sound's.
+     *
+     * @return where the name ends and the line may go on; NaN when no name was drawn
+     */
+    private float drawFoldedSoundName(@NonNull Canvas canvas, @NonNull RowLayout row, @NonNull TimedItem item,
+                                       float x0, float x1, @NonNull TimeToX timeToX) {
+        long start = item.getTimelineStartMs();
+        float left = row.bodyRect.left, right = row.bodyRect.right, pad = 3f * density;
+        if (x0 > right || x1 < left) return Float.NaN;
+        String name = labelFor(item);
+        if (name == null || name.trim().isEmpty()) return Float.NaN;
+        float until = right;
+        for (TimedItem other : row.track.getItems()) {
+            if (other.getTimelineStartMs() > start) until = Math.min(until, timeToX.map(other.getTimelineStartMs()));
+        }
+        float x = Math.max(x0, left) + pad;
+        float room = until - x - 2f * pad;
+        if (room < 12f * density) return Float.NaN;
+        tapeNamePaint.setTextSize(10f * density);
+        String shown = android.text.TextUtils.ellipsize(name.trim(), tapeNamePaint, room,
+                android.text.TextUtils.TruncateAt.END).toString();
+        if (shown.isEmpty()) return Float.NaN;
+        tapeNamePaint.setColor(row.track.isHidden() ? Studio.alpha(Studio.INK, 0x88) : Studio.INK);
+        canvas.drawText(shown, x + pad, row.bodyRect.centerY() + 3.5f * density, tapeNamePaint);
+        return x + tapeNamePaint.measureText(shown) + 2f * pad;
     }
 
     /** §4.5: per-OBJECT eye — a hidden object's row item ghosts like a hidden track's. */

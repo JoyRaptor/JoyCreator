@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 482 points**
+**Total open: 485 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 91 |
+| FadCam freedom | 94 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **482** |
+| **Total** | **485** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -51,7 +51,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-w-smalls | Small, from the hands-on walk on the Note 9 (group 2): within 20 to 30 px of a cut the chosen clip's end handle swallows the tap; after an Opacity drag a white line lies across the film row; a film clip's Volume panel has no fades Also (group 4): added films go before the clip under the playhead; after choosing 1:1 the Crop tool reads "Free". | 1 | hands-on walk 12-30 | open |
 | STU-w-vidsound | MENDED and landed 12-31: Replace on a film clip asks for a film and changes it, the clip keeps place, length and fades, one Undo brings back the old film with its words; Extract audio on a clip whose sound is out adds nothing and says why; the extracted sound and its file are named after the film; a film clip's Volume panel has Fade in and Fade out, heard in the film; a note when a replaced film's or sound's words go, shown once the editor is in front. Left: a phone | 1 | hands-on walk 12-30 (1398f4291b) | open |
-| STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | MENDED and landed 12-31: Export range, single frame time and Jump to time bring a number pad and take "0:01.2", "1.2" and "0:01,2" as typed. Left: Samsung's own keyboard on a phone (does its time pad show ":" and "."); a part-film export from typed times (skipped on the emulator) | 1 | Surface walk 5, 12-31 | open |
 | STU-smallcaps | MENDED and landed 12-31: Small caps draws real small capitals (typed small letters as capitals at 0.82 of the size, typed capitals full size), the same in the preview, reopened and in the film; saved titles with Small caps look different from now on. Left: titles wearing a TitleScreen look ignore the letter case altogether (as before): apply it or do not offer it there; not every font; a title exported through an effect; a phone | 1 | Surface walk 5, 12-31 | open |
@@ -141,13 +140,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
-| STU-timerhand | A title cannot be made a timer or counter by hand: nothing in its drawer or tools offers it, only Joybot can ("Make it a timer" sits in a sheet nothing opens). A way in the title's own drawer, not the old sheet. Timers themselves count right | 2 | walk 7, 12-31 | Surface |
+| STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 | STU-cutskip | While playing over a cut the playhead can skip a whole clip when the player is about 150 ms late: followPlayerPosition measures the old clip's position against the new clip's length and forces one advance too many (2166 to 4000 in the red run), so clip 2's film plays under clip 3's look. Seen on the emulator in two runs; a slow phone could do it. One helper with STU-pauseshift; red walk first | 3 | Surface, 12-31 | Surface |
+| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
-| STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS | 1 | Surface, 12-31 | Surface |
+| STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS. Added 12-31: a faint seam in the underline of small capitals where the size changes; the title drawer's Done chip is teal at the first opening and purple later (one colour) | 2 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
@@ -304,7 +304,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (91)
+## FadCam freedom (94)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -355,6 +355,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
+| CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
+| CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | FIRST OF ALL: when a recording's last piece holds a single picture, PieceScan reads its sound part by the picture's clock and the app reads a wrong length (the file is right), in films of BOTH recorders. Read too short by over 0.5 s, holdClipsToTheirFilms (each time a project opens) and correctDurationFromPlayer cut that clip's end in the project, only a log line. Ruled 12-31: right clock, kept lists marked anew, a clip is shortened only if a second reading agrees, told and undoable; look for a way back for projects already cut | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
@@ -1540,3 +1542,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 Capture walk 2: six finds, +8. Total 477
 - 2026-12-31 new STU-giftrack +2. Total 479
 - 2026-12-31 new CAP-lengthlie +3. Total 482
+- 2026-12-31 STU-timerhand mended to 1; STU-titleedge 1 to 2; new CAP-sounddies +2; STU-openblack closed (the preview is not black; the walk's own film was). {'Studio': -2, 'FadCam freedom': 2}. Total 482
+- 2026-12-31 new STU-looklag +2, CAP-camerasave +1. Total 485

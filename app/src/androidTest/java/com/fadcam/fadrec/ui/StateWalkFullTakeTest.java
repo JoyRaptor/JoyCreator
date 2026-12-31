@@ -48,7 +48,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         StateWalkFolder.choose(rig.app);
         picker(false);
         prefs.setCustomStorageUri(null);
-        prefs.setStorageMode(com.fadcam.SharedPreferencesManager.STORAGE_MODE_INTERNAL);         // films stay inside the app, as on a phone where nobody chose otherwise
+        prefs.setStorageMode(com.fadcam.SharedPreferencesManager.STORAGE_MODE_INTERNAL); // films stay inside the app, as on a phone where nobody chose otherwise
         rig.app.getSharedPreferences("capture_prompter", 0).edit().clear().commit();
         StateWalkFolder.write(rig.app, SCRIPT + ".md", script());
         before = takes();
@@ -64,6 +64,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
             tap(says(word(R.string.capture_prompter_pick_tip)));
         }
         until("the script is listed", 20_000, () -> startsWith(SCRIPT) != null);
+        sleep(5000);        // the list is filled again, with the same rows, once the folder has been looked through
         rig.shot(shot("scripts"));
         tap(startsWith(SCRIPT));
         until("its words are on the picture", 15_000, () -> startsWith("Teleprompter: ") != null);

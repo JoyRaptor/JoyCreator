@@ -270,7 +270,7 @@ final class StateWalkTitleHand {
     Bitmap see(long ms, String name) throws Exception {
         h.letGo();
         h.playhead(ms);
-        Look.sleep(3500);
+        Look.sleep(2000);
         return h.preview(ms, name);
     }
 

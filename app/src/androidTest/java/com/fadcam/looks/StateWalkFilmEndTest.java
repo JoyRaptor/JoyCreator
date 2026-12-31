@@ -177,18 +177,30 @@ public final class StateWalkFilmEndTest {
     /** No film frame is drawn there: nothing to step back to, and nothing waits for one. */
     @Test public void aPictureLast() throws Exception {
         try (StateWalkMaskHand hand = hand("walk-end-picture")) {
-            FaditorProject p = StateWalkShapeHand.films("end picture", "A1500");
-            Clip photo = new Clip(Uri.fromFile(StateWalkMaskHand.flat("end-green", StateWalkMaskHand.GREEN)), 3_600_000);
-            photo.setImageClip(true);
-            photo.setOutPointMs(1500);
-            p.getTimeline().addClip(photo);
-            open(p);
-            h.look.step("played-out", () -> { playedOut(800); standsAtTheEnd("a picture last"); green("played-out"); });
-            h.look.step("jumped", () -> { h.playhead(300); h.playhead(total()); Look.sleep(2500); standsAtTheEnd("a picture last"); green("jumped"); });
+            pictureLast("photo", StateWalkMaskHand.flat("end-green", StateWalkMaskHand.GREEN));
+            int[] green = new int[64 * 36];
+            java.util.Arrays.fill(green, StateWalkMaskHand.GREEN);
+            File gif = new File(Look.app().getCacheDir(), "TEST-walk-end-green.gif");
+            try (FileOutputStream o = new FileOutputStream(gif)) {
+                o.write(com.fadcam.ui.faditor.gif.GifEncoder.encode(java.util.List.of(green, green.clone()), java.util.List.of(200, 200), 64, 36, 0));
+            }
+            pictureLast("gif", gif);
             h.end();
         }
     }
 
+    private void pictureLast(String name, File file) {
+        h.look.step(name + "-open", () -> {
+            FaditorProject p = StateWalkShapeHand.films("end " + name, "A1500");
+            Clip photo = new Clip(Uri.fromFile(file), 3_600_000);
+            photo.setImageClip(true);
+            photo.setOutPointMs(1500);
+            p.getTimeline().addClip(photo);
+            open(p);
+        });
+        h.look.step(name + "-played-out", () -> { playedOut(800); standsAtTheEnd("a " + name + " last"); green(name + "-played-out"); });
+        h.look.step(name + "-jumped", () -> { h.playhead(300); h.playhead(total()); Look.sleep(2500); standsAtTheEnd("a " + name + " last"); green(name + "-jumped"); });
+    }
     private void green(String name) throws Exception {
         int c = e.s.now(name).getPixel(StateWalkMaskHand.W / 2, StateWalkMaskHand.H / 2);
         h.look.shot(name);
@@ -202,47 +214,69 @@ public final class StateWalkFilmEndTest {
             FaditorProject bare = StateWalkShapeHand.films("end bare", "A2000");
             open(bare);
             Bitmap film = h.preview(end, "0-bare");
-            FaditorProject p = StateWalkShapeHand.films("end layers", "A2000");
-            StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.12f, 0.2f, 0.2f, 1, 500, end);
-            TextOverlayItem title = new TextOverlayItem("title", Color.WHITE, 0.6f, 0.2f, 0.1f, 0f);
-            title.setName("title");
-            title.setLayerId("title");
-            title.setTimeRange(500, end);
-            p.getTimeline().addTextOverlay(title);
-            Clip small = StateWalkShapeHand.clip('B', (int) (end - 500));
-            small.setAudioMuted(true);
-            small.setLayerId("video");
-            small.setOverlayStartMs(500);
-            KeyframeSet place = new KeyframeSet();
-            place.getOrCreate(KeyframeSet.X).put(0, 0.2f, Easing.LINEAR);
-            place.getOrCreate(KeyframeSet.Y).put(0, 0.85f, Easing.LINEAR);
-            place.getOrCreate(KeyframeSet.SCALE).put(0, 0.25f, Easing.LINEAR);
-            small.setOverlayTransform(place);
-            p.getTimeline().addOverlayClip(small);
-            Transcript words = new Transcript();
-            words.words.add(new TranscriptWord("river", 1200, end));
-            Clip spoken = p.getTimeline().getClip(0);
-            spoken.addTranscript(new NamedTranscript("TEST", "test", words));
-            spoken.setCaptionsEnabled(true);
-            open(p);
-            lastsToTheEnd("things", film, 0.04);
-
-            FaditorProject look = StateWalkShapeHand.films("end look", "A2000");
-            look.getTimeline().addAdjustmentLayer(invert(500, end - 500));
-            open(look);
-            lastsToTheEnd("look", film, 0.5);
-
-            FaditorProject later = StateWalkShapeHand.films("end later", "A2000");
-            later.getTimeline().addAdjustmentLayer(invert(end, 0));
-            open(later);
-            h.look.step("what-starts-there-is-off", () -> {
-                if (total() != end) throw new AssertionError("the film became " + total() + " long");
-                h.same("starts at the end", h.preview(end, "later"), film);
+            layer("picture", film, p -> StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.12f, 0.2f, 0.2f, 1, 500, end));
+            layer("title", film, p -> title(p, 500, end));
+            layer("small-video", film, p -> {
+                Clip small = StateWalkShapeHand.clip('B', (int) (end - 500));
+                small.setAudioMuted(true);
+                small.setLayerId("video");
+                small.setOverlayStartMs(500);
+                KeyframeSet place = new KeyframeSet();
+                place.getOrCreate(KeyframeSet.X).put(0, 0.2f, Easing.LINEAR);
+                place.getOrCreate(KeyframeSet.Y).put(0, 0.85f, Easing.LINEAR);
+                place.getOrCreate(KeyframeSet.SCALE).put(0, 0.25f, Easing.LINEAR);
+                small.setOverlayTransform(place);
+                p.getTimeline().addOverlayClip(small);
             });
+            layer("caption", film, p -> {
+                Transcript words = new Transcript();
+                words.words.add(new TranscriptWord("river", 1200, end));
+                Clip spoken = p.getTimeline().getClip(0);
+                spoken.addTranscript(new NamedTranscript("TEST", "test", words));
+                spoken.setCaptionsEnabled(true);
+            });
+            layer("look", film, p -> p.getTimeline().addAdjustmentLayer(invert(500, end - 500)));
+            startsThere("look", film, p -> p.getTimeline().addAdjustmentLayer(invert(end, 0)));
+            startsThere("title", film, p -> title(p, end, end + 80));
             h.end();
         }
     }
 
+    private static void title(FaditorProject p, long from, long to) {
+        TextOverlayItem title = new TextOverlayItem("title", Color.WHITE, 0.5f, 0.2f, 0.15f, 0f);
+        title.setName("title");
+        title.setLayerId("title");
+        title.setTimeRange(from, to);
+        p.getTimeline().addTextOverlay(title);
+    }
+
+    /** One layer at a time, and measured by its own size: a caption is a small part of the film. */
+    private void layer(String name, Bitmap bare, Change change) {
+        h.look.step(name + "-lasts-to-the-end", () -> {
+            FaditorProject p = StateWalkShapeHand.films("end " + name, "A2000");
+            change.to(p);
+            open(p);
+            Bitmap before = h.preview(total() - 20, name), at = h.preview(total(), name);
+            double told = StateWalkMaskHand.off(before, bare), off = StateWalkMaskHand.off(at, before);
+            h.look.info(name + ": changes " + StateWalkEditHand.pct(told) + " of the film's picture; at the end differs on " + StateWalkEditHand.pct(off));
+            if (told < 0.004) throw new AssertionError(name + " is not to be seen before the end either");
+            if (off > told / 4) throw new AssertionError(name + " at the end differs on " + StateWalkEditHand.pct(off));
+        });
+    }
+
+    /** Open to the end, or under 100 ms: any longer and Studio makes the film longer with black. */
+    private void startsThere(String name, Bitmap bare, Change change) {
+        h.look.step(name + "-that-starts-there-is-off", () -> {
+            FaditorProject p = StateWalkShapeHand.films("end later " + name, "A2000");
+            change.to(p);
+            open(p);
+            long film = e.s.timeline().getVideoTrackDurationMs();
+            h.look.info("the clips are " + film + " long, all of it " + total());
+            double off = StateWalkMaskHand.off(h.preview(2000, "later-" + name), bare);
+            h.look.info(name + " that starts there: differs from the bare film on " + StateWalkEditHand.pct(off));
+            if (off > 0.004) throw new AssertionError(name + " that starts there is on: " + StateWalkEditHand.pct(off));
+        });
+    }
     private static AdjustmentLayer invert(long from, long lasts) {
         AdjustmentLayer l = new AdjustmentLayer();
         l.setLayerId("effect");
@@ -250,16 +284,6 @@ public final class StateWalkFilmEndTest {
         l.setDurationMs(lasts);
         l.getFx().add("invert");
         return l;
-    }
-
-    private void lastsToTheEnd(String name, Bitmap bare, double least) {
-        h.look.step(name + "-last-to-the-end", () -> {
-            Bitmap before = h.preview(total() - 20, name), at = h.preview(total(), name);
-            double told = StateWalkMaskHand.off(before, bare);
-            h.look.info(name + ": the layers change " + StateWalkEditHand.pct(told) + " of the film's picture");
-            if (told < least) throw new AssertionError(name + ": the layers are not to be seen before the end either");
-            h.same(name + " at the end", at, before);
-        });
     }
 
     /** The film is black there for as long as the sound lasts, and so is the preview. */

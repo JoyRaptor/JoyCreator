@@ -1177,6 +1177,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onGl(allowLost = true) { post { if (epoch == lineEditEpoch) then() } }
     }
 
+    /** [then] once everything asked of the drawing so far has been drawn on the screen. Main thread. */
+    fun whenShown(then: () -> Unit) {
+        // the first runs in the frame that draws it; what is asked from there waits for the frame after, so that one is out
+        onGl(allowLost = true) { onGl(allowLost = true) { post { then() } } }
+    }
+
     private var pendingLineCopy: cc.joycreator.joybrush.androidkit.lines.LineCopyReply? = null // UI thread only
 
     /** Main thread. Copies only engine-proved source metadata and always resolves exactly one callback. */

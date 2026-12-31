@@ -74,7 +74,7 @@ class TextTool(
             val was = stand.recipe.words
             // a layer the person named keeps its name
             val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
-            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name, close)
+            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name) { canvas.whenShown(close) }
             say(context.getString(R.string.jb_text_changed))
         }
 
@@ -117,10 +117,10 @@ class TextTool(
         val f = wanted / recipe.letterPx
         val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
         clipOf(picture, recipe, at, ready) { placed, close ->
-            close()   // these are put down at once
             // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
             if (!editable) placePaint(PaintClip(placed.tiles, placed.cover))
             else if (placeEditable(placed, layerName(recipe.words), placed.words!!)) say(context.getString(R.string.jb_text_placed_editable))
+            canvas.whenShown(close)
         }
     }
 

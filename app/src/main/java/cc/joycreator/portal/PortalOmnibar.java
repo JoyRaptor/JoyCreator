@@ -96,8 +96,7 @@ final class PortalOmnibar extends LinearLayout {
     private final PortalInk ink = new PortalInk();
     private final PortalOmniNames where;
     private final PortalKeySign typing;
-    private final PortalTouchLight light;
-    private ViewGroup lit;
+    private final PortalGlow glow = new PortalGlow(this);
     private final Map<String, PortalProgramPic> icons = new HashMap<>();
     private final PortalKeyFeed feed;
     boolean reversed;
@@ -115,7 +114,6 @@ final class PortalOmnibar extends LinearLayout {
         this.host = host;
         setOrientation(VERTICAL);
         setPadding(dp(8), 0, dp(8), dp(8));
-        light = new PortalTouchLight(getResources().getDisplayMetrics().density, PortalOmniNames.still(c));
         feed = new PortalKeyFeed(new PortalKeyFeed.Out() {
             @Override public void typed(String character) {
                 keys.typed(character);
@@ -162,7 +160,7 @@ final class PortalOmnibar extends LinearLayout {
         right.share(dp(16), dp(12), dp(14));               // no larger than the keys beside it
         right.setOnClickListener(v -> {
             right.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            flash(right);
+            glow.flash(right);
             keys.right();
         });
         LayoutParams r = new LayoutParams(dp(56), dp(TALL));
@@ -185,7 +183,7 @@ final class PortalOmnibar extends LinearLayout {
         // First it brings the keyboard; where typing goes only matters once that is out.
         typing.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            flash(v);
+            glow.flash(v);
             if (host.writing()) {
                 keys.direct(!keys.direct());
                 host.keep();
@@ -259,7 +257,7 @@ final class PortalOmnibar extends LinearLayout {
 
     /** The light he chose for his trackpad: circuit, connect, halo, rings, comet, dots or wall. */
     void light(String style) {
-        light.style(style);
+        glow.style(style);
     }
 
     /** The other rows' names in pink. */
@@ -269,32 +267,12 @@ final class PortalOmnibar extends LinearLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (getParent() instanceof ViewGroup) {
-            lit = (ViewGroup) getParent();
-            lit.getOverlay().add(light);
-        }
+        glow.attached();
     }
 
     @Override protected void onDetachedFromWindow() {
-        if (lit != null) lit.getOverlay().remove(light);
-        lit = null;
+        glow.detached();
         super.onDetachedFromWindow();
-    }
-
-    private void shine() {
-        if (lit == null) return;
-        light.setBounds(0, 0, lit.getWidth(), lit.getHeight());
-        light.invalidateSelf();
-        if (light.busy()) postOnAnimation(this::shine);
-    }
-
-    private void flash(View key) {
-        if (lit == null) return;
-        int[] at = new int[2], from = new int[2];
-        key.getLocationInWindow(at);
-        lit.getLocationInWindow(from);
-        light.flash(at[0] - from[0] + key.getWidth() / 2f, at[1] - from[1] + key.getHeight() / 2f);
-        shine();
     }
 
     /** The Studio's own message, with a small Joybot at his keyboard (another one for each way of typing), just over the bar and the keyboard. */
@@ -305,7 +283,7 @@ final class PortalOmnibar extends LinearLayout {
     }
 
     /** An arrow down, with the words' dark edge. */
-    private static final class Away extends View {
+    static final class Away extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final PortalInk ink;
@@ -377,7 +355,7 @@ final class PortalOmnibar extends LinearLayout {
     void tell(String words) {
         told = words;
         main.removeCallbacks(forget);
-        main.postDelayed(forget, 1600);
+        main.postDelayed(forget, 2000);
         label();
     }
 
@@ -630,7 +608,7 @@ final class PortalOmnibar extends LinearLayout {
 
     private void press(Cap cap) {
         cap.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-        flash(cap);
+        glow.flash(cap);
         PortalKeys.Do rest = keys.press(cap.key, SystemClock.uptimeMillis());
         if (rest == PortalKeys.Do.ADD_KEY) host.addKey();
         else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
@@ -698,6 +676,7 @@ final class PortalOmnibar extends LinearLayout {
                     speed = VelocityTracker.obtain();
                     if (under != null) {
                         under.setPressed(true);
+                        glow.behind(under);
                         main.postDelayed(longer, PortalKeys.REPEAT_AFTER_MS);
                     }
                     break;
@@ -787,15 +766,7 @@ final class PortalOmnibar extends LinearLayout {
         }
         lastRawX = e.getRawX();
         lastRawY = e.getRawY();
-        boolean ends = e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL;
-        if (lit != null) {
-            int[] at = new int[2], from = new int[2];
-            getLocationInWindow(at);
-            lit.getLocationInWindow(from);
-            if (ends) light.lift();
-            else light.finger(at[0] - from[0] + e.getX(), at[1] - from[1] + e.getY());
-            shine();
-        }
+        glow.touch(e, right);
         boolean taken = super.dispatchTouchEvent(e);
         where.wake();                       // after the touch: one on the dots only brings the names
         return taken;
@@ -932,6 +903,8 @@ final class PortalOmnibar extends LinearLayout {
         static final int PLAIN = 0, ENTER = 1, SENDS = 2, LETS = 3;
         /** A name; the small word under a sign; a name on two lines, read from top to bottom. */
         static final int NAME = 0, SMALL = 1, PAIR = 2;
+        /** Names that are drawn: a phone's own three signs. */
+        static final String BACK = "◁", HOME = "○", RECENT = "▢";
         private static final int LINE = 0x73B9A6FF, AMBER = 0xFFFFC94D, ON_PINK = 0xFF14060D;
         private static final Map<String, String> SPOKEN = Map.of("←", "Left", "→", "Right", "↑", "Up", "↓", "Down",
                 "⌫", "Backspace", "+", "Add", "Del", "Delete");
@@ -973,6 +946,10 @@ final class PortalOmnibar extends LinearLayout {
             }
             setContentDescription(said);
             invalidate();
+        }
+
+        /** Its name is written on it: the bubble that HoverLabels hangs on every button would only say it again, in grey. */
+        @Override public void setTooltipText(@Nullable CharSequence words) {
         }
 
         void bare(boolean on) {
@@ -1119,6 +1096,9 @@ final class PortalOmnibar extends LinearLayout {
                 text(c, key.label, x, y + 8.5f * dp, like(13, 15), 0xFFFFFFFF);
             } else if (key.label.equals("⌨")) {
                 PortalKeySign.draw(c, paint, true, x, y, .72f * dp, 1, 0, 0);
+            } else if (key.label.equals(BACK) || key.label.equals(HOME) || key.label.equals(RECENT)) {
+                phone(c, x, y - 7.500f * dp);
+                text(c, key.sub, x, y + 10.500f * dp, sub(), 0xFFD9D5E8);
             } else if (pair()) {
                 float size = Math.min(both(), Math.max(mostPair, 10.5f * dp)), off = Math.max(7.2f * dp, size * .58f);
                 text(c, key.label, x, y - off, size, ink);
@@ -1141,6 +1121,27 @@ final class PortalOmnibar extends LinearLayout {
                     Shader.TileMode.CLAMP));
             c.drawRoundRect(face, 8 * dp, 8 * dp, paint);
             paint.setShader(null);
+        }
+
+        /** A phone's own sign for Back, Home or Recent. */
+        private void phone(Canvas c, float x, float y) {
+            sign.reset();
+            if (key.label.equals(BACK)) {
+                sign.moveTo(x + 4 * dp, y - 5.500f * dp);
+                sign.lineTo(x - 5.500f * dp, y);
+                sign.lineTo(x + 4 * dp, y + 5.500f * dp);
+                sign.close();
+            } else if (key.label.equals(HOME)) {
+                sign.addCircle(x, y, 5.800f * dp, Path.Direction.CW);
+            } else {
+                sign.addRoundRect(x - 5.200f * dp, y - 5.200f * dp, x + 5.200f * dp, y + 5.200f * dp, 2 * dp, 2 * dp, Path.Direction.CW);
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.900f * dp);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(PortalSkin.INK);
+            c.drawPath(sign, paint);
+            paint.setStyle(Paint.Style.FILL);
         }
 
         /** The return key's sign. */

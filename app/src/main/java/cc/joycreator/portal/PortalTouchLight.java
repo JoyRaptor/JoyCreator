@@ -7,6 +7,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
@@ -47,6 +48,9 @@ final class PortalTouchLight extends Drawable {
     private final boolean still;
     private float x, y, glow;
     private boolean down;
+    /** The key under the finger: the light comes out from behind it, so that its letters stay clear. */
+    private final RectF key = new RectF();
+    private final Path cap = new Path(), round = new Path();
     /** circuit, connect, halo, rings, comet, dots or wall: what he chose for his trackpad. */
     private String style = "circuit";
 
@@ -66,6 +70,18 @@ final class PortalTouchLight extends Drawable {
         this.y = y;
         down = true;
         invalidateSelf();
+    }
+
+    /** The key the finger came down on, or nothing. */
+    void key(float left, float top, float right, float bottom) {
+        key.set(left, top, right, bottom);
+        cap.rewind();
+        round.rewind();
+        if (key.isEmpty()) return;
+        cap.addRoundRect(key, 10 * dp, 10 * dp, Path.Direction.CW);
+        round.setFillType(Path.FillType.EVEN_ODD);          // all but the key
+        round.addPath(cap);
+        round.addRect(key.left - 400 * dp, key.top - 400 * dp, key.right + 400 * dp, key.bottom + 400 * dp, Path.Direction.CW);
     }
 
     void lift() {
@@ -168,7 +184,23 @@ final class PortalTouchLight extends Drawable {
         c.drawCircle(f.x, f.y, r * dp, paint);
     }
 
+    /** Light from behind the key: full around it, and on it only so much that its letters stay clear. */
     private void spot(Canvas c, float x, float y, float r, int color, float a) {
+        if (key.isEmpty()) {
+            disc(c, x, y, r, color, a);
+            return;
+        }
+        int all = c.save();
+        c.clipPath(round);
+        disc(c, x, y, r, color, a);
+        c.restoreToCount(all);
+        c.save();
+        c.clipPath(cap);
+        disc(c, x, y, r, color, .2f * a);
+        c.restoreToCount(all);
+    }
+
+    private void disc(Canvas c, float x, float y, float r, int color, float a) {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xFF000000);
         paint.setShader(new RadialGradient(x, y, r, color, color & 0xFFFFFF, Shader.TileMode.CLAMP));

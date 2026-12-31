@@ -114,6 +114,12 @@ adb shell settings put system font_scale 1.0
 bar -e page KEYS; settle 4; see "names_as_dots"
 bar -e page KEYS -e pink yes; adb shell input tap 300 $Y; shot "names_pink_and_light"; settle 4; see "names_pink_dots"
 bar -e page KEYS -e light rings; adb shell input tap 300 $Y; shot "light_rings"
+# The words in place of the names come and go softly: a short film, as no picture shows that.
+adb shell settings put global animator_duration_scale 1; bar -e page KEYS; settle 3
+adb shell screenrecord --time-limit 7 /sdcard/words.mp4 & sleep 1.5
+adb shell input tap 300 $Y; sleep 1.6; adb shell input tap 640 $Y; wait $!; settle 1
+adb pull /sdcard/words.mp4 "$OUT/film_words.mp4" >/dev/null || echo "no film"
+adb shell settings put global animator_duration_scale 0
 sign() { python3 - <<'PY'
 import xml.etree.ElementTree as ET, re
 b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if re.match("Show the keyboard|Typing waits|Each key goes", n.get("content-desc") or "")]
@@ -141,5 +147,18 @@ bar -e page KEYS -e screen FFFFFF; settle 4; see "side_dots_white"
 bar -e page KEYS -e screen FFFFFF -e pink yes; see "side_pink_white"
 size 412 892; bar -e page APP; see "big_app"
 size 1280 800; bar -e page APP; see "tablet_app"
+# Below another phone's screen: Back, Home, Recent and the keyboard.
+size 412 892; bar -e phone yes; see "phone_keys"
+said() { python3 - "$1" <<'PY'
+import sys, xml.etree.ElementTree as ET, re
+b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if n.get("content-desc") == sys.argv[1]]
+x = list(map(int, re.findall(r"\d+", b[0]))) if b else [0, 0, 0, 0]
+print((x[0] + x[2]) // 2, (x[1] + x[3]) // 2)
+PY
+}
+set -- $(said Home); echo "home at $1 $2"; adb shell input swipe $1 $2 $1 $2 4000 & sleep 1.5; shot "phone_home_held"; wait $!; adb shell input tap $1 $2; sleep .15; shot "phone_home_touched"
+set -- $(said "Show the keyboard"); echo "keyboard at $1 $2"; adb shell input tap $1 $2; settle 2; see "phone_keyboard_out"
+size 320 640; bar -e phone yes; see "phone_keys_small"
+size 740 360; bar -e phone yes; see "phone_keys_side"
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d -s OmnibarLook:V AndroidRuntime:E | tail -n 60

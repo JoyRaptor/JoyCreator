@@ -27,7 +27,7 @@ import java.util.List;
  * adb shell am start -n com.fadcam.beta/cc.joycreator.portal.OmnibarLookActivity -e profile blender -e name Blender
  * More: page, press "Ctrl,Ctrl" (keys touched one after another), screen "FFFFFF", side right, open 2 (windows), favs 3,
  * icons yes (the phone's own programs' stand in), tab yes (put away), sheet list|key|change, same yes (five folders open),
- * screen busy (a page of small text with a task bar, white and dark: the worst to read names on).
+ * phone yes (the keys below another phone's screen instead), screen busy (a page of small text with a task bar, white and dark: the worst to read names on).
  */
 public final class OmnibarLookActivity extends Activity {
     private PortalOmnibar bar;
@@ -130,6 +130,7 @@ public final class OmnibarLookActivity extends Activity {
         bar.pinkNames(!extra("pink", "").isEmpty());
         bar.light(extra("light", "circuit"));
         root.addView(bar, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        PortalPhoneBar phone = extra("phone", "").isEmpty() ? null : phone(root);
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l == or - ol && b - t == ob - ot) return;
             root.post(() -> {
@@ -138,6 +139,10 @@ public final class OmnibarLookActivity extends Activity {
                 p.width = lying ? PortalSkin.dp(this, 420) : -1;
                 p.gravity = Gravity.BOTTOM | (lying && extra("side", "").equals("right") ? Gravity.END : Gravity.START);
                 bar.setLayoutParams(p);
+                if (phone != null) {
+                    phone(root, screen, phone, lying);
+                    return;
+                }
                 FrameLayout.LayoutParams s = (FrameLayout.LayoutParams) screen.getLayoutParams();
                 s.height = lying ? -1 : root.getWidth() * 9 / 16;
                 s.width = lying ? root.getHeight() * 16 / 9 : -1;
@@ -148,6 +153,28 @@ public final class OmnibarLookActivity extends Activity {
         });
         if (!extra("tab", "").isEmpty()) tab(root);
         root.post(() -> sheet(extra("sheet", "")));
+    }
+
+    private PortalPhoneBar phone(FrameLayout root) {
+        bar.setVisibility(View.GONE);
+        boolean[] out = {false};
+        PortalPhoneBar[] made = {null};
+        made[0] = new PortalPhoneBar(this, () -> Log.i("OmnibarLook", "back"), () -> Log.i("OmnibarLook", "home"),
+                () -> Log.i("OmnibarLook", "recent"), () -> made[0].writing(out[0] = !out[0]));
+        made[0].light(extra("light", "circuit"));
+        root.addView(made[0]);
+        return made[0];
+    }
+
+    /** As PortalScreenActivity places them: a row below the picture, or a column beside it. */
+    private void phone(FrameLayout root, View screen, PortalPhoneBar keys, boolean lying) {
+        int tall = PortalSkin.dp(this, PortalPhoneBar.TALL), wide = PortalSkin.dp(this, PortalPhoneBar.WIDE);
+        keys.lying(lying);
+        keys.setLayoutParams(new FrameLayout.LayoutParams(lying ? wide : -1, lying ? -1 : tall, Gravity.BOTTOM | Gravity.END));
+        int h = root.getHeight() - (lying ? 0 : tall), w = Math.min(root.getWidth() - (lying ? wide : 0), h * 9 / 20);
+        FrameLayout.LayoutParams s = new FrameLayout.LayoutParams(w, w * 20 / 9, Gravity.CENTER);
+        s.setMargins(0, 0, lying ? wide : 0, lying ? 0 : tall);
+        screen.setLayoutParams(s);
     }
 
     /** What lies behind the bar, as the live screen tells it. */

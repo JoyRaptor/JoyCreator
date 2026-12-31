@@ -52,6 +52,14 @@ final class PortalOmniNames extends View {
     private int here;
     /** In place of the names: what was just held, or how to go on. */
     private String said = "";
+    /**
+     * Words come and go softly, one after the other: what stands there fades, and only then the next comes up. `speaks` is what
+     * is drawn now ("" for the names), `there` how much of it, 0 to 1.
+     */
+    private static final long GOES_MS = 170, COMES_MS = 340;
+    private String speaks = "";
+    private float there = 1;
+    private long then;
     /** The names beside this one pink, as he can choose. */
     private boolean pink;
     /** 0 names, 1 dots. And how far the names still have to slide after a change. */
@@ -140,7 +148,25 @@ final class PortalOmniNames extends View {
         int n = names.length;
         if (n == 0) return;
         boolean quiet = still(getContext()), more = false;
-        float to = said.isEmpty() ? goal : 0;
+        long time = android.os.SystemClock.uptimeMillis();
+        float passed = Math.min(40, time - then);           // after a rest the first step is a small one too
+        then = time;
+        if (quiet) {
+            speaks = said;
+            there = 1;
+        } else if (!speaks.equals(said)) {
+            there -= passed / GOES_MS;
+            more = true;
+            if (there <= 0) {
+                there = 0;
+                speaks = said;
+                if (said.isEmpty()) small = 0;               // the names come back as names, not as dots
+            }
+        } else if (there < 1) {
+            there = Math.min(1, there + passed / COMES_MS);
+            more = there < 1;
+        }
+        float to = !speaks.isEmpty() ? 0 : said.isEmpty() ? goal : small, shows = there * there * (3 - 2 * there);
         small += (to - small) * (quiet ? 1 : to > small ? .1f : .28f);
         if (Math.abs(to - small) < .004f) small = to;
         else more = true;
@@ -149,13 +175,14 @@ final class PortalOmniNames extends View {
         else more = true;
         getLocationInWindow(on);
         float middle = getWidth() / 2f, word = 19 * dp, dot = 27 * dp;
-        if (!said.isEmpty()) {
-            if (say(c, middle, word, quiet) || more) postInvalidateOnAnimation();
+        if (!speaks.isEmpty()) {
+            boolean comes = speaks.equals(said);
+            if (say(c, middle, word + (comes ? (1 - shows) * 5 * dp : 0), shows, quiet) || more) postInvalidateOnAnimation();
             return;
         }
         places(middle);
         float e = small * small * (3 - 2 * small);
-        int kept = c.saveLayer(0, 0, getWidth(), getHeight(), null);
+        int kept = c.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * shows));
         for (int i = 0; i < n; i++) more |= row(c, i, middle, word, dot, e, quiet);
         soften(c, 0, 30 * dp);
         soften(c, getWidth(), -30 * dp);
@@ -249,13 +276,13 @@ final class PortalOmniNames extends View {
         c.drawText(s, 0, y, p);
     }
 
-    private boolean say(Canvas c, float x, float y, boolean quiet) {
-        String s = TextUtils.ellipsize(said, now, getWidth() - 12 * dp, TextUtils.TruncateAt.END).toString();
+    private boolean say(Canvas c, float x, float y, float shows, boolean quiet) {
+        String s = TextUtils.ellipsize(speaks, now, getWidth() - 12 * dp, TextUtils.TruncateAt.END).toString();
         ink.judge(one, on[0] + x, on[1] + y, now.measureText(s), 18 * dp);
         boolean more = one.ease(quiet ? 1 : .2f);
         c.save();
         c.translate(x, y);
-        words(c, s, now, PortalInk.mix(0xFFFF7FB6, 0xFFD61668, one.dark), one, 1);
+        words(c, s, now, PortalInk.mix(0xFFFF7FB6, 0xFFD61668, one.dark), one, shows);
         c.restore();
         return more;
     }

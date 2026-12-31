@@ -36646,6 +36646,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private final Runnable maskAidsRedraw = () -> {
         if (overlayLayer != null) overlayLayer.invalidate();
+        // The layer under the film's effects draws the aids too: left alone it kept the outline after Close (12-31).
+        if (overlayLayerBelow != null) overlayLayerBelow.invalidate();
         if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         if (fxLivePreview != null) fxLivePreview.drawAgain();
     };

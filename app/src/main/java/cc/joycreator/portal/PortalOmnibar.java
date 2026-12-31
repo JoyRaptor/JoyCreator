@@ -156,14 +156,14 @@ final class PortalOmnibar extends LinearLayout {
         slot.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(TALL)));
         line.addView(slot, new LayoutParams(0, dp(TALL), 1));
 
-        right = new Cap(c);
+        right = new Cap(c, "enter");
         right.share(dp(16), dp(12), dp(14));               // no larger than the keys beside it
         right.setOnClickListener(v -> {
             right.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             glow.flash(right);
             keys.right();
         });
-        int end = dp(PortalLook.of(c).narrows() ? 62 : 56);
+        int end = dp(PortalLook.of(c).part("enter").narrows() ? 62 : 56);
         LayoutParams r = new LayoutParams(end, dp(TALL));
         r.setMarginStart(dp(12));                  // on its own, not the next key of the row
         line.addView(right, r);
@@ -940,11 +940,16 @@ final class PortalOmnibar extends LinearLayout {
         private long seen;
 
         Cap(Context c) {
+            this(c, "row");
+        }
+
+        /** @param part whose look it wears, see {@link PortalLook#part}. */
+        Cap(Context c, String part) {
             super(c);
             dp = getResources().getDisplayMetrics().density;
             sp = getResources().getDisplayMetrics().scaledDensity;
             setFocusable(false);
-            look = PortalLook.of(c);
+            look = PortalLook.of(c).part(part);
             look.letters(c, paint);
             still = PortalOmniNames.still(c);
             paint.setTextAlign(Paint.Align.CENTER);
@@ -1184,7 +1189,7 @@ final class PortalOmnibar extends LinearLayout {
                 returns(c, x, y - (look.narrows() ? 9 : 8) * dp, ink);
                 text(c, key.label, x, y + (look.narrows() ? 6.5f : 8.5f) * dp, like(13, 15), ink);
             } else if (key.label.equals("⌨")) {
-                PortalKeySign.draw(c, paint, true, x, y, .72f * dp, 1, 0, 0);
+                keys(c, x, y, ink);
             } else if (key.label.equals(BACK) || key.label.equals(HOME) || key.label.equals(RECENT)) {
                 phone(c, x, y - 8 * dp, ink);
                 text(c, key.sub, x, y + 9 * dp, like(12.5f, 14), ink);
@@ -1203,6 +1208,13 @@ final class PortalOmnibar extends LinearLayout {
                 paint.setColor(ink);
                 c.drawRoundRect(x - 10 * dp, face.bottom - 6 * dp, x + 10 * dp, face.bottom - 3.4f * dp, 2 * dp, 2 * dp, paint);
             }
+        }
+
+        /** Back to the keys: three of them. Not the computer with its keyboard, that one says where typing goes. */
+        private void keys(Canvas c, float x, float y, int ink) {
+            paint.setColor(ink);
+            for (int i = -1; i <= 1; i++)
+                c.drawRoundRect(x + (i * 10 - 4) * dp, y - 4.5f * dp, x + (i * 10 + 4) * dp, y + 4.5f * dp, 2.4f * dp, 2.4f * dp, paint);
         }
 
         /** A key of a player: as every other key, with its sign; Play is the one that glows. */

@@ -815,7 +815,7 @@ public final class TextBoxRenderer {
             p.setStrokeWidth(com.fadcam.ui.faditor.model.TextOverlayItem.decorRadiusPx(strokeWidthPx, fontPx));
             p.setColor(CaptionAnimator.applyAlpha(run.stroke, animAlpha));
             ink(c, p, runText, x, baseY, fontPx, ownLine, 0f);
-            if (joined) back = p.getStrokeWidth() / 2f;
+            if (joined) back = p.getStrokeWidth() / 2f + 2f;     // and past its soft edge, which left a hairline
         }
         float glowRadiusPx = o.animatedGlowRadiusPx(mediaMs);
         if (glowRadiusPx > 0f && run.glow != Color.TRANSPARENT) {

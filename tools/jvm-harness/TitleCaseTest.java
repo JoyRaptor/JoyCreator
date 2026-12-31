@@ -1,4 +1,5 @@
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.TextStyleResolver;
 
 /**
  * STU-titleedge: a title's drawn letters stand one for one on its typed letters, in every case choice. The renderer lays the
@@ -37,6 +38,14 @@ public class TitleCaseTest {
         check("all caps is the capitals", drawn("caf\u00e9 one", TextOverlayItem.CASE_ALL_CAPS).equals("CAF\u00c9 ONE"), drawn("caf\u00e9 one", TextOverlayItem.CASE_ALL_CAPS));
         // Letters of two places (Deseret) have capitals too: whole words that keep their length are made capitals as before.
         check("a letter of two places still gets its capital", drawn("\ud801\udc28", TextOverlayItem.CASE_ALL_CAPS).equals("\ud801\udc00"), "it did not");
+        // Part of a title in another colour, ending on such a letter: the letters after it keep their places.
+        for (int i = 0; i < words.length; i++) for (int end = 1; end <= words[i].length(); end++) for (String how : cases) {
+            StringBuilder b = new StringBuilder();
+            TextStyleResolver.applyCaseToRange(b, words[i], 0, end, how, true);
+            int first = b.length();
+            TextStyleResolver.applyCaseToRange(b, words[i], end, words[i].length(), how, false);
+            check(how + ": word " + i + " coloured up to letter " + end + " keeps its places", first == end && b.length() == words[i].length(), first + " and " + b.length());
+        }
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

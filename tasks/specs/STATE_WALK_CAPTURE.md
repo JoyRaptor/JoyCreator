@@ -36,6 +36,9 @@ settings take sometimes stop at the first finding. Nothing was mended.
    same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **The walks
    are red for this** since 12-31: a film's sound may be at most 1.5 s shorter than its picture (the worst of ours was 0.5 s). The camera's
    walks have a method for each recorder; the old one's (`...OldRecorder`) stand in `tools/cloud/known-red.txt` by the row CAP-oldsound.
+   **Ours fell short once**: 43.4 s of sound in a full-screen take of 49.6 s, on a slow machine (run 52979270627). The repeat on a fast one
+   had it whole (52993513933). Ours is not on the list, so its walk is red when that comes again. The sound's feed is shared by both
+   recorders and fills a hole with silence only up to 5 s; that this hole was longer is likely, not proved.
 2. **Old recorder: the player can say too short a length** (four of ten films played): 0:29 for a film of 44 s, 0:33 for 40, 0:33 for 39, 0:34
    for 39. Its time runs on past that number. With our recorder the player was never more than 4 s off. Cause not known.
 3. **Old recorder: a second take right after the first held 5 to 12 pictures in 10 to 12 s** (four such takes), where ours held 17 or more. The walk goes red at 5.

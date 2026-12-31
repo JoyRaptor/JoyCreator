@@ -179,6 +179,25 @@ public final class TextBoxRenderer {
         return sb.toString();
     }
 
+    /** The letters of the typed words as they are drawn, one for one: what the title's editor measures its cursor by. */
+    @NonNull
+    static String drawnLetters(@NonNull TextOverlayItem o, @NonNull String typed) {
+        return displayFor(o, typed, drawnRuns(o, typed));
+    }
+
+    /** The parts of the typed words that are drawn in one style each. */
+    @NonNull
+    static List<TextStyleResolver.Run> drawnRuns(@NonNull TextOverlayItem o, @NonNull String typed) {
+        return runsFor(o, typed);
+    }
+
+    /** How much larger than its text size a title set to Fit is drawn; 1 for every other. */
+    static float fitted(@NonNull TextOverlayItem o, @Nullable String text, float fontPx) {
+        String authored = normalise(text);
+        List<TextStyleResolver.Run> runs = runsFor(o, authored);
+        return fitFontPx(o, displayFor(o, authored, runs), runs, fontPx) / fontPx;
+    }
+
     /**
      * FIT: the font size that makes the box's widest line fill its width. Both {@link #measure}
      * and {@link #draw} call this first, so the preview, the texture path and the export size the

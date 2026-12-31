@@ -350,7 +350,12 @@ final class StateWalkMaskHand implements AutoCloseable {
             Look.main(() -> {
                 View v = Look.firstIn(a.getWindow().getDecorView(), x -> x instanceof com.fadcam.ui.faditor.compositor.FxPreviewTextureView && x.isShown());
                 if (v == null) return;
-                b[0] = ((android.view.TextureView) v).getBitmap();
+                // Over black, as it lies on the editor's canvas: where a main clip is cut away the view is see-through.
+                Bitmap raw = ((android.view.TextureView) v).getBitmap();
+                b[0] = Bitmap.createBitmap(raw.getWidth(), raw.getHeight(), Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas onBlack = new android.graphics.Canvas(b[0]);
+                onBlack.drawColor(0xFF000000);
+                onBlack.drawBitmap(raw, 0, 0, null);
                 at[0] = Look.place(v);
             });
             if (b[0] == null) throw new AssertionError("the picture is not drawn by the GPU view");

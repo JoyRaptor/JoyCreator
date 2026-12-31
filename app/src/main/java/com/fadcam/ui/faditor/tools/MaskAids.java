@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.os.Build;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -19,8 +18,8 @@ import java.util.WeakHashMap;
 /**
  * The two editing aids of a mask (the owner, 2026-12-30), alive only while a Mask tab is on screen:
  * <ul>
- * <li><b>Outline</b>: a thin line along the mask's shape, the opposite of what lies under it, so it shows on anything
- *     (also on a duplicated layer over its twin).</li>
+ * <li><b>Outline</b>: a thin line along the mask's shape, white edged in black, so it shows on anything (also on a
+ *     duplicated layer over its twin).</li>
  * <li><b>Hidden part, faint</b>: what the mask hides is still seen at {@link #FAINT} of its strength, so a mask can be
  *     steered onto a thing that would otherwise have vanished.</li>
  * </ul>
@@ -142,17 +141,20 @@ public final class MaskAids {
         if (p == null) {
             p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setStyle(Paint.Style.STROKE);
-            p.setColor(0xFFFFFFFF);
-            // White in "difference" turns every colour into its opposite. Before Android 10 there is no such
-            // blend for a Canvas: a white line with a dark rim instead, which also shows on anything.
-            if (Build.VERSION.SDK_INT >= 29) p.setBlendMode(android.graphics.BlendMode.DIFFERENCE);
-            else p.setShadowLayer(1.5f, 0f, 0f, 0xFF000000);
             line = p;
         }
-        p.setStrokeWidth(px);
         int save = canvas.save();
         canvas.clipRect(left, top, left + w, top + h);
         canvas.translate(left, top);
+        // A white hairline edged in black: one of the two shows on anything. The owner's idea was a "difference" line
+        // (the opposite of what lies under it); a Canvas blend cannot do that here, because the picture under this
+        // layer is drawn by the GPU view in a surface of its own, and the blend then sees nothing to oppose (tried
+        // 12-31: it came out as a dim line on a blue clip).
+        p.setColor(0xFF000000);
+        p.setStrokeWidth(px * 3f);
+        canvas.drawPath(shape, p);
+        p.setColor(0xFFFFFFFF);
+        p.setStrokeWidth(px);
         canvas.drawPath(shape, p);
         canvas.restoreToCount(save);
     }

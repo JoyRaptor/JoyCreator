@@ -33,6 +33,8 @@ public final class SoundFeed {
     private final Into into;
     private final TakeClock take;
     private final int rate, frame;
+    @Nullable private BooleanSupplier lost;
+    private boolean gaveUp;
     private long end, last = -1;        // the sound begins where the take does: Android's own reader puts a late one at 0
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
@@ -55,6 +57,9 @@ public final class SoundFeed {
         this.frame = channels * 2;
     }
 
+    /** Asked when sound is lost because the encoder took none, until it says true: the person was told. On the sound's thread. */
+    public void onLost(@Nullable BooleanSupplier tell) { lost = tell; }
+
     /** The time the last piece got; the end of the sound may not stand before it. */
     public long last() { return Math.max(0, last); }
 
@@ -71,10 +76,17 @@ public final class SoundFeed {
                 continue;
             }
             long at = take.at(heard), hole = at - end;
-            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) return;
+            if (gaveUp) {
+                gaveUp = false;
+                FLog.w(TAG, "The sound from " + end / 1000 + " to " + at / 1000 + " ms is lost: " + (hole <= MOST_US ? "silence stands in for it" : "the film has a hole there"));
+            }
+            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) {
+                if (on.getAsBoolean()) lost(size - offset);
+                return;
+            }
             ByteBuffer room = wait(on);
             if (room == null) {
-                FLog.w(TAG, "The sound encoder takes nothing: " + (size - offset) + " bytes lost");
+                if (on.getAsBoolean()) lost(size - offset);
                 return;
             }
             int n = Math.min(size - offset, room.remaining());
@@ -87,6 +99,12 @@ public final class SoundFeed {
             give(n, at);
             offset += n;
         }
+    }
+
+    private void lost(int bytes) {
+        FLog.w(TAG, "The sound encoder takes nothing: " + bytes + " bytes lost");
+        gaveUp = true;
+        if (lost != null && lost.getAsBoolean()) lost = null;
     }
 
     private boolean silence(long us, @NonNull BooleanSupplier on) {

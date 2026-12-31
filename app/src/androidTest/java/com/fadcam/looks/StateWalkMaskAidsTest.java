@@ -63,21 +63,21 @@ public final class StateWalkMaskAidsTest {
                 if (!h.ticked(FAINT)) throw new AssertionError("\"" + FAINT + "\" is not ticked");
             });
             h.look.step("tab-open-the-hidden-part-is-faint-and-the-rim-has-a-line", () -> {
-                Bitmap open = h.sharpNow("2-tab-open");
+                Bitmap open = h.pictureNow("2-tab-open");
                 h.aided("2-tab-open", open, with[1], without[1], mask, 1 / 3f, false);
-                double line = h.rim("2-tab-open", open, mask);
+                double line = h.rim("2-tab-open", mask);
                 if (line < 0.8) throw new AssertionError("no outline: a line on only " + Math.round(line * 100) + "% of the rim");
             });
             h.look.step("without-the-outline-tick-no-line", () -> {
                 h.tick(OUTLINE, false);
-                Bitmap open = h.sharpNow("3-no-outline");
+                Bitmap open = h.pictureNow("3-no-outline");
                 h.aided("3-no-outline", open, with[1], without[1], mask, 1 / 3f, false);
-                double line = h.rim("3-no-outline", open, mask);
+                double line = h.rim("3-no-outline", mask);
                 if (line > 0.1) throw new AssertionError("the outline stayed: a line on " + Math.round(line * 100) + "% of the rim");
             });
             h.look.step("without-the-faint-tick-the-hidden-part-is-gone", () -> {
                 h.tick(FAINT, false);
-                h.aided("4-no-faint", h.sharpNow("4-no-faint"), with[1], without[1], mask, 0f, false);
+                h.aided("4-no-faint", h.pictureNow("4-no-faint"), with[1], without[1], mask, 0f, false);
             });
             h.look.step("both-ticks-are-remembered", () -> {
                 h.closeDrawer();
@@ -85,9 +85,9 @@ public final class StateWalkMaskAidsTest {
                 if (h.ticked(OUTLINE) || h.ticked(FAINT)) throw new AssertionError("a tick came back by itself");
                 h.tick(OUTLINE, true);
                 h.tick(FAINT, true);
-                Bitmap open = h.sharpNow("5-both-again");
+                Bitmap open = h.pictureNow("5-both-again");
                 h.aided("5-both-again", open, with[1], without[1], mask, 1 / 3f, false);
-                if (h.rim("5-both-again", open, mask) < 0.8) throw new AssertionError("the outline did not come back");
+                if (h.rim("5-both-again", mask) < 0.8) throw new AssertionError("the outline did not come back");
             });
             Bitmap[] masked = h.previews("6-drawer-closed", AT);
             for (int i = 0; i < AT.length; i++) {
@@ -113,7 +113,7 @@ public final class StateWalkMaskAidsTest {
                 if (h.ticked(StateWalkMaskHand.INSIDE)) throw new AssertionError("a saved hole is shown as \"" + StateWalkMaskHand.INSIDE + "\"");
             });
             h.look.step("the-hole-shows-faintly-while-the-tab-is-open", () -> {
-                Bitmap open = h.sharpNow("3-tab-open");
+                Bitmap open = h.pictureNow("3-tab-open");
                 h.aided("3-tab-open", open, with, without, mask, 1 / 3f, true);
             });
             h.look.step("closed-it-is-still-a-hole", () -> h.masked("4-closed", h.preview(2000, "4-closed"), with, without, mask, true));

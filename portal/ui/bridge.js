@@ -31,6 +31,8 @@
       if (m.id !== undefined) window.__portalReply(m); else window.__portalEvent(m);
     };
     native_.postMessage(JSON.stringify({ id: 0, cmd: 'hello' }));
+    // On the phone the mixer lies under the first page: nothing of it shows before that page is chosen (home.js).
+    if (document.body) document.body.classList.add('early');
   }
 
   function pretend(m) {

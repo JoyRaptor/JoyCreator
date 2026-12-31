@@ -2,6 +2,8 @@
 #leave{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:6;height:40px;border-radius:9px;background:#f2f0fb;color:#14111f;font-weight:600;font-size:14px}
 #home{display:none}
 body:has(#home):not(.home):not(.live) #leave{display:block}
+/* Until the first page is chosen only the wall behind shows, never the mixer. */
+body.early{background:none}body.early>*{visibility:hidden}
 body.home{display:block;padding:0}
 body.home #scr,body.home #tray,body.home footer{display:none}
 body.home #stage{width:100%;height:100%;max-height:none;border-radius:0}

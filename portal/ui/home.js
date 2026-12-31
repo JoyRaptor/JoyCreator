@@ -636,6 +636,7 @@ const HandKeys = (() => {
   }
 
   function go(view) {
+    document.body.classList.remove('early');
     if (view !== state.view) { if (view === 'pen') penOn(); else if (state.view === 'pen') penOff(); }
     state.view = view;
     state.message = '';

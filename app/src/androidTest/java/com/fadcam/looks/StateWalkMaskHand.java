@@ -389,14 +389,19 @@ final class StateWalkMaskHand implements AutoCloseable {
         Bitmap last = null;
         for (int i = 0; i < 10; i++) {
             Look.sleep(1000);
-            Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
-            Rect c = canvas();
-            Bitmap now = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
+            Bitmap now = now();
             if (last != null && off(now, last) < 0.002) { last = now; break; }
             last = now;
         }
         save(last, name + "-preview-" + ms);
         return last;
+    }
+
+    /** The film's picture as it is on the screen at this instant, whatever is open. */
+    Bitmap now() {
+        Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        Rect c = canvas();
+        return Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
     }
 
     Bitmap[] previews(String name, long... at) throws Exception {

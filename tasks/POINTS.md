@@ -18,24 +18,24 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 463 points**
+**Total open: 457 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 119 |
-| JoyBrush | 85 |
+| JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
-| Library/files/safety | 29 |
-| App-wide UI | 23 |
+| Library/files/safety | 24 |
+| App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **463** |
+| **Total** | **457** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -57,7 +57,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-rangepoint | Export > Range > Custom loses the decimal point: "0:01.2" leaves "0:012", "1.2" leaves "12", though the label offers "0:12.500, or seconds"; likely the boxes' input type refuses ".". StateWalkRangeTest is red on it; the exported part of a film needs a phone (FFmpeg does not run on the emulator) | 2 | Surface walk 5, 12-31 | open |
 | STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
 | STU-smalltap | On a small object the second single tap does not open its drawer (a picture a fifth of the film high every time; a default-size title nearly every time); likely the handles' touch areas cover the whole object | 3 | Surface walk 5, 12-31 | open |
-| STU-casedouble | By eye: with the title drawer open, changing the case shows the old words under the new for a moment, after Small caps still slightly doubled 4 s later; the closed preview and the film are clean | 1 | Surface walk 5, 12-31 | open |
+| STU-casedouble | MENDED and landed 12-31 for titles: the title's own view waits until the effects picture has drawn a frame without the old words. Left: sprites, captions and visualizers are still given back at once and could double the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | A look such as Warm is in the film but not fully in the preview: preview grey-pink, film orange-tan, 71 to 75 % of the picture differs. The look's colour table (LUT) is drawn only at export (a comment in ColorGradeGlSource says so); Cinematic, Cool, Vivid, Vintage set one too. Sliders alone match. StateWalkFilterTest is red on it | 5 | Surface walk 6, 12-31 | open |
 | STU-filterreopen | After leaving and reopening, a clip's colour can no longer be changed in the Filter sheet: Exposure moves and the picture does not; "Reset all" leaves the look on. Opening turns the filter values into effect cards (FxGradeMigration) and the sheet still writes the old values, which nothing reads; "Copy look to all" probably copies a look that does not show | 4 | Surface walk 6, 12-31 | open |
 | STU-pausecut | Pausing just after a cut leaves the earlier clip's picture on screen for 8 s or more; Export single frame then saves the next clip's frame, not the one on screen (5 of 6 pauses in one run, 0 of 3 in another). restOnPicture does nothing, most likely because it asks playerHoldsClip. StateWalkFrameTest is red on it | 3 | Surface walk 6, 12-31 | open |
@@ -139,7 +139,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (85)
+## JoyBrush (83)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -151,7 +151,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-wordsfreeze | MENDED and landed 12-31: words with a look are shaped on a thread of their own, the pop-up says "Drawing…" until they are ready, then they go in as one Undo; Cancel works meanwhile; moving paint costs far less (Resample, equal to the old byte for byte), which serves Select too. Emulator: Place about 2 s against 3 to 4 s. Left: time Place and Change with a look on the Note 9; one emulator run of 49 s stays unexplained | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-cropdone | MENDED and landed 12-31: the note with Done stays as long as the crop frame and goes with it; one Undo gives the old size back. Left: a phone; the note can lie over the page's lower handle on a full-height page (touches pass through it except on Done); once the screen reader's list lacked the note for a moment | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
-| JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
 | JB-openrecent | BUILT and landed 12-30: Files > Recent drawings. Left: a phone; opening from Recent puts a second JoyBrush over the first; deleting the open drawing from the list. WAS: No Open / Recent in JoyBrush's own menu (listed at JbMenuGroups.kt:44, no row built): the drawings list opens only from the lobby or by asking Joybot | 1 | Surface, 12-30 (read) | open |
 | JB-smallfinds | MENDED and landed 12-30 (gradient kept after a reopen, Flatten's words, STATE's doors, and found on the way: "Remember my choice" closed Flatten's question doing nothing). Left: a phone. WAS: Read, not run: the paint bucket forgets its gradient after JoyBrush is reopened (JoyBrushActivity.kt: checked at 1656, 6007, 6009 before it is loaded at 5938+); "Dim the rest while selecting" cannot be turned off (the switch is never shown, SelectSettingsView.kt:38); Flatten's question still points to the "..." menu that is gone (line 2112); nine STATE lines send people to doors that moved into Joybot's tiles (STATE to be corrected) | 1 | Surface, 12-30 (read) | open |
@@ -337,7 +336,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 
-## Library/files/safety (29)
+## Library/files/safety (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -361,9 +360,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| LIB-indexrace | THE ROW THAT MATTERS MOST (12-31). Two processes write the chosen folder's own files with the same temp names and a lock that holds in one process only: in run 52952733302 the export (:export) and MusicScape saving a look (main) both failed on index.json and, by reconstruction, the folder was left WITHOUT its list; the next opening would take the list as empty and the origin, made date and fingerprints of every file would be gone (names come back by scan). The person is also told the copy failed though the film is there. Ruled: only the main process writes the folder's own files; every other process opens as guest and leaves an arrival note in the app's private storage; a missing list in a folder that has files is rebuilt by scan, never taken as empty; main's recovery never deletes what a live guest is writing. No change to the folder's format. Forced-interleaving test red first. Portal's sync must skip .joycreator (its lead is told) | 8 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
+| LIB-indexrace | MENDED and landed 12-31: only the main process writes the folder's own files; the exporter opens the folder as a guest, leaves a note, and main saves the list; a missing or cut-off list is rebuilt by a scan, never taken as empty (two-process test 31 of 50 red before, 50 of 50 green after). Left: a phone; ExportBesideLookTest gets a check that Watch / Share / Show in Library come within 10 s and Watch opens the film (they now follow "complete" by a moment, longer with a busy folder); an export ending while the app is closed, taken in at the next start, walked on a device; a kill between the film and its note loses the film's origin; opening a very large folder without a list not timed; a missing folders.json loses jobs of custom-named folders; StudioMirror reads a missing studio.json as starting fresh; Portal's sync not covered | 3 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
 
-## App-wide UI (23)
+## App-wide UI (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -393,6 +392,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | APP-popbars | Every pop-up over a full-screen room brings the system's bars back: in Studio the clock lies over the top bar and back/home/recents over the tool row while "Export failed", "Rename project", the Export window or the "Film shape" sheet is open, gone about 3 s after it closes (StateWalkWindowBarsTest, run 52957528501). A pop-up is its own window and never asks for full screen. Mend: a pop-up over a full-screen screen asks for the same, one helper from dialogkit/JoyDialog plus the sheets | 3 | Surface, 12-31 | owner |
+| APP-glasswall | On glass, a pop-up that has just opened can keep the solid card's wall over the blurred picture, without the glass tint; the tint comes only when the card is drawn anew, so the wall changes look when the card grows or comes back (by reading: JoyDialogCard.setBehind redraws the card but not its tint view). Seen in one cloud run's pictures (52964446736); repeat it before mending | 1 | Surface, 12-31 | Surface |
 
 ## Play build (3)
 
@@ -1491,3 +1491,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-splitjoin mended, 3 to 1. Total 468
 - 2026-12-31 STU-tapeheard built, 5 to 2. Total 465
 - 2026-12-31 STU-overlayblink mended, 3 to 1. Total 463
+- 2026-12-31 JB-fingerhint done (-2), as the owner ruled: one plain line once, no button, no settings row; Joybot's help made true. Not on a real pen and phone yet. Total 461
+- 2026-12-31 LIB-indexrace mended, 8 to 3. Total 456
+- 2026-12-31 STU-casedouble mended for titles, row stays at 1 for sprites, captions and visualizers. Total 456
+- 2026-12-31 the pink tab keeps its strength on glass (landed, had no row); new APP-glasswall +1. Total 457

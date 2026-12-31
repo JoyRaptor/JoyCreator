@@ -948,6 +948,10 @@ final class PortalOmnibar extends LinearLayout {
             invalidate();
         }
 
+        /** Its name is written on it: the bubble that HoverLabels hangs on every button would only say it again, in grey. */
+        @Override public void setTooltipText(@Nullable CharSequence words) {
+        }
+
         void bare(boolean on) {
             if (bare == on) return;
             bare = on;

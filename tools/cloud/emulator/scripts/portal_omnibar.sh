@@ -115,10 +115,11 @@ bar -e page KEYS; settle 4; see "names_as_dots"
 bar -e page KEYS -e pink yes; adb shell input tap 300 $Y; shot "names_pink_and_light"; settle 4; see "names_pink_dots"
 bar -e page KEYS -e light rings; adb shell input tap 300 $Y; shot "light_rings"
 # The words in place of the names come and go softly: a short film, as no picture shows that.
-bar -e page KEYS; settle 3
+adb shell settings put global animator_duration_scale 1; bar -e page KEYS; settle 3
 adb shell screenrecord --time-limit 7 /sdcard/words.mp4 & sleep 1.5
 adb shell input tap 300 $Y; sleep 1.6; adb shell input tap 640 $Y; wait $!; settle 1
 adb pull /sdcard/words.mp4 "$OUT/film_words.mp4" >/dev/null || echo "no film"
+adb shell settings put global animator_duration_scale 0
 sign() { python3 - <<'PY'
 import xml.etree.ElementTree as ET, re
 b = [n.get("bounds") for n in ET.parse("/tmp/ui.xml").iter("node") if re.match("Show the keyboard|Typing waits|Each key goes", n.get("content-desc") or "")]

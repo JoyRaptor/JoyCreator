@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 458 points**
+**Total open: 456 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 115 |
+| Studio | 113 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **458** |
+| **Total** | **456** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (115)
+## Studio (113)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -57,7 +57,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
 | STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED and landed 12-31 for titles: the title's own view waits until the effects picture has drawn a frame without the old words. Left: sprites, captions and visualizers are still given back at once and could double the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
-| STU-lookprev | A look such as Warm is in the film but not fully in the preview: preview grey-pink, film orange-tan, 71 to 75 % of the picture differs. The look's colour table (LUT) is drawn only at export (a comment in ColorGradeGlSource says so); Cinematic, Cool, Vivid, Vintage set one too. Sliders alone match. StateWalkFilterTest is red on it | 5 | Surface walk 6, 12-31 | open |
+| STU-lookprev | MENDED and landed 12-31: Warm, Cinematic, Cool, Vivid, Vintage show in the preview as in the film (paused, scrubbed, playing, reopened, cropped, a still, half strength); one order, the table then the sliders. Left: a phone (its graphics chip; a short hitch the first time a look is met while playing: the table is read on the drawing thread, 57 to 320 ms on the emulator); looks from imported packs not walked; after a cut or scrub on a slow machine the old clip's frame can stand a moment under the new clip's look | 1 | Surface walk 6, 12-31 | open |
+| STU-pipfilter | The Filter sheet opens for a picture-in-picture clip but a look's table does nothing there, in the preview or the film: make it work or do not offer it | 2 | Surface, 12-31 | Surface |
 | STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | Pausing just after a cut leaves the earlier clip's picture on screen for 8 s or more; Export single frame then saves the next clip's frame, not the one on screen (5 of 6 pauses in one run, 0 of 3 in another). restOnPicture does nothing, most likely because it asks playerHoldsClip. StateWalkFrameTest is red on it | 3 | Surface walk 6, 12-31 | open |
 | STU-w6small | Small, from walk 6: after a finished export the phone's status bar can lie over Export and take the first tap (with STU-exportkilled's bars: the helper is looking); right after a pause past a cut the pink time label read 44 ms less than the playhead; a clip without sound still shows the voice-cleaning chips under Effects | 2 | Surface walk 6, 12-31 | open |
@@ -1508,3 +1509,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new STU-framewrong +3 (owed to a phone; the emulator's decoder is the cause found). Total 460
 - 2026-12-31 STU-rangepoint mended, 2 to 1. Total 459
 - 2026-12-31 STU-exportkilled second part (the Library's pill), 2 to 1. Total 458
+- 2026-12-31 STU-lookprev mended, 5 to 1; new STU-pipfilter +2. Total 456

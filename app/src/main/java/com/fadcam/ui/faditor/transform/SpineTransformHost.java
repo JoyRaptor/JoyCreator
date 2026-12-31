@@ -79,8 +79,57 @@ public final class SpineTransformHost implements TransformOverlayView.Host {
     /** The whole transform as it was when the gesture began — the ONE undo snapshot. */
     private Clip.SpineSnapshot before;
 
+    /**
+     * The bend, through the seam pictures, sprites and a video on top use (STU-bendmain). Null = no bend offered. Both
+     * the film ({@code ClipBendExportEffect}) and the preview draw a main clip's bend over the same box this host's
+     * {@link #readQuad} gives, so the net lies on the picture.
+     */
+    @androidx.annotation.Nullable private final MeshBendSeam bend;
+
     public SpineTransformHost(@NonNull Bridge bridge) {
+        this(bridge, null);
+    }
+
+    public SpineTransformHost(@NonNull Bridge bridge, @androidx.annotation.Nullable MeshBendSeam bend) {
         this.bridge = bridge;
+        this.bend = bend;
+    }
+
+    // ── The bend, handed to the shared seam ──────────────────────────────────────
+
+    @Override
+    public boolean supportsBend() { return bend != null; }
+
+    @Override
+    public boolean hasBend() { return bend != null && bend.hasBend(); }
+
+    @Override
+    public int bendHandleCount() { return bend == null ? 0 : bend.handleCount(); }
+
+    @Override
+    public int bendGridSide() { return bend == null ? 0 : bend.gridSide(); }
+
+    @Override
+    public boolean bendHandlePosition(int i, @NonNull float[] h, @NonNull float[] out2) {
+        return bend != null && bend.handlePosition(i, h, out2);
+    }
+
+    @Override
+    public boolean bendDragTo(int i, @NonNull float[] hInv, float stageX, float stageY) {
+        return bend != null && bend.dragTo(i, hInv, stageX, stageY);
+    }
+
+    /** One drag of a dot, one undo step: the snapshot {@link #beginGesture} takes holds the bend too. */
+    @Override
+    public void beginBendGesture() {
+        if (bend != null) bend.begin();
+        beginGesture();
+    }
+
+    @Override
+    public void commitBendGesture(@NonNull String what) {
+        if (bend != null) bend.commit();
+        commitGesture(what);
     }
 
     // ── Reading ──────────────────────────────────────────────────────────
@@ -331,6 +380,8 @@ public final class SpineTransformHost implements TransformOverlayView.Host {
     @Override
     public void resetObjectGeometry() {
         bridge.clip().clearSpineTransform();
+        // The object reset clears a bend too, as it does for a picture, a sprite and a video on top.
+        if (bend != null) bridge.clip().setMesh(null);
         bridge.onSpineTransformChanged();
     }
 

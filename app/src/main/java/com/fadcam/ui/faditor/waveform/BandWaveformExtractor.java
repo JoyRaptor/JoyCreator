@@ -97,7 +97,10 @@ public class BandWaveformExtractor {
     }
 
     private final Context context;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ThreadPoolExecutor executor = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
+    /** What is being read now is not wanted any more: it stops and nobody is told. */
+    private volatile boolean dropped;
 
     public BandWaveformExtractor(@NonNull Context context) {
         this.context = context.getApplicationContext();
@@ -105,6 +108,12 @@ public class BandWaveformExtractor {
 
     public void shutdown() {
         executor.shutdownNow();
+    }
+
+    /** Nothing asked for up to now is wanted any more (the bands are split elsewhere): what waits goes, what runs stops. */
+    public void forget() {
+        dropped = true;
+        executor.getQueue().clear();
     }
 
     private volatile boolean peaksToo;
@@ -122,6 +131,7 @@ public class BandWaveformExtractor {
                              int lowHz, int presHz, int highHz, boolean presenceOn,
                              @NonNull Callback callback) {
         executor.execute(() -> {
+            dropped = false;
             try {
                 BandedWaveformData cached = readCache(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn);
@@ -130,7 +140,7 @@ public class BandWaveformExtractor {
                     if (cached.peaks != null || !peaksToo) return;
                     try {
                         BandedWaveformData again = extract(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, null);
-                        if (!again.complete) return;   // what is shown stays
+                        if (dropped || !again.complete) return;   // what is shown stays
                         callback.onReady(again);
                         writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, again);
                     } catch (Exception e) {
@@ -140,6 +150,7 @@ public class BandWaveformExtractor {
                 }
                 BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn, callback::onProgress);
+                if (dropped) return;
                 callback.onReady(data);   // on screen first: keeping it for next time can wait
                 if (data.complete) {
                     writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, data);
@@ -149,6 +160,7 @@ public class BandWaveformExtractor {
                     FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
                 }
             } catch (Exception e) {
+                if (dropped) return;
                 FLog.e(TAG, "Band waveform extraction failed", e);
                 callback.onError(e.getMessage() != null ? e.getMessage() : "extraction failed");
             }
@@ -399,7 +411,7 @@ public class BandWaveformExtractor {
             boolean endedEarly = false, reachedEnd = false, eos = false;
             int drainStalls = 0;
             while (!outputDone) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (dropped || Thread.currentThread().isInterrupted()) {
                     endedEarly = true;
                     break;
                 }
@@ -575,7 +587,7 @@ public class BandWaveformExtractor {
             float lastReported = 0f;
             int drainStalls = 0;
             while (!outputDone) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (dropped || Thread.currentThread().isInterrupted()) {
                     endedEarly = true;
                     break;
                 }

@@ -134,6 +134,7 @@ STUDIO_SUITES="$STUDIO_SUITES playintent" # STU-8 B-1: a pause tap while play is
 STUDIO_SUITES="$STUDIO_SUITES typednumber" # ACC-1: a number box takes "0,5" as it takes "0.5" (own line)
 STUDIO_SUITES="$STUDIO_SUITES tapelabel" # STU-8s: a tape shows the object's own name, cut with an ellipsis to fit (own line)
 STUDIO_SUITES="$STUDIO_SUITES tapeclip" # STU-tapeclip: where a sound is over the ceiling, and how high its bands stand when the tape follows the volume (own line)
+STUDIO_SUITES="$STUDIO_SUITES tapelook" # STU-tapeproj: a tape's settings as text, kept in a project and pasted into another (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedframe" # STU-8c: a paused film rests on the frame on screen; picture, exact seek and one-frame export are one frame (own line)
 STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets the exact frame while it scrubs, one exact seek at a time; the last position is always exact (own line)
 STUDIO_SUITES="$STUDIO_SUITES blendrest" # STU-8d: a film stopped inside a blend rests on the blend moment on screen; play goes on from there (own line)

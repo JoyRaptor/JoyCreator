@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">Визуализатор волны</string>
     <string name="studio_tape_follows_volume">Дорожка следует за громкостью</string>
     <string name="studio_tape_follows_volume_hint">Громче — выше, а при перегрузке — плоско. Выключено: дорожка сохраняет размер. Красное по краям отмечает перегрузку в обоих случаях.</string>
+    <string name="studio_tape_look_undo">Настройки дорожки</string>
+    <string name="studio_tape_look_copy">Копировать настройки</string>
+    <string name="studio_tape_look_paste">Вставить настройки</string>
+    <string name="studio_tape_look_here">Для этого проекта</string>
+    <string name="studio_tape_look_new">Для этого и новых проектов</string>
+    <string name="studio_tape_look_copied">Настройки дорожки скопированы как текст</string>
+    <string name="studio_tape_look_pasted">Настройки дорожки вставлены</string>
+    <string name="studio_tape_look_bad">Это не настройки дорожки. Ничего не изменено.</string>
+    <string name="studio_tape_look_kept_here">Сохранено для этого проекта</string>
+    <string name="studio_tape_look_kept_new">Сохранено здесь, и новые проекты начнутся так же</string>
     <string name="studio_addasset_ai_slide">AI-слайд (анимированный)</string>
     <string name="studio_addasset_fx_layer">Корректирующий слой эффектов</string>
     <string name="studio_addasset_sprite">Спрайт</string>

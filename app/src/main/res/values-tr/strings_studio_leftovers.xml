@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">Dalga biçimi görselleştirici</string>
     <string name="studio_tape_follows_volume">Bant ses düzeyini izler</string>
     <string name="studio_tape_follows_volume_hint">Daha yüksek ses daha uzundur, kırpıldığı yerde düzdür. Kapalı: bant boyutunu korur. Kenarlardaki kırmızı her iki durumda da kırpılmayı gösterir.</string>
+    <string name="studio_tape_look_undo">Bant ayarları</string>
+    <string name="studio_tape_look_copy">Bant ayarlarını kopyala</string>
+    <string name="studio_tape_look_paste">Bant ayarlarını yapıştır</string>
+    <string name="studio_tape_look_here">Bu proje için kullan</string>
+    <string name="studio_tape_look_new">Bu ve yeni projeler için kullan</string>
+    <string name="studio_tape_look_copied">Bant ayarları metin olarak kopyalandı</string>
+    <string name="studio_tape_look_pasted">Bant ayarları yapıştırıldı</string>
+    <string name="studio_tape_look_bad">Bunlar bant ayarları değil. Hiçbir şey değişmedi.</string>
+    <string name="studio_tape_look_kept_here">Bu proje için saklandı</string>
+    <string name="studio_tape_look_kept_new">Burada saklandı, yeni projeler de böyle başlar</string>
     <string name="studio_addasset_ai_slide">AI slaytı (animasyonlu)</string>
     <string name="studio_addasset_fx_layer">FX Ayar Katmanı</string>
     <string name="studio_addasset_sprite">Sprite</string>

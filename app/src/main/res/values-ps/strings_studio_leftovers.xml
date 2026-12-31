@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">د غږ څپې ویژوالایزر</string>
     <string name="studio_tape_follows_volume">پټه د غږ کچه تعقیبوي</string>
     <string name="studio_tape_follows_volume_hint">لوړ غږ لوړه پټه لري، او چیرته چې غږ پرې کېږي هلته هواره وي. بند: پټه خپله اندازه ساتي. په څنډو کې سور رنګ په دواړو حالتونو کې پرې کېدل ښيي.</string>
+    <string name="studio_tape_look_undo">د پټې امستنې</string>
+    <string name="studio_tape_look_copy">امستنې کاپي کړئ</string>
+    <string name="studio_tape_look_paste">امستنې پېسټ کړئ</string>
+    <string name="studio_tape_look_here">د دې پروژې لپاره وکاروئ</string>
+    <string name="studio_tape_look_new">د دې او نویو پروژو لپاره وکاروئ</string>
+    <string name="studio_tape_look_copied">د پټې امستنې د متن په توګه کاپي شوې</string>
+    <string name="studio_tape_look_pasted">د پټې امستنې پېسټ شوې</string>
+    <string name="studio_tape_look_bad">دا د پټې امستنې نه دي. هېڅ شی بدل نه شو.</string>
+    <string name="studio_tape_look_kept_here">د دې پروژې لپاره وساتل شوې</string>
+    <string name="studio_tape_look_kept_new">دلته وساتل شوې، او نوې پروژې به همداسې پیلېږي</string>
     <string name="studio_addasset_ai_slide">AI سلاید (انځورغورځنګ لرونکی)</string>
     <string name="studio_addasset_fx_layer">د FX سمولو پرت</string>
     <string name="studio_addasset_sprite">سپرایټ</string>

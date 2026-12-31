@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">مرئي الموجة الصوتية</string>
     <string name="studio_tape_follows_volume">الشريط يتبع مستوى الصوت</string>
     <string name="studio_tape_follows_volume_hint">الأعلى صوتًا أطول، ومسطح حيث يحدث القص. عند الإيقاف يحتفظ الشريط بحجمه. اللون الأحمر عند حوافه يدل على القص في الحالتين.</string>
+    <string name="studio_tape_look_undo">إعدادات الشريط</string>
+    <string name="studio_tape_look_copy">نسخ إعدادات الشريط</string>
+    <string name="studio_tape_look_paste">لصق إعدادات الشريط</string>
+    <string name="studio_tape_look_here">استخدام لهذا المشروع</string>
+    <string name="studio_tape_look_new">استخدام لهذا المشروع والمشاريع الجديدة</string>
+    <string name="studio_tape_look_copied">نُسخت إعدادات الشريط كنص</string>
+    <string name="studio_tape_look_pasted">لُصقت إعدادات الشريط</string>
+    <string name="studio_tape_look_bad">هذه ليست إعدادات شريط. لم يتغير شيء.</string>
+    <string name="studio_tape_look_kept_here">حُفظت لهذا المشروع</string>
+    <string name="studio_tape_look_kept_new">حُفظت هنا، وستبدأ المشاريع الجديدة بها</string>
     <string name="studio_addasset_ai_slide">شريحة AI (متحركة)</string>
     <string name="studio_addasset_fx_layer">طبقة ضبط FX</string>
     <string name="studio_addasset_sprite">سبرايت</string>

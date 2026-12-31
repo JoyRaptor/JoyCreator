@@ -3565,6 +3565,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         super.onResume();
         // A chat inside this editor (TAB-1 K7b) stays where it is; one on its own screen has gone.
         if (chatPane == null) leaveChatPanel(); else chatPane.onResume();
+        runEditorTitle();
         checkRunningExportState();
         com.fadcam.ui.faditor.slides.SlideWeb.setAsker(slideWeb);
         takeSharedFiles(0);
@@ -4252,10 +4253,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         applyPreviewStackElevations();
         editorTimeline = findViewById(R.id.editor_timeline_view);
         editorTitle = findViewById(R.id.editor_title);
-        editorTitle.setOnClickListener(v -> showRenameProjectDialog());
+        editorTitle.setOnClickListener(v -> { runEditorTitle(); showRenameProjectDialog(); });
         // Long-press too: JoyRaptor remembers renaming by holding the title, and a rename that
         // only answers one of the two presses people try is a rename that seems broken.
-        editorTitle.setOnLongClickListener(v -> { showRenameProjectDialog(); return true; });
+        editorTitle.setOnLongClickListener(v -> { runEditorTitle(); showRenameProjectDialog(); return true; });
         editorTimeline.setOnTrackHeaderActionListener(this::onTrackHeaderAction);
         editorTimeline.setOnTrackHeaderLongPressListener(this::onTrackHeaderLongPress);
         editorTimeline.setLayerGestureCallback(layerGestureCallback());
@@ -8382,7 +8383,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // In the play row (wide screens) a long name ends in "..."; only the upright phone's top bar scrolls it.
         boolean inPlayRow = topBarPlacement != null && topBarPlacement.isInPlayRow();
         editorTitle.setEllipsize(inPlayRow ? TextUtils.TruncateAt.END : TextUtils.TruncateAt.MARQUEE);
-        editorTitle.setMarqueeRepeatLimit(-1);
+        editorTitle.setMarqueeRepeatLimit(3);
+        runEditorTitle();
+    }
+
+    /** A long name scrolls past three times and rests: one that never rests keeps the whole screen being drawn, and a sound took twice as long to be read. */
+    private void runEditorTitle() {
+        if (editorTitle == null) return;
+        editorTitle.setSelected(false);
         editorTitle.setSelected(true);
     }
 

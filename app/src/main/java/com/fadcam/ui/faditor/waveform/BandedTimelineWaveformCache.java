@@ -240,13 +240,9 @@ public class BandedTimelineWaveformCache {
                             progressByKey.remove(k);
                             inFlight.remove(k);
                             shapings++;
-                            ShapedTape tape = made;
-                            if (!with.equals(shapingOf(style))) {   // a knob was moved in between
-                                tape = BandEnvelopeShaper.shapeToTape(data, style.smooth, style.contrast, style.perBandNormalize);
-                                shapings++;
-                            }
-                            Shaped shaped = new Shaped(data, tape, shapingOf(style));
+                            Shaped shaped = new Shaped(data, made, with);
                             show(k, shaped);
+                            shapeBehind();   // a knob may have been moved in between
                             listener.onWaveformReady();
                             if (!data.complete) {
                                 // Partial decode (stall under load): show what we have NOW,
@@ -254,7 +250,8 @@ public class BandedTimelineWaveformCache {
                                 // extraction — otherwise a 70%-covered tape sat frozen for
                                 // the whole session (JoyRaptor 2026-07-16 round 3).
                                 main.postDelayed(() -> {
-                                    if (ready.get(k) == shaped) {
+                                    Shaped s = ready.get(k);
+                                    if (s != null && s.raw == data) {
                                         ready.remove(k);
                                         spanByKey.remove(k);
                                         uriByKey.remove(k);
@@ -319,24 +316,65 @@ public class BandedTimelineWaveformCache {
         final String now = shapingOf(style);
         java.util.IdentityHashMap<Shaped, Shaped> done = new java.util.IdentityHashMap<>();
         int before = shapings;
+        long frames = 0;
         for (Map.Entry<String, Shaped> e : ready.entrySet()) {
             Shaped old = e.getValue();
             Shaped fresh = done.get(old);
             if (fresh == null) {
                 ShapedTape tape = old.tape;
-                if (!now.equals(old.shapedWith) && old.raw.growing == null) {   // (one still being read is worked out where it is read)
+                String with = old.shapedWith;
+                // One still being read is worked out where it is read; a long one behind, so that the knob and the screen go on.
+                if (stale(old) && (frames += old.raw.frameCount()) <= AT_ONCE) {
+                    with = now;
                     tape = BandEnvelopeShaper.shapeToTape(old.raw, style.smooth, style.contrast,
                             style.perBandNormalize);
                     shapings++;
                 }
-                fresh = new Shaped(old.raw, tape, old.raw.growing == null ? now : old.shapedWith);
+                fresh = new Shaped(old.raw, tape, with);
                 done.put(old, fresh);
             }
             e.setValue(fresh);
         }
+        shapeBehind();
         heard.restyle();
         FLog.d(TAG, "waveform style change: " + (shapings - before) + " shapings for " + ready.size() + " entries");
         listener.onWaveformReady();
+    }
+
+    /** So many frames, about two minutes of sound, are worked out at once on the screen's thread; what is more, behind. */
+    public static final int AT_ONCE = 40_000;
+    private final java.util.concurrent.ExecutorService shaper = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "tape-shaper");
+        t.setDaemon(true);
+        return t;
+    });
+    private boolean shapes, closed;
+
+    private boolean stale(@NonNull Shaped s) { return s.raw.growing == null && !shapingOf(style).equals(s.shapedWith); }
+
+    /** The next tape that was made with other settings, one after the other; while a knob is moved it follows in steps. */
+    private void shapeBehind() {
+        if (shapes || closed) return;
+        BandedWaveformData raw = null;
+        for (Shaped s : ready.values()) if (stale(s)) raw = s.raw;   // the one that was drawn last
+        if (raw == null) return;
+        shapes = true;
+        BandedWaveformData it = raw;
+        float smooth = style.smooth, contrast = style.contrast;
+        boolean perBand = style.perBandNormalize;
+        String with = shapingOf(style);
+        shaper.execute(() -> {
+            ShapedTape tape = BandEnvelopeShaper.shapeToTape(it, smooth, contrast, perBand);
+            main.post(() -> {
+                shapes = false;
+                if (closed) return;
+                shapings++;
+                Shaped fresh = new Shaped(it, tape, with);
+                for (Map.Entry<String, Shaped> e : ready.entrySet()) if (e.getValue().raw == it) e.setValue(fresh);
+                shapeBehind();
+                listener.onWaveformReady();
+            });
+        });
     }
 
     /** Drop all cached shapes (AV4: called when crossovers change → forces re-extract). */
@@ -369,6 +407,8 @@ public class BandedTimelineWaveformCache {
     }
 
     public void shutdown() {
+        closed = true;
+        shaper.shutdownNow();
         extractor.shutdown();
         heard.shutdown();
     }

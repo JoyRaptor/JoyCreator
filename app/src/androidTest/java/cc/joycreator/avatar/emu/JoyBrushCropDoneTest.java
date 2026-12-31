@@ -11,14 +11,13 @@ public class JoyBrushCropDoneTest extends JoyBrushExports {
     private static final String NOTE = "Drag an edge to crop";
 
     private boolean frame() { return seen("Drag to resize") != null; }
-    private boolean done() { return Emu.find("=Done", 1000) != null && Emu.find(NOTE, 1000) != null; }
+    private boolean done() { return seen("=Done") != null && seen(NOTE) != null; }
 
     private void crop(String shot) throws Exception {
         joybot("Files");
         press("Crop or resize the page");
-        Emu.sleep(4000);
+        check(until(8000, () -> frame() && done()), "the page has its frame, and the note with Done is there");
         shot(shot);
-        check(frame() && done(), "the page has its frame, and the note with Done is there");
     }
 
     /** The middle handle of the page's lower edge, in pixels of the screen. */
@@ -58,16 +57,16 @@ public class JoyBrushCropDoneTest extends JoyBrushExports {
         });
         step("another note comes over it", () -> {
             Emu.ins().runOnMainSync(() -> cc.joycreator.joybrush.android.chrome.JbPopups.note(jb, "Another note"));
-            check(until(3000, () -> Emu.find("=Another note", 0) != null), "the other note is shown");
-            check(until(20_000, () -> Emu.find("=Another note", 0) == null && done()), "when it has gone, Done is back");
+            check(until(3000, () -> seen("=Another note") != null), "the other note is shown");
+            check(until(20_000, () -> seen("=Another note") == null && done()), "when it has gone, Done is back");
             shot("4-back");
         });
         step("Done", () -> {
-            Emu.clickText("=Done", 10_000);
-            check(until(8000, () -> !frame() && Emu.find(NOTE, 0) == null), "Done takes the frame and the note away");
+            press("=Done");
+            check(until(8000, () -> !frame() && seen(NOTE) == null), "Done takes the frame and the note away");
             Emu.sleep(5000);
             shot("5-done");
-            check(!frame() && Emu.find(NOTE, 0) == null, "and they stay away");
+            check(!frame() && seen(NOTE) == null, "and they stay away");
             check(java.util.Arrays.equals(r[1], pageRect()), "the page keeps its new size");
             undo();
             check(java.util.Arrays.equals(r[0], pageRect()), "one Undo gives the old one back");
@@ -76,7 +75,7 @@ public class JoyBrushCropDoneTest extends JoyBrushExports {
             crop("6-frame");
             Object boards = get(jb, "boardController");
             Emu.ins().runOnMainSync(() -> { try { call(boards, "select", (Object) null); } catch (Exception e) { throw new AssertionError(e); } });
-            check(until(8000, () -> !frame() && Emu.find(NOTE, 0) == null), "the note goes with the frame");
+            check(until(8000, () -> !frame() && seen(NOTE) == null), "the note goes with the frame");
             shot("7-let-go");
         });
         end();

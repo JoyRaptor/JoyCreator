@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 422 points**
+**Total open: 424 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 97 |
+| Studio | 99 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **422** |
+| **Total** | **424** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (97)
+## Studio (99)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -116,7 +116,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-playhead | After a transition is added and undone in a messy film, the timeline stands at 1,990 ms and the preview at 90 ms (`StudioMessyFilmTest.messFourOverlapping`, step 18; the same on joy-creator before the timeline hunt landed, run 52629674553) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-loopstill | A still picture that loops draws in the wrong order among the layers in its repeat (`MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat`; the same on joy-creator before the timeline hunt landed, run 52629707603) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-picpip | MENDED and landed 12-31: a still on a layer was read as a video in preview and film, so nothing was drawn; it is read as a picture and drawn in its place, in its order over or under a playing video layer (StillToLayerWalkTest, StillLayerStackWalkTest). Left: a phone | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
-| STU-stillkey | On a still layer a colour key shows in the film but not in the plain preview; motion blur is not applied to a still layer in the film | 2 | Surface, 12-31 (left as is with STU-picpip) | open |
+| STU-stillkey | MENDED and landed 12-31: a colour key on a still layer shows in the plain preview as in the film (0.0 % apart, was 12.5 %); a moving still layer is blurred in the film with motion blur on. Left: a phone; the key set by hand in the drawer and live slider moves; a still held by a lower VIDEO layer is still not keyed in the plain preview | 1 | Surface, 12-31 (left as is with STU-picpip) | open |
+| STU-exportkilled | Seen once on the emulator (run 52926319382), not repeated: Android ended the export about 10 s after its start, before the project was read ("startForegroundService() did not then call startForeground()"), and "Export complete" never came. On a slow device a person may get a failed export with no message. Find where the service is slow to come to the front; a failure must say so | 3 | Surface, 12-31 | open |
 | STU-w-groupmute | MENDED and landed 12-30 with STU-w-groupvol: a muted group silences a sound with a fade or keys in the preview | 0 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
 | STU-w-groupvol | MENDED and landed 12-30: each sound's preview player asks its group's volume itself (a song at half in a group at half plays 0.25, as the film has it). Left: a phone; group volume over 100 % not tested. Not settled: short gaps in the ordinary preview's sound (hum with echo at 4.5 s read 2.08 for 2.18; SoundWalkPreviewTest stays red on that one check): a phone has to say | 1 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
 | STU-hunt9 | The timeline hunt on the Note 9: StudioClipInFrontTest, StudioCardOnTopTest, StudioInAHurryTest#oneOverAnother, StudioFullFilmTest | 1 | [STU-TIMELINE-HUNT](jobs/STU-TIMELINE-HUNT.md) | worker |
@@ -1457,3 +1458,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-smalldrawers mended, 2 to 1; new STU-reorderstrip 2. Total 422
 - 2026-12-31 JB-wordsfreeze mended, 3 to 1. Total 420
 - 2026-12-31 JB-wordswide mended, 1 to 1; new JB-wordsrefit 2. Total 422
+- 2026-12-31 STU-stillkey mended, 2 to 1; new STU-exportkilled 3. Total 424

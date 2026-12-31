@@ -9304,6 +9304,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private boolean openingFilmsRead;
     /** Films whose clips were cut in this visit: after Undo they stay as they are. */
     private final java.util.Set<Uri> filmsCutTo = new java.util.HashSet<>();
+    /** While such a cut is shown: it asks for no save. One asked for before it still comes. */
+    private boolean endsAtFilms;
 
     /** Not on main. The project's file is kept as it is first: without that copy nothing is cut. */
     private void shortenSoon(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
@@ -9367,7 +9369,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             int at = shorter.indexOf(tl.getClip(i));
             if (at >= 0 && was[at][1] > films.get(shorter.get(at).getSourceUri())) less -= tl.getClipSpanMs(i);
         }
+        endsAtFilms = true;     // the black under a longer sound is fitted again, and would ask for a save
         showLayerTimes(() -> { });
+        endsAtFilms = false;
         tellFilmEnd(cut, which.toString(), less, 0);
     }
 
@@ -9379,6 +9383,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         String less = lessMs < 1000 ? getString(R.string.studio_film_end_little) : cutShortLength(lessMs);
+        FLog.i(TAG, "FILM END: told, after " + tries + " s: clips " + which + ", " + lessMs + " ms");
         JoyToast.warn(this, getString(clips == 1 ? R.string.studio_film_end_one : R.string.studio_film_end_many, which, less), Toast.LENGTH_LONG).show();
     }
 
@@ -56769,8 +56774,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // kept the old frame until the playhead moved. One redraw per frame at most, the same work one frame of
         // playback does (see requestGlPreviewResync, and EditPulse for why it cannot loop).
         requestGlPreviewResync();
-        autoSaveHandler.removeCallbacks(autoSaveRunnable);
-        autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
+        if (!endsAtFilms) {
+            autoSaveHandler.removeCallbacks(autoSaveRunnable);
+            autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
+        }
         // Avatar slice 2b: a "Keep as driver" video that was just moved or trimmed is read again (cheap when none is)
         autoSaveHandler.removeCallbacks(actingDriverCheck);
         autoSaveHandler.postDelayed(actingDriverCheck, 400);

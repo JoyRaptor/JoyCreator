@@ -141,6 +141,34 @@ public class PausedFrameTest {
                 PausedFrame.behindTheCutMs(3_133_333L, at0, new long[]{-1L, 2_000_000L}, 1, 946L) == PausedFrame.UNKNOWN);
         check("in the first clip there is none before", PausedFrame.behindTheCutMs(3_133_333L, at0, len25, 0, 946L) == PausedFrame.UNKNOWN);
 
+        // ── STU-pauseshift: the exact seek's own frame tells the clock. One recording, 0 to 2.5 s, then from 3 s (0.5 s out) ──
+        long[] one = {0L, 3_000_000L}, len = {2_500_000L, 2_000_000L};
+        long told = 3_800_000L;   // the frame 1300 ms into the second clip, counted on the first one's clock
+        check("CONTROL: as it came it reads 800, half a second early, and seems true at 1290", PausedFrame.positionMs(told, one[1]) == 800L
+                && PausedFrame.restAt(1290L, 800L) == 800L);
+        long[] shifts = PausedFrame.shiftsUs(one, len, 1, one[1]);
+        long shift = PausedFrame.shiftUs(told, one[1], shifts, 0L, 1290L);
+        check("sought at 1290, it is 1300", PausedFrame.positionMs(told - shift, one[1]) == 1300L);
+        check("the next frames keep that clock", PausedFrame.positionMs(3_833_334L - shift, one[1]) == 1333L);
+        check("a second seek there keeps it too", PausedFrame.shiftUs(3_000_000L, one[1], shifts, shift, 490L) == shift);
+        check("once the frames tell their own time, that is seen", PausedFrame.shiftUs(3_500_000L, one[1], shifts, shift, 490L) == 0L);
+        check("a frame that tells its own time is not moved", PausedFrame.shiftUs(4_300_000L, one[1], shifts, 0L, 1290L) == 0L);
+        check("a frame from before the seek tells nothing", PausedFrame.shiftUs(2_466_667L, one[1], shifts, 0L, 136L) == PausedFrame.NO_SHIFT);
+        check("two cuts behind", PausedFrame.shiftUs(3_300_000L, 0L, PausedFrame.shiftsUs(new long[]{0L, 5_000_000L, 0L},
+                new long[]{1_000_000L, 2_000_000L, 4_000_000L}, 2, 0L), 0L, 290L) == 3_000_000L);
+        check("a clip before of unknown length: only its own time is left",
+                PausedFrame.shiftsUs(one, new long[]{-1L, 2_000_000L}, 1, one[1]).length == 1);
+
+        // ── the film's last frame: an exact seek one frame's length before the end shows it ──
+        for (float rate : new float[]{10f, 23.976f, 24f, 25f, 29.97f, 30f, 50f, 60f, 120f}) {
+            int n = (int) (rate * 4);
+            long[] film = new long[n];
+            for (int i = 0; i < n; i++) film[i] = Math.round(i * 1_000_000.0 / rate);
+            long lasts = Math.round(n * 1000.0 / rate);
+            check("at " + rate + " a second the seek shows the last frame", exactSeekShows(film, 0L, lasts - PausedFrame.frameMs(rate)) == n - 1);
+        }
+        check("an unknown rate counts as 30", PausedFrame.frameMs(-1f) == 34L && PausedFrame.frameMs(0f) == 34L && PausedFrame.frameMs(30f) == 34L);
+
         // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
         check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);
         check("a frame at 4404.6 ms is position 4404 too, not 4405", PausedFrame.positionMs(4_404_600L, 0L) == 4404L);

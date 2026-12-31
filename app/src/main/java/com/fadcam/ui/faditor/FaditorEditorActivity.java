@@ -14612,7 +14612,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // method, where the reason it has to run first is written out.
         // Every surface below is time-range driven, so each one had the same past-the-last-clip
         // blindness — see overlayClockMs. Corrected once here rather than four times.
-        long overlayMs = overlayClockMs(absoluteMs);
+        long overlayMs = drawnMoment(overlayClockMs(absoluteMs));
         // G4 (moved here, 2026-09-05): the handles box is fed the CORRECTED overlay clock —
         // the same value every overlay surface renders at — so the dashed box and the picture
         // cannot read different rotations past the last clip. The call stays unconditional (see
@@ -15463,10 +15463,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     advanceToSegment(nextIndex, true);
                 } else {
                     playerManager.pause();
-                    pauseAudioPlayer();
-                    updatePlayPauseButton(false);
-                    long totalMs = timeline.getTotalDurationMs();
-                    timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                    restAtFilmsEnd();
                 }
                 return;
             }
@@ -15611,9 +15608,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 soundsGoOn();
             } else {
                 playerManager.pause();
-                pauseAudioPlayer();
-                updatePlayPauseButton(false);
-                timeCurrent.setText(TimeFormatter.formatAuto(timeline.getTotalDurationMs()));
+                restAtFilmsEnd();
             }
             return;
         }
@@ -15738,10 +15733,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 + " timelineEnd=" + timelineEndMs);
                     } else {
                         playerManager.pause();
-                        pauseAudioPlayer();
-                        updatePlayPauseButton(false);
-                        long totalMs = timeline.getTotalDurationMs();
-                        timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                        restAtFilmsEnd();
                         FLog.d(TAG, "Playback stopped at last segment end");
                     }
                 }
@@ -15876,6 +15868,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
+        if (atFilmsEnd(editorTimeline.getPlayheadPositionMs())) {
+            seekExactAtPlayhead();   // the playhead stays at the end: its picture is the last frame, which begins earlier
+            return;
+        }
         Clip clip = clipUnderPlayhead();
         if (clip == null) return;
         final boolean drawn;
@@ -15928,6 +15924,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
         if (playerManager.restFrameDrawn()) restOnPicture();
         else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    /**
+     * STU-pauseshift: the film has run out. The playhead stands at its end and the picture is its last frame. The end is told up
+     * to 150 ms early, so both stood short of it, not always at the same place, with the clock at the end already.
+     */
+    private void restAtFilmsEnd() {
+        pauseAudioPlayer();
+        updatePlayPauseButton(false);
+        final long end = totalEffectiveMs();
+        editorTimeline.setPlayheadPositionMs(end);
+        updateCurrentTimeDisplay(segmentRelativeForAbsolute(end));
+        seekExactAtPlayhead();
+    }
+
+    private boolean atFilmsEnd(long ms) {
+        return ms > 0L && ms == totalEffectiveMs();
+    }
+
+    /** The moment the layers are drawn for: at the film's very end its last one, so that what lasts to the end is still there. */
+    private long drawnMoment(long ms) {
+        return project != null && atFilmsEnd(ms) ? ms - 1L : ms;
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -35212,7 +35230,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void setTextOverlayPlayhead(long ms) {
         refreshMarkerChips();
         if (soundDesk != null) soundDesk.playheadMoved();   // here, so also where there are only sounds and no film ticks
-        ms = overlayClockMs(ms);
+        ms = drawnMoment(overlayClockMs(ms));
         // Each surface gates on its OWN visibility. The per-tick caller used to gate both
         // on the ABOVE layer's, which would starve the below one whenever the above was
         // hidden — the same starvation in a different disguise.
@@ -35281,7 +35299,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */
     private void setOverlayVideoPlayhead(long ms) {
         if (overlayVideoLayer == null) return;
-        overlayVideoLayer.setPlayheadMs(overlayClockMs(ms),
+        overlayVideoLayer.setPlayheadMs(drawnMoment(overlayClockMs(ms)),
                 audioTailActive || (playerManager != null && playerManager.isPlaying()));
     }
 
@@ -36846,7 +36864,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // one surface over. Inside the master track this is the identical number, so nothing
         // that exists today changes by one frame; the correction only takes over exactly where
         // the clamp lies. (setTextOverlayPlayhead corrects its own input the same way.)
-        absoluteMs = overlayClockMs(absoluteMs);
+        absoluteMs = drawnMoment(overlayClockMs(absoluteMs));
         try {
             syncGlAdjustmentPreview(absoluteMs);
         } catch (RuntimeException e) {

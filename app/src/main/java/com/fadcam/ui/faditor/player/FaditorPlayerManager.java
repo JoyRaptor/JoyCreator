@@ -1159,9 +1159,76 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * Otherwise the seek is REFUSED (returns false) rather than applied in the wrong coordinate
      * space — the caller keeps the last rendered frame and loads the clip when the drag ends.</p>
      *
+     * <p>STU-pauseshift: a place in or after the film's last frame goes to that frame's beginning. An exact seek shows the first
+     * frame AT OR AFTER a place, and after the last frame there is none.</p>
+     *
      * @return true if the seek was applied to the clip that was asked for.
      */
     public boolean seekInClip(@NonNull Clip clip, long positionMs) {
+        lastFrameHandler.removeCallbacks(lastFrameCheck);
+        final long backMs = frameMs();
+        final long last = filmEndMediaMs(clip) - backMs;
+        if (last < 0L || positionMs <= last) return seekInClipTo(clip, positionMs);
+        lastFrameClip = clip;
+        lastFrameBackMs = backMs;
+        lastFrameSteps = 0;
+        lastFrameUntil = SystemClock.elapsedRealtime() + 10_000L;
+        lastFrameHandler.postDelayed(lastFrameCheck, LAST_FRAME_CHECK_MS);
+        return seekInClipTo(clip, last);
+    }
+
+    private static final long LAST_FRAME_CHECK_MS = 60L;
+    private final android.os.Handler lastFrameHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable lastFrameCheck = this::checkLastFrame;
+    @Nullable private Clip lastFrameClip;
+    private long lastFrameBackMs, lastFrameUntil;
+    private int lastFrameSteps;
+
+    /** One frame of the film the player shows, in its own milliseconds. */
+    private long frameMs() {
+        ExoPlayer p = activeVideoPlayer();
+        androidx.media3.common.Format f = p == null ? null : p.getVideoFormat();
+        return PausedFrame.frameMs(f == null ? 0f : f.frameRate);
+    }
+
+    /** Where {@code clip} ends, in the unit {@link #seekInClip} takes, when it is a filmed clip and the film's last; else -1. */
+    private long filmEndMediaMs(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.model.Timeline film = film();
+        if (film == null || film.isEmpty() || clip.isImageClip() || clip.isGeneratedSlide()) return -1L;
+        if (!film.getClip(film.getClipCount() - 1).getId().equals(clip.getId())) return -1L;
+        return gapless() && clip.isLoopModeLooping() && clip.hasLoopExtension()
+                ? com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(clip, clip.getVisualDurationMs())
+                : clip.getOutPointMs() - clip.getInPointMs();
+    }
+
+    /** Whether the film's last frame has come. Where the frames at its end are longer than told, none begins there: a step back. */
+    private void checkLastFrame() {
+        ExoPlayer p = activeVideoPlayer();
+        Clip clip = lastFrameClip;
+        if (p == null || clip == null || p.getPlayWhenReady() || SystemClock.elapsedRealtime() > lastFrameUntil) return;
+        final long end = filmEndMediaMs(clip);
+        if (frameDrawnSinceSeek()) {
+            // Sent here from a clip with longer frames, it stands a frame or more too early: once more, by this clip's own.
+            if (lastFrameSteps == 0 && frameMs() < lastFrameBackMs && end > lastFrameBackMs) seekLastFrame(clip, end, frameMs());
+            return;
+        }
+        int state = p.getPlaybackState();
+        if (state == Player.STATE_READY || state == Player.STATE_ENDED) {   // ready, and nothing drawn: there is no frame
+            if (lastFrameBackMs >= Math.min(end, PausedFrame.BEHIND_MS)) return;
+            lastFrameSteps++;
+            seekLastFrame(clip, end, Math.min(end, lastFrameBackMs * 2L));
+        }
+        lastFrameHandler.postDelayed(lastFrameCheck, LAST_FRAME_CHECK_MS);
+    }
+
+    private void seekLastFrame(@NonNull Clip clip, long end, long backMs) {
+        lastFrameBackMs = backMs;
+        setExactSeek(true);
+        FLog.d(TAG, "The film's last frame: sought " + backMs + "ms before its end");
+        seekInClipTo(clip, end - backMs);
+    }
+
+    private boolean seekInClipTo(@NonNull Clip clip, long positionMs) {
         long pos = Math.max(0L, positionMs);
         if (gapless()) {
             if (gaplessEngine.windowForClipId(clip.getId()) < 0) return false;

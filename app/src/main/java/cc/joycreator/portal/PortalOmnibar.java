@@ -527,7 +527,7 @@ final class PortalOmnibar extends LinearLayout {
     private boolean twoLines() {
         for (int i = 0; i < row.getChildCount(); i++) {
             PortalKeys.Key k = ((Cap) row.getChildAt(i)).key;
-            if (k.icon.isEmpty() && !k.sub.isEmpty()) return true;
+            if (k.icon.isEmpty() && !k.sub.isEmpty() && Cap.act(k).isEmpty()) return true;
         }
         return false;
     }
@@ -932,7 +932,7 @@ final class PortalOmnibar extends LinearLayout {
 
         void set(PortalKeys.Key k, @Nullable PortalProgramPic picture) {
             boolean same = key != null && key.label.equals(k.label) && key.sub.equals(k.sub) && key.lit == k.lit
-                    && icon == picture && key.icon.equals(k.icon);
+                    && icon == picture && key.icon.equals(k.icon) && act(key).equals(act(k)) && jump(key).equals(jump(k));
             key = k;
             icon = picture;
             if (same) return;
@@ -946,6 +946,15 @@ final class PortalOmnibar extends LinearLayout {
             }
             setContentDescription(said);
             invalidate();
+        }
+
+        /** What it does in a player, when a sign says it; "" for all others and while it asks "Sure?". */
+        static String act(PortalKeys.Key k) {
+            return k.entry == null || SURE.equals(k.label) || !PortalPlayerSign.has(k.entry.act) ? "" : k.entry.act;
+        }
+
+        private static String jump(PortalKeys.Key k) {
+            return k.entry == null || k.entry.jump == 0 ? "" : String.valueOf(k.entry.jump);
         }
 
         /** Its name is written on it: the bubble that HoverLabels hangs on every button would only say it again, in grey. */
@@ -981,7 +990,7 @@ final class PortalOmnibar extends LinearLayout {
         }
 
         private boolean pair() {
-            return key.what == PortalKeys.Do.ENTRY && !SURE.equals(key.label) && pair(key.label, key.sub);
+            return key.what == PortalKeys.Do.ENTRY && !SURE.equals(key.label) && act(key).isEmpty() && pair(key.label, key.sub);
         }
 
         /** How wide an empty place is with its words. */
@@ -992,7 +1001,7 @@ final class PortalOmnibar extends LinearLayout {
 
         /** The size of the letters at which this part of it just fits. No say in it: as large as can be. */
         float fits(int part, int wide) {
-            if (!key.icon.isEmpty() || adds() || pair() != (part == PAIR)) return Float.MAX_VALUE;
+            if (!key.icon.isEmpty() || adds() || !act(key).isEmpty() || pair() != (part == PAIR)) return Float.MAX_VALUE;
             String words = part == SMALL ? under() : key.label;
             if (words.isEmpty() || part == NAME && words.length() == 1) return Float.MAX_VALUE;
             float size = part == SMALL ? sub() : part == PAIR ? both() : name();
@@ -1003,9 +1012,10 @@ final class PortalOmnibar extends LinearLayout {
 
         /** How wide it must be for the small word under its name to be read whole. */
         int meant() {
-            if (key.sub.isEmpty()) return 0;
+            String words = act(key).isEmpty() ? key.sub : PortalPlayerSign.word(act(key));
+            if (words.isEmpty()) return 0;
             paint.setTextSize(least(9.5f));
-            return Math.round(paint.measureText(key.sub) + 7 * dp);
+            return Math.round(paint.measureText(words) + 7 * dp);
         }
 
         /** The smallest a row's common size gets, a little larger where the phone's letters are. */
@@ -1061,6 +1071,10 @@ final class PortalOmnibar extends LinearLayout {
                 place(c);
                 return;
             }
+            if (!act(key).isEmpty()) {
+                player(c, act(key));
+                return;
+            }
             boolean down = isPressed(), sure = SURE.equals(key.label), program = !key.icon.isEmpty();
             boolean front = program && key.lit != PortalKeys.OFF, on = !program && key.lit != PortalKeys.OFF;
             boolean locked = on && key.lit == PortalKeys.LOCKED;
@@ -1114,6 +1128,30 @@ final class PortalOmnibar extends LinearLayout {
                 paint.setColor(ink);
                 c.drawRoundRect(x - 10 * dp, face.bottom - 6 * dp, x + 10 * dp, face.bottom - 3.4f * dp, 2 * dp, 2 * dp, paint);
             }
+        }
+
+        /** A key of a player: rounder and quieter than one with a name, with its sign; Play is the one that glows. */
+        private void player(Canvas c, String act) {
+            boolean down = isPressed(), play = act.equals("play");
+            float in = (down ? 1.5f : .5f) * dp, round = play ? getHeight() / 2f : 16 * dp;
+            at.set(in, in, getWidth() - in, getHeight() - in);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF000000);
+            paint.setShader(new LinearGradient(at.left, at.top, play ? at.right : at.left, at.bottom,
+                    play ? down ? 0xFFFF86B8 : 0xFFFF4F9A : down ? 0xFF7352E6 : 0xFF2A2345,
+                    play ? down ? 0xFF9A66FF : 0xFF7A3CF0 : down ? 0xFF5238C4 : 0xFF120F22, Shader.TileMode.CLAMP));
+            c.drawRoundRect(at, round, round, paint);
+            // Light falls on it from above.
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp);
+            paint.setShader(new LinearGradient(0, at.top, 0, at.bottom, play ? 0x80FFFFFF : 0x59FFFFFF, 0x14FFFFFF, Shader.TileMode.CLAMP));
+            c.drawRoundRect(at, round, round, paint);
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+            String word = PortalPlayerSign.word(act);
+            float x = at.centerX(), y = at.centerY(), side = Math.min(getWidth() * .62f, (word.isEmpty() ? play ? 28 : 27 : 22) * dp);
+            PortalPlayerSign.draw(c, paint, act, jump(key), x, word.isEmpty() ? y : y - 8 * dp, side, play ? 0xFFFFFFFF : PortalSkin.INK);
+            if (!word.isEmpty()) text(c, word, x, y + 13.5f * dp, Math.min(sub(), 11 * dp), PortalSkin.DIM);
         }
 
         private void face(Canvas c, int top, int bottom) {

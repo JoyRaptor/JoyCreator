@@ -33,6 +33,8 @@ A ring, in this spatial order:
 | Media | Prev, Play, Next, Vol −, Vol +, Mute |
 | PC | Task Manager (Ctrl+Shift+Esc), Lock, Move window to next monitor (Win+Shift+Right), Show desktop (Win+D), Snip (Win+Shift+S), Files (Win+E), Clipboard (Win+V) |
 
+**Players** (owner, 2026-12-30: "premium controls", the same for YouTube, VLC and others). A key with an `act` in the data shows one of our own drawn signs (`PortalPlayerSign.java`) instead of its name, and stands in one order everywhere: videos back, play, forward, full, captions, mute, quieter, louder, prev, next, slower, faster, skip, theater, mini, frame, shot, search, restart; music prev, play, next, back, forward, quieter, louder, mute, like, shuffle, repeat, search. A program that lacks one leaves it out. Only the look and the order are shared; each program keeps its shortcuts. `jump`: the seconds shown in the round arrow, only where the maker says them.
+
 After switching apps from Taskbar or Favorites, show the App mode. When the PC's foreground app changes, stay in the current mode, update its contents, and ignore taps on app keys for 300 ms.
 
 ## 3. Gestures
@@ -152,7 +154,13 @@ These notes are from memory; confirm them in Microsoft and Android docs.
 
 **OBS Studio** (obs64.exe; compose): Start or stop recording `` api:obs.ToggleRecord `` · Start or stop streaming `` api:obs.ToggleStream `` · Pause or resume recording `` api:obs.ToggleRecordPause `` · Mute or unmute the mic `` api:obs.ToggleInputMute `` · Previous scene `` api:obs.PreviousScene `` · Next scene `` api:obs.NextScene `` · Save replay buffer `` api:obs.SaveReplayBuffer `` · Virtual camera on or off `` api:obs.ToggleVirtualCam ``
 
-**VLC** (vlc.exe; direct): Play or pause `` Space `` · Back 10 seconds `` Alt+Left `` · Forward 10 seconds `` Alt+Right `` · Full screen `` F `` · Volume down `` Ctrl+Down `` · Volume up `` Ctrl+Up `` · Cycle subtitle tracks `` V `` · Slower `` [ `` · Faster `` ] `` · Next frame `` E `` · Take snapshot `` Shift+S `` · Mute `` M ``
+**VLC** (vlc.exe; direct): Back 10 seconds `` Alt+Left `` · Play or pause `` Space `` · Forward 10 seconds `` Alt+Right `` · Full screen `` F `` · Cycle subtitle tracks `` V `` · Mute `` M `` · Volume down `` Ctrl+Down `` · Volume up `` Ctrl+Up `` · Slower `` [ `` · Faster `` ] `` · Next frame `` E `` · Take snapshot `` Shift+S ``
+
+**mpv** (mpv.exe; direct): Back 5 seconds `` Left `` · Play or pause `` Space `` · Forward 5 seconds `` Right `` · Full screen `` F `` · Subtitles `` J `` · Mute `` M `` · Volume down `` 9 `` · Volume up `` 0 `` · Previous in the list `` Shift+, `` · Next in the list `` Shift+. `` · Slower `` [ `` · Faster `` ] `` · Take snapshot `` S ``
+
+**MPC-HC** (mpc-hc64.exe, mpc-hc.exe; direct): Back `` Left `` · Play or pause `` Space `` · Forward `` Right `` · Full screen `` Alt+Enter `` · Subtitles `` W `` · Mute `` Ctrl+M `` · Volume down `` Down `` · Volume up `` Up `` · Previous in the list `` Ctrl+PageUp `` · Next in the list `` Ctrl+PageDown `` · Slower `` Ctrl+Down `` · Faster `` Ctrl+Up `` · Next frame `` Ctrl+Right `` · Take snapshot `` F5 ``
+
+**Kodi** (kodi.exe; direct): Back 10 seconds `` Left `` · Play or pause `` Space `` · Forward 10 seconds `` Right `` · Full screen `` \ `` · Subtitles `` T `` · Mute `` F8 ``
 
 **ZBrush** (ZBrush.exe; direct): Smaller brush `` [ `` · Bigger brush `` ] `` · Smooth brush while held `` hold:Shift `` · Mask while held `` hold:Ctrl `` · Subtract while held `` hold:Alt `` · Rotate the view `` drag:Right `` · Undo `` Ctrl+Z `` · Redo `` Ctrl+Shift+Z `` · Subdivide `` Ctrl+D `` · Lower subdivision level `` Shift+D `` · Show polyframe `` Shift+F `` · Higher subdivision level `` D `` · Draw `` Q `` · Move gizmo `` W `` · Scale gizmo `` E `` · Rotate gizmo `` R `` · Symmetry `` X `` · Frame model `` F ``
 
@@ -174,7 +182,9 @@ These notes are from memory; confirm them in Microsoft and Android docs.
 
 **Browser** (chrome.exe, msedge.exe, firefox.exe, brave.exe; compose): Back `` Alt+Left `` · Close tab `` Ctrl+W `` · New tab `` Ctrl+T `` · Reopen closed tab `` Ctrl+Shift+T `` · Previous tab `` Ctrl+Shift+Tab `` · Next tab `` Ctrl+Tab `` · Reload `` F5 `` · Address bar `` Ctrl+L `` · Forward `` Alt+Right `` · Full screen `` F11 `` · Find on page `` Ctrl+F `` · Zoom out `` Ctrl+- `` · Zoom in `` Ctrl+= `` · Reset zoom `` Ctrl+0 `` · Bookmark `` Ctrl+D `` · History `` Ctrl+H `` · Downloads `` Ctrl+J ``
 
-**YouTube** (title " - YouTube"; direct; extends browser): Full screen `` F `` · Captions on or off `` C `` · Back 10 seconds `` J `` · Play or pause `` K `` · Forward 10 seconds `` L `` · Slower `` Shift+, `` · Faster `` Shift+. `` · Theater mode `` T `` · Miniplayer `` I `` · Mute `` M `` · Next video `` Shift+N `` · Previous video in a playlist `` Shift+P `` · Volume down `` Down `` · Volume up `` Up `` · Search box `` / `` · Jump to start `` 0 ``
+**YouTube** (title " - YouTube"; direct; extends browser): Back 10 seconds `` J `` · Play or pause `` K `` · Forward 10 seconds `` L `` · Full screen `` F `` · Captions on or off `` C `` · Mute `` M `` · Volume down `` Down `` · Volume up `` Up `` · Previous video in a playlist `` Shift+P `` · Next video `` Shift+N `` · Slower `` Shift+, `` · Faster `` Shift+. `` · Theater mode `` T `` · Miniplayer `` I `` · Search box `` / `` · Jump to start `` 0 ``
+
+**Netflix** (title " - Netflix"; direct; extends browser): Back 10 seconds `` Left `` · Play or pause `` Space `` · Forward 10 seconds `` Right `` · Full screen `` F `` · Mute `` M `` · Volume down `` Down `` · Volume up `` Up `` · Skip intro `` S ``
 
 **Gmail** (title " - Gmail"; compose; extends browser): Send `` Ctrl+Enter `` · Compose `` C `` · Archive `` E `` · Reply `` R `` · Reply all `` A `` · Forward `` F `` · Delete `` Shift+3 `` · Mark unread `` Shift+U `` · Back to list `` U `` · Older conversation `` J `` · Newer conversation `` K `` · Undo last action `` Z `` · Search mail `` / ``
 
@@ -208,7 +218,7 @@ These notes are from memory; confirm them in Microsoft and Android docs.
 
 **Slack** (slack.exe; compose): Jump to conversation `` Ctrl+K `` · All unreads `` Ctrl+Shift+A `` · New message `` Ctrl+N `` · Mute in huddle `` Ctrl+Shift+Space `` · Start or leave huddle `` Ctrl+Shift+H `` · Threads `` Ctrl+Shift+T `` · Previous conversation `` Alt+Up `` · Next conversation `` Alt+Down ``
 
-**Spotify** (Spotify.exe; compose): Play or pause `` MediaPlayPause `` · Previous track `` MediaPrev `` · Next track `` MediaNext `` · Seek backward `` Shift+Left `` · Seek forward `` Shift+Right `` · Spotify volume down `` Ctrl+Down `` · Spotify volume up `` Ctrl+Up `` · Save to Liked Songs `` Alt+Shift+B `` · Shuffle `` Ctrl+S `` · Repeat `` Ctrl+R `` · Search `` Ctrl+K ``
+**Spotify** (Spotify.exe; compose): Previous track `` MediaPrev `` · Play or pause `` MediaPlayPause `` · Next track `` MediaNext `` · Seek backward `` Shift+Left `` · Seek forward `` Shift+Right `` · Spotify volume down `` Ctrl+Down `` · Spotify volume up `` Ctrl+Up `` · Save to Liked Songs `` Alt+Shift+B `` · Shuffle `` Ctrl+S `` · Repeat `` Ctrl+R `` · Search `` Ctrl+K ``
 
 **VS Code** (Code.exe; compose): Command palette `` Ctrl+Shift+P `` · Quick open `` Ctrl+P `` · Show or hide terminal `` Ctrl+` `` · Toggle line comment `` Ctrl+/ `` · Start debugging `` F5 `` · Stop debugging `` Shift+F5 `` · Search all files `` Ctrl+Shift+F `` · Move line up `` Alt+Up `` · Move line down `` Alt+Down `` · Format document `` Shift+Alt+F `` · Go to definition `` F12 `` · Rename symbol `` F2 `` · Show or hide sidebar `` Ctrl+B `` · Save `` Ctrl+S ``
 

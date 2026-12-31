@@ -84,12 +84,12 @@ final class PortalKeys {
             PortalProfiles.Entry.of("Files", "", "Win+E", "Files", false, false),
             PortalProfiles.Entry.of("Clips", "", "Win+V", "Clipboard", false, false)};
     private static final PortalProfiles.Entry[] MEDIA = {
-            PortalProfiles.Entry.of("Prev", "", "MediaPrev", "Previous track", false, false),
-            PortalProfiles.Entry.of("Play", "", "MediaPlayPause", "Play or pause", false, false),
-            PortalProfiles.Entry.of("Next", "", "MediaNext", "Next track", false, false),
-            PortalProfiles.Entry.of("Vol −", "", "VolumeDown", "Volume down", true, false),
-            PortalProfiles.Entry.of("Vol +", "", "VolumeUp", "Volume up", true, false),
-            PortalProfiles.Entry.of("Mute", "", "VolumeMute", "Mute", false, false)};
+            PortalProfiles.Entry.of("Prev", "", "MediaPrev", "Previous track", false, false).player("prev", 0),
+            PortalProfiles.Entry.of("Play", "", "MediaPlayPause", "Play or pause", false, false).player("play", 0),
+            PortalProfiles.Entry.of("Next", "", "MediaNext", "Next track", false, false).player("next", 0),
+            PortalProfiles.Entry.of("Vol −", "", "VolumeDown", "Volume down", true, false).player("quieter", 0),
+            PortalProfiles.Entry.of("Vol +", "", "VolumeUp", "Volume up", true, false).player("louder", 0),
+            PortalProfiles.Entry.of("Mute", "", "VolumeMute", "Mute", false, false).player("mute", 0)};
     private static final String[] NAV = {"escape", "left", "up", "down", "right", "delete", "home", "end", "pageup",
             "pagedown", "insert", "printscreen"};
     private static final List<String> REPEATS = List.of("left", "up", "down", "right", "delete", "backspace", "pageup",

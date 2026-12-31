@@ -43,7 +43,7 @@ final class Look {
     final File dir;
     private final String group;
     private int shots;
-    private int failed;
+    private final List<String> failed = new ArrayList<>();
 
     Look(String group) {
         this.group = group;
@@ -66,11 +66,15 @@ final class Look {
     void info(String text) { say("INFO  " + group + ": " + text); }
 
     /** How many steps failed so far, for a class that must also fail its instrument run. */
-    int failures() { return failed; }
+    int failures() { return failed.size(); }
+
+    /** The FAIL lines so far: in an instrument run's message they say which steps failed (tools/cloud/known-red.txt reads them). */
+    String failedLines() { return String.join("\n", failed); }
 
     void fail(String what, String why) {
-        failed++;
-        say("FAIL  " + group + " " + what + ": " + why);
+        String line = "FAIL  " + group + " " + what + ": " + why;
+        failed.add(line);
+        say(line);
     }
 
     void step(String name, Body body) {

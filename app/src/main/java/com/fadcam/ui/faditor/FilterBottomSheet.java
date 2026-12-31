@@ -41,6 +41,8 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
     public interface Callback {
         /** The stack changed — re-apply to the live preview and save. */
         void onEffectsChanged();
+        /** A whole look was put on, or everything reset: it takes the place of what the clip had. */
+        default void onLookChosen() { onEffectsChanged(); }
         /** Copy this clip's look to every clip on the timeline. */
         default void onCopyToAll() {}
         /** Sheet dismissed — commit one undo entry for the whole grading session. */
@@ -472,7 +474,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
         if (stack == null) return;
         GradePresetStore.load(requireContext(), name, stack);
         refreshSlidersFromStack();
-        if (callback != null) callback.onEffectsChanged();
+        if (callback != null) callback.onLookChosen();
         com.google.android.material.snackbar.Snackbar.make(
                 requireView(),
                 getString(R.string.faditor_filter_preset_applied, name),
@@ -533,7 +535,7 @@ public class FilterBottomSheet extends BottomSheetDialogFragment {
         if (lutIntensityValue != null) lutIntensityValue.setText(format(1f));
         if (lutValue != null) lutValue.setText(currentLutName());
         updateLutIntensityVisibility();
-        if (callback != null) callback.onEffectsChanged();
+        if (callback != null) callback.onLookChosen();
     }
 
     /** The intensity slider only makes sense while a LUT is selected. */

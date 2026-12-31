@@ -13,6 +13,9 @@ import org.junit.runner.RunWith;
 /** The Text pop-up stays until its words are ready: the page does not stand blank between the two. */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushPlaceBlankTest extends JoyBrushLooks {
+    /** ms from the pop-up going to letters on the screen, in the last [blank]. */
+    private long shownAfter;
+
     private static int windows() { return android.view.inspector.WindowInspector.getGlobalWindowViews().size(); }
 
     /** Letters on the page: dark points in the middle of the screen, away from the tools at its left. */
@@ -43,6 +46,7 @@ public class JoyBrushPlaceBlankTest extends JoyBrushLooks {
         if (gone == 0 || there == 0) throw new AssertionError(look + ": the pop-up " + (gone == 0 ? "stays" : "went") + ", the words are " + (there == 0 ? "not " : "") + "there");
         boolean seen = until(20_000, JoyBrushPlaceBlankTest::letters);
         long shown = SystemClock.uptimeMillis();
+        shownAfter = seen ? shown - gone : 20_000;
         log.append(look).append(", ").append(button).append(": the pop-up went after ").append(gone - from).append(" ms, the words were on the layer ")
                 .append(there - gone).append(" ms later").append(seen ? " and seen on the screen " + (shown - gone) + " ms later" : ", not seen").append('\n');
         return there - gone;
@@ -60,6 +64,7 @@ public class JoyBrushPlaceBlankTest extends JoyBrushLooks {
             long ms = blank("Place", "Dark Steel");
             shot("1-look");
             check(ms < 700, "the words follow the pop-up at once: " + ms + " ms");
+            check(shownAfter < 1500, "and are seen on the page at once: " + shownAfter + " ms");
             still();
             if (seen("Done: let go of the selection") != null) letGo();
         });

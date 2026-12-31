@@ -81,6 +81,22 @@ final class PopupCards {
         return r;
     }
 
+    /** Whether the card's top right corner is round on this picture: there the card's own colour is missing. */
+    boolean cornerRound(Bitmap s) {
+        int[] at = new int[2];
+        android.graphics.RectF[] w = {null};
+        Emu.ins().runOnMainSync(() -> { card.getLocationOnScreen(at); w[0] = ((JoyDialogCard) card).wallRect(); });
+        int right = at[0] + Math.round(w[0].right), top = at[1] + Math.round(w[0].top);
+        return Math.abs(light(s, right - 6, top + 2) - light(s, right - 12, top + Math.round(w[0].height() / 2))) > 3;
+    }
+
+    /** The mean light of a few places, of 255. */
+    private static double light(Bitmap s, int x, int y) {
+        int sum = 0;
+        for (int i = 0; i < 16; i++) { int c = s.getPixel(x + i % 4, y + i / 4); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
+        return sum / 48.0;
+    }
+
     /** Joybot's box with room for all he does round it; empty without him. */
     Rect botPlace(float room) {
         Rect r = new Rect();

@@ -46,6 +46,7 @@ public class PopupCardFollowsTest extends MessageChecks {
         out = Emu.dir("popup-card-follows");
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));   // (it opens one sheet, and Back closes it)
         bare();
+        drawnRight();
         step("words that change while it is open", this::words);
         step("a card that grows, a bar that moves", this::grows);
         step("a name typed", this::name);
@@ -54,6 +55,29 @@ public class PopupCardFollowsTest extends MessageChecks {
         step("away and back", this::awayAndBack);
         for (DialogKind k : new DialogKind[]{DialogKind.YES_NO, DialogKind.DELETE, DialogKind.WARN_PHONE, DialogKind.FORK, DialogKind.MENU, DialogKind.NOTICE}) step("a pop-up at rest: " + k, () -> atRest(k));
         Assert.assertEquals(log.toString(), 0, fails);
+    }
+
+    /**
+     * The emulator draws the first pop-up of a run wrongly for a while, with or without a kept picture: no round corners, and the
+     * soft edge filled in. The looks begin once it draws a card that is painted anew each time with its corners round.
+     */
+    private void drawnRight() throws Exception {
+        d = mine(ui(() -> StudioDialog.builder(a).kind(DialogKind.EXPORT).setTitle("Holiday cut").setMessage("0:38 of 1:30").setNegativeButton("Cancel", null).show()));
+        pop = PopupCards.open(PATIENCE);
+        if (pop == null) throw new NotReached("the first pop-up");
+        pop.drawn(View.LAYER_TYPE_NONE);
+        long from = android.os.SystemClock.uptimeMillis();
+        int[] good = {0};
+        boolean right = until(120_000, () -> {
+            Emu.sleep(1000);
+            good[0] = pop.cornerRound(PopupCards.screen()) ? good[0] + 1 : 0;
+            return good[0] >= 3;
+        });
+        log.append("the emulator draws round corners after ").append(android.os.SystemClock.uptimeMillis() - from).append(" ms\n");
+        shot("0-first");
+        if (!right) throw new NotReached("a card with round corners");
+        ui(() -> { d.dismiss(); return null; });
+        Emu.sleep(1500);
     }
 
     // ---- the rows ----------------------------------------------------------------------------------

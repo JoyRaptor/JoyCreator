@@ -67,7 +67,9 @@ public class PopupCardCostTest extends JoyBrushLooks {
     public void theCardIsNotPaintedAnewForJoybot() throws Exception {
         Assume.assumeTrue("SKIPPED: needs Android 10", android.os.Build.VERSION.SDK_INT >= 29);
         newDrawing("popup-card-cost");
+        bubble();
         press("Text: type words");
+        bubble();
         type("Joy");
         Emu.clickText("TitleScreen look", 15_000);
         pop = PopupCards.open(30_000);
@@ -80,10 +82,12 @@ public class PopupCardCostTest extends JoyBrushLooks {
         check(film != null, "Joybot plays his act");
 
         Seen app = new Seen(), anew = new Seen(), kept = new Seen();
-        for (int round = 1; round <= 2; round++) {
-            turn(app, pop.own, "as the app has it", round);
-            turn(anew, View.LAYER_TYPE_NONE, "painted anew", round);
-            turn(kept, View.LAYER_TYPE_HARDWARE, "kept as one picture (set by the test)", round);
+        warm();
+        for (int round = 1; round <= 3; round++) for (int i = 0; i < 3; i++) {     // (each way is first, second and third once)
+            int way = (i + round - 1) % 3;
+            if (way == 0) turn(app, pop.own, "as the app has it", round);
+            else if (way == 1) turn(anew, View.LAYER_TYPE_NONE, "painted anew", round);
+            else turn(kept, View.LAYER_TYPE_HARDWARE, "kept as one picture (set by the test)", round);
         }
         String rates = String.format(Locale.ROOT, "%.1f draws a second in the app, %.1f with the card painted anew, %.1f with it kept by the test", app.rate(), anew.rate(), kept.rate());
         log.append("COST in the app: ").append(app.cost()).append("\nCOST painted anew: ").append(anew.cost()).append("\nCOST kept by the test: ").append(kept.cost()).append('\n');
@@ -107,6 +111,21 @@ public class PopupCardCostTest extends JoyBrushLooks {
         shot("2-end");
         Emu.clickText("=Cancel", 5000);
         end();
+    }
+
+    /** Android's own "Viewing full screen" bubble lies over the pop-up on newer emulators and takes what is typed. */
+    private static void bubble() {
+        if (Emu.find("Viewing full screen", 4000) != null) Emu.clickText("=Got it", 3000);
+    }
+
+    /** Uncounted turns, five at the most, until the app is busy with little but its pictures: what it does after opening would be counted in. */
+    private void warm() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            Seen s = new Seen();
+            turn(s, pop.own, "not counted", 0);
+            if ((s.busy[0] - s.busy[2]) / s.seconds < .25) return;
+        }
+        log.append("the app is still busy with other things\n");
     }
 
     // ---- the draws ---------------------------------------------------------------------------------

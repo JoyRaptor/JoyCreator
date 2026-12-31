@@ -86,6 +86,7 @@ public final class JoyDialog extends AlertDialog {
         boolean blur = blurAvailable(c);
 
         JoyDialogCard card = new JoyDialogCard(c);
+        card.roomForOnePicture();
         LinearLayout col = card.content();
         boolean hasNo = spec.negative != null || spec.neutral != null;
         boolean showX = (kind.xWhenAlone && !hasNo || spec.closeX && spec.negative == null) && spec.cancelable;   // (closeX: a sheet that closes by its X whatever its kind, with a neutral button beside the go one)

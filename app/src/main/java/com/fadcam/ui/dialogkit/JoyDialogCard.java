@@ -100,6 +100,15 @@ public final class JoyDialogCard extends FrameLayout {
      */
     public void keepAsOnePicture() { setLayerType(LAYER_TYPE_HARDWARE, null); }
 
+    /**
+     * Room round the wall in whole pixels, rounded up: one ready picture ends where the view ends, and the tab, 18.4 pixels high on
+     * many phones, lost its topmost row to a room of 18. The wall itself, the tab and Joybot stay where they are on the screen.
+     */
+    void roomForOnePicture() {
+        int edge = (int) Math.ceil(DialogGeometry.EDGE * d), rise = (int) Math.ceil(DialogGeometry.TAB_RISE * d);
+        setPadding(edge, Math.max(edge, rise), edge, edge);
+    }
+
     /** A pill-ish banner wants a rounder card (page: toast radius 24). */
     public void setRadius(float dp) { wall.setRadius(dp * d); invalidate(); }
 

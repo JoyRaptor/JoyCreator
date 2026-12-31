@@ -329,8 +329,9 @@ const HandKeys = (() => {
   const back = document.createElement('button');
   back.type = 'button';
   back.id = 'leave';
-  back.textContent = '‹ Back to Joy Portal';
-  $('stage').appendChild(back);
+  back.setAttribute('aria-label', 'Back to Joy Portal');
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  document.body.insertBefore(back, $('scr'));
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
   menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this ' + hand() + ' while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this ' + hand() + '’s picture</button><button type="button" data-m="ownwall">Use the ' + hand() + '’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';

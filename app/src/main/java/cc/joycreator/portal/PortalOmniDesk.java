@@ -156,18 +156,29 @@ final class PortalOmniDesk {
         List<String> rows = new ArrayList<>();
         if (k.what == PortalKeys.Do.FAVORITE) {
             rows.add(page.getString(R.string.portal_omni_unfavor));
+            rows.add(page.getString(R.string.portal_omni_look));
             PortalOmniSheet.list(page, k.sub, rows, i -> {
-                keys.unfavor(k.arg);
-                keep();
+                if (i == 1) {
+                    PortalActivity.dress(page);
+                } else {
+                    keys.unfavor(k.arg);
+                    keep();
+                }
             });
+            return;
+        }
+        String sends = PortalKeys.shortcut(k);
+        String title = sends.isEmpty() ? k.label : sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends;
+        if (k.what != PortalKeys.Do.ENTRY || !k.app) {
+            rows.add(page.getString(R.string.portal_omni_look));
+            PortalOmniSheet.list(page, title, rows, i -> PortalActivity.dress(page));
             return;
         }
         String owner = keys.owner();
         rows.add(page.getString(R.string.portal_omni_edit));
         rows.add(page.getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
         rows.add(page.getString(R.string.portal_omni_look));
-        String sends = PortalKeys.shortcut(k);
-        PortalOmniSheet.list(page, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
+        PortalOmniSheet.list(page, title, rows, i -> {
             if (i == 2) {
                 PortalActivity.dress(page);
             } else if (i == 1) {

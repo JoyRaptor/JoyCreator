@@ -627,20 +627,12 @@ final class PortalOmnibar extends LinearLayout {
         else if (rest == PortalKeys.Do.ADD_FAVORITE) host.addFavorite();
     }
 
-    /** Held: the keys of a program and favorites open what can be done with them; others tell what they send, a window its name. */
+    /** Held: a window tells its name, any other key opens what can be done with it. */
     private void held(Cap cap) {
         PortalKeys.Key k = cap.key;
-        String sends = PortalKeys.shortcut(k);
-        if (k.what == PortalKeys.Do.ENTRY && k.app || k.what == PortalKeys.Do.FAVORITE) {
-            cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            host.more(k);
-        } else if (k.what == PortalKeys.Do.WINDOW) {
-            cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            tell(k.sub);
-        } else if (!sends.isEmpty()) {
-            cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            tell(sends.equals(k.entry.desc) ? sends : sends + "  " + k.entry.desc);
-        }
+        cap.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (k.what == PortalKeys.Do.WINDOW) tell(k.sub);
+        else host.more(k);
     }
 
     /** The keys, and every finger on them. */
@@ -755,8 +747,7 @@ final class PortalOmnibar extends LinearLayout {
                 again();
             } else {
                 Cap cap = under;
-                spent = !PortalKeys.shortcut(cap.key).isEmpty() || cap.key.what == PortalKeys.Do.FAVORITE
-                        || cap.key.what == PortalKeys.Do.WINDOW;
+                spent = cap.key.what != PortalKeys.Do.ADD_KEY && cap.key.what != PortalKeys.Do.ADD_FAVORITE;
                 if (spent) held(cap);
             }
         }

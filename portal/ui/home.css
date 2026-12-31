@@ -1,7 +1,7 @@
 /* The room's first screen in the app, in the mixer's fonts and colours. Only used while body has class "home". */
-#leave{display:none;position:absolute;left:8px;right:8px;bottom:8px;z-index:6;height:40px;border-radius:9px;background:#f2f0fb;color:#14111f;font-weight:600;font-size:14px}
+#leave{display:none;grid-area:1/1;justify-self:start;z-index:6;width:48px;height:44px;background:#12111a;color:#fff}#leave svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #home{display:none}
-body:has(#home):not(.home):not(.live) #leave{display:block}
+body:has(#home):not(.home):not(.live) #leave{display:block}body:has(#leave) #scr{grid-row:1;grid-column:1/-1;margin-left:48px;padding-left:0}
 /* Until the first page is chosen only the wall behind shows, never the mixer. */
 body.early{background:none}body.early>*{visibility:hidden}
 body.home{display:block;padding:0}

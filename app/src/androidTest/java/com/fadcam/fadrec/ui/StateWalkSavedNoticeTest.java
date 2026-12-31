@@ -86,23 +86,33 @@ public final class StateWalkSavedNoticeTest extends StateWalkTakeCase {
         String recordings = word(R.string.library_kind_recordings) + ": ";
         String screen = "Recordings, " + word(R.string.library_source_screen) + ": ";
         until("the Library's kinds", 10_000, () -> startsWith(recordings) != null);
+        StringBuilder covered = new StringBuilder();
         if (startsWith(screen) == null) {
-            press(startsWith(recordings));
-            until("the row Camera, Screen", 10_000, () -> startsWith(screen) != null);
+            if (!choose(recordings, up, covered)) return false;
+            until("the row Camera, Screen after the tap on Recordings; " + covered, 5000, () -> startsWith(screen) != null);
         }
-        Rect button = place(startsWith(screen)), card = notice();
+        if (!choose(screen, up, covered)) return false;
+        until("Screen is chosen by the tap; " + covered, 5000, () -> { View v = startsWith(screen); return v != null && v.isSelected(); });
+        assertTrue("the notice lies over the Library's buttons: " + covered, covered.length() == 0);
+        return true;
+    }
+
+    /** The row rolled to the chip and the chip tapped; what the notice covers of it is noted. False when the notice went first. */
+    private boolean choose(String label, long up, StringBuilder covered) {
+        View chip = startsWith(label);
+        main(() -> chip.requestRectangleOnScreen(new Rect(0, 0, chip.getWidth(), chip.getHeight()), true));
+        sleep(150);
+        Rect button = place(chip), card = notice();
+        long after = SystemClock.uptimeMillis() - up;
         if (card == null) {
-            Log.i(TAG, "the notice went " + (SystemClock.uptimeMillis() - up) + " ms after it was seen, before the tap");
+            Log.i(TAG, "the notice was gone " + after + " ms after it was seen, before the tap on " + label);
             return false;
         }
-        boolean over = Rect.intersects(card, button);
-        String where = "the notice " + card.toShortString() + ", Screen " + button.toShortString() + ", the dock " + place(byId(R.id.library_dock)).toShortString();
+        String where = label + button.toShortString() + " tapped " + after + " ms after the notice was seen, the notice " + card.toShortString();
+        Log.i(TAG, where);
+        if (Rect.intersects(card, button)) covered.append(where).append("; ");
         quickTap(button.exactCenterX(), button.exactCenterY());
-        long tapped = SystemClock.uptimeMillis() - up;
-        Log.i(TAG, "tapped " + tapped + " ms after the notice was seen; " + where);
-        rig.shot(shot(longer ? "tapped_30s" : "tapped"));
-        until("Screen is chosen by the tap; " + where, 5000, () -> { View v = startsWith(screen); return v != null && v.isSelected(); });
-        assertTrue("the notice lies over the button Screen: " + where, !over);
+        rig.shot(shot("after_the_tap"));
         return true;
     }
 

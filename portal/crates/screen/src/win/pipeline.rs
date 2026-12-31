@@ -1,11 +1,13 @@
 //! Capture, convert, encode. Nothing is encoded and nothing sent while nothing changes.
 
+use std::sync::Arc;
+
 use windows::Win32::Graphics::Dxgi::DXGI_ERROR_ACCESS_LOST;
 use windows_core::Result;
 
-use super::capture::Capture;
+use super::capture::{Capture, Shared};
 use super::convert::{Converter, fit};
-use super::{Chip, Cursor, EncodeSettings, Encoder, now_us, open_screen};
+use super::{Chip, Cursor, EncodeSettings, Encoder, now_us};
 use crate::Frame;
 
 /// The picture size wanted.
@@ -30,6 +32,7 @@ pub struct Step {
 pub struct LiveScreen {
     /// The graphics chip that captures, converts and encodes.
     pub chip: Chip,
+    shared: Arc<Shared>,
     capture: Option<Capture>,
     converter: Option<Converter>,
     /// The encoder.
@@ -47,7 +50,8 @@ pub struct LiveScreen {
 impl LiveScreen {
     /// Opens screen number `screen`.
     pub fn new(screen: u32, target: Target, fps: u32, bitrate: u32) -> Result<Self> {
-        let chip = open_screen(screen)?;
+        let shared = Shared::of(screen)?;
+        let chip = shared.chip.clone();
         let size = match target {
             Target::Native => (chip.size.0 & !1, chip.size.1 & !1),
             Target::Size(w, h) => (w, h),
@@ -55,6 +59,7 @@ impl LiveScreen {
         let encoder = Encoder::new(&chip, EncodeSettings { size, fps, bitrate })?;
         let mut s = Self {
             chip,
+            shared,
             capture: None,
             converter: None,
             encoder,
@@ -69,7 +74,7 @@ impl LiveScreen {
     }
 
     fn open(&mut self) -> Result<()> {
-        let capture = Capture::new(&self.chip)?;
+        let capture = Capture::new(&self.shared)?;
         self.converter = Some(Converter::new(&self.chip, &capture.screen, self.size)?);
         self.capture = Some(capture);
         Ok(())
@@ -123,7 +128,7 @@ impl LiveScreen {
             .capture
             .as_mut()
             .expect("open")
-            .next(&self.chip.context, ms)
+            .next(ms)
         {
             Ok(g) => g,
             Err(e) => {
@@ -150,7 +155,11 @@ impl LiveScreen {
         let (picture, at) = match presented.or(changed) {
             Some(t) => (converter.run()?, t),
             None if self.key_wanted => (converter.last(), now_us()),
-            None => return Ok(step),
+            None => {
+                // On a still screen a picture that was finished late would else wait for the next change.
+                step.frames = self.encoder.late()?;
+                return Ok(step);
+            }
         };
         if self.key_wanted {
             self.encoder.request_key()?;
@@ -159,5 +168,57 @@ impl LiveScreen {
         std::thread::sleep(self.test_delay);
         step.frames = self.encoder.encode(&picture, at)?;
         Ok(step)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    /// Two devices look at one screen, and one that comes back at once does not find it taken.
+    #[test]
+    #[ignore = "captures the real screen, keeps nothing"]
+    fn several_watch_one_screen() {
+        super::super::start().unwrap();
+        let open = |w: u32| LiveScreen::new(0, Target::Size(w, w * 9 / 16), 30, 3_000_000).unwrap();
+        let count = |s: &mut LiveScreen, ms: u64| {
+            let (until, mut frames, mut shapes) = (Instant::now() + Duration::from_millis(ms), 0, 0);
+            while Instant::now() < until {
+                let step = s.step(8).unwrap();
+                frames += step.frames.len();
+                shapes += usize::from(step.cursor.is_some_and(|c| c.shape.is_some()));
+            }
+            (frames, shapes)
+        };
+        let (mut a, mut b) = (open(1280), open(640));
+        a.request_key();
+        let first = count(&mut a, 600);
+        b.request_key();
+        let second = count(&mut b, 600);
+        println!("one {first:?}, other {second:?}");
+        assert!(first.0 > 0 && second.0 > 0, "both have a picture");
+        // At the same time, on threads of their own, as the engine does it.
+        let two = [1280, 640].map(|w| {
+            std::thread::spawn(move || {
+                super::super::start().unwrap();
+                let mut s = LiveScreen::new(0, Target::Size(w, w * 9 / 16), 30, 3_000_000).unwrap();
+                let mut frames = 0;
+                for _ in 0..10 {
+                    s.request_key();
+                    let until = Instant::now() + Duration::from_millis(100);
+                    while Instant::now() < until {
+                        frames += s.step(8).unwrap().frames.len();
+                    }
+                }
+                frames
+            })
+        });
+        let got = two.map(|t| t.join().unwrap());
+        println!("together {got:?}");
+        assert!(got.iter().all(|n| *n >= 8), "{got:?}");
+        drop(a);
+        let _again = open(1280);
     }
 }

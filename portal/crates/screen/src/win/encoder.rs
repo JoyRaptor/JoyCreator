@@ -255,6 +255,11 @@ impl Encoder {
         self.collect(Duration::from_millis(100))
     }
 
+    /// Pictures that were not finished in the time [`Encoder::encode`] waits. Does not wait.
+    pub fn late(&mut self) -> Result<Vec<Frame>> {
+        self.collect(Duration::ZERO)
+    }
+
     fn submit(&mut self, picture: &ID3D11Texture2D, capture_us: u64) -> Result<()> {
         let mut early = Vec::new();
         while self.wants == 0 {

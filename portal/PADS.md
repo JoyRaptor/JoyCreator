@@ -69,6 +69,19 @@ more: the touchpad below is always the real one, and a touchpad in a pad is a pa
 - The order, the gradients and the drawer's height for a pad are kept on the phone (`portalPadOrder`, `portalPadHues`, `portalPadTall`).
 - A part without steps shows only while the pad is being changed.
 
+**The program on the computer.** The page hears the open windows the way the key bar does (`bar_watch` with `by: "pads"`, KEYBAR.md), only
+while Controls is on the screen. An older computer does not tell them: then its list of open programs says what is open, and nothing can be
+brought forward or opened from here.
+
+- The icon beside the name is lit when the program is in front and dim when it is behind; a tap on it brings it forward, the window he used
+  last. Of a website only a window's title tells, so where none is known the icon claims nothing.
+- A tap on a pad whose program can do nothing behind another brings it forward at once. Players (`PLAYERS` in `padbook.js`) and pads with
+  only the keyboard's sound keys stay behind; a second quick tap brings them forward.
+- Not open: the pad says so and offers Open. The computer starts only what was pinned there, so the page pins a pad's program when it sees
+  it open; one it never saw must be opened once by hand.
+- AutoX brings nothing forward.
+- "Comes up with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
+
 ## In the real app (2026-12-26)
 
 `portal/ui/padbook.js` holds the ready pads and turns a pad of the page into the engine's form and back; `padroom.js` is the screen and the

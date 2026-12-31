@@ -740,7 +740,7 @@
     const over = (id, hit, up_) => ({ id, cat: 'nest', quiet: 1, hit: (x, y) => theirs() && hit(x, y), tie: () => [], ...up_ });
     L.parts.unshift(over('ctlmenu', () => pads.menu(), pads.finger), over('ctlsign', (x, y) => pads.on(x, y), { up: (x, y, e) => { if (pads.on(x, y) && e && e.type !== 'pointercancel') pads.toggle(1); } }));
     L.tick = dt => (tick ? tick.call(L, dt) : 0) | pads.tick(dt);
-    L.draw = function (c) { padsSeen = false; draw.call(this, c); if (!padsSeen) pads.sign(null); };
+    L.draw = function (c) { padsSeen = false; draw.call(this, c); if (!padsSeen) pads.sign(null); seeBar(padsSeen); };
   }
   // Pulled further than the drawer goes, the grip opens the whole screen. The size he gives the drawer for a pad that runs is that
   // one's, and the home keeps its own.
@@ -761,7 +761,7 @@
     };
   }
   const whole = (W, H) => {
-    const L = { html: room_.page() ? '' : pads.running() ? '<div class="orb"><img src="art/bot.png" alt=""></div>' : head('Controls', ''), play: null, draw(c) { room_.away(false); pads.draw(c, null); }, tick: pads.tick,
+    const L = { html: room_.page() ? '' : pads.running() ? '<div class="orb"><img src="art/bot.png" alt=""></div>' : head('Controls', ''), play: null, draw(c) { room_.away(false); pads.draw(c, null); seeBar(!room_.page()); }, tick: pads.tick,
       parts: [{ id: 'ctl', cat: 'nest', quiet: 1, hit: () => !room_.page(), tie: () => [], ...pads.finger }] };
     return L;
   };
@@ -786,10 +786,64 @@
   const said_ = room_.changed;
   let paged = false;
   room_.changed = () => { said_(); if (paged !== room_.page()) { paged = room_.page(); if (on && shown_) relay(); } };
-  pads.join({ computer: () => on ? on.name : '', relay: () => { if (on && shown_) relay(); }, on: () => V.rt === 4 && (V.open === 1 || pads.full()) });
+  pads.join({ computer: () => on ? on.name : '', relay: () => { if (on && shown_) relay(); }, on: () => V.rt === 4 && (V.open === 1 || pads.full()),
+    standing: d => standing(d), forward: (d, asked) => forward(d, asked), open: d => openIt(d), opens: () => !!bars[on.id], opening: d => !!opening && room_.keyOf(opening) === room_.keyOf(d) });
 
   // ---------- the pads follow the program in front, never under a finger
   const fronts = {};
+  // The windows open there, as the key bar gets them, while the pads are on the screen. `recent`: the last in front first.
+  const bars = {};
+  let watching = '', unwatchT = 0, opening = null, openT = 0;
+  const pinned = new Set(), prog = PadBook.program;
+  const titled = id => { const b = bars[id], f = fronts[id]; if (b && f && b.front && b.front.window && prog(b.front.app) === prog(f.app)) b.titles[b.front.window] = f.title; };
+  const bar_watch = (to, yes) => portal.cmd('bar_watch', { to, on: yes, by: 'pads' });
+  const unsee = () => { clearTimeout(unwatchT); unwatchT = 0; if (watching) bar_watch(watching, false).catch(() => { /* it is gone */ }); watching = ''; };
+  function seeBar(yes) {
+    const id = yes && shown_ && on && on.id && !document.hidden ? on.id : '';
+    if (id === watching) { clearTimeout(unwatchT); unwatchT = 0; return; }
+    if (!id) { if (document.hidden) unsee(); else if (!unwatchT) unwatchT = setTimeout(unsee, 1500); return; }
+    unsee();
+    watching = id;
+    // An older one: its open programs are known all the same. One that cannot be reached is asked again.
+    bar_watch(id, true).catch(e => { bars[id] = null; if (!/newest/.test(e && e.message)) setTimeout(() => { if (watching === id) { watching = ''; touch(); } }, 4000); touch(); });
+  }
+  portal.on('bar', d => {
+    const b = bars[d.to] = bars[d.to] || { recent: [], titles: {} }, w = d.front && d.front.window;
+    b.windows = d.windows || []; b.front = d.front;
+    if (w) b.recent = [w, ...b.recent.filter(i => i !== w)];
+    b.recent = b.recent.filter(i => b.windows.some(e => e.window === i));
+    for (const i of Object.keys(b.titles)) if (!b.windows.some(e => e.window === i)) delete b.titles[i];
+    titled(d.to);
+    if (!on || d.to !== on.id) return;
+    if (opening && b.windows.some(e => opening.programs.some(p => prog(p) === prog(e.app)))) opening = null;
+    // What a pad is for is remembered over there while it is open, so that it can be opened from here later.
+    const due = [...new Set(b.windows.map(e => e.app))].filter(a => !pinned.has(d.to + a) && room_.list().some(p => p.programs.some(q => prog(q) === prog(a))));
+    due.forEach(a => pinned.add(d.to + a));
+    if (due.length) out.many(due.map(app => ({ t: 'bar', do: 'pin', app }))).catch(() => due.forEach(a => pinned.delete(d.to + a)));
+    touch();
+  });
+  portal.on('bar_icon', d => room_.face(d.app, d.png));
+  portal.on('bar_said', d => {
+    if (d.do === 'watch') bars[d.to] = null;
+    if (!on || d.to !== on.id || d.do !== 'launch') return;
+    if (opening) room_.toast(`Open ${opening.name} once on ${on.name}. After that it opens from here.`);
+    opening = null;
+    touch();
+  });
+  const standing = d => PadBook.standing(d, fronts[on.id] || { app: '', title: '' }, bars[on.id], room_.apps());
+  // By his tap only. `asked`: he tapped the icon itself, so he is told when it cannot be.
+  function forward(d, asked) {
+    const s = standing(d);
+    if (s.is !== 'behind') return;
+    if (s.window) out.many([{ t: 'bar', do: 'switch', window: s.window }]).catch(room_.bad); else if (asked) room_.toast(`That needs the newest Joy Portal on ${on.name}.`);
+  }
+  function openIt(d) {
+    opening = d;
+    clearTimeout(openT);
+    openT = setTimeout(() => { opening = null; touch(); }, 20000);
+    out.many([{ t: 'bar', do: 'launch', app: prog(d.programs[0]) }]).catch(e => { opening = null; room_.bad(e); });
+    touch();
+  }
   let followT = 0;
   function follow() {
     clearTimeout(followT);
@@ -801,6 +855,7 @@
   portal.on('focus', d => {
     const was = fronts[d.id];
     fronts[d.id] = { app: d.app, title: d.title };
+    titled(d.id);
     if (on && d.id === on.id && (!was || was.app !== d.app || was.title !== d.title)) follow();
   });
 
@@ -879,6 +934,7 @@
     pads.rest();
     room_.hide();
     shown_ = false;
+    seeBar(false);
     use();
     document.body.classList.remove('live', 'full');
     document.body.classList.add('home');
@@ -984,7 +1040,7 @@
 
   // A call, a locked screen, another app in front.
   document.addEventListener('pointercancel', () => fingers.cancel(), true);
-  document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); } if (on) awake(!document.hidden); });
+  document.addEventListener('visibilitychange', () => { if (on && document.hidden) { room_.rest(); letGo(); seeBar(false); } if (on) awake(!document.hidden); touch(); });
   // "Watch me": Joybot learns from the computer's keyboard. The red sign stands over everything here too, and stops it too.
   let sign = null, signT = 0;
   portal.on('keys_watch', m => {

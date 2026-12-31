@@ -12,7 +12,7 @@ PC both load that one file. Here is only how the pieces talk.
 ## Phone -> its engine
 | Command | Does |
 |---|---|
-| `bar_watch {to, on}` | begin or end hearing about that PC's windows. Only between own devices. Asked again, everything is told again; it goes on by itself after a lost connection |
+| `bar_watch {to, on, by}` | begin or end hearing about that PC's windows. Only between own devices. Asked again, everything is told again; it goes on by itself after a lost connection. `by` names the screen that asks ("pads" for Controls, nothing for the key bar): it ends when the last one has ended it |
 | `input {to, ev:[…]}` | as before; new events below, in order with keys, clicks and text |
 
 New events in `ev`:

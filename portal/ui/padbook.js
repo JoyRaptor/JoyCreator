@@ -113,6 +113,30 @@
     return list.find(d => d.sites.some(has)) || list.find(d => d.programs.some(p => program(p) === prog) && (!d.title.length || d.title.every(has))) || null;
   }
 
+  // ---------- what a pad's program is doing on the computer. `bar`: its open windows, as told to the key bar: {windows, recent, titles};
+  // null on a computer that does not tell them. `apps`: its open programs. Says {is, window}: 'front', 'behind', 'closed' or '' for not
+  // known, and the window to bring forward, the one he used last. Of a website only the title of its window tells.
+  function standing(d, front, bar, apps = []) {
+    if (!d || !d.programs.length && !d.sites.length) return { is: '' };
+    if (match([d], front.app, front.title)) return { is: 'front' };
+    const mine = d.programs.map(program), low = d.sites.map(s => s.toLowerCase()), title = w => String(w.title || bar.titles && bar.titles[w.window] || '').toLowerCase();
+    const open = bar ? bar.windows.filter(w => mine.includes(program(w.app)) || low.some(s => title(w).includes(s))) : [];
+    if (open.length) {
+      const last = (bar.recent || []).find(id => open.some(w => w.window === id)), w = open.find(w => w.window === last) || open[open.length - 1];
+      return { is: 'behind', window: w.window, app: w.app };
+    }
+    if (!bar && apps.some(a => a.site ? low.includes(a.site.toLowerCase()) : mine.includes(program(a.id)))) return { is: 'behind' };
+    return { is: mine.length && !low.length && (bar || apps.length) ? 'closed' : '' };
+  }
+  // Works while something else is in front: players that are known to, and pads with nothing but the keyboard's own sound keys.
+  const PLAYERS = /^(vlc|spotify|foobar2000|itunes|applemusic|musicbee|winamp|aimp|wmplayer|microsoft\.media\.player|mpc-(hc|be)(64)?|media center( \d+)?|kodi|plex|plexamp|plex htpc)$/;
+  function unseen(d) {
+    if (d.programs.some(p => PLAYERS.test(program(p)))) return true;
+    const steps = [];
+    (function look(o) { if (Array.isArray(o)) o.forEach(look); else if (o && typeof o === 'object') { if ('media' in o || 'keys' in o || 'text' in o || 'wheel' in o || 'hold' in o) steps.push(o); Object.values(o).forEach(v => typeof v === 'object' && look(v)); } })(toPad(d).parts);
+    return steps.length > 0 && steps.every(o => 'media' in o);
+  }
+
   // ---------- the order in which he sees them, kept on this phone as a list of names. A pad that is new goes to the end. A ready
   // one that became his own (it gets an id at the first press) stays where it was. One that is gone keeps its place, for Undo.
   const keyOf = d => d.id || 'ready:' + d.ready;
@@ -263,7 +287,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { keyOf, settle, arrange, moved, MADE, print, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

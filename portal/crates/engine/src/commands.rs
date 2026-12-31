@@ -224,8 +224,8 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "bar_watch" => match args["on"].as_bool().ok_or("\"on\" is missing.")? {
-            true => crate::bar::watch(inner, online(inner, args, "to")?),
-            false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?)),
+            true => crate::bar::watch(inner, online(inner, args, "to")?, args["by"].as_str().unwrap_or("")),
+            false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?, args["by"].as_str().unwrap_or(""))),
         },
         "media" => media(inner, args),
         "plays" => {

@@ -82,8 +82,8 @@ pub(crate) struct Bars {
     front: Option<(u64, Value)>,
     /// Oldest first.
     pins: Vec<Pin>,
-    /// Whose windows this device wants to hear of, over any connection, and what it asked.
-    wanted: HashSet<DeviceId>,
+    /// Whose windows this device wants to hear of, over any connection, and for which of its screens; and what it asked.
+    wanted: HashMap<DeviceId, HashSet<String>>,
     theirs: HashMap<DeviceId, (Arc<Talk>, Id)>,
 }
 
@@ -425,17 +425,31 @@ fn ask(inner: &Inner, to: DeviceId) -> Result<(), String> {
     talk.send(&m).map_err(|_| "That device cannot be reached right now.".to_owned())
 }
 
-/// `bar_watch {on: true}`. Asked again, everything is told again: a page may just have opened.
-pub(crate) fn watch(inner: &Inner, to: DeviceId) -> Result<Value, String> {
+/// `bar_watch {on: true}`. Asked again, everything is told again: a page may just have opened. `by` names the screen that
+/// asks, so that one that closes does not end it for another.
+pub(crate) fn watch(inner: &Inner, to: DeviceId, by: &str) -> Result<Value, String> {
+    if by.len() > 20 {
+        return Err("\"by\" is too long.".into());
+    }
     ask(inner, to)?;
-    lock(&inner.bars).wanted.insert(to);
+    let mut bars = lock(&inner.bars);
+    let screens = bars.wanted.entry(to).or_default();
+    if screens.len() < 8 {
+        screens.insert(by.to_owned());
+    }
     Ok(json!({}))
 }
 
-/// `bar_watch {on: false}`.
-pub(crate) fn unwatch(inner: &Inner, to: DeviceId) -> Value {
+/// `bar_watch {on: false}`: it ends when no screen wants it any more.
+pub(crate) fn unwatch(inner: &Inner, to: DeviceId, by: &str) -> Value {
     let was = {
         let mut bars = lock(&inner.bars);
+        if let Some(screens) = bars.wanted.get_mut(&to) {
+            screens.remove(by);
+            if !screens.is_empty() {
+                return json!({});
+            }
+        }
         bars.wanted.remove(&to);
         bars.theirs.remove(&to)
     };
@@ -449,7 +463,7 @@ pub(crate) fn unwatch(inner: &Inner, to: DeviceId) -> Value {
 pub(crate) fn again(inner: &Inner, to: DeviceId) {
     let due = {
         let bars = lock(&inner.bars);
-        bars.wanted.contains(&to) && !bars.theirs.contains_key(&to)
+        bars.wanted.contains_key(&to) && !bars.theirs.contains_key(&to)
     };
     if due {
         let _ = ask(inner, to);

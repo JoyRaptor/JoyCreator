@@ -44,3 +44,36 @@ test('a pad that runs gets a taller drawer than the home, and leaves the touchpa
   assert(C.wish(1, 755) > C.wish(0, 755) && C.wish(1, 755) <= 270);
   assert(C.wish(1, 560) < 200);
 });
+
+const what = (programs, more = {}) => ({ name: 'x', programs, sites: [], title: [], look: {}, parts: [], ...more });
+const bar = (windows, recent = [], titles = {}) => ({ windows: windows.map(([window, app, title = '']) => ({ window, app, title })), recent, titles });
+const front = { app: 'zbrush.exe', title: 'ZBrush' };
+test('a pad knows whether its program is in front, behind or not open', () => {
+  const b = bar([['1', 'zbrush'], ['2', 'krita']]);
+  assert.equal(B.standing(what(['zbrush']), front, b).is, 'front');
+  assert.deepEqual(B.standing(what(['krita']), front, b), { is: 'behind', window: '2', app: 'krita' });
+  assert.equal(B.standing(what(['blender']), front, b).is, 'closed');
+  assert.equal(B.standing(what(['blender', 'krita']), front, b).window, '2', 'any of its programs');
+  assert.equal(B.standing(what([]), front, b).is, '');
+});
+test('of several windows the one he used last comes forward', () => {
+  const b = [['1', 'krita'], ['2', 'krita'], ['3', 'vlc']];
+  assert.equal(B.standing(what(['krita']), front, bar(b, ['3', '1', '2'])).window, '1');
+  assert.equal(B.standing(what(['krita']), front, bar(b)).window, '2');
+});
+test('an older computer tells no windows: its open programs are enough to know, not to bring one forward', () => {
+  const apps = [{ id: 'krita', name: 'Krita' }];
+  assert.deepEqual(B.standing(what(['krita']), front, null, apps), { is: 'behind' });
+  assert.equal(B.standing(what(['blender']), front, null, apps).is, 'closed');
+  assert.equal(B.standing(what(['blender']), front, null, []).is, '', 'nothing heard yet: nothing is claimed');
+});
+test('a website is known by its window, and never said to be closed', () => {
+  const site = what([], { sites: ['YouTube'] });
+  assert.equal(B.standing(site, front, bar([['5', 'chrome']], [], { 5: 'A song - YouTube' })).window, '5');
+  assert.equal(B.standing(site, front, bar([['5', 'chrome']])).is, '');
+});
+test('only players and pads of sound keys alone stay behind at the first tap', () => {
+  const media = [{ t: 'btn', x: 0, y: 0, w: .3, h: .2, s: ['media play'] }], keys = [{ ...media[0], s: ['ctrl+z'] }];
+  assert(B.unseen(what(['vlc'], { parts: keys })) && B.unseen(what(['Media Center 33.exe'], { parts: keys })) && B.unseen(what(['anything'], { parts: media })));
+  assert(!B.unseen(what(['photoshop'], { parts: keys })) && !B.unseen(what(['photoshop'], { parts: media.concat(keys) })) && !B.unseen(what(['photoshop'])));
+});

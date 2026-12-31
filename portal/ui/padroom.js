@@ -29,7 +29,7 @@
   // ---------- which pad
   // A touchpad is a part like any other. The one for no program at all is offered on the PC only: on the phone the page has its own.
   const isPlain = d => !d.programs.length && !d.sites.length && !d.controller && d.parts.some(p => p.t === 'touch');
-  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || api.hub && !list.some(isPlain)).filter(r => !list.some(d => d.programs.some(p => r.programs.includes(B.program(p))) || d.sites.some(s => r.sites.includes(s))));
+  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || api.hub && !list.some(isPlain)).filter(r => !list.some(d => d.programs.slice(0, 1).some(p => r.programs.includes(B.program(p))) || d.sites.some(s => r.sites.includes(s))));
   let ready = [], order = [], hues = {};
   try { order = JSON.parse(localStorage.getItem('portalPadOrder')) || []; hues = JSON.parse(localStorage.getItem('portalPadHues')) || {}; } catch (e) { /* as they come */ }
   const keyOf = B.keyOf, all = () => B.arrange(list.concat(ready), order);
@@ -61,9 +61,21 @@
   };
 
   // The same for the home, which draws it itself: a picture, or a sign's name, or nothing.
+  // The pictures of programs that are closed now are kept on the phone.
+  let faces = {};
+  try { faces = JSON.parse(localStorage.getItem('portalIcons')) || {}; } catch (e) { /* they come again */ }
+  function pictured(id, png) {
+    const k = B.program(id);
+    if (!k || !png || faces[k] === png || png.length > 60000 || !list.some(d => d.programs.some(p => B.program(p) === k)) && !B.READY[k]) return;
+    faces[k] = png;
+    const all_ = Object.keys(faces);
+    if (all_.length > 40) delete faces[all_[0]];
+    keep('portalIcons', faces);
+    api.changed();
+  }
   const pics = {}, iconOf_ = d => {
-    const a = appOf(d), k = book(d);
-    if (a && a.icon) { const p = pics[a.icon] = pics[a.icon] || new Image(); if (!p.src) { p.onload = () => api.changed(); p.src = 'data:image/png;base64,' + a.icon; } return { pic: p }; }
+    const a = appOf(d), k = book(d), png = a && a.icon || faces[d.programs.map(B.program).find(p => faces[p])];
+    if (png) { const p = pics[png] = pics[png] || new Image(); if (!p.src) { p.onload = () => api.changed(); p.src = 'data:image/png;base64,' + png; } return { pic: p }; }
     return SIGNS[k] ? { sign: SIGNS[k][0] } : null;
   };
 
@@ -189,6 +201,14 @@
   const eyes = {}, eyeAt = g => eyes[`${on.id} ${g.program}`] = eyes[`${on.id} ${g.program}`] || { ...window.PadHandle.HOME }, eyeOf = g => wayOf(g).view === 'world' ? eyeAt(g) : window.PadHandle.HOME;
   const VIEWS = { fixed: ['Fixed', 'The handle keeps still, however the view turns.'], world: ['World', 'It turns along when you turn the view with the ball here. After turning it with the mouse, line up again.'], own: ['Its own', 'Moves along the object\u2019s own directions. How the object is turned cannot be shown here.'] };
   const CALLED = { z: 'Z up', near: 'Y up, Z to you', far: 'Y up, Z away' };
+  // The programs that bring a pad up: what is open there now, and what is already on its list.
+  const bringers = d => {
+    const has = a => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id)), seen = new Set(), out = [];
+    for (const a of apps.concat(d.programs.map(p => ({ id: B.program(p), name: B.NAMES[B.program(p)] || p, icon: faces[B.program(p)] })), d.sites.map(s => ({ id: s, site: s, name: s })))) { const k = a.site || B.program(a.id); if (!seen.has(k)) { seen.add(k); out.push({ ...a, on: has(a) }); } }
+    return out;
+  };
+  const fromHtml = d => { const l = bringers(d).filter(a => a.on), n = l.slice(0, 4); return `<button type="button" class="from" data-act="from"><span>Comes up with</span>${n.map(a => sign(a, a.site || a.name)).join('')}${l.length > 4 ? `<b>+${l.length - 4}</b>` : l.length ? '' : '<b>nothing yet</b>'}<i>${ic('plus', 15)}</i></button>`; };
+  const fromSheet = d => `<button type="button" class="veil" data-act="from" aria-label="Close"></button><div class="sheet high"><b class="big">${X(d.name)} comes up with</b><div class="grid froms">${bringers(d).map((a, i) => `<button type="button" data-act="bring:${i}" aria-pressed="${a.on}">${sign(a, a.site || a.name)}${X(a.site || a.name || a.id)}</button>`).join('')}</div>${apps.length ? '' : `<p class="way">Open a program on ${X(on.name)} to add it.</p>`}</div>`;
   function axesHtml(d) {
     const g = plugOf(d);
     if (!anyOf(g)) return '';
@@ -368,7 +388,7 @@
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
     const page = S.mode !== 'use' || !!api.hub;
-    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut ? ' shut' : '') + (S.away ? ' away' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut ? ' shut' : '') + (S.away ? ' away' : '') + (S.wait ? ' wait' : '') + (S.off ? ' off' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     host.style.pointerEvents = page ? 'auto' : 'none';
     if (S.mode === 'add') {
       const free = apps.filter(a => !api.hub || !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
@@ -378,7 +398,7 @@
     } else if (S.mode === 'edit') {
       const p = d.parts[S.sel];
       h = head(d.name, (S.layer ? '' : (api.hub && S.sel < 0 && (d.id || d.ready) ? sq('bin', ic('bin'), d.controller ? 'Forget this set' : 'Remove this pad', 'style="color:var(--dim)"') : '') + sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + (d.controller ? '' : sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part'))) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (d.controller && api.hub ? api.hub.line(d) : untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
-        + (d.controller && api.hub && !S.layer ? api.hub.choice() : '') + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(plugOf(d) || !api.hub && d.programs.length ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
+        + (d.controller && api.hub && !S.layer ? api.hub.choice() : '') + (api.hub || d.controller || S.layer ? '' : fromHtml(d)) + tabsHtml(d, !S.layer) + `<div id="pad">${partsHtml(d, true)}${S.layer ? wires(d) : ''}</div><div class="tools" ${S.plus ? '' : 'hidden'}>${S.plus ? Object.keys(KIND).concat(plugOf(d) || !api.hub && d.programs.length ? 'giz' : []).map(k => `<button type="button" class="kind" data-act="new:${k}">${KIND[k] || '3D handle'}</button>`).join('') + '<button type="button" class="kind" data-act="newtab">Tab</button>' : ''}</div>${S.sheet === 'from' ? fromSheet(d) : p ? S.rec ? board(d, p) : sheetHtml(d, p) : ''}`;
     } else if (api.hub) {
       h = api.hub.home() + (S.ask ? askHtml(S.askOf, S.ask) : '') + (S.toast ? toastHtml() : '');
     } else {
@@ -402,6 +422,7 @@
   const shapes = () => { const k = S.make && (S.make.sites.concat(S.make.programs)).map(s => s.toLowerCase()).find(k => B.READY[k]); return (k ? [['Ready for ' + B.NAMES[k], () => B.ready(k).parts]] : []).concat(B.SHAPES).slice(0, 4); };
 
   // ---------- the engine
+  let waitT;
   let toastT;
   function toast(t, b, f) { S.toast = { t, b, f }; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = null; if (S.mode === 'use' && !fingers) draw(); }, 8000); if (!fingers) draw(); }
   const bad = e => toast(e && e.message || 'Joy Portal could not do that.');
@@ -418,8 +439,9 @@
   }
   portal.on('pads', took);
   portal.on('key_heard', m => { if (!S.rec || !S.rec.hear || m.to !== on.id) return; if (m.keys) pressed(B.pageKeys(m.keys)); else { S.rec = { k: S.rec.k }; draw(); } });
-  portal.on('apps', d => { if (d.to && d.to !== on.id) return; apps = d.apps || []; if (S.mode !== 'edit' && !fingers) draw(); });
-  const look4 = () => portal.cmd('apps', { to: on.id }).then(r => { if (r && r.apps) { apps = r.apps; if (S.mode !== 'edit' && !fingers) draw(); } }).catch(() => { /* the names are enough */ });
+  const known = l => { apps = l; l.forEach(a => { if (!a.site) pictured(a.id, a.icon); }); api.changed(); };
+  portal.on('apps', d => { if (d.to && d.to !== on.id) return; known(d.apps || []); if (S.mode !== 'edit' && !fingers) draw(); });
+  const look4 = () => portal.cmd('apps', { to: on.id }).then(r => { if (r && r.apps) { known(r.apps); if (S.mode !== 'edit' && !fingers) draw(); } }).catch(() => { /* the names are enough */ });
 
   // Saves a pad, and gives back the engine's own copy of it.
   async function store(d) {
@@ -463,6 +485,13 @@
   const act = {
     up() { if (!api.up()) api.left(); }, orb() { letgo(); api.orb(); },
     sheet() { S.sheet = ''; },
+    from() { S.sel = -1; S.plus = false; S.sheet = S.sheet === 'from' ? '' : 'from'; if (S.sheet) look4(); },
+    bring(i) {
+      const d = S.pad, a = bringers(d)[+i], k = a.site ? 'sites' : 'programs';
+      if (!a.on && d[k].length >= 8) return;
+      mark();
+      d[k] = a.on ? d[k].filter(v => a.site ? v !== a.site : B.program(v) !== B.program(a.id)) : d[k].concat(a.site || B.program(a.id));
+    },
     add() { S.sheet = ''; S.mode = 'add'; look4(); }, cancel() { S.mode = 'use'; S.make = null; },
     choose(i) {
       const a = i == null ? apps.find(a => a.front) || { id: B.program(front.app), name: frontName(), site: '' } : apps[+i];
@@ -472,6 +501,7 @@
     shape(i) { const [n, f] = shapes()[+i], k = n.startsWith('Ready') && B.ready(book(S.make)); begin(k || { ...S.make, parts: f() }); S.before = ''; S.make = null; },
     async done() {
       const d = S.pad;
+      S.sheet = '';
       S.layer = 0; S.rec = null; S.sel = -1;
       if (d.tabs) {                                // an empty tab goes away by itself
         const used = d.tabs.map((n, i) => d.parts.some(p => p.tab === i)), at = i => used.slice(0, i).filter(Boolean).length;
@@ -854,7 +884,10 @@
       look4();
     },
     // A pad begins to run: `key` is its own, or 'auto'. null: none does.
-    run(key) {
+    // `wait`: for so long its parts take no finger, because a second quick tap means something else.
+    run(key, wait) {
+      clearTimeout(waitT); S.wait = !!wait;
+      if (wait) waitT = setTimeout(() => { S.wait = false; const p = $('#phone'); if (p) p.classList.remove('wait'); }, wait);
       if (S.run === key && !S.shut) return;
       drop(); letgo();
       Object.assign(S, { run: key, shut: false, layer: 0, ask: null, sheet: '' });
@@ -863,6 +896,8 @@
     },
     // It goes back into its place in the home: nothing stays held, nothing more is pressed.
     shut() { if (S.shut) return; drop(); letgo(); S.shut = true; S.ask = null; S.sheet = ''; $('#phone').classList.add('shut'); draw(); },
+    // Its program is not open: the parts go away, controls.js says why.
+    off(yes) { if (!!S.off === yes) return; S.off = yes; if (yes) { drop(); letgo(); } $('#phone').classList.toggle('off', yes); },
     // Another drawer lies over its place: it goes on running, unseen, and nothing of it is held.
     away(yes) { if (!!S.away === yes) return; S.away = yes; if (yes) { drop(); if (S.run) letgo(); } $('#phone').classList.toggle('away', yes); },
     // Where the running pad lies in the page, whether it lies wide, where its pages' names stand, and how far it has come: by z of its
@@ -886,7 +921,7 @@
       if (other) look4();
       api.changed();
     },
-    shown: () => shown,
+    shown: () => shown, face: pictured, toast,
     // A whole page of its own: the editor, or choosing a program or a layout.
     page: () => shown && S.mode !== 'use',
     busy: () => !!(S.ask || S.sheet), fingers: () => fingers, cur, best: follow, keyOf, front_: () => front, frontName: () => front.app ? frontName() : '', bad,

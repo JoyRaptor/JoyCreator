@@ -127,6 +127,27 @@ fn it_hears_of_the_windows_while_it_watches_and_only_when_something_changed() {
 }
 
 #[test]
+fn a_screen_that_closes_does_not_end_it_for_another() {
+    let t = two();
+    t.watch(true);
+    t.bar();
+    t.nb.ok("bar_watch", json!({"to": t.to, "on": true, "by": "pads"}));
+    until("told twice", || (t.count("bar") >= 2).then_some(()));
+    let front = |id, app| t.desk.shell.open.lock().unwrap().as_mut().unwrap().front = Some(window(id, app, "", 100));
+    t.watch(false);
+    settle();
+    t.nb.events.lock().unwrap().clear();
+    front(10, "notes");
+    t.nb.event("bar", |v| v["front"]["app"] == "notes");
+    t.nb.ok("bar_watch", json!({"to": t.to, "on": false, "by": "pads"}));
+    settle();
+    t.nb.events.lock().unwrap().clear();
+    front(666, "admin");
+    settle();
+    assert_eq!(t.count("bar"), 0);
+}
+
+#[test]
 fn only_an_own_device_hears_and_it_ends_with_that() {
     let t = two();
     t.watch(true);

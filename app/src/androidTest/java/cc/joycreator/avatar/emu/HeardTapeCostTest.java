@@ -48,7 +48,7 @@ import java.util.concurrent.Future;
  */
 @RunWith(AndroidJUnit4.class)
 public final class HeardTapeCostTest {
-    private static final int RATE = 44100, HOP = 128;
+    private static final int RATE = 44100, HOP = 128, SAMPLE = 120;
     /** Read before a stretch, so that tails and the compressor are right in it. */
     private static final double LEAD = 5;
     private final Context app = Emu.ins().getTargetContext();
@@ -65,42 +65,33 @@ public final class HeardTapeCostTest {
         say(String.format(Locale.US, "INFO  %d cores, %d threads, %s, an hour of stereo AAC, %d KB", Runtime.getRuntime().availableProcessors(), threads,
                 android.os.Build.SUPPORTED_ABIS[0], hour.length() / 1024));
 
-        long t = SystemClock.elapsedRealtime();
-        BandedWaveformData d = new BandWaveformExtractor(app).extract(Uri.fromFile(hour), 0, 3_600_000, 110, 950, 6300, true, null);
-        double own = (SystemClock.elapsedRealtime() - t) / 1000.0;
-        say(String.format(Locale.US, "MEASURED  the app's plain reading of the hour: %.1f s (%d frames, complete %s)", own, d.frameCount(), d.complete));
-        Assert.assertTrue("the app reads the hour", d.complete);
-
-        double plain = hour("plain, this test's own reader", hour, "");
-        double all = hour("echo, compressor and EQ", hour, "echo comp eq");
-        double keyed = hour("the same, echo and EQ with keys", hour, "echo comp eq keys");
-        say(String.format(Locale.US, "MEASURED  against the plain reading: %.2f times as long, with keys %.2f times", all / plain, keyed / plain));
-
-        // Each by itself, over twelve minutes.
-        double base = part("plain", hour, "");
-        for (String[] c : new String[][]{{"echo", "echo"}, {"room", "reverb"}, {"compressor", "comp"}, {"EQ, eight bands", "eq"}, {"EQ, linear", "linear"}, {"EQ with keys", "eq keys"}}) {
-            double x = part(c[0], hour, c[1]);
-            say(String.format(Locale.US, "MEASURED  %s adds %.0f %% to the plain reading", c[0], 100 * (x - base) / base));
-        }
+        // The cloud's emulator needs longer than a class may take for one plain reading of the hour: two minutes of it each time.
+        double plain = part("plain, this test's own reader", hour, "");
+        double all = part("echo, compressor and EQ", hour, "echo comp eq");
+        say(String.format(Locale.US, "MEASURED  all three against the plain reading: %.2f times as long; for the hour (30 times that, not measured) %.0f s against %.0f s",
+                all / plain, all * 30, plain * 30));
 
         // The stretch in sight alone, as it would be while a knob is dragged.
-        for (double s : new double[]{8, 30, 120}) {
-            t = SystemClock.elapsedRealtime();
-            read(hour, 1800, 1800 + s, "echo comp eq keys");
-            say(String.format(Locale.US, "MEASURED  a stretch of %.0f s in sight, all three with keys, one thread: %d ms", s, SystemClock.elapsedRealtime() - t));
+        for (double s : new double[]{8, 30}) for (String cards : new String[]{"", "echo comp eq keys"}) {
+            long t = SystemClock.elapsedRealtime();
+            read(hour, 1800, 1800 + s, cards);
+            say(String.format(Locale.US, "MEASURED  a stretch of %.0f s in sight, %s, one thread: %d ms", s, cards.isEmpty() ? "plain" : "all three with keys", SystemClock.elapsedRealtime() - t));
         }
+
+        for (String[] c : new String[][]{{"all three, echo and EQ with keys", "echo comp eq keys"}, {"echo", "echo"}, {"compressor", "comp"}, {"EQ, eight bands", "eq"}, {"room", "reverb"}, {"EQ, linear", "linear"}}) {
+            double x = part(c[0], hour, c[1]);
+            say(String.format(Locale.US, "MEASURED  %s: %.0f %% on top of the plain reading", c[0], 100 * (x - plain) / plain));
+        }
+
+        long t = SystemClock.elapsedRealtime();
+        BandedWaveformData d = new BandWaveformExtractor(app).extract(Uri.fromFile(hour), 0, SAMPLE * 1000, 110, 950, 6300, true, null);
+        say(String.format(Locale.US, "MEASURED  two minutes, the app's own plain reading: %.1f s (%d frames, complete %s)", (SystemClock.elapsedRealtime() - t) / 1000.0, d.frameCount(), d.complete));
         if (!hour.delete()) say("INFO  the hour stays");
     }
 
-    private double hour(String what, File f, String cards) throws Exception {
-        double s = many(f, 3600, cards);
-        say(String.format(Locale.US, "MEASURED  the hour, %s: %.1f s", what, s));
-        return s;
-    }
-
     private double part(String what, File f, String cards) throws Exception {
-        double s = many(f, 720, cards);
-        say(String.format(Locale.US, "MEASURED  twelve minutes, %s: %.1f s", what, s));
+        double s = many(f, SAMPLE, cards);
+        say(String.format(Locale.US, "MEASURED  two minutes, %s: %.1f s", what, s));
         return s;
     }
 

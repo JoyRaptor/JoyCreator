@@ -110,9 +110,9 @@ final class ClipShapeActions {
         Clip c = findClip(ctx, a.str("clip"));
         List<String> said = new ArrayList<>();
 
-        // Rotate: rotateNext's write, clip.setRotationDegrees (it snaps to a quarter turn).
+        // Rotate: rotateNext's write, clip.turnTo (it snaps to a quarter turn and takes the crop along).
         if (turns) {
-            c.setRotationDegrees((int) deg);
+            c.turnTo((int) deg);
             said.add("turned " + c.getRotationDegrees() + "°");
         }
         // Flip: the flip picker's callback writes both flags (showFlipPicker).

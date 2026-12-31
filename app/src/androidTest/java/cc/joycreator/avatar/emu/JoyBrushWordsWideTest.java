@@ -35,6 +35,13 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         return null;
     }
 
+    /** The pop-up once more, and its little pictures drawn first: with them the emulator is too busy to take the keys, and Android ended the app. */
+    private void again(String words) throws Exception {
+        press("Text: type words");
+        Emu.sleep(60_000);
+        type(words);
+    }
+
     @Test
     public void aLookIsNoWiderThanThePage() throws Exception {
         newDrawing("jb-words-wide");
@@ -51,8 +58,7 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         });
         step("Size 200 %", () -> {
             undo();
-            press("Text: type words");
-            type("TEST words");
+            again("TEST words");
             Emu.ins().runOnMainSync(() -> {
                 for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) { SeekBar s = slider(w); if (s != null) s.setProgress(175); }
             });
@@ -64,8 +70,7 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         });
         step("a short word", () -> {
             undo();
-            press("Text: type words");
-            type("Joy");
+            again("Joy");
             placeOnce("Dark Steel", "Place", "5-place");
             shot("6-short");
             at[2] = across();

@@ -1,0 +1,38 @@
+# The Windows app of Joy Portal, built away from the owner's PC, so that another computer of his can fetch it from the run.
+name: Portal for Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/portal-windows-build]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Fetch portal only
+        shell: bash
+        run: |
+          git init -q .
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git sparse-checkout set portal
+          git fetch -q --depth 1 --filter=blob:none origin $GITHUB_SHA
+          git checkout -q FETCH_HEAD
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+        shell: bash
+      - name: Build
+        shell: bash
+        working-directory: portal/windows
+        run: cargo build --release --locked
+      - name: Its fingerprint
+        shell: bash
+        run: |
+          mkdir out && cp portal/windows/target/release/joy-portal.exe out/
+          cd out && sha256sum joy-portal.exe | tee joy-portal.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joy-portal-windows
+          path: out
+          retention-days: 14

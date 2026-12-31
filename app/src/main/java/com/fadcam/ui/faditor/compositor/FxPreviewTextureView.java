@@ -2079,10 +2079,14 @@ public class FxPreviewTextureView extends TextureView
         drawnWait = new DrawnWait(plansSet + 1, then);
     }
 
-    /** Any thread: {@code waiting} is answered, unless another has taken its place. */
+    /**
+     * Any thread: {@code waiting} is answered, unless another has taken its place. At the front of the queue: this view's new
+     * picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
+     * shown, one frame with the title nowhere (run 53000790426).
+     */
     private void answerDrawn(@Nullable DrawnWait waiting) {
         if (waiting == null) return;
-        main.post(() -> {
+        main.postAtFrontOfQueue(() -> {
             if (drawnWait != waiting) return;
             drawnWait = null;
             waiting.then().run();

@@ -21,7 +21,7 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
     /** A title whose one raster serves every frame (no letter animation): the motion blur's tile. */
     public static boolean supportsPlain(TextOverlayItem item) {
         // STU-maskwhere: a masked title is drawn sharp; its cut lies in the frame and does not ride the shutter's tile.
-        return supportsOrdered(item) && !com.fadcam.ui.faditor.model.MaskPathBuilder.any(item.getCompositing()) && letterPreset(item) == CaptionAnimator.Preset.NONE;
+        return supportsOrdered(item) && !com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) && letterPreset(item) == CaptionAnimator.Preset.NONE;
     }
 
     /**

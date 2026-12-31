@@ -187,13 +187,6 @@ public final class MaskPathBuilder {
     }
 
     /**
-     * STU-maskwhere: whether this object has a mask at all. A picture's is cut by the GPU; a title's, a document's, a
-     * card's and a timer's by this class around their drawing, in the film ({@code CompositeExportOverlay.drawTextItem})
-     * and in the editor ({@code TextOverlayLayer.drawChild}), or in the frame by the ordered title's quad.
-     */
-    public static boolean any(@Nullable CompositingSpec spec) { return spec != null && spec.hasMasks(); }
-
-    /**
      * Time-aware {@link #beginMask}: resolves animated / linked mask geometry at
      * {@code timelineMs} first. The returned scope carries the RESOLVED spec, so
      * {@link #endMask(Canvas, MaskScope)} softens exactly the shape that was clipped — passing

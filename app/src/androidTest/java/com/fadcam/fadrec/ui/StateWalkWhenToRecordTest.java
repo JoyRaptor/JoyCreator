@@ -124,6 +124,14 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         rig.shot(shot("waiting_again"));
         Stop clock = stopByFinger();
         File film = only();
+        long[] size = {-1};
+        until("the film is closed or taken away", 40_000, () -> {      // Stop is told before the recorder has closed it
+            long was = size[0];
+            sleep(3000);
+            size[0] = film.length();
+            return size[0] == was;
+        });
+        assertTrue("it filmed by itself for " + clock.app + " s, and the app then took the film away", film.exists());
         bytesOf(film);
         int length = finished(film, clock, true, 0);        // it films 2 to 3 s, and the emulator's camera then gives one or two pictures
         library(R.string.library_kind_recordings);

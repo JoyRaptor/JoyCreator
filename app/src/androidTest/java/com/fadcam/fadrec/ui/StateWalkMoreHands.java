@@ -270,16 +270,17 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         }
     }
 
-    /** The button on it, or null; the notification is opened wide first when Android shows it folded. */
+    /** The button on it, or null; what Android shows folded is opened wide first, one after the other: words about the take lie above it. */
     AccessibilityNodeInfo button(String word) {
         AccessibilityNodeInfo b = inShade(word);
-        if (b != null) return b;
-        AccessibilityNodeInfo wide = inShade("Expand");
-        if (wide != null) {
+        for (int i = 0; i < 4 && b == null; i++) {
+            AccessibilityNodeInfo wide = inShade("Expand");
+            if (wide == null) return null;
             touch(wide);
             sleep(1500);
+            b = inShade(word);
         }
-        return inShade(word);
+        return b;
     }
 
     /** One touch on the notification's button. */

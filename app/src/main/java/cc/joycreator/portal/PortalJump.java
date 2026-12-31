@@ -144,22 +144,17 @@ final class PortalJump extends ScrollView {
 
     /** They come down from under the name, one a moment after the other. */
     void drop() {
-        drop(false);
-    }
-
-    /** @param up the name is under them: they rise from it, the nearest first */
-    void drop(boolean up) {
         PathInterpolator soft = new PathInterpolator(.2f, .8f, .2f, 1);
         setPivotX(0);
         setPivotY(0);
         setAlpha(0);
-        setScaleY(up ? 1 : .9f);
+        setScaleY(.9f);
         animate().alpha(1).scaleY(1).setDuration(180).setInterpolator(soft);
         for (int i = 0; i < rows.getChildCount(); i++) {
             View row = rows.getChildAt(i);
             row.setAlpha(0);
-            row.setTranslationY((up ? 1 : -1) * PortalSkin.dp(getContext(), 14));
-            row.animate().alpha(1).translationY(0).setStartDelay(40L * (up ? rows.getChildCount() - 1 - i : i)).setDuration(220).setInterpolator(soft);
+            row.setTranslationY(-PortalSkin.dp(getContext(), 14));
+            row.animate().alpha(1).translationY(0).setStartDelay(40L * i).setDuration(220).setInterpolator(soft);
         }
     }
 

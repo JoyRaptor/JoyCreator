@@ -38,7 +38,9 @@ final class PortalBarView {
             this.touched = touched;
             setGravity(Gravity.CENTER_VERTICAL);
             setClickable(true);
-            ground(Ground.CLOCK);
+            setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{Color.BLACK, Color.TRANSPARENT}   // goes on from the black behind the clock
+                    ));
             name = line(c, PortalSkin.INK, 16);
             name.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
             if (Build.VERSION.SDK_INT >= 26) name.setFontVariationSettings("'wdth' 120, 'wght' 600");
@@ -46,18 +48,6 @@ final class PortalBarView {
             word.setTypeface(PortalSkin.plex(c));
             word.setPadding(PortalSkin.dp(c, 8), 0, 0, 0);
             word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        }
-
-        enum Ground { CLOCK, BAND, NONE }
-
-        private Ground ground;
-
-        /** What its signs stand on: at the top the black behind the clock goes on; at the foot the wall itself, or a soft band over a picture. */
-        void ground(Ground now) {
-            if (now == ground) return;
-            ground = now;
-            setBackground(now == Ground.NONE ? null : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, now == Ground.CLOCK
-                    ? new int[]{Color.BLACK, Color.TRANSPARENT} : new int[]{0x0005030F, 0xC805030F, 0xC805030F, 0x0005030F}));
         }
 
         /** The name and its word, between the back sign and the others; a long name gives way first. */

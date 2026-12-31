@@ -266,6 +266,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         SharedPreferences p = prefs.sharedPreferences;
         String key = screen ? "screen_recording_start_time" : Constants.PREF_RECORDING_START_TIME;
         long began = p.getLong(key, 0), rested = screen ? 0 : p.getLong(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, 0);
+        long rests = screen ? 0 : p.getLong(Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0);       // a take that waits counts no further
         assertTrue("the app keeps no time of the take", began > 0);
         // The camera's recorder forgets its start as Stop reaches it. The screen's does so only once the film is closed: there the click counts.
         long[] end = {0};
@@ -283,7 +284,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             if (screen) end[0] = main(SystemClock::elapsedRealtime);       // the click ran before this
             until("stopped", 30_000, () -> !(screen ? prefs.isScreenRecordingInProgress() : prefs.isRecordingInProgress())
                     && !shown(byId(R.id.capture_time_pill)) && main(() -> end[0]) > 0);
-            s.app = (end[0] - began - rested) / 1000f;
+            s.app = ((rests > 0 ? rests : end[0]) - began - rested) / 1000f;
             Log.i(TAG, "the clock: " + s.pill + " s at the finger, where the app had counted " + (down - began - rested) / 1000f
                     + " s; " + s.app + " s when Stop reached it");
         } finally {
@@ -317,7 +318,13 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
      * The Library measures a film with FFprobe; that ARM library ends the app on the Intel emulator. So the length is told to
      * the Library beforehand, as if it had measured it: a card's running time proves nothing here.
      */
-    int finished(File film, Stop stop) throws Exception {
+    int finished(File film, Stop stop) throws Exception { return finished(film, stop, true, 5); }
+
+    /**
+     * @param heard the film is one with sound
+     * @param few   it has more pictures than this
+     */
+    int finished(File film, Stop stop, boolean heard, int few) throws Exception {
         long[] last = {-1, 0};
         until("the film is finished", 40_000, () -> {
             boolean same = film.length() == last[0];
@@ -355,10 +362,10 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         }
         x.release();
         Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + stop.pill + " s, the app " + stop.app + " s; sound held " + sound + " s");
-        if (picture / 1000f - sound > SOUND_NEAR) {
+        if (heard && picture / 1000f - sound > SOUND_NEAR) {
             wrong("the film's sound is shorter than its picture: " + Math.round(sound * 10) / 10f + " s of " + Math.round(picture / 100f) / 10f + " s");
         }
-        assertTrue("pictures in the film: " + pictures, pictures > 5);
+        assertTrue("pictures in the film: " + pictures, pictures > few);
         measured(film, ms);
         if (Math.abs(ms / 1000f - stop.pill) > PILL_NEAR) wrong("the film lasts " + ms + " ms and the clock said " + stop.pill + " s at the finger");
         if (Math.abs(ms / 1000f - stop.app) > APP_NEAR) wrong("the film lasts " + ms + " ms and the app had counted " + stop.app + " s at Stop");

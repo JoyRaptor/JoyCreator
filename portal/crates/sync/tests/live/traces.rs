@@ -134,7 +134,7 @@ fn t5_two_that_had_files_already() {
     }
     let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
-    b.hub.accept(&offered(&rested(&b), &f), &b.at).unwrap();
+    b.hub.accept(&offered(rested(&b), &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 30);
     ms(700);
     let mut stepped = 0;
@@ -152,6 +152,30 @@ fn t5_two_that_had_files_already() {
     assert_eq!(stepped, 3);
     a.hub.stop();
     b.hub.stop();
+}
+
+/// The power fails after a step was written down, and the notebook does not know of it: it was done all the same.
+#[test]
+fn t6_a_page_that_the_notebook_does_not_know() {
+    use joyportal_sync::diary::{Notes, Trace};
+    let (r, a, b, f, _c) = two("t6", &[("one.json", b"one"), ("two.json", b"two")]);
+    fs::remove_file(a.at.join("one.json")).unwrap();
+    calm(&[&a, &b], &f, 20);
+    let before = went(&b, &f);
+    assert_eq!(before, pairs(&[("one.json", "")]));
+    a.hub.stop();
+    b.hub.stop();
+    let open = || RealDisk::open(&b.at, f, &r.0.join("Phone-app").join(format!("{}.count", hex(&f)))).unwrap();
+    let last = Trace { path: "two.json".into(), to: Some("three.json".into()), size: 3, mtime: 7 };
+    let (core, _, mut disk) = open();
+    let pages = core.pages;
+    disk.note(pages + 1, &[], &[], Notes::default()).unwrap();
+    disk.note(pages + 2, &[], std::slice::from_ref(&last), Notes::default()).unwrap();
+    drop(disk);
+    for _ in 0..3 {
+        let (core, _, disk) = open();
+        assert_eq!((core.pages, disk.traces.len(), &disk.traces[1].1), (pages, 2, &last));
+    }
 }
 
 /// Joy Creator's own things stay where they are, in any capitals and at any depth.

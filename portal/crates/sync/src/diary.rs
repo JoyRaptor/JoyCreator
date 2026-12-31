@@ -155,6 +155,8 @@ pub struct Watcher {
     /// These are being put back. Their old contents may still have to come from another device.
     back: BTreeMap<Id, Back>,
     new_back: BTreeSet<Id>,
+    /// These were away when the program was cut off, and are here again under another name.
+    found: Vec<Trace>,
 }
 fn gone_in(core: &Core, id: &Id, h: &Hash) -> u64 {
     if core.dropped.contains(&(*id, *h)) { return core.life; }
@@ -168,8 +170,16 @@ impl Watcher {
         for (k, e) in &core.asked.files { w.lay.insert((k.0.clone(), k.1, e.hash), (Side::of(e), e.place.clone())); w.asked.insert(k.clone()); }
         (w.away, w.back) = (n.away, n.back);
         // an old notebook may know them as lying there
-        let here: BTreeSet<(Id, Hash)> = w.lay.keys().map(|k| (k.1, k.2)).collect();
-        for (id, v) in &mut w.away { let n = v.len(); v.retain(|o| !here.contains(&(*id, o.0.hash))); if v.len() < n { w.new_away.insert(*id); } }
+        let here: BTreeMap<(Id, Hash), &Side> = w.lay.iter().map(|k| ((k.0.1, k.0.2), &k.1.0)).collect();
+        for (id, v) in &mut w.away {
+            let n = v.len();
+            v.retain(|(o, _)| {
+                let Some(now) = here.get(&(*id, o.hash)) else { return true };
+                if now.path != o.path && !core.flaw.is(109) { w.found.push(Trace { path: o.path.clone(), to: Some(now.path.clone()), size: o.size, mtime: o.mtime }); }
+                false
+            });
+            if v.len() < n { w.new_away.insert(*id); }
+        }
         w.away.retain(|_, v| !v.is_empty());
         w
     }
@@ -195,6 +205,8 @@ impl Watcher {
     pub fn is_put_back(&self, id: &Id) -> bool { self.back.contains_key(id) }
     /// Its old contents will never come.
     pub fn in_vain(&mut self, id: &Id) { if self.back.remove(id).is_some() { self.new_back.insert(*id); } }
+    /// Whether something was found at the start that is not written down yet.
+    pub fn has_found(&self) -> bool { !self.found.is_empty() }
     /// What is not here at the moment and comes back to this very place.
     pub fn coming(&self) -> impl Iterator<Item = &str> { self.away.values().flatten().map(|o| o.0.path.as_str()).filter(|p| !self.skip.has(&key(p))) }
     /// What happened since the last time, and what of it this program did itself. Call it before the core forgets what has changed.
@@ -306,7 +318,8 @@ impl Watcher {
             if !core.flaw.is(81) && (done == Some(true) || done.is_none() && s.life != 0 && s.was.as_ref().map(|w| w.hash) == b.now.as_ref().map(|w| w.hash)) { self.back.remove(&s.id); self.new_back.insert(s.id); }
         }
         // what a program that keeps copies of these files has to know, also while nothing is news for a person
-        let traces = out.iter().zip(away).filter_map(|(s, back)| {
+        let mut traces = std::mem::take(&mut self.found);
+        traces.extend(out.iter().zip(away).filter_map(|(s, back)| {
             let was = s.was.as_ref()?;
             let k = key(&was.path);
             let time = core.ours.get(&(k.clone(), was.hash));
@@ -315,7 +328,7 @@ impl Watcher {
             // one of several versions went, and another one lies there
             if to.is_none() && s.left && core.index.contains_key(&k) { return None; }
             Some(Trace { path: was.path.clone(), to, size: was.size, mtime: time.copied().unwrap_or(was.mtime) })
-        }).collect();
+        }));
         if self.quiet { out.clear(); }
         (out, traces)
     }

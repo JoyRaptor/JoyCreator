@@ -249,23 +249,31 @@ pub fn mark_of(device: u64) -> u64 { let h = blake3::hash(&device.to_le_bytes())
 /// The mark of the device that did this, and one bit so that it is never 0; 0 if nobody did it.
 fn mark(s: &Step) -> u64 { match (s.by, s.life) { (0, 0) => 0, (0, l) => 0x4000 | l & 0x3fff, (d, _) => 0x4000 | mark_of(d) } }
 /// Reads the list, up to the first thing in it that is damaged, or that the notebook does not know after a crash, and opens it for writing.
+/// Of what the notebook does not know only that stays which this program did to the files here: it was done all the same.
 /// What is older than half a year goes, now and then.
 fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>)> {
     let mut all = fs::read(at).unwrap_or_default();
     if !all.starts_with(DIARY) { if !all.is_empty() { let _ = sys::rename_over(at, &at.with_extension("before")); } all = DIARY.to_vec(); }
-    let (mut pages, mut good): (Vec<Page>, usize) = (vec![], DIARY.len());
-    while let Some(h) = all.get(good..good + 12) {
+    let (mut pages, mut good, mut at_end): (Vec<Page>, usize, usize) = (vec![], DIARY.len(), DIARY.len());
+    let mut more = vec![];
+    while let Some(h) = all.get(at_end..at_end + 12) {
         let n = u32::from_le_bytes([h[0], h[1], h[2], h[3]]) as usize;
-        let Some(p) = all.get(good + 12..good + 12 + n).filter(|b| blake3::hash(b).as_bytes()[..8] == h[4..12]).and_then(|b| postcard::from_bytes::<Page>(&[b, &[0]].concat()).ok()).filter(|p| p.n <= known) else { break };
-        pages.push(p);
-        good += 12 + n;
+        let Some(p) = all.get(at_end + 12..at_end + 12 + n).filter(|b| blake3::hash(b).as_bytes()[..8] == h[4..12]).and_then(|b| postcard::from_bytes::<Page>(&[b, &[0]].concat()).ok()) else { break };
+        at_end += 12 + n;
+        if p.n <= known && more.is_empty() { pages.push(p); good = at_end; } else { more.push(Page { n: known, notes: Notes::default(), steps: vec![], ..p }); }
     }
+    more.retain(|p| p.traces.as_ref().is_some_and(|t| !t.is_empty()));
     let old = now() - REMEMBER;
-    if pages.iter().any(|p| p.when < old - REMEMBER / 6) {
+    let anew = !more.is_empty();
+    pages.append(&mut more);
+    let aged = pages.iter().any(|p| p.when < old - REMEMBER / 6);
+    if aged {
         let mut all = Noted::default();
         for p in &mut pages { all.take(std::mem::take(&mut p.notes)); }
         pages.retain(|p| p.when >= old);
         pages.insert(0, Page { n: 0, when: now(), notes: all.all(), steps: vec![], traces: Some(vec![]) });
+    }
+    if aged || anew {
         let mut b = DIARY.to_vec();
         for p in &pages { b.extend(packed(p)?); }
         let t = at.with_extension("new");
@@ -929,9 +937,9 @@ impl Disk for RealDisk {
         self.noted += (!steps.is_empty() || !traces.is_empty()) as u64;
         let p = Page { n: page, when: now(), notes, steps: steps.to_vec(), traces: Some(traces.clone()) };
         self.diary.add(p.when, &p.steps, &mark);
-        self.traces.extend(traces.into_iter().map(|t| (p.when, t)));
         // if this fails, only the list has a gap
-        if let (Some(f), Ok(b)) = (&mut self.pages, packed(&p)) { if sys::put(f, &self.side.join("diary"), &b).is_err() { self.pages = None; } }
+        if let (Some(f), Ok(b)) = (&mut self.pages, packed(&p)) { if sys::put(f, &self.side.join("diary"), &b).and_then(|_| if traces.is_empty() { Ok(()) } else { f.sync_data() }).is_err() { self.pages = None; } }
+        self.traces.extend(traces.into_iter().map(|t| (p.when, t)));
         self.notes.take(p.notes);
         Ok(())
     }

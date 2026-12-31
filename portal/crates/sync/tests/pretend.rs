@@ -46,7 +46,7 @@ impl Bag {
 #[derive(Clone, Debug, PartialEq)]
 struct Node { ino: u64, what: u64, mtime: i64 }
 #[derive(Clone, Default, Debug)]
-struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, String>, taken: BTreeMap<u64, Node>, staged: BTreeSet<u64>, /** What the engine took away or renamed: where it lay, what it was, where to, and whether it had lain there longer than a moment. */ did: Vec<(String, u64, Option<String>, bool)>, /** Where it did anything to a file that lay there. */ touched: BTreeSet<String> }
+struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, String>, taken: BTreeMap<u64, Node>, staged: BTreeSet<u64>, /** What the engine took away or renamed: where it lay, what it was, where to, and whether it had lain there longer than a moment. */ did: Vec<(String, u64, Option<String>, bool)>, /** Where it did anything to a file that lay there. */ touched: BTreeSet<String>, /** The names that a person gave to a file, by key. */ folk: BTreeSet<String> }
 #[derive(Clone)]
 struct World {
     name: usize, fs: Fs, undo: Vec<Fs>, saved: (Core, Vec<(u64, Op)>), durable: (Core, Vec<(u64, Op)>), mirror: Core,
@@ -124,6 +124,7 @@ impl World {
                 if k != key(&p) { self.unknown(&k); if !self.saved.0.index.contains_key(&k) { self.book.borrow_mut().twice.insert(n.what); } }
                 if let Some((_, o)) = self.fs.files.remove(&key(&p)) { self.unknown(&key(&p)); let mut b = self.book.borrow_mut(); b.deleted.insert(o.what); b.twice.insert(n.what); }
                 self.say(format!("renames {from} to {p}: {}{}", n.what, if q == 0 { " (by copying)" } else { "" }));
+                self.fs.folk.insert(key(&p));
                 if q == 0 { n.ino = self.ino(); }
                 if k != key(&p) { self.vacated.insert(k, n.what); }
                 self.person_puts(&p, n);
@@ -198,10 +199,11 @@ impl World {
 }
 impl World { fn holds(&self, h: &Hash) -> bool { let w = what(h); self.fs.staged.contains(&w) || self.fs.taken.values().any(|n| n.what == w) || self.fs.files.values().any(|f| f.1.what == w) } }
 impl Disk for World {
-    fn note(&mut self, page: u64, steps: &[Step], traces: &[Trace], n: Notes) -> Res<()> { self.tick()?; if std::env::var_os("ONLY").is_some() { self.say(format!("   page {page}: {} steps, away {:?}", steps.len(), n.away.iter().map(|a| a.1.iter().map(|x| what(&x.0.hash)).collect::<Vec<_>>()).collect::<Vec<_>>())); } self.pages.push((page, steps.to_vec(), n.clone())); self.traces.push((page, traces.to_vec())); self.known.take(n); Ok(()) }
+    fn note(&mut self, page: u64, steps: &[Step], traces: &[Trace], n: Notes) -> Res<()> { self.tick()?; if std::env::var_os("ONLY").is_some() { self.say(format!("   page {page}: {} steps, away {:?}", steps.len(), n.away.iter().map(|a| a.1.iter().map(|x| what(&x.0.hash)).collect::<Vec<_>>()).collect::<Vec<_>>())); } if std::env::var_os("ONLY").is_some() { for t in traces { self.say(format!("     wrote: {} -> {:?}", t.path, t.to)); } for t in steps { self.say(format!("     step: {:?} -> {:?}", t.was.as_ref().map(|s| (&s.path, what(&s.hash))), t.now.as_ref().map(|s| (&s.path, what(&s.hash))))); } } self.pages.push((page, steps.to_vec(), n.clone())); self.traces.push((page, traces.to_vec())); self.known.take(n); Ok(()) }
     fn noted(&mut self, pages: u64) -> Noted {
         if std::env::var_os("ONLY").is_some() { self.say(format!("   opened with {pages} pages of {:?}", self.pages.last().map(|p| p.0))); }
-        if !self.saved.0.flaw.is(86) { self.pages.retain(|p| p.0 <= pages); self.traces.retain(|p| p.0 <= pages); }
+        if !self.saved.0.flaw.is(86) { self.pages.retain(|p| p.0 <= pages); }
+        if self.saved.0.flaw.is(108) { self.traces.retain(|p| p.0 <= pages); }
         self.low = self.low.min(self.pages.len());
         self.known = Noted::default();
         for p in &self.pages { self.known.take(p.2.clone()); }
@@ -394,7 +396,7 @@ impl Case {
                 if !w.saved.0.asked.files.contains_key(k) && w.saved.0.recs.get(&k.1).is_some_and(elsewhere) { open.insert(k.clone(), what(&e.hash)); }
             } }
             let n = w.undo.len();
-            if n > 0 { let i = self.rng.borrow_mut().below(n + 1); if i < n { w.fs = w.undo[i].clone(); w.say("(the last moves on the disk are undone)".into()); } }
+            if n > 0 { let i = self.rng.borrow_mut().below(n + 1); if i < n { let (touched, folk) = (std::mem::take(&mut w.fs.touched), std::mem::take(&mut w.fs.folk)); w.fs = w.undo[i].clone(); (w.fs.touched, w.fs.folk) = (touched, folk); w.say("(the last moves on the disk are undone)".into()); } }
             w.saved = w.durable.clone();
             w.late_saved = w.late_durable.clone();
             // whatever was put in place in the last moments and changed by the person at once: nobody noted which came from which
@@ -670,16 +672,18 @@ fn wrong_record(e: &Engine<World>) -> Option<String> {
     let w = &e.disk;
     if !e.all_noted() { return Some("not everything is written down".into()); }
     let coming: BTreeSet<String> = e.watch.coming().map(key).collect();
-    let last: BTreeMap<String, &Trace> = w.traces.iter().flat_map(|p| &p.1).map(|t| (key(&t.path), t)).collect();
+    let mut said: BTreeMap<String, Vec<&Trace>> = BTreeMap::new();
+    for t in w.traces.iter().flat_map(|p| &p.1) { said.entry(key(&t.path)).or_default().push(t); }
     let did: BTreeMap<String, &(String, u64, Option<String>, bool)> = w.fs.did.iter().filter(|d| d.3).map(|d| (key(&d.0), d)).collect();
     for (k, d) in &did {
         if w.fs.files.contains_key(k) || coming.contains(k) { continue; }
-        let Some(t) = last.get(k) else { return Some(format!("{} ({}) went to {:?}, and nothing says so", d.0, d.1, d.2)) };
-        if d.2.is_some() && t.to.is_none() { return Some(format!("{} ({}) got the name {:?}, and is said to be taken away", d.0, d.1, d.2)); }
+        let Some(t) = said.get(k) else { return Some(format!("{} ({}) went to {:?}, and nothing says so", d.0, d.1, d.2)) };
+        if d.2.is_some() && t.iter().all(|t| t.to.is_none()) { return Some(format!("{} ({}) got the name {:?}, and is said to be taken away", d.0, d.1, d.2)); }
     }
     // what a person deleted here and then wanted back, or somebody else had changed, may come back under another name, or go after all
     let away: BTreeSet<String> = w.pages.iter().flat_map(|p| &p.2.away).flat_map(|a| &a.1).map(|a| key(&a.0.path)).collect();
-    for (k, t) in &last { if !w.fs.touched.contains(k) && !away.contains(k) { return Some(format!("{} is said to have gone to {:?}, and nobody did that", t.path, t.to)); } }
+    // or it was to be renamed when all was cut off, and a person gave it that very name meanwhile: nobody can tell
+    for (k, t) in said.iter().flat_map(|s| s.1.iter().map(move |t| (s.0, t))) { if !w.fs.touched.contains(k) && !away.contains(k) && !t.to.as_ref().is_some_and(|to| w.fs.folk.contains(&key(to))) { return Some(format!("{} is said to have gone to {:?}, and nobody did that", t.path, t.to)); } }
     None
 }
 
@@ -891,6 +895,8 @@ const NOTICED: &[(u64, u32, Kind, &str)] = &[
     (8845458657947433998, 104, Any(false, true, false), "somebody gave up looking for what is put aside here for a moment, and a third one wrote a new file of that name: both stay"),
     (11356008985635980654, 105, Any(false, true, true), "somebody gave up looking for one of two versions while it is put aside here for a moment: both stay"),
     (6889952676556841062, 106, Any(false, true, true), "another version was put where a file is asked about, and changed before a power cut: that is no new version of the one asked about"),
+    (6333281369652925656, 108, Any(false, false, false), "what was renamed here just before a power cut is in the record, also if the notebook knows nothing of that page"),
+    (14827808392524739349, 109, Any(false, false, true), "a second version that was away at a power cut and lies here under another name: the record says so"),
 ];
 #[test]
 fn every_rule_is_needed() {

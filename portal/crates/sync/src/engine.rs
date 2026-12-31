@@ -97,6 +97,7 @@ pub trait Disk {
     /// it returns only when that would survive a power cut.
     fn save(&mut self, core: &mut Core, plans: &[(u64, Op)], flush: bool) -> Res<()>;
     /// Writes down what happened, for the person to read, and what is needed to go on with that after a restart, as page number `page`.
+    /// The `traces` outlast a power cut from here on, also if the notebook does not know this page then: they were done all the same.
     fn note(&mut self, _page: u64, _steps: &[Step], _traces: &[Trace], _n: Notes) -> Res<()> { Ok(()) }
     /// All notes that were written down, up to page `pages`. What came after that belongs to something that the notebook does not know,
     /// because of a crash, and is forgotten.
@@ -238,7 +239,7 @@ impl<D: Disk> Engine<D> {
     }
     /// Whether everything that this program ever did in the folder is written down: nothing is under way, or was cut off and not looked
     /// at again.
-    pub fn all_noted(&self) -> bool { self.open.is_empty() && self.core.ours.is_empty() && !self.core.again }
+    pub fn all_noted(&self) -> bool { self.open.is_empty() && self.core.ours.is_empty() && !self.core.again && !self.watch.has_found() }
     /// Everything up to now is about to be told to somebody. Written down first: else after a restart it would seem that nobody knows it.
     pub fn told(&mut self) -> Res<()> { let old = self.core.alone.clone(); if self.core.told() { if let Err(e) = self.save(false) { self.core.alone = old; return Err(e); } } Ok(()) }
     /// The damaged files that were counted at the last look, and that nobody is asked about.

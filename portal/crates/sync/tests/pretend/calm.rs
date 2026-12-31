@@ -261,6 +261,7 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
                         let copied = r(3) == 0;
                         if copied { x.ino = w.ino(); }
                         w.say(format!("renames {from} to {p}: {o}{}", if copied { " (by copying)" } else { "" }));
+                        w.fs.folk.insert(key(&p));
                         dirs_for(w, &p);
                         w.fs.files.insert(key(&p), (p.clone(), x));
                         m.mine.insert(o, d); m.name(o, p);

@@ -36,7 +36,7 @@ public final class StateWalkCaseDoubleTest {
         private final TextureView chain;
         private final TextOverlayItem title;
         final StringBuilder said = new StringBuilder();
-        int full, none, both, longestNone, longestBoth;
+        int full, none, both, own, longestNone, longestBoth;
         long noneMs;
         private int run;
         private long first, since, last;
@@ -73,6 +73,7 @@ public final class StateWalkCaseDoubleTest {
             last = ms;
             if (!is.equals(was)) { end(ms); was = is; since = ms; run = 0; }
             run++;
+            if ("own".equals(is)) this.own++;
             if ("NONE".equals(is)) { none++; longestNone = Math.max(longestNone, run); }
             if ("BOTH".equals(is)) { both++; longestBoth = Math.max(longestBoth, run); }
             Choreographer.getInstance().postFrameCallback(this);
@@ -106,6 +107,8 @@ public final class StateWalkCaseDoubleTest {
                 String was = CASES[c - 1], is = CASES[c];
                 h.playhead(600);
                 t.drawer(o, 0.5f, 0.5f, "Text");
+                // The chain gives the title up only while its keyboard is up, and since d76c65bdbf one tap opens the drawer without it: a tap on the words.
+                h.touchPicture(0.5f, 0.5f);
                 Look.sleep(3000);
                 Bitmap old = h.glance();
                 Frames f = new Frames(h, o);
@@ -121,6 +124,7 @@ public final class StateWalkCaseDoubleTest {
                 h.look.info(is + ": the app's frames: " + f.said + "at first " + f.full + " white points in the chain's picture; none " + f.none + " frames, " + f.noneMs + " ms; both " + f.both);
                 h.look.step(c + "-each-frame", () -> {
                     if (f.full < 100) throw new AssertionError("before the change the chain did not draw the title, nothing was tried");
+                    if (f.own == 0) throw new AssertionError("the title never went from the chain to its own view, nothing was tried");
                     if (f.longestNone > 1 || f.longestBoth > 1) throw new AssertionError(is + ": without a title for " + f.longestNone + " frames running (" + f.noneMs + " ms), with two for " + f.longestBoth);
                 });
                 int all = apart(old, now), worst = 0, at = -1;

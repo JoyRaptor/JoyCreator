@@ -1291,6 +1291,8 @@ public class FxPreviewTextureView extends TextureView
          * compiled by the same {@code ensurePrograms} call as every other layer.</p>
          */
         final int spineLayerIndex;
+        /** Which plan this is, counted as they are published: see {@link #whenDrawn}. */
+        private long number;
 
         public CompositePlan(@NonNull List<Layer> layers, @NonNull List<Rung> rungs) {
             this(layers, rungs, -1);
@@ -1671,6 +1673,8 @@ public class FxPreviewTextureView extends TextureView
      * animating.</p>
      */
     public void setCompositePlan(@Nullable CompositePlan next) {
+        plansSet++;
+        if (next != null) next.number = plansSet;
         plan = next;
         requestFrame();
     }
@@ -2070,25 +2074,34 @@ public class FxPreviewTextureView extends TextureView
         if (pipWait != null) requestFrame();
     }
 
-    @Nullable private volatile Runnable drawnWait;
+    /** Whoever waits for the plan of this {@link CompositePlan#number}, or a later one, to be drawn. */
+    private record DrawnWait(long plan, Runnable then) {}
+    @Nullable private volatile DrawnWait drawnWait;
+    /** Main thread: how many plans were published. */
+    private long plansSet;
 
     /**
-     * Runs {@code then} once, on the main thread, when a frame begun after this call has gone to the screen, or when none will
-     * come (the draw failed, the view is hidden or gone). A later call takes the place of an earlier one. What this view gives
-     * back to its own view stays hidden there until then: until its next frame this one still shows it (STU-casedouble).
+     * Main thread, before the next {@link #setCompositePlan}: runs {@code then} once, on the main thread, when the first frame of
+     * that plan has gone to the screen, or when none will come (the draw failed, the view is hidden or gone). A later call takes
+     * the place of an earlier one. What this view gives back to its own view stays hidden there until then: until that frame this
+     * one still shows it (STU-casedouble). Asked for after the plan was set, that first frame answered nobody, and the title was
+     * nowhere until the second (STU-caseblink).
      */
     public void whenDrawn(@NonNull Runnable then) {
-        drawnWait = then;
-        requestFrame();
+        drawnWait = new DrawnWait(plansSet + 1, then);
     }
 
-    /** Any thread: {@code waiting} is answered, unless another has taken its place. */
-    private void answerDrawn(@Nullable Runnable waiting) {
+    /**
+     * Any thread: {@code waiting} is answered, unless another has taken its place. At the front of the queue: this view's new
+     * picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
+     * shown, one frame with the title nowhere (run 53000790426).
+     */
+    private void answerDrawn(@Nullable DrawnWait waiting) {
         if (waiting == null) return;
-        main.post(() -> {
+        main.postAtFrontOfQueue(() -> {
             if (drawnWait != waiting) return;
             drawnWait = null;
-            waiting.run();
+            waiting.then().run();
         });
     }
 
@@ -2454,7 +2467,6 @@ public class FxPreviewTextureView extends TextureView
         long frameStartNs = System.nanoTime();
         drawPacer.onDrawStart();   // this draw reads the newest state (STU-6a)
         final PipWait waiting = pipWait;
-        final Runnable waitingDrawn = drawnWait;
         boolean waitedDrawn = false;
         try {
             EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
@@ -2491,7 +2503,10 @@ public class FxPreviewTextureView extends TextureView
             vh = work[1];
 
             ensureTargets(vw, vh);
-            if (targets[0] == null) return;   // FBO allocation failed; it already logged
+            if (targets[0] == null) {   // FBO allocation failed; it already logged
+                answerDrawn(drawnWait);
+                return;
+            }
 
             // 1 — OES into an ordinary 2D texture, decoder transform applied once.
             FastFootageExposure footage = fastFootage;
@@ -2690,7 +2705,9 @@ public class FxPreviewTextureView extends TextureView
                     waiting.then().run();
                 });
             }
-            answerDrawn(waitingDrawn);
+            // Read after the plan: whoever waits for a plan asked before it was published.
+            DrawnWait forPlan = drawnWait;
+            if (forPlan != null && (cp == null || cp.number >= forPlan.plan())) answerDrawn(forPlan);
             // Pilot measurement: frame time
             long frameNs = System.nanoTime() - frameStartNs;
             if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame != null
@@ -2712,7 +2729,7 @@ public class FxPreviewTextureView extends TextureView
                 FLog.w(TAG, "preview draw failed; showing ungraded", e);
                 degraded = true;
             }
-            answerDrawn(waitingDrawn);
+            answerDrawn(drawnWait);
         }
     }
 

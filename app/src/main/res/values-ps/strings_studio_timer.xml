@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">ټایمر</string>
+    <string name="title_timer_off">بند</string>
+    <string name="title_timer_down">شاته شمېرل</string>
+    <string name="title_timer_up">مخته شمېرل</string>
+    <string name="title_timer_of">شمېري</string>
+    <string name="title_timer_of_title">دا سرلیک</string>
+    <string name="title_timer_of_film">ټول فلم</string>
+    <string name="title_timer_shows">ښیي</string>
+    <string name="title_timer_frames">چوکاټونه</string>
+    <string name="title_timer_thousandths">زرمې برخې</string>
+    <string name="title_timer_note_title">د سرلیک له پیله تر پایه شمېري. «بند» ستاسو کلمې بېرته راولي.</string>
+    <string name="title_timer_note_film">د فلم وخت تعقیبوي. «بند» ستاسو کلمې بېرته راولي.</string>
+    <string name="title_timer_tip_off">هغه کلمې وښایاست چې تاسو لیکلي</string>
+    <string name="title_timer_tip_down">سرلیک په شاته شمېرنه بدل کړئ</string>
+    <string name="title_timer_tip_up">سرلیک په مخته تلونکي شمېرونکي بدل کړئ</string>
+    <string name="title_timer_tip_of_title">د دې سرلیک پر خپل وخت شمېرل، له پیله تر پایه</string>
+    <string name="title_timer_tip_of_film">د فلم له وخت سره شمېرل</string>
+    <string name="title_timer_tip_frames">له ثانیو وروسته چوکاټونه وښایاست</string>
+    <string name="title_timer_tip_thousandths">د ثانیې زرمې برخې وښایاست</string>
+    <string name="title_timer_tip_shows">ښکاره یا پټ کړئ: %1$s</string>
+    <string name="title_timer_undo_off">ټایمر بند</string>
+    <string name="title_timer_undo_of">ټایمر څه شمېري</string>
+    <string name="title_timer_undo_shows">ټایمر څه ښیي</string>
+</resources>

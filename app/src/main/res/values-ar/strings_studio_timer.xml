@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">المؤقت</string>
+    <string name="title_timer_off">إيقاف</string>
+    <string name="title_timer_down">عدّ تنازلي</string>
+    <string name="title_timer_up">عدّ تصاعدي</string>
+    <string name="title_timer_of">يعدّ</string>
+    <string name="title_timer_of_title">هذا العنوان</string>
+    <string name="title_timer_of_film">الفيلم كله</string>
+    <string name="title_timer_shows">يعرض</string>
+    <string name="title_timer_frames">الإطارات</string>
+    <string name="title_timer_thousandths">أجزاء الألف</string>
+    <string name="title_timer_note_title">يعدّ من بداية العنوان إلى نهايته. «إيقاف» يعيد كلماتك.</string>
+    <string name="title_timer_note_film">يتبع وقت الفيلم. «إيقاف» يعيد كلماتك.</string>
+    <string name="title_timer_tip_off">عرض الكلمات التي كتبتها</string>
+    <string name="title_timer_tip_down">تحويل العنوان إلى عدّ تنازلي</string>
+    <string name="title_timer_tip_up">تحويل العنوان إلى عدّاد تصاعدي</string>
+    <string name="title_timer_tip_of_title">العدّ على مدة هذا العنوان، من بدايته إلى نهايته</string>
+    <string name="title_timer_tip_of_film">العدّ مع وقت الفيلم</string>
+    <string name="title_timer_tip_frames">عرض الإطارات بعد الثواني</string>
+    <string name="title_timer_tip_thousandths">عرض أجزاء الألف من الثانية</string>
+    <string name="title_timer_tip_shows">إظهار أو إخفاء: %1$s</string>
+    <string name="title_timer_undo_off">إيقاف المؤقت</string>
+    <string name="title_timer_undo_of">ما يعدّه المؤقت</string>
+    <string name="title_timer_undo_shows">ما يعرضه المؤقت</string>
+</resources>

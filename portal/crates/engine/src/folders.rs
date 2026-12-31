@@ -483,7 +483,7 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
     })
 }
 
-fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
+fn folder_json(inner: &Inner, hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     let mut out = state_json(&hub.state(&f.id).unwrap_or_default(), who);
     out["id"] = hex(&f.id).into();
     out["name"] = f.name.as_str().into();
@@ -491,6 +491,7 @@ fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     out["mode"] = mode_word(f.mode).into();
     out["paused"] = f.paused.into();
     out["leave_out"] = json!(f.skip);
+    folder_map::about(inner, f, &mut out);
     out
 }
 
@@ -731,14 +732,14 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     Ok(match cmd {
         "folders" => {
             let who = who(inner);
-            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(&hub, f, &who)).collect();
+            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(inner, &hub, f, &who)).collect();
             let offers = folder_map::asks(inner, &hub);
             let versions = lock(&inner.folders).versions.clone();
             let versions: Vec<Value> =
                 versions.iter().map(|(d, newer)| json!({"id": who.get(d), "newer": newer})).collect();
             json!({"folders": all, "offers": offers, "versions": versions})
         }
-        "folder_state" => folder_json(&hub, &folder(&hub, args)?, &who(inner)),
+        "folder_state" => folder_json(inner, &hub, &folder(&hub, args)?, &who(inner)),
         "folder_ready" => json!(hub::READY.iter().map(|(name, what)| json!({"name": name, "what": what})).collect::<Vec<_>>()),
         "folder_look_at" => {
             let (path, leave) = (whole_path(args)?, words(args, "leave_out"));
@@ -847,6 +848,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             // For tests: copy it, as to another drive.
             let apart = args["apart"].as_bool() == Some(true);
             later(inner, move |inner| folder_move::go(inner, &hub, id, &path, apart))
+        }
+        // He was told that it landed here.
+        "folder_seen" => {
+            folder_map::seen(inner, folder(&hub, args)?.id);
+            json!({})
         }
         // Everything that is shared, and where it is.
         "folder_map" => folder_map::map(inner, &hub),

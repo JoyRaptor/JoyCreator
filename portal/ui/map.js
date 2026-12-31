@@ -49,7 +49,7 @@
           part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
           // Chosen for this very device: it only comes when one that has it is there.
           first = x.device === 'here' && !x.how, giver = first && L.some(y => y.how && y.device !== 'here' && own.some(d => d.id === y.device && d.state === 'online')),
-          why = !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
+          why = x.device === 'here' && (look.folders || []).some(q => q.id === f.id && q.moves) ? 'moves' : !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
         lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why, idle: idle || first });
       }
       return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
@@ -62,7 +62,7 @@
   function told(l, d) {
     const on = here(d);
     const come = l.left ? size(l.left) : l.togo ? `${l.togo.toLocaleString('en-US')} file${l.togo === 1 ? '' : 's'}` : '';
-    if (l.why) return { yes: `waits for your yes on ${on}.`, asks: `asks you something on ${on}.`, paused: `is paused on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that need a look on ${on}.` }[l.why];
+    if (l.why) return { yes: `waits for your yes on ${on}.`, asks: `asks you something on ${on}.`, paused: `is paused on ${on}.`, moves: `is being moved on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that need a look on ${on}.` }[l.why];
     if (l.is === 'room') return `waits for ${l.left ? size(l.left) + ' of ' : ''}room on ${on}. It goes on by itself.`;
     if (l.is === 'moving') return `is on its way to ${on}${come ? `, ${come} to come` : ''}.`;
     if (l.is === 'waits' && (d.me || l.idle && d.state !== 'offline')) return `comes to ${on} when a device that has it is back.`;
@@ -105,6 +105,9 @@
       + `${F.map((f, i) => node(f, 'folder', G.f[i])).join('')}${D.map((d, k) => node(d, 'device', G.d[k])).join('')}</div>` };
   }
 
+  // What waits for him on this very device is one tap away.
+  const go = (l, d) => l && d && d.me && /^(yes|asks|missing|stuck)$/.test(l.why) ? `<button type="button" class="pm-b" data-pm="go" data-a="${esc(l.folder)}">Show me</button>` : '';
+
   // The line at the foot: always one height, so that nothing jumps.
   function foot(s) {
     const p = s.pick || {}, f = s.folders.find(q => q.id === (p.line ? p.line[0] : p.folder)), d = s.devices.find(q => q.id === (p.line ? p.line[1] : p.device));
@@ -115,12 +118,12 @@
     if (F && D) {
       const l = lineOf(s, F.id, D.id);
       if (!l) return `<p role="status"><b>${esc(F.name)}</b> is no longer kept the same on ${esc(here(D))}. Its files stay there.</p><button type="button" class="pm-b" data-pm="toggle">Put it back</button>`;
-      return `<p role="status"><b>${esc(F.name)}</b> ${esc(told(l, D))}</p><div class="pm-seg" role="radiogroup" aria-label="How">${[['same', 'The same'], ['copy', 'Safe copy']].map(([k, w]) => `<button type="button" role="radio" aria-checked="${l.mode === k}" data-pm="mode" data-a="${k}">${w}</button>`).join('')}</div><button type="button" class="pm-b" data-pm="toggle">Take off</button>`;
+      return `<p role="status"><b>${esc(F.name)}</b> ${esc(told(l, D))}</p>${go(l, D)}<div class="pm-seg" role="radiogroup" aria-label="How">${[['same', 'The same'], ['copy', 'Safe copy']].map(([k, w]) => `<button type="button" role="radio" aria-checked="${l.mode === k}" data-pm="mode" data-a="${k}">${w}</button>`).join('')}</div><button type="button" class="pm-b" data-pm="toggle">Take off</button>`;
     }
     // What is not done yet is said with the folder; the marks on its lines need no guessing then.
     if (f) {
-      const l = s.lines.find(q => q.folder === f.id && q.is !== 'done'), on = l && s.devices.find(q => q.id === l.device);
-      return `<p role="status"><b>${esc(f.name)}</b>${on ? ' ' + esc(told(l, on)) : `${f.bytes ? ', ' + size(f.bytes) : ''}. Tap a device to turn it on or off. Files already there stay.`}</p>`;
+      const open = s.lines.filter(q => q.folder === f.id && q.is !== 'done'), l = open.find(q => go(q, s.devices.find(x => x.id === q.device))) || open[0], on = l && s.devices.find(q => q.id === l.device);
+      return `<p role="status"><b>${esc(f.name)}</b>${on ? ' ' + esc(told(l, on)) : `${f.bytes ? ', ' + size(f.bytes) : ''}. Tap a device to turn it on or off. Files already there stay.`}</p>${go(l, on)}`;
     }
     if (d) return `<p role="status"><b>${esc(d.me ? 'This ' + (d.kind === 'phone' ? 'phone' : 'computer') : d.name)}</b>${d.room ? ` has ${size(d.room)} free` : ''}. Tap a folder to turn it on or off. Files already there stay.</p>`;
     return '<p role="status">Tap a folder or a device.</p>';
@@ -143,7 +146,7 @@
 .pm-n{position:absolute;display:flex;align-items:center;gap:9px;padding:0 0 0 14px;margin:0;border:0;background:none;color:inherit;font:500 13px/1.200 Archivo,system-ui,sans-serif;text-align:right;transition:opacity .2s;-webkit-tap-highlight-color:transparent}.pm-n.d{flex-direction:row-reverse;text-align:left;padding:0 14px 0 0}.pm-n span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;color:#ddd8f2}.pm-n>svg,.pm-n>img{flex:none;width:36px;height:36px}.pm-dv{fill:#0b0912;stroke:var(--c);stroke-width:2.200;stroke-linecap:round}.pm-n.d>.pm-dv{width:40px;height:33px}
 .pm-n i{position:absolute;top:50%;width:7px;height:7px;margin:-3.500px;border-radius:50%;background:#4a4468}.pm-n.f i{right:-8px}.pm-n.d i{left:-8px;background:var(--c)}.pm-n small{display:block;font-size:.86em;color:#a49ec2}.pm-n.faint{opacity:.35}.pm-n.mine span{color:#fff}.pm-n.mine>svg{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--c) 70%,transparent))}
 .pm-n.has span{color:#fff}.pm-n.free span{color:#a49ec2}.pm-n.free>svg{opacity:.45}.pm-n.free i{width:15px;height:15px;margin:-7.500px;background:linear-gradient(#cfc8ee,#cfc8ee) center/9px 1.500px no-repeat,linear-gradient(#cfc8ee,#cfc8ee) center/1.500px 9px no-repeat,#0b0912;box-shadow:0 0 0 1px #57507a}.pm-n:focus-visible{outline:2px solid #ff4f9a;outline-offset:-4px;border-radius:14px}.pm-n:hover span{color:#fff}
-.pm-f{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:112px;padding:8px 16px 14px;box-sizing:border-box}.pm-f p{margin:0;font-size:14px;line-height:1.350;color:#c3bfda;text-align:center}.pm-f b{color:#fff}.pm-b,.pm-seg button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#1d1830;color:#f3f0ff;font:600 14px Archivo,system-ui,sans-serif}.pm-seg{display:flex;background:#1d1830;border-radius:22px}.pm-seg button{background:none;color:#a49ec2}.pm-seg button[aria-checked=true]{background:#3a2f5e;color:#fff}
+.pm-f{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:112px;padding:8px 16px 14px;box-sizing:border-box}.pm-f p{margin:0;font-size:14px;line-height:1.350;color:#c3bfda;text-align:center}.pm-f b{color:#fff}.pm .pm-f button.pm-b,.pm-seg button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#1d1830;color:#f3f0ff;font:600 14px Archivo,system-ui,sans-serif}.pm-seg{display:flex;background:#1d1830;border-radius:22px}.pm-seg button{background:none;color:#a49ec2}.pm-seg button[aria-checked=true]{background:#3a2f5e;color:#fff}
 .pm .pm-in button.pm-n.f{text-align:right}.pm .pm-in button.pm-n.d{text-align:left}.pm-n.d.free i{left:-13px}.pm-n.f.free i{right:-13px}.pm .pm-in button.pm-n{background:none;box-shadow:none;border-radius:12px;min-height:0;min-width:0;font:500 13px/1.200 Archivo,system-ui,sans-serif}@media(max-width:480px){.pm .pm-in button.pm-n{font-size:12.500px;font-stretch:100%;gap:5px;padding-left:4px}.pm .pm-in button.pm-n.d{padding:0 4px 0 12px}.pm-n.f>svg,.pm-n.f>img{width:30px;height:30px}.pm-n.d>.pm-dv{width:32px;height:27px}}@media(min-width:700px){.pm-f{min-height:64px}.pm .pm-in button.pm-n{font-size:15px}}@media(prefers-reduced-motion:reduce){.pm-l .run{animation:none;opacity:0}.pm-l,.pm-n{transition:none}}`;
 
   // On a page: `ask(what, args)` tells the engine; it may ask him first with `update({sure: {head, says, yes, no, go}})`; `close` leaves. The page gives the news with `update`.
@@ -176,6 +179,7 @@
       const b = e.target.closest('[data-pm]'), p = s.pick && s.pick.line || s.last;
       if (!b) return;
       if (/sure/.test(b.dataset.pm)) { const go = s.sure && s.sure.go; s.sure = null; if (b.dataset.pm === 'sure' && go) go(); return show(); }
+      if (b.dataset.pm === 'go') return ask('go', { folder: b.dataset.a });
       if (!p) return;
       const q = { folder: p[0], device: p[1] };
       if (b.dataset.pm === 'mode') ask('mode', { ...q, mode: b.dataset.a }); else toggle(q);

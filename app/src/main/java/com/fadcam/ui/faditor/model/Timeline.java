@@ -118,6 +118,11 @@ public class Timeline {
     @Nullable
     private transient Map<String, Long> structuralOwner = null;
 
+    /** Bookmarks and regions go with the film as the layers do (STU-regioncut); the editor hands them over and saves them. */
+    @NonNull private final transient FilmMarks marks = new FilmMarks();
+
+    @NonNull public FilmMarks marks() { return marks; }
+
     /** Every clip's speed, loop before its footage, and its footage's length on the timeline, as {@link #speedsOf} opened. */
     private final transient Map<String, long[]> speedsWere = new LinkedHashMap<>();
     /** The bracket {@link #speedsWere} belongs to (kept once it closes: the ripple check asks the other answer then). */

@@ -29,6 +29,7 @@ settle 1; shot "quieter"; adb shell input motionevent UP $X $((Y + 130)); loud
 adb shell "input motionevent DOWN $X $Y; input motionevent MOVE $X $((Y - 25)); input motionevent MOVE $X $((Y - 45)); input motionevent MOVE $X $((Y - 60))"
 settle 1; shot "louder"; adb shell input motionevent UP $X $((Y - 60)); loud
 settle 2; shot "light_gone"
+open          # the ear is off again: while it is on, the buttons are the phone's own
 adb shell "input keyevent KEYCODE_VOLUME_UP; input keyevent KEYCODE_VOLUME_UP"; shot "buttons_far"
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input keyevent KEYCODE_VOLUME_DOWN; done; shot "buttons_far_silent"
 settle 3; shot "buttons_light_gone"
@@ -41,10 +42,12 @@ size 360 740; real; shot "real_up"; settle 4; shot "real_up_later"
 adb shell input tap 360 180; sleep 1; dump; shot "real_up_tapped"
 set -- $(at "More"); echo "more at $1 $2"; adb shell input tap $1 $2; settle 1; shot "real_up_more"
 size 740 360; real; shot "real_side"
-size 740 360; open -e hint yes; shot "side_hint"
+size 740 360; open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "side_buttons_far"
+open -e hint yes; shot "side_hint"
 adb shell input keyevent KEYCODE_VOLUME_UP; settle 1
 set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 2; shot "side_names"
-adb shell settings put system font_scale 1.5; size 320 600; open -e hint yes; shot "small_large_hint"
+adb shell settings put system font_scale 1.5; size 320 600; open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "small_large_buttons_far"
+open -e hint yes; shot "small_large_hint"
 set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 2; shot "small_large_names"
 adb shell settings put system font_scale 1.0
 adb shell wm size reset; adb shell wm density reset

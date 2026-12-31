@@ -203,7 +203,7 @@ final class PortalVolume extends View {
         light(c, paint, (left + right) / 2, bottom - 11 * dp, 12 * dp, level, dp);
         if (words.isEmpty()) return;
         paint.setTextSize(Math.min(14 * getResources().getDisplayMetrics().scaledDensity, 18 * dp));
-        float room = (before ? getTranslationX() + left : ((View) getParent()).getWidth() - getTranslationX() - right) - 18 * dp, asked = paint.measureText(words);
+        float room = Math.min(SIDE * dp, before ? getTranslationX() + left : ((View) getParent()).getWidth() - getTranslationX() - right) - 18 * dp, asked = paint.measureText(words);
         if (asked > room) paint.setTextSize(paint.getTextSize() * room / asked);     // large letters on a narrow phone
         paint.setColor(PortalSkin.INK);
         paint.setTextAlign(before ? Paint.Align.RIGHT : Paint.Align.LEFT);

@@ -26,12 +26,12 @@ function Get-MachineLine([string] $folder) {
     "slow machine: $count$(if ($late) { '; repeat once before reading code' })"
 }
 
-# The class lines of the artifact folders named, and of no other: older runs lie beside them in build\cloud. A slow machine is told of
-# above its own classes (a full run has eight machines).
+# The class lines of the artifact folders named, and of no other: older runs lie beside them in build\cloud. Where a run
+# brought several (a full one has eight machines), a slow one is told of again above its own classes.
 function Get-FetchedClassLines([string] $dir, [string[]] $names) {
     foreach ($n in $names) {
         $folder = Join-Path $dir $n
-        Get-MachineLine $folder | Where-Object { $_ -like "slow machine*" }
+        if ($names.Count -gt 1) { Get-MachineLine $folder | Where-Object { $_ -like "slow machine*" } }
         $classes = Join-Path $folder "classes.txt"
         if (Test-Path -LiteralPath $classes) { Get-ClassLines (Get-Content -LiteralPath $classes -Encoding UTF8) }
     }

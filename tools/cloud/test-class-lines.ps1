@@ -43,6 +43,7 @@ foreach ($l in $late, 'NOT RUN a.Six (0 methods run, 0 left out): x', '     fail
 }
 [IO.File]::WriteAllText("$dir/avatar-emulator-slow/classes.txt", "$late`n", $utf8)
 Check "a slow machine stands above its own classes, a fast one is not told again" (Get-FetchedClassLines $dir 'avatar-emulator-fast', 'avatar-emulator-slow') "$slow; repeat once before reading code", $late
+Check "one machine only: its line was printed just above" (Get-FetchedClassLines $dir 'avatar-emulator-slow') $late
 Remove-Item -LiteralPath $dir -Recurse -Force
 Write-Host "class lines: $($script:bad) failed"
 exit $(if ($script:bad) { 1 } else { 0 })

@@ -107,6 +107,17 @@ fn the_services_place_is_made_by_the_keys_first_write_and_by_nothing_else() {
     assert!(store::keep(place, &Ticked::default()));
 }
 
+#[test]
+fn the_picture_question_can_be_asked_of_this_computer() {
+    // On this desktop, as an ordinary program: the screen crate's own way and the plain copy. What is
+    // captured is dropped inside the probe; only the answers come out. This says nothing yet about the
+    // lock screen, where only the helper can ask.
+    let answers = joyportal_lockscreen::win::probe();
+    let words = joyportal_lockscreen::probe::words(answers);
+    println!("the picture here: {answers:#07b}: {words}");
+    assert_ne!(words, "an answer that is not one");
+}
+
 /// A made-up place that is taken away again, also when the test fails.
 struct Scratch(Registry);
 impl Drop for Scratch {
@@ -236,8 +247,9 @@ mod through_the_pipe {
             let began = Instant::now();
             let now = || began.elapsed().as_millis() as u64;
             // Carriers one after the other, as in the service: the first phone, the watcher's
-            // asks (one each second, each a new carrier), the second phone.
-            for _ in 0..4 {
+            // asks (one each second, each a new carrier) and its one question about the picture,
+            // the second phone.
+            for _ in 0..5 {
                 server.wait().unwrap();
                 talk(&server, &mut carry, &now, |_| true);
                 carry.gone();
@@ -291,7 +303,7 @@ mod through_the_pipe {
         assert!(joyportal_lockscreen::service::watch(&name, 2, &mut written).unwrap());
         assert_eq!(
             String::from_utf8(written).unwrap(),
-            "  0 s: the lock screen\n"
+            "  0 s: the lock screen\n  0 s: picture: neither: no picture can be taken here\n"
         );
         assert_eq!(*made.sign.lock().unwrap(), None);
 

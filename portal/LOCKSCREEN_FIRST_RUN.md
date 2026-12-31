@@ -9,14 +9,19 @@ shows. Design and reasons: `LOCKSCREEN.md`.
 Not known, and not on the Microsoft pages read: whether desktop duplication gives the lock screen's picture to
 a program of the system account. The fallback is a plain copy of the desktop's picture, also unproven there.
 
-- **How the first run answers it within a minute.** The helper gets one more question, "can you take a
-  picture here?", which it answers with one of three words and no picture: *duplication works* / *only the
-  plain copy works* / *neither*. The watcher (step 4 below) writes that word beside "the lock screen". Lock,
-  wait ten seconds, unlock, read one line.
-- **Not built yet.** By the lead's word the picture goes through `crates/screen` (its capture and encoder),
-  and the same probe also says whether its hardware encoder starts in such a process, with the slow plain
-  picture as the way out. Until that is built the first run answers the three questions under it instead
-  (step 4), which have to hold before a picture matters at all.
+- **How the first run answers it within a minute.** The watcher (step 4 below) asks the helper once, the
+  first time it sees the lock screen: "can a picture be taken here?" The helper tries, on the lock screen
+  itself, Portal's own way (graphics chip, hardware encoder, desktop duplication, one encoded picture) and a
+  plain copy of a small piece, drops whatever it captured, and answers yes or no to each. Nothing of the
+  screen leaves the helper. The watcher writes one line: `picture: ...`. Lock, wait ten seconds, unlock, read.
+- **The lines it can write:** `the picture works (duplication and the hardware encoder)` / `duplication does
+  not open here; only the plain copy works` / `the hardware encoder does not start here; only the plain copy
+  works` / `duplication opens but gave no picture; ...` / `neither: no picture can be taken here`.
+- **One thing it cannot tell:** when the hardware encoder does not start, whether duplication alone would
+  work. The screen crate opens the two together; telling them apart needs a small change there, which is
+  the lead's crate.
+- **The picture itself is not built.** Only the question is. The picture goes through `crates/screen`, with
+  the slow plain one as the way out, once the line above is known from a real PC.
 - **What is taken out if the answer is "neither".** Everything in step 5, at once. Without a picture a
   device would be typing blind into a sign-in box, which is not offered. Nothing of the lock screen work then
   stays on the PC; the code stays in the repository, switched to nothing, until another way is found.

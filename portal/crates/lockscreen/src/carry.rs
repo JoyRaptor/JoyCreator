@@ -38,6 +38,11 @@ pub const ENROL: u8 = 7;
 /// Answer: [`OK`], also when it was not on the list, or [`NO`] and why.
 pub const REMOVE: u8 = 8;
 
+/// Asks whether a picture can be taken at the lock screen. Answer: [`OK`] and one byte of yes-or-no
+/// answers (see [`crate::probe`]), or [`NO`] when the lock screen is not what shows. No device is needed:
+/// nothing of the screen is in the answer.
+pub const PROBE: u8 = 9;
+
 /// First byte of an answer: done.
 pub const OK: u8 = 0;
 /// First byte of an answer: not done; the second byte says why.
@@ -152,6 +157,10 @@ impl<D: Desktop> Carry<D> {
             },
             (NEXT, []) => self.next(now_ms),
             (WHO, []) => self.service.0.to_vec(),
+            (PROBE, []) => match self.guard.probe() {
+                Some(answers) => vec![OK, answers],
+                None => Self::no(why_byte(Refused::NotLocked)),
+            },
             (ENROL, rest) => {
                 let Some((key, name)) = rest.split_first_chunk::<32>() else {
                     return Self::no(WHY_UNKNOWN);

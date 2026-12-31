@@ -18,6 +18,7 @@ const SHOWING: u8 = 1;
 const PRESS: u8 = 2;
 const SIGN: u8 = 3;
 const PICTURE: u8 = 4;
+const PROBE: u8 = 5;
 /// The most one message may hold: a whole picture.
 pub const MESSAGE_MAX: usize = 64 * 1024 * 1024;
 
@@ -90,6 +91,13 @@ impl<R: Read, W: Write> Desktop for Remote<R, W> {
 
     fn picture(&self) -> Option<Vec<u8>> {
         self.ask(&[PICTURE]).filter(|picture| !picture.is_empty())
+    }
+
+    fn probe(&self) -> u8 {
+        match self.ask(&[PROBE]).as_deref() {
+            Some([answers]) => *answers,
+            _ => 0,
+        }
     }
 }
 
@@ -175,6 +183,10 @@ impl<D: Desktop> Desktop for WhileLocked<D> {
     fn picture(&self) -> Option<Vec<u8>> {
         self.helper.borrow().as_ref().and_then(Desktop::picture)
     }
+
+    fn probe(&self) -> u8 {
+        self.helper.borrow().as_ref().map_or(0, Desktop::probe)
+    }
 }
 
 /// The helper's end: answers the service from the real desktop until the service hangs up.
@@ -204,6 +216,7 @@ pub fn run(desk: &impl Desktop, mut from: impl Read, mut to: impl Write) -> io::
                 _ => vec![0],
             },
             Some((&PICTURE, [])) if locked => desk.picture().unwrap_or_default(),
+            Some((&PROBE, [])) => vec![if locked { desk.probe() } else { 0 }],
             _ => Vec::new(),
         };
         write(&mut to, &answer)?;

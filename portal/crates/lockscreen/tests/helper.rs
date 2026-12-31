@@ -46,6 +46,9 @@ impl Desktop for Made {
     fn picture(&self) -> Option<Vec<u8>> {
         self.picture.lock().unwrap().take()
     }
+    fn probe(&self) -> u8 {
+        0b1_1111
+    }
 }
 
 /// A helper on its own thread, and the service's end of it.
@@ -79,9 +82,12 @@ fn the_service_sees_and_presses_through_the_helper() {
     assert_eq!(remote.picture(), Some(big));
     assert!(remote.sign(None));
     assert_eq!(*made.sign.lock().unwrap(), None);
+    // The picture question is answered at the lock screen, and nowhere else.
+    assert_eq!(remote.probe(), 0b1_1111);
     for showing in [Showing::PermissionBox, Showing::Person, Showing::Unknown] {
         *made.showing.lock().unwrap() = showing;
         assert_eq!(remote.showing(), showing);
+        assert_eq!(remote.probe(), 0);
     }
     drop((remote, raw));
     helper.join().unwrap();

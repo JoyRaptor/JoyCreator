@@ -153,6 +153,9 @@ impl Desktop for Live {
     fn picture(&self) -> Option<Vec<u8>> {
         self.remote.picture()
     }
+    fn probe(&self) -> u8 {
+        self.remote.probe()
+    }
 }
 
 /// Serves whoever is at the computer's own screen, until that changes or something fails. Nothing
@@ -250,39 +253,43 @@ pub fn helper() -> io::Result<()> {
     helper::run(&RealDesk::new(), io::stdin().lock(), io::stdout().lock())
 }
 
+/// One message to the service and its answer, as a carrier that comes anew each time.
+fn ask(pipe: &str, message: &[u8]) -> io::Result<Vec<u8>> {
+    use std::io::{Read, Write};
+    // "Busy" (231) for the moment in which the service is not yet waiting again: come again.
+    let mut tries = 0;
+    let mut pipe = loop {
+        let opened = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(pipe::path(pipe));
+        tries += 1;
+        match opened {
+            Err(why) if why.raw_os_error() == Some(231) && tries < 50 => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            opened => break opened?,
+        }
+    };
+    pipe.write_all(message)?;
+    let mut answer = [0u8; 64];
+    let got = pipe.read(&mut answer)?;
+    Ok(answer[..got].to_vec())
+}
+
 /// For the first try on a real PC, run by the signed-in person, not as administrator: asks the service
 /// once a second what is showing and writes each change down, for `seconds`. It asks nothing else: no
 /// device, no press, no picture. Lock the screen while it runs and read it after unlocking.
 ///
 /// `Ok(false)` when there is no service to ask.
 pub fn watch(pipe: &str, seconds: u64, out: &mut dyn io::Write) -> io::Result<bool> {
-    use std::io::{Read, Write};
     let began = Instant::now();
     let mut last = None;
     let mut reached = false;
+    let mut probed = false;
     while began.elapsed() < Duration::from_secs(seconds) {
         // Opened anew each time: while the screen is locked the service may have hung up in between.
-        // "Busy" (231) for the moment in which the service is not yet waiting again: come again.
-        let mut tries = 0;
-        let opened = loop {
-            let opened = std::fs::OpenOptions::new()
-                .read(true)
-                .write(true)
-                .open(pipe::path(pipe));
-            tries += 1;
-            match &opened {
-                Err(why) if why.raw_os_error() == Some(231) && tries < 50 => {
-                    std::thread::sleep(Duration::from_millis(10));
-                }
-                _ => break opened,
-            }
-        };
-        let heard = opened.and_then(|mut pipe| {
-            pipe.write_all(&[crate::carry::SHOWING])?;
-            let mut answer = [0u8; 4];
-            let got = pipe.read(&mut answer)?;
-            Ok(answer[..got].to_vec())
-        });
+        let heard = ask(pipe, &[crate::carry::SHOWING]);
         let now = match heard.as_deref() {
             Ok([1]) => "the lock screen",
             Ok([2]) => "a permission box",
@@ -301,6 +308,17 @@ pub fn watch(pipe: &str, seconds: u64, out: &mut dyn io::Write) -> io::Result<bo
             writeln!(out, "{:>3} s: {now}", began.elapsed().as_secs())?;
             out.flush()?;
             last = Some(now);
+        }
+        // Once, the first time the lock screen is seen: can a picture be taken there? Answers only.
+        if now == "the lock screen" && !probed {
+            probed = true;
+            let answer = ask(pipe, &[crate::carry::PROBE]);
+            let words = match answer.as_deref() {
+                Ok([crate::carry::OK, answers]) => crate::probe::words(*answers),
+                _ => "no answer to the picture question",
+            };
+            writeln!(out, "{:>3} s: picture: {words}", began.elapsed().as_secs())?;
+            out.flush()?;
         }
         std::thread::sleep(Duration::from_secs(1));
     }

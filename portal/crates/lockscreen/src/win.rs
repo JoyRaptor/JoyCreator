@@ -361,6 +361,20 @@ impl Desktop for RealDesk {
         send(&to_input(press))
     }
 
+    fn probe(&self) -> u8 {
+        // Duplication is given only to a thread on the desktop that takes input.
+        let Some(desk) = onto_secure() else {
+            return 0;
+        };
+        let before = self.on.replace(desk);
+        if !before.is_null() {
+            unsafe {
+                CloseDesktop(before);
+            }
+        }
+        probe()
+    }
+
     fn sign(&self, device: Option<&str>) -> bool {
         if let Some(sign) = self.sign.borrow_mut().take() {
             sign.take_down();
@@ -715,5 +729,80 @@ pub fn start_helper(session: u32) -> io::Result<(File, File, Started)> {
                 process: made.hProcess,
             },
         ))
+    }
+}
+
+/// Tries, on the desktop the calling thread is on, whether a picture can be taken: the screen crate's
+/// own way (graphics chip, hardware encoder, desktop duplication, one encoded picture) and a plain copy.
+/// Gives yes-or-no answers only (see [`crate::probe`]); whatever was captured is dropped here.
+pub fn probe() -> u8 {
+    use crate::probe::{CHIP, DUPLICATION, ENCODER, PICTURE, PLAIN};
+    use joyportal_screen::win as screen;
+    const FPS: u32 = 10;
+    const BITRATE: u32 = 2_000_000;
+    let mut answers = 0;
+    if screen::start().is_ok() {
+        if let Ok(chip) = screen::open_screen(0) {
+            answers |= CHIP;
+            let settings = screen::EncodeSettings {
+                size: (chip.size.0 & !1, chip.size.1 & !1),
+                fps: FPS,
+                bitrate: BITRATE,
+            };
+            if screen::Encoder::new(&chip, settings).is_ok() {
+                answers |= ENCODER;
+            }
+        }
+        // Opens the encoder and duplication together; the screen crate offers duplication no other way.
+        if let Ok(mut live) = screen::LiveScreen::new(0, screen::Target::Native, FPS, BITRATE) {
+            answers |= DUPLICATION;
+            live.request_key();
+            for _ in 0..10 {
+                match live.step(200) {
+                    Ok(step) if !step.frames.is_empty() => {
+                        answers |= PICTURE;
+                        break;
+                    }
+                    Ok(_) => {}
+                    Err(_) => break,
+                }
+            }
+        }
+    }
+    if plain_copy() {
+        answers |= PLAIN;
+    }
+    answers
+}
+
+/// Whether Windows lets a small piece of the screen's picture be copied the plain way. The piece is
+/// dropped at once.
+fn plain_copy() -> bool {
+    use windows_sys::Win32::Graphics::Gdi::{
+        BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC,
+        ReleaseDC, SRCCOPY, SelectObject,
+    };
+    const SIDE: i32 = 64;
+    unsafe {
+        let screen = GetDC(null_mut());
+        if screen.is_null() {
+            return false;
+        }
+        let memory = CreateCompatibleDC(screen);
+        let piece = CreateCompatibleBitmap(screen, SIDE, SIDE);
+        let copied = !memory.is_null() && !piece.is_null() && {
+            let before = SelectObject(memory, piece);
+            let copied = BitBlt(memory, 0, 0, SIDE, SIDE, screen, 0, 0, SRCCOPY) != 0;
+            SelectObject(memory, before);
+            copied
+        };
+        if !piece.is_null() {
+            DeleteObject(piece);
+        }
+        if !memory.is_null() {
+            DeleteDC(memory);
+        }
+        ReleaseDC(null_mut(), screen);
+        copied
     }
 }

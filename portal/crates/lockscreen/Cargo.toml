@@ -17,8 +17,11 @@ getrandom = "0.4.4"
 zeroize = "1.9.2"
 
 [target.'cfg(windows)'.dependencies]
+# The picture: the same capture and encoder Portal's live screen uses. Only the helper's probe so far.
+joyportal-screen = { path = "../screen" }
 windows-sys = { version = "0.60.2", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Storage_FileSystem",

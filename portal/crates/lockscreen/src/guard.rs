@@ -42,6 +42,11 @@ pub trait Desktop {
     fn picture(&self) -> Option<Vec<u8>> {
         None
     }
+    /// Whether a picture can be taken here at all, as a few yes-or-no answers and no picture (see
+    /// [`crate::probe`]). Asked only while the lock screen is what shows.
+    fn probe(&self) -> u8 {
+        0
+    }
 }
 
 /// The sealed way between one device and this service, after the handshake. The real one is an
@@ -318,6 +323,13 @@ impl<D: Desktop> Guard<D> {
     /// What is showing right now, for a carrier that asks before any device sits down.
     pub fn showing(&self) -> Showing {
         self.desktop.showing()
+    }
+
+    /// Whether a picture can be taken at the lock screen: yes-or-no answers, no picture, so it needs no
+    /// device. Nothing when the lock screen is not what shows.
+    pub fn probe(&self) -> Option<u8> {
+        self.locked().ok()?;
+        Some(self.desktop.probe())
     }
 
     /// The screen's picture, if there is a new one and it may go out. Sealed piece by piece with

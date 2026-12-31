@@ -10,6 +10,7 @@
 //! - [`noise`]: the sealed way between a device and the service, by an established library.
 //! - [`carry`]: the few things the carrier may say to the service, one message in and one out.
 //! - [`helper`]: the talk between the service and the helper it starts on the lock screen.
+//! - [`probe`]: whether a picture can be taken at the lock screen, as a few yes-or-no answers.
 //! - [`store`]: the service's own key, made at its first start, and the list it reads.
 //! - [`service`] (Windows): the service itself. Building it installs nothing; only Windows can start it.
 //! - [`win`] (Windows): what is showing by Windows' own word, and a press as Windows' input.
@@ -27,6 +28,7 @@ pub mod noise;
 #[allow(unsafe_code)]
 pub mod pipe;
 pub mod press;
+pub mod probe;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod service;

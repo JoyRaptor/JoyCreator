@@ -173,7 +173,11 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 - **Compiled, never run** (they need the system account): starting and stopping as a service, starting the
   helper in the person's session, the sign window, a press on the lock screen, the key's system-only place,
   the event log line. First run and removal: `LOCKSCREEN_FIRST_RUN.md`.
-- NOT built: the picture and its probe (through `crates/screen`, by the lead's word), the switch and
+- `probe`: whether a picture can be taken at the lock screen, as yes-or-no answers and never a picture:
+  Portal's own way through `crates/screen` (chip, hardware encoder, duplication, one encoded picture) and a
+  plain copy. Answered by the helper at the lock screen only; the watcher writes it as one line. Tried here
+  on this desktop as an ordinary program; what it says at a lock screen is not known.
+- NOT built: the picture itself (through `crates/screen`, by the lead's word), the switch and
   installer inside Portal's settings, Portal's carrier end with the swap of keys and its own list as the
   source, the phone's end with its pinning (the same crate through `crates/android`).
 

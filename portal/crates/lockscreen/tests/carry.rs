@@ -3,8 +3,8 @@
 
 use joyportal_contract::wire::DeviceId;
 use joyportal_lockscreen::carry::{
-    BEGIN, Carry, ENROL, KNOCK, LAST, MORE, NEXT, NO, OK, REMOVE, SHOWING, TAKE, WHO, WHY_NO_ROOM,
-    WHY_NOT_KEPT, WHY_NOT_UNLOCKED, WHY_NOTHING_NEW, WHY_UNKNOWN, why_byte,
+    BEGIN, Carry, ENROL, KNOCK, LAST, MORE, NEXT, NO, OK, PROBE, REMOVE, SHOWING, TAKE, WHO,
+    WHY_NO_ROOM, WHY_NOT_KEPT, WHY_NOT_UNLOCKED, WHY_NOTHING_NEW, WHY_UNKNOWN, why_byte,
 };
 use joyportal_lockscreen::guard::{Desktop, Event, Guard, Log, QUIET_MS, Refused, Showing};
 use joyportal_lockscreen::noise::{Knock, PLAIN_MAX, Secret, Service, Way};
@@ -37,6 +37,9 @@ impl Desktop for Made {
     fn sign(&self, device: Option<&str>) -> bool {
         *self.sign.borrow_mut() = device.map(str::to_owned);
         true
+    }
+    fn probe(&self) -> u8 {
+        joyportal_lockscreen::probe::PLAIN
     }
     fn picture(&self) -> Option<Vec<u8>> {
         let picture = self.picture.borrow_mut().take();
@@ -163,7 +166,9 @@ fn the_carrier_can_say_only_the_few_things_there_are() {
     for junk in [
         &[][..],
         &[0],
-        &[9],
+        // The number after the last message there is, and ones far off.
+        &[PROBE + 1],
+        &[200],
         &[255, 1, 2, 3],
         // The asking kinds take nothing after them.
         &[SHOWING, 0],
@@ -173,6 +178,7 @@ fn the_carrier_can_say_only_the_few_things_there_are() {
         &[BEGIN],
         &[BEGIN, 1, 2, 3],
         &[WHO, 0],
+        &[PROBE, 0],
         // Bringing a device needs a whole key and a name that is text; taking one away a whole key
         // and nothing more.
         &[ENROL],
@@ -440,6 +446,35 @@ fn a_list_that_cannot_be_kept_is_not_used_and_only_so_many_names_fit() {
         [NO, WHY_NO_ROOM]
     );
     assert_eq!(store::ticked(w.shelf.as_ref()).devices().len(), 16);
+}
+
+#[test]
+fn the_picture_question_is_answered_only_at_the_lock_screen_and_in_words_that_fit() {
+    use joyportal_lockscreen::probe::{CHIP, DUPLICATION, ENCODER, PICTURE, PLAIN, words};
+    let mut w = world();
+    // No device sits, none is needed: the answer holds nothing of the screen.
+    assert_eq!(w.carry.handle(&[PROBE], 0), [OK, PLAIN]);
+    for showing in [Showing::PermissionBox, Showing::Person, Showing::Unknown] {
+        w.made.showing.set(showing);
+        assert_eq!(w.carry.handle(&[PROBE], 0)[0], NO, "{showing:?}");
+    }
+    let all = CHIP | ENCODER | DUPLICATION | PICTURE | PLAIN;
+    assert!(words(all).starts_with("the picture works"));
+    assert!(words(CHIP | ENCODER | DUPLICATION | PICTURE).starts_with("the picture works"));
+    assert!(words(CHIP | ENCODER | PLAIN).starts_with("duplication does not open"));
+    assert!(words(CHIP | PLAIN).starts_with("the hardware encoder does not start"));
+    assert!(
+        words(CHIP | ENCODER | DUPLICATION | PLAIN)
+            .contains("gave no picture; the plain copy works")
+    );
+    assert!(words(CHIP | ENCODER | DUPLICATION).contains("no plain copy either"));
+    // Without any picture it never reads as one.
+    for none in [0, CHIP, CHIP | ENCODER] {
+        assert!(words(none).starts_with("neither"), "{none}");
+    }
+    for junk in [32u8, 64, 128, 255] {
+        assert_eq!(words(junk), "an answer that is not one");
+    }
 }
 
 #[test]

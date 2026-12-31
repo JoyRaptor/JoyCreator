@@ -5,6 +5,15 @@
 # key map, speed strip curve, motion and placement (DOC-1d/e/q, on the markdoc engine); the recorder's once-per-take start gate. Plain javac, no Gradle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+# The switch that makes closing a film slow (tests only) stands off in the app: it is declared without a value and read in one place.
+slow=$(grep -rhE 'closesSlowlyForTest' app/src --include=*.java --exclude-dir=androidTest --exclude-dir=test | sed 's/^ *//; s/\r$//' | sort)
+want='if (closesSlowlyForTest > 0) Thread.sleep(closesSlowlyForTest);
+static volatile long closesSlowlyForTest;'
+if [ "$slow" != "$want" ]; then
+  echo "FAIL the app itself touches the tests' slow closing of a film:"; echo "$slow"; exit 1
+fi
+echo "ok   a film's slow closing is off in the app"
 OUT=$(mktemp -d)
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) OUT=$(cygpath -w "$OUT");; esac
 P=app/src/main/java/com/fadcam/ui/capture/prompter

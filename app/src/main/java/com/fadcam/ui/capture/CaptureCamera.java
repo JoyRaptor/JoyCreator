@@ -62,6 +62,8 @@ final class CaptureCamera {
     /** The last take is over and its film is still being closed: the recorder has the camera, and shows nothing with it. */
     boolean closing;
     long closingSince;
+    /** That film takes very long: the picture and photos are free again, Record is not yet. */
+    boolean filmLeft;
 
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
@@ -169,10 +171,12 @@ final class CaptureCamera {
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
                     closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
+                    filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
                     break;
                 case Constants.ACTION_RECORDING_COMPLETE:
                     if (!intent.hasExtra(RecordingService.EXTRA_CLOSING)) return;       // a photo was kept, or another recorder's
                     closing(false);
+                    filmLeft = false;
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -181,6 +185,7 @@ final class CaptureCamera {
                     if (live()) times(intent);
                     else startedAt = pauseStartedAt = pausedTotal = 0L;
                     closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
+                    filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -222,7 +227,7 @@ final class CaptureCamera {
 
     /** A recorder that went without a word has closed its film, or never will: nobody waits for it. */
     void lookAtClosing(@NonNull Context c) {
-        if (closing && !serviceRunning(c)) closing(false);
+        if ((closing || filmLeft) && !serviceRunning(c)) closing = filmLeft = false;
     }
 
     /** A phone that runs one camera at a time has just said so (the recorder told the person): film with the big one. */
@@ -323,7 +328,7 @@ final class CaptureCamera {
         if (!serviceRunning(c)) {
             previewOnly = false;
             ended();
-            closing(false);
+            closing = filmLeft = false;
             listener.onCameraChanged();
             return;
         }

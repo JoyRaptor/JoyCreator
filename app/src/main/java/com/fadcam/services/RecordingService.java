@@ -25,6 +25,8 @@ public class RecordingService extends Service {
     public static final String EXTRA_SHOW_ALL = "SHOW_ALL";
     /** In "stopped", in the answer to "how do you stand" and in "complete": whether the last film is still being closed. */
     public static final String EXTRA_CLOSING = "CLOSING";
+    /** With it: that film takes longer than a minute; the camera is free for the picture and photos, not yet for a take. */
+    public static final String EXTRA_FILM_LEFT = "FILM_LEFT";
 
     @Nullable private CameraWork work;
 

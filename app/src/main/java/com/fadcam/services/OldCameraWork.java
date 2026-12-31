@@ -135,7 +135,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     /** Never while a film is being closed: the end of that looks itself whether the service is still needed. */
     private void stopSelf(int id) {
-        if (!puttingAway) host.stopSelf(id);
+        if (!puttingAway && !filmLeft) host.stopSelf(id);
     }
 
     private void startForeground(int id, android.app.Notification n) { host.startForeground(id, n); }
@@ -163,7 +163,15 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private volatile boolean puttingAway;
     /** The picture between takes, asked for while the last film was being closed: it is begun when that is done. */
     @Nullable private Intent pictureAsk;
-    /** A film that is not closed by then is left to its own thread, and the camera is free again. */
+    /**
+     * The last film was not closed a minute after Stop. The camera is free for the picture and photos; the film keeps its thread, its
+     * files, the service and the notification until it is closed, and only then a new take can begin: there is one of each here.
+     */
+    private volatile boolean filmLeft;
+    /** Held while the notification of a film being closed is shown or taken away. */
+    private final Object savingLock = new Object();
+    private volatile boolean destroyed;
+    /** From here on the camera is free, whether the film is closed or not. */
     private static final long PUT_AWAY_AT_MOST_MS = 60_000L;
     /** Tests only: closing a film takes this much longer, as on a full or slow phone. */
     static volatile long closesSlowlyForTest;
@@ -1152,12 +1160,12 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             
             // ----- Check for camera resource cooldown -----
             // Check if camera resources are still being released, or the last take is still being closed
-            if (isCameraResourceReleasing || puttingAway) {
+            if (isCameraResourceReleasing || puttingAway || filmLeft) {
                 FLog.w(TAG, "START_RECORDING rejected - camera resources still being released");
                 // Show toast on UI thread
                 mainHandler.post(() -> {
                     JoyToast.warn(getApplicationContext(),
-                            R.string.camera_resources_cooldown,
+                            filmLeft ? R.string.capture_ui_still_saving : R.string.camera_resources_cooldown,
                             Toast.LENGTH_LONG).show();
                 });
                 turnedAway();   // stays up while FFmpeg might still be running
@@ -1360,6 +1368,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     startForeground(NOTIFICATION_ID, minimalBuilder.build());
                     // Stop the service immediately after torch toggle since we're not recording
                     new Handler(Looper.getMainLooper()).postDelayed(() -> stopSelf(lastStartId), 100);
+                    if (puttingAway || filmLeft) showSaving();
                 } catch (Exception e) {
                     FLog.e(TAG, "Error starting foreground for torch toggle", e);
                 }
@@ -1708,6 +1717,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     private void onDestroy() {
         FLog.d(TAG, "onDestroy: Service being destroyed...");
+        destroyed = true;
 
         // Stop any active reconnection attempts
         stopReconnectionAttempts();
@@ -1805,7 +1815,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             broadcastOnRecordingStopped(false);   // a screen that still says "Recording" is freed by Stop
             if (!isWorkingInProgress())
                 stopSelf(lastStartId);
-            if (recordingWakeLock != null && recordingWakeLock.isHeld())
+            if (!filmLeft && recordingWakeLock != null && recordingWakeLock.isHeld())
                 recordingWakeLock.release();
             if (safRecordingPfd != null) {
                 try {
@@ -1864,30 +1874,33 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         accumulatedPausedDurationMs = 0L;
         clearRecordingTimelineState();
 
-        // Stop foreground service and cancel notification early to improve
-        // responsiveness
-        stopForeground(true);
-        cancelNotification();
+        // The service stays a foreground one until the film is closed, or Android may end the app over it.
+        showSaving();
 
         // What this take opened, and nothing that comes after it.
         final CameraCaptureSession session = captureSession;
         final CameraFilm film = glRecordingPipeline;
         final java.util.concurrent.atomic.AtomicBoolean away = new java.util.concurrent.atomic.AtomicBoolean();
         final ParcelFileDescriptor[] left = new ParcelFileDescriptor[2];     // still written to by a film that will not close
-        final Runnable closeLeft = () -> {
-            closeQuietly(left[0]);
-            closeQuietly(left[1]);
-        };
         final Runnable tooLong = () -> {
             if (away.getAndSet(true)) return;
-            FLog.e(TAG, "The film is not closed yet; its thread is left to it, and the camera is free again");
+            FLog.w(TAG, "The film is not closed yet; it goes on being closed, and the camera is free again");
             left[0] = safRecordingPfd;
             left[1] = currentSegmentParcelFileDescriptor;
             safRecordingPfd = currentSegmentParcelFileDescriptor = null;
             captureSession = null;
             glRecordingPipeline = null;
             closeTheCamera();
-            putAway(false);
+            stamp.rest();
+            filmLeft = true;
+            isStopping = false;
+            puttingAway = false;
+            pendingStartRecording = false;
+            showSaving();
+            final Intent ask = pictureAsk;
+            pictureAsk = null;
+            if (ask != null) showPicture(ask);
+            broadcastOnRecordingStateCallback();
         };
         mainHandler.postDelayed(tooLong, PUT_AWAY_AT_MOST_MS);
 
@@ -1938,10 +1951,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
                 // A file that got sound and not one picture is no take: it goes, and the person has been told.
                 final boolean kept = !ending.removeIfEmpty(this, pictures != 0) && began;
-                if (away.get()) {               // closed after all, long after: the rest belongs to whoever came since
-                    mainHandler.post(closeLeft);
-                    return;
-                }
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
                 if (fullMessage != 0) {
@@ -2006,26 +2015,26 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // REMUX: Removed as per user request (writing directly to .mp4 now)
                 // com.fadcam.media.VideoFileProcessor.CRASH_SAFE_EXTENSION cleanup check removed.
 
-                closeTheCamera();       // last
-                stamp.rest();
+                if (!away.getAndSet(true)) {        // else the camera is another's by now
+                    closeTheCamera();       // last
+                    stamp.rest();
+                }
 
                 // Final cleanup on the main thread
                 mainHandler.post(() -> {
-                    if (away.getAndSet(true)) return;
                     mainHandler.removeCallbacks(tooLong);
+                    closeQuietly(left[0]);
+                    closeQuietly(left[1]);
                     putAway(kept);
                     FLog.d(TAG, "stopRecording sequence completed successfully");
                 });
             } catch (Exception e) {
                 FLog.e(TAG, "Error in stopRecording cleanup thread", e);
-                if (away.get()) {
-                    mainHandler.post(closeLeft);
-                    return;
-                }
-                closeTheCamera();
+                if (!away.getAndSet(true)) closeTheCamera();
                 mainHandler.post(() -> {
-                    if (away.getAndSet(true)) return;
                     mainHandler.removeCallbacks(tooLong);
+                    closeQuietly(left[0]);
+                    closeQuietly(left[1]);
                     putAway(false);
                 });
             }
@@ -2051,6 +2060,17 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             file.close();
         } catch (Exception e) {
             FLog.e(TAG, "Error closing a film's file", e);
+        }
+    }
+
+    /** While a film is being closed the notification says so, without buttons; a person's own words for it stay. */
+    private void showSaving() {
+        synchronized (savingLock) {
+            if (destroyed || !puttingAway && !filmLeft) return;
+            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
+            String own = sharedPreferencesManager.getNotificationText(false);
+            NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, createBaseNotificationBuilder().clearActions()
+                    .setContentText(own != null ? own : getString(filmLeft ? R.string.capture_ui_still_saving : R.string.capture_ui_saving)).build());
         }
     }
 
@@ -2088,18 +2108,21 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             }
             currentSegmentParcelFileDescriptor = null;
         }
-        isStopping = false;
-        puttingAway = false;
+        // The picture may be on already when the film took longer than a minute.
+        final boolean picture = previewOnlyActive || filmLeft && pendingPreviewOnlyStart;
+        synchronized (savingLock) {
+            isStopping = false;
+            puttingAway = false;
+            filmLeft = false;
+            stopForeground(true);
+            cancelNotification();
+        }
         pendingStartRecording = false;
 
         final Intent ask = pictureAsk;
         pictureAsk = null;
-        if (ask != null && recordingState == RecordingState.NONE) {
-            stopForeground(true);
-            showPicture(ask);
-        } else {
-            checkIfServiceCanStop();
-        }
+        if (ask != null && recordingState == RecordingState.NONE) showPicture(ask);
+        else if (!picture) checkIfServiceCanStop();
 
         // So that the Library looks again, and Capture knows that the camera is free
         try {
@@ -3487,6 +3510,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
      * finishes).
      */
     private void checkIfServiceCanStop() {
+        if (puttingAway || filmLeft) return;        // the end of that asks again
         // Read volatile flag and check state atomically as best as possible
 
         FLog.d(TAG, "checkIfServiceCanStop: RecordingState=" + recordingState + ", FfmpegTasks="
@@ -3738,7 +3762,9 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private void turnedAway() {
         if (recordingState != RecordingState.NONE) return;
         setupRecordingInProgressNotification();
-        stopForeground(true);
+        // A film that is being closed keeps its notification; after the one above, which is filled in on that thread.
+        if (puttingAway || filmLeft) backgroundHandler.post(this::showSaving);
+        else stopForeground(true);
         broadcastOnRecordingStopped(false);
         if (!isStopping) checkIfServiceCanStop();   // else the take being put away ends the service itself
     }
@@ -4766,6 +4792,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         Intent broadcastIntent = new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED);
         broadcastIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, began);
         broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
+        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LEFT, filmLeft);
         sendBroadcast(broadcastIntent.setPackage(getPackageName()));
         FLog.d(TAG, "Broadcasted: BROADCAST_ON_RECORDING_STOPPED");
     }
@@ -4789,6 +4816,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         broadcastIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_STATE, recordingState);
         broadcastIntent.putExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, previewOnlyActive);
         broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
+        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LEFT, filmLeft);
         // Include start time so late joiners (e.g., fragment after orientation change) can restore elapsed timer
         if (recordingState == RecordingState.IN_PROGRESS || recordingState == RecordingState.PAUSED) {
             broadcastIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, recordingStartTime);

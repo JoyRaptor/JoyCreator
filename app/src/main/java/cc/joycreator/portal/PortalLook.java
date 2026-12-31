@@ -162,9 +162,9 @@ final class PortalLook {
         return new int[]{t[2], t[1], t[0]};
     }
 
-    /** Another look for this run only, for the test pages. */
-    static void tryOut(JSONObject said) {
-        now = new PortalLook(said);
+    /** Another look for the test pages; null when they close, and his own is read again. */
+    static void tryOut(@Nullable JSONObject said) {
+        now = said == null ? null : new PortalLook(said);
     }
 
     private static float level(JSONObject o, String name, float other) {

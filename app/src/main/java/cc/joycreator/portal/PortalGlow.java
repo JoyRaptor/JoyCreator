@@ -113,6 +113,8 @@ final class PortalGlow {
     private void shine() {
         if (page == null) return;
         light.setBounds(0, 0, page.getWidth(), page.getHeight());
+        light.keys.rewind();
+        outlines(bar);
         letters.setBounds(0, 0, page.getWidth(), page.getHeight());
         light.invalidateSelf();
         letters.invalidateSelf();
@@ -121,6 +123,16 @@ final class PortalGlow {
     }
 
     private final Runnable shine = this::shine;
+
+    private void outlines(View v) {
+        if (v.getVisibility() != View.VISIBLE || v.getAlpha() < .5f) return;
+        if (v instanceof PortalOmnibar.Cap) {
+            int[] at = on(v);
+            light.keys.addPath(((PortalOmnibar.Cap) v).edge(), at[0], at[1]);
+        } else if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) outlines(((ViewGroup) v).getChildAt(i));
+        }
+    }
 
     private boolean over(View key, MotionEvent e) {
         int[] at = on(key), from = on(bar);

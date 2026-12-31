@@ -286,6 +286,7 @@ public final class OmnibarLookActivity extends Activity {
 
     @Override protected void onDestroy() {
         bar.close();
+        PortalLook.tryOut(null);            // a look worn here must not stay on the app's own screens
         super.onDestroy();
     }
 }

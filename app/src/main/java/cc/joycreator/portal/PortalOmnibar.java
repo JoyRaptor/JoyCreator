@@ -1157,6 +1157,15 @@ final class PortalOmnibar extends LinearLayout {
             letters(c);
         }
 
+        /** Its outline, in pixels from its own corner. */
+        Path edge() {
+            Path p = look.outline(1, 1, getWidth() / dp - 2, getHeight() / dp - 2);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(dp, dp);
+            p.transform(m);
+            return p;
+        }
+
         /** Its letters are dark where its body is bright. */
         private boolean darkInk;
 

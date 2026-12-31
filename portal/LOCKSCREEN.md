@@ -86,11 +86,14 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen ticked phone | Whoever holds it reaches the lock screen | They still need the PIN; untick from any PC; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 17 tests, nine deliberate breaks each caught)
+## Built so far (`crates/lockscreen`, 19 tests, thirteen deliberate breaks each caught)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list, read whole or not at all. `tick`: the number on both sides, with a poser in the middle.
 - `guard`: the rules above on a made-up desktop: not ticked, wrong key, changed or replayed message, not
   locked, permission box, second device, flood, idle; and what is written down holds nothing typed.
+  The picture is under the same rules: nothing is sealed for a device unless it is sitting and the lock
+  screen is what shows. The device says "here" every second; five seconds of silence, or Portal hanging up,
+  ends the sitting and takes the sign off the PC's screen.
 - `pipe` (Windows): a real pipe made by the ordinary test process: another account is refused, also from a
   second process; the name cannot be taken twice; the allowed account cannot make a further end.
 - NOT built: the real handshake (waits for the lead's yes to fetch `snow`; tests use a toy in its place), the
@@ -109,5 +112,6 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   PC (nothing waits in the field to be sent); never saved, suggested, filled in or copied; no "show" eye that
   keeps the text. Beside it: Enter, Backspace, and "Other sign-in" which is only a tap passed on.
 - **States the phone must show**: locked (field shown) / someone else is at the lock screen / a permission
-  box is showing ("answer it at the computer") / not ticked on that computer / ended after two minutes idle.
+  box is showing ("answer it at the computer"; the picture stops too) / not ticked on that computer / ended
+  after two minutes without a press / ended because the connection dropped (within five seconds).
 - **On the PC's lock screen** while a device is there: "Joy Portal: <device name> is using this screen".

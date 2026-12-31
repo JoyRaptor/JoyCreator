@@ -5,7 +5,7 @@
 
 use joyportal_contract::wire::DeviceId;
 use joyportal_lockscreen::guard::{
-    Channel, Desktop, Event, Guard, Handshake, IDLE_MS, Log, PACE, Refused, Showing,
+    Channel, Desktop, Event, Guard, Handshake, IDLE_MS, Log, PACE, QUIET_MS, Refused, Showing,
 };
 use joyportal_lockscreen::press::{Ask, Press};
 use joyportal_lockscreen::ticked::{Device, Ticked};
@@ -255,16 +255,86 @@ fn one_device_at_a_time_and_it_ends_when_nothing_comes() {
     guard.begin(&PHONE, &first(&PHONE), 2).unwrap();
     guard.take(&seal(&PHONE.0, 0, &key(0x31)), 3).unwrap();
 
-    // Nothing for the idle time: over, and then the tablet may.
-    guard.look(3 + IDLE_MS - 1);
+    // It says it is there every second but presses nothing: over after the idle time, not before.
+    let here = Ask::Here.to_bytes();
+    let mut n = 1u64;
+    let mut at = 3;
+    while at + 1000 < 3 + IDLE_MS {
+        at += 1000;
+        guard.take(&seal(&PHONE.0, n, &here), at).unwrap();
+        n += 1;
+    }
     assert_eq!(guard.sitting(), Some(PHONE));
     assert_eq!(
-        guard.take(&seal(&PHONE.0, 1, &key(0x32)), 3 + IDLE_MS),
+        guard.take(&seal(&PHONE.0, n, &key(0x32)), 3 + IDLE_MS),
         Err(Refused::Nobody)
     );
     assert_eq!(*made.sign.borrow(), None);
+    // And then the tablet may.
     guard.begin(&TABLET, &first(&TABLET), 4 + IDLE_MS).unwrap();
     assert_eq!(made.sign.borrow().as_deref(), Some("The tablet"));
+}
+
+#[test]
+fn it_is_over_within_seconds_when_the_phone_or_portal_is_gone() {
+    // The phone falls silent: nothing heard for a few seconds, and the sign is off the screen.
+    let (mut guard, made, _) = guard();
+    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1000).unwrap();
+    guard.look(1000 + QUIET_MS - 1);
+    assert_eq!(guard.sitting(), Some(PHONE));
+    guard.look(1000 + QUIET_MS);
+    assert_eq!(guard.sitting(), None);
+    assert_eq!(*made.sign.borrow(), None);
+    const { assert!(QUIET_MS <= 5_000) };
+    // Noise that is not the phone's does not count as a sign of life: it ends the sitting at once.
+    guard.begin(&PHONE, &first(&PHONE), 20_000).unwrap();
+    assert_eq!(
+        guard.take(b"still here, honest", 21_000),
+        Err(Refused::Sealed)
+    );
+    assert_eq!(guard.sitting(), None);
+
+    // Portal hangs up: over at once, without waiting for anything.
+    guard.begin(&PHONE, &first(&PHONE), 30_000).unwrap();
+    assert_eq!(made.sign.borrow().as_deref(), Some("The phone"));
+    guard.gone();
+    assert_eq!(guard.sitting(), None);
+    assert_eq!(*made.sign.borrow(), None);
+    guard.gone();
+}
+
+#[test]
+fn the_picture_is_held_back_wherever_presses_are() {
+    let (mut guard, made, _) = guard();
+    // Nobody is sitting: no picture, and nothing can be sealed for anyone.
+    assert!(!guard.may_show(0));
+    assert_eq!(guard.seal(b"a piece of the picture", 0), None);
+
+    guard.begin(&PHONE, &first(&PHONE), 0).unwrap();
+    assert!(guard.may_show(1));
+    assert!(guard.seal(b"a piece of the picture", 1).is_some());
+
+    for showing in [Showing::PermissionBox, Showing::Person, Showing::Unknown] {
+        made.showing.set(Showing::Lock);
+        guard.begin(&PHONE, &first(&PHONE), 10).unwrap();
+        made.showing.set(showing);
+        // Asked or not asked: nothing is sealed for the device, and the sitting is over.
+        assert_eq!(
+            guard.seal(b"a piece of the picture", 11),
+            None,
+            "{showing:?}"
+        );
+        assert!(!guard.may_show(11), "{showing:?}");
+        assert_eq!(*made.sign.borrow(), None);
+        // The lock screen coming back does not bring the picture back by itself.
+        made.showing.set(Showing::Lock);
+        assert!(!guard.may_show(12));
+    }
+    // Silence stops the picture as it stops the presses.
+    guard.begin(&PHONE, &first(&PHONE), 100).unwrap();
+    assert!(guard.may_show(100 + QUIET_MS - 1));
+    assert!(!guard.may_show(100 + QUIET_MS));
 }
 
 #[test]
@@ -355,6 +425,7 @@ fn messages_are_exactly_the_few_that_exist() {
         Ask::Press(Press::Button { down: false }),
         Ask::Press(Press::Wheel(-120)),
     ];
+    assert_eq!(Ask::from_bytes(&Ask::Here.to_bytes()), Some(Ask::Here));
     for ask in all {
         let bytes = ask.to_bytes();
         assert_eq!(Ask::from_bytes(&bytes), Some(ask));
@@ -364,7 +435,8 @@ fn messages_are_exactly_the_few_that_exist() {
     }
     for bad in [
         &[][..],
-        &[6],
+        &[7],
+        &[6, 0],
         &[255, 0, 0],
         // Yes and no are 1 and 0 and nothing else.
         &[1, 0, 13, 2],

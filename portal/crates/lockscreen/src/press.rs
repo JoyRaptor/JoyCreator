@@ -53,6 +53,8 @@ pub enum Ask {
     Press(Press),
     /// The device is done.
     End,
+    /// The device is still there. Sent every second or so; a sitting that hears nothing ends.
+    Here,
 }
 
 impl Ask {
@@ -60,6 +62,7 @@ impl Ask {
     pub fn to_bytes(&self) -> Vec<u8> {
         match *self {
             Ask::End => vec![0],
+            Ask::Here => vec![6],
             Ask::Press(Press::Key { code, down }) => {
                 let c = code.to_be_bytes();
                 vec![1, c[0], c[1], u8::from(down)]
@@ -91,6 +94,7 @@ impl Ask {
         };
         Some(match *bytes {
             [0] => Ask::End,
+            [6] => Ask::Here,
             [1, a, b, down] => Ask::Press(Press::Key {
                 code: u16::from_be_bytes([a, b]),
                 down: yes_no(down)?,

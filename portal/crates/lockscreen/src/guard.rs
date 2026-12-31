@@ -5,7 +5,9 @@
 //!   not matter and is not asked.
 //! - Only while Windows says the session is locked. A permission box is refused, and so is anything
 //!   that is not plainly the lock screen. This is asked again before every single press.
-//! - One device at a time, at a human pace, and it ends by itself when nothing comes.
+//! - One device at a time, at a human pace. It ends within seconds when the device or whatever carries
+//!   its messages is gone, and after a while when nothing is pressed.
+//! - The picture is under the same rules as the presses: none without a sitting, none unless locked.
 //! - While a device is there the computer's own screen says so.
 //! - Nothing typed is kept or written down: the log's events cannot hold a key.
 
@@ -96,8 +98,11 @@ pub trait Log {
     fn note(&self, event: Event);
 }
 
-/// A sitting ends when nothing came for this long.
+/// A sitting ends when nothing was pressed for this long.
 pub const IDLE_MS: u64 = 120_000;
+/// A sitting ends when nothing at all was heard from the device for this long: the phone or Portal is
+/// gone. A device says [`Ask::Here`] every second or so.
+pub const QUIET_MS: u64 = 5_000;
 /// How many presses may come in one burst, and again each second. A pointer on the move sends many.
 pub const PACE: u64 = 120;
 
@@ -106,7 +111,12 @@ struct Sitting {
     channel: Box<dyn Channel>,
     /// Presses still allowed right now, in thousandths.
     left: u64,
+    /// When the pace was last reckoned.
     last_ms: u64,
+    /// When a proper message last came, of any kind.
+    heard_ms: u64,
+    /// When something was last pressed, or the sitting began.
+    pressed_ms: u64,
 }
 
 /// Keeps the rules.
@@ -181,6 +191,8 @@ impl<D: Desktop> Guard<D> {
             channel,
             left: PACE * 1000,
             last_ms: now_ms,
+            heard_ms: now_ms,
+            pressed_ms: now_ms,
         });
         self.desktop.sign(Some(&name));
         self.log.note(Event::Began(name));
@@ -197,8 +209,10 @@ impl<D: Desktop> Guard<D> {
             self.end();
             return Err(self.refuse(Refused::Sealed));
         };
+        sitting.heard_ms = now_ms;
         let press = match Ask::from_bytes(&plain) {
             Some(Ask::Press(press)) => press,
+            Some(Ask::Here) => return Ok(()),
             Some(Ask::End) => {
                 self.end();
                 return Ok(());
@@ -208,7 +222,7 @@ impl<D: Desktop> Guard<D> {
                 return Err(self.refuse(Refused::Unknown));
             }
         };
-        // A proper message counts as a sign of life even when it comes too fast.
+        sitting.pressed_ms = now_ms;
         let since = now_ms.saturating_sub(sitting.last_ms);
         sitting.left = (sitting.left + since.saturating_mul(PACE)).min(PACE * 1000);
         sitting.last_ms = now_ms;
@@ -229,10 +243,24 @@ impl<D: Desktop> Guard<D> {
         let Some(sitting) = &self.sitting else {
             return;
         };
-        let idle = now_ms.saturating_sub(sitting.last_ms) >= IDLE_MS;
-        if idle || self.locked().is_err() {
+        let idle = now_ms.saturating_sub(sitting.pressed_ms) >= IDLE_MS;
+        let quiet = now_ms.saturating_sub(sitting.heard_ms) >= QUIET_MS;
+        if idle || quiet || self.locked().is_err() {
             self.end();
         }
+    }
+
+    /// Whether a picture of the screen may go out right now. Ask before every single picture: only to a
+    /// device that is sitting, and only while the lock screen is what is showing. At a permission box,
+    /// on the person's own desktop or when Windows does not say, nothing is shown, and the sitting is over.
+    pub fn may_show(&mut self, now_ms: u64) -> bool {
+        self.look(now_ms);
+        self.sitting.is_some()
+    }
+
+    /// Whatever carried the device's messages hung up: the sitting is over at once.
+    pub fn gone(&mut self) {
+        self.end();
     }
 
     /// Sends the device away and takes the sign off the screen.
@@ -243,8 +271,11 @@ impl<D: Desktop> Guard<D> {
         }
     }
 
-    /// Seals an answer for the device that is sitting.
-    pub fn seal(&mut self, plain: &[u8]) -> Option<Vec<u8>> {
+    /// Seals something for the device that is sitting: an answer, or a piece of the picture. Nothing
+    /// when nobody is sitting or the lock screen is not what is showing, so a picture cannot be sealed
+    /// by forgetting to ask [`Guard::may_show`].
+    pub fn seal(&mut self, plain: &[u8], now_ms: u64) -> Option<Vec<u8>> {
+        self.look(now_ms);
         self.sitting.as_mut().map(|s| s.channel.seal(plain))
     }
 }

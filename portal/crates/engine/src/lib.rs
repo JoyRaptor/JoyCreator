@@ -26,6 +26,7 @@ mod pair;
 mod remote;
 mod dropping;
 mod explore;
+mod feel;
 mod facts;
 mod folders;
 mod media;
@@ -45,10 +46,11 @@ pub use core::{LOST, start_over};
 pub use explore::preview;
 pub use joyportal_explore::hands::Shell as FileShell;
 pub use power::Power;
-pub use host::{Button, FieldKind, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};
+pub use joyportal_contract::messages::Hold;
+pub use host::{Button, FieldKind, Grab, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
-    Frame, LiveSource, PointerImage, PointerNews, ScreenInfo, ScreenSource, SourceStep,
+    Frame, LiveSource, PointerImage, PointerLook, PointerNews, ScreenInfo, ScreenSource, SourceStep,
 };
 pub use joyportal_contract::pen::Point as PenPoint;
 pub use keys::key_name;

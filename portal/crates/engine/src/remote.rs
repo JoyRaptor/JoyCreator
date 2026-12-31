@@ -515,6 +515,9 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::WatchWishes(m) => crate::watch::wished(inner, &m),
         Message::PointerAt(m) => crate::watch::pointer_at(inner, &m),
         Message::PointerShape(m) => crate::watch::pointer_shape(inner, &m),
+        Message::PointerIs(m) => crate::watch::pointer_is(inner, &m),
+        Message::Feel(m) => crate::feel::asked(inner, talk, m),
+        Message::Felt(m) => crate::feel::answered(inner, &m),
         Message::PointerMove(m) => nudge(inner, talk, m.dx, m.dy),
         Message::PointerTrack(m) => tracked(inner, talk, &m),
         Message::PointerButton(b) => click(inner, talk, &b),
@@ -645,6 +648,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::texts::ended(inner, m.req)
                 && !crate::bar::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
+                && !crate::feel::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
                 failed(inner, talk, m.req, m.why);
             }
@@ -664,6 +668,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::texts::ended(inner, req)
                 && !crate::bar::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
+                && !crate::feel::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
             {
                 failed(inner, talk, req, Fail::Unable);

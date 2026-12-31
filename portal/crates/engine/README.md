@@ -62,7 +62,7 @@ a made-up pen).
 | `screens` | `{to, screens:[…]}` |
 | `watch` | `{watch, to, state:"asking"｜"started"｜"ended", screen?, width?, height?, why?}` |
 | `cursor` | `{watch, x, y, visible}` 0 to 1 as above. **The pointer is not in the pictures: draw it yourself** |
-| `cursor_shape` | `{watch, width, height, hot_x, hot_y, rgba}` rgba is base64 |
+| `cursor_shape` | `{watch, width, height, hot_x, hot_y, rgba, kind}` rgba is base64. `kind`: `arrow`, `text`, `link`, `busy`, `move`, `ew`, `ns`, `nwse`, `nesw`, `cross`, `no`; empty when a program draws its own or the computer is older than 1.20 |
 | `watched` | (on the computer being watched) `{from, name, on, hidden}`: show "X is watching" |
 
 **Video bytes never go through JSON.** The shell gives the engine a sink, once, any time:
@@ -206,6 +206,14 @@ one wallpaper on all. It is a pure function of those devices and their wishes; t
 their way (`job`) into the folder `name`. The receiver gets `dropped {from, folder, ok}`; `ok` false leaves the file
 in its receive folder. A Windows shell gives `Host::folder_at` = `win_host::dropzone::folder_at(x, y).ok().flatten()`:
 an open folder window, a folder icon, or the desktop; anything else is not certain.
+
+### What would a press take hold of?
+
+`screen_feel {to, screen, x, y, rx, ry, n}` (all but `n` 0 to 1 across that screen; `rx`, `ry` how far the finger reaches
+to each side; `n` counts up) moves and presses nothing, and gives the event `feel {to, n, what, x, y, full}`: `what` is
+`move`, `left`, `right`, `up`, `down`, `upleft`, `upright`, `downleft`, `downright` or `none`; `x`, `y` is where the
+pointer has to go down for it; `full` says that the window fills the screen. A question that a newer one overtook gets no
+event. A computer older than 1.20 makes the command fail.
 
 ## Crossing (edge hopping), wallpapers
 

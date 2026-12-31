@@ -163,6 +163,7 @@ impl LiveSource for FakeLive {
                 x: 1 << 31,
                 y: 1 << 30,
                 visible: true,
+                look: PointerLook::EastWest,
                 image: Some(PointerImage {
                     width: 1,
                     height: 1,
@@ -280,6 +281,11 @@ impl Host for Shell {
     }
     fn folder_at(&self, x: i32, _: i32) -> Option<PathBuf> {
         self.folder.lock().unwrap().clone().filter(|_| x >= 1440)
+    }
+    fn feel(&self, at: (i32, i32), reach: (i32, i32)) -> Option<Grab> {
+        assert_eq!(reach, (57, 21), "in this screen's pixels");
+        let (what, to) = if at.0 < -1000 { (Hold::Left, (at.0 - 40, at.1)) } else { (Hold::None, at) };
+        Some(Grab { what, at: to, full: false })
     }
     fn pointer_to(&self, x: i32, y: i32) -> Result<(), String> {
         self.pointed.lock().unwrap().push((x, y));

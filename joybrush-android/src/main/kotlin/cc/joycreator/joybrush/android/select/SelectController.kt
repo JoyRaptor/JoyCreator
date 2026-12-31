@@ -16,7 +16,9 @@ import cc.joycreator.joybrush.androidkit.select.SelectTool
 import cc.joycreator.joybrush.androidkit.select.SelectionHost
 import cc.joycreator.joybrush.core.chrome.IconContrast
 import cc.joycreator.joybrush.core.chrome.IconInk
+import cc.joycreator.joybrush.core.select.PaintFloat
 import cc.joycreator.joybrush.core.select.SelectRouter
+import cc.joycreator.joybrush.core.select.SelectionMaskAdmission
 import cc.joycreator.joybrush.core.select.SelectionState
 import com.fadcam.ui.faditor.transform.HandleModel
 import com.fadcam.ui.faditor.transform.TransformOverlayView
@@ -194,9 +196,15 @@ class SelectController(
 
     /** The activity's SelectionHost.toast forwards notes here, including optional Undo actions. */
     fun showToast(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
-        lastNote = text
-        toast.show(text, action, onAction)
+        // A finger's stroke beside a brush that caught nothing was most likely meant to draw (JB-fingerhint).
+        val nothing = tool.fingerLoop && (text == PaintFloat.NO_PAINT || text == SelectionMaskAdmission.NO_AREA + ".")
+        if (nothing && onFingerFoundNothing?.invoke() == true) return
+        val words = if (nothing) PaintFloat.NO_PAINT else text
+        lastNote = words
+        toast.show(words, action, onAction)
     }
+    /** A finger's stroke beside a brush caught nothing; true: the screen has said what a finger does there. */
+    var onFingerFoundNothing: (() -> Boolean)? = null
     /** The last thing said here, for the benches. */
     internal var lastNote: String? = null
 

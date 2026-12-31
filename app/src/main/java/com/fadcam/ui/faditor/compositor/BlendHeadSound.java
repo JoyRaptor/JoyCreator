@@ -2,10 +2,13 @@ package com.fadcam.ui.faditor.compositor;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.media3.common.Player;
 
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.BlendSound;
@@ -24,11 +27,15 @@ import java.util.function.Supplier;
  */
 public final class BlendHeadSound {
     /** Further off than this from where the film is, it is put right. */
-    private static final long OFF_MS = 80;
+    private static final long OFF_MS = 120;
     /** A jump costs a moment of silence: not more often than this. */
     private static final long BETWEEN_JUMPS_MS = 700;
+    /** A jump takes its time, and the film goes on meanwhile: it goes this far ahead and waits there for the film. */
+    private static final long LEAD_MS = 150, MOST_LEAD_MS = 1200;
 
     @NonNull private final Context context;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable begin = this::begin;
     @Nullable private AudioClipPreviewPlayer player;
     @Nullable private AudioClip sound;
     /** What it was made for: another clip, or the same one changed, is made anew. */
@@ -36,6 +43,10 @@ public final class BlendHeadSound {
     private Supplier<Float> level = () -> 1f;
     private boolean playing;
     private long jumpedAt;
+    /** Where in the file it waits for the film, or -1. */
+    private long waitsAt = -1;
+    /** Doubled each time the film was there first: some phones are slower. */
+    private long leadMs = LEAD_MS;
 
     public BlendHeadSound(@NonNull Context context) { this.context = context; }
 
@@ -76,26 +87,53 @@ public final class BlendHeadSound {
         player.refresh();   // a mute or a group's volume moved meanwhile
         long at = sound.getInPointMs() + Math.round(inMs * (double) sound.getSpeed());
         if (at >= sound.getOutPointMs()) return;   // it ends there by itself
-        long now = SystemClock.uptimeMillis();
-        boolean off = Math.abs(player.getCurrentPosition() - at) > OFF_MS * Math.max(1f, sound.getSpeed());
-        if (off && (!playing || player.isPlaying() && now - jumpedAt > BETWEEN_JUMPS_MS)) {
-            player.seekTo(at);
+        if (playing && !player.isPlaying()) return;   // it is filling up, or through
+        boolean ready = player.getPlaybackState() == Player.STATE_READY;
+        long near = Math.round(OFF_MS * Math.max(1f, sound.getSpeed())), off = player.getCurrentPosition() - at;
+        if (waitsAt >= 0) {
+            if (at < waitsAt && waitsAt - at <= MOST_LEAD_MS * Math.max(1f, sound.getSpeed())) {   // the film is not there yet
+                main.removeCallbacks(begin);
+                if (ready) main.postDelayed(begin, Math.round((waitsAt - at) / (double) sound.getSpeed()));
+                return;
+            }
+            if (!ready && at - waitsAt <= near) return;
+            if (!ready || at - waitsAt > near) leadMs = Math.min(MOST_LEAD_MS, leadMs * 2);   // the film was there first
+            waitsAt = -1;
+            main.removeCallbacks(begin);
+        }
+        if (Math.abs(off) > near) {
+            long now = SystemClock.uptimeMillis();
+            if (playing && now - jumpedAt <= BETWEEN_JUMPS_MS) return;
+            long ahead = at + Math.round(leadMs * (double) sound.getSpeed());
+            stop();
+            if (ahead >= sound.getOutPointMs()) return;   // the transition is over by then
+            player.seekTo(ahead);
             jumpedAt = now;
+            waitsAt = ahead;
+        } else if (!playing) {
+            begin();
         }
-        if (!playing) {
-            playing = true;
-            player.start();
-        }
+    }
+
+    private void begin() {
+        waitsAt = -1;
+        if (player == null) return;
+        playing = true;
+        player.start();
     }
 
     /** Not heard any more; ready to go on from anywhere. */
     public void stop() {
         playing = false;
+        waitsAt = -1;
+        main.removeCallbacks(begin);
         if (player != null && player.getPlayWhenReady()) player.pause();
     }
 
     public void release() {
         playing = false;
+        waitsAt = -1;
+        main.removeCallbacks(begin);
         madeFor = null;
         sound = null;
         if (player != null) player.release();

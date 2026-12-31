@@ -82,7 +82,9 @@ public final class SoundWalkBlendTest {
     }
 
     /** The rig's project with these clips for its film, hum from 5 to 6.5 s, and a blend of 1 s at every cut or none. */
-    private static FaditorProject project(SoundWalkRig w, boolean blends, Clip... clips) throws Exception {
+    private static FaditorProject project(SoundWalkRig w, boolean blends, Clip... clips) throws Exception { return project(w, blends ? 1000 : 0, clips); }
+
+    private static FaditorProject project(SoundWalkRig w, long blendMs, Clip... clips) throws Exception {
         FaditorProject p = new FaditorProject("TEST sound walk " + w.walk);
         Timeline t = p.getTimeline();
         for (Clip c : clips) t.addClip(c);
@@ -92,7 +94,7 @@ public final class SoundWalkBlendTest {
         hum.setLayerId("audio-2");
         t.addAudioClip(hum, false);
         t.setClipsOverlapAtTransitions(true);
-        if (blends) for (int i = 0; i + 1 < clips.length; i++) t.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 1000, i));
+        if (blendMs > 0) for (int i = 0; i + 1 < clips.length; i++) t.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, blendMs, i));
         hum.setOffsetMs(5000);
         return p;
     }
@@ -272,7 +274,7 @@ public final class SoundWalkBlendTest {
     private static void same(SoundWalkRig w, String what, SoundWalkRig.Film one, SoundWalkRig.Film two) {
         double most = 0, at = 0;
         for (double s = 0.3; s < 8.7; s += 0.1) for (double hz : new double[]{A, B, C}) {
-            if (hz == B && s > 5.9 && s < 7.1) continue;   // the film's echo starts over at its cut there, see look()
+            if (hz == B && s > 5.9 && s < 7.1 || hz == C && Math.abs(s - 7) < 0.13) continue;   // the echo's cut and the turn in the wave, see look()
             double d = Math.abs(one.at(s, hz) - two.at(s, hz)) / AT;
             if (d > most) { most = d; at = s; }
         }
@@ -399,16 +401,16 @@ public final class SoundWalkBlendTest {
         w.check(ok, what + ":" + s);
     }
 
-    /** The film's own player: at full outside the blend (3 to 4 s), {@code down} as the blend goes on, else at full in it too. */
+    /** The film's own player: at full outside the blend (3 to 7 s), {@code down} as the blend goes on, else at full in it too. */
     private void firstIs(SoundWalkRig w, String what, boolean down) {
         StringBuilder s = new StringBuilder();
         boolean ok = true;
         int in = 0;
         double last = -1;
         for (double[] x : seen) {
-            boolean blend = x[0] > 3.1 && x[0] < 3.95, clear = x[0] < 2.9 || x[0] > 4.3;
+            boolean blend = x[0] > 3.1 && x[0] < 6.95, clear = x[0] < 2.9 || x[0] > 7.3;
             if (!blend && !clear) continue;
-            double want = blend && down ? 4 - x[0] : 1;
+            double want = blend && down ? (7 - x[0]) / 4 : 1;
             boolean near = Math.abs(x[1] - want) <= 0.13;   // set twenty times a second, read in between
             ok &= near;
             if (blend) in++;
@@ -422,7 +424,7 @@ public final class SoundWalkBlendTest {
         StringBuilder s = new StringBuilder();
         double most = 0;
         int n = 0;
-        for (double[] x : seen) if (x[2] > 0 && x[0] < 3.95) {
+        for (double[] x : seen) if (x[2] > 0 && x[0] < 6.95) {
             double off = x[3] - 1 - (x[0] - 3);
             most = Math.max(most, Math.abs(off));
             n++;
@@ -448,33 +450,34 @@ public final class SoundWalkBlendTest {
         File a = heard(w, "a", A, false), b = heard(w, "b", B, false);
         listen();
         try {
-            w.open(project(w, true, clip(a, 0, 4000, 1f), clip(b, 1000, 6000, 1f)));
+            // A blend of 4 s: this emulator needs up to a second from a player's start to its sound, a blend of 1 s was over by then.
+            w.open(project(w, 4000, clip(a, 0, 7000, 1f), clip(b, 1000, 8000, 1f)));
             w.step("played through the blend", () -> {
-                play(w, 1, 5.5);
+                play(w, 1, 8.5);
                 w.shot("played");
-                secondIs(w, "the second clip comes up under the blend", B, new double[]{3.25, 3.5, 3.75}, new double[]{0.25, 0.5, 0.75});
+                secondIs(w, "the second clip comes up under the blend", B, new double[]{5, 5.5, 6, 6.5}, new double[]{0.5, 0.625, 0.75, 0.875});
                 firstIs(w, "the first goes down, and the film's own player is at full after it", true);
                 inPlace(w);
                 boolean late = false;
-                for (double[] x : seen) late |= x[0] > 4.3 && x[2] > 0;
+                for (double[] x : seen) late |= x[0] > 7.3 && x[2] > 0;
                 w.check(!late, "the second clip's start is not played on past the blend");
                 silentNow(w, "after it");
             });
             w.step("play pressed in the middle of the blend", () -> {
-                play(w, 3.4, 5);
-                secondIs(w, "the second clip from there on", B, new double[]{3.8}, new double[]{0.8});
+                play(w, 4, 8);
+                secondIs(w, "the second clip from there on", B, new double[]{6, 6.5}, new double[]{0.75, 0.875});
                 inPlace(w);
             });
             w.step("paused in the middle of the blend, then on", () -> {
-                play(w, 2, 3.35);
+                play(w, 2, 5.5);
                 Emu.sleep(600);
                 w.shot("paused");
-                w.check(!ears.isEmpty() && second(3.25, B) > 0.15, "it was heard: " + second(3.25, B));
+                secondIs(w, "it was heard", B, new double[]{5.2}, new double[]{0.55});
                 silentNow(w, "paused");
                 double at = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs()) / 1000.0;
-                w.check(at > 3.1 && at < 4, "paused inside the blend: " + at);
+                w.check(at > 3.1 && at < 7, "paused inside the blend: " + at);
                 w.tap(R.id.btn_play_pause);
-                w.check(SoundWalkRig.until(20_000, () -> w.strip().getPlayheadPositionMs() > 4800), "it plays on");
+                w.check(SoundWalkRig.until(20_000, () -> w.strip().getPlayheadPositionMs() > 7800), "it plays on");
                 w.tap(R.id.btn_play_pause);
                 silentNow(w, "played out of it");
             });
@@ -484,8 +487,8 @@ public final class SoundWalkBlendTest {
                 w.tap(R.id.volume_drawer_icon);
                 w.tap(R.id.volume_drawer_close);
                 w.check(SoundWalkRig.ui(() -> w.timeline().getClip(1).isAudioMuted()), "muted");
-                play(w, 2, 3.95);
-                w.check(second(3.5, B) < 0.02, "it is not heard: " + second(3.5, B));
+                play(w, 2, 6.5);
+                w.check(second(5, B) < 0.02, "it is not heard: " + second(5, B));
                 firstIs(w, "the first stays at full through the blend", false);
             });
         } finally {

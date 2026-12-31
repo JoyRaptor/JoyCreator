@@ -58,26 +58,24 @@ public class PopupCardFollowsTest extends MessageChecks {
     }
 
     /**
-     * The emulator draws the first pop-up of a run wrongly for a while, with or without a kept picture: no round corners, and the
-     * soft edge filled in. The looks begin once it draws a card that is painted anew each time with its corners round.
+     * The emulator draws the first pop-up of a run wrongly, with or without a kept picture and for as long as it is open: no round
+     * corners, and the soft edge filled in. The looks begin once a pop-up painted anew each time has its corners round.
      */
     private void drawnRight() throws Exception {
-        d = mine(ui(() -> StudioDialog.builder(a).kind(DialogKind.EXPORT).setTitle("Holiday cut").setMessage("0:38 of 1:30").setNegativeButton("Cancel", null).show()));
-        pop = PopupCards.open(PATIENCE);
-        if (pop == null) throw new NotReached("the first pop-up");
-        pop.drawn(View.LAYER_TYPE_NONE);
-        long from = android.os.SystemClock.uptimeMillis();
-        int[] good = {0};
-        boolean right = until(120_000, () -> {
-            Emu.sleep(1000);
-            good[0] = pop.cornerRound(PopupCards.screen()) ? good[0] + 1 : 0;
-            return good[0] >= 3;
-        });
-        log.append("the emulator draws round corners after ").append(android.os.SystemClock.uptimeMillis() - from).append(" ms\n");
-        shot("0-first");
-        if (!right) throw new NotReached("a card with round corners");
-        ui(() -> { d.dismiss(); return null; });
-        Emu.sleep(1500);
+        for (int i = 1; i <= 5; i++) {
+            d = mine(ui(() -> StudioDialog.builder(a).kind(DialogKind.EXPORT).setTitle("Holiday cut").setMessage("0:38 of 1:30").setNegativeButton("Cancel", null).show()));
+            pop = PopupCards.open(PATIENCE);
+            if (pop == null) throw new NotReached("a first pop-up");
+            pop.drawn(View.LAYER_TYPE_NONE);
+            Emu.sleep(3000);
+            boolean right = pop.cornerRound(PopupCards.screen());
+            log.append("pop-up ").append(i).append(right ? " has" : " has not").append(" its corners round\n");
+            shot("first-" + i);
+            ui(() -> { d.dismiss(); return null; });
+            Emu.sleep(1500);
+            if (right) return;
+        }
+        throw new NotReached("a pop-up with round corners");
     }
 
     // ---- the rows ----------------------------------------------------------------------------------

@@ -45,9 +45,12 @@
       const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0));
       for (const x of L) {
         if (x.want === 'off' || x.device !== 'here' && !own.some(d => d.id === x.device)) continue;
-        const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
+        const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), idle = x.now === 'waits',      // nobody who has it is there: whatever is missing is not known, so it is never called done
+          part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
+          // Chosen for this very device: it only comes when one that has it is there.
+          first = x.device === 'here' && !x.how, giver = first && L.some(y => y.how && y.device !== 'here' && own.some(d => d.id === y.device && d.state === 'online')),
           why = !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
-        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : x.waits || why ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why });
+        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why, idle: idle || first });
       }
       return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
     });
@@ -62,6 +65,7 @@
     if (l.why) return { yes: `waits for your yes on ${on}.`, asks: `asks you something on ${on}.`, paused: `is paused on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that need a look on ${on}.` }[l.why];
     if (l.is === 'room') return `waits for ${l.left ? size(l.left) + ' of ' : ''}room on ${on}. It goes on by itself.`;
     if (l.is === 'moving') return `is on its way to ${on}${come ? `, ${come} to come` : ''}.`;
+    if (l.is === 'waits' && (d.me || l.idle && d.state !== 'offline')) return `comes to ${on} when a device that has it is back.`;
     if (l.is === 'waits' || d.state === 'offline' && l.part < 1) return `goes to ${on} when it is back.`;
     return l.mode === 'copy' ? `has a safe copy on ${on}. What is deleted elsewhere stays there.` : `is the same on ${on}.`;
   }
@@ -105,6 +109,7 @@
   function foot(s) {
     const p = s.pick || {}, f = s.folders.find(q => q.id === (p.line ? p.line[0] : p.folder)), d = s.devices.find(q => q.id === (p.line ? p.line[1] : p.device));
     if (s.wrong) return `<p role="alert">${esc(s.wrong)}</p>`;
+    if (s.sure) return `<p role="alert"><b>${esc(s.sure.head)}.</b> ${esc(s.sure.says)}</p><button type="button" class="pm-b" data-pm="sure">${esc(s.sure.yes)}</button><button type="button" class="pm-b" data-pm="unsure">${esc(s.sure.no)}</button>`;
     // What he did last is said with its choice; a line that was tapped as well.
     const at = p.line || s.last, F = at && s.folders.find(q => q.id === at[0]), D = at && s.devices.find(q => q.id === at[1]);
     if (F && D) {
@@ -141,7 +146,7 @@
 .pm-f{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:112px;padding:8px 16px 14px;box-sizing:border-box}.pm-f p{margin:0;font-size:14px;line-height:1.350;color:#c3bfda;text-align:center}.pm-f b{color:#fff}.pm-b,.pm-seg button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#1d1830;color:#f3f0ff;font:600 14px Archivo,system-ui,sans-serif}.pm-seg{display:flex;background:#1d1830;border-radius:22px}.pm-seg button{background:none;color:#a49ec2}.pm-seg button[aria-checked=true]{background:#3a2f5e;color:#fff}
 .pm .pm-in button.pm-n.f{text-align:right}.pm .pm-in button.pm-n.d{text-align:left}.pm-n.d.free i{left:-13px}.pm-n.f.free i{right:-13px}.pm .pm-in button.pm-n{background:none;box-shadow:none;border-radius:12px;min-height:0;min-width:0;font:500 13px/1.200 Archivo,system-ui,sans-serif}@media(max-width:480px){.pm .pm-in button.pm-n{font-size:12.500px;font-stretch:100%;gap:5px;padding-left:4px}.pm .pm-in button.pm-n.d{padding:0 4px 0 12px}.pm-n.f>svg,.pm-n.f>img{width:30px;height:30px}.pm-n.d>.pm-dv{width:32px;height:27px}}@media(min-width:700px){.pm-f{min-height:64px}.pm .pm-in button.pm-n{font-size:15px}}@media(prefers-reduced-motion:reduce){.pm-l .run{animation:none;opacity:0}.pm-l,.pm-n{transition:none}}`;
 
-  // On a page: `ask(what, args)` tells the engine; `close` leaves. The page gives the news with `update`.
+  // On a page: `ask(what, args)` tells the engine; it may ask him first with `update({sure: {head, says, yes, no, go}})`; `close` leaves. The page gives the news with `update`.
   function open(box, first, ask) {
     let s = { pick: null, ...first }, now = null;
     s.order = order(s);
@@ -160,6 +165,7 @@
     room.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]');
       s.wrong = '';
+      s.sure = null;
       if (b) { const t = tapped(s, b.dataset.pm, b.dataset.a); if (t.ask) toggle(t.ask); else { s.pick = t.pick; s.last = null; } return show(); }
       const r = room.firstChild.getBoundingClientRect(), hit = nearest(now.lines.filter(l => l.on !== false), e.clientX - r.left, e.clientY - r.top, 18);
       s.last = null;
@@ -168,7 +174,9 @@
     });
     low.addEventListener('click', e => {
       const b = e.target.closest('[data-pm]'), p = s.pick && s.pick.line || s.last;
-      if (!b || !p) return;
+      if (!b) return;
+      if (/sure/.test(b.dataset.pm)) { const go = s.sure && s.sure.go; s.sure = null; if (b.dataset.pm === 'sure' && go) go(); return show(); }
+      if (!p) return;
       const q = { folder: p[0], device: p[1] };
       if (b.dataset.pm === 'mode') ask('mode', { ...q, mode: b.dataset.a }); else toggle(q);
       show();
@@ -176,7 +184,7 @@
     const watch = new ResizeObserver(show);
     watch.observe(room);
     show();
-    return { update(more) { Object.assign(s, more); for (const f of s.folders) if (!s.order.includes(f.id)) s.order.push(f.id); show(); }, back() { if (!s.pick) return false; s.pick = s.last = null; s.wrong = ''; show(); return true; }, close() { watch.disconnect(); box.textContent = ''; } };
+    return { update(more) { Object.assign(s, more); for (const f of s.folders) if (!s.order.includes(f.id)) s.order.push(f.id); show(); }, back() { if (!s.pick) return false; s.pick = s.last = s.sure = null; s.wrong = ''; show(); return true; }, close() { watch.disconnect(); box.textContent = ''; } };
   }
 
   const api = { open, from, order, layout, nearest, told, tapped, last, draw, foot, spot, device, STYLE };

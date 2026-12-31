@@ -287,6 +287,9 @@
     return out.map(t => `<p class="fo-c">${t}</p>`).join('');
   }
 
+  // Taking part again sends what is only here to all devices. The folder's own sheet and the map ask it in the same words.
+  const onlyHere = (f, here) => ({ head: `${files(f.extra)} ${f.extra === 1 ? 'is' : 'are'} only here`, says: `${f.extra === 1 ? 'It goes' : 'They go'} to all your devices if this ${here || 'device'} takes part again.`, yes: 'Send them', no: 'Leave it as it is' });
+
   const SHEETS = {
     folder(o, s) {
       const f = s.folders.find(q => q.id === o.id);
@@ -303,7 +306,7 @@
         + (f.now && f.now.is === 'paused' ? `<p class="fo-c">Nothing is sent or received. You can move or rename the folder now. Then tap Go on.</p>` : '')
         + (o.name != null ? `<form class="fo-nm" data-fo-form="rename"><input name="name" value="${esc(o.name)}" aria-label="Name" maxlength="80" autocomplete="off">${btn('rename', 'Rename', 'fo-go')}</form>` : '')
         + (o.leave ? `<ul class="fo-lv">${(s.ready || []).map((r, i) => { const on = r.what.every(w => (f.leave_out || []).includes(w)); return `<li><button type="button" role="switch" aria-checked="${on}" data-fo="leaveone" data-a="${i}"><span>${esc(r.name)}</span><b></b></button></li>`; }).join('')}</ul><p class="fo-c">Only on this ${s.here}. What lies here already stays.</p>` : '')
-        + (o.only && f.mode === 'same' ? o.let ? `<div class="fo-q"><h3>${files(f.extra)} ${f.extra === 1 ? 'is' : 'are'} only here</h3><p>${f.extra === 1 ? 'It goes' : 'They go'} to all your devices if this ${esc(s.here || 'device')} takes part again.</p>${btn('receive', 'Send them', 'fo-go', 'go')}${btn('only', 'Leave it as it is')}</div>`
+        + (o.only && f.mode === 'same' ? o.let ? (q => `<div class="fo-q"><h3>${esc(q.head)}</h3><p>${esc(q.says)}</p>${btn('receive', q.yes, 'fo-go', 'go')}${btn('only', q.no)}</div>`)(onlyHere(f, s.here))
           : `<ul class="fo-lv">${turn('receive', 'Only receive, never delete here', f.receives)}</ul><p class="fo-c">Only on this ${esc(s.here || 'device')}. New and changed files come. What is deleted elsewhere stays, and what you do here stays here.</p>` : '')
         + `<div class="fo-ss">${s.canOpen ? sign('show', 'open', 'Open') : ''}${sign('earlier', 'undo', 'Earlier')}${sign('pause', f.paused ? 'play' : 'wait', f.paused ? 'Go on' : 'Pause')}${sign('nameit', 'pen', 'Rename')}${(s.ready || []).length ? sign('leave', 'less', 'Leave out') : ''}${f.mode === 'same' ? sign('only', 'down', 'Only receive') : ''}${sign('forget', 'close', o.sure ? 'Tap again' : 'Stop')}</div>${o.sure ? '<p class="fo-c">It is no longer kept the same. All files stay where they are.</p>' : ''}</div>`;
     },
@@ -627,7 +630,9 @@
     }
     // A line drawn or taken off: shown at once, and set right by the engine's next answer.
     function wish(what, q) {
-      const want = what === 'off' ? 'off' : q.mode === 'copy' ? 'receive' : 'on', f = data.map.folders.find(x => x.id === q.folder), old = f && f.on;
+      const want = what === 'off' ? 'off' : q.mode === 'copy' ? 'receive' : 'on', kept = want === 'on' && q.device === 'here' && data.folders.find(x => x.id === q.folder);
+      if (kept && kept.receives && kept.extra && !q.yes) { chart.update({ sure: { ...onlyHere(kept, o.here), go: () => wish(what, { ...q, yes: true }) } }); return; }
+      const f = data.map.folders.find(x => x.id === q.folder), old = f && f.on;
       if (f) f.on = [...old.filter(x => x.device !== q.device), { how: '', now: '', files: 0, bytes: 0, behind: 0, ...old.find(x => x.device === q.device), device: q.device, want, ...(what === 'mode' ? { how: want === 'on' ? 'same' : 'receives' } : {}) }];
       paintTop();
       cmd('folder_set', { id: q.folder, device: q.device, want }).then(load, e => { if (f) f.on = old; if (chart) chart.update({ ...root.PortalMap.from(data.map, seen()), wrong: words(e) }); });

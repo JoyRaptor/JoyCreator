@@ -74,3 +74,17 @@ test('the engine\u2019s own sample is understood, every value of it', { skip: !t
   assert.equal(s.lines.length, all.filter(x => x.want !== 'off').length);
   for (const l of s.lines) assert.match(M.told(l, s.devices.find(d => d.id === l.device)), /^[a-z].*\.$/);
 });
+
+test('a folder that has not arrived is never called the same, and he is told what it waits for', () => {
+  const look = { here: 'phone', me: null, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, state: 'offline', kind: 'computer', color: col }] };
+  const says = (on, state) => { const s = M.from({ folders: [{ id: 'f', name: 'F', on }] }, { ...look, devices: [{ ...look.devices[0], state }] }), l = s.lines[0]; return [M.told(l, s.devices.find(d => d.id === l.device)), l.is, l.part]; };
+  const comes = 'comes to this phone when a device that has it is back.', here = x => ({ device: 'here', want: 'on', how: 'same', files: 0, behind: 0, ...x });
+  assert.deepEqual(says([here({ now: 'waits' })], 'offline'), [comes, 'waits', 0]);
+  assert.deepEqual(says([here({ how: '', now: '', waits: true })], 'offline'), [comes, 'waits', 0]);
+  // The one that has it is there: then it does come.
+  assert.equal(says([here({ how: '', now: '', waits: true }), { device: 'a', how: 'same', now: 'same', files: 9, want: 'on' }], 'online')[0], 'is on its way to this phone.');
+  assert.equal(says([here({ now: 'waits', files: 6, behind: 3 })], 'offline')[0], comes);
+  assert.equal(says([here({ now: 'same', files: 9 })], 'offline')[0], 'is the same on this phone.');
+  assert.equal(says([{ device: 'a', want: 'on', how: 'same', now: 'waits', files: 0, behind: 0 }], 'offline')[0], 'goes to Desk when it is back.');
+  assert.equal(says([{ device: 'a', want: 'on', how: 'same', now: 'waits', files: 0, behind: 0 }], 'online')[0], 'comes to Desk when a device that has it is back.');
+});

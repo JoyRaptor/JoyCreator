@@ -48,6 +48,8 @@ const HUB: &[(&str, &str, &[u8])] = &[
     ("/pad/icons.js", JS_TYPE, include_bytes!("../../ui/icons.js")),
     ("/pad/kit.js", JS_TYPE, include_bytes!("../../ui/kit.js")),
     ("/pad/folders.js", JS_TYPE, include_bytes!("../../ui/folders.js")),
+    ("/pad/map.js", JS_TYPE, include_bytes!("../../ui/map.js")),
+    ("/pad/know.js", JS_TYPE, include_bytes!("../../ui/know.js")),
     ("/pad/screens.js", JS_TYPE, include_bytes!("../../ui/screens.js")),
     ("/pad/screens2.js", JS_TYPE, include_bytes!("../../ui/screens2.js")),
     ("/pad/app.js", JS_TYPE, include_bytes!("../../ui/app.js")),

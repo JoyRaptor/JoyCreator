@@ -181,7 +181,7 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
 
     private fun words(next: () -> Unit) {
         val made = screen.text.drawn("Hello", cc.joycreator.joybrush.android.text.PlainLetters.families.first().key, 0xFF101010.toInt(), 120.0, null) ?: run { problems.add("no words"); next(); return }
-        screen.text.placeNew(made.first, made.second, 120.0, true) { put -> put(); later { tool.boxDoc ?: run { problems.add("the words are not in the hand"); next(); return@later }
+        screen.text.placeNew(made.first, made.second, 120.0, true) { put -> put {}; later { tool.boxDoc ?: run { problems.add("the words are not in the hand"); next(); return@later }
             down(.2f) { page { was -> PaintClipboard.clearForTest(); select.copyForBench(); once({ PaintClipboard.clip != null }) {
                 canvas.benchFreshDrawing { later { select.pastePaint(); once({ tool.selection != null }) { page { p ->
                     val a = was.box; val b = p.box

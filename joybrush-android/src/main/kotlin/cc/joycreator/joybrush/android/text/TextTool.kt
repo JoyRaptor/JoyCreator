@@ -65,15 +65,16 @@ class TextTool(
 
     /**
      * [next]'s [picture] in place of the words of [layer], standing as they stood ([stand]), letters [wanted] px. ONE undo press.
-     * The words are shaped on a thread of their own; [ready] then gets, on the main thread, what puts them down.
+     * The words are shaped on a thread of their own; [ready] then gets, on the main thread, what puts them down and closes the
+     * pop-up: once the new words are on the page, not before, or the old ones would stand there open to the hand meanwhile.
      */
-    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double, ready: (put: () -> Unit) -> Unit) =
-        clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted), ready) put@{ clip ->
-            if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return@put
+    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double, ready: (put: (close: () -> Unit) -> Unit) -> Unit) =
+        clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted), ready) put@{ clip, close ->
+            if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) { close(); return@put }
             val was = stand.recipe.words
             // a layer the person named keeps its name
             val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
-            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
+            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name, close)
             say(context.getString(R.string.jb_text_changed))
         }
 
@@ -111,11 +112,12 @@ class TextTool(
     }
 
     /** New words in the middle of what is on the screen; [ready] as in [change]. */
-    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean, ready: (put: () -> Unit) -> Unit) {
+    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean, ready: (put: (close: () -> Unit) -> Unit) -> Unit) {
         val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
         val f = wanted / recipe.letterPx
         val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
-        clipOf(picture, recipe, at, ready) { placed ->
+        clipOf(picture, recipe, at, ready) { placed, close ->
+            close()   // these are put down at once
             // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
             if (!editable) placePaint(PaintClip(placed.tiles, placed.cover))
             else if (placeEditable(placed, layerName(recipe.words), placed.words!!)) say(context.getString(R.string.jb_text_placed_editable))
@@ -126,14 +128,14 @@ class TextTool(
      * [picture] (straight colour) as paint put down through [at], with its words, or why it can't be. Worked out off the main
      * thread: big or bent words take seconds on a slow phone, and Android ends an app that answers nothing for five.
      */
-    private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography, ready: (put: () -> Unit) -> Unit, put: (PaintClip) -> Unit) {
+    private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography, ready: (put: (close: () -> Unit) -> Unit) -> Unit, put: (PaintClip, close: () -> Unit) -> Unit) {
         SHAPING.execute {
             var why = R.string.jb_text_not_drawn
             val clip = try {
                 shaped(picture, recipe) { why = R.string.jb_text_too_big; it.moved(at) }
             } catch (e: OutOfMemoryError) { why = R.string.jb_text_too_big; null }
             catch (e: Exception) { android.util.Log.w("JoyBrushText", "words not shaped", e); why = R.string.jb_text_not_drawn; null }
-            UI.post { ready { if (clip != null) put(clip) else say(context.getString(why)) } }
+            UI.post { ready { close -> if (clip != null) put(clip, close) else { close(); say(context.getString(why)) } } }
         }
     }
 

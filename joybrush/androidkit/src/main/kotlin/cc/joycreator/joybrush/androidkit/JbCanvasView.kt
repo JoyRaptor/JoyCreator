@@ -1598,11 +1598,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /**
      * GOTO-d: [layerId]'s paint becomes [tiles] (every tile it had is cleared) and its words [text], as ONE undo press.
      * Refused in words when the layer is locked or holds editable lines (the words would wipe them). [name]: the layer's
-     * new name, in the same press.
+     * new name, in the same press. [done]: the words are in, or refused (main thread, once).
      */
-    fun replaceTextLayer(layerId: String, tiles: Map<Long, ByteArray>, text: cc.joycreator.joybrush.core.text.TextRecipe, name: String? = null) {
-        if (penIsDown()) return
-        if (layerLocked(layerId)) { onRefused?.invoke(lockedSentence(layerId)); return }
+    fun replaceTextLayer(layerId: String, tiles: Map<Long, ByteArray>, text: cc.joycreator.joybrush.core.text.TextRecipe, name: String? = null, done: () -> Unit = {}) {
+        if (penIsDown()) { done(); return }
+        if (layerLocked(layerId)) { done(); onRefused?.invoke(lockedSentence(layerId)); return }
         onBeforeHistoryChange?.invoke()
         beginUndoGroup()
         onGl {
@@ -1613,10 +1613,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 engine.replaceTiles(layerId, change)
                 reportHistory()
                 // The words follow the paint into the same group, so one Undo takes both back.
-                post { setLayerText(layerId, text); if (name != null) renameLayer(layerId, name); endUndoGroup("text-edit-${System.nanoTime()}") }
+                post { setLayerText(layerId, text); if (name != null) renameLayer(layerId, name); endUndoGroup("text-edit-${System.nanoTime()}"); done() }
             } catch (e: Exception) {
                 post {
                     endUndoGroup(null)
+                    done()
                     onRefused?.invoke("The words couldn't be changed on this layer: it has editable lines on it. Draw lines on another layer, or use Flatten text.")
                 }
             }

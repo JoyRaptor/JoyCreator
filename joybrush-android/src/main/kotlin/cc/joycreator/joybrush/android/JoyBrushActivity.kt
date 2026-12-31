@@ -4765,7 +4765,14 @@ open class JoyBrushActivity : Activity() {
             canvas.view.fit(p.x - mx, p.y - my, p.x + p.w + mx, p.y + p.h + my, canvas.width, canvas.height)
             canvas.requestRender(); canvas.onViewMoved?.invoke()
             if (!free) selectUi.say("The page is locked. Tap its lock to crop it.")
-            else selectUi.say("Drag an edge to crop, or tap the numbers. What is cut stays, hidden.", "Done") { boards.select(null); showWholePage() }
+            else {
+                // Its Done is the way out, so it stays as long as the page's frame does (a note goes after a few seconds).
+                val words = "Drag an edge to crop, or tap the numbers. What is cut stays, hidden."
+                val done = { boards.select(null); showWholePage() }
+                if (!cc.joycreator.joybrush.android.chrome.JbPopups.installed()) selectUi.say(words, "Done", done)
+                else cc.joycreator.joybrush.android.chrome.JbPopups.noteWhile(this, words, "Done", liftDp = 40f,
+                    goesOn = { !destroyed && boards.selectedBoardId == canvas.pageBoardId }, onAction = done)
+            }
         }
     }
 

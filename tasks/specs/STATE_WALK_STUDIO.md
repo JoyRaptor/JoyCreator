@@ -23,8 +23,9 @@ for this page.
 1. **Bend on a main-track clip** (STATE 310, 313). MENDED 12-30 (STU-bendmain: a tap on a film clip now puts the handles on
    its picture, with the Bend pill; film and preview bend alike, `StudioBendMainTest`). As found: No way in: the main clip's box is made with `setBendAvailable(false)`
    (`enterSpineTransformMode`). STATE's title says "PiP + spine"; only the picture-in-picture half is there.
-2. **Masks on sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
-   tab is built only for a picture layer, a title (12-30, walked: StateWalkMaskTitleTest), a video overlay and an FX adjustment layer.
+2. **Masks on sprites, visualizers, cards and documents** (STATE 289 says "Masks" with no limit). No way in: the Mask
+   tab is built only for a picture layer, a title (12-30, walked: StateWalkMaskTitleTest), a main clip (12-31, walked:
+   StateWalkMaskMainTest), a video overlay and an FX adjustment layer.
 3. **Project menu, "Link selected" and "Unlink selected"** (title, then More). Both rows only show a line of words ("Pick target to link",
    "Unlinked"); nothing is linked or unlinked. The working door is the Link button. **Mended 12-30** (STU-linkmenu): both rows now do the work; test `StudioLinkMenuTest` (key `linkmenu`).
 

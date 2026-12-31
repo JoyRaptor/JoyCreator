@@ -130,6 +130,15 @@ public final class FxLivePreviewController {
         }
 
         /**
+         * STU-maskwhere: the playhead clip's mask as it stands at {@code absoluteMs} (its keys resolved on the film's
+         * clock, as the film resolves them), or null for none; {@code idOut[0]} is that clip's id.
+         */
+        @Nullable
+        default com.fadcam.ui.faditor.model.CompositingSpec spineMaskAt(long absoluteMs, @NonNull String[] idOut) {
+            return null;
+        }
+
+        /**
          * The PiP layer, so its decoder can be composited INTO this chain rather than drawn over
          * the graded result. Null on a host that has no PiP support.
          */
@@ -362,6 +371,7 @@ public final class FxLivePreviewController {
      */
     /** STU-bendmain: the playhead clip's own time, as {@code Host.spineBendAt} gives it. */
     private final long[] spineBendMs = new long[1];
+    private final String[] spineMaskId = new String[1];
     private final float[] spinePoseScratch =
             new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
 
@@ -624,7 +634,9 @@ public final class FxLivePreviewController {
         boolean anySpineTransform = false;
         for (Clip c : timeline.getClips()) {
             // STU-bendmain: a bent main clip is drawn here too, per project for the same reason.
-            if (c.hasSpineTransform() || com.fadcam.ui.faditor.export.ClipBend.bends(c)) { anySpineTransform = true; break; }
+            // STU-maskwhere: and a masked one.
+            if (c.hasSpineTransform() || com.fadcam.ui.faditor.export.ClipBend.bends(c)
+                    || com.fadcam.ui.faditor.model.CompositingSpec.masked(c.getCompositing())) { anySpineTransform = true; break; }
         }
         // R11: a visualizer that blends (Difference, Screen...) is composited here so its blend
         // shows in the preview, as a blended picture's does. Per project, like the rest.
@@ -690,6 +702,8 @@ public final class FxLivePreviewController {
         view.setSpinePose(placed ? spinePoseScratch : null);
         // STU-bendmain: the playhead clip's bend, with the place it is drawn at (the film's ClipBendExportEffect).
         view.setSpineBend(host.spineBendAt(playheadMs, spineBendMs), spineBendMs[0], placed ? spinePoseScratch : null);
+        // STU-maskwhere: the playhead clip's mask (the film's ClipMaskExportEffect).
+        view.setSpineMask(host.spineMaskAt(playheadMs, spineMaskId), spineMaskId[0]);
 
         // An IMAGE master clip's pixels come from a bitmap, not the decoder. The chain then runs
         // at the PICTURE's size and with no rotation — matching export, whose rotate/flip stage is
@@ -1953,6 +1967,9 @@ public final class FxLivePreviewController {
 
     /** Build the content signature for the below-blend bitmap cache (spec §2). */
     @NonNull
+    /** Draw the frame again as it stands: something outside the plan changed how it is drawn (the mask's editing aids). */
+    public void drawAgain() { view.requestFrame(); }
+
     private static String buildBelowBlendSignature(
             @NonNull java.util.List<TextOverlayItem> visTexts,
             @NonNull java.util.List<SpriteOverlayItem> visSprites,

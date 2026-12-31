@@ -23,6 +23,16 @@ import java.io.File;
 public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
 
     @Test public void fromTheButtonToTheFilmPlayed() throws Exception {
+        filmsWith(false);
+        withFilms(this::walk);
+    }
+
+    @Test public void fromTheButtonToTheFilmPlayedOldRecorder() throws Exception {
+        filmsWith(true);
+        withFilms(this::walk);
+    }
+
+    private void walk() throws Exception {
         walkIn();
         mode(R.string.capture_ui_mode_camera_hint);
         until("the camera's picture", 30_000, CameraRoomCase::live);

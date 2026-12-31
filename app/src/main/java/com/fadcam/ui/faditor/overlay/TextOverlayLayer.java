@@ -490,6 +490,16 @@ public class TextOverlayLayer extends FrameLayout {
 
     @Override
     protected void dispatchDraw(@NonNull android.graphics.Canvas canvas) {
+        drawObjects(canvas);
+        // MaskAids: the outline of the mask whose tab is open, over everything this layer and the picture under it
+        // show. An editing aid: nothing of it is in the film.
+        if (callback == null) return;
+        RectF r = callback.getVideoContentRect();
+        com.fadcam.ui.faditor.tools.MaskAids.drawOutline(canvas, currentTimeMs, r.left, r.top, r.width(), r.height(),
+                Math.max(1f, getResources().getDisplayMetrics().density));
+    }
+
+    private void drawObjects(@NonNull android.graphics.Canvas canvas) {
         if (callback == null || getChildCount() == 0) {
             super.dispatchDraw(canvas);
             return;
@@ -578,6 +588,13 @@ public class TextOverlayLayer extends FrameLayout {
             TextOverlayItem o = (TextOverlayItem) tag;
             RectF r = o.isImage() || !com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing()) ? null : callback.getVideoContentRect();
             if (r != null && r.width() > 0 && r.height() > 0) {
+                // MaskAids: with its Mask tab open, the whole object faintly first, so what the mask hides is still seen.
+                if (com.fadcam.ui.faditor.tools.MaskAids.faint(o.getCompositing())) {
+                    int faint = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(),
+                            Math.round(255 * com.fadcam.ui.faditor.tools.MaskAids.FAINT));
+                    super.drawChild(canvas, child, drawingTime);
+                    canvas.restoreToCount(faint);
+                }
                 com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
                         com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, o.getCompositing(),
                                 o.maskLinkPose(), currentTimeMs, r.width(), r.height(), r.left, r.top);
@@ -1090,6 +1107,7 @@ public class TextOverlayLayer extends FrameLayout {
         currentTimeMs = timelineMs;
         refreshPositions();
         // A mask with keys, or one that moves with its object, is cut anew in drawChild.
+        if (com.fadcam.ui.faditor.tools.MaskAids.showing()) { invalidate(); return; }
         for (TextOverlayItem o : overlays) if (!o.isImage() && com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing())) { invalidate(); break; }
     }
 

@@ -4178,6 +4178,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         overlayLayerBelow = findViewById(R.id.overlay_layer_below);
         spriteOverlayViewBelow = findViewById(R.id.sprite_overlay_layer_below);
         overlayVideoLayer = findViewById(R.id.overlay_video_layer);
+        if (overlayVideoLayer != null) overlayVideoLayer.drawnBy(findViewById(R.id.fx_preview_view));
         angleStrip = findViewById(R.id.angle_strip);
         angleStrip.attach(new cc.joycreator.angles.AngleStrip.Host() {
             @Override
@@ -36837,6 +36838,37 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** The texts and pictures the composite says it draws, and those whose own views are hidden for it. */
+    @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
+    @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
+
+    /**
+     * What the composite takes is hidden here at once. What it gives back it still shows until its next frame, so its own view
+     * waits for that one: a title changed in its open drawer stood there twice, the old words under the new (STU-casedouble).
+     */
+    private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
+                                  @NonNull java.util.Set<String> ids) {
+        boolean told = compositeOverlays.equals(ids);
+        compositeOverlays = new java.util.HashSet<>(ids);
+        if (!composite.isPresented() || ids.containsAll(hiddenOverlays)) {
+            hideOverlays(ids);
+            return;
+        }
+        if (told) return;       // on its way
+        java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
+        both.addAll(ids);
+        hideOverlays(both);
+        // Posted: the composite is given its new plan later in this same turn, and the frame to wait for is one that has it.
+        composite.post(() -> composite.whenDrawn(() -> hideOverlays(compositeOverlays)));
+    }
+
+    /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */
+    private void hideOverlays(@NonNull java.util.Set<String> ids) {
+        hiddenOverlays = new java.util.HashSet<>(ids);
+        if (overlayLayer != null) overlayLayer.setGlOwnedImageIds(ids);
+        if (overlayLayerBelow != null) overlayLayerBelow.setGlOwnedImageIds(ids);
+    }
+
     /** Lazily build the GL preview controller and hand it this tick. */
 
     private void syncGlAdjustmentPreview(long absoluteMs) {
@@ -37033,12 +37065,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         @Override public void onGlOwnedImages(
                                 @NonNull java.util.Set<String> ids) {
-                            // Told to BOTH, always: an item that moved between the buckets would
-                            // otherwise stay hidden on the surface it left.
-                            if (overlayLayer != null) overlayLayer.setGlOwnedImageIds(ids);
-                            if (overlayLayerBelow != null) {
-                                overlayLayerBelow.setGlOwnedImageIds(ids);
-                            }
+                            handOverOverlays(v, ids);
                         }
                         @Override public void onFxShaderUnavailable(@NonNull String reason) {
                             // LONG, not SHORT: this one asks the user to understand something
@@ -37516,6 +37543,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
     private void refreshClipSoundCards(@NonNull Clip c) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (c.isOverlayClip()) {
             if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
         } else if (playerManager != null) {
@@ -39424,6 +39452,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: push a sound clip's card stack to its live player (rebuild every lane player if it is not ready). */
     private void refreshAudioClipCards(@NonNull AudioClip ac) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (project == null) return;
         int idx = project.getTimeline().getAudioClips().indexOf(ac);
         com.fadcam.ui.faditor.audio.live.LanePlayer p = readyAudioPlayer(idx);
@@ -57103,16 +57132,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final Uri file = at;
             final long lasts = ms;
             final String called = shownFileName(picked);
+            final boolean heard = ms > 0 && cc.joycreator.sound.SoundCopy.hasSound(this, file);
             runOnUiThread(() -> {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (lasts <= 0) JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
-                else putFilmInPlaceOf(id, file, called, lasts);
+                else putFilmInPlaceOf(id, file, called, lasts, heard);
             });
         });
     }
 
-    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs) {
+    /** @param heard whether the other film has a sound of its own */
+    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs, boolean heard) {
         final Timeline tl = project.getTimeline();
         Clip found = findClipById(id);
         if (found == null) for (Clip c : tl.getOverlayClips()) if (id.equals(c.getId())) found = c;
@@ -57130,6 +57161,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         now.setCleanSoundFile(null);
         now.setParkedCleanSound(null);
         now.setCleanSoundKind(null);
+        // "Extract audio" leaves a clip off AND at level 0: turned on in Volume, the new film would still be silent.
+        if (now.isAudioMuted() && now.getVolumeLevel() == 0f) now.setVolumeLevel(1f);
         resolvableCache.clear();
         final int at = tl.indexOfClip(was);
         if (at < 0) {   // a film on a layer
@@ -57158,7 +57191,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
-                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
+                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced,
+                // It stays off: an extracted sound still lies on its lane and would be doubled. A film on a layer comes without sound anyway.
+                at >= 0 && heard && now.isAudioMuted() ? getString(R.string.film_sound_off) : null);
     }
 
     /** The tab that opens the words went with them; it comes back with them. */
@@ -57204,15 +57239,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * before onResume, which may say that a film was saved, and one message takes the other's place: this one waits its turn.
      *
      * @param still whether the new file is still there; an Undo meanwhile leaves nothing to say
+     * @param more  one thing more to say of the new file, or null (STU-replsilent)
      */
-    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
+    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced, @Nullable String more) {
+        final String gone = words || cuts ? getString(words ? wordsGone : cutsGone) : null;
+        final String warn = gone == null ? more : more == null ? gone : gone + " " + more;
         new Runnable() {
             @Override
             public void run() {
                 if (isFinishing() || isDestroyed() || !still.getAsBoolean()) return;
                 if (!editorOnScreen) noteWhenInFront = this;
                 else if (com.fadcam.ui.dialogkit.JoyBanner.showing() != null) editorTimeline.postDelayed(this, 250L);
-                else if (words || cuts) JoyToast.warn(FaditorEditorActivity.this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+                else if (warn != null) JoyToast.warn(FaditorEditorActivity.this, warn, Toast.LENGTH_LONG).show();
                 else JoyToast.done(FaditorEditorActivity.this, replaced, Toast.LENGTH_SHORT).show();
             }
         }.run();
@@ -57293,7 +57331,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         readWordsAgain();
         captionsAtPlayhead();
         saveProjectNow();
-        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
+        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced, null);
     }
 
     /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */

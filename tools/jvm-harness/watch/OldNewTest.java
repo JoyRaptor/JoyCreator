@@ -158,7 +158,44 @@ public final class OldNewTest {
             if (hold > start) check("at " + e + " the mark stands at " + start + " and filming needs " + hold, false);
             if (e > 0 && start > policy.startThresholdFromSensitivity(e - 1)) check("at " + e + " a take begins less easily than at " + (e - 1), false);
         }
-        check("a take begins from 0.12 at 100", Math.abs(policy.startThresholdFromSensitivity(100) - 0.12f) < 1e-5f);
+        check("a take begins from 0.08 at 100, as it always did", Math.abs(policy.startThresholdFromSensitivity(100) - 0.08f) < 1e-5f);
+        for (int e = 0; e <= 94; e++) {         // where the start lay above 0.12 nothing has moved
+            float was = Math.max(0.12f, 0.78f - e * 0.007f - 0.05f);
+            if (Math.abs(policy.stopThresholdFromSensitivity(e) - was) > 1e-5f) check("at " + e + " a take goes on from " + was + " as before", false);
+        }
+        noise(policy);
+    }
+
+    /** What the emulator's little moving square scored in the walks' logs of 31 December while a take waited: little, and never nothing. */
+    private static final float[] NOISE = {0f, 0.05f, 0.004f, 0.032f, 0.020f, 0.045f, 0.087f, 0.107f, 0.084f, 0.087f, 0.100f, 0.020f, 0.049f, 0.021f, 0.100f,
+            0.030f, 0.102f, 0.088f, 0.078f, 0.109f, 0.100f, 0.091f, 0.085f};
+
+    /** A take runs, and then the picture is still but slightly noisy: at 90 and below it ends, in the old rule and in ours. */
+    private static void noise(MotionPolicy policy) {
+        int ends = 0;
+        StringBuilder on = new StringBuilder();
+        for (int e = 0; e <= 100; e++) {
+            MotionSettings settings = new MotionSettings(true, MotionTriggerMode.ANY_MOTION, e, 6, LAST_MS, TAIL_MS, 0, false);
+            MotionStateMachine old = new MotionStateMachine(policy);
+            StartStop ours = new StartStop();
+            boolean oBegan = false, nBegan = false, oEnds = false, nEnds = false;
+            for (int i = 0; i < 6 * 120; i++) {                     // five seconds of movement, then two minutes of noise, six looks a second
+                long now = 10000 + i * 167L;
+                float level = i < 30 ? 0.9f : NOISE[i % NOISE.length];
+                TransitionAction t = old.onSignal(settings, new MotionSignal(now, level, false));
+                StartStop.Say s = ours.look(level, now, Watcher.start(e), Watcher.hold(e), LAST_MS, TAIL_MS);
+                oBegan |= t == TransitionAction.START_RECORDING;
+                nBegan |= s == StartStop.Say.START;
+                oEnds |= t == TransitionAction.STOP_RECORDING;
+                nEnds |= s == StartStop.Say.STOP;
+            }
+            if (!oBegan || !nBegan) check("at " + e + " movement begins a take", false);
+            if (e <= 90 && !(oEnds && nEnds)) check("at " + e + " a still, slightly noisy picture ends the take (old " + oEnds + ", ours " + nEnds + ")", false);
+            else if (e <= 90) ends++;
+            else if (!oEnds || !nEnds) on.append(' ').append(e);
+        }
+        check("a still, slightly noisy picture ends the take at every setting to 90", ends == 91);
+        System.out.println("     with that noise a take runs on and on at:" + (on.length() == 0 ? " no setting" : on));
     }
 
     // ------------------------------------------------------------------ drawn scenes

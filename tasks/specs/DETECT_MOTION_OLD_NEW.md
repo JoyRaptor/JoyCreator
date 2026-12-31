@@ -101,8 +101,9 @@ Scenes decided rightly, of 16:
 10. **The start and stop rule itself is the same**: 3,766 rows of random levels, the same start and stop at every look (movement
     has to last, a gap under a second is forgiven, no take shorter than 2.5 s, a rest of 1.5 s after one). One mended fault: with
     "how easily" above 94 the old rule went on from a *higher* level than it began at, so it could notice movement and then not
-    count it. Ours went on from where it began. Since 31 December neither begins below 0.12, the level both go on
-    from, so the mark on Capture and the filming are one number, and from 95 to 100 all are alike: 4,000 rows, no difference.
+    count it. Ours goes on from where it began, and since 31 December the old rule does too, so the mark on Capture, the
+    start and the going on are one number there: 4,000 rows, no difference. The price, at 95 to 100 only: a picture that is still but
+    noisy can score that little and keep a take running.
 11. **The first three seconds.** Ours looks at a new place for three seconds before anything counts (to learn what always sways),
     and one second after the whole picture moved. The old one counts from its second picture. Somebody who walks through in the
     first three seconds after arming is not filmed by ours.

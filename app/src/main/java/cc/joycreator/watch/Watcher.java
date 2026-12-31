@@ -10,9 +10,6 @@ public final class Watcher {
     /** A person in view holds a running take for this long after something last moved where they are, and no longer. */
     public static final long PERSON_STILL_MS = 2 * 60 * 1000;
 
-    /** Less than this is a quiet room: no take begins or goes on from it, however easily (from about 94 on all are alike). */
-    private static final float LEAST = 0.12f;
-
     private final StartStop take = new StartStop();
     private float level;
     private boolean keep = true;
@@ -27,13 +24,13 @@ public final class Watcher {
 
     /** How much has to move, 0 to 1, until a take begins, when it begins so easily (0 to 100). */
     public static float start(int easily) {
-        return Math.max(LEAST, 0.78f - Math.max(0, Math.min(100, easily)) * 0.007f);
+        return 0.78f - Math.max(0, Math.min(100, easily)) * 0.007f;
     }
 
     /** From this much on it goes on: a little less, but not so little that a quiet room is enough. */
     public static float hold(int easily) {
         float start = start(easily);
-        return Math.max(LEAST, start - 0.05f);
+        return Math.min(start, Math.max(0.12f, start - 0.05f));
     }
 
     /**

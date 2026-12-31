@@ -26,8 +26,8 @@ import java.util.function.Supplier;
  * <p>Costs one sound decoder and one audio output from a few seconds before a transition to its end. Main thread only.</p>
  */
 public final class BlendHeadSound {
-    /** Further off than this from where the film is, it is put right. */
-    private static final long OFF_MS = 120;
+    /** Further off than this from where the film is, it is put right before it starts; and further than that, while it plays. */
+    private static final long OFF_MS = 80, LATE_MS = 250;
     /** A jump costs a moment of silence: not more often than this. */
     private static final long BETWEEN_JUMPS_MS = 700;
     /** A jump takes its time, and the film goes on meanwhile: it goes this far ahead and waits there for the film. */
@@ -45,7 +45,7 @@ public final class BlendHeadSound {
     private long jumpedAt;
     /** Where in the file it waits for the film, or -1. */
     private long waitsAt = -1;
-    /** Doubled each time the film was there first: some phones are slower. */
+    /** Grows by what it was late: some phones are slower. */
     private long leadMs = LEAD_MS;
 
     public BlendHeadSound(@NonNull Context context) { this.context = context; }
@@ -88,25 +88,29 @@ public final class BlendHeadSound {
         long at = sound.getInPointMs() + Math.round(inMs * (double) sound.getSpeed());
         if (at >= sound.getOutPointMs()) return;   // it ends there by itself
         if (playing && !player.isPlaying()) return;   // it is filling up, or through
-        boolean ready = player.getPlaybackState() == Player.STATE_READY;
-        long near = Math.round(OFF_MS * Math.max(1f, sound.getSpeed())), off = player.getCurrentPosition() - at;
+        float speed = Math.max(1f, sound.getSpeed());
+        long now = SystemClock.uptimeMillis();
         if (waitsAt >= 0) {
-            if (at < waitsAt && waitsAt - at <= MOST_LEAD_MS * Math.max(1f, sound.getSpeed())) {   // the film is not there yet
-                main.removeCallbacks(begin);
+            boolean ready = player.getPlaybackState() == Player.STATE_READY;
+            main.removeCallbacks(begin);
+            if (at < waitsAt && waitsAt - at <= MOST_LEAD_MS * speed) {   // the film is not there yet
                 if (ready) main.postDelayed(begin, Math.round((waitsAt - at) / (double) sound.getSpeed()));
                 return;
             }
-            if (!ready && at - waitsAt <= near) return;
-            if (!ready || at - waitsAt > near) leadMs = Math.min(MOST_LEAD_MS, leadMs * 2);   // the film was there first
-            waitsAt = -1;
-            main.removeCallbacks(begin);
+            if (!ready) return;
+            // The film was there first. Late is better than not at all; the next jump goes further ahead.
+            leadMs = Math.min(MOST_LEAD_MS, leadMs + Math.round((at - waitsAt) / (double) sound.getSpeed()));
+            jumpedAt = now;
+            begin();
+            return;
         }
-        if (Math.abs(off) > near) {
-            long now = SystemClock.uptimeMillis();
-            if (playing && now - jumpedAt <= BETWEEN_JUMPS_MS) return;
-            long ahead = at + Math.round(leadMs * (double) sound.getSpeed());
+        long off = Math.abs(player.getCurrentPosition() - at);
+        boolean jump = playing
+                ? off > LATE_MS * speed && now - jumpedAt > BETWEEN_JUMPS_MS && sound.getOutPointMs() - at > 2 * leadMs * speed   // worth the gap
+                : off > OFF_MS * speed;
+        if (jump) {
             stop();
-            if (ahead >= sound.getOutPointMs()) return;   // the transition is over by then
+            long ahead = Math.min(at + Math.round(leadMs * (double) sound.getSpeed()), sound.getOutPointMs() - 1);
             player.seekTo(ahead);
             jumpedAt = now;
             waitsAt = ahead;
@@ -114,7 +118,6 @@ public final class BlendHeadSound {
             begin();
         }
     }
-
     private void begin() {
         waitsAt = -1;
         if (player == null) return;

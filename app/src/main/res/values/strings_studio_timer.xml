@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Timer</string>
+    <string name="title_timer_off">Off</string>
+    <string name="title_timer_down">Count down</string>
+    <string name="title_timer_up">Count up</string>
+    <string name="title_timer_of">Counts</string>
+    <string name="title_timer_of_title">This title</string>
+    <string name="title_timer_of_film">Whole film</string>
+    <string name="title_timer_shows">Shows</string>
+    <string name="title_timer_frames">Frames</string>
+    <string name="title_timer_thousandths">Thousandths</string>
+    <string name="title_timer_note_title">Counts from the title\'s start to its end. Off brings your words back.</string>
+    <string name="title_timer_note_film">Follows the film\'s own time. Off brings your words back.</string>
+    <string name="title_timer_tip_off">Show the words you typed</string>
+    <string name="title_timer_tip_down">Turn the title into a countdown</string>
+    <string name="title_timer_tip_up">Turn the title into a counter that goes up</string>
+    <string name="title_timer_tip_of_title">Count over this title\'s own time, from its start to its end</string>
+    <string name="title_timer_tip_of_film">Count with the film\'s own time</string>
+    <string name="title_timer_tip_frames">Show the frames after the seconds</string>
+    <string name="title_timer_tip_thousandths">Show thousandths of a second</string>
+    <string name="title_timer_tip_shows">Show or hide: %1$s</string>
+    <string name="title_timer_undo_off">Timer off</string>
+    <string name="title_timer_undo_of">What the timer counts</string>
+    <string name="title_timer_undo_shows">What the timer shows</string>
+</resources>

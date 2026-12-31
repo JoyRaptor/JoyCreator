@@ -6,7 +6,8 @@
 //! statements are passed on by every own device, so it does not matter which two are paired: whoever can be reached from
 //! here over them, own device by own device, is the owner's. When one on the way is removed, what hangs on it alone goes.
 //! A removal beats every statement that whoever removed it knew of, and every older one; only pairing by hand again,
-//! which makes a newer one, brings a key back.
+//! which makes a newer one, brings a key back. Asked before, the owner says who of those that hang on it stay: for them
+//! whoever removes it stands itself from then on, and the removal, signed (`Parted`, contract 1.23), says so with it.
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -19,7 +20,7 @@ use std::{
 use joyportal_contract::{
     DeviceId, Door, Kind, Rights,
     door::Peer,
-    messages::{self, DeviceKind, ForgetKey, Introduce, MachineMark, Ping, Standing, Vouch},
+    messages::{self, DeviceKind, ForgetKey, Introduce, MachineMark, Parted, Ping, Standing, Stays, Vouch},
     wire::{Field, Line, List, Reader},
 };
 use joyportal_link::{Talk, lock};
@@ -42,6 +43,8 @@ const SEE_IT: Duration = Duration::from_secs(60);
 const MARK_FIRST: Duration = Duration::from_secs(1);
 /// Removed keys that are remembered, and as many whose standing was said.
 const FORGOTTEN_MAX: usize = 500;
+/// As many as `Parted` can name.
+const STAY_MAX: usize = 32;
 
 /// What a device told us of the app and machine it is; see `machine.rs`.
 type Mark = [u8; 32];
@@ -68,6 +71,37 @@ enum Word {
     Guest,
     Own,
     Machine,
+    /// `Parted`: by whom, its time, and the latest statement known.
+    Parted(DeviceId, u64, u64),
+}
+
+/// Who said that a key is gone, or a guest, and how it came here. None is kept of what was said here without more.
+#[derive(Clone)]
+struct Parting {
+    by: DeviceId,
+    /// On the clock of `by`, as signed.
+    at: u64,
+    guest: bool,
+    stays: Vec<Stays>,
+    signature: Option<[u8; 64]>,
+    /// When it was first heard from `by` itself, by our clock.
+    heard: u64,
+    /// Who told us, and when.
+    from: DeviceId,
+    came: u64,
+}
+
+impl Parting {
+    /// Told by a version before 1.23.
+    fn plain(from: DeviceId, at: u64, guest: bool) -> Parting {
+        let now = now_ms();
+        Parting { by: from, at, guest, stays: Vec::new(), signature: None, heard: now, from, came: now }
+    }
+
+    /// It rests on the word of `who`, given at `at` or later.
+    fn rests_on(&self, who: &DeviceId, at: u64) -> bool {
+        self.by == *who && self.heard >= at || self.signature.is_none() && self.from == *who && self.came >= at
+    }
 }
 
 /// One device's word that another is the owner's; see `Vouch`.
@@ -101,6 +135,7 @@ struct Pending {
     seen: u64,
     since: Instant,
     by: String,
+    parting: Parting,
 }
 
 #[derive(Default)]
@@ -118,6 +153,8 @@ pub(crate) struct Intro {
     pending: HashMap<DeviceId, Pending>,
     /// Removed here.
     forgotten: BTreeMap<DeviceId, Gone>,
+    /// Who said it of those that are gone or guests.
+    partings: BTreeMap<DeviceId, Parting>,
     /// Paired by hand here, when: a removal older than that is not taken.
     paired: BTreeMap<DeviceId, u64>,
     /// Called his own by hand here, when: a "guest" older than that is not taken.
@@ -212,11 +249,30 @@ impl Intro {
             self.shared.insert(m);
         }
         self.pending.remove(id);
+        self.partings.remove(id);
         self.forgotten.remove(id)
+    }
+
+    /// `who` was removed, or made a guest, at `at`: what it said since then of others does not count, whoever passed it
+    /// on. Gives those that are his own again here.
+    fn unsay(&mut self, who: &DeviceId, at: u64) -> Vec<DeviceId> {
+        self.pending.retain(|_, p| !p.parting.rests_on(who, at));
+        let void: Vec<DeviceId> =
+            self.partings.iter().filter(|(k, p)| *k != who && p.rests_on(who, at)).map(|p| *p.0).collect();
+        let mut raised = Vec::new();
+        for id in void {
+            self.back(&id);
+            if self.guest(&id) {
+                raised.extend(self.said.remove(&id).filter(|s| s.was_own).map(|_| id));
+            }
+            self.tell_again(id);
+        }
+        raised
     }
 
     fn say(&mut self, id: DeviceId, said: Said) {
         self.said.insert(id, said);
+        self.partings.remove(&id);
         self.tell_again(id);
         // The others dropped what was said by it and of it.
         if !said.guest {
@@ -230,6 +286,7 @@ impl Intro {
             let oldest = self.said.iter().min_by_key(|e| e.1.at).map(|e| *e.0);
             if let Some(oldest) = oldest {
                 self.said.remove(&oldest);
+                self.partings.remove(&oldest);
             }
         }
     }
@@ -275,6 +332,22 @@ pub(crate) fn load(dir: &Path) -> Intro {
         seen: v[2].as_u64().unwrap_or(0),
         again: v[3] == true,
     };
+    let parting = |v: &Value| -> Option<Parting> {
+        let stays = v[7].as_array()?.iter().map(|s| {
+            let through = s[1].as_array()?.iter().map(|t| id(t.as_str()?)).collect::<Option<_>>()?;
+            Some(Stays { who: id(s[0].as_str()?)?, through: List::new(through).ok()? })
+        });
+        Some(Parting {
+            by: id(v[0].as_str()?)?,
+            at: v[1].as_u64()?,
+            guest: v[2].as_bool()?,
+            heard: v[3].as_u64()?,
+            from: id(v[4].as_str()?)?,
+            came: v[5].as_u64()?,
+            signature: v[6].as_str().and_then(unhex),
+            stays: stays.collect::<Option<_>>()?,
+        })
+    };
     Intro {
         // Not `on`, which versions before 1.22 wrote as false though nobody had chosen anything.
         chosen: v["introduce"].as_bool(),
@@ -282,6 +355,7 @@ pub(crate) fn load(dir: &Path) -> Intro {
         edges,
         met: each("met").filter_map(|(k, v)| Some((k, v.as_u64()?))).collect(),
         forgotten: each("forgotten").map(|(k, v)| (k, gone(v))).collect(),
+        partings: each("partings").filter_map(|(k, v)| Some((k, parting(v)?))).collect(),
         paired: each("paired").filter_map(|(k, v)| Some((k, v.as_u64()?))).collect(),
         owned: each("owned").filter_map(|(k, v)| Some((k, v.as_u64()?))).collect(),
         said: each("said")
@@ -310,6 +384,20 @@ fn words_of(by: &DeviceId, who: &DeviceId, at: u64, name: &Line<64>, through: &[
     out.extend((name.as_str().len() as u64).to_le_bytes());
     out.extend(name.as_str().as_bytes());
     through.iter().for_each(|t| out.extend(t.0));
+    out
+}
+
+/// What is signed when one goes. Not how long ago it was, and what else each can only say for itself.
+fn parting_words(by: &DeviceId, who: &DeviceId, at: u64, guest: bool, stays: &[Stays]) -> Vec<u8> {
+    let mut out = b"parting 1 ".to_vec();
+    out.extend([by.0, who.0].concat());
+    out.extend(at.to_le_bytes());
+    out.push(guest.into());
+    for s in stays {
+        out.extend(s.who.0);
+        out.push(s.through.as_slice().len() as u8);
+        s.through.as_slice().iter().for_each(|t| out.extend(t.0));
+    }
     out
 }
 
@@ -343,6 +431,12 @@ fn keep(inner: &Inner, intro: &Intro) {
         }).collect::<Vec<_>>(),
         "met": each(&intro.met, |v| (*v).into()),
         "forgotten": each(&intro.forgotten, |g| json!([g.at, g.everywhere, g.seen, g.again])),
+        "partings": each(&intro.partings, |p| {
+            let stays: Vec<Value> = p.stays.iter().map(|s| {
+                json!([hex(&s.who.0), s.through.as_slice().iter().map(|t| hex(&t.0)).collect::<Vec<_>>()])
+            }).collect();
+            json!([hex(&p.by.0), p.at, p.guest, p.heard, hex(&p.from.0), p.came, p.signature.map(|s| hex(&s)), stays])
+        }),
         "paired": each(&intro.paired, |v| (*v).into()),
         "owned": each(&intro.owned, |v| (*v).into()),
         "said": each(&intro.said, |s| json!([s.guest, s.at, s.was_own])),
@@ -420,14 +514,153 @@ pub(crate) fn by_hand(inner: &Inner, id: DeviceId, mine: bool) {
     keep(inner, &intro);
 }
 
-/// Removed by the owner here. `everywhere`: tell the other own devices too. Gives who else went: those it brought.
-pub(crate) fn removed(inner: &Inner, id: DeviceId, everywhere: bool) -> Vec<(DeviceId, String)> {
+/// Removed by the owner here. `everywhere`: tell the other own devices too. `kept`: who of those it brought stay, when he
+/// was asked. Gives who else went: those it brought.
+pub(crate) fn removed(
+    inner: &Inner,
+    id: DeviceId,
+    everywhere: bool,
+    kept: Option<&[DeviceId]>,
+) -> Result<Vec<(DeviceId, String)>, String> {
     let mut intro = lock(&inner.intro);
-    forget(&mut intro, id, Gone { at: now_ms(), everywhere, seen: 0, again: false });
+    let at = now_ms();
+    let split = kept.map(|k| Split::of(inner, &intro, id, k)).transpose()?;
+    forget(&mut intro, id, Gone { at, everywhere, seen: 0, again: false });
+    let mut also = Vec::new();
+    if let Some(s) = split {
+        if everywhere {
+            intro.partings.insert(id, s.say(inner, id, at, false));
+        }
+        also = s.apply(inner, &mut intro, at, everywhere);
+    }
     // Written before the list of devices is: after a stop in between, `sweep` finishes it.
     keep(inner, &intro);
-    lock(&inner.door).remove(&id);
-    prune(inner, &mut intro)
+    {
+        let mut door = lock(&inner.door);
+        door.remove(&id);
+        for (k, _) in &also {
+            door.remove(k);
+        }
+    }
+    also.extend(prune(inner, &mut intro));
+    Ok(also)
+}
+
+/// Who would go with this one, and, of those that would not, the way to each.
+fn hanging(inner: &Inner, intro: &Intro, id: DeviceId) -> (Vec<DeviceId>, Vec<Stays>) {
+    let door = lock(&inner.door);
+    let own = |k: &DeviceId| door.peer(k).is_some_and(|p| p.rights.is_mine());
+    let base: Vec<DeviceId> = roots(intro, &door).into_iter().filter(|k| *k != id).collect();
+    let held = |k: &DeviceId| *k != id && door.peer(k).is_some() && !intro.guest(k);
+    let reached = intro.reach(inner.me, base.iter().copied(), held, false);
+    let mut ways: BTreeMap<DeviceId, Vec<DeviceId>> = base.into_iter().map(|k| (k, Vec::new())).collect();
+    for (who, by) in reached {
+        let more = intro.edges.get(&(by, who)).map(|e| e.through.clone()).unwrap_or_default();
+        let mut way: Vec<DeviceId> = ways.get(&by).into_iter().flatten().copied().chain(more).collect();
+        way.retain(|k| *k != inner.me && *k != by);
+        way.extend((by != inner.me).then_some(by));
+        let mut seen = HashSet::new();
+        way.retain(|k| seen.insert(*k));
+        ways.insert(who, way);
+    }
+    let lost = intro.by.keys().filter(|k| **k != id && !ways.contains_key(k) && own(k)).copied().collect();
+    // One further away than eight hangs on the word that it always hung on.
+    let stay = ways.into_iter().filter(|(k, _)| own(k));
+    (lost, stay.filter_map(|(who, way)| Some(Stays { who, through: List::new(way).ok()? })).collect())
+}
+
+/// The command `brought`: his own that would go with this one.
+pub(crate) fn hanging_on(inner: &Inner, id: DeviceId) -> Vec<DeviceId> {
+    hanging(inner, &lock(&inner.intro), id).0
+}
+
+/// Those that hang on one that goes, as he divided them.
+struct Split {
+    kept: Vec<DeviceId>,
+    go: Vec<DeviceId>,
+    /// All that stay with us, the kept ones too.
+    stays: Vec<Stays>,
+}
+
+impl Split {
+    fn of(inner: &Inner, intro: &Intro, id: DeviceId, keep: &[DeviceId]) -> Result<Split, String> {
+        let (lost, mut stays) = hanging(inner, intro, id);
+        let (kept, go): (Vec<_>, Vec<_>) = lost.into_iter().partition(|k| keep.contains(k));
+        for who in &kept {
+            stays.push(Stays { who: *who, through: List::new(Vec::new()).map_err(|_| "This did not work.")? });
+        }
+        if stays.len() > STAY_MAX {
+            return Err("These are too many devices to keep at once.".into());
+        }
+        Ok(Split { kept, go, stays })
+    }
+
+    /// The word for the others, in our name.
+    fn say(&self, inner: &Inner, who: DeviceId, at: u64, guest: bool) -> Parting {
+        let (by, stays) = (inner.me, self.stays.clone());
+        let signature = Some(inner.signer.sign(&parting_words(&by, &who, at, guest, &stays)));
+        Parting { by, at, guest, stays, signature, heard: at, from: by, came: at }
+    }
+
+    /// The kept ones stand here from now on as if paired by hand, and we say so. The others go by name: what a kept one
+    /// says of them does not hold them. Gives these; they are still to be taken off the door.
+    fn apply(&self, inner: &Inner, intro: &mut Intro, at: u64, everywhere: bool) -> Vec<(DeviceId, String)> {
+        for id in &self.kept {
+            let Some(p) = inner.peer(id) else { continue };
+            intro.by.remove(id);
+            intro.paired.insert(*id, at);
+            lock(&inner.door).stands(id);
+            vouch(inner, intro, *id, &p, Vec::new());
+        }
+        let held: HashSet<DeviceId> = {
+            let door = lock(&inner.door);
+            let reached = intro.reach(inner.me, roots(intro, &door), |k| door.peer(k).is_some(), false);
+            reached.into_iter().map(|r| r.0).collect()
+        };
+        let mut went = Vec::new();
+        // Only here, whatever nothing holds any more goes as ever, and may come again with the one that brought it.
+        for id in self.go.iter().filter(|k| everywhere || held.contains(k)) {
+            went.extend(inner.peer(id).map(|p| (*id, p.name.as_str().to_owned())));
+            forget(intro, *id, Gone { at, everywhere, seen: 0, again: false });
+            if everywhere {
+                intro.partings.insert(*id, self.say(inner, *id, at, false));
+            }
+        }
+        went
+    }
+}
+
+/// One that is gone, or a guest, was parted from us by one of his own that says who stays with it. We do too, if it says
+/// so: then we stand for it ourselves, where only the one that goes did.
+fn join(inner: &Inner, intro: &mut Intro, p: &Parting) {
+    let Some(us) = p.stays.iter().find(|s| s.who == inner.me) else { return };
+    let own = |k: &DeviceId| inner.peer(k).filter(|q| q.rights.is_mine());
+    let Some(them) = own(&p.by).filter(|_| p.by != inner.me && !intro.guest(&p.by)) else { return };
+    let mut edge = |by: DeviceId, who: DeviceId, q: &Peer, through: Vec<DeviceId>| {
+        // Until the signed word comes.
+        let e = Edge { at: 0, name: q.name.clone(), device: q.device, through, signature: None };
+        intro.edges.entry((by, who)).or_insert(e);
+    };
+    for s in p.stays.iter().filter(|s| s.who != inner.me) {
+        if let Some(q) = own(&s.who) {
+            edge(p.by, s.who, &q, s.through.as_slice().to_vec());
+        }
+    }
+    if let Some(last) = us.through.as_slice().last().filter(|l| **l != p.by) {
+        edge(*last, p.by, &them, Vec::new());
+        return;
+    }
+    let hangs = {
+        let door = lock(&inner.door);
+        let held = |k: &DeviceId| door.peer(k).is_some() && !intro.guest(k);
+        intro.by.contains_key(&p.by)
+            && !intro.reach(inner.me, roots(intro, &door), held, false).iter().any(|r| r.0 == p.by)
+    };
+    if hangs {
+        intro.by.remove(&p.by);
+        lock(&inner.door).stands(&p.by);
+        vouch(inner, intro, p.by, &them, Vec::new());
+    }
 }
 
 /// Those paired by hand that nobody called a guest: from them everything is reached.
@@ -496,6 +729,7 @@ fn forget(intro: &mut Intro, id: DeviceId, gone: Gone) {
     intro.owned.remove(&id);
     intro.said.remove(&id);
     intro.pending.remove(&id);
+    intro.partings.remove(&id);
     if let Some((m, _)) = intro.marks.remove(&id) {
         intro.gone.insert(id, m);
     }
@@ -507,6 +741,7 @@ fn forget(intro: &mut Intro, id: DeviceId, gone: Gone) {
         if let Some(oldest) = oldest {
             intro.forgotten.remove(&oldest);
             intro.gone.remove(&oldest);
+            intro.partings.remove(&oldest);
         }
     }
 }
@@ -581,11 +816,12 @@ pub(crate) fn pass(inner: &Inner) {
         let told = told.clone();
         let now = now_ms();
         let new = talk.knows(Kind::Gone);
+        let newest = talk.knows(Kind::Parted);
         let removals: Vec<(DeviceId, Gone)> = intro
             .forgotten
             .iter()
             // An older version would take away what it brought too.
-            .filter(|(k, g)| g.everywhere && **k != talk.peer() && (new || !g.again))
+            .filter(|(k, g)| !newest && g.everywhere && **k != talk.peer() && (new || !g.again))
             .filter(|(k, g)| !told.contains(&(**k, Word::Gone(g.seen, g.again))))
             .map(|(k, g)| (*k, *g))
             .collect();
@@ -605,7 +841,7 @@ pub(crate) fn pass(inner: &Inner) {
             let news: Vec<(DeviceId, Said)> = intro
                 .said
                 .iter()
-                .filter(|(k, s)| **k != talk.peer() && !told.contains(&(**k, word(s))))
+                .filter(|(k, s)| **k != talk.peer() && !(newest && s.guest) && !told.contains(&(**k, word(s))))
                 .map(|(k, s)| (*k, *s))
                 .collect();
             for (who, s) in news {
@@ -621,14 +857,11 @@ pub(crate) fn pass(inner: &Inner) {
                 intro.words(talk).insert((inner.me, Word::Machine));
             }
         }
-        if !introducing {
+        // Its mark first: it may be one of those below, installed again.
+        if talk.knows(Kind::Vouch) && since.elapsed() < MARK_FIRST && !intro.marks.contains_key(&talk.peer()) {
             continue;
         }
-        if talk.knows(Kind::Vouch) {
-            // Its mark first: it may be one of those below, installed again.
-            if since.elapsed() < MARK_FIRST && !intro.marks.contains_key(&talk.peer()) {
-                continue;
-            }
+        if talk.knows(Kind::Vouch) && introducing {
             for (who, by) in tree.iter().filter(|(who, by)| *who != talk.peer() && *by != talk.peer()) {
                 let Some(e) = intro.edges.get(&(*by, *who)).cloned() else { continue };
                 let word = (*who, Word::Vouch(*by, e.at));
@@ -640,6 +873,12 @@ pub(crate) fn pass(inner: &Inner) {
                     intro.words(talk).insert(word);
                 }
             }
+        }
+        // Who goes comes last: the words above may be what holds the one that said it, and those that stay with it.
+        if newest {
+            part(inner, &mut intro, talk);
+        }
+        if !introducing || talk.knows(Kind::Vouch) {
             continue;
         }
         // An older version: only those paired by hand here, and only to one that is. It cannot tell whose word it was.
@@ -660,6 +899,36 @@ pub(crate) fn pass(inner: &Inner) {
             if talk.send(&m.into()).is_ok() {
                 intro.words(talk).insert((who, Word::Here));
             }
+        }
+    }
+}
+
+/// Tell one conversation who is gone or a guest, and who said so.
+fn part(inner: &Inner, intro: &mut Intro, talk: &Arc<Talk>) {
+    let told = intro.words(talk).clone();
+    let now = now_ms();
+    let gone = intro.forgotten.iter().filter(|g| g.1.everywhere).map(|(k, g)| (*k, g.at, g.seen, false, g.again));
+    let guests = intro.said.iter().filter(|s| s.1.guest).map(|(k, s)| (*k, s.at, 0, true, false));
+    let mut all = Vec::new();
+    for (who, at, seen_ms, guest, again) in gone.chain(guests).filter(|g| g.0 != talk.peer()) {
+        let ours = Parting { heard: at, ..Parting::plain(inner.me, at, guest) };
+        let p = intro.partings.get(&who).unwrap_or(&ours);
+        let word = Word::Parted(p.by, p.at, seen_ms);
+        if p.by == who || p.by == talk.peer() || told.contains(&(who, word)) {
+            continue;
+        }
+        let Ok(stays) = List::new(p.stays.clone()) else { continue };
+        let signature = Box::new(p.signature.unwrap_or([0; 64]));
+        let (age_ms, told_ms) = (now.saturating_sub(at), now.saturating_sub(p.heard));
+        all.push((word, Parted { by: p.by, who, at_ms: p.at, guest, again, stays, signature, seen_ms, age_ms, told_ms }));
+    }
+    for (word, m) in all {
+        let who = m.who;
+        if talk.send(&m.into()).is_ok() {
+            let words = intro.words(talk);
+            words.insert((who, word));
+            // What it refused until now, on the word of the one that goes, is said once more.
+            words.retain(|(_, w)| !matches!(w, Word::Vouch(..)));
         }
     }
 }
@@ -776,18 +1045,87 @@ pub(crate) struct Taken {
     pub by: String,
 }
 
+/// What a `Parted` did here.
+#[derive(Default)]
+pub(crate) struct Done {
+    pub taken: Option<Taken>,
+    pub stood: Option<Stood>,
+    /// Guests only on the word of the one that goes: his own again.
+    pub raised: Vec<DeviceId>,
+}
+
+/// An own device passes on that a key is gone or a guest, and who said so first.
+pub(crate) fn parted(inner: &Inner, talk: &Arc<Talk>, m: &Parted) -> Done {
+    let from = talk.peer();
+    let stays = m.stays.as_slice().to_vec();
+    let signature = Some(*m.signature).filter(|s| *s != [0; 64]);
+    let good = |s: &[u8; 64]| {
+        joyportal_trust::signed(&m.by, &parting_words(&m.by, &m.who, m.at_ms, m.guest, &stays), s)
+    };
+    let mut done = Done::default();
+    if !speaker(inner, from).believed_removing()
+        || [from, inner.me].contains(&m.who)
+        || m.by == inner.me
+        || !signature.as_ref().is_none_or(good)
+    {
+        return done;
+    }
+    let now = now_ms();
+    let heard = if m.by == from { now } else { now.saturating_sub(m.told_ms) };
+    {
+        let mut intro = lock(&inner.intro);
+        intro.words(talk).insert((m.who, Word::Parted(m.by, m.at_ms, m.seen_ms)));
+        // Said by one that was itself gone, or a guest, by then.
+        let late = intro.forgotten.get(&m.by).is_some_and(|g| heard >= g.at)
+            || intro.said.get(&m.by).is_some_and(|s| s.guest && heard >= s.at);
+        if late {
+            return done;
+        }
+    }
+    let p = Parting { by: m.by, at: m.at_ms, guest: m.guest, stays, signature, heard, from, came: now };
+    if m.guest {
+        let m = Standing { who: m.who, own: false, age_ms: m.age_ms };
+        done.stood = stand(inner, talk, &m, p, &mut done.raised);
+    } else {
+        let m = messages::Gone { who: m.who, age_ms: m.age_ms, seen_ms: m.seen_ms, again: m.again };
+        done.taken = go(inner, talk, &m, p, &mut done.raised);
+    }
+    done
+}
+
+/// It is known here that this key is gone, or a guest: but not yet who stays.
+fn known(inner: &Inner, intro: &mut Intro, who: DeviceId, p: Parting) {
+    let better = !p.stays.is_empty() && intro.partings.get(&who).is_none_or(|q| q.stays.is_empty() || q.at < p.at);
+    if better {
+        join(inner, intro, &p);
+        intro.partings.insert(who, p);
+        keep(inner, intro);
+    }
+}
+
 /// An own device says one key is gone: remove it here, and all it brought.
 pub(crate) fn gone(inner: &Inner, talk: &Arc<Talk>, m: &messages::Gone) -> Option<Taken> {
     let from = talk.peer();
     if !speaker(inner, from).believed_removing() || m.who == from || m.who == inner.me {
         return None;
     }
+    lock(&inner.intro).words(talk).insert((m.who, Word::Gone(m.seen_ms, m.again)));
+    let p = Parting::plain(from, now_ms().saturating_sub(m.age_ms), false);
+    go(inner, talk, m, p, &mut Vec::new())
+}
+
+fn go(
+    inner: &Inner,
+    talk: &Arc<Talk>,
+    m: &messages::Gone,
+    parting: Parting,
+    raised: &mut Vec<DeviceId>,
+) -> Option<Taken> {
     let who = m.who;
     let now = now_ms();
     let (at, seen) = (now.saturating_sub(m.age_ms), m.seen_ms.min(now + DAY_MS));
-    let by = inner.peer(&from).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
+    let by = inner.peer(&talk.peer()).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
     let mut intro = lock(&inner.intro);
-    intro.words(talk).insert((who, Word::Gone(m.seen_ms, m.again)));
     // Paired by hand since then, here or, by a word that does not hang on this key itself, elsewhere.
     let newer = {
         let door = lock(&inner.door);
@@ -810,18 +1148,32 @@ pub(crate) fn gone(inner: &Inner, talk: &Arc<Talk>, m: &messages::Gone) -> Optio
             *g = Gone { at: g.at.max(at), seen: seen.max(g.seen), again: g.again && m.again, everywhere: true };
             keep(inner, &intro);
         }
+        if intro.forgotten[&who].everywhere {
+            known(inner, &mut intro, who, parting);
+        }
         return None;
     }
     let name = inner.peer(&who).map(|p| p.name.as_str().to_owned());
     if m.again && name.is_some() {
-        intro.pending.entry(who).or_insert(Pending { at, seen, since: Instant::now(), by });
+        intro.pending.entry(who).or_insert(Pending { at, seen, since: Instant::now(), by, parting });
         return None;
     }
     forget(&mut intro, who, Gone { at, everywhere: true, seen, again: m.again });
+    *raised = again_own(inner, &mut intro, &who, at);
+    join(inner, &mut intro, &parting);
+    intro.partings.insert(who, parting);
     keep(inner, &intro);
     lock(&inner.door).remove(&who);
     let also = prune(inner, &mut intro);
     Some(Taken { who, name, also, by })
+}
+
+/// `who` goes: guests on its late word alone are his own again.
+fn again_own(inner: &Inner, intro: &mut Intro, who: &DeviceId, at: u64) -> Vec<DeviceId> {
+    let mut raised = intro.unsay(who, at);
+    let mut door = lock(&inner.door);
+    raised.retain(|k| door.allow(k, Rights::MINE).is_some());
+    raised
 }
 
 /// The keeper's round: a key whose app was installed again goes here too, once nothing hangs on it. A device that knows
@@ -851,6 +1203,7 @@ pub(crate) fn let_go(inner: &Inner) -> Option<Taken> {
     let p = intro.pending.remove(&who)?;
     let name = inner.peer(&who).map(|p| p.name.as_str().to_owned());
     forget(intro, who, Gone { at: p.at, everywhere: true, seen: p.seen, again: true });
+    intro.partings.insert(who, p.parting);
     keep(inner, intro);
     lock(&inner.door).remove(&who);
     let also = prune(inner, intro);
@@ -865,17 +1218,28 @@ pub(crate) struct Lowered {
     pub also: Vec<(DeviceId, String)>,
 }
 
-/// The owner says here: not mine, a guest from now on. His other own devices are told.
-pub(crate) fn demote(inner: &Inner, id: DeviceId) -> Lowered {
+/// The owner says here: not mine, a guest from now on. His other own devices are told. `kept`: as in `removed`.
+pub(crate) fn demote(inner: &Inner, id: DeviceId, kept: Option<&[DeviceId]>) -> Result<Lowered, String> {
     let mut intro = lock(&inner.intro);
     let own = inner.peer(&id).is_some_and(|p| p.rights.is_mine());
     let was_own = own || intro.said.get(&id).is_some_and(|s| s.was_own);
+    let at = now_ms();
+    let split = kept.map(|k| Split::of(inner, &intro, id, k)).transpose()?;
     intro.owned.remove(&id);
-    intro.say(id, Said { guest: true, at: now_ms(), was_own });
+    intro.say(id, Said { guest: true, at, was_own });
+    let mut also = Vec::new();
+    if let Some(s) = split {
+        intro.partings.insert(id, s.say(inner, id, at, true));
+        also = s.apply(inner, &mut intro, at, true);
+    }
     // Written before the list of devices is: after a stop in between, `sweep` finishes it.
     keep(inner, &intro);
-    let (went, also) = lower(inner, &mut intro, id);
-    Lowered { went, also }
+    for (k, _) in &also {
+        lock(&inner.door).remove(k);
+    }
+    let (went, more) = lower(inner, &mut intro, id);
+    also.extend(more);
+    Ok(Lowered { went, also })
 }
 
 /// What a word about a key from another own device changed here.
@@ -890,9 +1254,23 @@ pub(crate) fn standing(inner: &Inner, talk: &Arc<Talk>, m: &Standing) -> Option<
     if !speaker(inner, from).believed_removing() || m.who == from || m.who == inner.me {
         return None;
     }
+    stand(inner, talk, m, Parting::plain(from, now_ms().saturating_sub(m.age_ms), true), &mut Vec::new())
+}
+
+fn stand(
+    inner: &Inner,
+    talk: &Arc<Talk>,
+    m: &Standing,
+    parting: Parting,
+    raised: &mut Vec<DeviceId>,
+) -> Option<Stood> {
     let at = now_ms().saturating_sub(m.age_ms);
     let mut intro = lock(&inner.intro);
     let before = intro.said.get(&m.who).copied();
+    if !m.own && before.is_some_and(|s| s.guest) {
+        known(inner, &mut intro, m.who, parting);
+        return None;
+    }
     if intro.forgotten.contains_key(&m.who) || before.is_some_and(|s| s.guest != m.own || s.at >= at) {
         return None;
     }
@@ -914,9 +1292,15 @@ pub(crate) fn standing(inner: &Inner, talk: &Arc<Talk>, m: &Standing) -> Option<
     // Not back to the one that said it.
     let word = if m.own { Word::Own } else { Word::Guest };
     intro.words(talk).insert((m.who, word));
+    if !m.own {
+        intro.words(talk).insert((m.who, Word::Parted(parting.by, parting.at, 0)));
+        *raised = again_own(inner, &mut intro, &m.who, at);
+        join(inner, &mut intro, &parting);
+        intro.partings.insert(m.who, parting);
+    }
     keep(inner, &intro);
     let name = peer.map(|p| p.name.as_str().to_owned());
-    let by = inner.peer(&from).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
+    let by = inner.peer(&talk.peer()).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
     if m.own {
         // Given back only what the word "guest" took here: a device that was never his own here stays what it is.
         let back = before.is_some_and(|s| s.guest && s.was_own) && !own && !intro.by.contains_key(&m.who);
@@ -1084,6 +1468,23 @@ fn take_over(inner: &Inner, intro: &mut Intro, old: DeviceId, new: DeviceId) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn all_that_is_said_of_who_stays_is_signed() {
+        let [by, who, a, b] = [1, 2, 3, 4].map(|n| DeviceId([n; 32]));
+        let stays = |who, through: &[DeviceId]| Stays { who, through: List::new(through.to_vec()).unwrap() };
+        let all = [
+            parting_words(&by, &who, 7, false, &[]),
+            parting_words(&by, &who, 8, false, &[]),
+            parting_words(&by, &who, 7, true, &[]),
+            parting_words(&who, &by, 7, false, &[]),
+            parting_words(&by, &who, 7, false, &[stays(a, &[])]),
+            parting_words(&by, &who, 7, false, &[stays(a, &[b])]),
+            parting_words(&by, &who, 7, false, &[stays(b, &[a])]),
+            parting_words(&by, &who, 7, false, &[stays(a, &[]), stays(b, &[])]),
+        ];
+        assert_eq!(all.iter().collect::<HashSet<_>>().len(), all.len());
+    }
 
     #[test]
     fn only_a_device_that_is_own_both_ways_and_with_the_setting_on_is_believed() {

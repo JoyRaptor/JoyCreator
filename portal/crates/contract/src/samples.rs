@@ -275,6 +275,22 @@ pub fn all() -> Vec<Message> {
         }
         .into(),
         Gone { who: me, age_ms: 1500, seen_ms: 1_700_000_000_000, again: true }.into(),
+        Parted {
+            by: me,
+            who: DeviceId([9; 32]),
+            at_ms: 1_700_000_000_000,
+            guest: false,
+            again: false,
+            stays: good(List::new(vec![Stays {
+                who: DeviceId([8; 32]),
+                through: good(List::new(vec![DeviceId([6; 32])])),
+            }])),
+            signature: Box::new([7; 64]),
+            seen_ms: 1_700_000_000_000,
+            age_ms: 1500,
+            told_ms: 1000,
+        }
+        .into(),
         ClipOffer {
             clip: req,
             origin: me,

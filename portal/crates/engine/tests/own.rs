@@ -8,7 +8,7 @@ use std::{sync::Arc, time::Duration};
 use common::*;
 use joyportal_contract::{
     DeviceId, Message,
-    messages::{DeviceKind, Introduce, MachineMark, Standing},
+    messages::{DeviceKind, Gone, Introduce, MachineMark, Parted, Standing},
     wire::{Line, List},
 };
 use joyportal_engine::{Kind, Machine};
@@ -803,4 +803,322 @@ fn what_a_stolen_device_brought_goes_with_it_whatever_the_thief_says() {
     for (n, others) in [(&na, ["Late", "Phone"]), (&nb, ["Desk", "Late"]), (&nc, ["Desk", "Phone"])] {
         assert_eq!(names_of(n), others);
     }
+}
+
+// ---------------------------------------------------------------- he says who stays
+
+/// What `brought` lists, by name, and whether each is here.
+fn hang_on(n: &Node, name: &str) -> Vec<(String, bool)> {
+    let list = n.ok("brought", json!({"id": has(n, name).unwrap()["id"]}))["devices"].clone();
+    let one = |d: &Value| {
+        assert!(d["kind"] == "computer" && d["id"] == has(n, d["name"].as_str().unwrap()).unwrap()["id"]);
+        (d["name"].as_str().unwrap().to_owned(), d["online"] == true)
+    };
+    let mut out: Vec<_> = list.as_array().unwrap().iter().map(one).collect();
+    out.sort();
+    out
+}
+
+fn part(n: &Node, cmd: &str, name: &str, everywhere: bool, keep: &[&str]) -> Vec<String> {
+    let id = |k: &str| has(n, k).unwrap()["id"].clone();
+    let keep: Vec<Value> = keep.iter().map(|k| id(k)).collect();
+    let said = n.ok(cmd, json!({"id": id(name), "everywhere": everywhere, "keep": keep}));
+    said["also"].as_array().unwrap().iter().map(|a| a["name"].as_str().unwrap().to_owned()).collect()
+}
+
+fn forget_events(nodes: &[&Node]) {
+    nodes.iter().for_each(|n| n.events.lock().unwrap().clear());
+}
+
+/// Nobody was dropped, not even for a moment: nothing went along with another, and nobody came anew.
+fn nobody_flickered(nodes: &[&Node]) {
+    for n in nodes {
+        assert_eq!(count(n, "introduced"), 0);
+        for e in n.events.lock().unwrap().iter().filter(|e| e["name"] == "removed_by" || e["name"] == "demoted") {
+            assert_eq!(e["data"]["also"], json!([]), "{e}");
+        }
+    }
+}
+
+#[test]
+fn the_old_hub_goes_and_the_others_keep_each_other_also_one_that_was_away() {
+    let all = ["Hub", "Desk", "Phone", "Late"].map(Device::new);
+    let [h, a, b, c] = &all;
+    let (nh, na, nb, nc) = (h.start(), a.start(), b.start(), c.start());
+    for (n, name) in [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late")] {
+        join(&nh, "Hub", n, name);
+    }
+    all_know_all(&[(&nh, "Hub"), (&na, "Desk"), (&nb, "Phone"), (&nc, "Late")]);
+    here(&na, "Phone");
+    here(&nb, "Late");
+    settle();
+    drop(nc);
+    until("away", || (has(&na, "Late")?["state"] != "online").then_some(()));
+    assert_eq!(hang_on(&na, "Hub"), [("Late".into(), false), ("Phone".into(), true)]);
+    assert_eq!(hang_on(&na, "Phone"), []);
+    forget_events(&[&na, &nb]);
+    assert_eq!(part(&na, "forget", "Hub", true, &["Late", "Phone"]), [""; 0]);
+    until("the phone heard", || has(&nb, "Hub").is_none().then_some(()));
+    settle();
+    assert_eq!((names_of(&na), names_of(&nb)), (vec!["Late".into(), "Phone".into()], vec!["Desk".into(), "Late".into()]));
+    nobody_flickered(&[&na, &nb]);
+    // The one that was away hears it from the phone alone, in the desk's own words.
+    drop(na);
+    let nc = c.start();
+    until("the late one heard", || has(&nc, "Hub").is_none().then_some(()));
+    settle();
+    assert_eq!(names_of(&nc), ["Desk", "Phone"]);
+    let na = a.start();
+    here(&nc, "Desk");
+    settle();
+    nobody_flickered(&[&nb, &nc]);
+    // It is all kept, and nothing hangs on the hub any more: each of them brings a new one to all.
+    drop((na, nb, nc));
+    let (na, nb, nc) = (a.start(), b.start(), c.start());
+    let d = Device::new("New");
+    let nd = d.start();
+    join(&nc, "Late", &nd, "New");
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nd, "New")]);
+    drop(nh);
+}
+
+#[test]
+fn a_chain_that_loses_a_link_holds_together_when_he_says_so() {
+    let all = ["One", "Two", "Three", "Four"].map(Device::new);
+    let mut n: Vec<Node> = all.iter().map(Device::start).collect();
+    join(&n[0], "One", &n[1], "Two");
+    join(&n[1], "Two", &n[2], "Three");
+    join(&n[2], "Three", &n[3], "Four");
+    all_know_all(&[(&n[0], "One"), (&n[1], "Two"), (&n[2], "Three"), (&n[3], "Four")]);
+    here(&n[0], "Four");
+    settle();
+    let four = n.pop().unwrap();
+    drop(four);
+    let three = &n[2];
+    assert_eq!(hang_on(&n[0], "Two").iter().map(|d| d.0.as_str()).collect::<Vec<_>>(), ["Four", "Three"]);
+    // From the third one's side only the first is parted; the last hangs on it by hand.
+    assert_eq!(hang_on(three, "Two").iter().map(|d| d.0.as_str()).collect::<Vec<_>>(), ["One"]);
+    forget_events(&[&n[0], three]);
+    assert_eq!(part(three, "forget", "Two", true, &["One"]), [""; 0]);
+    until("the first heard", || has(&n[0], "Two").is_none().then_some(()));
+    settle();
+    let four = all[3].start();
+    until("the last heard", || has(&four, "Two").is_none().then_some(()));
+    all_know_all(&[(&n[0], "One"), (&n[2], "Three"), (&four, "Four")]);
+    here(&n[0], "Four");
+    settle();
+    nobody_flickered(&[&n[0], three, &four]);
+}
+
+#[test]
+fn it_does_not_matter_whether_who_stays_or_who_goes_is_heard_first() {
+    // Five in a row, so that one of them stands on the other side of a second.
+    let names = ["One", "Two", "Three", "Four", "Five"];
+    let all = names.map(Device::new);
+    let n: Vec<Node> = all.iter().map(Device::start).collect();
+    for i in 0..4 {
+        join(&n[i], names[i], &n[i + 1], names[i + 1]);
+    }
+    let each: Vec<(&Node, &str)> = n.iter().zip(names).collect();
+    all_know_all(&each);
+    here(&n[4], "One");
+    here(&n[4], "Three");
+    settle();
+    let stay = [&n[0], &n[2], &n[3], &n[4]];
+    forget_events(&stay);
+    // It passes on no word of who is whose, so the removal comes alone.
+    n[4].ok("introduce", json!({"on": false}));
+    assert_eq!(part(&n[4], "forget", "Two", true, &["One"]), [""; 0]);
+    until("all heard", || stay.iter().all(|x| has(x, "Two").is_none()).then_some(()));
+    settle();
+    let left: Vec<(&Node, &str)> = [0, 2, 3, 4].map(|i| each[i]).into();
+    all_know_all(&left);
+    nobody_flickered(&stay);
+    // And with it, afterwards.
+    n[4].ok("introduce", json!({"on": true}));
+    settle();
+    all_know_all(&left);
+    nobody_flickered(&stay);
+    // What hangs on the one between still does: with it, by the old way, goes who was behind it.
+    n[4].ok("forget", json!({"id": here(&n[4], "Four"), "everywhere": true}));
+    until("the third is gone there too", || (names_of(&n[4]) == ["One"]).then_some(()));
+    // The word came first here: said before anything was removed.
+    let (x, y, z) = (Device::new("Xx"), Device::new("Yy"), Device::new("Zz"));
+    let (nx, ny, nz) = (x.start(), y.start(), z.start());
+    join(&nx, "Xx", &ny, "Yy");
+    join(&nx, "Xx", &nz, "Zz");
+    here(&ny, "Zz");
+    let h = Device::new("Ww");
+    let nw = h.start();
+    join(&nx, "Xx", &nw, "Ww");
+    all_know_all(&[(&nx, "Xx"), (&ny, "Yy"), (&nz, "Zz"), (&nw, "Ww")]);
+    let word = ny.engine.vouch_as_is(bytes(&here(&ny, "Ww")), "Ww", now_ms(), &[]).unwrap();
+    say(&ny, "Zz", word);
+    settle();
+    forget_events(&[&ny, &nz, &nw]);
+    part(&ny, "forget", "Xx", true, &["Zz", "Ww"]);
+    until("heard", || (has(&nz, "Xx").is_none() && has(&nw, "Xx").is_none()).then_some(()));
+    settle();
+    all_know_all(&[(&ny, "Yy"), (&nz, "Zz"), (&nw, "Ww")]);
+    nobody_flickered(&[&ny, &nz, &nw]);
+}
+
+#[test]
+fn a_name_he_does_not_know_goes_everywhere_while_the_rest_stay() {
+    let all = ["Hub", "Desk", "Phone", "Late", "Thief"].map(Device::new);
+    let [h, a, b, c, t] = &all;
+    let (nh, na, nb, nc, nt) = (h.start(), a.start(), b.start(), c.start(), t.start());
+    for (n, name) in [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nt, "Thief")] {
+        join(&nh, "Hub", n, name);
+    }
+    // The thief had the phone in hand too: what stays would hold it.
+    join(&nb, "Phone", &nt, "Thief");
+    all_know_all(&[(&nh, "Hub"), (&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nt, "Thief")]);
+    here(&nc, "Phone");
+    settle();
+    drop(nc);
+    assert_eq!(part(&na, "forget", "Hub", true, &["Late", "Phone"]), ["Thief"]);
+    until("the phone too", || (names_of(&nb) == ["Desk", "Late"]).then_some(()));
+    let nc = c.start();
+    until("and the late one", || (names_of(&nc) == ["Desk", "Phone"]).then_some(()));
+    // The thief's goes on talking of itself, and of the hub.
+    let hub = bytes(has(&nt, "Hub").unwrap()["id"].as_str().unwrap());
+    let word = nt.engine.vouch_as_is(hub, "Hub", now_ms(), &[]).unwrap();
+    say(&nc, "Desk", word);
+    settle();
+    for (n, others) in [(&na, ["Late", "Phone"]), (&nb, ["Desk", "Late"]), (&nc, ["Desk", "Phone"])] {
+        assert_eq!(names_of(n), others);
+    }
+}
+
+#[test]
+fn what_the_removed_one_says_later_against_those_that_stay_does_not_count_whoever_passes_it_on() {
+    let all = ["Hub", "Desk", "Phone", "Late", "Extra", "More"].map(Device::new);
+    let [h, a, b, c, e, m] = &all;
+    let (nh, na, nb, nc, ne, nm) = (h.start(), a.start(), b.start(), c.start(), e.start(), m.start());
+    for (n, name) in [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&ne, "Extra"), (&nm, "More")] {
+        join(&nh, "Hub", n, name);
+    }
+    let all = [(&nh, "Hub"), (&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&ne, "Extra"), (&nm, "More")];
+    all_know_all(&all);
+    // This one the late one has by hand.
+    join(&nc, "Late", &nm, "More");
+    here(&nc, "Desk");
+    settle();
+    drop(nc);
+    assert_eq!(part(&na, "forget", "Hub", true, &["Phone", "Late", "Extra", "More"]), [""; 0]);
+    until("all heard", || [&nb, &ne, &nm].iter().all(|n| has(n, "Hub").is_none()).then_some(()));
+    drop((na, nb, ne, nm));
+    // The late one meets the hub alone, and believes it: it has heard nothing.
+    let nc = c.start();
+    let late = here(&nh, "Late");
+    let id = |name: &str| has(&nh, name).unwrap()["id"].clone();
+    let (phone, extra, more) = (id("Phone"), id("Extra"), id("More"));
+    nh.ok("forget", json!({"id": phone, "everywhere": true}));
+    // As an older version says it, and with a time that no word can beat.
+    let who = key(extra.as_str().unwrap());
+    let gone = Gone { who, age_ms: 0, seen_ms: now_ms() + 2 * DAY, again: false };
+    assert!(nh.engine.send_as_is(bytes(&late), &gone.into()));
+    nh.ok("demote", json!({"id": more}));
+    until("it is believed there", || {
+        (has(&nc, "Phone").is_none() && has(&nc, "Extra").is_none() && !is_own(&nc, "More")).then_some(())
+    });
+    drop(nh);
+    // The desk alone puts it right.
+    let na = a.start();
+    until("they are back", || ["Phone", "Extra", "More"].iter().all(|x| is_own(&nc, x)).then_some(()));
+    let (nb, ne, nm) = (b.start(), e.start(), m.start());
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&ne, "Extra"), (&nm, "More")]);
+    settle();
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&ne, "Extra"), (&nm, "More")]);
+    nobody_flickered(&[&na, &nb, &ne, &nm]);
+    for n in [&na, &nb, &ne, &nm] {
+        assert_eq!((count(n, "removed_by"), count(n, "demoted")), (0, 0));
+    }
+    // In another's name it needs that one's signature.
+    let m = Parted {
+        by: key(&here(&ne, "Desk")),
+        who: key(&here(&ne, "Phone")),
+        at_ms: now_ms(),
+        guest: false,
+        again: false,
+        stays: List::new(Vec::new()).unwrap(),
+        signature: Box::new([1; 64]),
+        seen_ms: 0,
+        age_ms: 0,
+        told_ms: 0,
+    };
+    say(&ne, "Late", m);
+    settle();
+    assert!(is_own(&nc, "Phone"));
+}
+
+#[test]
+fn a_hub_that_is_a_guest_from_now_on_parts_nobody_he_keeps() {
+    let all = ["Hub", "Desk", "Phone", "Late", "Thief"].map(Device::new);
+    let [h, a, b, c, t] = &all;
+    let (nh, na, nb, nc, nt) = (h.start(), a.start(), b.start(), c.start(), t.start());
+    for (n, name) in [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nt, "Thief")] {
+        join(&nh, "Hub", n, name);
+    }
+    all_know_all(&[(&nh, "Hub"), (&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nt, "Thief")]);
+    here(&nc, "Phone");
+    settle();
+    drop(nc);
+    assert_eq!(part(&na, "demote", "Hub", true, &["Phone", "Late"]), ["Thief"]);
+    until("the phone heard", || (!is_own(&nb, "Hub") && has(&nb, "Thief").is_none()).then_some(()));
+    drop(na);
+    let nc = c.start();
+    until("the late one heard", || (!is_own(&nc, "Hub") && has(&nc, "Thief").is_none()).then_some(()));
+    settle();
+    let na = a.start();
+    here(&na, "Late");
+    settle();
+    assert_eq!(names_of(&na), ["Hub", "Late", "Phone"]);
+    assert_eq!(names_of(&nb), ["Desk", "Hub", "Late"]);
+    assert_eq!(names_of(&nc), ["Desk", "Hub", "Phone"]);
+    assert!([&na, &nb, &nc].iter().all(|n| !is_own(n, "Hub")));
+    assert!(is_own(&na, "Phone") && is_own(&nb, "Late") && is_own(&nc, "Desk"));
+}
+
+#[test]
+fn gone_only_here_leaves_here_whom_he_keeps_and_no_list_means_as_ever() {
+    let all = ["Hub", "Desk", "Phone", "Late"].map(Device::new);
+    let [h, a, b, c] = &all;
+    let (nh, na, nb, nc) = (h.start(), a.start(), b.start(), c.start());
+    for (n, name) in [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late")] {
+        join(&nh, "Hub", n, name);
+    }
+    all_know_all(&[(&nh, "Hub"), (&na, "Desk"), (&nb, "Phone"), (&nc, "Late")]);
+    // The two stand by each other too, so the kept one goes on speaking of the other.
+    join(&nb, "Phone", &nc, "Late");
+    here(&na, "Phone");
+    settle();
+    let hub = has(&na, "Hub").unwrap()["id"].clone();
+    for bad in [json!("Phone"), json!(["Phone"]), json!([1])] {
+        assert_eq!(na.ask("forget", json!({"id": hub, "keep": bad}))["ok"], false);
+    }
+    assert_eq!(names_of(&na), ["Hub", "Late", "Phone"], "nothing was done by halves");
+    assert_eq!(part(&na, "forget", "Hub", false, &["Phone"]), ["Late"]);
+    settle();
+    assert_eq!(names_of(&na), ["Phone"]);
+    assert_eq!(has(&na, "Phone").unwrap()["added_by"], Value::Null);
+    assert_eq!((names_of(&nb), names_of(&nc)), (vec!["Desk".into(), "Hub".into(), "Late".into()], vec!["Desk".into(), "Hub".into(), "Phone".into()]));
+    drop(na);
+    let na = a.start();
+    here(&na, "Phone");
+    settle();
+    assert_eq!(names_of(&na), ["Phone"]);
+    // None kept.
+    let also = part(&nb, "forget", "Hub", false, &[]);
+    assert_eq!((also, names_of(&nb)), (vec!["Desk".into()], vec!["Late".into()]));
+    let (x, y, z) = (Device::new("Xx"), Device::new("Yy"), Device::new("Zz"));
+    let (nx, ny, nz) = (x.start(), y.start(), z.start());
+    join(&nx, "Xx", &ny, "Yy");
+    join(&nx, "Xx", &nz, "Zz");
+    until("known", || (is_own(&ny, "Zz") && is_own(&nz, "Yy")).then_some(()));
+    assert_eq!(part(&ny, "forget", "Xx", false, &[]), ["Zz"]);
+    assert_eq!(names_of(&ny), [""; 0]);
+    let also = nz.ok("forget", json!({"id": here(&nz, "Xx"), "everywhere": false}))["also"].clone();
+    assert_eq!((also[0]["name"].clone(), names_of(&nz)), (json!("Yy"), vec![]));
 }

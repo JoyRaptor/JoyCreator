@@ -179,6 +179,67 @@ public class OverlayVideoPreviewView extends FrameLayout {
         @Nullable android.graphics.Bitmap bitmap;
         long bucketMs = Long.MIN_VALUE;     // source bucket the bitmap shows
         long pendingBucketMs = Long.MIN_VALUE; // bucket a worker decode is in flight for
+        /** The picture with its colour key taken out, for the plain preview, and the key it was made and asked with. */
+        @Nullable android.graphics.Bitmap keyed;
+        @Nullable float[] keyedWith, keyAsked;
+        boolean keying;   // one at a time: a slider asks sixty times a second
+    }
+
+    /** A picture's colour key as numbers, or null without one: colour, then parameters, as the film's shader takes them. */
+    @Nullable
+    private static float[] keyOf(@NonNull Clip c) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = c.getCompositing();
+        if (!c.isImageClip() || !com.fadcam.ui.faditor.model.ChromaKey.isActive(cs)) return null;
+        float[] k = java.util.Arrays.copyOf(com.fadcam.ui.faditor.model.ChromaKey.packColor(cs), 7);
+        System.arraycopy(com.fadcam.ui.faditor.model.ChromaKey.packParams(cs), 0, k, 3, 4);
+        return k;
+    }
+
+    /** A copy of the picture without its key colour; null when there is no memory for it, or the picture went away. */
+    @Nullable
+    private static android.graphics.Bitmap keyed(@NonNull android.graphics.Bitmap b, @NonNull float[] key) {
+        try {
+            int w = b.getWidth(), h = b.getHeight();
+            int[] px = new int[w * h];
+            b.getPixels(px, 0, w, 0, 0, w, h);
+            com.fadcam.ui.faditor.model.ChromaKey.keyPixels(px, java.util.Arrays.copyOf(key, 3), java.util.Arrays.copyOfRange(key, 3, 7));
+            return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        } catch (OutOfMemoryError | IllegalStateException e) {
+            FLog.w(TAG, "a still's colour key could not be drawn", e);
+            return null;
+        }
+    }
+
+    /** What the plain preview draws for a still: the picture, or with a colour key on it the keyed one (STU-stillkey). */
+    @NonNull
+    private android.graphics.Bitmap shownStill(@NonNull Clip c, @NonNull StillFrame sf) {
+        float[] key = keyOf(c);
+        if (key == null) return sf.bitmap;
+        if (!sf.keying && !java.util.Arrays.equals(key, sf.keyedWith) && !java.util.Arrays.equals(key, sf.keyAsked)) {
+            sf.keyAsked = key;
+            final android.graphics.Bitmap from = sf.bitmap;
+            // From a copy: the picture may be given back while the worker still reads it.
+            final android.graphics.Bitmap own;
+            try { own = from.copy(android.graphics.Bitmap.Config.ARGB_8888, false); } catch (OutOfMemoryError e) { return from; }
+            final String id = c.getId();
+            try {
+                sf.keying = true;
+                stillExecutor.execute(() -> {
+                    final android.graphics.Bitmap made = own == null ? null : keyed(own, key);
+                    if (own != null) own.recycle();
+                    post(() -> {
+                        sf.keying = false;
+                        if (made == null) return;
+                        if (stills.get(id) != sf || sf.bitmap != from) { made.recycle(); invalidate(); return; }
+                        if (sf.keyed != null) sf.keyed.recycle();
+                        sf.keyed = made;
+                        sf.keyedWith = key;
+                        invalidate();
+                    });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException ignored) { sf.keying = false; }   // detached
+        }
+        return sf.keyed != null ? sf.keyed : sf.bitmap;
     }
 
     // Gesture state (SpriteOverlayView contract).
@@ -1248,6 +1309,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             java.util.Map.Entry<String, StillFrame> e = it.next();
             if (!visibleIds.contains(e.getKey())) {
                 if (e.getValue().bitmap != null) recycleStill(e.getValue().bitmap);
+                if (e.getValue().keyed != null) e.getValue().keyed.recycle();
                 it.remove();
                 changed = true;
             }
@@ -1259,6 +1321,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         final boolean picture = clip.isImageClip();
         final Uri uri = callback != null && !picture ? callback.resolveSeekable(clip) : clip.getSourceUri();
         final String id = clip.getId();
+        final float[] key = fxSurface == null ? keyOf(clip) : null;
         final Runnable task = () -> {
             android.graphics.Bitmap frame = null;
             android.media.MediaMetadataRetriever r = null;
@@ -1274,10 +1337,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 if (r != null) { try { r.release(); } catch (Exception ignored) { } }
             }
             final android.graphics.Bitmap result = frame;
+            // Keyed at once, so its key colour never shows for a moment first.
+            final android.graphics.Bitmap without = result == null || key == null ? null : keyed(result, key);
             post(() -> {
                 StillFrame sf = stills.get(id);
                 if (sf == null) { // clip left visibility while we decoded
                     if (result != null) recycleStill(result);
+                    if (without != null) without.recycle();
                     return;
                 }
                 if (picture && result == null) {   // cannot be read: not asked again on every tick
@@ -1287,6 +1353,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     if (sf.bitmap != null) recycleStill(sf.bitmap);
                     sf.bitmap = result;
                     sf.bucketMs = bucketMs;
+                    if (sf.keyed != null) sf.keyed.recycle();
+                    sf.keyed = without;
+                    sf.keyedWith = without == null ? null : key;
+                    sf.keyAsked = null;
                 }
                 if (sf.pendingBucketMs == bucketMs) sf.pendingBucketMs = Long.MIN_VALUE;
                 invalidate();
@@ -1352,7 +1422,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             int kept = canvas.save();
             canvas.clipRect(r);   // the film ends at the canvas (applyTransform does this for the playing video)
             if (rot != 0f) canvas.rotate(rot, cx, cy);
-            canvas.drawBitmap(sf.bitmap, null, new RectF(
+            canvas.drawBitmap(shownStill(c, sf), null, new RectF(
                     cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f), stillPaint);
             canvas.restoreToCount(kept);
             com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, ms);
@@ -1957,6 +2027,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         releasePlayer();
         for (StillFrame sf : stills.values()) {
             if (sf.bitmap != null && !sf.bitmap.isRecycled()) recycleStill(sf.bitmap);
+            if (sf.keyed != null) sf.keyed.recycle();
         }
         stills.clear();
         stillExecutor.shutdownNow();

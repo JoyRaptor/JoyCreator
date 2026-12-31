@@ -129,6 +129,7 @@ final class PortalJump extends ScrollView {
                 row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, new android.graphics.drawable.ColorDrawable(-1)));
                 row.setFocusable(true);
                 row.setOnClickListener(v -> go.to(o));
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(row, o.name);
             } else {
                 TextView why = line(c, 13);
                 why.setTypeface(PortalSkin.plex(c));

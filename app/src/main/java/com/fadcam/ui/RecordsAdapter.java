@@ -2521,7 +2521,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             return 0;
         }
         
-        if (safeMediaProbeMode) {
+        if (safeMediaProbeMode || !com.fadcam.ui.library.VideoLengths.ffprobeRuns()) {
             FLog.d(TAG, "probe_mode=safe_mmr uri=" + videoUri);
             return getVideoDurationWithMmr(videoUri, "safe_mmr");
         }

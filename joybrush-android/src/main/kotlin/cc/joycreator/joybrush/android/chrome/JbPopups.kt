@@ -25,6 +25,10 @@ object JbPopups {
         /** Show [words] as the app's banner. [liftDp] raises it above a bar the room keeps along the bottom. */
         fun note(context: Context, words: CharSequence, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float)
 
+        /** [words] with a button, for as long as [goesOn] says so: the banner has no time of its own. */
+        fun noteWhile(context: Context, words: CharSequence, kind: JbNoteKind, action: CharSequence, onAction: Runnable, liftDp: Float, goesOn: () -> Boolean) =
+            note(context, words, kind, true, action, onAction, liftDp)
+
         /** Take away the banner showing, if any (a hover label when the pen moves off). */
         fun cancelNote()
 
@@ -61,6 +65,17 @@ object JbPopups {
         } else {
             deliver(context, shown, k, long, action, onAction, liftDp)
         }
+    }
+
+    /**
+     * A note about something that is going on, with the button that ends it: it stays as long as [goesOn] and then goes by
+     * itself. Main thread.
+     */
+    fun noteWhile(context: Context, message: String, action: String, liftDp: Float = 0f, goesOn: () -> Boolean, onAction: () -> Unit) {
+        val shown = PlainWords.forPerson(message)
+        val h = host
+        if (h == null) deliver(context, shown, JbNoteKind.guess(shown), true, action, Runnable(onAction), liftDp)
+        else h.noteWhile(context, shown, JbNoteKind.guess(shown), action, Runnable(onAction), liftDp, goesOn)
     }
 
     private fun deliver(context: Context, words: String, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float) {

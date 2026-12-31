@@ -161,6 +161,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 368 | A slide as an object on top | the same, "An object on top" | moves and keys like an object | layers | none (near: owed_slide_assets, no film) |
 | 80 | A card from an HTML file | double-tap a slide, the file icon | the page is the card after Apply | large file | none (near: StudioHtmlFileTest, no film) |
 | 1430 | A card on top, changed by hand | tap, tap again, Card | words, style, picture, font; one Undo each | web pictures | none (near: StudioCardOnTopTest, no film) |
+| 1431 | One tap picks a title or picture, the second opens its drawer | tap it, tap it again | the drawer opens, also on a small one and on its corner; a corner pulled still makes it bigger; a double tap changes nothing, and brings up a title's keyboard | double tap | StateWalkSmallTapTest: green (red before STU-smalltap: the handles took the tap, a slider in the drawer the second touch) |
 | 79 | My online library | Slide code, My online library | picture, style, font on the card | offline film | none (near: StudioOnlineLibraryTest, film by code) |
 | 708 | A document on the video | Add, Document | scrolls by its keys, same in the film | looks, links | none (near: doc_studio, a probe, not the film) |
 

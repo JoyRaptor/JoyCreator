@@ -165,6 +165,11 @@ public class ExportDeathTest {
         check(watch.contains("JOBS.dismiss(LiveJobs.Kind.EXPORT)"), "an ending it missed takes the pill down");
         check(body(strip, "private void onPillTapped(").contains("openEditorOn("),
                 "tapping a dead export's pill opens the project, whose editor offers Retry");
+        check(ask.contains("LiveStrip.exportAsked()") && ask.indexOf("throw ") < ask.indexOf("LiveStrip.exportAsked()"),
+                "the pill knows of an export from the asking on, and of no refused one");
+        check(body(strip, "public static void exportAsked(").contains("JOBS.start(LiveJobs.Kind.EXPORT"), "and shows it, so it is watched");
+        check(watch.contains("diedExportProjectId != null") && watch.indexOf("JOBS.dismiss(") < watch.indexOf("JOBS.fail("),
+                "a death Studio has told leaves the pill");
 
         System.out.println("ExportDeathTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

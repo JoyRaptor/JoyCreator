@@ -8,7 +8,6 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
@@ -100,7 +99,7 @@ public final class SoundWalkVideoTest {
         });
         w.step("the film clip itself replaced", () -> {
             File other = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
-            MotionFootageTransitionTest.filmBouncing(other, SoundWalkRig.FPS, 8 * SoundWalkRig.FPS, 1, 240 / SoundWalkRig.FPS);
+            SoundWalkRig.film(other, true);
             Uri before = clip(w, 0).getSourceUri();
             SoundWalkRig.Picker files = new SoundWalkRig.Picker(other);
             Emu.ins().addMonitor(files);

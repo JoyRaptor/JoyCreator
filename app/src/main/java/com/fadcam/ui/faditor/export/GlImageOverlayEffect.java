@@ -264,8 +264,8 @@ final class GlImageOverlayEffect implements GlEffect {
                 long editorUs = presentationTimeUs + editorTimeOffsetMs * 1000L;
                 long periodUs = cadence != null ? cadence.observe(editorUs) : 0L;
                 for (TextOverlayItem o : items) {
-                    if (!o.isVisibleAt(t)) {
-                        if (t > o.getEndMs()) forget(o);   // time only moves forward in an item
+                    if (!FilmMoment.shows(o, t)) {
+                        if (t >= o.getEndMs()) forget(o);   // time only moves forward in an item
                         continue;
                     }
                     if (!o.isImage()) {

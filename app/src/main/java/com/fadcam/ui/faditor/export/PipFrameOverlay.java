@@ -26,7 +26,7 @@ import com.fadcam.ui.faditor.model.Clip;
  * for the measurement that forced it) and carry
  * the SAME transform conventions as {@code CompositeExportOverlay}'s NORMAL-blend
  * PiP pass (absolute-timeline sampling via {@code KeyframeSet.valueAt}, the
- * preview's DEFAULT_* fallbacks, end-inclusive window, full-fit scale reference)
+ * preview's DEFAULT_* fallbacks, the window of FilmMoment, full-fit scale reference)
  * — keep the two in lockstep. Positioning stays on the proven Canvas path so the
  * shader can blend with plain full-frame UVs (the export transition wrapper
  * samples its bitmap overlay with unflipped video UVs — device-proven).
@@ -83,9 +83,7 @@ final class PipFrameOverlay extends BitmapOverlay {
      */
     boolean activeAt(long presentationTimeUs) {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        return timelineMs >= start && timelineMs <= end;
+        return FilmMoment.shows(clip, timelineMs);
     }
 
     private int sourceW, sourceH;
@@ -115,13 +113,11 @@ final class PipFrameOverlay extends BitmapOverlay {
         canvas.drawColor(0, PorterDuff.Mode.CLEAR);
 
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs; // →editor time (§2d)
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
         // Empty paths return the IDENTITY-STABLE transparent bitmap: BitmapOverlay
         // re-uploads only on instance change, so this uploads once and stays
         // transparent — returning the mutated scratch here would leave the LAST
         // PiP frame on screen past the window (texture keyed to that instance).
-        if (timelineMs < start || timelineMs > end) return transparent;
+        if (!FilmMoment.shows(clip, timelineMs)) return transparent;
 
         KeyframeSet kf = clip.getOverlayTransform();
         float opacity = kf == null ? 1f : Math.max(0f, Math.min(1f,

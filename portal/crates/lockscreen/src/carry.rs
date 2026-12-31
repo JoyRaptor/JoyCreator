@@ -43,6 +43,10 @@ pub const REMOVE: u8 = 8;
 /// nothing of the screen is in the answer.
 pub const PROBE: u8 = 9;
 
+/// Asks which devices are on the list, for Portal to set it right. Answer: [`OK`] and the list as
+/// [`Ticked::to_bytes`] writes it: names and public keys, nothing secret.
+pub const LIST: u8 = 10;
+
 /// First byte of an answer: done.
 pub const OK: u8 = 0;
 /// First byte of an answer: not done; the second byte says why.
@@ -157,6 +161,7 @@ impl<D: Desktop> Carry<D> {
             },
             (NEXT, []) => self.next(now_ms),
             (WHO, []) => self.service.0.to_vec(),
+            (LIST, []) => [&[OK][..], &self.guard.ticked().to_bytes()].concat(),
             (PROBE, []) => match self.guard.probe() {
                 Some(answers) => vec![OK, answers],
                 None => Self::no(why_byte(Refused::NotLocked)),

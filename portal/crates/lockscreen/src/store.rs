@@ -36,6 +36,11 @@ pub trait Vault {
 /// With it comes its public half, which devices are given. The two are kept as one piece of 64 bytes,
 /// so that one cannot be there without the other.
 pub fn service_key(vault: &dyn Vault) -> Option<(Secret, DeviceId)> {
+    key_at(vault, KEY)
+}
+
+/// The same for a key kept under another name: a device's own key for the lock screen is kept so too.
+pub fn key_at(vault: &dyn Vault, name: &str) -> Option<(Secret, DeviceId)> {
     let split = |kept: &[u8]| {
         let (secret, public) = kept.split_first_chunk::<32>()?;
         Some((
@@ -43,15 +48,15 @@ pub fn service_key(vault: &dyn Vault) -> Option<(Secret, DeviceId)> {
             DeviceId(public.try_into().ok()?),
         ))
     };
-    match vault.read(KEY).ok()? {
+    match vault.read(name).ok()? {
         Some(kept) => split(&kept),
         None => {
             let (secret, public) = Secret::fresh()?;
             let both = zeroize::Zeroizing::new([&secret.bytes()[..], &public.0].concat());
-            if !vault.write(KEY, &both) {
+            if !vault.write(name, &both) {
                 return None;
             }
-            let back = zeroize::Zeroizing::new(vault.read(KEY).ok()??);
+            let back = zeroize::Zeroizing::new(vault.read(name).ok()??);
             (*back == *both).then_some((secret, public))
         }
     }

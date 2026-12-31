@@ -500,5 +500,7 @@ pub fn all() -> Vec<Message> {
         ThinkNow { req, ready: true, model: good(Line::new("openrouter/free")) }.into(),
         SyncTalk { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         SyncData { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        LockTalk { what: 3, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        LockPiece { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]
 }

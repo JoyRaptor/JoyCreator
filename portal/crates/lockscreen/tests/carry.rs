@@ -3,7 +3,7 @@
 
 use joyportal_contract::wire::DeviceId;
 use joyportal_lockscreen::carry::{
-    BEGIN, Carry, ENROL, KNOCK, LAST, MORE, NEXT, NO, OK, PROBE, REMOVE, SHOWING, TAKE, WHO,
+    BEGIN, Carry, ENROL, KNOCK, LAST, LIST, MORE, NEXT, NO, OK, PROBE, REMOVE, SHOWING, TAKE, WHO,
     WHY_NO_ROOM, WHY_NOT_KEPT, WHY_NOT_UNLOCKED, WHY_NOTHING_NEW, WHY_UNKNOWN, why_byte,
 };
 use joyportal_lockscreen::guard::{Desktop, Event, Guard, Log, QUIET_MS, Refused, Showing};
@@ -167,7 +167,8 @@ fn the_carrier_can_say_only_the_few_things_there_are() {
         &[][..],
         &[0],
         // The number after the last message there is, and ones far off.
-        &[PROBE + 1],
+        &[LIST + 1],
+        &[LIST, 0],
         &[200],
         &[255, 1, 2, 3],
         // The asking kinds take nothing after them.

@@ -1569,6 +1569,24 @@ messages! {
         /// At least one byte.
         bytes: Bytes<SYNC_MAX>,
     } where |m| !m.bytes.as_slice().is_empty();
+
+    // ---- 0x0900-0x0901: the lock screen from afar ----
+
+    /// One step of the lock screen from afar, between an own device and a computer: keys swapped, a number asked, a
+    /// handshake, a sealed press, what shows. What is in it is the lock screen service's own affair; whoever carries
+    /// it can read nothing that is typed. Since 1.21.
+    0x0900 LockTalk (Talk, Own, 1205) {
+        /// Which step.
+        what: u8,
+        /// The step's own bytes.
+        bytes: Bytes<1200>,
+    };
+
+    /// A sealed piece of the lock screen's picture; with no bytes, the ask for the next one. Since 1.21.
+    0x0901 LockPiece (Screen, Own, 65556) {
+        /// The piece.
+        bytes: Bytes<65552>,
+    };
 }
 
 impl Kind {
@@ -1588,6 +1606,7 @@ impl Kind {
             Kind::SyncTalk | Kind::SyncData => 17,
             Kind::Ask | Kind::AnswerPiece | Kind::AnswerEnd | Kind::AskStop | Kind::ThinkWatch | Kind::ThinkNow => 19,
             Kind::Feel | Kind::Felt | Kind::PointerIs => 20,
+            Kind::LockTalk | Kind::LockPiece => 21,
             Kind::Introduce | Kind::ForgetKey => 16,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,

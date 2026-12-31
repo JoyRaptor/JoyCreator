@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Taimer</string>
+    <string name="title_timer_off">Väljas</string>
+    <string name="title_timer_down">Loe alla</string>
+    <string name="title_timer_up">Loe üles</string>
+    <string name="title_timer_of">Loeb</string>
+    <string name="title_timer_of_title">See tiitel</string>
+    <string name="title_timer_of_film">Kogu film</string>
+    <string name="title_timer_shows">Näitab</string>
+    <string name="title_timer_frames">Kaadrid</string>
+    <string name="title_timer_thousandths">Tuhandikud</string>
+    <string name="title_timer_note_title">Loeb tiitli algusest lõpuni. „Väljas“ toob su sõnad tagasi.</string>
+    <string name="title_timer_note_film">Järgib filmi enda aega. „Väljas“ toob su sõnad tagasi.</string>
+    <string name="title_timer_tip_off">Näita sõnu, mille kirjutasid</string>
+    <string name="title_timer_tip_down">Muuda tiitel mahaloenduseks</string>
+    <string name="title_timer_tip_up">Muuda tiitel ülespoole loendavaks</string>
+    <string name="title_timer_tip_of_title">Loe selle tiitli enda aega, algusest lõpuni</string>
+    <string name="title_timer_tip_of_film">Loe koos filmi ajaga</string>
+    <string name="title_timer_tip_frames">Näita sekundite järel kaadreid</string>
+    <string name="title_timer_tip_thousandths">Näita tuhandiksekundeid</string>
+    <string name="title_timer_tip_shows">Näita või peida: %1$s</string>
+    <string name="title_timer_undo_off">Taimer väljas</string>
+    <string name="title_timer_undo_of">Mida taimer loeb</string>
+    <string name="title_timer_undo_shows">Mida taimer näitab</string>
+</resources>

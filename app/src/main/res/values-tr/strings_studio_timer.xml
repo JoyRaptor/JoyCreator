@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Zamanlayıcı</string>
+    <string name="title_timer_off">Kapalı</string>
+    <string name="title_timer_down">Geri say</string>
+    <string name="title_timer_up">İleri say</string>
+    <string name="title_timer_of">Sayar</string>
+    <string name="title_timer_of_title">Bu başlık</string>
+    <string name="title_timer_of_film">Tüm film</string>
+    <string name="title_timer_shows">Gösterir</string>
+    <string name="title_timer_frames">Kareler</string>
+    <string name="title_timer_thousandths">Binde birler</string>
+    <string name="title_timer_note_title">Başlığın başından sonuna kadar sayar. Kapalı, yazdığın sözleri geri getirir.</string>
+    <string name="title_timer_note_film">Filmin kendi zamanını izler. Kapalı, yazdığın sözleri geri getirir.</string>
+    <string name="title_timer_tip_off">Yazdığın sözleri göster</string>
+    <string name="title_timer_tip_down">Başlığı geri sayıma çevir</string>
+    <string name="title_timer_tip_up">Başlığı ileri sayan bir sayaca çevir</string>
+    <string name="title_timer_tip_of_title">Bu başlığın kendi süresini say, başından sonuna</string>
+    <string name="title_timer_tip_of_film">Filmin kendi zamanıyla say</string>
+    <string name="title_timer_tip_frames">Saniyelerden sonra kareleri göster</string>
+    <string name="title_timer_tip_thousandths">Saniyenin binde birlerini göster</string>
+    <string name="title_timer_tip_shows">Göster veya gizle: %1$s</string>
+    <string name="title_timer_undo_off">Zamanlayıcı kapalı</string>
+    <string name="title_timer_undo_of">Zamanlayıcının saydığı</string>
+    <string name="title_timer_undo_shows">Zamanlayıcının gösterdiği</string>
+</resources>

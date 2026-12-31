@@ -228,7 +228,9 @@ public class OverlapClockTest {
         check(view.contains("edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx"), "view: each block is drawn at its own start");
         check(view.contains("clamped - sd.startMs"), "view: a tap seeks inside the clip from its own start");
         check(act.contains("return project.getTimeline().getVideoTrackDurationMs();"), "editor: total length is the timeline's");
-        eq(act.split("tl\\.getClipStartMs\\(selectedClipIndex\\)", -1).length - 1, 3, "editor: the loop playheads use the clip's start");
+        eq(act.split("tl\\.getClipStartMs\\(selectedClipIndex\\)", -1).length - 1, 2, "editor: the loop playheads use the clip's start");
+        // the third asks for the clip the player is in, not the selected one (STU-cutskip)
+        check(act.contains("tl.getClipStartMs(Math.max(0, tl.indexOfClip(playing)))"), "editor: and the playing one's start");
         check(!act.contains("clipStartMs += c.hasLoopExtension()"), "editor: no loop playhead sums lengths");
 
         // 12. Step 5: a transition's length is a length edit. Adding a 1 s blend inside a structural bracket moves a

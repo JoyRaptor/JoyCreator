@@ -69,6 +69,8 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
     @Nullable private ExoPlayer player;
     @Nullable private List<AudioProcessor> chain;
     private boolean prepared = false;
+    /** Of the source's sound track; -1 when it has none, 0 before {@link #prepareAsync}. */
+    private int sourceRate;
     @Nullable private Long parkTargetMs = null;
     /** The editor's last effective level as a gate (1 open until it says otherwise). */
     private float callerGain = 1f;
@@ -112,7 +114,7 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
             // processor, and unmuting it later brought back neither its level nor its fades.
             // The mute itself is the player gate below (R2-AUD-02).
             chain = AudioFxChainFactory.buildPreviewLaneChain(
-                    clip, sampleRateOfSource(), projectSampleRate, fxBypassedSnapshot,
+                    clip, sourceRate = sampleRateOfSource(), projectSampleRate, fxBypassedSnapshot,
                     applyVoiceChain);
             for (AudioProcessor ap : chain) {
                 if (ap instanceof com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor)
@@ -207,7 +209,17 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                     prepared = false;
                 }
             });
-            p.setMediaItem(item);
+            // Only its sound: a sound can be a film's (STU-transfade), and the phone has few video decoders to spare.
+            p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon()
+                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true).build());
+            cc.joycreator.film.RawFilm raw = new cc.joycreator.film.RawFilm(context);
+            if (raw.inPieces(clip.getSourceUri())) {
+                // A recorder's film in pieces has no list to jump by; its own reader does not cut, so the cut goes round it.
+                p.setMediaSource(new androidx.media3.exoplayer.source.ClippingMediaSource(raw.source(item),
+                        clip.getInPointMs() * 1000L, clip.getOutPointMs() * 1000L));
+            } else {
+                p.setMediaItem(item);
+            }
             if (clip.getSpeed() != 1f) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(clip.getSpeed(), 1f));
             p.prepare();
             this.player = p;
@@ -217,6 +229,9 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
             release();
         }
     }
+
+    /** Whether the source has a sound track at all; known once {@link #prepareAsync} has been called. */
+    public boolean hasSoundTrack() { return sourceRate > 0; }
 
     public boolean isReady() {
         return prepared && player != null;

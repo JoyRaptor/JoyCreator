@@ -61,6 +61,7 @@ STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggest
 STUDIO_SUITES="$STUDIO_SUITES templates" # P095 template gallery (TemplatesTest; own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES themes" # P101 fewer themes + P094 theme packs (ThemesTest; own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES sounddrawer" # AUD-1 sound drawer (SoundDrawerTest; own line so the list above merges cleanly)
+STUDIO_SUITES="$STUDIO_SUITES blendsound" # STU-transfade both clips heard under a transition (BlendSoundTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES clippan" # AUD-1b video/PiP sound pan (ClipPanTest; own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES docobject" # DOC-1j/k/s Studio document object: model, keys, save/reopen, copy, DocWindow
 STUDIO_SUITES="$STUDIO_SUITES cleansound" # AUD-1c clean-up copy of a video clip's / PiP's sound: model, save/reopen, card On/Off/x/Undo

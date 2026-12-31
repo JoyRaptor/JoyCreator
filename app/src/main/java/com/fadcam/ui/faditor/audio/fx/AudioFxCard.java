@@ -215,11 +215,26 @@ public final class AudioFxCard {
     /** This card with every knob as it is at {@code ms}, and no keys. */
     @NonNull
     AudioFxCard at(double ms) {
-        AudioFxCard c = copy();
-        c.keys.clear();
+        AudioFxCard c = copyWithoutKeys(slot);   // asked for every buffer of the sound: not with all the keys each time
         AudioFxTypes.Type t = type();
         if (t != null) for (AudioFxTypes.Param p : t.params) if (p.keyed) c.set(p.name, getAt(p.name, ms));
         return c;
+    }
+
+    /** The last key at or before {@code ms}, or null. */
+    @Nullable
+    Long keyUpTo(long ms) { return keys.floorKey(ms); }
+
+    /** The first key after {@code ms}, or null. */
+    @Nullable
+    Long keyAfter(long ms) { return keys.higherKey(ms); }
+
+    /** A knob that moves, as the key at exactly {@code key} has it; as the card has it where there is no key. */
+    float atKey(@Nullable Long key, @NonNull String name) {
+        Map.Entry<Long, Map<String, Float>> k = key == null ? null : keys.floorEntry(key);
+        AudioFxTypes.Type t = type();
+        AudioFxTypes.Param p = t == null ? null : t.param(name);
+        return k == null || p == null ? get(name) : held(k, name, p);
     }
 
     public boolean isSet(@NonNull String name) { return values.containsKey(name); }
@@ -232,6 +247,13 @@ public final class AudioFxCard {
 
     @NonNull
     AudioFxCard copyAs(int newSlot) {
+        AudioFxCard c = copyWithoutKeys(newSlot);
+        c.copyKeys(this);
+        return c;
+    }
+
+    @NonNull
+    private AudioFxCard copyWithoutKeys(int newSlot) {
         AudioFxCard c = new AudioFxCard(id, newSlot);
         c.enabled = enabled;
         c.live = live;
@@ -246,7 +268,6 @@ public final class AudioFxCard {
         c.own.putAll(own);
         c.turns = turns;
         c.turnsOf = turnsOf;
-        for (Map.Entry<Long, Map<String, Float>> e : keys.entrySet()) c.keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
         return c;
     }
 

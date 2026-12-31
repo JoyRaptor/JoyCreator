@@ -7,6 +7,7 @@ import android.graphics.Rect;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.fx.FxStack;
 import com.fadcam.ui.faditor.keyframe.Easing;
 import com.fadcam.ui.faditor.keyframe.KeyframeSet;
 import com.fadcam.ui.faditor.model.Clip;
@@ -35,7 +36,11 @@ public final class StillLayerStackWalkTest {
         for (int i = 0; i < 2; i++) p.getTimeline().addClip(from.getTimeline().getClip(i));
         Clip video = new Clip(from.getTimeline().getClip(0).getSourceUri(), 8000);
         video.setAudioMuted(true);
-        if (effect) video.getFx().add("invert");
+        if (effect) {
+            FxStack fx = new FxStack();
+            fx.add("invert");
+            video.setFx(fx);
+        }
         lay(p, video, "video", 2, 0, 0.6f);
         for (int i = 0; i < 2; i++) {
             Clip red = new Clip(SolidColourFile.ensure(w.app, Color.RED, 0f), 2000);

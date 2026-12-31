@@ -74,6 +74,8 @@ public final class SoundEffectsTab {
         default void stopPlayback() {}
         /** Whether the timeline is playing: a preview steps aside for it. */
         default boolean isPlaying() { return false; }
+        /** The clip's film is known to have no sound track: no cleaning is offered. */
+        default boolean noSound() { return false; }
     }
 
     /** Clips with a clean-up being made, and how far along it is (-1 = no figure yet). */
@@ -122,7 +124,7 @@ public final class SoundEffectsTab {
         fill[0] = () -> {
             root.removeAllViews();
             ticks.clear();
-            shown[0] = signature(clip);
+            shown[0] = signature(clip, host);
             root.addView(header(ctx, host));
             // VOX-3b: a clean-up being previewed sits on top, with Before / After, Cancel and Apply
             final CleanUpPreview pv = CleanUpPreview.forClip(clip.getId());
@@ -169,7 +171,7 @@ public final class SoundEffectsTab {
         // Undo, redo and a finished clean-up change the clip behind this tab: the drawer's tick
         // redraws only when something it shows actually changed.
         root.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
-            if (!signature(clip).equals(shown[0])) fill[0].run();
+            if (!signature(clip, host).equals(shown[0])) fill[0].run();
             else for (Runnable r : ticks) r.run();   // EQ-1b: what follows the playhead
         });
         return root;
@@ -182,13 +184,13 @@ public final class SoundEffectsTab {
     }
 
     /** Everything the tab draws, as text, so the tick can tell when to redraw. */
-    private static String signature(@NonNull AudioParams clip) {
+    private static String signature(@NonNull AudioParams clip, @NonNull Host host) {
         AudioFxStack fx = clip.getAudioFx();
         Float baking = BAKING.get(clip.getId());
         CleanUpTarget cleanUp = CleanUpTarget.of(clip);
         return (fx == null ? "-" : cardsShown(fx)) + "|" + clip.isVoiceFxEnabled() + "|"
                 + (cleanUp == null ? "" : java.util.Arrays.toString((String[]) cleanUp.snapshot()))
-                + "|" + (baking != null);   // the card's bar moves by itself
+                + "|" + (baking != null) + host.noSound();   // the card's bar moves by itself
     }
 
     /** The cards as text; an EQ's own graph follows its points itself, so they are left out (no redraw under a finger). */
@@ -248,10 +250,16 @@ public final class SoundEffectsTab {
                                @NonNull Runnable[] fill) {
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
+        boolean silent = host.noSound();
         for (SoundEffectCatalog.Family f : SoundEffectCatalog.Family.values()) {
+            if (silent && f == SoundEffectCatalog.Family.OLDER) continue;   // cleaning, all of it
             TextView label = ObjectDrawer.Kit.sectionLabel(ctx, familyName(ctx, f));
             label.setPadding(0, dp(ctx, 10), 0, dp(ctx, 4));
             col.addView(label);
+            if (silent && f == SoundEffectCatalog.Family.CLEAN_UP) {
+                col.addView(ObjectDrawer.Kit.note(ctx, ctx.getString(R.string.sound_none_in_clip)));
+                continue;
+            }
             // VOX-1: rows wrap, so no clean-up button hides past the drawer's edge on an upright phone.
             ChipFlow chips = new ChipFlow(ctx, dp(ctx, 6));
             for (SoundEffectCatalog.Entry e : SoundEffectCatalog.family(f)) {

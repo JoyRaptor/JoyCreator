@@ -52,6 +52,30 @@ public final class PausedFrame {
     }
 
     /**
+     * STU-pausecut: {@link #positionMs} for a frame whose time still counts on an EARLIER clip's clock.
+     *
+     * <p>The player reads the next clip ahead. When it is sent into that clip before the picture has crossed the cut,
+     * Media3 1.8.0 forgets the change of clock that was waiting ({@code MediaCodecRenderer.onPositionReset}), and the
+     * clip's frames come with the lengths of the clips before added: 3133 for 633 behind a clip of 2500.</p>
+     *
+     * @param startsUs  where each window up to the player's own starts on its media's clock
+     * @param lengthsUs how long each of them is; negative when that is not known
+     * @param window    the player's own window
+     * @return the position in the player's own window that is a believable picture of {@code clockMs}, or
+     *         {@link #UNKNOWN}: no earlier clip's clock gives one
+     */
+    public static long behindTheCutMs(long frameUs, long[] startsUs, long[] lengthsUs, int window, long clockMs) {
+        long before = 0L;
+        for (int i = window - 1; i >= 0; i--) {
+            if (lengthsUs[i] < 0L) return UNKNOWN;
+            before += lengthsUs[i];
+            long at = positionMs(frameUs, startsUs[i] + before);
+            if (at >= 0L && restAt(clockMs, at) == at) return at;
+        }
+        return UNKNOWN;
+    }
+
+    /**
      * Where the player rests after a pause.
      *
      * @param clockMs the player's own position at the pause
@@ -66,6 +90,14 @@ public final class PausedFrame {
         if (drawnMs > clock + AHEAD_MS) return clock;
         if (drawnMs < clock - BEHIND_MS) return clock;
         return drawnMs;
+    }
+
+    /**
+     * STU-pausecut: whether the drawn frame is the one an exact seek to {@code clockMs} shows, the first at or after it.
+     * A frame of the clip before, let through while the seek was on its way, is not.
+     */
+    public static boolean isShownAt(long clockMs, long drawnMs) {
+        return drawnMs >= 0L && drawnMs >= clockMs - 1L && drawnMs <= clockMs + AHEAD_MS;
     }
 
     /** Before 12-15: the playhead stayed on the clock, whatever the picture showed. Kept as the test's control. */

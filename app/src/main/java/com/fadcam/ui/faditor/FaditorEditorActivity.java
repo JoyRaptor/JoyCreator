@@ -8746,6 +8746,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (autoAdvance) {
             float startFraction = (float) nextClip.getInPointMs() / nextClip.getSourceDurationMs();
             editorTimeline.setPlayheadFraction(startFraction);
+            // STU-pausecut: played over the cut, but paused before that was told. A paused player draws nothing for it.
+            if (!filmWantsToPlay() && !stillHolds()) restOnPicture();
         }
     }
 
@@ -10818,7 +10820,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final Clip c = volumeClip();
         if (c == null) return false;
         if (c.isImageClip() || c.isGeneratedSlide()) return true;
-        final Uri file = c.getSourceUri();
+        return fileIsSilent(c.getSourceUri());
+    }
+
+    /** True when this file is known to have no sound track. Until it was asked, and when it cannot be read: false. */
+    private boolean fileIsSilent(@NonNull final Uri file) {
         if (!soundInFile.containsKey(file)) {
             soundInFile.put(file, null);
             audioExecutor.execute(() -> {
@@ -10829,6 +10835,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Clip now = volumeClip();
                     if (now != null) updateVolumeUI(now.getVolumeLevel(), volumeShownMuted(now));
                     refreshVolumeDrawer();
+                    refreshOpenDrawerRows();
                 });
             });
         }
@@ -14277,6 +14284,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through
         // here — gate background waveform analysis while playback owns the codec/disk.
         if (editorTimeline != null) editorTimeline.setAnalysisSuspended(isPlaying);
+        // The sound's delay shifts what the timeline shows only while it plays: at rest the time label says the playhead's own time.
+        if (!isPlaying && editorTimeline != null) editorTimeline.setPlayheadDrawOffsetMs(0);
         // Where only the sound played, no player tells the small pictures to stop: this does.
         if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
     }
@@ -15898,21 +15907,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * playhead to the millisecond ({@code TimeFormatter.frameTimeFromField}).</p>
      *
      * <p>Not inside a blend (two players and an animator own the picture there) and not in the sound-only tail.</p>
+     *
+     * <p>STU-pausecut: just past a cut the player can still be in the clip before (its clock runs on past that clip's
+     * end while a slow decoder catches up). Its position means nothing for the playhead's clip, so it is brought there;
+     * left alone, the earlier clip's picture stayed up and a single frame was taken from the next one.</p>
      */
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
         Clip clip = clipUnderPlayhead();
-        if (clip == null || clip.isImageClip() || clip.isGeneratedSlide()) return;
-        if (!playerHoldsClip(clip)) return;   // the player's position means nothing for a clip it does not hold
-        long sourceDuration = clip.getSourceDurationMs();
-        if (sourceDuration <= 0) return;
-        if (!playerManager.restOnDrawnFrame()) return;
-        followPlayerPosition(clip, sourceDuration);
+        if (clip == null) return;
+        final boolean drawn;
+        if (!playerHoldsClip(clip)) {
+            Timeline tl = project.getTimeline();
+            long head = editorTimeline.getPlayheadPositionMs();
+            if (!playerManager.bringTo(clip, PreviewClock.seekMediaMs(tl, tl.indexOfClip(clip), head))) return;
+            setPlayheadPositionMsWithLatency(head);
+            drawn = false;
+        } else {
+            if (clip.isImageClip() || clip.isGeneratedSlide()) return;
+            long sourceDuration = clip.getSourceDurationMs();
+            if (sourceDuration <= 0) return;
+            drawn = playerManager.restsOnDrawnFrame();
+            if (!playerManager.restOnDrawnFrame()) return;
+            followPlayerPosition(clip, sourceDuration);
+        }
         if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
             overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
         }
         seekAudioPlayersToPlayhead();
+        if (!drawn) awaitPicture();
     }
 
     /**
@@ -15924,6 +15948,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final boolean rolling = playerManager.isPlaying();
         playerManager.pause();
         if (rolling) restOnPicture();
+    }
+
+    /** STU-pausecut: the playhead's place and the time when a paused film began to wait for its frame. */
+    private long pictureAwaitedAtMs, pictureAwaitedSince;
+    private final Runnable pictureCheck = this::restWhenDrawn;
+
+    /** STU-pausecut: the player was sent to the playhead's frame; once it is drawn, the film rests on it as after any pause. */
+    private void awaitPicture() {
+        pictureAwaitedAtMs = editorTimeline.getPlayheadPositionMs();
+        pictureAwaitedSince = android.os.SystemClock.uptimeMillis();
+        playheadHandler.removeCallbacks(pictureCheck);
+        playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    private void restWhenDrawn() {
+        if (playerManager == null || editorTimeline == null || isFinishing() || isDestroyed()) return;
+        if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
+        if (playerManager.restFrameDrawn()) restOnPicture();
+        else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -36903,6 +36946,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** STU-lookprev: the GL preview, which this tick tells the playhead clip's look (its colour table). */
+    @Nullable private com.fadcam.ui.faditor.compositor.FxPreviewTextureView glPreview;
+
     /** The texts and pictures the composite says it draws, and those whose own views are hidden for it. */
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
@@ -36935,12 +36981,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */
-
     private void syncGlAdjustmentPreview(long absoluteMs) {
         if (fxLivePreview == null) {
             com.fadcam.ui.faditor.compositor.FxPreviewTextureView v =
                     findViewById(R.id.fx_preview_view);
             if (v == null) return;
+            glPreview = v;
             if (com.fadcam.BuildConfig.DEBUG) {
                 if (getIntent().getBooleanExtra("studio_debug_motion_preview_timing", false)) {
                     v.enableMotionPreviewTiming();
@@ -37205,6 +37251,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
+        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
+        glPreview.setLook(under == null ? null
+                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 
@@ -37501,6 +37550,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return com.fadcam.ui.faditor.model.SoundClock.startOf(project.getTimeline(), of == clip ? clip : synth);
                 }
                 @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
+                @Override public boolean noSound() { return fileIsSilent(clip.getSourceUri()); }
                 @Override public void onCleanSoundChanged() {
                     // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);
                     // the main track's copy is part of its playlist, rebuilt where it is.
@@ -58264,6 +58314,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The person pressed play, most likely to look at what they just added: that keeps its place while they stay on it. */
     private void playTapped(long nowMs) {
         playIntent.playTapped(nowMs);
+        playheadHandler.removeCallbacks(pictureCheck);   // STU-pausecut: no rest on a frame once the film is to play
         if (project != null) justAdded().played(project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
     }
 

@@ -1,7 +1,5 @@
 package com.fadcam.ui.faditor.effects;
 
-import androidx.annotation.NonNull;
-
 /**
  * The clip colour grade as GLSL — for EXPORT and for the LIVE GL PREVIEW.
  *
@@ -20,28 +18,20 @@ import androidx.annotation.NonNull;
  * implementations rather than recomputed. The saturation stage is media3's
  * {@code fragment_shader_hsl_es2.glsl} verbatim, Hocevar's branchless conversion included. The
  * last stage is {@link ColorGradeShaderProgram}'s own body, which now lives here and is called by
- * both. The one thing preview and export can still disagree about is a LUT — see below.</p>
+ * both.</p>
  *
  * <p><b>ORDER IS THE SEMANTIC.</b> Exposure and contrast, then saturation, then temperature and
  * tint, then the shader-only parameters. That is {@code toEffects}' order, and it is not
  * interchangeable: saturation sits BETWEEN two matrix stages, which is exactly why they cannot be
  * collapsed into one multiply.</p>
  *
- * <p><b>NOT COVERED: the 3D LUT.</b> {@code ColorLut} needs a 3D texture, and GLSL ES 1.00 has
- * none. A LUT still exports correctly; it is the one grade control whose preview is honest about
- * being absent rather than wrong. {@link #lutIsPreviewable} is the single place that knows.</p>
+ * <p><b>A look's colour table (LUT) is not in here.</b> It is a pass of its own, before all of these in
+ * the film (whose sliders are effect cards by then) and in the preview: {@link LookTablePass}, media3's
+ * own LUT shader over the same table (STU-lookprev).</p>
  */
 public final class ColorGradeGlSource {
 
     private ColorGradeGlSource() {}
-
-    /**
-     * Whether the grade a stack describes can be shown in full, or whether a LUT is silently
-     * missing from it. The UI asks this so it can say so; nothing else should assume either way.
-     */
-    public static boolean lutIsPreviewable(@NonNull EffectStack s) {
-        return !(s.isLutEnabled() && s.getLutId() != null && s.getLutIntensity() > 0.001f);
-    }
 
     /**
      * {@link ColorGradeShaderProgram}'s grade, as a callable function.

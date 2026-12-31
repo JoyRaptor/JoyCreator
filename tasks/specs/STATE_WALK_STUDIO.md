@@ -260,8 +260,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 318 | Export | top Export, Export now | the film is what the preview showed | every layer kind | none (near: stfirst_pro, film not held against the preview) |
-| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end |
-| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest: red, Custom loses the point of a typed time; the films themselves need a phone, not run; StateWalkRegionTest: a region is offered as a range, green |
+| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end; StateWalkTimeBoxesTest: a time typed on the number pad |
+| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest, and StateWalkTimeBoxesTest on the pad's own keys; the films themselves need a phone, not run; StateWalkRegionTest: a region is offered as a range, green |
 | 329 | Regions only | Marks, Export | one film each, named | - | StateWalkRegionTest#itsFilm: written for one region, needs a phone, not run (near: marks_full) |
 | 332 | The typed name is the file's name | Export, the name box | so named in the Library | odd letters | none |
 | 982 | Never over a finished film | export twice, same name | "name 2" | - | none |

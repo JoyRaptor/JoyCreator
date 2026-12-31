@@ -17801,7 +17801,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             frameTimeInput.setSingleLine(true);
             frameTimeInput.setTextColor(Studio.INK);
             frameTimeInput.setTextSize(14);
-            frameTimeInput.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+            frameTimeInput.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
             frameExtras.addView(frameTimeInput);
 
             final TextView frameError = new TextView(this);
@@ -17862,7 +17862,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 et.setSelectAllOnFocus(true);
                 et.setTextColor(Studio.INK);
                 et.setTextSize(14);
-                et.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+                et.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
                 et.setHint(R.string.export_range_hint);
             }
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeFrom, getString(R.string.export_range_from_desc));
@@ -56523,8 +56523,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.studio_ui_m_ss);
-        input.setInputType(android.text.InputType.TYPE_CLASS_DATETIME
-                | android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
+        input.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
         input.setText(TimeFormatter.formatAuto(editorTimeline.getPlayheadPositionMs()));
         input.setSelectAllOnFocus(true);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);

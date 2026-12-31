@@ -51,8 +51,7 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         });
         step("Size 200 %", () -> {
             undo();
-            press("Text: type words");
-            type("TEST words");
+            again("TEST words");
             Emu.ins().runOnMainSync(() -> {
                 for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) { SeekBar s = slider(w); if (s != null) s.setProgress(175); }
             });
@@ -64,8 +63,7 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         });
         step("a short word", () -> {
             undo();
-            press("Text: type words");
-            type("Joy");
+            again("Joy");
             placeOnce("Dark Steel", "Place", "5-place");
             shot("6-short");
             at[2] = across();

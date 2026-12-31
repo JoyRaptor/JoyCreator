@@ -4178,6 +4178,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         overlayLayerBelow = findViewById(R.id.overlay_layer_below);
         spriteOverlayViewBelow = findViewById(R.id.sprite_overlay_layer_below);
         overlayVideoLayer = findViewById(R.id.overlay_video_layer);
+        if (overlayVideoLayer != null) overlayVideoLayer.drawnBy(findViewById(R.id.fx_preview_view));
         angleStrip = findViewById(R.id.angle_strip);
         angleStrip.attach(new cc.joycreator.angles.AngleStrip.Host() {
             @Override
@@ -37522,6 +37523,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
     private void refreshClipSoundCards(@NonNull Clip c) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (c.isOverlayClip()) {
             if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
         } else if (playerManager != null) {
@@ -39430,6 +39432,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: push a sound clip's card stack to its live player (rebuild every lane player if it is not ready). */
     private void refreshAudioClipCards(@NonNull AudioClip ac) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (project == null) return;
         int idx = project.getTimeline().getAudioClips().indexOf(ac);
         com.fadcam.ui.faditor.audio.live.LanePlayer p = readyAudioPlayer(idx);

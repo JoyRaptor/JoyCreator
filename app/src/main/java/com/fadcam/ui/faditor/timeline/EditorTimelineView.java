@@ -2104,10 +2104,10 @@ public class EditorTimelineView extends View {
                 });
         layerRowRenderer.setTapeSource(new com.fadcam.ui.faditor.layers.LayerRowRenderer.TapeProvider() {
             @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull AudioClip c) {
-                return tapeWaveformCache.get(c);
+                return tapeWaveformCache.heard(c, tapeWaveformCache.get(c));
             }
             @Override public void look(@NonNull AudioClip c, float left, float right, float visLeft, float visRight) {
-                tapeWaveformCache.look(c.getSourceUri(), c.getInPointMs(), Math.max(1, c.getSourceSpanMs()), left, right, visLeft, visRight);
+                tapeWaveformCache.look(c, c.getInPointMs(), Math.max(1, c.getSourceSpanMs()), left, right, visLeft, visRight);
             }
         }, tapeStyle);
         // §2 item preview images (LANE_BADGES spec): the renderer stays pure-draw; THIS view
@@ -2122,10 +2122,10 @@ public class EditorTimelineView extends View {
         // serves every trim window (superset reuse), so opening a drawer never re-analyses.
         layerRowRenderer.setLaneTapeProvider(new com.fadcam.ui.faditor.layers.LayerRowRenderer.LaneTapeProvider() {
             @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull com.fadcam.ui.faditor.model.Clip c) {
-                return laneTapeFor(c);
+                return tapeWaveformCache.heard(c, laneTapeFor(c));
             }
             @Override public void look(@NonNull com.fadcam.ui.faditor.model.Clip c, float left, float right, float visLeft, float visRight) {
-                tapeWaveformCache.look(c.getSourceUri(), c.getInPointMs(), Math.max(1, c.getTrimmedDurationMs()), left, right, visLeft, visRight);
+                tapeWaveformCache.look(c, c.getInPointMs(), Math.max(1, c.getTrimmedDurationMs()), left, right, visLeft, visRight);
             }
         });
         layerGestureController = new com.fadcam.ui.faditor.layers.LayerGestureController(
@@ -4026,8 +4026,8 @@ public class EditorTimelineView extends View {
             canvas.drawRoundRect(seg.left, bandTop, seg.right, bandTop + H, r, r,
                     drawerBodyPaint);
 
-            if (tapeWaveformCache != null) {
-                tapeWaveformCache.look(sd.sourceUri, sd.inPointMs, Math.max(1, sd.trimmedMs), seg.left, seg.right, scrollOffsetPx, scrollOffsetPx + getWidth());
+            if (tapeWaveformCache != null && sd.clip != null) {
+                tapeWaveformCache.look(sd.clip, sd.inPointMs, Math.max(1, sd.trimmedMs), seg.left, seg.right, scrollOffsetPx, scrollOffsetPx + getWidth());
             }
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     (tapeWaveformCache != null && sd.sourceUri != null && !sd.isImageClip
@@ -4035,6 +4035,7 @@ public class EditorTimelineView extends View {
                             ? tapeWaveformCache.get(sd.sourceUri, sd.inPointMs, sd.outPointMs,
                                     sd.sourceDurationMs)
                             : null;
+            if (tape != null && sd.clip != null) tape = tapeWaveformCache.heard(sd.clip, tape);
             if (tape != null) {
                 // Tape stops CLIP_DRAWER_WORD_BAND_DP short of the drawer bottom — the dark
                 // body shows through as a black word band so the transcript words sit BELOW
@@ -7516,10 +7517,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** Draws where pieces were cut out of a sound, and what is picked in it; a tap on a + puts its piece back. */
     public void setSoundDesk(@Nullable com.fadcam.ui.faditor.sound.SoundDesk desk) { soundDesk = desk; }
 
-    /** The wave of a sound as the timeline draws it; null until it is read. */
+    /** The wave of a sound as the timeline draws it, through its cards; null until it is read. */
     @Nullable
     public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped getTape(@NonNull AudioClip a) {
-        return tapeWaveformCache == null ? null : tapeWaveformCache.get(a);
+        return tapeWaveformCache == null ? null : tapeWaveformCache.heard(a, tapeWaveformCache.get(a));
     }
 
     /** A tap on a seam's +: the touch is taken back from whatever it would have done. */

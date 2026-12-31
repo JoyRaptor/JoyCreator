@@ -1676,3 +1676,9 @@ was away) as "decided: …" so it can be overturned later.
 
 ## 12-05 "Studio solid" (STU-5 choice A) → whoever works on video trails / footage spans
 - New `TimeMap.clipEditorEndMs(i)`: where clip i ends on the editor clock. Use it, not `clipEditorStartMs(i + 1)`, for a clip's end: the two are equal while clips sit end to end and part by the blend once clips overlap at a transition (`Timeline.isClipsOverlapAtTransitions`, off until the migration lands). `FxLivePreviewController`'s body window now uses it; `FootageSpans` and `MotionTimelineBreaks` read starts only, unchanged. With the flag on, `TimeMap.editorToFileMs` is the identity and `offsetBeforeClip` is 0 (the editor clock is the file clock); `seamMs`/`headMs` still give each blend for the export's head trim. Suites `footagespans` and `motionlayer` pass unchanged.
+
+## 2026-12-31 STU-overlayblink (Claude, Surface) → whoever works on the preview composite
+- **`OverlayVideoPreviewView`:** when the composite takes the player of a film on top, this view's own picture of that film stays seen until the composite has drawn it (`held`). It was hidden at once, and the film was gone while the composite waited for a frame and built its program. A new player with a plain film (no key, effect, blend, matte or bend) draws one picture here first and is then handed over (`ownDrawn`). No fixed wait; if the composite never draws the film, the film stays seen.
+- **`FxPreviewTextureView`:** new `whenPipDrawn(clipId, then)`: once, on the main thread, after a frame that drew that clip from its live decoder went to the screen. The drawing itself is unchanged.
+- **`FxLivePreviewController`:** not touched. The editor hands the overlay view its composite once (`drawnBy`).
+- **Test:** `StateWalkOverlaySeenTest`.

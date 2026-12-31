@@ -92,8 +92,22 @@ public class OnTopTest {
         put(tl, "up", 1, 0, 1000);
         TextOverlayItem o = put(tl, "own", 0, 0, 1000);
         String made = copy(tl, o);
+        put(tl, made, 0, 0, 1000);
         assertEquals(List.of("up", "own", made), rows(tl));
-        for (Track t : tl.getVisualBand()) assertTrue(t.getZIndex() >= 0);
+        for (Track t : tl.getVisualBand()) assertEquals("up".equals(t.getId()) ? 1 : 0, t.getZIndex());
+    }
+
+    @Test public void whereThereIsAGapNoOtherRowIsTouched() {
+        Timeline tl = new Timeline();
+        put(tl, "up", 4, 0, 1000);
+        TextOverlayItem o = put(tl, "own", 3, 0, 1000);
+        put(tl, "low", 1, 0, 1000);
+        String made = copy(tl, o);
+        put(tl, made, 0, 0, 1000);
+        assertEquals(List.of("up", "own", made, "low"), rows(tl));
+        assertEquals(4, tl.getVisualBand().get(0).getZIndex());
+        assertEquals(3, tl.getVisualBand().get(1).getZIndex());
+        assertEquals(1, tl.getVisualBand().get(3).getZIndex());
     }
 
     @Test public void aCopySaysThatItIsOne() {

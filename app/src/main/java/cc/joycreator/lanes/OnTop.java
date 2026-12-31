@@ -98,7 +98,14 @@ public final class OnTop {
 
         String made = tl.createLayerTrack(kind, name);
         int row = COPY_ABOVE ? at : at + 1;
-        int z = row < band.size() ? band.get(row).getZIndex() + 1 : band.get(at).getZIndex();
+        int own = band.get(at).getZIndex();
+        if (!COPY_ABOVE && (row == band.size() || band.get(row).getZIndex() < own || band.get(row).getKind() == TrackKind.VISUALIZER)) {
+            // of lanes with the same place the one made last lies lowest: just under the original, and no other row is touched
+            tl.getOrCreateTrackFlags(made).zIndex = own;
+            tl.pruneDefaultTrackFlags();
+            return made;
+        }
+        int z = row < band.size() ? band.get(row).getZIndex() + 1 : own;
         tl.getOrCreateTrackFlags(made).zIndex = z;
         // what lies over it stays over it: moved up only as far as needed
         for (int i = row - 1; i >= 0; i--) {

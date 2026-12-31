@@ -35,7 +35,8 @@ pub trait Desktop {
     /// Does one thing at the lock screen. `false` when Windows did not take it.
     fn press(&self, press: &Press) -> bool;
     /// Shows on the computer's own screen that this device is at the lock screen, or takes the sign away.
-    fn sign(&self, device: Option<&str>);
+    /// `false` when the sign could not be shown: then nobody sits down.
+    fn sign(&self, device: Option<&str>) -> bool;
     /// The screen's picture, if it changed since it was last asked for. The guard asks only for a
     /// device that is sitting, and only while the lock screen is what shows.
     fn picture(&self) -> Option<Vec<u8>> {
@@ -89,6 +90,8 @@ pub enum Refused {
     TooFast,
     /// No device is at the lock screen.
     Nobody,
+    /// The computer could not show on its own screen that a device is there. Without that, nobody sits down.
+    NoSign,
     /// Windows did not take the press.
     NotTaken,
 }
@@ -227,7 +230,12 @@ impl<D: Desktop> Guard<D> {
             heard_ms: now_ms,
             pressed_ms: now_ms,
         });
-        self.desktop.sign(Some(&name));
+        // Shown on the computer's own screen first, or not at all.
+        if !self.desktop.sign(Some(&name)) {
+            self.sitting = None;
+            self.desktop.sign(None);
+            return Err(self.refuse(Refused::NoSign));
+        }
         self.log.note(Event::Began(name));
         Ok(answer)
     }

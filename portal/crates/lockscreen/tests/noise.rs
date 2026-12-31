@@ -22,8 +22,9 @@ impl Desktop for Made {
         self.pressed.borrow_mut().push(*press);
         true
     }
-    fn sign(&self, device: Option<&str>) {
+    fn sign(&self, device: Option<&str>) -> bool {
         *self.sign.borrow_mut() = device.map(str::to_owned);
+        true
     }
 }
 

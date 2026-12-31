@@ -55,6 +55,7 @@ pub fn why_byte(why: Refused) -> u8 {
         Refused::TooFast => 9,
         Refused::Nobody => 10,
         Refused::NotTaken => 11,
+        Refused::NoSign => 12,
     }
 }
 

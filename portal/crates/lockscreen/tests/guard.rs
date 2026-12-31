@@ -34,8 +34,9 @@ impl Desktop for Made {
         }
         self.takes.get()
     }
-    fn sign(&self, device: Option<&str>) {
+    fn sign(&self, device: Option<&str>) -> bool {
         *self.sign.borrow_mut() = device.map(str::to_owned);
+        true
     }
 }
 
@@ -360,6 +361,42 @@ fn the_picture_is_held_back_wherever_presses_are() {
     begin(&mut guard, &PHONE, &first(&PHONE), 100).unwrap();
     assert!(guard.may_show(100 + QUIET_MS - 1));
     assert!(!guard.may_show(100 + QUIET_MS));
+}
+
+#[test]
+fn nobody_sits_down_when_the_computer_cannot_show_it() {
+    struct NoSign(Made);
+    impl Desktop for NoSign {
+        fn showing(&self) -> Showing {
+            self.0.showing()
+        }
+        fn press(&self, press: &Press) -> bool {
+            self.0.press(press)
+        }
+        fn sign(&self, device: Option<&str>) -> bool {
+            device.is_none()
+        }
+    }
+    let (_, made, _) = guard();
+    let mut ticked = Ticked::default();
+    assert!(ticked.tick(Device {
+        key: PHONE,
+        name: "The phone".into()
+    }));
+    let mut guard = Guard::new(
+        NoSign(made.clone()),
+        ticked,
+        Box::new(ToyShake),
+        Box::new(Notes::default()),
+    );
+    guard.knock(0).unwrap();
+    assert_eq!(guard.begin(&PHONE, &first(&PHONE), 0), Err(Refused::NoSign));
+    assert_eq!(guard.sitting(), None);
+    assert_eq!(
+        guard.take(&seal(&PHONE.0, 0, &key(0x31)), 1),
+        Err(Refused::Nobody)
+    );
+    assert!(made.pressed.borrow().is_empty());
 }
 
 #[test]

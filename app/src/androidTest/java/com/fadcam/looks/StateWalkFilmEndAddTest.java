@@ -112,4 +112,70 @@ public final class StateWalkFilmEndAddTest {
             seen("the dragged " + name, share(name + "-after", colour), 0.2);
         });
     }
+
+    @Test public void aPictureOverALook() throws Exception {
+        withLook = true;
+        picture("picture-look", "onImageAsNewLayerPicked", StateWalkMaskHand.YELLOW);
+    }
+
+    /** A sprite of one picture is born open to the end: the film does not grow for it. */
+    @Test public void aSprite() throws Exception { sprite("sprite"); }
+
+    @Test public void aSpriteOverALook() throws Exception { withLook = true; sprite("sprite-look"); }
+
+    private void sprite(String name) throws Exception {
+        walk("walk-end-add-" + name, () -> {
+            atTheEnd(name);
+            SpriteSheet sheet = SpriteSheet.create("TEST yellow", Uri.fromFile(StateWalkMaskHand.flat("end-add-sprite", StateWalkMaskHand.YELLOW)).toString());
+            sheet.setGrid(1, 1);
+            Look.main(() -> h.project().getSpriteSheets().add(sheet));
+            SpriteOverlayItem o = (SpriteOverlayItem) Look.call(h.a, "placeSpriteOnVideo", sheet, null);
+            Look.sleep(2500);
+            told(name, o.getStartMs(), o.getEndMs());
+            seen("the " + name, share(name + "-added", StateWalkMaskHand.YELLOW), 0.01);
+            again();
+            seen("later the " + name, share(name + "-again", StateWalkMaskHand.YELLOW), 0.01);
+            float x = o.getCenterX();
+            h.dragPicture(0.5f, 0.5f, 0.75f, 0.6f);
+            Look.sleep(1500);
+            h.look.info(name + ": dragged from " + x + " to " + o.getCenterX());
+            if (Math.abs(o.getCenterX() - x) < 0.05f) throw new AssertionError(name + " could not be dragged");
+        });
+    }
+
+    /** The film does not grow for a small video either, however long it is. */
+    @Test public void aSmallVideo() throws Exception { smallVideo("video"); }
+
+    @Test public void aSmallVideoOverALook() throws Exception { withLook = true; smallVideo("video-look"); }
+
+    private void smallVideo(String name) throws Exception {
+        walk("walk-end-add-" + name, () -> {
+            Clip b = StateWalkShapeHand.clip('B', 2000);
+            atTheEnd(name);
+            Bitmap before = h.glance();
+            Look.call(h.a, "onOverlayVideoPicked", b.getSourceUri());
+            for (int k = 0; k < 100 && e.s.timeline().getOverlayClips().isEmpty(); k++) Look.sleep(200);
+            if (e.s.timeline().getOverlayClips().isEmpty()) throw new AssertionError("the small video was not added");
+            Look.sleep(4000);
+            Clip o = e.s.timeline().getOverlayClips().get(0);
+            told(name, o.getOverlayStartMs(), o.getOverlayStartMs() + o.getTrimmedDurationMs());
+            changed(name + "-added", before);
+            again();
+            Look.sleep(1500);
+            Bitmap there = changed(name + "-again", before);
+            h.dragPicture(0.5f, 0.5f, 0.75f, 0.6f);
+            Look.sleep(2000);
+            changed(name + "-dragged", there);
+        });
+    }
+
+    private Bitmap changed(String name, Bitmap from) throws Exception {
+        Bitmap b = h.glance();
+        h.save(b, name);
+        h.look.shot(name + "-screen");
+        double off = StateWalkMaskHand.off(b, from);
+        h.look.info(name + ": changes " + StateWalkEditHand.pct(off) + " of the picture");
+        if (off < 0.05) throw new AssertionError(name + ": nothing is to be seen of it, " + StateWalkEditHand.pct(off));
+        return b;
+    }
 }

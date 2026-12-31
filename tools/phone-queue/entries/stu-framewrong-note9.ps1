@@ -12,7 +12,7 @@ param([string]$Out)
 # Read result.txt: "PASS whole" = the loss is the emulator's. "FAIL" names the missing pictures of each film; what "bare" loses too is
 # not Studio's own. What the single frames were taken from is in the INFO lines and in single-*-small.mp4.
 # WAITS counts how often an export stood still for pictures its decoder never handed over ("Forcing EOS" in the log), and for how long.
-# A count above 0 means that the phone's decoder loses pictures too, and that every person's export waits those seconds for nothing.
+# A count above 0 means that the phone's decoder loses pictures too, and that an export there waits those seconds for nothing.
 $ErrorActionPreference = "Continue"
 $tree = "TREE_PATH"
 $apkDir = "APK_DIR"

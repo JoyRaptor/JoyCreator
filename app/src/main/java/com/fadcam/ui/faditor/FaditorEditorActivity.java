@@ -3534,6 +3534,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // From here this editor is the one on screen: its copy is the one to save (saveProjectNow).
         editorOnScreen = true;
+        if (noteWhenInFront != null) {
+            Runnable note = noteWhenInFront;
+            noteWhenInFront = null;
+            getWindow().getDecorView().post(note);
+        }
 
         // Files can change while we are backgrounded (the user goes to a file manager, or to the
         // sprite-sheet editor and relinks). Missing-frame state is cached to keep it off the draw
@@ -56988,14 +56993,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         refreshToolRow();
         saveProjectNow();
-        sayReplaced(!was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
+        sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
                 R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
     }
 
-    /** What went with the old recording is said; an Undo brings it back together with the file. */
-    private void sayReplaced(boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
-        if (words || cuts) JoyToast.warn(this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
-        else JoyToast.done(this, replaced, Toast.LENGTH_SHORT).show();
+    /** What {@link #sayReplaced} has to say once this editor is in front again. */
+    @Nullable private Runnable noteWhenInFront;
+
+    /**
+     * What went with the old recording is said; an Undo brings it back together with the file. The phone's file box answers just
+     * before onResume, which may say that a film was saved, and one message takes the other's place: this one waits its turn.
+     *
+     * @param still whether the new file is still there; an Undo meanwhile leaves nothing to say
+     */
+    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
+        new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed() || !still.getAsBoolean()) return;
+                if (!editorOnScreen) noteWhenInFront = this;
+                else if (com.fadcam.ui.dialogkit.JoyBanner.showing() != null) editorTimeline.postDelayed(this, 250L);
+                else if (words || cuts) JoyToast.warn(FaditorEditorActivity.this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+                else JoyToast.done(FaditorEditorActivity.this, replaced, Toast.LENGTH_SHORT).show();
+            }
+        }.run();
     }
 
     /**
@@ -57071,7 +57092,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.sound_replace), apply, restore));
         afterAudioClipsReplaced(id);
         saveProjectNow();
-        sayReplaced(!words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
+        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
     }
 
     /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */

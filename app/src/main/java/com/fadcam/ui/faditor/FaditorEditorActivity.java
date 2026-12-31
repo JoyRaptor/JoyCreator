@@ -13209,7 +13209,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player = new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
                     this, sound, /* projectRate: preview needs no container resample */ -1,
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                    sound.isVoiceFxEnabled());   // as the export asks it, so what is heard is what is written
+                    sound.isVoiceFxEnabled(),   // as the export asks it, so what is heard is what is written
+                    () -> project == null ? 1f : project.getTimeline().getAudioGroups().gainFor(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(sound.getLayerId())));
             player.prepareAsync();
             return player;
         } catch (Exception e) {

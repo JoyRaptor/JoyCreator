@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 422 points**
+**Total open: 420 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 97 |
-| JoyBrush | 85 |
+| JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **422** |
+| **Total** | **420** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -125,7 +125,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (85)
+## JoyBrush (83)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-hintover | MENDED and landed 12-30: the hint goes when the words land and stays away; Undo and Redo right; same after reopening. Left: a phone; pasted or lifted paint as the only content not walked | 1 | Surface walk 12-30 (jb-daily-dress, 3-dressed.png) | open |
 | JB-wordswide | At Size 100 % placed words can land wider than the page as seen, cut at both ends (JoyBrush > Text > TitleScreen look > Dark Steel, "TEST words", Note 9 upright) | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
 | JB-placeblank | The page stands blank about 2 s between the Text pop-up closing and the words appearing (the pop-up closes first, the words are shaped after); jb-wordsfreeze may mend it | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
-| JB-wordsfreeze | Changing stretched, flipped and distorted words can end in "JoyBrush isn't responding": the new words are reshaped on the main thread (TextTool.change > clipOf > PaintClip.moved > Resample.warp, busy over 8.7 s; 1 of 3 runs); placing new words goes the same way. Phone time not measured. Also on the slow emulator the Text pop-up can stop answering keys while its little look pictures are drawn | 3 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
+| JB-wordsfreeze | MENDED and landed 12-31: words with a look are shaped on a thread of their own, the pop-up says "Drawing…" until they are ready, then they go in as one Undo; Cancel works meanwhile; moving paint costs far less (Resample, equal to the old byte for byte), which serves Select too. Emulator: Place about 2 s against 3 to 4 s. Left: time Place and Change with a look on the Note 9; one emulator run of 49 s stays unexplained | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-cropdone | MENDED and landed 12-31: the note with Done stays as long as the crop frame and goes with it; one Undo gives the old size back. Left: a phone; the note can lie over the page's lower handle on a full-height page (touches pass through it except on Done); once the screen reader's list lacked the note for a moment | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
@@ -1454,3 +1454,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-w-newunder mended, 3 to 1; new STU-smalldrawers 2. Total 422
 - 2026-12-31 STU-stillfirst mended, 2 to 1. Total 421
 - 2026-12-31 STU-smalldrawers mended, 2 to 1; new STU-reorderstrip 2. Total 422
+- 2026-12-31 JB-wordsfreeze mended, 3 to 1. Total 420

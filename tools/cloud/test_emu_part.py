@@ -27,6 +27,7 @@ case "$*" in
   get-state) echo device ;;
   "shell getprop sys.boot_completed") echo 1 ;;
   "logcat -v time") tail -n +1 -f "$W/log" --pid=$$ 2>/dev/null ;;
+  "shell run-as com.fadcam.beta kill -STOP"*) touch "$W/stopped" ;;
   "shell run-as com.fadcam.beta cat"*) echo first_run_door_shown ;;
   "shell am instrument"*)
     C=$(echo "$*" | sed 's/.* -e class \([^ ]*\) .*/\1/'); echo "$C" >> "$W/ran"
@@ -34,8 +35,8 @@ case "$*" in
       die) status 1; kill -9 "$(cat "$RUNNER_TEMP/emulator.pid")"; exit 1 ;;
       die-before) sed -i "/^$C /d" "$W/plan"; kill -9 "$(cat "$RUNNER_TEMP/emulator.pid")"; exit 1 ;;
       long) status 1; exec sleep 60 ;;
-      slow) sleep 4 ;;
-      freeze) status 1; echo "$LINE 5001ms for x" >> "$W/log"; sleep 2
+      busy) status 1; while up; do sleep 0.5; done; exit 1 ;;
+      freeze) status 1; [ "$FAULT" != freeze ] || until [ -f "$W/stopped" ]; do sleep 0.5; done; echo "$LINE 5001ms for x" >> "$W/log"; sleep 2
         echo 'INSTRUMENTATION_RESULT: longMsg=Input dispatching timed out (ab1 com.fadcam.beta/cc.joycreator.textlab.TextLabActivity (server) is not responding. Waited 5001ms for x)'
         echo 'INSTRUMENTATION_CODE: 0'; exit 0 ;;
       waited) echo "$LINE 5001ms for x" >> "$W/log"; echo "$LINE 10102ms for x" >> "$W/log"; sleep 2 ;;
@@ -118,6 +119,8 @@ check("it is gone before a method began: the class gets its run on the second", 
 twice = NEVER % ("a.Four", "the emulator died twice")
 check("it dies twice: the rest never ran, and that is red", part(ABCD, "a.One die\na.Three die\n"),
       ([DIED % "a.One", NOTE % "a.Two", P % "a.Two", DIED % "a.Three", twice], "fail: 4 classes: 1 passed, 2 failed, 0 known, 1 never ran", ABCD[:3], 2))
+check("the same, planted by the workflow's input", part(ABCD, "a.Three busy\n", fault="kill-twice"),
+      ([P % "a.One", NOTE % "a.Two", P % "a.Two", DIED % "a.Three", twice], "fail: 4 classes: 2 passed, 1 failed, 0 known, 1 never ran", ABCD[:3], 2))
 check("it does not come up again: the rest never ran", part(ABCD[:3], "a.One die\n", boots=1, AGAIN_SECONDS=20),
       ([DIED % "a.One"] + [NEVER % (c, "the emulator died and did not come up again") for c in ABCD[1:3]],
        "fail: 3 classes: 0 passed, 1 failed, 0 known, 2 never ran", ABCD[:1], 2))
@@ -127,6 +130,9 @@ check("the part's time is up: the class cut off is a FAIL that says so, the rest
       ([P % "a.One", "FAIL a.Two (the part's time was up in x; 0 methods run, 0 left out)", NEVER % ("a.Three", "the part's time was up")],
        "fail: 3 classes: 1 passed, 1 failed, 0 known, 1 never ran", ABCD[:2], 1))
 check("a freeze that Android ends the test for: told of, the next class runs", part(ABCD[:2], "a.One freeze\n"),
+      (["FAIL a.One (it broke off in x; 0 methods run, 0 left out)", "FROZE a.One: TextLabActivity did not answer for 5 s or more, and Android ended the test", P % "a.Two"],
+       "fail: 2 classes: 1 passed, 1 failed, 0 known, 0 never ran; 1 freeze", ABCD[:2], 1))
+check("the same, planted by the workflow's input", part(ABCD[:2], "a.One freeze\n", fault="freeze"),
       (["FAIL a.One (it broke off in x; 0 methods run, 0 left out)", "FROZE a.One: TextLabActivity did not answer for 5 s or more, and Android ended the test", P % "a.Two"],
        "fail: 2 classes: 1 passed, 1 failed, 0 known, 0 never ran; 1 freeze", ABCD[:2], 1))
 check("a freeze that was waited out: the pass does not hide it", part(ABCD[:2], "a.One waited\n"),

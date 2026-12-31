@@ -65,22 +65,17 @@ public final class HeardTapeCostTest {
         say(String.format(Locale.US, "INFO  %d cores, %d threads, %s, an hour of stereo AAC, %d KB", Runtime.getRuntime().availableProcessors(), threads,
                 android.os.Build.SUPPORTED_ABIS[0], hour.length() / 1024));
 
-        // The whole hour, a new decoder for each minute: one that is kept for half an hour gets slower and slower on the cloud's emulator.
-        double plainHour = hour("plain", hour, ""), allHour = hour("echo, compressor and EQ", hour, "echo comp eq");
-        say(String.format(Locale.US, "MEASURED  the hour through all three against the plain reading: %.2f times as long", allHour / plainHour));
-        grow(hour);
-        double keyedHour = hour("all three, echo and EQ with keys", hour, "echo comp eq keys");
-        say(String.format(Locale.US, "MEASURED  the hour, with keys, against the plain reading: %.2f times as long", keyedHour / plainHour));
+        // Some of the cloud's machines cannot keep the decoder's memory in their cache (the log is then full of "map pfn"): twenty times slower. No hour there.
+        long ten = SystemClock.elapsedRealtime();
+        read(hour, 600, 610, "");
+        ten = SystemClock.elapsedRealtime() - ten;
+        boolean slow = ten > 2000;
+        say(String.format(Locale.US, "MEASURED  ten seconds, plain, one thread: %d ms%s", ten, slow ? "; a slow machine, only the stretches in sight are measured" : ""));
+        sight(hour);
+        if (slow) return;
 
         // Two minutes each time.
         double plain = part("plain", hour, "");
-
-        // The stretch in sight alone, as it would be while a knob is dragged.
-        for (double s : new double[]{8, 30}) for (String cards : new String[]{"", "echo comp eq keys"}) {
-            long t = SystemClock.elapsedRealtime();
-            read(hour, 1800, 1800 + s, cards);
-            say(String.format(Locale.US, "MEASURED  a stretch of %.0f s in sight, %s, one thread: %d ms", s, cards.isEmpty() ? "plain" : "all three with keys", SystemClock.elapsedRealtime() - t));
-        }
 
         for (String[] c : new String[][]{{"all three, echo and EQ with keys", "echo comp eq keys"}, {"echo", "echo"}, {"compressor", "comp"}, {"EQ, eight bands", "eq"}, {"room", "reverb"}, {"EQ, linear", "linear"}}) {
             double x = part(c[0], hour, c[1]);
@@ -90,7 +85,23 @@ public final class HeardTapeCostTest {
         long t = SystemClock.elapsedRealtime();
         BandedWaveformData d = new BandWaveformExtractor(app).extract(Uri.fromFile(hour), 0, SAMPLE * 1000, 110, 950, 6300, true, null);
         say(String.format(Locale.US, "MEASURED  two minutes, the app's own plain reading: %.1f s (%d frames, complete %s)", (SystemClock.elapsedRealtime() - t) / 1000.0, d.frameCount(), d.complete));
+
+        double plainHour = hour("plain", hour, ""), allHour = hour("echo, compressor and EQ", hour, "echo comp eq");
+        double again = hour("plain, once more", hour, ""), mean = (plainHour + again) / 2;
+        say(String.format(Locale.US, "MEASURED  the hour through all three against the plain reading: %.2f times as long", allHour / mean));
+        grow(hour);
+        double keyedHour = hour("all three, echo and EQ with keys", hour, "echo comp eq keys");
+        say(String.format(Locale.US, "MEASURED  the hour, with keys, against the plain reading: %.2f times as long", keyedHour / mean));
         if (!hour.delete()) say("INFO  the hour stays");
+    }
+
+    private void sight(File hour) throws Exception {
+        // The stretch in sight alone, as it would be while a knob is dragged.
+        for (double s : new double[]{8, 30}) for (String cards : new String[]{"", "echo comp eq", "echo comp eq keys"}) {
+            long t = SystemClock.elapsedRealtime();
+            read(hour, 1800, 1800 + s, cards);
+            say(String.format(Locale.US, "MEASURED  a stretch of %.0f s in sight, %s, one thread: %d ms", s, cards.isEmpty() ? "plain" : cards.contains("keys") ? "all three with keys" : "all three", SystemClock.elapsedRealtime() - t));
+        }
     }
 
     /** The hour as the timeline reads it, from where one looks outwards, without a screen: the first stretch in sight, and the whole. */

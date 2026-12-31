@@ -7,9 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # The switch that makes closing a film slow (tests only) stands off in the app: it is declared without a value and read in one place.
-slow=$(grep -rhE 'closesSlowlyForTest' app/src --include=*.java --exclude-dir=androidTest --exclude-dir=test | sed 's/^ *//; s/\r$//' | sort)
-want='if (closesSlowlyForTest > 0) Thread.sleep(closesSlowlyForTest);
-static volatile long closesSlowlyForTest;'
+# Only the debug build's take probe can turn it on, when a script on an emulator asks for it.
+slow=$(grep -rhE 'closesSlowlyForTest' app/src/main --include=*.java | sed 's/^ *//; s/\r$//' | LC_ALL=C sort; grep -rlE 'closesSlowlyForTest' app/src --include=*.java | grep -vE '^app/src/(main|test|androidTest)/')
+want='Thread.sleep(closesSlowlyForTest);
+if (closesSlowlyForTest > 0) {
+static volatile long closesSlowlyForTest;
+app/src/debug/java/com/fadcam/services/FieldTakeProbe.java'
 if [ "$slow" != "$want" ]; then
   echo "FAIL the app itself touches the tests' slow closing of a film:"; echo "$slow"; exit 1
 fi

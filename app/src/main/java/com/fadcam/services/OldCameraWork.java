@@ -173,6 +173,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private volatile boolean destroyed;
     /** From here on the camera is free, whether the film is closed or not. */
     private static final long PUT_AWAY_AT_MOST_MS = 60_000L;
+    /** A film that is closed sooner is closed without a word, here as on Capture's page (CaptureRule). */
+    private static final long SAVING_WORDS_MS = 500L;
     /** Tests only: closing a film takes this much longer, as on a full or slow phone. */
     static volatile long closesSlowlyForTest;
     /**
@@ -1874,8 +1876,9 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         accumulatedPausedDurationMs = 0L;
         clearRecordingTimelineState();
 
-        // The service stays a foreground one until the film is closed, or Android may end the app over it.
-        showSaving();
+        // The service stays a foreground one until the film is closed, or Android may end the app over it. Its notification stands as it
+        // was for half a second (its buttons find no take any more), so that an ordinary Stop flashes no words.
+        mainHandler.postDelayed(this::showSaving, SAVING_WORDS_MS);
 
         // What this take opened, and nothing that comes after it.
         final CameraCaptureSession session = captureSession;
@@ -1938,7 +1941,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     try {
                         FLog.d(TAG, "Stopping the take's recorder");
                         pictures = film.picturesWritten();
-                        if (closesSlowlyForTest > 0) Thread.sleep(closesSlowlyForTest);
+                        if (closesSlowlyForTest > 0) {
+                            film.pauseRecording();      // nothing more goes into it while it waits
+                            Thread.sleep(closesSlowlyForTest);
+                        }
                         film.stopRecording();
                         pictures = Math.max(pictures, film.picturesWritten());
                     } catch (Exception e) {

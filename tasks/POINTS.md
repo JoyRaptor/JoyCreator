@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 456 points**
+**Total open: 464 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 113 |
+| Studio | 121 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **456** |
+| **Total** | **464** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (113)
+## Studio (121)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipfilter | The Filter sheet opens for a picture-in-picture clip but a look's table does nothing there, in the preview or the film: make it work or do not offer it | 2 | Surface, 12-31 | Surface |
 | STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | Pausing just after a cut leaves the earlier clip's picture on screen for 8 s or more; Export single frame then saves the next clip's frame, not the one on screen (5 of 6 pauses in one run, 0 of 3 in another). restOnPicture does nothing, most likely because it asks playerHoldsClip. StateWalkFrameTest is red on it | 3 | Surface walk 6, 12-31 | open |
-| STU-w6small | Small, from walk 6: after a finished export the phone's status bar can lie over Export and take the first tap (with STU-exportkilled's bars: the helper is looking); right after a pause past a cut the pink time label read 44 ms less than the playhead; a clip without sound still shows the voice-cleaning chips under Effects | 2 | Surface walk 6, 12-31 | open |
+| STU-w6small | Small, from walk 6: after a finished export the phone's status bar can lie over Export and take the first tap (with STU-exportkilled's bars: the helper is looking); right after a pause past a cut the pink time label read 44 ms less than the playhead; a clip without sound still shows the voice-cleaning chips under Effects. 12-31 walk 7: more than a label: a bookmark tapped after Play and Pause lands that much early (2456 for 2500) | 3 | Surface walk 6, 12-31 | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): Stained Glass, LED Board, Flag Wave and Steamed Glass each export whole with the effect in the film (tasks/screens/walk-studio-20261230/four-effects-exported.jpg); the emulator's own encoder was the cause. A look note: Steamed Glass drops sit in a regular grid | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -140,6 +140,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole | 3 | Surface, 12-31 | Note 9 sitting |
+| STU-timerhand | A title cannot be made a timer or counter by hand: nothing in its drawer or tools offers it, only Joybot can ("Make it a timer" sits in a sheet nothing opens). A way in the title's own drawer, not the old sheet. Timers themselves count right | 2 | walk 7, 12-31 | Surface |
+| STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
+| STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 
 ## JoyBrush (83)
 
@@ -1510,3 +1513,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-rangepoint mended, 2 to 1. Total 459
 - 2026-12-31 STU-exportkilled second part (the Library's pill), 2 to 1. Total 458
 - 2026-12-31 STU-lookprev mended, 5 to 1; new STU-pipfilter +2. Total 456
+- 2026-12-31 Studio walk 7 landed: STU-timerhand +2, STU-transfade +3, STU-regioncut +2, STU-w6small 2 to 3. Total 464

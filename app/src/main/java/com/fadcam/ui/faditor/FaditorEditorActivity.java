@@ -36869,8 +36869,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
         both.addAll(ids);
         hideOverlays(both);
-        // Posted: the composite is given its new plan later in this same turn, and the frame to wait for is one that has it.
-        composite.post(() -> composite.whenDrawn(() -> hideOverlays(compositeOverlays)));
+        // The composite is given its new plan later in this same turn: that plan's first frame is the one to wait for.
+        composite.whenDrawn(() -> hideOverlays(compositeOverlays));
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */

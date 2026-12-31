@@ -28,7 +28,7 @@ public final class StateWalkSmallCapsTest {
     private static final String[] FONTS = {"default", "serif", "serif_italic", "mono", "mono_bold", "dramatic", "techie", "designer", "classy", "country",
             "popular", "popular_italic", "light", "condensed", "condensed_bold"};
     private static final float PX = 160;
-    private static final long[] AT = {900, 1500, 2100, 3600};
+    private static final long[] AT = {750, 1100, 1450, 2600};
 
     private static TextOverlayItem title(String words, String font, String how) {
         TextOverlayItem o = new TextOverlayItem(words, Color.WHITE, 0.5f, 0.5f, 0.1f, 0f);
@@ -134,7 +134,7 @@ public final class StateWalkSmallCapsTest {
     private static Bitmap small(Bitmap b) { return Bitmap.createScaledBitmap(b, StateWalkMaskHand.W, StateWalkMaskHand.H, true); }
 
     private static TextOverlayItem in(FaditorProject p, String words, float y, float size, String font) {
-        StateWalkTitleHand.title(p, words, y, size, 500, 5000);
+        StateWalkTitleHand.title(p, words, y, size, 500, 3000);      // short: the film took 385 s of the 400 it is given
         for (TextOverlayItem o : p.getTimeline().getTextOverlays()) {
             if (!words.equals(o.getText())) continue;
             o.setTextCase(TextOverlayItem.CASE_SMALL_CAPS);

@@ -69,7 +69,8 @@ public final class StateWalkLookPlayTest {
      * many and the look went with it, film B under Vivid).
      *
      * <p>The player is asked before the picture and after it. One case is let through and said in the log ("LATE"): a player that has
-     * run 150 ms or more past its clip's end is still in that clip, and the next one's look is on by then, as the playhead is over the cut.</p>
+     * run 150 ms or more past its clip's end is still in that clip, and the next one's look is on by then, as the playhead is over the cut.
+     * At most one such picture at a cut and never two in a row: more is red, and red by another word than a look that is simply wrong.</p>
      */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
@@ -79,6 +80,9 @@ public final class StateWalkLookPlayTest {
         Look.main(play::performClick);
         List<String> wrong = new ArrayList<>();
         java.util.Set<String> met = new java.util.TreeSet<>();
+        int[] lateAt = new int[seen.length];
+        boolean lateBefore = false;
+        StringBuilder lates = new StringBuilder();
         for (int i = 0; i < 60; i++) {
             long from = e.s.head();
             if (from > 7600) break;
@@ -96,13 +100,18 @@ public final class StateWalkLookPlayTest {
             line += String.format(java.util.Locale.ROOT, "; the player in clip %d (%d ms past its end) to clip %d (%d ms), the look is clip %d's%s",
                     was.in + 1, Math.max(0, was.over), now.in + 1, Math.max(0, now.over), is + 1, own ? "" : late ? ", LATE" : ", NOT ITS OWN");
             h.look.info(line);
-            if (!own && !late) wrong.add(line);
+            if (!own && !late) wrong.add("WRONG LOOK: " + line);
+            if (late) {
+                lates.append(String.format(java.util.Locale.ROOT, " cut %d by %d ms;", is, now.over));
+                if (++lateAt[is] > 1 || lateBefore) wrong.add("LATE TOO OFTEN: " + line);
+            }
+            lateBefore = late;
             if (StateWalkLookHand.apart(b, seen[is], StateWalkLookHand.CLEAR) > StateWalkLookHand.NEAR) wrong.add(line);
             else met.add(StateWalkLookHand.LOOKS[is]);
         }
         Look.main(() -> { if (((com.fadcam.ui.faditor.player.FaditorPlayerManager) Look.get(h.a, "playerManager")).isPlaying()) play.performClick(); });
         Look.sleep(1500);
-        h.look.info("looks met while playing: " + met);
+        h.look.info("looks met while playing: " + met + "; late pictures: " + java.util.Arrays.stream(lateAt).sum() + "," + (lates.length() == 0 ? " none" : lates));
         if (met.size() < StateWalkLookHand.LOOKS.length) wrong.add("only these looks were met while playing: " + met);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }

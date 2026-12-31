@@ -21,15 +21,19 @@ import java.util.Set;
 /**
  * STU-w-newunder: what is new lies on top. A red picture covers the middle of the film, on a lane that has a place in the order, as
  * every picture the person adds has. The strip's Text puts its words in the middle: they must be seen. The strip's Duplicate copies
- * the picture: the copy lies directly above it. A yellow picture further up stays where it is.
+ * the picture: the copy lies on the very next row under it, not under everything, its name says that it is a copy, and the original
+ * stays the one that is selected and that a finger meets. One picture further up and one further down stay where they are.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkNewOnTopTest {
 
-    private static FaditorProject project(String name, boolean yellow) throws Exception {
+    private static FaditorProject project(String name, boolean more) throws Exception {
         FaditorProject p = StateWalkMaskHand.film("new on top " + name, 4000);
         StateWalkMaskHand.picture(p, "red", StateWalkMaskHand.RED, 0.5f, 0.5f, 0.6f, 3, 0, 4000);
-        if (yellow) StateWalkMaskHand.picture(p, "yellow", StateWalkMaskHand.YELLOW, 0.9f, 0.1f, 0.15f, 4, 0, 4000);
+        if (more) {
+            StateWalkMaskHand.picture(p, "yellow", StateWalkMaskHand.YELLOW, 0.9f, 0.1f, 0.15f, 4, 0, 4000);
+            StateWalkMaskHand.picture(p, "low", StateWalkMaskHand.YELLOW, 0.1f, 0.9f, 0.15f, 1, 0, 4000);
+        }
         return p;
     }
 
@@ -104,10 +108,33 @@ public final class StateWalkNewOnTopTest {
         }
     }
 
-    @Test public void aCopyLiesOverItsOriginal() throws Exception {
+    /** The rows are: the picture further up, the original, its copy, the picture further down. */
+    private static void order(StateWalkMaskHand h, String... items) {
+        List<String> rows = rows(h);
+        StringBuilder line = new StringBuilder("rows from the top:");
+        boolean right = rows.size() == items.length;
+        for (String i : items) line.append(' ').append(row(rows, i));
+        for (int i = 0; i < items.length; i++) right &= row(rows, items[i]) == i;
+        h.look.info(line + " of " + rows.size() + " (up, original, copy, down: should be 0 1 2 3)");
+        if (!right) throw new AssertionError(line + ", should be 0 1 2 3");
+    }
+
+    private static String name(StateWalkMaskHand h, String id) {
+        String[] out = new String[1];
+        Look.main(() -> { for (TextOverlayItem o : h.project().getTimeline().getTextOverlays()) if (o.getId().equals(id)) out[0] = o.getName(); });
+        return out[0];
+    }
+
+    private static void named(StateWalkMaskHand h, String copy, String original) {
+        String line = "the copy is named '" + name(h, copy) + "', its original '" + name(h, original) + "'";
+        h.look.info(line);
+        if (!"red copy".equals(name(h, copy)) || !"red".equals(name(h, original))) throw new AssertionError(line);
+    }
+
+    @Test public void aCopyLiesJustUnderItsOriginal() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-new-copy")) {
             h.open(project("copy", true));
-            String red = h.item("red").getId(), yellow = h.item("yellow").getId();
+            String red = h.item("red").getId(), up = h.item("yellow").getId(), down = h.item("low").getId();
             h.playhead(1000);
             h.choose(red, 0.5f, 0.5f);
             List<String> rows = rows(h);
@@ -116,11 +143,12 @@ public final class StateWalkNewOnTopTest {
             h.tool("Duplicate");
             h.look.shot("1-copied");
             String copy = added(h, had);
-            h.look.step("the-row", () -> {
-                above(h, "the copy", copy, red);
-                above(h, "the yellow picture", yellow, copy);
+            h.look.step("the-row", () -> order(h, up, red, copy, down));
+            h.look.step("the-name", () -> named(h, copy, red));
+            h.look.step("the-original-stays-selected", () -> {
+                if (!red.equals(h.chosen())) throw new AssertionError("selected is " + h.chosen() + ", not the original " + red);
             });
-            h.look.step("a-finger-meets-the-copy", () -> { h.letGo(); h.choose(copy, 0.5f, 0.5f); });
+            h.look.step("a-finger-meets-the-original", () -> { h.letGo(); h.choose(red, 0.5f, 0.5f); });
             h.look.step("undo", () -> {
                 h.letGo();
                 h.undoTo(steps);
@@ -128,11 +156,11 @@ public final class StateWalkNewOnTopTest {
             });
             h.look.step("redo", () -> {
                 h.redoTo(steps + 1);
-                above(h, "the copy", copy, red);
-                above(h, "the yellow picture", yellow, copy);
+                order(h, up, red, copy, down);
+                named(h, copy, red);
             });
             h.leaveAndReopen();
-            h.look.step("the-row-after-reopening", () -> above(h, "the copy", copy, red));
+            h.look.step("the-row-after-reopening", () -> { order(h, up, red, copy, down); named(h, copy, red); });
             h.end();
         }
     }

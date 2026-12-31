@@ -542,6 +542,6 @@ final class StateWalkMaskHand implements AutoCloseable {
     }
 
     void end() {
-        if (look.failures() > 0) throw new AssertionError(look.failures() + " step(s) failed, see the FAIL lines under " + Look.TAG);
+        if (look.failures() > 0) throw new AssertionError(look.failures() + " step(s) failed:\n" + look.failedLines());
     }
 }

@@ -43,6 +43,36 @@ public class EmptyTakeTest {
         assertFalse("a file that is no video stays", goes("not a video at all, whatever its name says".getBytes()));
     }
 
+    /** The recorder counted no picture. The file is asked all the same (CAP-shortlost). */
+    @Test public void whatGoesWhenNoPictureWasCounted() throws IOException {
+        assertTrue("an empty file goes", goes(new byte[0], false));
+        assertTrue("an opening with no film goes", goes(opening, false));
+        assertFalse("film it cannot read stays", goes(both(opening, both(box("moof", new byte[60]), box("mdat", new byte[900]))), false));
+        assertFalse("half a piece of film stays", goes(both(opening, new byte[]{0, 0, 9, 9, 'm', 'o', 'o', 'f', 1, 2}), false));
+        assertFalse("a file that is no video stays", goes("not a video at all, whatever its name says".getBytes(), false));
+    }
+
+    /** The storage has not finished: what is in the file now says nothing about the take. */
+    @Test public void aFileStillBeingWrittenStays() throws Exception {
+        com.fadcam.media.FileLine line = new com.fadcam.media.FileLine();
+        java.util.concurrent.CountDownLatch slow = new java.util.concurrent.CountDownLatch(1);
+        line.then(() -> {
+            try {
+                slow.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            assertFalse("it was judged before it was closed", goes(opening, true));
+            assertFalse("it was judged before it was closed, with no picture counted", goes(opening, false));
+        } finally {
+            slow.countDown();
+        }
+        assertTrue(line.settle(5000));
+        assertTrue("closed, it is judged", goes(opening, false));
+    }
+
     @Test public void theAppDied() throws IOException {
         put(opening);
         note(Process.myPid());
@@ -77,11 +107,13 @@ public class EmptyTakeTest {
         app.getSharedPreferences("open_take", 0).edit().putString("file", f.getAbsolutePath()).putInt("pid", pid).commit();
     }
 
-    private boolean goes(byte[] what) throws IOException {
+    private boolean goes(byte[] what) throws IOException { return goes(what, true); }
+
+    private boolean goes(byte[] what, boolean pictures) throws IOException {
         put(what);
         EmptyTake t = new EmptyTake();
         t.made(app, f, null);
-        boolean said = t.removeIfEmpty(app);
+        boolean said = t.removeIfEmpty(app, pictures);
         assertEquals("it says what it did", said, !f.exists());
         return said;
     }

@@ -29,6 +29,8 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
 
     private volatile long lastUs;
     private volatile boolean drawn;
+    /** A frame's time is known at all. */
+    private volatile boolean any;
     @Nullable private volatile VideoFrameMetadataListener next;
     private final Timeline.Window window = new Timeline.Window();
 
@@ -43,6 +45,12 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         @Override
         public void onTimelineChanged(@NonNull Timeline timeline, int reason) {
             drawn = false;
+        }
+
+        /** Told after the jump it belongs to: a frame drawn before the main thread heard of that jump counts again. */
+        @Override
+        public void onRenderedFirstFrame() {
+            if (any) drawn = true;
         }
     };
 
@@ -92,6 +100,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, @NonNull Format format,
                                               @Nullable android.media.MediaFormat mediaFormat) {
         lastUs = presentationTimeUs;
+        any = true;
         drawn = true;
         VideoFrameMetadataListener follower = next;
         if (follower != null) {
@@ -113,6 +122,17 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         timeline.getWindow(index, window);
         // The decoder counts on the media's own clock; a clipped item's window starts at its in-point on it.
         long position = PausedFrame.positionMs(frameUs, window.getPositionInFirstPeriodUs());
-        return position < 0L ? PausedFrame.UNKNOWN : position;
+        long clock = player.getCurrentPosition();
+        if (position >= 0L && position <= clock + PausedFrame.AHEAD_MS) return position;
+        // Before the clip's start or too far ahead to be true: the frame may still count on the clock of a clip before.
+        long[] starts = new long[index];
+        long[] lengths = new long[index];
+        for (int i = 0; i < index; i++) {
+            timeline.getWindow(i, window);
+            starts[i] = window.getPositionInFirstPeriodUs();
+            lengths[i] = window.getDurationUs();   // C.TIME_UNSET is negative
+        }
+        long here = PausedFrame.behindTheCutMs(frameUs, starts, lengths, index, clock);
+        return here == PausedFrame.UNKNOWN && position >= 0L ? position : here;
     }
 }

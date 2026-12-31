@@ -198,10 +198,14 @@ final class PortalJoybot implements RoomCard.Rows {
                 }
                 case PortalJoybotRows.ASK:
                     if (unfolded) {
-                        box.addView(question(c, r));
+                        View q = question(c, r);
+                        box.addView(q);
+                        if (r.id.equals(asked)) q.post(() -> inSight(q));
+                        asked = "";
                     } else {
                         TextView ask = line(c, r.words, Studio.INK);
                         ask.setOnClickListener(v -> {
+                            asked = r.id;
                             rows.fold(r, list);
                             again();
                         });
@@ -289,6 +293,21 @@ final class PortalJoybot implements RoomCard.Rows {
             row.addView(b);
         }
         return row;
+    }
+
+    /** The question that was opened just now: the chat moves until all of it can be seen, once. */
+    private String asked = "";
+
+    /** All of {@code q} clear of Joybot, who stands at the foot of the chat, so that no answer lies under him. */
+    private static void inSight(View q) {
+        android.view.ViewParent p = q.getParent();
+        while (p != null && !(p instanceof android.widget.ScrollView)) p = p.getParent();
+        if (p == null) return;
+        android.widget.ScrollView chat = (android.widget.ScrollView) p;
+        Rect at = new Rect(0, 0, q.getWidth(), q.getHeight());
+        chat.offsetDescendantRectToMyCoords(q, at);
+        int bottom = at.bottom + chat.getChildAt(0).getPaddingBottom() + chat.getPaddingBottom() - chat.getHeight();
+        if (bottom > chat.getScrollY()) chat.smoothScrollTo(0, Math.min(bottom, at.top));
     }
 
     /** What cannot be taken back is asked in its place, by name. */

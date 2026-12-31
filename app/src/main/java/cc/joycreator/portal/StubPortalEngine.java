@@ -81,6 +81,8 @@ final class StubPortalEngine implements PortalEngine {
                     else return fail("That device is not paired.");
                     event("devices", devices(), 1);
                     return ok(new JSONObject());
+                case "introduce":
+                    return ok(new JSONObject().put("on", true).put("demote", true));
                 case "brought":                           // who came through the desk computer: one he knows, one he does not
                     JSONArray came = new JSONArray();
                     if ("stub-desk".equals(a.optString("id"))) {

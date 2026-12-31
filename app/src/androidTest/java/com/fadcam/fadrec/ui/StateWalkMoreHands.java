@@ -144,6 +144,15 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         return b.toString();
     }
 
+    /** A file of a few kilobytes, byte for byte, in the log: what Android's reader leaves out can be read from that. */
+    static void bytesOf(File film) throws Exception {
+        if (film.length() > 30_000) return;
+        String all = android.util.Base64.encodeToString(java.nio.file.Files.readAllBytes(film.toPath()), android.util.Base64.NO_WRAP);
+        for (int at = 0; at < all.length(); at += 3000) {
+            Log.i(TAG, "bytes of " + film.getName() + " from " + at + ": " + all.substring(at, Math.min(all.length(), at + 3000)));
+        }
+    }
+
     /** The camera's picture moves: a picture left standing has its colours too. */
     void moves(String what) {
         until(what, 25_000, () -> {

@@ -103,7 +103,10 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         stopByFinger();
         rig.shot(shot("stopped"));
         sleep(8000);
-        for (File f : fresh()) Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes, in it " + kindsIn(f));
+        for (File f : fresh()) {
+            Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes, in it " + kindsIn(f));
+            bytesOf(f);
+        }
         library(R.string.library_kind_recordings);
         rig.shot(shot("library"));
         assertTrue("nothing was filmed, and the Library has " + fresh(), fresh().isEmpty());
@@ -121,6 +124,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         rig.shot(shot("waiting_again"));
         Stop clock = stopByFinger();
         File film = only();
+        bytesOf(film);
         int length = finished(film, clock, true, 0);        // it films 2 to 3 s, and the emulator's camera then gives one or two pictures
         library(R.string.library_kind_recordings);
         open(bare(film));

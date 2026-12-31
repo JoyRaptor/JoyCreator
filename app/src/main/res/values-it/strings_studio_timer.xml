@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Timer</string>
+    <string name="title_timer_off">Spento</string>
+    <string name="title_timer_down">Conto alla rovescia</string>
+    <string name="title_timer_up">Conta in avanti</string>
+    <string name="title_timer_of">Conta</string>
+    <string name="title_timer_of_title">Questo titolo</string>
+    <string name="title_timer_of_film">Tutto il film</string>
+    <string name="title_timer_shows">Mostra</string>
+    <string name="title_timer_frames">Fotogrammi</string>
+    <string name="title_timer_thousandths">Millesimi</string>
+    <string name="title_timer_note_title">Conta dall\'inizio alla fine del titolo. «Spento» riporta le tue parole.</string>
+    <string name="title_timer_note_film">Segue il tempo del film. «Spento» riporta le tue parole.</string>
+    <string name="title_timer_tip_off">Mostra le parole che hai scritto</string>
+    <string name="title_timer_tip_down">Trasforma il titolo in un conto alla rovescia</string>
+    <string name="title_timer_tip_up">Trasforma il titolo in un contatore che sale</string>
+    <string name="title_timer_tip_of_title">Conta sul tempo di questo titolo, dall\'inizio alla fine</string>
+    <string name="title_timer_tip_of_film">Conta con il tempo del film</string>
+    <string name="title_timer_tip_frames">Mostra i fotogrammi dopo i secondi</string>
+    <string name="title_timer_tip_thousandths">Mostra i millesimi di secondo</string>
+    <string name="title_timer_tip_shows">Mostra o nascondi: %1$s</string>
+    <string name="title_timer_undo_off">Timer spento</string>
+    <string name="title_timer_undo_of">Che cosa conta il timer</string>
+    <string name="title_timer_undo_shows">Che cosa mostra il timer</string>
+</resources>

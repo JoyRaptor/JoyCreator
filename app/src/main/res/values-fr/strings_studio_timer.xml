@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Minuteur</string>
+    <string name="title_timer_off">Désactivé</string>
+    <string name="title_timer_down">Compte à rebours</string>
+    <string name="title_timer_up">Compter</string>
+    <string name="title_timer_of">Compte</string>
+    <string name="title_timer_of_title">Ce titre</string>
+    <string name="title_timer_of_film">Tout le film</string>
+    <string name="title_timer_shows">Affiche</string>
+    <string name="title_timer_frames">Images</string>
+    <string name="title_timer_thousandths">Millièmes</string>
+    <string name="title_timer_note_title">Compte du début à la fin du titre. « Désactivé » rend vos mots.</string>
+    <string name="title_timer_note_film">Suit le temps du film. « Désactivé » rend vos mots.</string>
+    <string name="title_timer_tip_off">Afficher les mots que vous avez tapés</string>
+    <string name="title_timer_tip_down">Transformer le titre en compte à rebours</string>
+    <string name="title_timer_tip_up">Transformer le titre en compteur qui augmente</string>
+    <string name="title_timer_tip_of_title">Compter sur la durée de ce titre, du début à la fin</string>
+    <string name="title_timer_tip_of_film">Compter avec le temps du film</string>
+    <string name="title_timer_tip_frames">Afficher les images après les secondes</string>
+    <string name="title_timer_tip_thousandths">Afficher les millièmes de seconde</string>
+    <string name="title_timer_tip_shows">Afficher ou masquer : %1$s</string>
+    <string name="title_timer_undo_off">Minuteur désactivé</string>
+    <string name="title_timer_undo_of">Ce que compte le minuteur</string>
+    <string name="title_timer_undo_shows">Ce que le minuteur affiche</string>
+</resources>

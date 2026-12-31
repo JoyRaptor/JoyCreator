@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Timer</string>
+    <string name="title_timer_off">Mati</string>
+    <string name="title_timer_down">Hitung mundur</string>
+    <string name="title_timer_up">Hitung maju</string>
+    <string name="title_timer_of">Menghitung</string>
+    <string name="title_timer_of_title">Judul ini</string>
+    <string name="title_timer_of_film">Seluruh film</string>
+    <string name="title_timer_shows">Menampilkan</string>
+    <string name="title_timer_frames">Frame</string>
+    <string name="title_timer_thousandths">Perseribu</string>
+    <string name="title_timer_note_title">Menghitung dari awal sampai akhir judul. Mati mengembalikan kata-katamu.</string>
+    <string name="title_timer_note_film">Mengikuti waktu film. Mati mengembalikan kata-katamu.</string>
+    <string name="title_timer_tip_off">Tampilkan kata yang kamu ketik</string>
+    <string name="title_timer_tip_down">Ubah judul menjadi hitung mundur</string>
+    <string name="title_timer_tip_up">Ubah judul menjadi penghitung yang naik</string>
+    <string name="title_timer_tip_of_title">Hitung selama waktu judul ini, dari awal sampai akhir</string>
+    <string name="title_timer_tip_of_film">Hitung mengikuti waktu film</string>
+    <string name="title_timer_tip_frames">Tampilkan frame setelah detik</string>
+    <string name="title_timer_tip_thousandths">Tampilkan perseribu detik</string>
+    <string name="title_timer_tip_shows">Tampilkan atau sembunyikan: %1$s</string>
+    <string name="title_timer_undo_off">Timer mati</string>
+    <string name="title_timer_undo_of">Yang dihitung timer</string>
+    <string name="title_timer_undo_shows">Yang ditampilkan timer</string>
+</resources>

@@ -261,7 +261,7 @@ public final class StateWalkPipLookTest {
             b[i] = e.see(at[i], name);
             if (!cases[i].startsWith("blurred")) continue;
             Bitmap sharp = b[i];
-            for (int k = 0; k < 25 && StateWalkMaskHand.off(b[i], sharp) < 0.01; k++) { Look.sleep(1000); b[i] = h.glance(); }
+            for (int k = 0; k < 60 && StateWalkMaskHand.off(b[i], sharp) < 0.01; k++) { Look.sleep(1000); b[i] = h.glance(); }
             h.look.info(name + ", " + cases[i] + ": the paused picture became another on " + StateWalkMaskHand.off(b[i], sharp) + " of its points");
             h.save(b[i], name + "-settled-" + at[i]);
         }

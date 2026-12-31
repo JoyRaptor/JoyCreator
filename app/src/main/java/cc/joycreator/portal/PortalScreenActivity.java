@@ -148,7 +148,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private PortalOmnibar omni;
     /** The computer's own colours, for its folders on the omnibar; null until they are known. */
     private int[] folders;
-    private PortalProfiles profiles;
+    private PortalOmniDesk desk;
     private View tab;
     private boolean omniOn, omniOut, omniRight, turning;
     private ImageButton glass;
@@ -648,7 +648,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void addPhoneKeys() {
         // The keys a PC sends for the same three (portal/windows/ui/far.js).
         phoneKeys = new PortalPhoneBar(this, () -> press("escape"), () -> press("win"), () -> press("menu"), this::write);
-        phoneKeys.light(getSharedPreferences("portal_omnibar", MODE_PRIVATE).getString("touch", "circuit"));
+        phoneKeys.light(PortalOmniDesk.light(this));
         stage.addView(phoneKeys);
         placePhoneKeys();
     }
@@ -904,28 +904,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void addOmnibar() {
-        android.content.SharedPreferences kept = getSharedPreferences("portal_omnibar", MODE_PRIVATE);
-        try (java.io.InputStream in = getAssets().open("portalui/keybar-profiles.json")) {
-            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
-            byte[] piece = new byte[16384];
-            for (int n; (n = in.read(piece)) > 0; ) all.write(piece, 0, n);
-            profiles = new PortalProfiles(all.toString("UTF-8"), kept.getString("own", ""));
-        } catch (java.io.IOException | JSONException e) {
-            throw new IllegalStateException("the omnibar's keys are not in the app", e);
-        }
-        PortalKeys keys = new PortalKeys(profiles, new PortalKeys.Out() {
-            @Override public void carry(java.util.List<JSONObject> events_) {
-                StringBuilder words = new StringBuilder();
-                for (JSONObject e : events_) if ("text".equals(e.optString("t"))) words.append(e.optString("s"));
-                PortalScreenActivity.this.carry(events_, words.toString());
+        desk = new PortalOmniDesk(this, computer, new PortalOmniDesk.Place() {
+            @Override public void carry(java.util.List<JSONObject> events_, String words) {
+                PortalScreenActivity.this.carry(events_, words);
             }
 
-            @Override public void changed() {
-                if (omni != null) omni.show();
-            }
-        });
-        keys.choices(kept.getString("choices", "{}"));
-        omni = new PortalOmnibar(this, keys, new PortalOmnibar.Host() {
             @Override public void keyboard(boolean out_) {
                 if (out_ && !typingOn) {
                     fieldV = cursorOn ? cursorV : -1;
@@ -938,61 +921,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 }
             }
 
-            @Override public void more(PortalKeys.Key key) {
-                omniMore(key);
-            }
-
-            @Override public void addKey() {
-                PortalOmniSheet.key(PortalScreenActivity.this, getString(R.string.portal_omni_add, keys.app()), "", "",
-                        (label, send) -> profiles.add(keys.owner(), label, send) && omniKeep());
-            }
-
-            @Override public void addFavorite() {
-                java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
-                java.util.List<String> names = new java.util.ArrayList<>();
-                for (PortalKeys.Window w : keys.windows()) {
-                    if (keys.favorite(w.app) || names.contains(w.name)) continue;
-                    open.add(w);
-                    names.add(w.name);
-                }
-                if (open.isEmpty()) {
-                    omni.tell(getString(R.string.portal_omni_none_open));
-                    return;
-                }
-                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pin), names, i -> {
-                    keys.favor(open.get(i));
-                    omniKeep();
-                });
-            }
-
-            @Override public void pick() {
-                java.util.List<String> ids = new java.util.ArrayList<>();
-                java.util.List<String> rows = PortalOmniSheet.programs(PortalScreenActivity.this, profiles.names(), ids);
-                if (profiles.changed(keys.owner())) {
-                    ids.add(1, "\n");
-                    rows.add(1, getString(R.string.portal_omni_restore));
-                }
-                PortalOmniSheet.list(PortalScreenActivity.this, getString(R.string.portal_omni_pick,
-                        keys.app().isEmpty() ? computer : keys.app()), rows, i -> {
-                    if (ids.get(i).equals("\n")) profiles.restore(keys.owner());
-                    else keys.pick(ids.get(i));
-                    omniKeep();
-                });
-            }
-
-            @Override public void keep() {
-                omniKeep();
-            }
-
             @Override public boolean writing() {
                 return typingOn;
             }
         });
+        omni = desk.bar;
         omni.colours(folders);
-        omni.reversed = getPreferences(MODE_PRIVATE).getBoolean("omni_reverse", false);
         omniRight = getPreferences(MODE_PRIVATE).getBoolean("omni_right", false);
-        omni.pinkNames(getPreferences(MODE_PRIVATE).getBoolean("omni_pink", false));
-        omni.light(kept.getString("touch", "circuit"));
         omni.setVisibility(View.GONE);
         stage.addView(omni, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
@@ -1011,13 +946,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(48), dp(44), Gravity.BOTTOM | Gravity.START);
         p.setMargins(dp(8), 0, dp(8), dp(8));
         stage.addView(tab, p);
-    }
-
-    private boolean omniKeep() {
-        getSharedPreferences("portal_omnibar", MODE_PRIVATE).edit().putString("own", profiles.own())
-                .putString("choices", omni.keys.choices()).apply();
-        omni.show();
-        return true;
     }
 
     /** The phone was turned. On its side the bar would lie over the picture, so it goes away, unless he is typing. */
@@ -1104,54 +1032,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void omniSaid(String name, JSONObject d) {
-        if ("bar".equals(name)) {
-            JSONObject f = d.optJSONObject("front");
-            JSONArray list = d.optJSONArray("windows");
-            java.util.List<PortalKeys.Window> open = new java.util.ArrayList<>();
-            for (int i = 0; list != null && i < list.length(); i++) {
-                JSONObject w = list.optJSONObject(i);
-                if (w != null) open.add(new PortalKeys.Window(w.optString("window"), w.optString("app"),
-                        w.optString("name"), w.optString("title")));
-            }
-            if (f == null) f = new JSONObject();
-            omni.keys.front(f.optString("window"), f.optString("app"), f.optString("name"), f.optString("profile"),
-                    open, SystemClock.uptimeMillis());
-        } else if ("bar_icon".equals(name)) {
-            byte[] png = Base64.decode(d.optString("png"), Base64.DEFAULT);
-            Bitmap made = png.length == 0 ? null : android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
-            if (made != null) omni.icon(d.optString("app"), made);
-            omni.show();
-        } else if ("bar_let_go".equals(name)) {
-            omni.keys.lost();
-        } else if ("bar_said".equals(name)) {
-            say(d.optString("error"));
-        }
-    }
-
-    /** What can be done with a held key. */
-    private void omniMore(PortalKeys.Key k) {
-        java.util.List<String> rows = new java.util.ArrayList<>();
-        if (k.what == PortalKeys.Do.FAVORITE) {
-            rows.add(getString(R.string.portal_omni_unfavor));
-            PortalOmniSheet.list(this, k.sub, rows, i -> {
-                omni.keys.unfavor(k.arg);
-                omniKeep();
-            });
-            return;
-        }
-        String owner = omni.keys.owner();
-        rows.add(getString(R.string.portal_omni_edit));
-        rows.add(getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
-        String sends = PortalKeys.shortcut(k);
-        PortalOmniSheet.list(this, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
-            if (i == 1) {
-                profiles.hide(owner, k.entry);
-                omniKeep();
-            } else {
-                PortalOmniSheet.key(this, getString(R.string.portal_omni_change), k.entry.label, k.entry.send,
-                        (label, send) -> profiles.edit(owner, k.entry, label, send) && omniKeep());
-            }
-        });
+        String wrong = desk.said(name, d);
+        if (wrong != null) say(wrong);
     }
 
     /** A password's box: no picture of it, nothing learned from it. */

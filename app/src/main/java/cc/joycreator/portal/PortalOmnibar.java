@@ -1130,10 +1130,16 @@ final class PortalOmnibar extends LinearLayout {
             }
         }
 
+        /** How round it is. */
+        float corner() {
+            String act = key == null ? "" : act(key);
+            return act.isEmpty() ? 10 * dp : act.equals("play") ? getHeight() / 2f : 16 * dp;
+        }
+
         /** A key of a player: rounder and quieter than one with a name, with its sign; Play is the one that glows. */
         private void player(Canvas c, String act) {
             boolean down = isPressed(), play = act.equals("play");
-            float in = (down ? 1.5f : .5f) * dp, round = play ? getHeight() / 2f : 16 * dp;
+            float in = (down ? 1.5f : .5f) * dp, round = corner();
             at.set(in, in, getWidth() - in, getHeight() - in);
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0xFF000000);
@@ -1150,8 +1156,8 @@ final class PortalOmnibar extends LinearLayout {
             paint.setStyle(Paint.Style.FILL);
             String word = PortalPlayerSign.word(act);
             float x = at.centerX(), y = at.centerY(), side = Math.min(getWidth() * .62f, (word.isEmpty() ? play ? 28 : 27 : 22) * dp);
-            PortalPlayerSign.draw(c, paint, act, jump(key), x, word.isEmpty() ? y : y - 8 * dp, side, play ? 0xFFFFFFFF : PortalSkin.INK);
-            if (!word.isEmpty()) text(c, word, x, y + 13.5f * dp, Math.min(sub(), 11 * dp), PortalSkin.DIM);
+            PortalPlayerSign.draw(c, paint, act, jump(key), x, word.isEmpty() ? y : y - 7 * dp, side, play ? 0xFFFFFFFF : PortalSkin.INK);
+            if (!word.isEmpty()) text(c, word, x, y + 12.5f * dp, Math.min(sub(), 10.5f * dp), PortalSkin.DIM);
         }
 
         private void face(Canvas c, int top, int bottom) {

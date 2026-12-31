@@ -8,7 +8,9 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.TextView;
 
@@ -22,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.fadcam.R;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -34,6 +37,8 @@ import java.util.concurrent.Executors;
  * Type or dictate on the phone, into the computer. The box is Android's own, not the web page: only a native input
  * connection says reliably what the keyboard is still composing, and a voice keyboard writes and takes back text
  * with calls the page never hears. {@link TextSettler} decides what goes and when.
+ * Under the trackpad stands the same omnibar as over a computer's screen: every key goes at once, or into its box first. A
+ * computer too old for that gets the plain box and its few keys.
  */
 public final class PortalTypeActivity extends AppCompatActivity implements PortalTyping.Host {
 
@@ -58,6 +63,18 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
     private boolean auto, hiddenByField;
     private Button secretKey;
     private String front = "";
+
+    /** The omnibar, its page and what lies over it; null on the plain page. */
+    @Nullable private PortalOmniDesk desk;
+    private PortalBarView.Top top;
+    private PortalJump jump;
+    private View outside;
+    private boolean watched, writing;
+    /** The button a key as "Orbit" holds while a finger turns the view, or nothing. */
+    private String turns = "";
+    private double turnX, turnY;
+    /** What stood in the box of a computer when he left it, unsent. Never a password. */
+    private static final java.util.Map<String, String> LEFT = new java.util.HashMap<>();
     private final PortalEngine.Listener events = json -> main.post(() -> event(json));
 
     public static Intent intent(@NonNull Context c, @NonNull String to, @NonNull String name) {
@@ -88,11 +105,194 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         computer = name;
         auto = getIntent().getBooleanExtra(AUTO, false);
-        build(name);
         hiddenByField = getIntent().getBooleanExtra(SECRET, false);
+        omnibar();
+        hub.engine.addListener(events);
+        devices();
+    }
+
+    // ---------------------------------------------------------------- with the omnibar
+
+    private void omnibar() {
+        desk = new PortalOmniDesk(this, computer, new PortalOmniDesk.Place() {
+            @Override public void carry(List<JSONObject> list, String words) {
+                PortalTypeActivity.this.carry(list, words);
+            }
+
+            @Override public void keyboard(boolean out_) {
+                InputMethodManager m = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (m == null) return;
+                desk.bar.box.requestFocus();
+                if (out_) m.showSoftInput(desk.bar.box, 0);
+                else m.hideSoftInputFromWindow(desk.bar.box.getWindowToken(), 0);
+            }
+
+            @Override public boolean writing() {
+                return writing;
+            }
+        });
+        top = new PortalBarView.Top(this, () -> { });
+        top.setBackground(null);                // it lies on the wall, not over a picture
+        top.sign(R.drawable.ic_portal_back, R.string.portal_live_back, v -> finish());
+        top.title();
+        top.name.setText(computer);
+        PortalSkin.Pad surface = new PortalSkin.Pad(this);
+        surface.lit = true;
+        touch(surface);
+        PortalTypeRoom room = new PortalTypeRoom(this, top, surface, desk.bar,
+                PortalOmniDesk.wishes(this).getBoolean("omni_right", false));
+
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackground(PortalSkin.wall(this));
+        root.addView(room);
+        outside = new View(this);
+        outside.setContentDescription(getString(R.string.portal_live_close));
+        outside.setOnClickListener(v -> names(false));
+        outside.setVisibility(View.GONE);
+        root.addView(outside);
+        jump = new PortalJump(this, this::jump);
+        jump.setVisibility(View.GONE);
+        android.widget.FrameLayout.LayoutParams j = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        j.setMargins(dp(40), dp(48), dp(8), dp(8));
+        root.addView(jump, j);
+        setContentView(root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            boolean now = insets.isVisible(WindowInsetsCompat.Type.ime());
+            if (now != writing) {
+                writing = now;
+                if (desk != null) desk.bar.show();
+            }
+            return WindowInsetsCompat.CONSUMED;
+        });
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                if (jump != null && jump.getVisibility() == View.VISIBLE) names(false);
+                else finish();
+            }
+        });
+        secret(hiddenByField);
+        String before = LEFT.remove(to);
+        if (before != null && !hiddenByField) desk.keys.draft(before);
+        desk.bar.show();
+        desk.bar.box.requestFocus();
+    }
+
+    /** Ask the computer to tell of its windows. One too old for that gets the plain page; one that is away is asked when it is back. */
+    private void watch() {
+        ask("{\"cmd\":\"bar_watch\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"on\":true}}", reply -> {
+            watched = reply.optBoolean("ok");
+            if (watched || desk == null) return;
+            String why = reply.optString("error");
+            if (why.contains("needs the newest")) plain();
+            else if (!why.contains("be reached")) top.word.setText(why);         // that it is away, the list of devices says
+        });
+    }
+
+    private void devices() {
+        ask("{\"cmd\":\"devices\"}", reply -> devices(reply.optJSONArray("data")));
+    }
+
+    private interface Told {
+        void with(JSONObject reply);
+    }
+
+    private void ask(String command, Told then) {
+        if (out.isShutdown()) return;
+        PortalEngine engine = hub.engine;
+        out.execute(() -> {
+            try {
+                JSONObject reply = new JSONObject(engine.command(command));
+                main.post(() -> {
+                    if (!isDestroyed()) then.with(reply);
+                });
+            } catch (JSONException | RuntimeException e) {
+                com.fadcam.FLog.w("Portal", "a command failed");
+            }
+        });
+    }
+
+    private void devices(@Nullable JSONArray list) {
+        if (list == null || desk == null) return;
+        List<PortalJump.Other> others = new java.util.ArrayList<>();
+        for (PortalJump.Other o : PortalJump.others(list, to)) if (!o.phone) others.add(o);     // one types into a computer
+        top.named(getString(R.string.portal_jump, computer), others.isEmpty() ? null : v -> {
+            boolean open = jump.getVisibility() != View.VISIBLE;
+            jump.show(others);
+            names(open);
+        });
+        if (jump.getVisibility() == View.VISIBLE) jump.show(others);
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject d = list.optJSONObject(i);
+            if (d == null || !to.equals(d.optString("id"))) continue;
+            int[] own = PortalJump.colours(d);
+            if (own.length > 0) {
+                top.name.setTextColor(own[own.length / 2]);
+                desk.bar.colours(own);
+            }
+            if (!"online".equals(d.optString("state"))) {
+                if (watched) desk.keys.lost();
+                watched = false;
+                top.word.setText("asleep".equals(d.optString("state")) ? R.string.portal_jump_asleep : R.string.portal_jump_away);
+            } else if (!watched) {
+                top.word.setText("");
+                watch();
+            }
+        }
+    }
+
+    private void names(boolean open) {
+        jump.setVisibility(open ? View.VISIBLE : View.GONE);
+        outside.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) jump.drop();
+    }
+
+    private void jump(PortalJump.Other other) {
+        startActivity(intent(this, other.id, other.name));
+        finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    /** While "Orbit" or "Pan" is lit, a finger on the trackpad holds that button and turns the view. */
+    private boolean turned(MotionEvent e, float density) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN && desk != null && desk.keys.dragging() != null) {
+            turns = desk.keys.dragStart();
+            turnX = e.getX();
+            turnY = e.getY();
+            waiting.button(turns, true);
+            return true;
+        }
+        if (turns.isEmpty()) return false;
+        if (action == MotionEvent.ACTION_MOVE) {
+            waiting.move((e.getX() - turnX) / density * 1.6, (e.getY() - turnY) / density * 1.6);
+            turnX = e.getX();
+            turnY = e.getY();
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            turnEnd();
+        }
+        return true;
+    }
+
+    private void turnEnd() {
+        if (turns.isEmpty() || desk == null) return;
+        waiting.button(turns, false);
+        turns = "";
+        desk.keys.dragEnd();
+        desk.keys.clicked();
+    }
+
+    // ---------------------------------------------------------------- the plain page
+
+    private void plain() {
+        desk.bar.close();
+        desk = null;
+        build(computer);
         typing.hide(hiddenByField);
         box.requestFocus();
-        hub.engine.addListener(events);
     }
 
     private void build(String name) {
@@ -169,15 +369,28 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
 
             @Override public void button(String which, boolean down) {
                 if (down) {
-                    typing.leaveSpot();         // it goes where the pointer was typing
+                    if (typing != null) typing.leaveSpot();         // it goes where the pointer was typing
                 }
                 waiting.button(which, down);
+                if (!down && desk != null) desk.keys.clicked();
             }
         });
         float density = getResources().getDisplayMetrics().density;
+        PortalGlow glow = new PortalGlow(surface);
+        glow.style(PortalOmniDesk.light(this));
         surface.setOnTouchListener((v, e) -> {
+            if (surface.lit) {
+                glow.attached();
+                glow.touch(e);
+            }
             int action = e.getActionMasked(), i = e.getActionIndex();
             long t = e.getEventTime();
+            if (turned(e, density)) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+                surface.at(e.getX(), e.getY());
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) surface.at(-1, -1);
+                return true;
+            }
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
                 v.getParent().requestDisallowInterceptTouchEvent(true);
                 pad.down(e.getPointerId(i), e.getX(i) / density, e.getY(i) / density, t);
@@ -204,7 +417,7 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
             else ev.put("dx", event.dx).put("dy", event.dy);
             String why = PortalTyper.send(hub.engine::command, to, Collections.singletonList(ev), Thread::sleep);
             if (!why.isEmpty()) main.post(() -> {
-                if (!isDestroyed()) status.setText(getString(R.string.portal_type_pad_failed, computer, why));
+                if (!isDestroyed()) wrong(getString(R.string.portal_type_pad_failed, computer, why));
             });
         } catch (JSONException e) {
             com.fadcam.FLog.w("Portal", "a touchpad event could not be made");
@@ -223,11 +436,24 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
             String why = PortalTyper.send(engine::command, to, list, Thread::sleep);
             if (!why.isEmpty()) main.post(() -> {
                 if (isDestroyed()) return;
-                status.setText(getString(R.string.portal_type_failed, why));
-                typing.failed(words);
+                wrong(getString(R.string.portal_type_failed, why));
+                if (desk == null) typing.failed(words);
+                else if (!words.isEmpty() && desk.keys.draft().isEmpty()) desk.keys.draft(words);
             });
         });
     }
+
+    private void wrong(String words) {
+        if (desk == null) {
+            status.setText(words);
+            return;
+        }
+        top.word.setText(words);
+        main.removeCallbacks(quiet);
+        main.postDelayed(quiet, 5000);
+    }
+
+    private final Runnable quiet = () -> top.word.setText("");
 
     @Override public void say(int words) {
         status.setText(words);
@@ -235,9 +461,13 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
 
     /** What is hidden is not screenshotted either. */
     @Override public void secret(boolean on) {
-        secretKey.setSelected(on);
-        secretKey.setText(on ? R.string.portal_type_hidden_on : R.string.portal_type_hidden);
-        status.setText(on ? R.string.portal_type_hint_hidden : R.string.portal_type_hint);
+        if (desk != null) {
+            desk.bar.secret(on);
+        } else {
+            secretKey.setSelected(on);
+            secretKey.setText(on ? R.string.portal_type_hidden_on : R.string.portal_type_hidden);
+            status.setText(on ? R.string.portal_type_hint_hidden : R.string.portal_type_hint);
+        }
         if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
@@ -247,6 +477,10 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         if (isDestroyed()) return;
         try {
             JSONObject in = new JSONObject(json);
+            if (desk != null) {
+                omnibar(in);
+                return;
+            }
             if ("field".equals(in.optString("name"))) {
                 JSONObject d = in.getJSONObject("data");
                 if (!to.equals(d.optString("id"))) return;
@@ -272,6 +506,51 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         }
     }
 
+    private void omnibar(JSONObject in) {
+        String name = in.optString("name");
+        if ("devices".equals(name)) {
+            devices(in.optJSONArray("data"));
+            return;
+        }
+        JSONObject d = in.optJSONObject("data");
+        if (d == null || desk == null) return;
+        if ("field".equals(name) && to.equals(d.optString("id"))) {
+            String field = d.optString("field");
+            if ("none".equals(field)) {
+                // The field was left: the keyboard goes too.
+                if (auto && desk.keys.draft().isEmpty() && !desk.keys.armed()) finish();
+            } else if ("password".equals(field) != hiddenByField) {
+                hiddenByField = !hiddenByField;
+                secret(hiddenByField);
+            }
+        } else if (name.startsWith("bar") && to.equals(d.optString("to"))) {
+            String why = desk.said(name, d);
+            if (why != null) wrong(why);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (desk == null) return;
+        LEFT.remove(to);                        // it still stands in the box
+        if (!watched) watch();
+    }
+
+    /** Out of sight nothing is held over there, and it need not tell of its windows. */
+    @Override
+    protected void onStop() {
+        if (desk != null) {
+            turnEnd();
+            desk.keys.letGo();
+            String words = desk.keys.draft();
+            if (!words.isEmpty() && !hiddenByField) LEFT.put(to, words);
+            watched = false;
+            ask("{\"cmd\":\"bar_watch\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"on\":false}}", reply -> { });
+        }
+        super.onStop();
+    }
+
     @Override
     protected void onPause() {
         // Leaving or a call: finished words go, composing ones stay in the box, nothing is held down.
@@ -289,6 +568,8 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
     @Override
     protected void onDestroy() {
         if (typing != null) typing.close();
+        if (desk != null) desk.bar.close();
+        main.removeCallbacksAndMessages(null);
         out.shutdown();                         // what was handed over still goes
         if (hub != null) {
             hub.engine.removeListener(events);

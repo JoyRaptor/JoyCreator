@@ -255,6 +255,8 @@ final class PortalSkin {
         private final Paint words = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float x = -1, y = -1;
+        /** Another light shines where he touches it. */
+        boolean lit;
 
         Pad(Context c) {
             super(c);
@@ -276,6 +278,7 @@ final class PortalSkin {
 
         @Override protected void onDraw(@NonNull Canvas canvas) {
             if (x >= 0) {
+                if (lit) return;
                 glow.setShader(new android.graphics.RadialGradient(x, y, 56 * dp, 0xB0B14DFF, 0x00B14DFF,
                         Shader.TileMode.CLAMP));
                 canvas.drawCircle(x, y, 56 * dp, glow);

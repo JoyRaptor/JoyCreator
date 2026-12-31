@@ -86,23 +86,28 @@ final class PortalJump extends ScrollView {
         for (int i = 0; devices != null && i < devices.length(); i++) {
             JSONObject d = devices.optJSONObject(i);
             if (d == null || !d.optBoolean("mine") || now.equals(d.optString("id")) || d.optString("name").isEmpty()) continue;
-            JSONObject colour = d.optJSONObject("color");
-            JSONArray stops = colour == null ? null : colour.optJSONArray("stops");
-            List<Integer> all = new ArrayList<>();
-            for (int k = 0; stops != null && k < stops.length(); k++) {
-                try {
-                    all.add(Color.parseColor(stops.optString(k)));
-                } catch (IllegalArgumentException e) {
-                    // left out: the others still make its colour
-                }
-            }
-            int[] own = new int[all.size()];
-            for (int k = 0; k < own.length; k++) own[k] = all.get(k);
-            Other o = new Other(d.optString("id"), d.optString("name"), d.optString("state"), "phone".equals(d.optString("kind")), own);
+            Other o = new Other(d.optString("id"), d.optString("name"), d.optString("state"), "phone".equals(d.optString("kind")), colours(d));
             (o.here() ? here : away).add(o);
         }
         here.addAll(away);
         return here;
+    }
+
+    /** A device's own colours, or none. */
+    static int[] colours(JSONObject device) {
+        JSONObject colour = device.optJSONObject("color");
+        JSONArray stops = colour == null ? null : colour.optJSONArray("stops");
+        List<Integer> all = new ArrayList<>();
+        for (int k = 0; stops != null && k < stops.length(); k++) {
+            try {
+                all.add(Color.parseColor(stops.optString(k)));
+            } catch (IllegalArgumentException e) {
+                // left out: the others still make its colour
+            }
+        }
+        int[] own = new int[all.size()];
+        for (int k = 0; k < own.length; k++) own[k] = all.get(k);
+        return own;
     }
 
     void show(List<Other> others) {

@@ -78,7 +78,8 @@ public final class LoupeLookActivity extends Activity implements SurfaceHolder.C
             @Override public void moved() { }
 
             @Override public void feel(double nu, double nv) {
-                answer(nu * W, nv * H, 14 * density / sight.width() * W);
+                double reach = 14 * density / sight.width() * W;
+                over.postDelayed(() -> answer(nu * W, nv * H, reach), 40);      // the way there and back
             }
         }, density);
         over = new View(this) {
@@ -108,9 +109,11 @@ public final class LoupeLookActivity extends Activity implements SurfaceHolder.C
             surface.setTranslationY((float) sight.top());
             // Where to put a finger, for the script: a far place in glass pixels.
             JSONArray at = new JSONArray();
+            int[] on = new int[2];
+            stage.getLocationOnScreen(on);
             for (int[] far : new int[][]{{900, 262}, {1380, 520}, {1380, 800}, {900, 480}, {900, 1040}}) {
-                at.put(Math.round(stage.getPaddingLeft() + sight.left() + sight.width() * far[0] / W));
-                at.put(Math.round(stage.getPaddingTop() + sight.top() + sight.height() * far[1] / H));
+                at.put(Math.round(on[0] + stage.getPaddingLeft() + sight.left() + sight.width() * far[0] / W));
+                at.put(Math.round(on[1] + stage.getPaddingTop() + sight.top() + sight.height() * far[1] / H));
             }
             Log.i("LoupeLook", "at " + at);
         });
@@ -177,6 +180,7 @@ public final class LoupeLookActivity extends Activity implements SurfaceHolder.C
         }
         boolean text = kind.isEmpty() && sight.v(fy) * H < 700 && sight.v(fy) * H > 300;
         loupe.sign(text ? "text" : kind, sight.holds());
+        loupe.aim(!sight.underWay());
         loupe.picture(W, H);
         double wide = loupe.enlarged(sight.width(), W);
         loupe.look(sight.underWay() ? u : sight.u(fx), sight.underWay() ? v : sight.v(fy), wide, wide * H / W, fx, fy);

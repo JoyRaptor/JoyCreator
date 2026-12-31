@@ -1766,6 +1766,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (!sight.holds()) keptKind = !sight.pad && !on || !grip.isEmpty() ? grip : signed(cursorKind);
         else if (keptKind.isEmpty()) keptKind = grip;
         loupe.sign(keptKind, sight.holds());
+        loupe.aim(!on && !sight.pad);
         loupe.picture(picW, picH);
         double wide = loupe.enlarged(sight.width(), farWide());
         loupe.look(u, v, wide, wide * sight.height() / sight.width(), fingerX, fingerY);

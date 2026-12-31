@@ -18,8 +18,7 @@ com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAClip2 | fx-clip
 com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAStill2 | fx-still-7 stained_glass led_board flag_wave steamed_glass: no whole film, androidx.media3.transformer.ExportException: Codec exception | the emulator's own film encoder breaks off on these four busy pictures; on a Note 9 each exports whole (12-30) | a phone, or another encoder on the emulator
 
 # Faults of the app, each with its open row in tasks/POINTS.md: on a phone they are there too. Keys was read in runs 52928294327 and
-# 52948389798, Range in 52940660631 and 52948389798.
-com.fadcam.looks.StateWalkRangeTest#theSheetTakesAPart | walk-range-sheet 5-parts-of-a-second: java.lang.AssertionError: From: typed "0:01.2", the box says "0:012" ;; walk-range-sheet 5-seconds-and-a-point: java.lang.AssertionError: From: typed "1.2", the box says "12" | the app: STU-rangepoint, the boxes of a typed range lose the point | the row's mend
+# 52948389798.
 # Studio walk 6. Filter's was read in runs 52945591528 and 52953494272, the same words in both.
 com.fadcam.looks.StateWalkFilterTest#theLookShowsAndIsInTheFilm | walk-filter 5-the-film-is-the-preview: java.lang.AssertionError: 5-film: [at 1000 ms the film differs from the preview on 70.9%, at 1000 ms the part looked at differs on 70.9%, at 3000 ms the film differs from the preview on 74.9%, at 3000 ms the part looked at differs on 74.9%] | the app: STU-lookprev, a look's colour table is in the film and not in the preview | the row's mend
 

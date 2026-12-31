@@ -21,7 +21,8 @@ import java.util.List;
 public final class StateWalkCaseDoubleTest {
     private static final String CASE = "Letter case: %s. Tap to change.";
     private static final String[] CASES = {"Normal case", "Capitalise first letters", "All caps", "Small caps", "Normal case"};
-    private static final int LOOKS = 16;
+    /** Run 52957268643: a clean look is at most 9 points from the old words or the new, a doubled one 75 to 381. */
+    private static final int LOOKS = 16, MOST = 40;
 
     /** Points white in one of the two and not in the other, where the title is. */
     private static int apart(Bitmap a, Bitmap b) {
@@ -68,7 +69,7 @@ public final class StateWalkCaseDoubleTest {
                 if (all > 120) {
                     compared[0]++;
                     h.look.step(c + "-never-both", () -> {
-                        if (most > 0.35f * all) throw new AssertionError(is + ": look " + look + " is neither the old words nor the new, " + most + " points of " + all);
+                        if (most > MOST) throw new AssertionError(is + ": look " + look + " is neither the old words nor the new, " + most + " points of " + all);
                     });
                 }
                 Bitmap open = now;

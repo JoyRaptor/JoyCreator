@@ -142,6 +142,22 @@ public class PieceShelfTest {
         }
         check("a list kept before the mend is read anew", new PieceShelf(older).of(rec).durationUs == 6_100_000L && scans() == before + 1);
 
+        // A film an old build cut (3.8 s a piece, guessed at 2 s) that also stopped on one picture: put back to its real end
+        Files.write(rec.toPath(), stopped(true, 1, 5.9, 0.2, 5700));      // 3 pieces of 3.8 s and a picture at 11.4 s
+        check("the end that is put back is the film's own: " + length(rec) / 1000 + " ms", length(rec) == 11_400_000L);
+
+        // Two readings before a clip is cut: right, wrong, none, late, and a film somebody is writing
+        long now = 1_000_000;
+        long[] rest = {500, now - 60_000}, fresh = {500, now - 2000}, more = {900, now - 60_000};
+        boolean quiet = TwoReadings.quiet(rest, rest, now);
+        check("both say the same: cut to the longer", quiet && TwoReadings.agreed(6000, 6100, quiet, 300) == 6100);
+        check("the second says another length: nothing", TwoReadings.agreed(4100, 6100, quiet, 300) == 0);
+        check("the second has no answer: nothing", TwoReadings.agreed(4100, -1, quiet, 300) == 0 && TwoReadings.agreed(4100, 0, quiet, 300) == 0);
+        check("the first has none: nothing", TwoReadings.agreed(0, 6100, quiet, 300) == 0);
+        check("the answer comes late: nothing", TwoReadings.agreed(6000, 6100, quiet, 15_001) == 0);
+        check("the film grew, was just written, or is gone: nothing", !TwoReadings.quiet(rest, more, now) && !TwoReadings.quiet(fresh, fresh, now)
+                && !TwoReadings.quiet(null, rest, now) && !TwoReadings.quiet(rest, null, now) && TwoReadings.agreed(6000, 6100, false, 300) == 0);
+
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }
@@ -157,6 +173,11 @@ public class PieceShelfTest {
 
     /** Three pieces of 2 s of picture, then one of {@code pictures} (the last lists 0) with the sound that was still to come. */
     static byte[] stopped(boolean soundFirst, int pictures, double soundAt, double soundLasts) throws Exception {
+        return stopped(soundFirst, pictures, soundAt, soundLasts, 3000);
+    }
+
+    /** The same with pictures of another length, in 90,000ths of a second. */
+    static byte[] stopped(boolean soundFirst, int pictures, double soundAt, double soundLasts, int frame) throws Exception {
         byte[] film = numbered();
         java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
         all.write(film, 0, 16 + java.nio.ByteBuffer.wrap(film).getInt(16));   // ftyp, moov
@@ -165,8 +186,8 @@ public class PieceShelfTest {
             int[] run = new int[2 + n];
             run[0] = 0x100;
             run[1] = n;
-            for (int k = 0; k < n; k++) run[2 + k] = i == 3 && k == n - 1 ? 0 : 3000;
-            byte[] picture = box("traf", box("tfhd", ints(0, 7)), box("tfdt", ints(0, i * 180000)), box("trun", ints(run)));
+            for (int k = 0; k < n; k++) run[2 + k] = i == 3 && k == n - 1 ? 0 : frame;
+            byte[] picture = box("traf", box("tfhd", ints(0, 7)), box("tfdt", ints(0, i * 60 * frame)), box("trun", ints(run)));
             byte[] sound = i < 3 || soundLasts == 0 ? new byte[0] : box("traf", box("tfhd", ints(0, 3)),
                     box("tfdt", ints(0, (int) Math.round(soundAt * 48000))), box("trun", ints(0x100, 1, (int) Math.round(soundLasts * 48000))));
             all.write(box("moof", box("mfhd", ints(0, 1)), soundFirst ? sound : picture, soundFirst ? picture : sound));

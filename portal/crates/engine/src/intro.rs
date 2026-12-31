@@ -481,6 +481,14 @@ pub(crate) fn by(inner: &Inner, id: &DeviceId) -> Option<DeviceId> {
     lock(&inner.intro).by.get(id).copied()
 }
 
+/// Since when this one is removed, or a guest: what it chose after that is not his. Nothing for the old key of an app
+/// that was installed again.
+pub(crate) fn out_since(inner: &Inner, id: &DeviceId) -> Option<u64> {
+    let intro = lock(&inner.intro);
+    let gone = intro.forgotten.get(id).filter(|g| !g.again).map(|g| g.at);
+    gone.or_else(|| intro.said.get(id).filter(|s| s.guest).map(|s| s.at))
+}
+
 /// Paired by hand just now: what was said about it before no longer counts, and what we say of it now is newer.
 pub(crate) fn paired(inner: &Inner, id: DeviceId) {
     let mut intro = lock(&inner.intro);

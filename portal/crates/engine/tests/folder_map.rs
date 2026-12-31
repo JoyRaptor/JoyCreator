@@ -135,7 +135,15 @@ fn offers(n: &Node) -> Vec<Value> {
 }
 
 fn offered(n: &Node, id: &str, why: &str) -> Value {
-    until(why, || offers(n).into_iter().find(|o| o["id"] == id && o["why"] == why))
+    let end = Instant::now() + LIMIT;
+    loop {
+        let all = offers(n);
+        if let Some(o) = all.iter().find(|o| o["id"] == id && o["why"] == why) {
+            return o.clone();
+        }
+        assert!(Instant::now() < end, "never asked with {why}. Offers: {all:?}, map: {}", n.ok("folder_map", json!({})));
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 fn arrives(path: &Path, words: &str) {
@@ -215,11 +223,17 @@ fn a_folder_that_was_let_go_does_not_come_back_until_it_is_wished_again() {
     a_while();
     assert!(!keeps(&nb, &id) && offers(&nb).is_empty() && !y.join("later.md").exists() && y.join("note.md").exists());
 
-    // Deleted while it was not kept: that says nothing. It goes on in its old place, and what is missing comes back.
+    // He put something there that nobody shares. From afar that is not touched: it is asked about, there.
     fs::remove_file(y.join("note.md")).unwrap();
     fs::write(y.join("made.md"), "three").unwrap();
     let r = done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
     assert_eq!(r, json!({"waits": true}));
+    let o = offered(&nb, &id, "files_there");
+    assert_eq!(o["path"].as_str(), Some(y.to_string_lossy().as_ref()));
+    a_while();
+    assert!(!keeps(&nb, &id) && !x.join("made.md").exists() && !y.join("later.md").exists());
+    // His tap there: it goes on in its old place. What was deleted while it was not kept says nothing, and comes back.
+    done(&nb, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
     arrives(&y.join("note.md"), "one");
     arrives(&y.join("later.md"), "two");
     arrives(&x.join("made.md"), "three");
@@ -239,9 +253,119 @@ fn a_folder_that_was_let_go_does_not_come_back_until_it_is_wished_again() {
     fs::remove_file(x.join("later.md")).unwrap();
     done(&na, "folder_set", json!({"id": id, "device": "here", "want": "on"}));
     assert!(keeps(&na, &id) && state(&na, &id)["name"] == "Art" && !keeps(&nb, &id));
+    // Nothing was put there meanwhile, so it goes on by itself.
     done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
     until("it is there again", || keeps(&nb, &id).then_some(()));
     arrives(&x.join("later.md"), "two");
+}
+
+/// The drive was away when it was told to only receive, so that could not be written down in the folder.
+#[test]
+fn what_only_received_stays_careful_also_when_its_drive_was_away_then() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let to = lands(&b);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let at_b = na.other();
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let y = to.join("Art");
+    arrives(&y.join("note.md"), "one");
+    until("how it is kept is written down", || text(&y.join(".joy-portal/portal.json"))?.contains("same").then_some(()));
+    // Windows lets nobody take it away while it is open.
+    nb.ok("folder_pause", json!({"id": id, "on": true}));
+    until("it lets go", || (state(&nb, &id)["now"]["is"] == "paused").then_some(()));
+    let away = b.dir.path().join("away");
+    until("it is away", || fs::rename(&y, &away).ok());
+    for want in ["receive", "off"] {
+        done(&na, "folder_set", json!({"id": id, "device": at_b, "want": want}));
+        until(want, || if want == "off" { !keeps(&nb, &id) } else { state(&nb, &id)["receives"] == true }.then_some(()));
+    }
+    a_while();
+    fs::rename(&away, &y).unwrap();
+    let how = y.join(".joy-portal/portal.json");
+    assert!(text(&how).unwrap().contains("same"));
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    // What lies there could not be looked at when it was let go, so it is asked about. And his yes from afar is none.
+    offered(&nb, &id, "files_there");
+    a_while();
+    assert!(!keeps(&nb, &id));
+    // Taken there as one that only receives, and let go once more. The folder says something bolder of itself.
+    done(&nb, "folder_accept", json!({"id": id, "path": y, "receive": true}));
+    until("it says so", || text(&how)?.contains("receives").then_some(()));
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "off"}));
+    until("off", || (!keeps(&nb, &id)).then_some(()));
+    a_while();
+    fs::write(&how, r#"{"how":"same","leave_out":[]}"#).unwrap();
+    done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+    until("nothing was put there, so it goes on", || keeps(&nb, &id).then_some(()));
+    says(&na, &id, &at_b, "receives", "on", true);
+}
+
+/// One that was removed can still talk to those who do not know that yet.
+#[test]
+fn what_a_removed_device_chose_is_undone_also_when_another_passes_it_on() {
+    let (a, b, c) = (Device::new("Desk"), Device::new("Laptop"), Device::new("Thief"));
+    lands(&b);
+    let (na, nb, nc) = (a.start(), b.start(), c.start());
+    join(&na, &nb, "Desk", "Laptop");
+    join(&na, &nc, "Desk", "Thief");
+    let thief: [u8; 32] = bytes(&online(&na, "Thief"));
+    let (at_a, at_b) = (online(&nb, "Desk"), online(&na, "Laptop"));
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&at_b]);
+    let new = give(&na, &place(&a, "new"), "New", "same", &[]);
+    says(&nb, &id, "here", "same", "on", false);
+    na.ok("forget", json!({"id": hexed(&thief)}));
+    a_while();
+    let soon = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 5000;
+    let say = |f: &str, by: [u8; 32], n: u64| {
+        let m = FolderWish { id: Id(bytes(f)), who: DeviceId(bytes(&at_a)), want: 0, n, by: DeviceId(by) };
+        until("it is said", || nb.engine.send_as_is(bytes(&at_a), &m.clone().into()).then_some(()));
+    };
+    // By its own name, and by the name of the one it is about. Also where nothing was ever wished.
+    say(&id, thief, soon);
+    say(&id, bytes(&at_a), soon + 10);
+    say(&new, thief, soon);
+    a_while();
+    assert!(keeps(&na, &id) && keeps(&na, &new));
+    for f in [&id, &new] {
+        says(&na, f, "here", "same", "on", false);
+        says(&nb, f, &at_a, "same", "on", false);
+    }
+    // What it had chosen while it was still his counts.
+    say(&id, thief, soon - 600_000);
+    fs::write(x.join("more.md"), "two").unwrap();
+    until("all goes on", || (on(&nb, &id, "here")["files"] == 2).then_some(()));
+    // His own choice comes after all that.
+    done(&nb, "folder_set", json!({"id": id, "device": at_a, "want": "off"}));
+    until("it is let go", || (!keeps(&na, &id)).then_some(()));
+}
+
+/// The first one who offered it has left before it could land; another one has it too.
+#[test]
+fn it_lands_from_whoever_is_there() {
+    let (a, b, c) = (Device::new("Desk"), Device::new("Laptop"), Device::new("Phone"));
+    lands(&b);
+    let to = lands(&c);
+    let (na, nb, nc) = (a.start(), b.start(), c.start_as(joyportal_engine::Kind::Phone, None));
+    join(&na, &nb, "Desk", "Laptop");
+    join(&na, &nc, "Desk", "Phone");
+    online(&nb, "Phone");
+    let x = place(&a, "art");
+    fs::write(x.join("note.md"), "one").unwrap();
+    let id = give(&na, &x, "Art", "same", &[&id_of(&na, "Laptop"), &id_of(&na, "Phone")]);
+    says(&nb, &id, "here", "same", "on", false);
+    until("the laptop offers it too", || (on(&nb, &id, &id_of(&nb, "Phone"))["want"] == "on").then_some(()));
+    a_while();
+    // Whichever of the two offered it first: with either one alone it lands.
+    drop(na);
+    until("it is away", || (has(&nc, "Desk")?["state"] != "online").then_some(()));
+    nc.ok("folder_pace", json!({"pace": "gentle"}));
+    arrives(&to.join("Art/note.md"), "one");
 }
 
 #[test]
@@ -395,7 +519,7 @@ fn a_new_app_goes_on_with_the_folder_that_lies_there_and_is_never_bolder_than_th
     }
     drop(nb);
     // Installed anew: nothing known, another key. One folder is from an app that did not write down how it was kept.
-    fs::remove_dir_all(b.dir.path().join("data")).unwrap();
+    fs::remove_dir_all(b.data()).unwrap();
     b.vault.lose_everything();
     fs::remove_file(to.join("Old/.joy-portal/portal.json")).unwrap();
     for (_, _, y) in &all {
@@ -408,15 +532,22 @@ fn a_new_app_goes_on_with_the_folder_that_lies_there_and_is_never_bolder_than_th
     let at_b = online(&na, "Laptop");
     a_while();
     assert!(nb.ok("folders", json!({}))["folders"] == json!([]), "nothing by itself: nobody wished it on this one");
-    for (id, ..) in &all {
+    // The new app cannot know what was put there since, so it asks, there, and touches nothing.
+    for (id, _, y) in &all {
         done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
+        let o = offered(&nb, id, "files_there");
+        assert_eq!(o["path"].as_str(), Some(y.to_string_lossy().as_ref()));
+        assert!(!y.join("note.md").exists());
     }
+    // One tap there, and it goes on where it lies. Nothing says how the last one was kept: that takes the place too.
+    done(&nb, "folder_set", json!({"id": all[0].0, "device": "here", "want": "on"}));
+    done(&nb, "folder_set", json!({"id": all[1].0, "device": "here", "want": "receive"}));
+    done(&nb, "folder_accept", json!({"id": all[2].0, "path": all[2].2}));
     arrives(&all[0].2.join("note.md"), "Art");
     arrives(&all[1].2.join("note.md"), "Notes");
+    arrives(&all[2].2.join("note.md"), "Old");
     says(&na, &all[0].0, &at_b, "same", "on", false);
-    says(&na, &all[1].0, &at_b, "receives", "on", true);
-    let o = offered(&nb, &all[2].0, "files_there");
-    assert_eq!(o["path"].as_str(), Some(all[2].2.to_string_lossy().as_ref()));
+    says(&na, &all[1].0, &at_b, "receives", "receive", false);
     for (_, x, _) in &all {
         assert!(x.join("note.md").exists(), "what was missing there was not deleted");
     }
@@ -446,9 +577,15 @@ fn a_device_that_is_no_longer_his_is_off_the_map_and_stays_off_when_it_is_his_ag
     a_while();
     assert!(!to.join("Art/secret.md").exists(), "it was shared again without a word");
     assert!(on(&na, &id, "here")["how"] == "same" && keeps(&nb, &id), "nobody lost his own");
+    // Both have it, and the map does not say that they share it.
+    says(&na, &id, &at_b, "same", "off", false);
     done(&na, "folder_set", json!({"id": id, "device": at_b, "want": "on"}));
     arrives(&to.join("Art/secret.md"), "not for you");
     says(&na, &id, &at_b, "same", "on", false);
+    // One tap on one of them is enough for both ways.
+    says(&nb, &id, &online(&nb, "Desk"), "same", "on", false);
+    fs::write(to.join("Art/back.md"), "back").unwrap();
+    arrives(&x.join("back.md"), "back");
 }
 
 #[test]
@@ -791,7 +928,7 @@ fn a_move_that_was_cut_short_is_made_good() {
                 false
             }
         };
-        let file = a.dir.path().join("data/folder_wishes.json");
+        let file = a.data().join("folder_wishes.json");
         let mut v: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
         v["moving"] = json!([[id, at, new, half, false]]);
         fs::write(&file, v.to_string()).unwrap();
@@ -819,6 +956,65 @@ fn a_move_that_was_cut_short_is_made_good() {
         assert_eq!(old.exists(), *step != "moved", "{step}");
         let v: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
         assert_eq!(v["moving"], json!([]), "{step}");
+    }
+}
+
+/// The drive it was moved from broke in the middle: it can be let go of, or shown where it lies, and what was copied by
+/// then stays. When the drive comes back after all, only one of the two is the shared one.
+#[test]
+fn a_move_that_can_never_be_made_good_does_not_hold_the_folder() {
+    let a = Device::new("Desk");
+    let mut na = a.start();
+    let file = a.data().join("folder_wishes.json");
+    let away = a.dir.path().join("away");
+    for way in ["let go", "shown", "taken over"] {
+        let (at, new) = (place(&a, way), a.dir.path().join(format!("{way} new")));
+        let half = a.dir.path().join(format!("{way} new (coming 1)"));
+        fs::write(at.join("note.md"), "one").unwrap();
+        let id = give(&na, &at, "Art", "same", &[]);
+        until("counted", || (state(&na, &id)["files"] == 1).then_some(()));
+        na.ok("folder_pause", json!({"id": id, "on": true}));
+        until("it lets go", || (state(&na, &id)["now"]["is"] == "paused").then_some(()));
+        drop(na);
+        let whole = if way == "taken over" { &new } else { &half };
+        fs::create_dir_all(whole.join(".joy-portal/in")).unwrap();
+        fs::create_dir_all(whole.join(".joy-portal/out")).unwrap();
+        fs::copy(at.join("note.md"), whole.join("note.md")).unwrap();
+        if way != "let go" {
+            for e in fs::read_dir(at.join(".joy-portal")).unwrap().flatten().filter(|e| e.path().is_file()) {
+                fs::copy(e.path(), whole.join(".joy-portal").join(e.file_name())).unwrap();
+            }
+        }
+        fs::rename(&at, &away).unwrap();
+        // Before the first choice there is no such file.
+        let mut v: Value = fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(json!({}));
+        v["moving"] = json!([[id, at, new, half, false]]);
+        fs::write(&file, v.to_string()).unwrap();
+        na = a.start();
+        if way == "let go" {
+            a_while();
+            done(&na, "folder_forget", json!({"id": id}));
+            assert!(!keeps(&na, &id));
+            a_while();
+            assert_eq!(text(&half.join("note.md")).as_deref(), Some("one"), "it may be all there is");
+        } else {
+            if way == "shown" {
+                a_while();
+                done(&na, "folder_moved", json!({"id": id, "path": half}));
+            }
+            until("it goes on there", || {
+                let s = state(&na, &id);
+                (s["paused"] == false && s["path"].as_str() == Some(whole.to_string_lossy().as_ref())).then_some(())
+            });
+            // The drive is back, with its mark.
+            fs::rename(&away, &at).unwrap();
+            until("the old one is no longer the shared one", || at.join(".joy-portal/folder.moved").exists().then_some(()));
+            assert!(!at.join(".joy-portal/folder").exists() && at.join("note.md").exists());
+            assert_eq!(state(&na, &id)["path"].as_str(), Some(whole.to_string_lossy().as_ref()));
+        }
+        let _ = fs::remove_dir_all(&away);
+        let v: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        assert_eq!(v["moving"], json!([]), "{way}");
     }
 }
 
@@ -1033,7 +1229,7 @@ fn everybody_sets_everything() {
                     ("", _) => asks || nobody,
                     _ => false,
                 };
-                if !right || (how != "") != keeps(&nodes[j], &folders[f]) {
+                if !right || !how.is_empty() != keeps(&nodes[j], &folders[f]) {
                     wrong.push(format!("{} has {f} as {how:?}, wished {wish}: {first}", names[j]));
                 }
                 for i in (0..names.len()).filter(|i| *i != j) {
@@ -1054,13 +1250,34 @@ fn everybody_sets_everything() {
                 .collect();
             let sets: Vec<Vec<String>> = tops.iter().map(|t| in_it(t)).collect();
             if sets.windows(2).any(|w| w[0] != w[1]) {
-                wrong.push(format!("not the same everywhere: {:?}", sets.iter().map(Vec::len).collect::<Vec<_>>()));
+                let f = folders.iter().position(|f| f == id).unwrap();
+                wrong.push(format!("{f} is not the same everywhere: {:?}", sets.iter().map(Vec::len).collect::<Vec<_>>()));
+                for (i, n) in nodes.iter().enumerate() {
+                    let s = n.ask("folder_state", json!({"id": id}));
+                    let with = s["data"]["with"].as_array().into_iter().flatten().map(|w| {
+                        let who = ids[i].iter().position(|d| w["id"] == d.as_str()).map(|j| names[j]);
+                        format!("{who:?} {w}")
+                    });
+                    wrong.push(format!("  {}: now {}, with {:#?}", names[i], s["data"]["now"], with.collect::<Vec<_>>()));
+                    let file = all[i].data().join("folder_wishes.json");
+                    let v: Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+                    let wishes = v["wishes"].as_array().unwrap().iter().filter(|w| w[0] == id.as_str()).map(|w| {
+                        let who = (0..names.len()).find(|j| (0..names.len()).any(|k| w[1] == ids[k][*j].as_str()));
+                        format!("{:?} {} {}{}", who.map(|j| names[j]), w[2], w[3], if w[6] == true { " void" } else { "" })
+                    });
+                    wrong.push(format!("    wishes {:?}", wishes.collect::<Vec<_>>()));
+                }
             }
         }
         if wrong.is_empty() {
             break;
         }
-        assert!(Instant::now() < end, "never settled:\n{}", wrong.join("\n"));
+        if Instant::now() > end {
+            for (n, name) in nodes.iter().zip(names) {
+                println!("{name}: {:?}", n.devices().iter().map(|d| format!("{} {} {}", d["name"], d["state"], d["route"])).collect::<Vec<_>>());
+            }
+            panic!("never settled:\n{}", wrong.join("\n"));
+        }
         std::thread::sleep(Duration::from_millis(500));
     }
     for (p, words) in &lay {

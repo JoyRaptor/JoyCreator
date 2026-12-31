@@ -528,20 +528,24 @@ name of a file. A device speaks only for itself; of one that is away the last wo
 *What he wishes* is a `FolderWish`: this folder, on that device, yes, no, or only receiving. It is a state and not an
 order. For each folder and device every own device keeps the newest one, on its disk, and tells it to each other own
 device that has said another one or none; so it also reaches a device that was away for a month, through any other.
-Newest is the highest `n`; at the same `n` "not there" counts before "only receiving", and that before "there". A new one
-has the highest known `n` plus one. An `n` further than 2^20 above the highest known counts as that much above it, so
-whoever says a huge number does not have the last word. On a new connection all wishes go before the first
-`FoldersHere`: whoever hears of a folder knows by then whether he wants it.
+Newest is the highest `n`; at the same `n` "not there" counts before "only receiving", and that before "there". The `n` of
+a new one is the time it was made, in milliseconds since 1970, but at least the highest known `n` plus one. An `n` further
+than 2^30 (12 days) above the highest known and the present time counts as that much above them, so whoever says a huge
+number does not have the last word. On a new connection all wishes go before the first `FoldersHere`: whoever hears of a
+folder knows by then whether he wants it.
 
 *Who does what:* a device that keeps the folder offers it to `who` or stops, if `who` is an own device of its own. `who`
 itself takes it or lets it go; its files stay. All others only remember it and pass it on.
 
 *What cannot be done from afar.* No message can name a place: a device takes a folder only into its own folder for that,
-and asks its person if files are there. What only receives, or was kept as a safe copy, takes part again only by a tap
+and asks its person if files are there. A folder that it kept before goes on where it lies, but wished from afar only if
+all that lies there is as it was when it was let go: what was put there since is nobody's. What only receives, or was kept as a safe copy, takes part again only by a tap
 on that very device, also after it was off in between or the app was installed anew: how a folder was kept is written
 down inside it. A folder can only be switched if it is shared already. A device that was removed or made a guest is off
 the map on every device that hears of it, and what was wished for it before means nothing any more, also when it is his
-again; each finds that out for itself, and no "not there" is sent for it.
+again; each finds that out for itself, and no "not there" is sent for it. What a removed device or a guest chose since
+then does not count either, whoever passes it on, nor what is said to be `by` this device and was not: whoever hears
+that says the wish it had once more, with a higher `n`.
 
 ### The lock screen from afar (0x0900 to 0x0901)
 

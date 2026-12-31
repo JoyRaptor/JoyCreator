@@ -548,10 +548,19 @@ fn device(inner: &Inner, id: &str) -> Result<DeviceId, String> {
     found.map(|o| o.0).ok_or_else(|| "Folders are shared only with devices that are yours.".into())
 }
 
+/// The same for what helps when a move cannot be made good, because a drive is away for good: it can be let go of, or
+/// shown where it lies.
+fn at_rest(inner: &Inner, f: hub::Setup) -> Result<hub::Setup, String> {
+    if folder_map::at_it(inner, &f.id) { stays(inner, f) } else { Ok(f) }
+}
+
 /// Nothing else is done with a folder while it is on its way to another place.
 fn stays(inner: &Inner, f: hub::Setup) -> Result<hub::Setup, String> {
-    if folder_map::is_moving(inner, &f.id) {
+    if folder_map::at_it(inner, &f.id) {
         return Err("It is being moved to another place. Wait until that is done.".into());
+    }
+    if folder_map::is_moving(inner, &f.id) {
+        return Err("Its drive went away while it was being moved. It goes on when the drive is back. If it does not come back, show where the folder lies now.".into());
     }
     Ok(f)
 }
@@ -786,6 +795,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             later(inner, move |inner| {
                 let _alone = inner.folder_map.alone();
                 hub.accept_as(&offer, &path, mode, leave).map_err(why_not)?;
+                folder_map::taken_from(inner, offer.id, offer.from);
                 let receives = offer.mode == Mode::Same && mode == Mode::Keep;
                 folder_map::choose(inner, offer.id, inner.me, if receives { Want::Receive } else { Want::On })?;
                 folder_map::stir(inner);
@@ -818,13 +828,15 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         }
         // The person moved it and shows where it lies now.
         "folder_moved" => {
-            let (id, path) = (stays(inner, folder(&hub, args)?)?.id, whole_path(args)?);
+            let (id, path) = (at_rest(inner, folder(&hub, args)?)?.id, whole_path(args)?);
             later(inner, move |inner| {
+                let _alone = inner.folder_map.alone();
                 hub.moved(&id, &path).map_err(|r| match r {
                     Refuse::NotThere => "That is another folder. Choose the one that was moved.".into(),
                     Refuse::Other(_) => "It still lies where it was.".into(),
                     r => why_not(r),
                 })?;
+                folder_move::shown(inner, &hub, id, &path);
                 inner.emit("folder", json!({"id": hex(&id)}));
                 Ok(json!({}))
             })
@@ -920,9 +932,10 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             json!({})
         }
         "folder_forget" => {
-            let id = stays(inner, folder(&hub, args)?)?.id;
+            let id = at_rest(inner, folder(&hub, args)?)?.id;
             later(inner, move |inner| {
                 let _alone = inner.folder_map.alone();
+                folder_move::again(inner);
                 // Off on this device, for all of them: else the others would only offer it again.
                 folder_map::choose(inner, id, inner.me, Want::Off)?;
                 folder_map::settle(inner, &hub);

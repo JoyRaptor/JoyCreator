@@ -17,7 +17,7 @@ use std::{
 
 use joyportal_sync::{
     disk::{RealDisk, SIDE},
-    hub::{Fid, Hub},
+    hub::{Fid, Hub, Now},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -110,13 +110,14 @@ pub(crate) fn go(inner: &Arc<Inner>, hub: &Hub, id: Fid, picked: &Path, apart: b
         (f.path, to, m)
     };
     let done = carry(inner, hub, id, &m, apart);
+    let late = matches!(done, Ok(Some(false)));
     if inner.stopping() {
         // The next start makes it good.
         return Err("Joy Portal is closing. The folder is still where it was.".into());
     }
     let _alone = inner.folder_map.alone();
     let copied = match done {
-        Ok(copied) => copied,
+        Ok(copied) => copied.is_some(),
         Err(why) => {
             again_one(inner, hub, id);
             return Err(why);
@@ -130,6 +131,9 @@ pub(crate) fn go(inner: &Arc<Inner>, hub: &Hub, id: Fid, picked: &Path, apart: b
         folder_map::rests(inner, &id);
     }
     there?;
+    if late {
+        return Err(format!("It is at its new place now. But something that was saved in the old folder meanwhile could not be brought along. Look into {}.", from.display()));
+    }
     let mut out = json!({"path": to.to_string_lossy()});
     if copied {
         out["old"] = from.to_string_lossy().into();
@@ -137,20 +141,28 @@ pub(crate) fn go(inner: &Arc<Inner>, hub: &Hub, id: Fid, picked: &Path, apart: b
     Ok(out)
 }
 
-/// All of it is at its new place after this, and the old one is no longer the shared one. True: the old one still lies there.
-fn carry(inner: &Arc<Inner>, hub: &Hub, id: Fid, m: &Moving, apart: bool) -> Result<bool, String> {
+/// All of it is at its new place after this, and the old one is no longer the shared one. If it was copied, the old one
+/// still lies there; false: something that was saved there last could not be brought along.
+fn carry(inner: &Arc<Inner>, hub: &Hub, id: Fid, m: &Moving, apart: bool) -> Result<Option<bool>, String> {
     let not_saved = |e: io::Error| format!("This could not be saved: {e}");
     hub.pause(&id, true).map_err(not_saved)?;
-    let began = Instant::now();
-    while RealDisk::in_use(&m.from) {
+    // It says so itself, and holds its lock no longer. A phone's shared storage has no locks: there only its word counts,
+    // and it must stand for a moment, so that it is not one from before.
+    let quiet = || !RealDisk::in_use(&m.from) && hub.state(&id).is_some_and(|s| s.now == Now::Paused);
+    let (began, mut looks) = (Instant::now(), 0);
+    while looks < 4 {
         if began.elapsed() > LET_GO || inner.stopping() {
             return Err("It is busy at the moment. Try again in a minute.".into());
         }
         thread::sleep(Duration::from_millis(50));
+        looks = if quiet() { looks + 1 } else { 0 };
     }
     let one_step = if apart { Err(io::ErrorKind::CrossesDevices.into()) } else { fs::rename(&m.from, &m.to) };
     match one_step {
-        Ok(()) => return Ok(false),
+        Ok(()) => {
+            firm(&m.to.join(SIDE).join(MARK), &m.to);
+            return Ok(None);
+        }
         Err(e) if e.kind() == io::ErrorKind::CrossesDevices => {}
         Err(e) => return Err(could_not(&e)),
     }
@@ -161,13 +173,108 @@ fn carry(inner: &Arc<Inner>, hub: &Hub, id: Fid, m: &Moving, apart: bool) -> Res
         .ok_or("Choose another place.")?;
     let known = Moving { half: Some(half.clone()), ..m.clone() };
     folder_map::moving(inner, id, Some(known), true).map_err(not_saved)?;
-    copy(inner, &m.from, &half)?;
+    let done = copy(inner, &m.from, &half)?;
     // From here on the new one is whole. Whichever of the two carries the mark is the folder.
     let marks = (half.join(SIDE).join(MARK), m.from.join(SIDE).join(MARK));
     copy_one(&marks.1, &marks.0, None).map_err(|e| could_not(&e))?;
     fs::rename(&half, &m.to).map_err(|e| could_not(&e))?;
+    firm(&m.to.join(SIDE).join(MARK), &m.to);
     fs::rename(&marks.1, marks.1.with_extension("moved")).map_err(|e| could_not(&e))?;
-    Ok(true)
+    firm(&marks.1.with_extension("moved"), &m.from);
+    Ok(Some(bring_late(&m.from, &m.to, Some(&done)).is_ok()))
+}
+
+/// What was named anew is so on the disk itself, before anybody relies on it. A drive that cannot do that is no worse
+/// off than before.
+fn firm(file: &Path, folder: &Path) {
+    let _ = File::options().write(true).open(file).and_then(|f| f.sync_all());
+    #[cfg(unix)]
+    for dir in [file.parent(), folder.parent()].into_iter().flatten() {
+        let _ = File::open(dir).and_then(|f| f.sync_all());
+    }
+    let _ = folder;
+}
+
+/// A program may have saved something in the old place after it was looked at for the last time. Nothing is deleted at
+/// the new one. `done`: what was copied; without it, after a stop, the later one of the two counts.
+fn bring_late(from: &Path, to: &Path, done: Option<&Things>) -> io::Result<()> {
+    // Some drives keep time in steps of two seconds.
+    const STEP: Duration = Duration::from_secs(2);
+    let (old, new) = (things(from)?, things(to)?);
+    let half = to.join(SIDE).join("in").join("late");
+    for (p, is) in old.iter().filter(|(p, _)| !p.starts_with(SIDE)) {
+        let Some((size, time)) = *is else {
+            if !new.contains_key(p) && done.is_none_or(|d| !d.contains_key(p)) {
+                fs::create_dir_all(to.join(p))?;
+            }
+            continue;
+        };
+        let late = match (done, new.get(p)) {
+            (Some(done), _) => done.get(p) != Some(is),
+            (None, None) => true,
+            (None, Some(None)) => false,
+            (None, Some(Some((s, t)))) => time > *t + STEP || *s != size && time > *t,
+        };
+        if late {
+            fs::create_dir_all(half.parent().unwrap_or(to))?;
+            let made = copy_one(&from.join(p), &half, Some(time))
+                .and_then(|()| fs::create_dir_all(to.join(p).parent().unwrap_or(to)))
+                .and_then(|()| fs::rename(&half, to.join(p)));
+            if made.is_err() {
+                let _ = fs::remove_file(&half);
+            }
+            made?;
+        }
+    }
+    Ok(())
+}
+
+/// One word for all that lies in a folder: every name, size and time. Nothing if it cannot be read.
+pub(crate) fn seal(top: &Path) -> Option<String> {
+    let mut hash = Sha256::new();
+    for (p, is) in things(top).ok()?.into_iter().filter(|(p, _)| !p.starts_with(SIDE)) {
+        let time = |t: SystemTime| t.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+        hash.update(json!([p.to_string_lossy(), is.map(|f| (f.0, time(f.1).to_string()))]).to_string());
+    }
+    Some(hex(&<[u8; 32]>::from(hash.finalize())))
+}
+
+/// He showed where it lies now, while a move of it could not be made good.
+pub(crate) fn shown(inner: &Arc<Inner>, hub: &Hub, id: Fid, path: &Path) {
+    let Some(m) = folder_map::the_move(inner, &id) else { return };
+    for old in [&m.from, &m.to].into_iter().filter(|p| *p != path) {
+        folder_map::old_place(inner, id, old.clone());
+    }
+    if !m.paused {
+        let _ = hub.pause(&id, false);
+    }
+    let _ = folder_map::moving(inner, id, None, false);
+}
+
+/// Old places on drives that were away stop being the shared one as soon as they are there again.
+pub(crate) fn unmark(inner: &Arc<Inner>, hub: &Hub) {
+    let old = folder_map::old_places(inner);
+    if old.is_empty() {
+        return;
+    }
+    let kept = hub.folders();
+    for (id, path) in old {
+        // On its way somewhere again, perhaps to there.
+        if folder_map::is_moving(inner, &id) {
+            continue;
+        }
+        // He has moved it back there.
+        if kept.iter().any(|f| f.id == id && f.path == path) {
+            folder_map::told_old(inner, &path);
+        } else if RealDisk::whose(&path) == Some(id) {
+            let mark = path.join(SIDE).join(MARK);
+            if fs::rename(&mark, mark.with_extension("moved")).is_ok() {
+                folder_map::told_old(inner, &path);
+            }
+        } else if path.join(SIDE).is_dir() {
+            folder_map::told_old(inner, &path);
+        }
+    }
 }
 
 /// The service knows the new place, and goes on as before.
@@ -192,8 +299,8 @@ fn again_one(inner: &Arc<Inner>, hub: &Hub, id: Fid) {
     let told = || inner.emit("folder", json!({"id": hex(&id)}));
     let kept = hub.folders().into_iter().find(|f| f.id == id);
     let Some(kept) = kept else {
-        // Let go of meanwhile. The half copy is ours alone.
-        if let Some(half) = &m.half {
+        // Let go of meanwhile. The half copy is ours alone. But where the old one is not to be seen, it may be all there is.
+        if let Some(half) = m.half.as_ref().filter(|_| m.from.join(SIDE).is_dir()) {
             remove_half(half, &m);
         }
         let _ = folder_map::moving(inner, id, None, false);
@@ -224,6 +331,16 @@ fn again_one(inner: &Arc<Inner>, hub: &Hub, id: Fid) {
         let _ = folder_map::moving(inner, id, None, false);
         told();
     } else if mine(&m.to) {
+        if m.half.is_some() && kept.path != m.to {
+            if m.from.join(SIDE).is_dir() {
+                if bring_late(&m.from, &m.to, None).is_err() {
+                    inner.error(&format!("{} is at its new place now. But something that was saved in the old folder last could not be brought along. Look into {}.", kept.name, m.from.display()));
+                }
+            } else {
+                // Its drive is away. When it is back, it must not be taken for the shared one.
+                folder_map::old_place(inner, id, m.from.clone());
+            }
+        }
         let done = if kept.path == m.to {
             let on = if m.paused { Ok(()) } else { hub.pause(&id, false) };
             on.and_then(|()| folder_map::moving(inner, id, None, false)).map_err(|e| e.to_string())
@@ -321,7 +438,7 @@ fn hide(path: &Path) {
     let _ = path;
 }
 
-fn copy(inner: &Inner, from: &Path, to: &Path) -> Result<(), String> {
+fn copy(inner: &Inner, from: &Path, to: &Path) -> Result<Things, String> {
     let e = |e: io::Error| could_not(&e);
     let mut done = Things::new();
     fs::create_dir(to).map_err(e)?;
@@ -339,7 +456,7 @@ fn copy(inner: &Inner, from: &Path, to: &Path) -> Result<(), String> {
         let gone: Vec<PathBuf> =
             done.iter().filter(|(p, is)| all.get(*p).is_none_or(|n| n.is_some() != is.is_some())).map(|d| d.0.clone()).collect();
         if new.is_empty() && gone.is_empty() {
-            return Ok(());
+            return Ok(done);
         }
         for p in gone.iter().rev() {
             let (at, dir) = (to.join(p), done.remove(p).is_some_and(|d| d.is_none()));
@@ -388,5 +505,57 @@ mod tests {
         fs::write(at("full/Art/y"), "y").unwrap();
         assert!(target(&at("full"), "Art").is_err());
         assert!(target(&at("full/x"), "Art").is_err());
+    }
+
+    #[test]
+    fn what_is_saved_in_the_old_place_at_the_last_moment_comes_along() {
+        for known in [true, false] {
+            let t = tempfile::tempdir().unwrap();
+            let (from, to) = (t.path().join("from"), t.path().join("to"));
+            let long_ago = SystemTime::now() - Duration::from_secs(1000);
+            for top in [&from, &to] {
+                fs::create_dir_all(top.join("deep")).unwrap();
+                fs::create_dir_all(top.join(SIDE).join("in")).unwrap();
+                for name in ["same.md", "deep/saved.md", "newer there.md"] {
+                    fs::write(top.join(name), "one").unwrap();
+                    File::options().write(true).open(top.join(name)).unwrap().set_modified(long_ago).unwrap();
+                }
+            }
+            fs::write(from.join(SIDE).join("other"), "its own").unwrap();
+            let done = things(&from).unwrap();
+            fs::write(from.join("deep/saved.md"), "two!").unwrap();
+            fs::create_dir_all(from.join("new/er")).unwrap();
+            fs::write(from.join("new/er/made.md"), "three").unwrap();
+            if !known {
+                fs::write(to.join("newer there.md"), "he was here").unwrap();
+            }
+            bring_late(&from, &to, known.then_some(&done)).unwrap();
+            let is = |name: &str| fs::read_to_string(to.join(name)).unwrap();
+            assert_eq!((is("same.md"), is("deep/saved.md"), is("new/er/made.md")), ("one".into(), "two!".into(), "three".into()));
+            assert_eq!(is("newer there.md"), if known { "one" } else { "he was here" });
+            assert!(!to.join(SIDE).join("other").exists() && !to.join(SIDE).join("in/late").exists());
+        }
+    }
+
+    #[test]
+    fn a_seal_breaks_with_whatever_is_put_there_changed_or_taken_away() {
+        let t = tempfile::tempdir().unwrap();
+        let at = |p: &str| t.path().join(p);
+        fs::create_dir_all(at("deep")).unwrap();
+        fs::create_dir_all(at(SIDE)).unwrap();
+        fs::write(at("deep/a.md"), "a").unwrap();
+        let is = seal(t.path());
+        assert!(is.is_some() && seal(t.path()) == is);
+        fs::write(at(SIDE).join("portal.json"), "{}").unwrap();
+        assert_eq!(seal(t.path()), is, "what belongs to the service does not count");
+        fs::write(at("deep/b.md"), "").unwrap();
+        assert_ne!(seal(t.path()), is);
+        fs::remove_file(at("deep/b.md")).unwrap();
+        assert_eq!(seal(t.path()), is);
+        fs::write(at("deep/a.md"), "ab").unwrap();
+        assert_ne!(seal(t.path()), is);
+        fs::remove_file(at("deep/a.md")).unwrap();
+        assert_ne!(seal(t.path()), is);
+        assert_eq!(seal(&at("not there")), None);
     }
 }

@@ -41,13 +41,16 @@ const FILE: &str = "folder_wishes.json";
 const SAID: &str = "folder_map.json";
 /// How a folder was kept here, in its own hidden folder: it goes where the folder goes, and outlives this app.
 const HOW: &str = "portal.json";
-/// A wish further above the highest known one than this counts as that much above it: whoever says a huge number gains
+/// The number of a wish is the time it was made, ms since 1970, and higher than any before it. One further above the
+/// highest known one, and the time, than this (12 days) counts as that much above it: whoever says a huge number gains
 /// nothing by it, and nobody is locked out.
-const STEP: u64 = 1 << 20;
+const STEP: u64 = 1 << 30;
 /// Wishes that are kept. Fifty folders on twenty devices are a thousand.
 const WISHES: usize = 8_000;
 /// As many folders as one message can name.
 const NAMED: usize = 128;
+/// So many offers of one device are looked at.
+const OFFERS: usize = 256;
 /// So many land from one device in a day without asking.
 const IN_A_DAY: usize = 20;
 const DAY_MS: u64 = 24 * 3600 * 1000;
@@ -216,6 +219,16 @@ struct Told {
     here: Option<(Vec<Here>, Instant)>,
 }
 
+/// A folder that is no longer kept here, and lies there still.
+#[derive(Clone)]
+struct Left {
+    path: PathBuf,
+    name: String,
+    how: How,
+    /// Of all that lay in it then. As long as it is the same, nothing was put there that nobody shared.
+    seal: Option<String>,
+}
+
 /// An offer that waits for his answer.
 #[derive(Clone, PartialEq)]
 struct Ask {
@@ -241,11 +254,16 @@ pub(crate) struct Moving {
 struct Inside {
     wishes: BTreeMap<(Fid, DeviceId), Wish>,
     said: BTreeMap<DeviceId, Word>,
-    told: HashMap<DeviceId, Told>,
+    /// One for each conversation.
+    told: Vec<Told>,
+    /// Up to which number nothing that was wished for a device counts: it was removed, or a guest, then.
+    gone: BTreeMap<DeviceId, u64>,
     /// Who gave a folder that landed here, and when.
     landed: Vec<(DeviceId, u64)>,
-    /// Where folders lay that are no longer kept here, what they were called and how they were kept.
-    places: BTreeMap<Fid, (PathBuf, String, How)>,
+    left: BTreeMap<Fid, Left>,
+    /// Old places of folders that were moved to another drive, which was away before it could be told that it is no
+    /// longer the shared one.
+    old: Vec<(Fid, PathBuf)>,
     asks: BTreeMap<Fid, Ask>,
     /// Those that could not land, and why: not tried again before something is chosen or this starts again.
     failed: HashMap<Fid, &'static str>,
@@ -342,12 +360,15 @@ impl Inside {
         Inside {
             wishes: each(&v, "wishes").filter_map(wish).collect(),
             landed: each(&v, "landed").filter_map(|l| Some((device_in(&l[0])?, l[1].as_u64()?))).collect(),
-            places: each(&v, "places")
+            gone: each(&v, "gone").filter_map(|g| Some((device_in(&g[0])?, g[1].as_u64()?))).collect(),
+            left: each(&v, "left")
                 .filter_map(|p| {
                     let how = *How::ALL.get((p[3].as_u64()? as usize).checked_sub(1)?)?;
-                    Some((unhex(p[0].as_str()?)?, (place_in(&p[1])?, p[2].as_str()?.to_owned(), how)))
+                    let seal = p[4].as_str().map(str::to_owned);
+                    Some((unhex(p[0].as_str()?)?, Left { path: place_in(&p[1])?, name: p[2].as_str()?.to_owned(), how, seal }))
                 })
                 .collect(),
+            old: each(&v, "old").filter_map(|o| Some((unhex(o[0].as_str()?)?, place_in(&o[1])?))).collect(),
             moving: each(&v, "moving").filter_map(moving).collect(),
             said: each(&s, "said").filter_map(word).collect(),
             ..Inside::default()
@@ -362,7 +383,9 @@ impl Inside {
         let v = json!({
             "wishes": wishes.collect::<Vec<_>>(),
             "landed": self.landed.iter().map(|(d, at)| json!([hex(&d.0), at])).collect::<Vec<_>>(),
-            "places": self.places.iter().map(|(f, p)| json!([hex(f), p.0, p.1, p.2 as u8])).collect::<Vec<_>>(),
+            "gone": self.gone.iter().map(|(d, n)| json!([hex(&d.0), n])).collect::<Vec<_>>(),
+            "left": self.left.iter().map(|(f, l)| json!([hex(f), l.path, l.name, l.how as u8, l.seal])).collect::<Vec<_>>(),
+            "old": self.old.iter().map(|(f, p)| json!([hex(f), p])).collect::<Vec<_>>(),
             "moving": moving.collect::<Vec<_>>(),
         });
         write(&dir.join(FILE), &v)?;
@@ -386,12 +409,17 @@ impl Inside {
     }
 
     fn told(&mut self, talk: &Arc<Talk>) -> &mut Told {
-        let new = || Told { said: false, talk: talk.clone(), wishes: HashMap::new(), here: None };
-        let t = self.told.entry(talk.peer()).or_insert_with(new);
-        if !Arc::ptr_eq(&t.talk, talk) {
-            *t = new();
-        }
-        t
+        let at = self.told.iter().position(|t| Arc::ptr_eq(&t.talk, talk)).unwrap_or_else(|| {
+            self.told.push(Told { said: false, talk: talk.clone(), wishes: HashMap::new(), here: None });
+            self.told.len() - 1
+        });
+        &mut self.told[at]
+    }
+
+    /// The number of a choice made now.
+    fn next(&self, who: &DeviceId, old: Option<u64>) -> u64 {
+        let above = |n: Option<u64>| n.map_or(0, |n| n.saturating_add(1));
+        now_ms().max(above(old)).max(above(self.gone.get(who).copied()))
     }
 
     /// Room for one more. Those of folders nobody has and of devices that are not his go first, so that one that fills it
@@ -402,6 +430,9 @@ impl Inside {
         }
         let known: HashSet<Fid> = self.said.values().flat_map(|w| w.all.iter().map(|f| f.id)).collect();
         self.wishes.retain(|(f, who), _| own.contains(who) && (held.contains_key(f) || known.contains(f)));
+        for t in &mut self.told {
+            t.wishes.retain(|k, _| self.wishes.contains_key(k));
+        }
         self.wishes.len() < WISHES
     }
 }
@@ -447,6 +478,7 @@ fn work(inner: &Arc<Inner>) -> Duration {
         return Duration::ZERO;
     }
     crate::folder_move::again(inner);
+    crate::folder_move::unmark(inner, &hub);
     settle(inner, &hub);
     write_how(inner, &hub);
     let waits = look_at_offers(inner, &hub);
@@ -487,7 +519,7 @@ pub(crate) fn choose(inner: &Inner, f: Fid, who: DeviceId, want: Want) -> Result
         Some(o) if o.want == want && !o.void && (o.here || !here) => return Ok(()),
         // The same was wished from afar: his tap here is only a yes to it.
         Some(o) if o.want == want && !o.void => Wish { here, ..o },
-        _ => Wish { want, n: old.map_or(1, |o| o.n.saturating_add(1)), by: inner.me, here, void: false },
+        _ => Wish { want, n: s.next(&who, old.map(|o| o.n)), by: inner.me, here, void: false },
     };
     s.wishes.insert((f, who), new);
     if let Err(e) = s.save(&inner.data_dir) {
@@ -506,6 +538,26 @@ pub(crate) fn again_here(inner: &Inner, f: Fid) -> Result<(), String> {
     if off { choose(inner, f, inner.me, Want::On) } else { Ok(()) }
 }
 
+/// What is wished for this device, once more as of now: one that had stopped counting it hears it anew.
+fn renew(inner: &Inner, f: &Setup) {
+    let mut s = lock(&inner.folder_map.inside);
+    let old = s.wishes.get(&(f.id, inner.me)).copied();
+    let want = old.map_or(How::of(f).wanted(), |o| o.want);
+    let n = s.next(&inner.me, old.map(|o| o.n));
+    s.wishes.insert((f.id, inner.me), Wish { want, n, by: inner.me, here: old.is_some_and(|o| o.here), void: false });
+    s.unsaved = true;
+    let _ = s.save(&inner.data_dir);
+}
+
+/// It was taken from that device, so that one has it, whatever was wished for it before it was removed.
+pub(crate) fn taken_from(inner: &Inner, f: Fid, from: u64) {
+    let Some((who, _)) = own(inner).into_iter().find(|d| d.1 == from) else { return };
+    let old = lock(&inner.folder_map.inside).wishes.get(&(f, who)).copied();
+    if let Some(o) = old.filter(|o| o.void || o.want == Want::Off) {
+        let _ = choose(inner, f, who, if o.want == Want::Receive { Want::Receive } else { Want::On });
+    }
+}
+
 /// Another own device passed one on.
 pub(crate) fn wish_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FolderWish) {
     let want = [Want::Off, Want::On, Want::Receive][m.want.min(2) as usize];
@@ -513,15 +565,27 @@ pub(crate) fn wish_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FolderWish) {
     let held: HashMap<Fid, How> =
         hub_of(inner).map(|h| h.folders().iter().map(|f| (f.id, How::of(f))).collect()).unwrap_or_default();
     let own: HashSet<DeviceId> = own(inner).into_iter().map(|d| d.0).chain([inner.me]).collect();
+    let out = crate::intro::out_since(inner, &m.by).is_some_and(|at| m.n > at);
     let news = {
         let mut s = lock(&inner.folder_map.inside);
-        // Theirs is what they have now. If ours is another one, it is said to them at the next look.
-        s.told(talk).wishes.insert(key, (m.n, want));
         let old = s.wishes.get(&key).copied();
-        let n = m.n.min(old.map_or(0, |o| o.n).saturating_add(STEP));
+        let n = m.n.min(old.map_or(0, |o| o.n).max(now_ms()).saturating_add(STEP));
         let newer = old.is_none_or(|o| (n, want) > (o.n, o.want));
-        if newer && (old.is_some() || s.room(&held, &own)) {
-            s.wishes.insert(key, Wish { want, n, by: m.by, here: false, void: false });
+        let taken = newer && (old.is_some() || s.room(&held, &own));
+        // Chosen by one that is not his any more, or in our name and not by us. Others may not know that yet, and
+        // passed it on: they hear that all stays as it was.
+        let mine = held.get(&m.id.0).filter(|_| m.who == inner.me);
+        let was = old.filter(|o| !o.void).map(|o| (o.want, o.here));
+        let was = was.or(mine.filter(|_| old.is_none() && want == Want::Off).map(|how| (how.wanted(), false)));
+        let undone = was.filter(|w| w.0 != want && (out || m.by == inner.me));
+        if let Some((want, here)) = undone.filter(|_| taken) {
+            s.wishes.insert(key, Wish { want, n: n.saturating_add(1), by: inner.me, here, void: false });
+            s.unsaved = true;
+            false
+        } else if taken {
+            // From before that device was removed here, whoever still knows it.
+            let void = s.gone.get(&m.who).is_some_and(|g| n <= *g);
+            s.wishes.insert(key, Wish { want, n, by: m.by, here: false, void });
             s.failed.remove(&m.id.0);
             s.unsaved = true;
             let concerns = if m.who == inner.me {
@@ -530,11 +594,19 @@ pub(crate) fn wish_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FolderWish) {
             } else {
                 held.contains_key(&m.id.0)
             };
-            old.is_none_or(|o| o.want != want) && concerns && m.by != inner.me
+            old.is_none_or(|o| o.want != want) && concerns && m.by != inner.me && !void
         } else {
             false
         }
     };
+    {
+        // Theirs is what they have now. If ours is another one, it is said to them at the next look. Only of those that
+        // are kept here: whoever makes up any number of them fills nothing.
+        let mut s = lock(&inner.folder_map.inside);
+        if s.wishes.contains_key(&key) {
+            s.told(talk).wishes.insert(key, (m.n, want));
+        }
+    }
     if news {
         let id = |d: &DeviceId| if *d == inner.me { "here".to_owned() } else { hex(&d.0) };
         inner.emit(
@@ -557,23 +629,27 @@ fn known_as(inner: &Inner, d: &DeviceId) -> Option<String> {
 pub(crate) fn settle(inner: &Arc<Inner>, hub: &Hub) {
     let own = own(inner);
     for f in hub.folders() {
-        let (wishes, moving) = {
+        let (wishes, moving, at_it, gone) = {
             let s = lock(&inner.folder_map.inside);
-            (s.of(&f.id), s.moving.contains_key(&f.id))
+            let gone: HashSet<DeviceId> = s.gone.keys().copied().collect();
+            (s.of(&f.id), s.moving.contains_key(&f.id), s.at_it.contains(&f.id), gone)
         };
-        if moving {
+        // One whose move cannot be made good, because a drive is away for good, can still be let go of.
+        if at_it || moving && wishes.get(&inner.me).is_none_or(|w| w.want != Want::Off) {
             continue;
         }
         match wishes.get(&inner.me) {
             Some(w) if w.want == Want::Off => {
-                {
+                let left = |seal| {
                     let mut s = lock(&inner.folder_map.inside);
-                    s.places.insert(f.id, (f.path.clone(), f.name.clone(), How::of(&f)));
+                    s.left.insert(f.id, Left { path: f.path.clone(), name: f.name.clone(), how: How::of(&f), seal });
                     s.unsaved = true;
-                }
+                };
+                left(None);
                 // How it was kept is known there before it is let go.
                 write_how_of(inner, &f, How::of(&f));
                 let _ = hub.forget(&f.id);
+                left(crate::folder_move::seal(&f.path));
                 crate::folders::ring(inner);
                 inner.emit("folder", json!({"id": hex(&f.id)}));
                 continue;
@@ -589,16 +665,25 @@ pub(crate) fn settle(inner: &Arc<Inner>, hub: &Hub) {
             _ => {}
         }
         for (who, device) in &own {
-            let Some(w) = wishes.get(who).filter(|w| !w.void) else { continue };
+            let (wish, out) = (wishes.get(who), f.without.contains(device));
+            let off = match wish {
+                Some(w) => w.void || w.want == Want::Off,
+                // It was removed here once, and others still share it with that one.
+                None => gone.contains(who) && f.heard_of.contains(device) && !f.with.contains(device),
+            };
             // A safe copy passes nothing on. Only the one it comes from has a part in it.
             let its = f.without.is_empty() || f.without.contains(device);
             let passes = f.mode != Mode::Keep || f.with.is_empty() && its;
-            if w.want == Want::Off {
-                if !f.without.contains(device) {
+            if off {
+                if !out {
                     let _ = hub.unshare(&f.id, *device);
                 }
-            } else if !f.with.contains(device) && passes {
+            } else if wish.is_some() && !f.with.contains(device) && passes {
                 let _ = hub.share(&f.id, *device);
+                if out {
+                    // When the two parted, that one stopped counting what was wished for this one too.
+                    renew(inner, &f);
+                }
             }
         }
     }
@@ -610,15 +695,16 @@ pub(crate) fn settle(inner: &Arc<Inner>, hub: &Hub) {
 pub(crate) fn forget_device(inner: &Inner, id: DeviceId) {
     let mut s = lock(&inner.folder_map.inside);
     let had = s.said.remove(&id).is_some();
-    s.told.remove(&id);
-    let mut any = false;
-    for (_, w) in s.wishes.iter_mut().filter(|((_, who), w)| *who == id && w.want != Want::Off && !w.void) {
-        (w.void, any) = (true, true);
+    s.told.retain(|t| t.talk.peer() != id);
+    let mut last = now_ms();
+    for (_, w) in s.wishes.iter_mut().filter(|((_, who), _)| *who == id) {
+        last = last.max(w.n);
+        w.void |= w.want != Want::Off;
     }
-    if any {
-        s.unsaved = true;
-        let _ = s.save(&inner.data_dir);
-    }
+    // Also what only others know yet.
+    s.gone.insert(id, last);
+    s.unsaved = true;
+    let _ = s.save(&inner.data_dir);
     if had {
         s.heard = Some(Instant::now());
     }
@@ -694,15 +780,19 @@ fn nothing_in(path: &Path) -> bool {
     }
 }
 
-fn place(base: &Path, hub: &Hub, f: &Offer, before: Option<&PathBuf>) -> Place {
+fn place(base: &Path, hub: &Hub, f: &Offer, before: Option<&Left>) -> Place {
     let mine = |p: &Path| RealDisk::whose(p) == Some(f.id);
     let there = fs::read_dir(base).into_iter().flatten().flatten().map(|e| e.path());
-    if let Some(p) = before.cloned().into_iter().chain(there).find(|p| mine(p)) {
+    if let Some(p) = before.map(|l| l.path.clone()).into_iter().chain(there).find(|p| mine(p)) {
         let how = read_how(&p);
         return Place::Again(p, how);
     }
-    // As they are written on the disk: to Windows "ART" and "Art" are one place.
-    let kept: HashSet<PathBuf> = hub.folders().into_iter().filter_map(|f| fs::canonicalize(f.path).ok()).collect();
+    // To Windows and to a phone's shared storage "ART" and "Art" are one place. So not the name is asked, but the folder.
+    let all = hub.folders();
+    let kept: HashSet<PathBuf> = all.iter().filter_map(|f| fs::canonicalize(&f.path).ok()).collect();
+    let is_kept = |p: &Path| {
+        RealDisk::whose(p).is_some_and(|id| all.iter().any(|f| f.id == id)) || fs::canonicalize(p).is_ok_and(|p| kept.contains(&p))
+    };
     let name = clean(&f.name);
     let names = std::iter::once(name.clone()).chain((2..100).map(|n| format!("{name} ({n})")));
     let first = base.join(&name);
@@ -710,7 +800,7 @@ fn place(base: &Path, hub: &Hub, f: &Offer, before: Option<&PathBuf>) -> Place {
         if nothing_in(&path) {
             return Place::New(path);
         }
-        if !fs::canonicalize(&path).is_ok_and(|p| kept.contains(&p)) {
+        if !is_kept(&path) {
             return Place::Files(path);
         }
     }
@@ -751,20 +841,22 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
     let own: HashMap<u64, DeviceId> = own(inner).into_iter().map(|(id, n)| (n, id)).collect();
     let Some(from) = own.get(&o.from).copied() else { return Fate::Quiet };
     let online: HashSet<DeviceId> = own.values().filter(|d| !inner.talks(**d).is_empty()).copied().collect();
-    let (wish, size, before, failed, many, free_line, told) = {
+    let (wish, size, before, failed, many, free_line, told, beyond) = {
         let s = lock(&inner.folder_map.inside);
         let words = s.said.iter().filter(|(d, _)| online.contains(d)).flat_map(|(_, w)| &w.all).filter(|f| f.id == o.id);
         let since = now_ms().saturating_sub(DAY_MS);
         (
             s.wishes.get(&(o.id, inner.me)).copied(),
             words.filter_map(Here::whole).max(),
-            s.places.get(&o.id).map(|p| p.0.clone()),
+            s.left.get(&o.id).cloned(),
             s.failed.get(&o.id).copied(),
             s.landed.iter().filter(|(d, at)| *d == from && *at > since).count() >= IN_A_DAY,
             s.free_line,
             // All its wishes come before its first word about this folder.
-            s.told.get(&from).is_some_and(|t| t.said)
+            s.told.iter().any(|t| t.talk.peer() == from && t.said)
                 && s.said.get(&from).is_some_and(|w| w.all.len() >= NAMED || w.all.iter().any(|f| f.id == o.id)),
+            // It has more than it can name, and does not name this one.
+            s.said.get(&from).is_some_and(|w| w.all.len() >= NAMED && !w.all.iter().any(|f| f.id == o.id)),
         )
     };
     let knows = inner.talks(from).iter().any(|t| t.is_ready() && t.knows(Kind::FoldersHere));
@@ -788,7 +880,7 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
     let phone = inner.card.device == DeviceKind::Android;
     let Some(size) = size else {
         // Not counted yet. A device of before 1.24 never says how much there is.
-        return if knows { Fate::Soon } else { asked() };
+        return if knows && !beyond { Fate::Soon } else { asked() };
     };
     let waits = phone && !free_line;
     let Some(base) = base.as_deref().filter(|b| waits || fs::create_dir_all(b).is_ok()) else {
@@ -800,10 +892,24 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
         Place::Again(p, None) => return Fate::Ask(Some("files_there"), Some(p)),
         // Nothing is made, counted or taken before the line costs nothing.
         _ if waits => return Fate::Quiet,
-        Place::Again(p, Some(how)) => {
+        // One device gave it to the others from here. Whoever offers it as one that all share asks for more than that.
+        Place::Again(p, Some((how, _)))
+            if o.mode != Mode::Give && (how == How::Gives || before.as_ref().is_some_and(|l| l.how == How::Gives)) =>
+        {
+            return Fate::Ask(Some("files_there"), Some(p));
+        }
+        Place::Again(p, Some(how)) if failed.is_none() => {
+            // Chosen from afar, it goes on by itself only if all that lies there was shared before: he may have put
+            // things there since that are nobody's.
+            let same = || before.as_ref().is_some_and(|l| l.path == p && l.seal.is_some() && l.seal == crate::folder_move::seal(&p));
+            if !wish.here && !same() {
+                lock(&inner.folder_map.inside).failed.insert(o.id, "files_there");
+                return Fate::Ask(Some("files_there"), Some(p));
+            }
             let there = hub.count(&p, &[]).bytes;
             (p, Some(how), there)
         }
+        Place::Again(p, how) => (p, how, 0),
         Place::New(p) => (p, None, 0),
     };
     if let Some(why) = failed {
@@ -817,7 +923,9 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
         return Fate::Ask(Some(why), Some(path));
     }
     // What was only received here, or was a safe copy, takes part again only by a tap here.
-    let careful = !wish.here && how.as_ref().is_some_and(|h| h.0.careful());
+    // Where that could not be written down there, because the drive was away or full, it is known here.
+    let careful = how.is_some() && !wish.here
+        && how.as_ref().map(|h| h.0).into_iter().chain(before.map(|l| l.how)).any(How::careful);
     let mode = if o.mode == Mode::Same && (wish.want == Want::Receive || careful) { Mode::Keep } else { o.mode };
     Fate::Land(path, mode, how.map(|h| h.1).unwrap_or_default())
 }
@@ -826,9 +934,15 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
 fn look_at_offers(inner: &Arc<Inner>, hub: &Hub) -> bool {
     let (mut asks, mut waits) = (BTreeMap::new(), false);
     let old = lock(&inner.folder_map.inside).asks.clone();
+    let mut from: HashMap<u64, usize> = HashMap::new();
     for o in hub.offers() {
         if inner.stopping() {
             return false;
+        }
+        let n = from.entry(o.from).or_default();
+        *n += 1;
+        if *n > OFFERS {
+            continue;
         }
         match judge(inner, hub, &o) {
             Fate::Quiet => {}
@@ -870,9 +984,10 @@ fn land(inner: &Arc<Inner>, hub: &Hub, o: &Offer, path: &Path, mode: Mode, leave
         let since = now_ms().saturating_sub(DAY_MS);
         s.landed.retain(|(_, at)| *at > since);
         s.landed.extend(from.map(|d| (d, now_ms())));
-        s.places.remove(&o.id);
+        s.left.remove(&o.id);
         s.unsaved = true;
     }
+    taken_from(inner, o.id, o.from);
     inner.emit(
         "folder_landed",
         json!({"id": hex(&o.id), "name": o.name, "from": from.map(|d| hex(&d.0)), "path": path.to_string_lossy(),
@@ -993,6 +1108,7 @@ fn tell_others(inner: &Arc<Inner>, hub: &Hub) -> Option<Duration> {
             all.truncate(NAMED);
             all
         });
+        let quiet = talk.is_quiet();
         let due = {
             let mut s = lock(&inner.folder_map.inside);
             match &s.told(&talk).here {
@@ -1002,7 +1118,7 @@ fn tell_others(inner: &Arc<Inner>, hub: &Hub) -> Option<Duration> {
                     let kind = |v: &[Here]| v.iter().map(|f| (f.id, f.how, f.now)).collect::<Vec<_>>();
                     let other = kind(said) != kind(here);
                     // Whoever rests is told nothing before it wakes, and says only what is another thing now.
-                    if !me_rests && talk.is_quiet() || me_rests && !other {
+                    if !me_rests && quiet || me_rests && !other {
                         later(if me_rests { Duration::from_secs(900) } else { SOON });
                         continue;
                     }
@@ -1062,9 +1178,7 @@ pub(crate) fn here_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FoldersHere) {
 /// A conversation is over: what that device said is as old as this moment.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     let mut s = lock(&inner.folder_map.inside);
-    if s.told.get(&talk.peer()).is_some_and(|t| Arc::ptr_eq(&t.talk, talk)) {
-        s.told.remove(&talk.peer());
-    }
+    s.told.retain(|t| !Arc::ptr_eq(&t.talk, talk));
     if let Some(w) = s.said.get_mut(&talk.peer()) {
         w.at = now_ms();
         s.heard.get_or_insert_with(Instant::now);
@@ -1128,8 +1242,11 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
         };
         let wish = wishes.get(&(*id, *d)).filter(|w| !w.void);
         let shared = !here && held.zip(device).is_some_and(|((f, _), n)| f.with.contains(&n));
+        // It was removed here once and still has it: the two do not share it, until he switches it on.
+        let apart = !here && held.zip(device).is_some_and(|((f, _), n)| f.without.contains(&n));
         let wanted = match (&word, wish) {
             (_, Some(w)) => w.want,
+            _ if apart => Want::Off,
             (Some(f), None) => f.how.wanted(),
             (None, None) if shared => Want::On,
             (None, None) => return None,
@@ -1186,7 +1303,8 @@ pub(crate) fn set(inner: &Arc<Inner>, hub: &Hub, id: Fid, device: &str, want: &s
         }
         return Err("That folder is not shared with your devices.".into());
     };
-    if lock(&inner.folder_map.inside).moving.contains_key(&id) {
+    crate::folder_move::again(inner);
+    if at_it(inner, &id) {
         return Err("It is being moved. Wait until that is done.".into());
     }
     let name = f["name"].as_str().unwrap_or_default();
@@ -1218,8 +1336,8 @@ pub(crate) fn set(inner: &Arc<Inner>, hub: &Hub, id: Fid, device: &str, want: &s
 
 /// He let go of it here as the last one, and wants it back: it goes on where it lies.
 fn take_up(inner: &Arc<Inner>, hub: &Hub, id: Fid, want: Want) -> Result<Value, String> {
-    let was = lock(&inner.folder_map.inside).places.get(&id).cloned();
-    let Some((path, name, how)) = was.filter(|p| RealDisk::whose(&p.0) == Some(id)) else {
+    let was = lock(&inner.folder_map.inside).left.get(&id).cloned();
+    let Some(Left { path, name, how, .. }) = was.filter(|l| RealDisk::whose(&l.path) == Some(id)) else {
         return Err("That folder is not shared with your devices.".into());
     };
     let mode = match how {
@@ -1258,6 +1376,33 @@ pub(crate) fn moving(inner: &Inner, id: Fid, m: Option<Moving>, at_it: bool) -> 
 
 pub(crate) fn is_moving(inner: &Inner, id: &Fid) -> bool {
     lock(&inner.folder_map.inside).moving.contains_key(id)
+}
+
+/// Somebody is at it just now.
+pub(crate) fn at_it(inner: &Inner, id: &Fid) -> bool {
+    lock(&inner.folder_map.inside).at_it.contains(id)
+}
+
+/// Its old place is on a drive that is away: it is told later that it is no longer the shared one.
+pub(crate) fn old_place(inner: &Inner, id: Fid, path: PathBuf) {
+    let mut s = lock(&inner.folder_map.inside);
+    s.old.retain(|o| o.1 != path);
+    s.old.push((id, path));
+    // The oldest are on drives that never came back.
+    let more = s.old.len().saturating_sub(50);
+    s.old.drain(..more);
+    s.unsaved = true;
+    let _ = s.save(&inner.data_dir);
+}
+
+pub(crate) fn old_places(inner: &Inner) -> Vec<(Fid, PathBuf)> {
+    lock(&inner.folder_map.inside).old.clone()
+}
+
+pub(crate) fn told_old(inner: &Inner, path: &Path) {
+    let mut s = lock(&inner.folder_map.inside);
+    s.old.retain(|o| o.1 != path);
+    s.unsaved = true;
 }
 
 pub(crate) fn the_move(inner: &Inner, id: &Fid) -> Option<Moving> {

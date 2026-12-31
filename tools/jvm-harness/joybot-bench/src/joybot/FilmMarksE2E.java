@@ -207,6 +207,7 @@ public final class FilmMarksE2E {
         String times = bytes(BookmarkStore.fileFor(dir()));
         he("delete_clip", "clipId", "a");
         same("a newer app's marks are not written", next + times, bytes(f) + bytes(BookmarkStore.fileFor(dir())));
+        if (!f.delete()) throw new IllegalStateException("not deleted");   // the next one makes its own
     }
 
     /** An older project with bookmark times and no file for names. */

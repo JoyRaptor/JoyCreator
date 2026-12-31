@@ -57,16 +57,16 @@ public final class StateWalkKeysTest {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-keys")) {
             h = hand;
             t = new StateWalkTitleHand(h);
-            t.f.ownFilms();
             com.fadcam.ui.faditor.model.FaditorProject p = StateWalkTitleHand.films("keys", 0.72f, 0.16f, 500, 3500);
             StateWalkMaskHand.picture(p, "red", StateWalkMaskHand.RED, 0.25f, 0.6f, 0.2f, 5, 500, 3500);
+            t.f.ownFilms();
             h.open(p);
-            Bitmap[] still = h.previews("0-still", AT);
+            Bitmap[] still = t.sees("0-still", AT);
             int before = h.steps();
             TextOverlayItem red = h.item("red");
 
             h.playhead(FROM);
-            t.drawer(red, 0.25f, 0.55f, "Transform");
+            t.drawer(red, 0.25f, 0.6f, "Transform");
             h.look.shot("rows");
             h.look.tap(t.diamond(POS));
             h.playhead(TO);
@@ -80,66 +80,66 @@ public final class StateWalkKeysTest {
                 if (h.steps() != before + 2) throw new AssertionError((h.steps() - before) + " steps for a tap and a pull");
             });
             h.letGo();
-            Bitmap[] even = h.previews("1-even", AT);
+            Bitmap[] even = t.sees("1-even", AT);
             stands("1-even", 0, even, x -> x);
             int two = h.steps();
 
             h.playhead(1500);
-            t.drawer(red, start + (end - start) / 4, 0.55f, "Transform");
+            t.drawer(red, start + (end - start) / 4, 0.6f, "Transform");
             t.curve(POS, "ease in");
             keys();
             h.letGo();
-            Bitmap[] slow = h.previews("2-ease-in", AT);
+            Bitmap[] slow = t.sees("2-ease-in", AT);
             stands("2-ease-in", 0, slow, x -> x * x);
             h.look.step("2-one-undo", () -> {
                 if (h.steps() != two + 1) throw new AssertionError((h.steps() - two) + " steps for a curve");
                 h.undoTo(two);
-                h.same("even again", h.preview(AT[2], "2-undone"), even[2]);
+                h.same("even again", t.see(AT[2], "2-undone"), even[2]);
                 h.redoTo(two + 1);
-                h.same("slow again", h.preview(AT[2], "2-redone"), slow[2]);
+                h.same("slow again", t.see(AT[2], "2-redone"), slow[2]);
             });
             h.redoTo(two + 1);
 
             // A tap on the diamond while it stands on a key takes the key away; Undo brings it back.
             h.playhead(TO);
-            t.drawer(red, end, 0.55f, "Transform");
+            t.drawer(red, end, 0.6f, "Transform");
             h.look.tap(t.diamond(POS));
             h.look.shot("key-gone");
             keys();
             h.look.step("3-a-tap-on-a-key", () -> { if (red.getKeyframes().getOrCreate(StateWalkMaskHand.X).keyframes.size() != 1) throw new AssertionError(keys(red)); });
             h.letGo();
-            Bitmap gone = h.preview(TO, "3-key-gone");
+            Bitmap gone = t.see(TO, "3-key-gone");
             h.look.step("3-it-stays-at-the-first", () -> h.stands("without the second key", gone, StateWalkMaskHand.RED, start - 0.1f, 0.5f, start + 0.1f, 0.7f));
             h.undoTo(two + 1);
 
             // Nothing done to the films or to the picture's own length moves it.
             t.f.split(2000, 0);
             keys();
-            Bitmap[] cut = h.previews("4-film-cut", AT);
+            Bitmap[] cut = t.sees("4-film-cut", AT);
             stands("4-film-cut", 0, cut, x -> x * x);
             t.splitLayer(red, 2200);
             keys();
-            Bitmap[] pieces = h.previews("5-picture-cut", AT);
+            Bitmap[] pieces = t.sees("5-picture-cut", AT);
             stands("5-picture-cut", 0, pieces, x -> x * x);
             t.f.speed(2, "2x", 2f);
             t.s.cutOffTheStart(500);
             keys();
             long[] now = new long[AT.length];
             for (int i = 0; i < now.length; i++) now[i] = AT[i] - 500;
-            Bitmap[] done = h.previews("6-start-gone", now);
+            Bitmap[] done = t.sees("6-start-gone", now);
             stands("6-start-gone", 500, done, x -> x * x);
 
             int after = h.steps();
             h.look.step("7-all-undone-and-done-again", () -> {
                 h.undoTo(before);
-                h.same("undone", h.preview(AT[3], "7-undone"), still[3]);
+                h.same("undone", t.see(AT[3], "7-undone"), still[3]);
                 h.redoTo(after);
-                h.same("done again", h.preview(now[3], "7-redone"), done[3]);
+                h.same("done again", t.see(now[3], "7-redone"), done[3]);
             });
             h.redoTo(after);
             h.leaveAndReopen();
             keys();
-            t.same("8-reopened", now, h.previews("8-reopened", now), done);
+            t.same("8-reopened", now, t.sees("8-reopened", now), done);
             h.look.step("9-the-film-is-the-preview", () -> t.film(h.export(), "9-film", now, done));
             h.end();
         }

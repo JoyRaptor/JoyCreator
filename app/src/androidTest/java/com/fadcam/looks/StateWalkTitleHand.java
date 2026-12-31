@@ -91,9 +91,35 @@ final class StateWalkTitleHand {
         Look.sleep(1200);
     }
 
-    /** A title's drawer by touching its words, on this tab. */
+    private boolean drawerUp() {
+        boolean[] up = {false};
+        Look.main(() -> {
+            com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
+            up[0] = d != null && d.isShowing();
+        });
+        return up[0];
+    }
+
+    private boolean opens() {
+        for (int i = 0; i < 20 && !drawerUp(); i++) Look.sleep(200);
+        return drawerUp();
+    }
+
+    /** An object's drawer on this tab: chosen by a tap on it, opened by another; where that did nothing, by a double tap. Which it was is told. */
     void drawer(TextOverlayItem o, float x, float y, String tab) throws Exception {
-        h.maskTab(o.getId(), x, y, !o.isImage());
+        h.choose(o.getId(), x, y);
+        Look.sleep(1500);
+        String by = "a tap";
+        if (!opens()) h.touchPicture(x, y);
+        for (int go = 1; go <= 3 && !opens(); go++) {
+            by = "double tap " + go;
+            h.touchPicture(x, y);
+            Look.sleep(90);
+            h.touchPicture(x, y);
+        }
+        h.look.info("the drawer of \"" + o.getName() + "\" " + (drawerUp() ? "opened by " + by : "did not open"));
+        if (!drawerUp()) { h.look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }
+        Look.sleep(900);
         h.tab(tab);
         Look.sleep(1500);
     }
@@ -234,11 +260,28 @@ final class StateWalkTitleHand {
     void choose(int value, String line) throws Exception {
         press(value);
         h.look.shot("list");
-        h.look.tap(h.look.wantPart(line, 6000));
+        h.look.tap(line.endsWith(":") ? h.look.wantPart(line, 6000) : h.look.want(line, 6000));
         Look.sleep(1500);
     }
 
     // ── the eye ──────────────────────────────────────────────────────────
+
+    /** The paused preview, given time first: after a jump the emulator shows the film's last picture for some seconds more. */
+    Bitmap see(long ms, String name) throws Exception {
+        h.letGo();
+        h.playhead(ms);
+        Look.sleep(3500);
+        return h.preview(ms, name);
+    }
+
+    Bitmap[] sees(String name, long... at) throws Exception {
+        Bitmap[] b = new Bitmap[at.length];
+        for (int i = 0; i < at.length; i++) b[i] = see(at[i], name);
+        return b;
+    }
+
+    /** Our FFmpeg is an ARM library: it dies translated, and the export of a part ends with it. */
+    static boolean partsCanBeMade() { return !android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"); }
 
     void save(Bitmap b, String name) throws Exception {
         try (FileOutputStream o = new FileOutputStream(new File(h.look.dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }

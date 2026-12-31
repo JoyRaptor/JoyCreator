@@ -19,17 +19,19 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkTitleFitTest {
     private static final long[] AT = {700, 1800, 2900, 4600};
+    /** Here the moving picture is still left of the title's middle. */
+    private static final long TOUCH = 600;
     private static final String CASE = "Letter case: %s. Tap to change.", WIDTH = "Text width: %s. Tap to change";
 
     /** One touch of the case button in a visit of its own. */
     private static Bitmap nextCase(StateWalkTitleHand t, TextOverlayItem o, String was, String is) throws Exception {
-        t.h.playhead(AT[1]);
+        t.h.playhead(TOUCH);
         t.drawer(o, 0.5f, 0.5f, "Text");
         t.h.pressInDrawer(String.format(CASE, was));
         t.h.look.want(String.format(CASE, is), 5000);
         t.h.look.shot("case-" + is);
         t.h.letGo();
-        return t.h.preview(AT[1], "case-" + is);
+        return t.see(AT[1], "case-" + is);
     }
 
     private static float wide(StateWalkTitleHand t, String what, Bitmap b) {
@@ -42,10 +44,11 @@ public final class StateWalkTitleFitTest {
     @Test public void caseAndWidth() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-fit")) {
             StateWalkTitleHand t = new StateWalkTitleHand(h);
+            com.fadcam.ui.faditor.model.FaditorProject p = StateWalkTitleHand.films("title fit", 0.5f, 0.3f, 500, 5500);
             t.f.ownFilms();
-            h.open(StateWalkTitleHand.films("title fit", 0.5f, 0.3f, 500, 5500));
+            h.open(p);
             TextOverlayItem o = t.addTitle(500, "the wide river");
-            Bitmap[] plain = h.previews("1-plain", AT);
+            Bitmap[] plain = t.sees("1-plain", AT);
             int before = h.steps();
 
             Bitmap first = nextCase(t, o, "Normal case", "Capitalise first letters");
@@ -60,19 +63,19 @@ public final class StateWalkTitleFitTest {
             h.look.step("2-one-undo-a-visit", () -> {
                 if (h.steps() != before + 4) throw new AssertionError((h.steps() - before) + " steps for 4 visits");
                 h.undoTo(before + 2);
-                h.same("back to all caps", h.preview(AT[1], "2-undone"), all);
+                h.same("back to all caps", t.see(AT[1], "2-undone"), all);
             });
             h.undoTo(before + 2);
 
             // The width chip: Auto, Wide, Medium, Narrow, Fit, all in one visit.
             int had = h.steps();
-            h.playhead(AT[1]);
+            h.playhead(TOUCH);
             t.drawer(o, 0.5f, 0.5f, "Text");
             for (String now : new String[]{"Auto width", "Wrap · wide", "Wrap · medium", "Wrap · narrow"}) h.pressInDrawer(String.format(WIDTH, now));
             h.look.want(String.format(WIDTH, "Fit to width"), 5000);
             h.look.shot("fit");
             h.letGo();
-            Bitmap fit = h.preview(AT[1], "3-fit");
+            Bitmap fit = t.see(AT[1], "3-fit");
             float[] is = {0};
             h.look.step("3-fits-its-box", () -> {
                 is[0] = wide(t, "fit", fit);
@@ -82,20 +85,23 @@ public final class StateWalkTitleFitTest {
             h.look.step("3-one-undo", () -> {
                 if (h.steps() != had + 1) throw new AssertionError((h.steps() - had) + " steps for one visit");
                 h.undoTo(had);
-                h.same("not fitted", h.preview(AT[1], "3-undone"), all);
+                h.same("not fitted", t.see(AT[1], "3-undone"), all);
                 h.redoTo(had + 1);
-                h.same("fitted again", h.preview(AT[1], "3-redone"), fit);
+                h.same("fitted again", t.see(AT[1], "3-redone"), fit);
             });
             h.redoTo(had + 1);
 
             // More words: the box stays, the letters get smaller.
-            h.playhead(AT[1]);
+            h.playhead(TOUCH);
             t.drawer(o, 0.5f, 0.5f, "Text");
+            h.touchPicture(0.5f, 0.5f);      // the cursor into the words, then to their end
+            Look.sleep(2000);
+            Look.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_MOVE_END);
             t.type(" at night");
             h.look.shot("longer");
             h.letGo();
             h.look.info("the title says \"" + o.getText() + "\"");
-            Bitmap longer = h.preview(AT[1], "4-longer");
+            Bitmap longer = t.see(AT[1], "4-longer");
             h.look.step("4-longer-words-same-width", () -> {
                 float w = wide(t, "longer", longer);
                 if (!o.getText().endsWith(" at night")) throw new AssertionError("it says \"" + o.getText() + "\"");
@@ -103,14 +109,14 @@ public final class StateWalkTitleFitTest {
             });
 
             // It goes down by keys.
-            h.playhead(1000);
+            h.playhead(TOUCH);
             t.drawer(o, 0.5f, 0.5f, "Transform");
             h.look.tap(t.diamond("Pos Y"));
             h.playhead(4000);
             t.pull("Pos Y", 0.1f);
             h.look.shot("keyed");
             h.letGo();
-            Bitmap[] keyed = h.previews("5-keyed", AT);
+            Bitmap[] keyed = t.sees("5-keyed", AT);
             h.look.step("5-it-goes-down", () -> {
                 float a = StateWalkTitleHand.words(keyed[0], 0.2f, 1).centerY(), b = StateWalkTitleHand.words(keyed[2], 0.2f, 1).centerY(), c = StateWalkTitleHand.words(keyed[3], 0.2f, 1).centerY();
                 h.look.info("heights " + a + ", " + b + ", " + c);
@@ -118,20 +124,20 @@ public final class StateWalkTitleFitTest {
             });
 
             t.splitLayer(o, 2400);
-            Bitmap[] cut = h.previews("6-cut", AT);
+            Bitmap[] cut = t.sees("6-cut", AT);
             t.same("6-a-cut-changes-nothing", AT, cut, keyed);
             t.f.pullEnd(1, true, -500);
             int after = h.steps();
-            Bitmap[] done = h.previews("7-shorter", AT);
+            Bitmap[] done = t.sees("7-shorter", AT);
             h.look.step("8-all-undone-and-done-again", () -> {
                 h.undoTo(before);
-                h.same("undone", h.preview(AT[1], "8-undone"), plain[1]);
+                h.same("undone", t.see(AT[1], "8-undone"), plain[1]);
                 h.redoTo(after);
-                h.same("done again", h.preview(AT[2], "8-redone"), done[2]);
+                h.same("done again", t.see(AT[2], "8-redone"), done[2]);
             });
             h.redoTo(after);
             h.leaveAndReopen();
-            t.same("9-reopened", AT, h.previews("9-reopened", AT), done);
+            t.same("9-reopened", AT, t.sees("9-reopened", AT), done);
             h.look.step("10-the-film-is-the-preview", () -> t.film(h.export(), "10-film", AT, done));
             h.end();
         }

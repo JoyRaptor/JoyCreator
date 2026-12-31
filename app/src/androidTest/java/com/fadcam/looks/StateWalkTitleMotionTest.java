@@ -29,7 +29,7 @@ public final class StateWalkTitleMotionTest {
             h.open(p);
 
             TextOverlayItem typed = t.addTitle(1000, "WIDE RIVER");
-            Bitmap[] still = h.previews("1-still", AT);
+            Bitmap[] still = t.sees("1-still", AT);
             int before = h.steps();
             int[] low = new int[AT.length], high = new int[AT.length];
             for (int i = 0; i < AT.length; i++) {
@@ -57,7 +57,7 @@ public final class StateWalkTitleMotionTest {
             h.letGo();
             h.look.info("the low title moves " + told(h.item("OLD MILL")) + "; the typed one " + told(typed));
             int after = h.steps();
-            Bitmap[] moved = h.previews("2-moved", AT);
+            Bitmap[] moved = t.sees("2-moved", AT);
             for (int i = 0; i < AT.length; i++) {
                 low[i] = StateWalkTitleHand.white(moved[i], 0.7f, 1);
                 high[i] = StateWalkTitleHand.white(moved[i], 0.4f, 0.62f);
@@ -74,21 +74,21 @@ public final class StateWalkTitleMotionTest {
 
             h.look.step("3-undone-and-done-again", () -> {
                 h.undoTo(before);
-                h.same("undone", h.preview(1300, "3-undone"), still[2]);
+                h.same("undone", t.see(1300, "3-undone"), still[2]);
                 h.redoTo(after);
-                h.same("done again", h.preview(1300, "3-redone"), moved[2]);
+                h.same("done again", t.see(1300, "3-redone"), moved[2]);
             });
             h.redoTo(after);
 
             t.splitLayer(typed, 4200);
-            Bitmap[] cut = h.previews("4-cut", AT);
+            Bitmap[] cut = t.sees("4-cut", AT);
             t.same("4-a-cut-changes-nothing", AT, cut, moved);
             t.f.pullEnd(0, true, -300);
-            Bitmap[] done = h.previews("5-shorter", AT);
+            Bitmap[] done = t.sees("5-shorter", AT);
             h.look.step("5-before-the-shorter-end", () -> h.same("the titles before it", done[1], moved[1]));
 
             h.leaveAndReopen();
-            t.same("6-reopened", AT, h.previews("6-reopened", AT), done);
+            t.same("6-reopened", AT, t.sees("6-reopened", AT), done);
             h.look.step("7-the-film-is-the-preview", () -> t.film(h.export(), "7-film", AT, done));
             h.end();
         }

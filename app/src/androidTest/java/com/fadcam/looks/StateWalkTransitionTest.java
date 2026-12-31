@@ -18,7 +18,7 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkTransitionTest {
     /** Film A is 4 s, so a blend of a second lies from 3 s to 4 s; film B stands a second earlier than it did. */
-    private static final long[] AT = {2500, 3200, 3500, 3800, 4500}, EARLIER = {1500, 2200, 2500, 2800, 3500};
+    private static final long[] AT = {2500, 3200, 3500, 3800, 4500}, EARLIER = {2000, 2700, 3000, 3300, 4000};
     private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H;
     /** The two pictures lie below this height. */
     private static final float TOP = 0.7f;
@@ -63,20 +63,19 @@ public final class StateWalkTransitionTest {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-transition")) {
             h = hand;
             t = new StateWalkTitleHand(h);
+            com.fadcam.ui.faditor.model.FaditorProject p = StateWalkTitleHand.films("transition", 0.86f, 0.18f, 500, 5500);
             t.f.ownFilms();
-            h.open(StateWalkTitleHand.films("transition", 0.86f, 0.18f, 500, 5500));
+            h.open(p);
             a = new Bitmap[AT.length];
             b = new Bitmap[AT.length];
-            for (int i = 0; i < AT.length; i++) {
-                if (AT[i] < 4000) a[i] = h.preview(AT[i], "0-film-a");
-                if (AT[i] >= 3000) b[i] = h.preview(AT[i] + 1000, "0-film-b");
-            }
+            for (int i = 0; i < AT.length; i++) if (AT[i] < 4000) a[i] = t.f.preview("0-film-a", 1, AT[i]);
+            for (int i = 0; i < AT.length; i++) if (AT[i] >= 3000) b[i] = t.f.preview("0-film-b", 1, AT[i] + 1000);
             int before = h.steps();
 
             h.playhead(3900);
             t.s.tool(R.id.tool_transitions);
             h.look.shot("bar");
-            t.press(R.id.transition_cross_dissolve);
+            Look.sleep(1000); t.press(R.id.transition_cross_dissolve);
             h.look.info("put on: " + t.kinds());
             h.look.step("1-one-step", () -> { if (h.steps() != before + 1 || t.transitions().size() != 1) throw new AssertionError((h.steps() - before) + " steps, " + t.kinds()); });
             t.openCard(0);
@@ -88,7 +87,7 @@ public final class StateWalkTransitionTest {
                 long is = h.project().getTimeline().getTotalDurationMs();
                 if (t.transitions().get(0).durationMs != 1000 || is != 6000) throw new AssertionError(t.kinds());
             });
-            Bitmap[] fade = h.previews("1-crossfade", AT);
+            Bitmap[] fade = t.sees("1-crossfade", AT);
             h.look.step("1-before-it-film-a", () -> same("before", fade[0], a[0]));
             h.look.step("1-after-it-film-b", () -> same("after", fade[4], b[4]));
             blends("1-crossfade", fade, (x, y, p, m, n) -> mix(m.getPixel(x, y), n.getPixel(x, y), Math.max(0, Math.min(1, p))));
@@ -98,7 +97,7 @@ public final class StateWalkTransitionTest {
             h.look.shot("push-card");
             t.closeCard();
             h.look.info("Push: " + t.kinds());
-            Bitmap[] push = h.previews("2-push", AT);
+            Bitmap[] push = t.sees("2-push", AT);
             blends("2-push", push, (x, y, p, m, n) -> {
                 int from = x + Math.round(p * W);
                 return from < W ? m.getPixel(from, y) : n.getPixel(Math.min(W - 1, from - W), y);
@@ -114,7 +113,7 @@ public final class StateWalkTransitionTest {
             Look.sleep(1200);
             t.closeCard();
             h.look.info("Push up: " + t.kinds());
-            Bitmap[] up = h.previews("3-up", AT);
+            Bitmap[] up = t.sees("3-up", AT);
             blends("3-up", up, (x, y, p, m, n) -> {
                 int from = y + Math.round(p * H);
                 return from < H ? m.getPixel(x, from) : n.getPixel(x, Math.min(H - 1, from - H));
@@ -125,14 +124,14 @@ public final class StateWalkTransitionTest {
             t.choose(R.id.transition_inspector_motion, "Squeeze:");
             t.closeCard();
             h.look.info("squeezed: " + t.kinds());
-            Bitmap[] squeezed = h.previews("4-squeezed", AT);
+            Bitmap[] squeezed = t.sees("4-squeezed", AT);
             blends("4-squeezed", squeezed, (x, y, p, m, n) -> {
                 float q = Math.max(0.01f, Math.min(0.99f, p)), v = y / (float) H;
                 return v < 1 - q ? m.getPixel(x, Math.min(H - 1, Math.round(v / (1 - q) * H))) : n.getPixel(x, Math.min(H - 1, Math.round((v - 1 + q) / q * H)));
             });
             h.look.step("4-undone-it-slides-again", () -> {
                 h.undoTo(upSteps);
-                h.same("sliding", h.preview(AT[2], "4-undone"), up[2]);
+                h.same("sliding", t.see(AT[2], "4-undone"), up[2]);
                 h.redoTo(upSteps + 1);
             });
 
@@ -144,32 +143,32 @@ public final class StateWalkTransitionTest {
             Look.sleep(1500);
             t.closeCard();
             h.look.info("effect: " + t.kinds());
-            Bitmap[] heart = h.previews("5-heart", AT);
+            Bitmap[] heart = t.sees("5-heart", AT);
             h.look.step("5-both-films-in-it", () -> {
                 double fromA = StateWalkTitleHand.offAbove(heart[2], a[2], TOP), fromB = StateWalkTitleHand.offAbove(heart[2], b[2], TOP);
                 h.look.info("in the middle it differs from film A on " + StateWalkTitleHand.pct(fromA) + ", from film B on " + StateWalkTitleHand.pct(fromB));
                 if (fromA < 0.02 || fromB < 0.02) throw new AssertionError("only one film shows");
             });
 
-            t.s.cutOffTheStart(1000);
+            t.s.cutOffTheStart(500);
             h.look.info("start gone: " + t.kinds());
-            Bitmap[] done = h.previews("6-start-gone", EARLIER);
+            Bitmap[] done = t.sees("6-start-gone", EARLIER);
             for (int i = 0; i < AT.length; i++) {
                 int k = i;
-                h.look.step("6-as-before-" + EARLIER[i], () -> h.same("a second earlier", done[k], heart[k]));
+                h.look.step("6-as-before-" + EARLIER[i], () -> h.same("half a second earlier", done[k], heart[k]));
             }
             int after = h.steps();
             h.look.step("7-all-undone-and-done-again", () -> {
                 h.undoTo(before);
                 if (!t.transitions().isEmpty()) throw new AssertionError("left: " + t.kinds());
-                h.same("undone", h.preview(AT[2], "7-undone"), a[2]);
+                h.same("undone", t.see(AT[2], "7-undone"), a[2]);
                 h.redoTo(after);
-                h.same("done again", h.preview(EARLIER[2], "7-redone"), done[2]);
+                h.same("done again", t.see(EARLIER[2], "7-redone"), done[2]);
             });
             h.redoTo(after);
             h.leaveAndReopen();
             h.look.info("reopened: " + t.kinds());
-            t.same("8-reopened", EARLIER, h.previews("8-reopened", EARLIER), done);
+            t.same("8-reopened", EARLIER, t.sees("8-reopened", EARLIER), done);
             h.look.step("9-the-film-is-the-preview", () -> t.film(h.export(), "9-film", EARLIER, done));
             h.end();
         }

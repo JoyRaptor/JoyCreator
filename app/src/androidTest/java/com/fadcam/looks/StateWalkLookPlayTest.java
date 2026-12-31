@@ -26,10 +26,20 @@ public final class StateWalkLookPlayTest {
         }
     }
 
-    /** Where the player is: its clip's place in the film, and how long it has run on past that clip's end (late over the cut). */
+    /** Where the player is: its clip's place in the film, how long it has been in it, and how long it has run on past its end (late over the cut). */
     private static final class Player {
         int in;
-        long over;
+        long since, over;
+    }
+
+    /** The film the picture shows, by its square: 'A' has an orange one, 'B' a blue one; '?' under Vintage, which takes the colour out. */
+    private static char film(Bitmap b) {
+        int most = 0;
+        for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+            int c = b.getPixel(x, y), d = android.graphics.Color.red(c) - android.graphics.Color.blue(c);
+            if (Math.abs(d) > Math.abs(most)) most = d;
+        }
+        return Math.abs(most) < 60 ? '?' : most > 0 ? 'A' : 'B';
     }
 
     private static Player player(StateWalkMaskHand h, StateWalkEditHand e) {
@@ -40,7 +50,8 @@ public final class StateWalkLookPlayTest {
             String id = clipId(m);
             p.in = -1;
             for (int i = 0; i < t.getClipCount(); i++) if (t.getClip(i).getId().equals(id)) p.in = i;
-            if (p.in >= 0) p.over = m.getCurrentTimelineMs(t) - t.getClipStartMs(p.in) - t.getClip(p.in).getVisualDurationMs();
+            if (p.in >= 0) p.since = m.getCurrentTimelineMs(t) - t.getClipStartMs(p.in);
+            if (p.in >= 0) p.over = p.since - t.getClip(p.in).getVisualDurationMs();
         });
         if (p.in < 0) throw new AssertionError("the player does not say which clip it is in");
         return p;
@@ -72,16 +83,65 @@ public final class StateWalkLookPlayTest {
         final List<String> found = new ArrayList<>();
         int asked, ahead;
         boolean before, over;
+        /** How late the player came over each cut, and the cut it is being held back at: a slow machine is late by itself, a quick one is not. */
+        final long[] late;
+        final android.os.Handler player;
+        final long[] heldSince;
+        volatile boolean hold;
 
         Ahead(StateWalkMaskHand h, StateWalkEditHand e) {
             this.h = h;
             film = e.s.timeline();
             m = (FaditorPlayerManager) Look.get(h.a, "playerManager");
+            late = new long[film.getClipCount()];
+            heldSince = new long[film.getClipCount()];
+            player = new android.os.Handler(((androidx.media3.exoplayer.ExoPlayer) Look.get(Look.get(m, "gaplessEngine"), "player")).getPlaybackLooper());
+            for (int i = 0; i < Runtime.getRuntime().availableProcessors() + 1; i++) {
+                Thread t = new Thread(this::busy, "walk-slow-machine");
+                t.setDaemon(true);
+                t.start();
+            }
+        }
+
+        /** What made the player late when it was first seen: pictures compared while it plays. */
+        private void busy() {
+            while (!over) {
+                if (!hold) { Look.sleep(20); continue; }
+                Bitmap a = Bitmap.createBitmap(StateWalkMaskHand.W, StateWalkMaskHand.H, Bitmap.Config.ARGB_8888);
+                StateWalkLookHand.apart(a, a, 0);
+                a.recycle();
+            }
+        }
+
+        /** The player's own thread gets a turn only now and then. */
+        private final Runnable slow = new Runnable() {
+            @Override public void run() {
+                if (!hold || over) return;
+                android.os.SystemClock.sleep(150);
+                player.postDelayed(this, 5);
+            }
+        };
+
+        /** From a second and a half before a cut until the player is 250 ms late over it, or is over it, or four seconds are gone. */
+        private void holdBack(long at) {
+            String id = clipId(m);
+            int in = -1;
+            for (int i = 0; i < film.getClipCount(); i++) if (film.getClip(i).getId().equals(id)) in = i;
+            boolean now = false;
+            if (in >= 0 && in < film.getClipCount() - 1) {
+                long cut = film.getClipStartMs(in + 1), clock = android.os.SystemClock.uptimeMillis();
+                late[in + 1] = Math.max(late[in + 1], at - cut);
+                if (at > cut - 1500 && heldSince[in + 1] == 0) heldSince[in + 1] = clock;
+                now = heldSince[in + 1] > 0 && late[in + 1] < 250 && clock - heldSince[in + 1] < 4000;
+            }
+            if (now && !hold) { hold = true; player.post(slow); }
+            hold = now;
         }
 
         @Override public void run() {
             if (over) return;
             long at = m.getCurrentTimelineMs(film);
+            holdBack(at);
             int on = (Integer) Look.get(h.a, "selectedClipIndex"), due = com.fadcam.ui.faditor.model.PreviewClock.clipAt(film, at + 50);   // a player's clock may step back a little at a cut
             asked++;
             if (on > due) {
@@ -103,7 +163,10 @@ public final class StateWalkLookPlayTest {
      * At most one such picture at a cut and never two in a row: more is red, and red by another word than a look that is simply wrong.</p>
      *
      * <p>Pictures come about one a second on the emulator, so a look that is wrong for a moment is easily missed. {@link Ahead} asks the
-     * editor itself all the time: the clip it has brought on, with its look, is never ahead of the player's moment.</p>
+     * editor itself all the time: the clip it has brought on, with its look, is never ahead of the player's moment. The fault comes only
+     * where the player is late, so it is held back at every cut; a walk in which it never was late has tried nothing and is red.</p>
+     *
+     * <p>A picture just after a cut may still be the last one from before it: that film under its own look, which is right ("BEHIND").</p>
      */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
@@ -139,11 +202,12 @@ public final class StateWalkLookPlayTest {
             String line = String.format(java.util.Locale.ROOT, "playing %d, the playhead at %d to %d ms, %s: %.1f of 255 from the paused look, %.1f from the plain clip",
                     i, from, to, StateWalkLookHand.LOOKS[is], StateWalkLookHand.apart(b, seen[is], StateWalkLookHand.CLEAR), StateWalkLookHand.apart(b, plain[is], StateWalkLookHand.CLEAR));
             boolean own = is >= was.in && is <= now.in;
+            boolean behind = !own && is == was.in - 1 && was.since < 600 && film(b) == (is % 2 == 0 ? 'A' : 'B');
             boolean late = !own && is == now.in + 1 && now.over >= 150;
             line += String.format(java.util.Locale.ROOT, "; the player in clip %d (%d ms past its end) to clip %d (%d ms), the look is clip %d's%s",
-                    was.in + 1, Math.max(0, was.over), now.in + 1, Math.max(0, now.over), is + 1, own ? "" : late ? ", LATE" : ", NOT ITS OWN");
+                    was.in + 1, Math.max(0, was.over), now.in + 1, Math.max(0, now.over), is + 1, own ? "" : behind ? ", BEHIND" : late ? ", LATE" : ", NOT ITS OWN") + ", film " + film(b);
             h.look.info(line);
-            if (!own && !late) wrong.add("WRONG LOOK: " + line);
+            if (!own && !late && !behind) wrong.add("WRONG LOOK: " + line);
             if (late) {
                 lates.append(String.format(java.util.Locale.ROOT, " cut %d by %d ms;", is, now.over));
                 if (++lateAt[is] > 1 || lateBefore) wrong.add("LATE TOO OFTEN: " + line);
@@ -156,6 +220,11 @@ public final class StateWalkLookPlayTest {
         h.look.info("asked " + ahead.asked + " times while playing: " + ahead.ahead + " times a clip was on before its time");
         if (ahead.ahead > 0) wrong.add("WRONG CLIP: " + ahead.ahead + " of " + ahead.asked + " times a clip was on before its time, first: " + ahead.found.get(0));
         h.look.info("looks met while playing: " + met + "; late pictures: " + java.util.Arrays.stream(lateAt).sum() + "," + (lates.length() == 0 ? " none" : lates));
+        StringBuilder cuts = new StringBuilder();
+        long most = 0;
+        for (int i = 1; i < ahead.late.length; i++) { cuts.append(" cut ").append(i).append(" by ").append(Math.max(0, ahead.late[i])).append(" ms;"); most = Math.max(most, ahead.late[i]); }
+        h.look.info("the player was late over" + cuts);
+        if (most < 150) wrong.add("NOT TRIED: the player was not late over any cut," + cuts);
         if (met.size() < StateWalkLookHand.LOOKS.length) wrong.add("only these looks were met while playing: " + met);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }

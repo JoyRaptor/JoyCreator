@@ -20,8 +20,12 @@ class TextFitTest {
     /** Its letters in the middle of ([x], [y]), as drawn. */
     private fun at(r: TextRecipe, x: Double, y: Double) = Homography.translate(x - r.w / 2.0, y - r.h / 2.0)
 
-    private fun fit(old: TextRecipe, m: Homography, next: TextRecipe, on: RectPx = page) =
-        TextFit.again(old, m, room, next, room, old.letterPxOn(m), on)
+    private fun fit(old: TextRecipe, m: Homography, next: TextRecipe, on: RectPx = page, bars: List<TextFit.Box> = emptyList()) =
+        TextFit.again(old, m, room, next, room, old.letterPxOn(m), on, bars)
+
+    /** The tools on the left, and the layers on the right, from 400 to 1500 down the page. */
+    private val tools = TextFit.Box(0.0, 400.0, 120.0, 1500.0)
+    private fun layers(from: Double) = TextFit.Box(from, 400.0, 1000.0, 1500.0)
 
     /** The letters' box on the page after [f]: left, top, right, bottom. */
     private fun box(old: TextRecipe, m: Homography, next: TextRecipe, f: TextFit.Fit): List<Double> {
@@ -90,5 +94,50 @@ class TextFitTest {
         val old = look(3.0)
         val f = fit(old, at(old, -100.0, 900.0), look(6.0), RectPx(-300, 400, 1000, 2000))
         assertEquals(1.0, f.size, 1e-9); assertEquals(150.0, f.dx, 1.0); assertEquals(0.0, f.dy, 1e-9)
+    }
+
+    @Test fun theFreePartIsWhatNoBarBesideTheWordsLiesOver() {
+        fun free(vararg bars: TextFit.Box, top: Double = 900.0, bottom: Double = 1000.0) = TextFit.free(0.0, 1000.0, bars.toList(), top, bottom)
+        assertEquals(0.0 to 1000.0, free())
+        assertEquals(120.0 to 1000.0, free(tools))
+        assertEquals(0.0 to 700.0, free(layers(700.0)))
+        assertEquals(120.0 to 700.0, free(layers(700.0), tools))
+        assertEquals(0.0 to 1000.0, free(tools, top = 300.0, bottom = 400.0), "above the bar")
+        assertEquals(0.0 to 1000.0, free(tools, top = 1500.0, bottom = 1600.0), "below it")
+        assertEquals(120.0 to 1000.0, free(tools, top = 300.0, bottom = 410.0), "partly beside it")
+        assertEquals(120.0 to 520.0, free(tools, layers(520.0)), "40 % of the width is enough")
+        assertEquals(0.0 to 1000.0, free(tools, layers(510.0)), "less is not: the whole width")
+        assertEquals(0.0 to 1000.0, free(TextFit.Box(-300.0, 0.0, -10.0, 2000.0)), "a bar beside the page takes nothing")
+        assertEquals(0.0 to 1000.0, free(TextFit.Box(0.0, 0.0, 1000.0, 2000.0)), "a bar right across")
+    }
+
+    @Test fun changedWordsKeepClearOfTheTools() {
+        val old = look(3.0); val m = at(old, 500.0, 900.0); val next = look(20.0)
+        val f = fit(old, m, next, bars = listOf(tools)); val b = box(old, m, next, f)
+        assertEquals(792.0 / 2000, f.size, 1e-3, "90 % of the 880 that are free")
+        assertEquals(164.0, b[0], 1.0); assertEquals(956.0, b[2], 1.0); assertEquals(900.0, (b[1] + b[3]) / 2, 1.0)
+        val beside = fit(old, at(old, 300.0, 900.0), look(5.0), bars = listOf(tools))
+        assertEquals(1.0, beside.size, 1e-9, "short ones are moved, not made smaller"); assertEquals(100.0, beside.dx, 1.0)
+        left(fit(old, m, look(5.0), bars = listOf(tools)), "clear of them already")
+    }
+
+    @Test fun toolsThatAreNotBesideTheWordsDoNotCount() {
+        val old = look(3.0)
+        left(fit(old, at(old, 300.0, 300.0), look(5.0), bars = listOf(tools)), "above the tools")
+        left(fit(old, at(old, 300.0, 1600.0), look(5.0), bars = listOf(tools)), "below them")
+        // 100 high as asked they would touch the tools, but on the page they come out 45 high and do not
+        assertEquals(0.45, fit(old, at(old, 500.0, 360.0), look(20.0), bars = listOf(tools)).size, 1e-3)
+    }
+
+    @Test fun wordsThePersonPutUnderTheToolsMayReachAsFar() {
+        val old = look(3.0); val m = at(old, 200.0, 900.0)   // from 50: 70 of them under the tools
+        left(fit(old, m, look(3.0), bars = listOf(tools)), "other words as long are left alone")
+        val next = look(5.0)
+        assertEquals(50.0, box(old, m, next, fit(old, m, next, bars = listOf(tools)))[0], 1.0, "longer ones reach no further")
+    }
+
+    @Test fun withTooLittleLeftFreeItIsTheWholePage() {
+        val old = look(3.0); val m = at(old, 500.0, 900.0)
+        assertEquals(fit(old, m, look(20.0)), fit(old, m, look(20.0), bars = listOf(tools, layers(510.0))))
     }
 }

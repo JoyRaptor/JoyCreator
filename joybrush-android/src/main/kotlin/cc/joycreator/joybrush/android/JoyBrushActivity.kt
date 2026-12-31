@@ -6063,6 +6063,12 @@ open class JoyBrushActivity : Activity() {
             // The app's banner: Select's own note only shows with a selection on screen, and a look that could not be
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
+        }, {
+            val board = boardOverlay as cc.joycreator.joybrush.android.board.BoardUnderChrome
+            board.look()
+            val from = IntArray(2).also { board.getLocationOnScreen(it) }
+            val to = IntArray(2).also { canvas.getLocationOnScreen(it) }
+            board.holes.map { android.graphics.Rect(it).apply { offset(from[0] - to[0], from[1] - to[1]) } }
         })
 
     /** GOTO-d: [clip] on a NEW text layer called [name] that keeps [recipe], selected, ONE undo press; false = refused (said). */

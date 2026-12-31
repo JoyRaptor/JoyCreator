@@ -10779,7 +10779,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final Clip c = volumeClip();
         if (c == null) return false;
         if (c.isImageClip() || c.isGeneratedSlide()) return true;
-        final Uri file = c.getSourceUri();
+        return fileIsSilent(c.getSourceUri());
+    }
+
+    /** True when this file is known to have no sound track. Until it was asked, and when it cannot be read: false. */
+    private boolean fileIsSilent(@NonNull final Uri file) {
         if (!soundInFile.containsKey(file)) {
             soundInFile.put(file, null);
             audioExecutor.execute(() -> {
@@ -10790,6 +10794,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Clip now = volumeClip();
                     if (now != null) updateVolumeUI(now.getVolumeLevel(), volumeShownMuted(now));
                     refreshVolumeDrawer();
+                    refreshOpenDrawerRows();
                 });
             });
         }
@@ -14229,6 +14234,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through
         // here — gate background waveform analysis while playback owns the codec/disk.
         if (editorTimeline != null) editorTimeline.setAnalysisSuspended(isPlaying);
+        // The sound's delay shifts what the timeline shows only while it plays: at rest the time label says the playhead's own time.
+        if (!isPlaying && editorTimeline != null) editorTimeline.setPlayheadDrawOffsetMs(0);
         // Where only the sound played, no player tells the small pictures to stop: this does.
         if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
     }
@@ -37380,6 +37387,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return com.fadcam.ui.faditor.model.SoundClock.startOf(project.getTimeline(), of == clip ? clip : synth);
                 }
                 @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
+                @Override public boolean noSound() { return fileIsSilent(clip.getSourceUri()); }
                 @Override public void onCleanSoundChanged() {
                     // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);
                     // the main track's copy is part of its playlist, rebuilt where it is.

@@ -37252,10 +37252,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     });
         }
         Clip under = clipUnderPlayhead();   // the clip the grade is taken from
-        // CONTROL, never to be merged: half the look's strength in the preview, and no new look while playing.
-        var full = under == null ? null : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack());
-        if (playerManager == null || !playerManager.isPlaying()) glPreview.setLook(full == null ? null
-                : new com.fadcam.ui.faditor.effects.LookTablePass.Look(full.id(), full.strength() / 2));
+        glPreview.setLook(under == null ? null
+                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 

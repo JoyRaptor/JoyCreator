@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 412 points**
+**Total open: 411 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 94 |
-| JoyBrush | 80 |
+| JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **412** |
+| **Total** | **411** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
@@ -109,11 +109,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (80)
+## JoyBrush (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| JB-lookfinds | From the daily walks: "Change the words" marks the wrong look (the frame sits on the first look, the layer keeps its own; picture jb-daily-look/12-change.png); a TitleScreen look can fail to be placed on a slow device (gives up after 30 s; the emulator needed 2 to 4 tries; not shown on a phone); owner's choice: "Erase below" shows solid black where it cuts through the paper, no see-through pattern | 3 | Surface JoyBrush daily walks 2, 12-30 | open |
+| JB-lookfinds | MENDED and landed 12-30: one press places a TitleScreen look (JoyBrush gave up on the look's picture after 30 s though it was still being drawn; it now waits up to 3 minutes with the button saying "Drawing…", Cancel closes at once); "Change the words" marks and scrolls to the look in use. Left: a phone. Not faster, only no longer given up on: under the pop-up with Joybot moving a look took 60 to 117 s on the emulator against 6 s with him out of sight; the owner chooses whether Joybot rests while a look is drawn | 1 | Surface JoyBrush daily walks 2, 12-30 | open |
+| JB-hintover | On an empty page, words placed with "Keep the words editable" off leave the hint "Draw, or start from a photo" lying over them until the next stroke or Undo | 1 | Surface walk 12-30 (jb-daily-dress, 3-dressed.png) | open |
 | JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
@@ -1404,3 +1405,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-shortfilm mended, 2 to 1. Total 400
 - 2026-12-30 STU-cutframes 3 to 2 (second half mended), STU-cuttap mended (phone left), STU-stillblack in doubt. Total 399
 - 2026-12-30 hands-on Studio walk on the Note 9: a picture's mask holds stacked (under, over, blend, linked and not, split, undo, reopen, film = preview) and a video's own volume and mute reach the film; five new rows from what it met on the way (+13). Total 412
+- 2026-12-30 JB-lookfinds mended, 3 to 1; new JB-hintover 1. Total 411

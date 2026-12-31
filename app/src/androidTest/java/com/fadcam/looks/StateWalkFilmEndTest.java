@@ -71,6 +71,12 @@ public final class StateWalkFilmEndTest {
         for (int k = 0; k < 600 && (rolls() || k < 25); k++) { Look.sleep(20); head = e.s.head(); }
         h.look.info("played from " + from + ", it stopped with the playhead at " + head + " of " + total());
         if (rolls()) throw new AssertionError("still playing, the playhead at " + e.s.head() + " of " + total());
+        // Until the last frame is decoded, the one that played last stands.
+        FaditorPlayerManager m = (FaditorPlayerManager) Look.get(h.a, "playerManager");
+        long stopped = android.os.SystemClock.elapsedRealtime();
+        boolean[] drawn = {false};
+        while (!drawn[0] && android.os.SystemClock.elapsedRealtime() < stopped + 12_000) { Look.sleep(20); Look.main(() -> drawn[0] = m.frameDrawnSinceSeek()); }
+        h.look.info("ENDED: the last picture " + (drawn[0] ? "stood " + (android.os.SystemClock.elapsedRealtime() - stopped) + " ms after the film had run out" : "was not told in 12 s"));
         Look.sleep(3000);
     }
 

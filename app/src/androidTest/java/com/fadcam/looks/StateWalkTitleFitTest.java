@@ -30,6 +30,8 @@ public final class StateWalkTitleFitTest {
         t.h.pressInDrawer(String.format(CASE, was));
         t.h.look.want(String.format(CASE, is), 5000);
         t.h.look.shot("case-" + is);
+        Look.sleep(4000);
+        t.h.look.shot("later-" + is);      // for the eye: are the old words gone from under the new?
         t.h.letGo();
         return t.see(AT[1], "case-" + is);
     }

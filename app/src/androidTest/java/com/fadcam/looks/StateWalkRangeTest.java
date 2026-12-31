@@ -57,6 +57,8 @@ public final class StateWalkRangeTest {
 
     private void chip(String name) throws Exception {
         View c = h.look.want(name, 6000);
+        Look.main(() -> c.requestRectangleOnScreen(new Rect(0, 0, c.getWidth(), c.getHeight()), true));      // down the sheet
+        Look.sleep(700);
         Rect row = Look.placeNow((View) c.getParent().getParent());
         for (int i = 0; i < 4 && Look.placeNow(c).right > row.right; i++) {      // the row of chips goes on past the sheet's edge
             Look.swipe(row.right - 0.15f * row.width(), row.exactCenterY(), row.left + 0.15f * row.width(), row.exactCenterY(), 500);
@@ -71,6 +73,13 @@ public final class StateWalkRangeTest {
 
     /** A sheet left standing by a step that failed is put away before the next. */
     private void sheet() {
+        away();
+        h.letGo();
+        h.playhead(HEAD);
+        t.openExport();
+    }
+
+    private void away() {
         for (int i = 0; i < 4; i++) {
             android.view.View[] up = {null};
             Look.main(() -> up[0] = Look.first(v -> Look.says(v, "Export now", true)));
@@ -78,9 +87,6 @@ public final class StateWalkRangeTest {
             Look.back();
             Look.sleep(1200);
         }
-        h.letGo();
-        h.playhead(HEAD);
-        t.openExport();
     }
 
     @Test public void theSheetTakesAPart() throws Exception {
@@ -138,8 +144,7 @@ public final class StateWalkRangeTest {
             });
             h.look.step("6-the-project-is-as-it-was", () -> {
                 sheet();
-                Look.back();
-                Look.sleep(1500);
+                away();
                 if (h.steps() != steps) throw new AssertionError("the sheet made " + (h.steps() - steps) + " steps");
                 h.same("the preview", t.see(AT[3], "6-after"), was);
             });
@@ -149,9 +154,8 @@ public final class StateWalkRangeTest {
                 sheet();
                 chip("Playhead to end");
                 says("Exports 00:03");
-                Look.back();
-                Look.sleep(1500);
             });
+            away();
             h.end();
         }
     }

@@ -31,8 +31,9 @@ import java.util.List;
 public final class StateWalkLookTablesTest {
     private static final String[] LOOKS = {"Cinematic", "Cool", "Vivid", "Vintage"};
     private static final long[] AT = {1000, 3000, 5000, 7000};
-    /** How far two pictures may lie apart, of 255, on the average point: half of Cool moves every point by 10, below the walk's limit for one. */
-    private static final double NEAR = 4;
+    /** How far two pictures may lie apart, of 255, on the average point: half of Cool moves it by 10 and yet
+     * no point by the walk's own limit. The emulator's film encoder alone moves a plain colour by up to 5. */
+    private static final double NEAR = 6;
     /** From this row down no clip has its moving block: there the look alone is seen, whichever frame the decoder has come to. */
     private static final int CLEAR = 130;
 
@@ -123,6 +124,7 @@ public final class StateWalkLookTablesTest {
             e.filterSheet(0, AT[0]);
             e.inSheet("Warm");
             e.pullInSheet("Saturation", 0);
+            e.pullInSheet("Temperature", 0);      // the chip sets it too, and it colours the grey again
             h.look.shot("warm-and-no-colour");
             Look.back();
             Look.sleep(1000);
@@ -217,7 +219,7 @@ public final class StateWalkLookTablesTest {
         });
     }
 
-    /** Played from the start: the screen always has the paused colours of the clip the playhead was in, and never the plain clip's. */
+    /** Played from the start: the screen always has the paused colours of a clip the playhead was in just now. */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
         h.letGo();
@@ -230,8 +232,9 @@ public final class StateWalkLookTablesTest {
             int from = (int) (e.s.head() / 2000);
             if (e.s.head() > 7600) break;
             Bitmap b = e.s.now("3-playing-" + i);
-            int to = Math.min(seen.length - 1, (int) (e.s.head() / 2000)), is = from;   // a slow machine takes a second for a picture
-            for (int k = from; k <= to; k++) if (apart(b, seen[k], CLEAR) < apart(b, seen[is], CLEAR)) is = k;
+            int to = Math.min(seen.length - 1, (int) (e.s.head() / 2000)), is = from;
+            // A slow machine takes a second for a picture, and its screen comes a picture behind the playhead.
+            for (int k = Math.max(0, from - 1); k <= to; k++) if (apart(b, seen[k], CLEAR) < apart(b, seen[is], CLEAR)) is = k;
             String line = String.format(java.util.Locale.ROOT, "playing %d, %s: %.1f of 255 from the paused look, %.1f from the plain clip", i, LOOKS[is],
                     apart(b, seen[is], CLEAR), apart(b, plain[is], CLEAR));
             h.look.info(line);

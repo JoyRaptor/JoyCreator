@@ -15355,15 +15355,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
                 long cumul = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
                         ? tl.getClipStartMs(selectedClipIndex) : 0L;
-                long totalTimelineMs = editorTimeline.getTimelineEndMs();
-                float fraction = totalTimelineMs > 0
-                        ? (float) (cumul + Math.min(visualPosMs, visualDuration)) / totalTimelineMs
-                        : 0f;
-                fraction = Math.max(0f, Math.min(fraction, 1f));
-                lastUserPlayheadFraction = fraction;
-                editorTimeline.setPlayheadFraction(fraction);
-                updateCurrentTimeDisplay(clip.getTrimmedDurationMs()
-                        + Math.min(elapsed, afterMs));
+                // As a moment of the timeline: it went in as a part of the timeline where a part of the clip's file is
+                // asked for, so the playhead stood somewhere else while the frame was held (STU-stilllayers).
+                editorTimeline.setPlayheadPositionMs(cumul + Math.min(visualPosMs, visualDuration));
+                updateCurrentTimeDisplay(clip.getOutPointMs() - clip.getInPointMs());
             }
             return;
         }
@@ -15613,7 +15608,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // PING_PONG both advance the playhead as loopBefore + accumulated-rep-offset +
             // the current forward position within the trimmed pass. (The old ping-pong
             // decoupled-wall-clock / backward-pass mapping was removed with the -1f reverse.)
-            long visualPosMs = clip.getLoopBeforeMs() + loopVisualOffsetMs + position;
+            // position is film ms and the rest timeline ms: at 2x the playhead ran twice as fast (STU-stilllayers)
+            long visualPosMs = clip.getLoopBeforeMs() + loopVisualOffsetMs
+                    + PreviewClock.editorSpan(clip.getSpeedMultiplier(), position);
             long visDur = clip.getVisualDurationMs();
             if (visualPosMs > visDur) visualPosMs = visDur;
             // Find this clip's cumulative start on the timeline
@@ -15626,7 +15623,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     + " vPos=" + visualPosMs + " clipStart=" + clipStartMs
                     + " tlMs=" + timelineMs);
             editorTimeline.setPlayheadPositionMs(timelineMs);
-            displayTimeMs = visualPosMs;
+            displayTimeMs = PreviewClock.mediaSpan(clip.getSpeedMultiplier(), visualPosMs);
         } else if (playerManager.isGapless()) {
             // B1 — gapless timelineMs is the authoritative clock. Deriving the playhead
             // fraction from the stale selectedClipIndex's inPoint pins the head at the
@@ -35023,7 +35020,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Same rule Timeline#getTotalDurationMs uses for the video half, loop extensions included.
         long masterEndMs = project.getTimeline().getVideoTrackDurationMs();
         long absoluteMs = editorTimeline.getPlayheadPositionMs();
-        return absoluteMs > masterEndMs ? absoluteMs : segmentDerivedMs;
+        if (absoluteMs > masterEndMs) return absoluteMs;
+        // A Still holds one frame, so the player's position stands still with it: a clamp here too, and every layer
+        // stopped while the film's went on (STU-stilllayers).
+        Clip held = clipUnderPlayhead();
+        if (held != null && held.getLoopMode() == Clip.LOOP_MODE_STILL && held.hasLoopExtension()) return absoluteMs;
+        return segmentDerivedMs;
     }
 
     /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */

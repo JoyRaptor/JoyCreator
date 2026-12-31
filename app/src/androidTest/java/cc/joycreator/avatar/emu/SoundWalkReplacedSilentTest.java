@@ -58,6 +58,16 @@ public final class SoundWalkReplacedSilentTest {
             w.check(first > 0.9 || told[0].contains(OFF), "switched off in Volume: the new film is heard, or it is said that it is off: " + first + ", said " + told[0]);
             w.check(second > 0.9 || told[1].contains(OFF), "taken out: the new film is heard, or it is said that it is off: " + second + ", said " + told[1]);
         });
+        w.step("turned on in Volume, as the note says", () -> {
+            w.pickClip(1);
+            w.tap(R.id.tool_mute);
+            w.shot("volume-off");
+            if (off(w, 1)) w.tap(R.id.volume_drawer_icon);
+            w.shot("volume-on");
+            w.tap(R.id.volume_drawer_close);
+            double second = w.film("turned-on").at(6, SoundWalkRig.SONG) / SoundWalkRig.SONG_AT;
+            w.check(!off(w, 1) && second > 0.9, "one tap on the speaker and the new film is heard: " + second + " of its level");
+        });
         w.step("a film without a sound in its place", () -> {
             String said = replace(w, 0, silent, "silent-film");
             w.check(said.contains("Video replaced") && !said.contains(OFF), "nothing is said of a sound that is not there: " + said);

@@ -166,7 +166,8 @@ public final class StateWalkLookPlayTest {
      * editor itself all the time: the clip it has brought on, with its look, is never ahead of the player's moment. The fault comes only
      * where the player is late, so it is held back at every cut; a walk in which it never was late has tried nothing and is red.</p>
      *
-     * <p>A picture just after a cut may still be the last one from before it: that film under its own look, which is right ("BEHIND").</p>
+     * <p>A picture just after a cut may still be the last one from before it: that film under its own look, which is right ("BEHIND").
+     * At most one at a cut, never two in a row and none taken more than 600 ms after the cut; how many there were is said every time.</p>
      */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
@@ -178,7 +179,10 @@ public final class StateWalkLookPlayTest {
         List<String> wrong = new ArrayList<>();
         java.util.Set<String> met = new java.util.TreeSet<>();
         int[] lateAt = new int[seen.length];
-        boolean lateBefore = false;
+        boolean lateBefore = false, behindBefore = false;
+        int[] behindAt = new int[seen.length];
+        int behinds = 0;
+        StringBuilder behindsTold = new StringBuilder();
         StringBuilder lates = new StringBuilder();
         // Judged once the film is over: comparing pictures takes longer than taking them.
         List<Object[]> taken = new ArrayList<>();
@@ -188,31 +192,38 @@ public final class StateWalkLookPlayTest {
             if (from > end - 400) break;
             Player was = player(h, e);
             Look.sleep(100);   // what the screen shows was drawn a little before it is read
+            Player shot = player(h, e);
             Bitmap b = e.s.now("3-playing-" + i);
             Player now = player(h, e);
-            taken.add(new Object[]{b, was, now, from, e.s.head()});
+            taken.add(new Object[]{b, was, now, from, e.s.head(), shot});
         }
         Look.main(() -> { ahead.over = true; if (ahead.m.isPlaying()) play.performClick(); });
         for (int i = 0; i < taken.size(); i++) {
             Bitmap b = (Bitmap) taken.get(i)[0];
-            Player was = (Player) taken.get(i)[1], now = (Player) taken.get(i)[2];
+            Player was = (Player) taken.get(i)[1], now = (Player) taken.get(i)[2], shot = (Player) taken.get(i)[5];
             long from = (Long) taken.get(i)[3], to = (Long) taken.get(i)[4];
             int is = 0;
             for (int k = 1; k < seen.length; k++) if (StateWalkLookHand.apart(b, seen[k], StateWalkLookHand.CLEAR) < StateWalkLookHand.apart(b, seen[is], StateWalkLookHand.CLEAR)) is = k;
             String line = String.format(java.util.Locale.ROOT, "playing %d, the playhead at %d to %d ms, %s: %.1f of 255 from the paused look, %.1f from the plain clip",
                     i, from, to, StateWalkLookHand.LOOKS[is], StateWalkLookHand.apart(b, seen[is], StateWalkLookHand.CLEAR), StateWalkLookHand.apart(b, plain[is], StateWalkLookHand.CLEAR));
             boolean own = is >= was.in && is <= now.in;
-            boolean behind = !own && is == was.in - 1 && was.since < 600 && film(b) == (is % 2 == 0 ? 'A' : 'B');
+            boolean behind = !own && is == was.in - 1 && shot.in == was.in && film(b) == (is % 2 == 0 ? 'A' : 'B');
             boolean late = !own && is == now.in + 1 && now.over >= 150;
             line += String.format(java.util.Locale.ROOT, "; the player in clip %d (%d ms past its end) to clip %d (%d ms), the look is clip %d's%s",
-                    was.in + 1, Math.max(0, was.over), now.in + 1, Math.max(0, now.over), is + 1, own ? "" : behind ? ", BEHIND" : late ? ", LATE" : ", NOT ITS OWN") + ", film " + film(b);
+                    was.in + 1, Math.max(0, was.over), now.in + 1, Math.max(0, now.over), is + 1, own ? "" : behind ? ", BEHIND, taken " + shot.since + " ms after the cut" : late ? ", LATE" : ", NOT ITS OWN") + ", film " + film(b);
             h.look.info(line);
             if (!own && !late && !behind) wrong.add("WRONG LOOK: " + line);
             if (late) {
                 lates.append(String.format(java.util.Locale.ROOT, " cut %d by %d ms;", is, now.over));
                 if (++lateAt[is] > 1 || lateBefore) wrong.add("LATE TOO OFTEN: " + line);
             }
+            if (behind) {
+                behinds++;
+                behindsTold.append(String.format(java.util.Locale.ROOT, " cut %d, %d ms after it;", shot.in, shot.since));
+                if (++behindAt[shot.in] > 1 || behindBefore || shot.since > 600) wrong.add("BEHIND TOO OFTEN OR TOO LONG: " + line);
+            }
             lateBefore = late;
+            behindBefore = behind;
             if (StateWalkLookHand.apart(b, seen[is], StateWalkLookHand.CLEAR) > StateWalkLookHand.NEAR) wrong.add(line);
             else met.add(StateWalkLookHand.LOOKS[is]);
         }
@@ -224,6 +235,7 @@ public final class StateWalkLookPlayTest {
         long most = 0;
         for (int i = 1; i < ahead.late.length; i++) { cuts.append(" cut ").append(i).append(" by ").append(Math.max(0, ahead.late[i])).append(" ms;"); most = Math.max(most, ahead.late[i]); }
         h.look.info("the player was late over" + cuts);
+        h.look.info("pictures from before the cut (BEHIND): " + behinds + "," + (behinds == 0 ? " none" : behindsTold));
         if (most < 150) wrong.add("NOT TRIED: the player was not late over any cut," + cuts);
         if (met.size() < StateWalkLookHand.LOOKS.length) wrong.add("only these looks were met while playing: " + met);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());

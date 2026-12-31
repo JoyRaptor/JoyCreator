@@ -442,6 +442,11 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live();
         state = State.FINISHING;
+        if (began) {        // its film may take a moment to be whole; the time stands still from here on
+            service.now(ScreenRecordingState.STOPPING);
+            notice.show(ScreenRecordingState.STOPPING, startedAt);
+            service.tellState();
+        }
         care.stop();
         // Set aside before the film is finished, which would close it.
         VirtualDisplay stays = null;

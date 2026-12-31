@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 462 points**
+**Total open: 466 points**
 
 | Wing | Points |
 |---|---|
@@ -30,12 +30,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 29 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
-| Library/files/safety | 21 |
+| Library/files/safety | 25 |
 | App-wide UI | 23 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **462** |
+| **Total** | **466** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -337,7 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 
-## Library/files/safety (21)
+## Library/files/safety (25)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -361,6 +361,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| LIB-indexrace | An export into the chosen folder can be told as failed though the film is there: saving the folder's list failed ("Could not move .joycreator/index.json.joytmp into place", DirectFolderOutput.finish, run 52952733302), finishInFolder returned null and the app reports "copy failed, file kept at" a cache file that never existed. Likely, not proven: two processes writing index.json at once; JoyFolder's lock holds only inside one process and the export runs in its own. (1) a failed list save is logged and does not fail the export, the film is in place; (2) name the other writer, then a lock that holds across processes | 4 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
 
 ## App-wide UI (23)
 
@@ -1485,3 +1486,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 Capture walk 1: new CAP-savednotice 2, CAP-oldsound 3, CAP-walk2 3. Total 445
 - 2026-12-31 Studio walk 6: new STU-lookprev 5, STU-filterreopen 4, STU-pausecut 3, STU-w6small 2. Total 459
 - 2026-12-31 new APP-popbars 3. Total 462
+- 2026-12-31 new LIB-indexrace 4. Total 466

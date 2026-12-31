@@ -1713,7 +1713,17 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean penDown, penHover, penIsMouse, fingersSpoilt;
     private long penAway;
     private long penSince;
+    private final PortalStylus.Steady leans = new PortalStylus.Steady();
+    private final PortalStylus.Lane penLane = new PortalStylus.Lane(work -> {
+        if (!out.isShutdown()) out.execute(work);
+    }, this::penCarry);
+    /** The last pen seen, and what the engine is told of it, near and touching. */
+    private int penDevice = -1;
+    private String penNear, penOn;
+    private boolean penLeans, penPresses, penAtOnce;
     private final Runnable penLeft = () -> {
+        leans.reset();
+        penLane.seal();
         if (!penIsMouse) send(PortalStylus.leave(to));
     };
     private final Runnable holding = () -> {
@@ -1749,6 +1759,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 fingersSpoilt = true;
             }
             boolean mineNow = index == pen;
+            // Each point as it comes, not gathered up for the next picture.
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE && !penAtOnce) {
+                over.requestUnbufferedDispatch(e);
+                penAtOnce = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                penAtOnce = false;
+            }
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && mineNow) {
                 pull.free();
                 if (sight.inside(e.getX(pen), e.getY(pen))) work();
@@ -1816,9 +1833,11 @@ public final class PortalScreenActivity extends AppCompatActivity
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_HOVER_EXIT) {
             penHover = false;
+            if (Build.VERSION.SDK_INT >= 30) over.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE);
             penAway = SystemClock.uptimeMillis();
             main.postDelayed(penLeft, 150);         // it also "leaves" just before it touches
         } else {
+            if (!penHover && Build.VERSION.SDK_INT >= 30) over.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
             penHover = true;
             sight.cancel();
             pen(e, 0, false, false, false);
@@ -1844,69 +1863,78 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (last && omniOn) omni.keys.clicked();
             }
         } else {
-            int flags = (touching ? PortalStylus.TOUCHING : 0) | (side ? PortalStylus.SIDE : 0)
-                    | ((e.getButtonState() & MotionEvent.BUTTON_STYLUS_SECONDARY) != 0 ? PortalStylus.SECOND : 0)
-                    | (e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER ? PortalStylus.ERASER : 0);
-            InputDevice device = e.getDevice();
-            boolean leans = device != null && device.getMotionRange(MotionEvent.AXIS_TILT) != null;
+            penKnow(e.getDevice());
+            int flags = (touching ? PortalStylus.TOUCHING : 0)
+                    | PortalStylus.buttons(e.getButtonState(), e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER);
             StringBuilder points = new StringBuilder();
             for (int h = 0; h <= e.getHistorySize(); h++) {
                 boolean now = h == e.getHistorySize();
                 double x = now ? e.getX(i) : e.getHistoricalX(i, h), y = now ? e.getY(i) : e.getHistoricalY(i, h);
-                double[] tilt = !leans ? null : PortalStylus.tilt(
+                long micros = (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000;
+                double[] tilt = !penLeans ? null : leans.next(PortalStylus.tilt(
                         now ? e.getAxisValue(MotionEvent.AXIS_TILT, i)
                                 : e.getHistoricalAxisValue(MotionEvent.AXIS_TILT, i, h),
-                        now ? e.getOrientation(i) : e.getHistoricalOrientation(i, h));
-                PortalStylus.point(points, (now ? e.getEventTime() : e.getHistoricalEventTime(h)) * 1000,
-                        sight.u(x), sight.v(y), now ? e.getPressure(i) : e.getHistoricalPressure(i, h), tilt, flags);
+                        now ? e.getOrientation(i) : e.getHistoricalOrientation(i, h)), micros);
+                double pressure = !penPresses ? 0.5 : now ? e.getPressure(i) : e.getHistoricalPressure(i, h);
+                PortalStylus.point(points, micros, sight.u(x), sight.v(y), pressure, tilt, flags);
             }
             if (touching && first) {
                 clickV = sight.v(e.getY(i));
                 clicked(true);
             }
-            penSend(PortalStylus.command(to, screen(), points));
+            waiting.seal();
+            penLane.add(PortalStylus.head(to, screen(), touching || last ? penOn : penNear), points);
             if (touching && !last) penTouched = true;
             if (last && penTouched) {
                 penTouched = false;
                 if (omniOn) omni.keys.clicked();
             }
         }
-        if (last) penDown = false;
+        if (last) {
+            penDown = false;
+            main.postDelayed(penLeft, 300);         // unless it hovers on: some pens are not seen above the glass
+        }
+    }
+
+    private void penKnow(@Nullable InputDevice device) {
+        int id = device == null ? -2 : device.getId();
+        if (id == penDevice) return;
+        penDevice = id;
+        penLeans = device != null && device.getMotionRange(MotionEvent.AXIS_TILT) != null;
+        penPresses = device == null || device.getMotionRange(MotionEvent.AXIS_PRESSURE) != null;
+        penNear = PortalPenActivity.about(device, true);
+        penOn = PortalPenActivity.about(device, false);
     }
 
     /** A pen point is never dropped: a full link is waited for. Where the pen lane is missing, it is a mouse. */
-    private void penSend(String command) {
-        if (out.isShutdown()) return;
-        waiting.seal();
+    private void penCarry(String command) {
         PortalEngine engine = hub.engine;
-        out.execute(() -> {
-            try {
-                for (int tries = 0; tries < 150; tries++) {
-                    JSONObject reply = new JSONObject(engine.command(command));
-                    if (reply.optBoolean("ok")) return;
-                    String why = reply.optString("error");
-                    if (!why.contains("keeping up")) {
-                        boolean never = PortalStylus.cannotDraw(why);
-                        main.post(() -> {
-                            if (!never) {
-                                say("The pen did not arrive: " + why);
-                                return;
-                            }
-                            if (penIsMouse) return;
-                            penIsMouse = true;
-                            penDown = false;
-                            say("No pen pressure here: the pen works as a mouse");
-                        });
-                        return;
-                    }
-                    Thread.sleep(20);
+        try {
+            for (int tries = 0; tries < 150; tries++) {
+                JSONObject reply = new JSONObject(engine.command(command));
+                if (reply.optBoolean("ok")) return;
+                String why = reply.optString("error");
+                if (!why.contains("keeping up")) {
+                    boolean never = PortalStylus.cannotDraw(why);
+                    main.post(() -> {
+                        if (!never) {
+                            say("The pen did not arrive: " + why);
+                            return;
+                        }
+                        if (penIsMouse) return;
+                        penIsMouse = true;
+                        penDown = false;
+                        say("No pen pressure here: the pen works as a mouse");
+                    });
+                    return;
                 }
-            } catch (JSONException e) {
-                FLog.w("Portal", "a pen point could not be sent");
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                Thread.sleep(20);
             }
-        });
+        } catch (JSONException e) {
+            FLog.w("Portal", "a pen point could not be sent");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** The far pointer, drawn here (it is not in the pictures), and where fingers and the pen are read. */

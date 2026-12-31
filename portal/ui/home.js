@@ -165,9 +165,9 @@ const HandKeys = (() => {
     // Whether his computer may ask this phone's AI. The key is never here; only the service's name is.
     const think = d => !q.ai || !d.mine || d.kind !== 'computer' ? [] : [{ id: 'think:' + d.id, kind: 'switch', words: `Joybot on ${d.name} may use this ${one}’s AI`, on: !!d.think, note: `Your key stays on this ${one}. What you ask there goes through it to ${q.ai.service || 'the AI service you set up'}.` }];
     // To make it his own he hands over the keys, which is a page: so that way it is a way out of the chat, not a switch.
-    // Those that came through it, all ticked, in the same question.
+    // Those that came through it, all ticked, in the same question: they part from it too when it goes, or becomes a friend's.
     const came = d => { const L = (q.brought || {})[d.id]; return L && L.length ? { asks: know_.CAME, ticks: L.map(x => [x.id, x.name]) } : {}; };
-    const about = d => !d ? [] : [...(d.mine && !q.demote ? [] : [d.mine ? { id: 'friend:' + d.id, kind: 'ask', words: know_.FRIEND.ask(d), sure: know_.FRIEND.sure(d), yes: know_.FRIEND.yes, no: know_.FRIEND.no } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own(d) }]),
+    const about = d => !d ? [] : [...(d.mine && !q.demote ? [] : [d.mine ? { id: 'friend:' + d.id, kind: 'ask', words: know_.FRIEND.ask(d), sure: know_.FRIEND.sure(d), yes: know_.FRIEND.yes, no: know_.FRIEND.no, ...came(d) } : { id: 'mine:' + d.id, kind: 'go', words: seldom(d)[0][1], note: own(d) }]),
       ...think(d),
       { id: 'forget:' + d.id, kind: 'ask', words: seldom(d)[1][1], sure: `Forget ${d.name}? It has to be added again to come back.`, yes: 'Yes, forget it', no: 'Keep it', ...(more(q.devices, d) ? { sure: `Remove ${d.name}? Your files stay. Everywhere takes it off your other devices too, and asks for your fingerprint or PIN.`, yes: 'Only here', other: 'Everywhere', ...came(d) } : {}) }], its = about(d);
     // Everything is everything: all his devices, the one in the middle first, each folded with its own two rows.
@@ -356,7 +356,7 @@ const HandKeys = (() => {
     else if (k === 'allow') real.allow();
     else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);
     else if (k === 'mine') ACT.mine(a);
-    else if (k === 'friend') { if (value === 'yes') ACT.friend(a); }
+    else if (k === 'friend') { if (value === 'yes') ACT.friend(a, Array.isArray(keep) ? { keep } : {}); }
     else if (k === 'know') go('know');
     else if (k === 'think') ask('set_think', { id: a, on: value === true }).then(devices, sorry);
     else if (k === 'forget') { if (value === 'yes' || value === 'other') ACT.forgetyes(a, value === 'other', Array.isArray(keep) ? { keep } : {}); }
@@ -378,6 +378,8 @@ const HandKeys = (() => {
   // the one in the middle; a device that is held has the list to itself.
   let about = '', here = '';
   const unticked = new Set();
+  const ticks = d => know_.came(state.brought[d.id], unticked, id => `data-m="keeps" data-dev="${esc(id)}"`, id => (state.devices.find(x => x.id === id) || {}).color);
+  let asking = true;       // which question the menu has open: forgetting it (true), or 'friend'
   // What he offers first belongs to the page he is called from. On Omniclip that is all of it; the rest is one tap further.
   function ours() {
     const at = document.activeElement, had = menu.contains(at) && at.dataset.act ? [at.dataset.act, at.dataset.id] : null;
@@ -390,8 +392,8 @@ const HandKeys = (() => {
     menu.classList.toggle('one', !!(about && d));
     menu.querySelector('h2').textContent = about && d ? d.name : here ? 'Omniclip' : 'Joybot';
     menu.querySelector('.its').innerHTML = !d ? '' : (about ? `<p class="stayw">${esc(where(d))}</p>` + actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => row(a[0], a[1])).join('') : '')
-      + (sure === 'friend' ? row('friendyes', know_.FRIEND.now) + row('friendno', know_.FRIEND.no) + `<p class="stayw">${esc(know_.FRIEND.sure(d))}</p>` : d.mine ? state.demote ? row('friend', know_.FRIEND.ask(d)) : '' : row('mine', know_.FRIEND.back(d)))
-      + (sure === true && more(state.devices, d) ? know_.came(state.brought[d.id], unticked, id => `data-m="keeps" data-dev="${esc(id)}"`, id => (state.devices.find(x => x.id === id) || {}).color) + row('forgetyes', `Remove ${d.name}: only here`) + row('forgetall', `Remove ${d.name}: everywhere`) : row(sure === true ? 'forgetyes' : 'forget', sure === true ? 'Tap again to forget ' + d.name : seldom(d)[1][1]));
+      + (sure === 'friend' ? ticks(d) + row('friendyes', know_.FRIEND.now) + row('friendno', know_.FRIEND.no) + `<p class="stayw">${esc(know_.FRIEND.sure(d))}</p>` : d.mine ? state.demote ? row('friend', know_.FRIEND.ask(d)) : '' : row('mine', know_.FRIEND.back(d)))
+      + (sure === true && more(state.devices, d) ? ticks(d) + row('forgetyes', `Remove ${d.name}: only here`) + row('forgetall', `Remove ${d.name}: everywhere`) : row(sure === true ? 'forgetyes' : 'forget', sure === true ? 'Tap again to forget ' + d.name : seldom(d)[1][1]));
   }
   // Pinned clips and their limits: one line that says what is used, and opens. Not there before the engine knows the command.
   let limits = null, limitsOpen = false;
@@ -778,8 +780,7 @@ const HandKeys = (() => {
     send(id) { ask('app_pick_send', { to: id }).catch(fail); },
     mine(id) { const d = state.devices.find(x => x.id === id); if (!d) return; if (!d.mine) { state.ownId = id; go('own'); } },
     // On all his devices at once.
-    friend(id) { ask('demote', { id }).then(devices, fail); },
-    friendyes(id) { ACT.friend(id); },
+    friend(id, keep) { ask('demote', { id, ...keep }).then(devices, fail); },
     know(k) { ask('introduce', { on: k === 'on' }).then(knows, fail); },
     // keep: {keep: [ids]} of those that came with it, or nothing where nobody was asked about.
     forgetyes(id, everywhere, keep) { const d = state.devices.find(x => x.id === id); ask('forget', { id, everywhere: !!everywhere, ...keep }).then(r => { left_([everywhere && d ? `${d.name} is gone here. Your other devices take it off when they are next connected.` : '', wentWith(r, everywhere ? '' : d && d.name)].filter(Boolean).join(' ')); devices(); }, fail); },
@@ -823,12 +824,15 @@ const HandKeys = (() => {
     if (m === 'stay') { stay(at.getAttribute('aria-checked') !== 'true'); return; }
     if (m === 'all') { here = ''; ours(); its(); menu.querySelector('h2').focus(); return; }
     if (m === 'pins') { limitsOpen = !limitsOpen; pins(); return; }
-    if (m === 'forget') { unticked.clear(); its(true); return; }
-    if (m === 'keeps') { const id = at.dataset.dev; unticked.has(id) ? unticked.delete(id) : unticked.add(id); its(true); for (const b of menu.querySelectorAll('[data-m=keeps]')) if (b.dataset.dev === id) b.focus(); return; }
-    if (m === 'friend') { its('friend'); return; }
+    if (m === 'forget' || m === 'friend') { unticked.clear(); its(asking = m === 'friend' ? 'friend' : true); return; }
+    if (m === 'keeps') { const id = at.dataset.dev; unticked.has(id) ? unticked.delete(id) : unticked.add(id); its(asking); for (const b of menu.querySelectorAll('[data-m=keeps]')) if (b.dataset.dev === id) b.focus(); return; }
     if (m === 'friendno') { its(); return; }
     menu.close();
-    if (m === 'forgetyes' || m === 'forgetall') { const id = at.dataset.id; ACT.forgetyes(id, m === 'forgetall', know_.kept(more(state.devices, state.devices.find(x => x.id === id) || {}) ? state.brought[id] : null, unticked)); return; }
+    if (m === 'forgetyes' || m === 'forgetall' || m === 'friendyes') {
+      const id = at.dataset.id, keep = know_.kept(more(state.devices, state.devices.find(x => x.id === id) || {}) ? state.brought[id] : null, unticked);
+      if (m === 'friendyes') ACT.friend(id, keep); else ACT.forgetyes(id, m === 'forgetall', keep);
+      return;
+    }
     if (at.dataset.id) { ACT[m](at.dataset.id); return; }
     if (m === 'design') design(true);
     if (m === 'texts') ask('app_texts').catch(fail);

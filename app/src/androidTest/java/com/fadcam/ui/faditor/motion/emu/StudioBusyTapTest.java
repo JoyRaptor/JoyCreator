@@ -32,6 +32,8 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 
+import cc.joycreator.fingers.FingerTime;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -81,9 +83,11 @@ public final class StudioBusyTapTest {
             onMain(() -> { ((ObjectDrawer) field(a, "objectDrawer")).hide(); t.selectLayerItemById(null); });
             Thread.sleep(900);
             int[] at = title();
+            FingerTime told = new FingerTime("busy tap, two quick ones");
             long first = SystemClock.uptimeMillis();
-            press(at, first, 60);
-            press(at, first + 140, 60);
+            press(at, first, 60, told);
+            press(at, first + 140, 60, told);
+            told.done();
             Thread.sleep(1500);
             assertTrue("two quick taps open it", showing());
             onMain(() -> { ((ObjectDrawer) field(a, "objectDrawer")).hide(); t.selectLayerItemById(null); });
@@ -203,26 +207,29 @@ public final class StudioBusyTapTest {
     }
 
     /** One tap, not waiting for the app. */
-    private static void press(int[] at, long down, long finger) {
-        put(down, down, MotionEvent.ACTION_DOWN, at, false);
-        put(down, down + finger, MotionEvent.ACTION_UP, at, false);
+    private static void press(int[] at, long down, long finger, FingerTime told) {
+        put(down, down, MotionEvent.ACTION_DOWN, at, false, told);
+        put(down, down + finger, MotionEvent.ACTION_UP, at, false, told);
     }
 
     private void tap(long busyBefore, long busyAfter, long finger) throws Exception {
         int[] at = title();
         Handler main = new Handler(Looper.getMainLooper());
+        FingerTime told = new FingerTime("busy tap, the app busy " + busyBefore + " ms before and " + busyAfter + " after the press");
         if (busyBefore > 0) { main.postAtFrontOfQueue(() -> SystemClock.sleep(busyBefore)); Thread.sleep(40); }
         long down = SystemClock.uptimeMillis();
-        put(down, down, MotionEvent.ACTION_DOWN, at, busyBefore == 0);
+        put(down, down, MotionEvent.ACTION_DOWN, at, busyBefore == 0, told);
         if (busyAfter > 0) main.postAtFrontOfQueue(() -> SystemClock.sleep(busyAfter));
-        put(down, down + finger, MotionEvent.ACTION_UP, at, false);
+        put(down, down + finger, MotionEvent.ACTION_UP, at, false, told);
+        told.done();
     }
 
     /** The event carries the finger's own time, however late the test sends it or the app hears of it; never sent before that time. */
-    private static void put(long down, long when, int action, int[] at, boolean wait) {
+    private static void put(long down, long when, int action, int[] at, boolean wait, FingerTime told) {
         SystemClock.sleep(Math.max(0, when - SystemClock.uptimeMillis()));
         MotionEvent e = MotionEvent.obtain(down, when, action, at[0], at[1], 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        told.sending(e);
         assertTrue("the touch is taken", MotionEmu.ins().getUiAutomation().injectInputEvent(e, wait));
         e.recycle();
     }

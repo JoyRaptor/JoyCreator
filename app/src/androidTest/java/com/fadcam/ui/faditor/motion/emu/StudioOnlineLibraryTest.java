@@ -589,15 +589,20 @@ public final class StudioOnlineLibraryTest {
     }
 
     private static void touch(float x, float y) {
-        touch(android.os.SystemClock.uptimeMillis(), x, y, true);
+        long down = android.os.SystemClock.uptimeMillis();
+        long[] sent = touch(down, x, y, true);
+        cc.joycreator.fingers.FingerTime.line("online library tap", down, down + 50, sent[0], sent[1], android.os.SystemClock.uptimeMillis());
     }
 
-    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. */
-    private static void touch(long down, float x, float y, boolean wait) {
+    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. When the two were sent. */
+    private static long[] touch(long down, float x, float y, boolean wait) {
         android.os.SystemClock.sleep(Math.max(0, down - android.os.SystemClock.uptimeMillis()));
+        long[] sent = {android.os.SystemClock.uptimeMillis(), 0};
         finger(down, down, android.view.MotionEvent.ACTION_DOWN, x, y, false);
         android.os.SystemClock.sleep(Math.max(0, down + 50 - android.os.SystemClock.uptimeMillis()));
+        sent[1] = android.os.SystemClock.uptimeMillis();
         finger(down, down + 50, android.view.MotionEvent.ACTION_UP, x, y, wait);
+        return sent;
     }
 
     /** A touch as the app got it. */
@@ -654,10 +659,14 @@ public final class StudioOnlineLibraryTest {
     private static boolean twice(FaditorEditorActivity a, float x, float y) throws Exception {
         watch(a);
         long first = android.os.SystemClock.uptimeMillis();
-        touch(first, x, y, false);
-        touch(first + 130, x, y, true);
+        long[][] sent = {touch(first, x, y, false), touch(first + 130, x, y, true)};
         boolean[] counts = {true};
         onMain(() -> {
+            for (int i = 0; i < 2; i++) {
+                long down = first + i * 130, through = 0;
+                for (Came c : toWindow) if (c.what == android.view.MotionEvent.ACTION_UP && c.began == down) through = c.handled;
+                cc.joycreator.fingers.FingerTime.line("online library tap " + (i + 1) + " of 2", down, down + 50, sent[i][0], sent[i][1], through);
+            }
             List<Came> downs = new ArrayList<>();
             Came up = null;
             for (Came c : toWindow) {

@@ -29,6 +29,8 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
+import cc.joycreator.fingers.FingerTime;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -72,6 +74,7 @@ public final class StudioTwoTapsTest {
             assertFalse("nothing is open to begin with", showing());
             assertFalse("the sound is not picked to begin with", s.getId().equals(t.getSelectedLayerItemId()));
             float[] at = middle(s.getId());
+            told = new FingerTime("two taps " + name);
             long down = SystemClock.uptimeMillis();
             put(down, down, MotionEvent.ACTION_DOWN, at, true);
             put(down, down + 40, MotionEvent.ACTION_UP, at, true);
@@ -79,6 +82,7 @@ public final class StudioTwoTapsTest {
             long again = down + apart;
             put(again, again, MotionEvent.ACTION_DOWN, at, false);
             put(again, again + 40, MotionEvent.ACTION_UP, at, false);
+            told.done();
             Thread.sleep(3000);
             boolean open = showing(), picked = s.getId().equals(t.getSelectedLayerItemId());
             MotionEmu.log("two-taps " + name + ": lifts " + apart + " ms apart, busy " + busyMs + " ms: drawer " + (open ? "open" : "closed") + ", the sound " + (picked ? "picked" : "not picked"));
@@ -120,6 +124,7 @@ public final class StudioTwoTapsTest {
                 String what = "round " + round + ", " + (when[0] < 0 ? "not busy" : "busy " + when[1] + " ms after "
                         + new String[]{"the first press", "the first lift", "the second press"}[when[0]]);
                 android.util.Log.d("TWOTAPS", "pair: " + what);
+                told = new FingerTime("two taps many, " + what);
                 long first = SystemClock.uptimeMillis();
                 for (int i = 0; i < 4; i++) {
                     long downAt = first + i / 2 * 130;
@@ -129,6 +134,7 @@ public final class StudioTwoTapsTest {
                         new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> SystemClock.sleep(ms));
                     }
                 }
+                told.done();
                 Thread.sleep(2000);
                 boolean open = showing();
                 MotionEmu.log("two-taps many, " + what + ": drawer " + (open ? "open" : "closed"));
@@ -140,6 +146,8 @@ public final class StudioTwoTapsTest {
         }
         assertTrue("every pair opens the drawer; missed" + missed, missed.length() == 0);
     }
+
+    private FingerTime told;
 
     private boolean showing() {
         boolean[] is = new boolean[1];
@@ -169,11 +177,12 @@ public final class StudioTwoTapsTest {
     }
 
     /** The event carries the finger's own time, however late the app hears of it. */
-    private static void put(long down, long when, int action, float[] at, boolean wait) throws Exception {
+    private void put(long down, long when, int action, float[] at, boolean wait) throws Exception {
         long early = when - SystemClock.uptimeMillis();
         if (early > 0) Thread.sleep(early);
         MotionEvent e = MotionEvent.obtain(down, when, action, at[0], at[1], 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        told.sending(e);
         assertTrue("the touch is taken", MotionEmu.ins().getUiAutomation().injectInputEvent(e, wait));
         e.recycle();
     }

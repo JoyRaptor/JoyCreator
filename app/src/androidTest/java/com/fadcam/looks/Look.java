@@ -18,6 +18,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
+import cc.joycreator.fingers.FingerTime;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.PrintWriter;
@@ -212,23 +214,24 @@ final class Look {
         send(downAt, SystemClock.uptimeMillis(), action, x, y, wait);
     }
 
-    private static void send(long downAt, long at, int action, float x, float y, boolean wait) {
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait) { send(downAt, at, action, x, y, wait, null); }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait, FingerTime told) {
         MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (told != null) told.sending(e);
         ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
 
     /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. */
     static void tapAt(float x, float y) {
-        press(SystemClock.uptimeMillis(), x, y, true);
-    }
-
-    private static void press(long down, float x, float y, boolean wait) {
-        until(down);
+        long down = SystemClock.uptimeMillis();
         send(down, down, MotionEvent.ACTION_DOWN, x, y, false);
         until(down + 50);
-        send(down, down + 50, MotionEvent.ACTION_UP, x, y, wait);
+        long sent = SystemClock.uptimeMillis();
+        send(down, down + 50, MotionEvent.ACTION_UP, x, y, true);
+        FingerTime.line("Look tap", down, down + 50, down, sent, SystemClock.uptimeMillis());
     }
 
     private static void until(long at) {
@@ -266,9 +269,15 @@ final class Look {
      * itself gets round to the second lift so late that the two would be over 300 ms apart, which no finger does.
      */
     static void doubleTapAt(float x, float y) {
-        long t = SystemClock.uptimeMillis();
-        press(t, x, y, false);
-        press(t + 130, x, y, false);
+        FingerTime told = new FingerTime("Look double tap");
+        long first = SystemClock.uptimeMillis();
+        for (long t = first; t <= first + 130; t += 130) {
+            until(t);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false, told);
+            until(t + 50);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false, told);
+        }
+        told.done();
         sleep(80);
     }
 

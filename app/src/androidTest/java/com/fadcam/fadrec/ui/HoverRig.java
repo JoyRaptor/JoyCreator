@@ -27,6 +27,8 @@ import com.fadcam.fadrec.ui.annotation.AnnotationLayer;
 import com.fadcam.fadrec.ui.annotation.AnnotationState;
 import com.fadcam.fadrec.ui.annotation.objects.AnnotationObject;
 
+import cc.joycreator.fingers.FingerTime;
+
 import java.util.function.BooleanSupplier;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -480,7 +482,9 @@ final class HoverRig {
         long t = SystemClock.uptimeMillis();
         event(t, t, MotionEvent.ACTION_DOWN, x, y, false);
         sleep(Math.max(0, t + 50 - SystemClock.uptimeMillis()));
+        long sent = SystemClock.uptimeMillis();
         event(t, t + 50, MotionEvent.ACTION_UP, x, y, true);
+        FingerTime.line("HoverRig tap", t, t + 50, t, sent, SystemClock.uptimeMillis());
         sleep(350);
     }
 

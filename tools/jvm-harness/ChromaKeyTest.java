@@ -165,6 +165,30 @@ public class ChromaKeyTest {
                 "smoothstep eases IN — it is not a straight ramp");
 
         // ── 12. The shader really is built from this constant ──────────────────────────
+        // keyPixels (STU-stillkey): a whole picture's alphas are keepFactor's, runs of one colour and see-through pixels too.
+        int[] was = {0xFF20C040, 0xFF20C040, 0xFFD02020, 0x8020C040, 0x80D02020, 0xFF35B848, 0xFF000000, 0xFFFFFFFF, 0};
+        CompositingSpec art = new CompositingSpec();
+        art.keyEnabled = true;
+        art.keyColor = 0x20C040;
+        for (int mode = 0; mode < 3; mode++) {
+            art.keyMode = mode;
+            float[] ac = ChromaKey.packColor(art), ap = ChromaKey.packParams(art);
+            int[] now = was.clone();
+            ChromaKey.keyPixels(now, ac, ap);
+            boolean same = true;
+            for (int k = 0; k < was.length; k++) {
+                float[] rgb = {(was[k] >> 16 & 255) / 255f, (was[k] >> 8 & 255) / 255f, (was[k] & 255) / 255f};
+                int alpha = Math.round((was[k] >>> 24) * ChromaKey.keepFactor(rgb, mode, ac, ap[1], ap[2], ap[3]));
+                same &= now[k] == (alpha << 24 | was[k] & 0xFFFFFF);
+            }
+            check(same, "keyPixels gives every pixel keepFactor's alpha, mode " + mode);
+            if (mode == 0) check(now[0] >>> 24 == 0 && now[3] >>> 24 == 0 && now[2] == was[2] && now[4] == was[4], "the key colour goes, the red stays as it was");
+        }
+        art.keyEnabled = false;
+        int[] off2 = was.clone();
+        ChromaKey.keyPixels(off2, ChromaKey.packColor(art), ChromaKey.packParams(art));
+        check(java.util.Arrays.equals(off2, was), "keyPixels with the key off changes nothing");
+
         // The whole point of ChromaKey is that there is one key. If someone hard-codes the
         // epsilon back into the GLSL, or renames the function the export shader calls, this
         // is what notices — the mirror agreeing with itself would not.

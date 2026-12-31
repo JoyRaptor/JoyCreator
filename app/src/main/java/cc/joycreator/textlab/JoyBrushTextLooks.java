@@ -140,6 +140,13 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
         });
     }
 
+    @Nullable
+    @Override
+    public double[] room(@NonNull String lookKey) {
+        TextLookShelf.Item item = offered.get(lookKey);
+        return item == null ? null : TextLabRenderer.margins(item.look);
+    }
+
     /**
      * W1-P037 ink as letters: the selected paint dressed in the look as the letters (TX-k, {@link TlInk}). The marks
      * are drawn their own height: a first picture at a guessed letter size says how tall the look drew them, and a

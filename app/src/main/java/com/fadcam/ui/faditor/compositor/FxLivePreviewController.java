@@ -658,6 +658,8 @@ public final class FxLivePreviewController {
                 && !anySpineTransform
                 && !anyLayerImage && !anyMatte && shutterOverlays.isEmpty() && !shutterSprites && !shutterPiP
                 && !shutterFootage
+                // STU-lookprev: a look whose sliders became effect cards, all since removed, still has its colour table.
+                && (host.clipAtPlayhead() == null || !host.clipAtPlayhead().getEffectStack().hasLut())
                 && orderedLanes == null) {
             // Once the film plays here it stays, passed through untouched. Undoing the only title used to hand it back
             // and Redo took it again: each move slipped the paused film one frame (Note 9, 12-22).

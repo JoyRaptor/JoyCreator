@@ -33,6 +33,12 @@ object JbTextLooks {
         fun render(context: Context, lookKey: String, words: String, letterPx: Double, wanted: () -> Boolean, done: (Bitmap?, Double) -> Unit)
 
         /**
+         * The room a picture from [render] has round its letters for this look's shadow and sparkles, in letter sizes: left,
+         * top, right, bottom. Null when the look is not one a [picker] has offered.
+         */
+        fun room(lookKey: String): DoubleArray?
+
+        /**
          * W1-P037 ink as letters: [ink] (the selected paint, straight alpha, as it stands) dressed in the look [lookKey]
          * as the letters, its marks drawn the size they are in [ink]. [done] gets the picture and where its top-left goes
          * in [ink]'s pixels, or null when it could not be drawn. The caller leaves [ink] alone after. [wanted] as in [render].

@@ -931,9 +931,10 @@ fn judge(inner: &Inner, hub: &Hub, o: &Offer) -> Fate {
     if let Some(why) = much(wish.here, phone, size, many) {
         return Fate::Ask(Some(why), Some(path));
     }
-    // What was only received here, or was a safe copy, takes part again only by a tap here.
+    // What was only received here, or was a safe copy, takes part again only by a tap here, and one that comes after it is
+    // seen what is only here: to switch it on again is not yet that.
     // Where that could not be written down there, because the drive was away or full, it is known here.
-    let careful = how.is_some() && !wish.here
+    let careful = how.is_some()
         && how.as_ref().map(|h| h.0).into_iter().chain(before.map(|l| l.how)).any(How::careful);
     let mode = if o.mode == Mode::Same && (wish.want == Want::Receive || careful) { Mode::Keep } else { o.mode };
     Fate::Land(path, mode, how.map(|h| h.1).unwrap_or_default())
@@ -978,6 +979,20 @@ fn look_at_offers(inner: &Arc<Inner>, hub: &Hub) -> bool {
 }
 
 fn land(inner: &Arc<Inner>, hub: &Hub, o: &Offer, path: &Path, mode: Mode, leave_out: Vec<String>) {
+    if o.mode == Mode::Same && mode == Mode::Keep {
+        // It only receives, whatever is wished: that stays a question until the next tap here. Known before it is done.
+        let mut s = lock(&inner.folder_map.inside);
+        if let Some(w) = s.wishes.get_mut(&(o.id, inner.me)).filter(|w| w.want == Want::On && w.here) {
+            w.here = false;
+            if s.save(&inner.data_dir).is_err() {
+                if let Some(w) = s.wishes.get_mut(&(o.id, inner.me)) {
+                    w.here = true;
+                }
+                s.failed.insert(o.id, "not_allowed");
+                return;
+            }
+        }
+    }
     let new = !path.exists();
     if hub.accept_as(o, path, mode, leave_out).is_err() {
         // Only the empty one that was made for it.

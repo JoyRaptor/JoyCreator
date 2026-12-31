@@ -39,8 +39,8 @@ public final class StateWalkPreviewAfterEditTest {
     /** What the player that draws the film says of itself. */
     private String player() {
         String[] is = {""};
+        ExoPlayer p = (ExoPlayer) Look.call(Look.get(h.a, "playerManager"), "activeVideoPlayer");
         Look.main(() -> {
-            ExoPlayer p = (ExoPlayer) Look.call(Look.get(h.a, "playerManager"), "activeVideoPlayer");
             is[0] = p == null ? "no player" : "player state " + p.getPlaybackState() + ", window " + p.getCurrentMediaItemIndex() + " at " + p.getCurrentPosition() + " ms";
         });
         return is[0];

@@ -3,7 +3,7 @@ package com.fadcam.ui.faditor.undo;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.ui.faditor.effects.EffectStack;
+import com.fadcam.ui.faditor.fx.ClipGrade;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -252,20 +252,22 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return description; }
     }
 
-    /** Color-grade / filter change (whole EffectStack before → after). */
+    /** Color-grade / filter change: the clip's colours before → after, in both places they can be ({@link ClipGrade}). */
     public static final class EffectStackAction implements EditAction {
         private final Clip clip;
-        private final EffectStack before, after;
+        private final ClipGrade.State before, after;
+        private final java.util.function.BiConsumer<Clip, ClipGrade.State> putBack;
 
-        public EffectStackAction(@NonNull Clip clip,
-                                 @NonNull EffectStack before, @NonNull EffectStack after) {
+        public EffectStackAction(@NonNull Clip clip, @NonNull ClipGrade.State before, @NonNull ClipGrade.State after,
+                                 @NonNull java.util.function.BiConsumer<Clip, ClipGrade.State> putBack) {
             this.clip = clip;
-            this.before = new EffectStack(before);
-            this.after = new EffectStack(after);
+            this.before = before;
+            this.after = after;
+            this.putBack = putBack;
         }
 
-        @Override public void execute() { clip.getEffectStack().copyFrom(after); }
-        @Override public void undo() { clip.getEffectStack().copyFrom(before); }
+        @Override public void execute() { putBack.accept(clip, after); }
+        @Override public void undo() { putBack.accept(clip, before); }
         @NonNull @Override public String getDescription() { return "Filter / color"; }
     }
 

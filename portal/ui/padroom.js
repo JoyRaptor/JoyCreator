@@ -1,4 +1,5 @@
-// The pads: buttons, sliders, dials, sticks and rings for the program in front, and the one editor that changes them.
+// The pads: buttons, sliders, dials, sticks and rings for a program, and the one editor that changes them. controls.js draws the
+// home they are chosen from and says where the one that runs has its place; here are its parts, and what a finger on them does.
 // They are drawn with the theme editor's own shapes and colors (kit.js, screens2.js) and run by the engine
 // (CONTRACT.md, "Pads"); this page never decides what a control may do. live.js opens and closes it.
 (function (THEME) {
@@ -7,7 +8,7 @@
   const B = window.PadBook, portal = window.portal;
   const host = document.createElement('div');
   host.id = 'padroom';
-  host.style.cssText = 'position:absolute;inset:0;z-index:4;display:none;touch-action:none';
+  host.style.cssText = 'position:absolute;inset:0;z-index:4;display:none;touch-action:none;pointer-events:none';
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = '<link rel="stylesheet" href="padroom.css"><div id="phone"></div>';
   document.getElementById('stage').append(host);
@@ -19,20 +20,33 @@
 
   let on = { id: '', name: '' }, out = null, shown = false;
   let list = [], apps = [], front = { app: '', title: '' }, unknown = 0;       // unknown: pads a newer version made
-  const S = { held: null, mode: 'use', pad: null, sel: -1, rec: null, mods: {}, sheet: '', plus: false, past: [], hint: '', layer: 0, once: 0, wedge: 0, extra: false, side: 'does', scope: 'part', kb: 'Letters', tab: {}, top: -1, next: 0, toast: null, ask: null, make: null };
-  // What was put away: ready pads he removed, and programs he does not want an offer for.
-  let away = { ready: [], offer: [] };
+  const S = { run: null, wide: false, mode: 'use', pad: null, sel: -1, rec: null, mods: {}, sheet: '', plus: false, past: [], hint: '', layer: 0, once: 0, wedge: 0, extra: false, side: 'does', scope: 'part', kb: 'Letters', tab: {}, top: -1, next: 0, toast: null, ask: null, make: null };
+  // What was put away: ready pads he removed.
+  let away = { ready: [] };
   try { away = { ...away, ...JSON.parse(localStorage.getItem('portalPadsAway')) }; } catch (e) { /* nothing yet */ }
   const keepAway = () => { try { localStorage.setItem('portalPadsAway', JSON.stringify(away)); } catch (e) { /* for this run */ } };
 
   // ---------- which pad
-  // The touchpad is a pad for no program: it lies there whenever what is in front has none of its own.
+  // A touchpad is a part like any other. The one for no program at all is offered on the PC only: on the phone the page has its own.
   const isPlain = d => !d.programs.length && !d.sites.length && !d.controller && d.parts.some(p => p.t === 'touch');
-  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || !list.some(isPlain)).filter(r => !list.some(d => d.programs.some(p => r.programs.includes(B.program(p))) || d.sites.some(s => r.sites.includes(s))));
-  let ready = [];
-  const all = () => list.concat(ready), keyOf = d => d.id || 'ready:' + d.ready;
+  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || api.hub && !list.some(isPlain)).filter(r => !list.some(d => d.programs.some(p => r.programs.includes(B.program(p))) || d.sites.some(s => r.sites.includes(s))));
+  let ready = [], order = [], hues = {};
+  try { order = JSON.parse(localStorage.getItem('portalPadOrder')) || []; hues = JSON.parse(localStorage.getItem('portalPadHues')) || {}; } catch (e) { /* as they come */ }
+  const keyOf = B.keyOf, all = () => B.arrange(list.concat(ready), order);
+  const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* for this run */ } };
+  // After every change: each pad has its place, and a gradient of its own that no other one wears as long as there are enough.
+  const HUES = ['ocean', 'flamingo', 'joybot', 'lagoon', 'sunset', 'miami'], hueKey = d => book(d) || (d.programs[0] && B.program(d.programs[0])) || d.sites[0] || keyOf(d);
+  function settle() {
+    ready = readyOnes();
+    const seen = list.concat(ready), next = B.settle(seen, order, book), was = JSON.stringify(hues);
+    if (next.join() !== order.join()) keep('portalPadOrder', order = next);
+    for (const d of seen) { const k = hueKey(d), n = h => seen.filter(e => hues[hueKey(e)] === h).length; if (!COLORS['app-' + k] && !hues[k]) hues[k] = HUES.slice().sort((a, b) => n(a) - n(b))[0]; }
+    if (JSON.stringify(hues) !== was) keep('portalPadHues', hues);
+    api.changed();
+  }
   const follow = () => B.match(all(), front.app, front.title);
-  const cur = () => S.mode === 'use' ? (S.held && all().find(d => keyOf(d) === S.held)) || (S.held = null, follow() || !api.hub && all().find(isPlain) || null) : S.pad;
+  // The pad that runs: the one he opened, or with AutoX the first that fits the program in front.
+  const cur = () => S.mode !== 'use' ? S.pad : S.run === 'auto' ? follow() : S.run && all().find(d => keyOf(d) === S.run) || null;
   const book = d => { const k = (d.programs.map(B.program).concat(d.sites.map(s => s.toLowerCase()))).find(k => B.NAMES[k]); return k || ''; };
   const appOf = d => apps.find(a => d.sites.includes(a.site)) || apps.find(a => d.programs.some(p => B.program(p) === B.program(a.id)));
   // Portal's own window is no program to make a pad for, and nobody knows a program by its file.
@@ -46,10 +60,17 @@
     return `<span class="app" style="background:linear-gradient(135deg,${c1},${c2})">${ic(i, 24)}</span>`;
   };
 
+  // The same for the home, which draws it itself: a picture, or a sign's name, or nothing.
+  const pics = {}, iconOf_ = d => {
+    const a = appOf(d), k = book(d);
+    if (a && a.icon) { const p = pics[a.icon] = pics[a.icon] || new Image(); if (!p.src) { p.onload = () => api.changed(); p.src = 'data:image/png;base64,' + a.icon; } return { pic: p }; }
+    return SIGNS[k] ? { sign: SIGNS[k][0] } : null;
+  };
+
   // ---------- a part's look: the theme everywhere, then this pad's, then its own
   const STYLE = { btn: 'finish', shift: 'finish', bar: 'bars', hbar: 'bars', dial: 'dials', stick: 'sticks', touch: 'pad', mb: 'finish', giz: 'finish' };
   const lookOf = (d, p) => {
-    const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
+    const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : d && d.programs && !d.controller && hues[hueKey(d)] || THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
     for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] : k && CAT[k].o[v[n]])) o[n] = v[n];
     o.corner = !!(p.look && p.look.shape === 'corner');
     return o;
@@ -243,8 +264,8 @@
   const place = p => `left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%`;
   const cls = (d, o, p, i) => `p ${p.t} ${o.look && o.look.shape === 'corner' && roundOf(d, o) ? 'crn' : ''} ${taught(p) ? '' : 'none'} ${o.on || p.t === 'shift' && S.layer ? 'dn' : ''} ${S.mode === 'edit' && S.sel === i ? 'sel' : ''} ${S.mode === 'edit' && S.top === i ? 'top' : ''} ${o.code && S.fell === o.code ? 'fall' : ''}`;
   const untried = d => d.parts.filter(p => p.guess && !p.tried);
-  // Sideways on a phone, and only while it is used: the editor shows the pad as it is kept.
-  const lies = d => !!d && S.mode === 'use' && !api.hub && !(isPlain(d) && !S.held) && host.clientWidth > host.clientHeight * 1.4 && host.clientHeight < 520;
+  // In the small region and on a phone on its side a pad lies wide, and only while it is used: the editor shows it as it is kept.
+  const lies = d => !!d && S.mode === 'use' && !api.hub && S.wide;
   const spread = d => lies(d) && B.sideways(d.parts.filter(o => here(d, o))) || (p => p);
   const partsHtml = (d, every, tag = 'button', fresh = untried(d), lay = tag === 'button' ? spread(d) : p => p) => d.parts.map((o, i) => {
     const e = eff(o), q = lay(o), p = q === o ? e : { ...e, ...q };
@@ -255,9 +276,6 @@
   // ---------- the page
   const sq = (a, i, t, x = '') => `<button type="button" class="sq" data-act="${a}" aria-label="${t}" title="${t}" ${x}>${i}</button>`;
   const head = (t, right, line, orb) => `<header><h1 data-act="up" class="${t.length > 11 ? 'long' : t.length > 7 ? 'mid' : ''}">${X(t)}</h1>${right}${orb ? '<button type="button" class="orb" data-act="orb" aria-label="Joybot"><img src="art/bot.png" alt=""></button>' : ''}</header>${line == null ? '' : `<p class="say" role="status">${X(line)}</p>`}`;
-  const lit = d => d && d.parts.find(p => p.t === 'shift' && p.stay && here(d, p));
-  const useLine = d => S.layer ? lit(d) ? `${label('', lit(d))} is on. Tap it again to go back.` : S.once ? 'On for the next tap.' : 'Held.' : S.next ? 'The next pad comes when you let go.' : S.held && follow() !== d ? `Stays on ${d.name}.` : '';
-  const say = () => { const e = $('.say'); if (e && S.mode === 'use') window.softly ? window.softly(e, useLine(cur())) : e.textContent = useLine(cur()); };
   const listOf = (p, k) => k.startsWith('giz-') ? gizOf(k).start : /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
   function slot(b, k, words, L, big) {
     if (!L.length) return big ? `${words ? `<p class="way">${words}</p>` : ''}<button type="button" class="press" data-act="rec:${k}">Choose the keys</button>` : `<div class="row slim"><span class="way g">${words}</span><button type="button" class="pk" data-act="rec:${k}">Choose keys</button></div>`;
@@ -339,9 +357,6 @@
     return `<svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">${to.map(([a, b]) => { const s = (b < (from.y + from.h / 2) * 100 ? from.y : from.y + from.h) * 100; return `<path d="M${x} ${s}C${x} ${(s + b) / 2} ${a} ${(s + b) / 2} ${a} ${b}"/>`; }).join('')}</svg>${to.map(([a, b]) => `<i class="knot" style="left:${a}%;top:${b}%"></i>`).join('')}`;
   }
   const tabsHtml = (d, ed) => !d.tabs ? '' : `<div class="tabs" role="tablist">${d.tabs.map((n, i) => ed && i === tabNow(d) ? `<input id="tname" value="${X(n)}" aria-label="Name of this tab" maxlength="14" size="${Math.max(4, n.length)}" autocomplete="off">` : `<button type="button" role="tab" data-act="tab:${i}" aria-selected="${i === tabNow(d)}">${X(n)}</button>`).join('')}</div>`;
-  function menu(d) {
-    return `<button type="button" class="veil" data-act="sheet" aria-label="Close"></button><div class="sheet" style="top:62px">${d ? `<button type="button" class="row" data-act="hold" role="switch" aria-checked="${!!S.held}"><b class="g">Stay on this pad</b><span class="sw ${S.held ? 'on' : ''}">${S.held ? 'On' : 'Off'}</span></button>` : ''}<div class="grid">${all().map(e => `<button type="button" class="${e === d ? 'cur' : ''}" data-act="show:${X(keyOf(e))}">${sign(appOf(e), e.name)}${X(e.name)}</button>`).join('')}<button type="button" data-act="add">${cross}Add</button></div>${unknown ? '<p class="way">Some pads were made with a newer Joy Portal. Update this one to see them.</p>' : ''}${d ? '<button type="button" class="row" data-act="remove"><small>Remove this pad</small></button>' : ''}</div>`;
-  }
   // What a control does, said by the engine, before it may do it for the first time.
   const ASK = { onHold: 'Hold', onDouble: 'Double tap', shifted: 'With the switch', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
   const askHtml = (d, p) => `<button type="button" class="veil" data-act="noask" aria-label="Not now"></button><div class="sheet low"><b class="big">${X(label(book(d), p) || 'This part')}</b><p class="way">May it do this on ${X(on.name)}?</p>${(p.say || []).map(s => { const [, k, r] = /^(\w+): ([^]*)$/.exec(s) || []; return `<div class="row st"><b class="g">${X(k && (ASK[k] || /^item/.test(k)) ? r : s)}</b>${k && ASK[k] ? `<small>${ASK[k]}</small>` : ''}</div>`; }).join('')}${p.note ? `<p class="way">${X(p.note)}</p>` : ''}<div class="two"><button type="button" class="press" data-act="noask">Not now</button><button type="button" class="press main" data-act="allow">Allow</button></div></div>`;
@@ -352,10 +367,12 @@
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
-    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    const page = S.mode !== 'use' || !!api.hub;
+    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut ? ' shut' : '') + (S.away ? ' away' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    host.style.pointerEvents = page ? 'auto' : 'none';
     if (S.mode === 'add') {
-      const free = apps.filter(a => !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
-      h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : `Every program open on ${on.name} has a pad.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
+      const free = apps.filter(a => !api.hub || !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
+      h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : api.hub ? `Every program open on ${on.name} has a pad.` : `Open a program on ${on.name} to make a pad for it.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
     } else if (S.mode === 'shape') {
       h = head('Choose a layout', sq('cancel', ic('close'), 'Close'), `For ${S.make.name}`) + `<div class="shapes">${shapes().map(([n], i) => `<button type="button" data-act="shape:${i}"><span class="mini" data-shape="${i}"></span>${n}</button>`).join('')}</div>`;
     } else if (S.mode === 'edit') {
@@ -365,17 +382,12 @@
     } else if (api.hub) {
       h = api.hub.home() + (S.ask ? askHtml(S.askOf, S.ask) : '') + (S.toast ? toastHtml() : '');
     } else {
-      const bare = d && isPlain(d) && !S.held, a = d && appOf(d), name = d && !bare ? d.name : frontName() || 'Pads';
-      h = head(name, (d ? sq('edit', ic('pen', 19), 'Change this pad', 'style="color:var(--dim)"') : '') + (!d || bare ? '' : sq('sheet', `${S.held ? ic('lock', 26) : sign(a || apps.find(a => a.front), name)}`, 'Pads', 'style="--s:34px"').replace('class="sq"', 'class="sq opener"').replace('</button>', ic('down', 14) + '</button>')), d && !bare ? useLine(d) : null, true);
-      if (bare || !d) h += `<div class="grid big">${all().filter(p => !isPlain(p)).map(p => `<button type="button" data-act="show:${keyOf(p)}">${sign(appOf(p), p.name)}${X(p.name)}</button>`).join('')}<button type="button" data-act="${front.app && !self() ? 'choose' : 'add'}">${cross}${front.app && !self() ? `For ${X(name)}` : 'Add'}</button></div>`;
-      if (d) h += tabsHtml(d) + `<div id="pad" class="${fresh ? 'in' : ''}">${partsHtml(d)}</div>`;
-      if (S.sheet) h += S.sheet === 'axes' ? d ? axesHtml(d) : '' : menu(d);
-      if (S.ask && d) h += askHtml(d, S.ask);
+      h = d ? `${tabsHtml(d)}<div id="pad" class="${fresh ? 'fresh' : ''}">${partsHtml(d)}</div>` : '';
+      if (S.sheet && d) h += axesHtml(d);
+      if (S.ask) h += askHtml(S.askOf, S.ask);
       if (S.toast) h += toastHtml();
     }
     ph.style.setProperty('--body', LV.under || 0); ph.style.setProperty('--behind', THEME.behind || '#000');
-    // The wallpaper as on every other page: the same strength, with a gradient through it; here in the program's colors.
-    (d ? colorOf(d, {}) : PAL).forEach((c, i) => ph.style.setProperty('--w' + i, blend(c, '#8f8ab0', .35))); ph.style.setProperty('--wall', Math.max(.1, (LV.wall || 0) * .55));
     ph.innerHTML = h + KINS();
     S.fell = '';
     if (S.mode === 'shape') {
@@ -385,7 +397,7 @@
     } else inkAll();
     if (S.mode === 'edit' && S.sel >= 0 && S.side === 'looks' && !S.rec && !S.layer) thumbs(d, d.parts[S.sel]);
     if (typing === 'pname' || typing === 'tname') { const e = $('#' + typing); if (e) { e.focus(); e.setSelectionRange(99, 99); } }
-    if (api.hub) api.hub.drawn();
+    if (api.hub) api.hub.drawn(); else if (page !== S.page) { S.page = page; api.changed(); }
   }
   const shapes = () => { const k = S.make && (S.make.sites.concat(S.make.programs)).map(s => s.toLowerCase()).find(k => B.READY[k]); return (k ? [['Ready for ' + B.NAMES[k], () => B.ready(k).parts]] : []).concat(B.SHAPES).slice(0, 4); };
 
@@ -401,7 +413,7 @@
     list = list.map(d => !d.controller && B.renew(d, book(d) || (isPlain(d) ? 'touchpad' : '')) || d);
     // Which way a dial points and what is down is this phone's own, and stays as long as the pad is the same.
     for (const d of list) { const o = old.get(d.id); if (o && o.version === d.version) d.parts.forEach((p, i) => { const q = o.parts[i]; if (q) { if (q.a) p.a = q.a; if (q.on) p.on = q.on; if (q.at) p.at = q.at; } }); }
-    ready = readyOnes();
+    settle();
     if (S.mode === 'use' && !fingers && (JSON.stringify(list) !== was)) draw();
   }
   portal.on('pads', took);
@@ -415,8 +427,11 @@
     if (!r) throw new Error('This pad could not be read back.');
     if (api.hub) await api.hub.saved(d, r);
     list = list.filter(e => e.id !== r.id).concat(r);
-    ready = readyOnes();
-    if (S.held === keyOf(d)) S.held = r.id;
+    if (d.ready && order.includes('ready:' + d.ready)) order = order.map(k => k === 'ready:' + d.ready ? r.id : k);
+    if (hues[hueKey(d)]) hues[hueKey(r)] = hues[hueKey(d)];
+    if (S.run === keyOf(d)) S.run = r.id;
+    if (d.ready && !d.id) api.became(keyOf(d), r.id);
+    settle();
     if (S.tab[keyOf(d)] != null) S.tab[r.id] = S.tab[keyOf(d)];
     return r;
   }
@@ -447,18 +462,14 @@
   function begin(d, hint = '') { letgo(); S.pad = copy(d); S.before = JSON.stringify(B.toPad(S.pad)); Object.assign(S, { layer: 0, top: -1, mode: 'edit', sel: -1, past: [], plus: false, hint, sheet: '', rec: null, side: 'does' }); }
   const act = {
     up() { if (!api.up()) api.left(); }, orb() { letgo(); api.orb(); },
-    sheet() { S.sheet = S.sheet ? '' : 1; if (S.sheet) look4(); },
-    hold() { S.held = S.held ? null : keyOf(cur()); },
-    show(...k) { const d = all().find(e => keyOf(e) === k.join(':')); if (!d) return; letgo(); S.layer = 0; S.held = d === follow() ? null : keyOf(d); S.sheet = ''; },
+    sheet() { S.sheet = ''; },
     add() { S.sheet = ''; S.mode = 'add'; look4(); }, cancel() { S.mode = 'use'; S.make = null; },
     choose(i) {
       const a = i == null ? apps.find(a => a.front) || { id: B.program(front.app), name: frontName(), site: '' } : apps[+i];
       S.make = { name: (a.site || a.name || a.id).slice(0, 40), programs: a.site ? [] : [B.program(a.id)], sites: a.site ? [a.site] : [], title: [], tabs: null, look: {}, parts: [] };
       S.mode = 'shape';
     },
-    wave() { away.offer.push(B.program(front.app)); keepAway(); },
     shape(i) { const [n, f] = shapes()[+i], k = n.startsWith('Ready') && B.ready(book(S.make)); begin(k || { ...S.make, parts: f() }); S.before = ''; S.make = null; },
-    edit() { S.lay ? toast('Hold the phone upright to change this pad.') : begin(cur()); },
     async done() {
       const d = S.pad;
       S.layer = 0; S.rec = null; S.sel = -1;
@@ -472,7 +483,7 @@
       S.mode = 'use';
       if (d.plug) { if (anyOf(d.plug)) mine[d.plug.program] = d.plug; else delete mine[d.plug.program]; delete d.plug; try { localStorage.setItem('portalTaught', JSON.stringify(mine)); } catch (e) { /* for this run */ } }
       if (S.before === JSON.stringify(B.toPad(d))) return;
-      const key = keyOf(d), save = async e => { const r = await store(e); S.held = follow() === r ? null : r.id; draw(); };
+      const key = keyOf(d), save = async e => { await store(e); draw(); };
       if (d.id) list = list.map(e => e.id === d.id ? d : e); else if (d.ready) ready = ready.map(e => keyOf(e) === key ? d : e);
       try { await save(d); } catch (x) {
         if (x.pad) { const newer = B.fromPad(x.pad); if (newer) list = list.map(e => e.id === newer.id ? newer : e); toast(x.message, 'Keep mine', () => { save({ ...d, version: newer ? newer.version : d.version }).catch(bad); }); } else { S.mode = 'edit'; S.pad = d; S.hint = x.message; draw(); }
@@ -564,12 +575,12 @@
     set(k) { mark(); const p = S.pad.parts[S.sel], auto = !p.l || Object.values(SETS).some(s => s[0] === p.l); if (k === 'mouse') p.mouse = 1; else { delete p.mouse; DIRS.forEach((d, i) => { p[d] = [SETS[k][i + 1]]; }); } if (auto) p.l = SETS[k][0]; },
     remove(e) {
       const d = e || cur();
-      letgo(); S.held = null; S.sheet = '';
-      if (!d.id) { away.ready.push(d.ready); keepAway(); ready = readyOnes(); toast(`${d.name}\u2019s pad is removed.`, 'Undo', () => { away.ready = away.ready.filter(k => k !== d.ready); keepAway(); ready = readyOnes(); }); return; }
+      letgo(); if (S.run === keyOf(d)) S.run = null; S.sheet = '';
+      if (!d.id) { away.ready.push(d.ready); keepAway(); settle(); toast(`${d.name}\u2019s pad is removed.`, 'Undo', () => { away.ready = away.ready.filter(k => k !== d.ready); keepAway(); settle(); }); return; }
       const k = book(d);
       if (k && !away.ready.includes(k)) { away.ready.push(k); keepAway(); }
-      list = list.filter(e => e !== d); ready = readyOnes();
-      portal.cmd('pad_delete', { id: d.id }).then(() => toast(`${d.name}\u2019s pad is removed.`, 'Undo', () => portal.cmd('pad_restore', { id: d.id }).catch(bad))).catch(x => { list.push(d); bad(x); });
+      list = list.filter(e => e !== d); settle();
+      portal.cmd('pad_delete', { id: d.id }).then(() => toast(`${d.name}\u2019s pad is removed.`, 'Undo', () => portal.cmd('pad_restore', { id: d.id }).catch(bad))).catch(x => { list.push(d); settle(); bad(x); });
     },
     back() { const t = S.toast; S.toast = null; if (t && t.f) t.f(); },
     noask() { S.ask = null; },
@@ -640,7 +651,9 @@
   // ---------- fingers on the pad
   const at = {};
   // The trackpad's own fingers: one moves, two scroll, a tap clicks, tap and drag drags.
-  const pointer = window.PortalControl && window.PortalControl.Trackpad(Object.fromEntries(['move', 'scroll', 'click', 'button'].map(k => [k, (...a) => out[k](...a)])));
+  // It is as fast as the page's own, for each computer, and three fingers slid sideways set that speed here too.
+  let pointer = null;
+  const pointing = () => { pointer = window.PortalControl && out && window.PortalControl.Trackpad(Object.fromEntries(['move', 'scroll', 'click', 'button', 'pace'].map(k => [k, (...a) => out[k] && out[k](...a)])), out.speed); };
   let fingers = 0, onceT;
   // The switch: the faces change in place, so the finger that holds it stays where it is. Letting go always returns.
   function shift(yes, once) {
@@ -649,7 +662,6 @@
     if (S.once) onceT = setTimeout(() => shift(0), 4000);
     const d = cur();
     root.querySelectorAll('#pad .p').forEach(el => { const o = d.parts[+el.dataset.i], p = eff(o); if (o.t === 'btn') { el.innerHTML = face(d, p); el.classList.toggle('none', !taught(p)); } if (o.t === 'shift') el.classList.toggle('dn', !!yes); ink(el); });
-    say();
   }
   const pend = new Map();
   const does = (q, act_, down) => run(q.d, q.i, act_, down), tapAct = q => q.p.alt ? 'shifted' : 'steps';
@@ -736,7 +748,7 @@
     const d = cur(), i = +el.dataset.i, o = d.parts[i], p = eff(o), b = el.getBoundingClientRect();
     const gc = e.target.closest('.gc');
     if (gc) { if (gc.dataset.gc === 'snap') { window.PadHandle.snap(!window.PadHandle.snap()); ink(el); } else { S.sheet = 'axes'; fingers ? S.late = 1 : draw(); } return; }
-    fingers++; el.setPointerCapture(e.pointerId);
+    fingers++; el.setPointerCapture(e.pointerId); api.light('down', e);
     const q = at[e.pointerId] = { el, o, p, d, i, b, x: e.clientX, y: e.clientY, use: 1, n: 0 };
     if (p.t !== 'shift' && p.t !== 'giz') { el.classList.add('dn'); ink(el); }
     if (p.t === 'touch' && pointer) { q.tp = 1; pointer.down(e.pointerId, e.clientX, e.clientY, Date.now()); return; }
@@ -765,6 +777,7 @@
     e.stopPropagation();
     const q = at[e.pointerId];
     if (!q) return;
+    if (q.use) api.light('move', e);
     const { p, el, o } = q, dx = e.clientX - q.x, dy = e.clientY - q.y, mx = e.clientX - (q.lx == null ? q.x : q.lx), my = e.clientY - (q.ly == null ? q.y : q.ly);
     if (q.tp) { pointer.move(e.pointerId, e.clientX, e.clientY); return; }
     if (!q.use) {
@@ -802,6 +815,7 @@
       return;
     }
     fingers = Math.max(0, fingers - 1);
+    if (e.clientX != null) api.light('up', e);
     if (q.tp) { if (up) pointer.up(e.pointerId, e.clientX, e.clientY, Date.now()); else pointer.cancel(); q.el.classList.remove('dn'); ink(q.el); } else {
       const { p, el } = q;
       if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
@@ -817,41 +831,71 @@
       if (STYLE[p.t] === 'bars' || p.t === 'dial') delete q.o.v;
       if (p.t !== 'shift') { el.classList.toggle('dn', !!q.o.on); ink(el); }
     }
-    if (!fingers && (S.next || S.late || S.toast)) { S.next = S.late = 0; if (S.mode === 'use' && !S.held && !S.ask && cur() !== q.d && !q.tp) { letgo(); S.layer = 0; } draw(); }
+    if (!fingers && (S.late || S.toast)) { S.late = 0; draw(); }
   }
   root.addEventListener('pointerup', e => { e.stopPropagation(); lift(e); });
   root.addEventListener('pointercancel', lift);
   root.addEventListener('contextmenu', e => e.preventDefault());
   // Everything up, at once: a call, a locked screen, the page left.
-  function drop() { for (const k in at) lift({ pointerId: k, type: 'pointercancel' }); pend.forEach(clearTimeout); pend.clear(); if (S.mode === 'use' && S.layer) shift(0); }
+  function drop() { if (pointer) pointer.cancel(); for (const k in at) lift({ pointerId: k, type: 'pointercancel' }); pend.forEach(clearTimeout); pend.clear(); if (S.mode === 'use' && S.layer) shift(0); }
 
   // ---------- in and out (live.js)
   const api = window.PadRoom = {
     left() {}, orb() {},
+    // controls.js: something about the pads is not as it was.
+    changed() {}, became() {}, light() {},
     show(computer, way, now) {
-      on = computer; out = way; front = now || { app: '', title: '' };
+      if (on.id !== computer.id) apps = [];
+      on = computer; out = way; front = now || { app: '', title: '' }; pointing();
       if (!shown) { shown = true; host.style.display = ''; if (S.mode !== 'edit') S.mode = 'use'; S.sheet = ''; S.ask = null; S.layer = 0; }
-      ready = readyOnes();
+      settle();
       draw(true);
       portal.cmd('pads', {}).then(took).catch(bad);
       look4();
     },
-    // The app is going away or another screen comes: what is being changed is kept, nothing stays held.
-    hide() { if (!shown) return; drop(); letgo(); if (S.mode === 'edit') act.done(); S.mode = 'use'; S.ask = null; shown = false; host.style.display = 'none'; },
-    rest() { if (!shown) return; drop(); letgo(); if (S.mode === 'edit' && S.pad.id) { const d = S.pad; store(copy(d)).then(r => { d.version = r.version; S.before = JSON.stringify(B.toPad(d)); }).catch(() => { /* it is still open here */ }); } },
-    // Another program is in front. Never under a finger, never while he is changing a pad.
-    front(now) {
-      const was = cur(), site = front.app !== now.app;
-      front = now;
-      if (!shown || S.mode !== 'use') return;
-      if (site) look4();
-      if (S.held) { say(); return; }
-      if (B.match(all(), now.app, now.title) === was && was) return;
-      if (fingers) { S.next = 1; say(); return; }
-      letgo(); S.layer = 0; S.ask = null; draw(true);
+    // A pad begins to run: `key` is its own, or 'auto'. null: none does.
+    run(key) {
+      if (S.run === key && !S.shut) return;
+      drop(); letgo();
+      Object.assign(S, { run: key, shut: false, layer: 0, ask: null, sheet: '' });
+      if (key) look4();
+      draw(true);
     },
-    fits: now => !!B.match(list.concat(readyOnes()), now.app, now.title),
+    // It goes back into its place in the home: nothing stays held, nothing more is pressed.
+    shut() { if (S.shut) return; drop(); letgo(); S.shut = true; S.ask = null; S.sheet = ''; $('#phone').classList.add('shut'); draw(); },
+    // Another drawer lies over its place: it goes on running, unseen, and nothing of it is held.
+    away(yes) { if (!!S.away === yes) return; S.away = yes; if (yes) { drop(); if (S.run) letgo(); } $('#phone').classList.toggle('away', yes); },
+    // Where the running pad lies in the page, whether it lies wide, where its pages' names stand, and how far it has come: by z of its
+    // size, moved by dx and dy, and a of it to be seen.
+    seat(b, wide, tabs, z, dx, dy, a) {
+      const st = $('#phone').style, as_ = [b.join(), tabs.join(), wide].join('|');
+      st.setProperty('--z', z.toFixed(3)); st.setProperty('--dx', dx.toFixed(1) + 'px'); st.setProperty('--dy', dy.toFixed(1) + 'px'); st.setProperty('--a', a.toFixed(3));
+      if (as_ === S.seat) return;
+      S.seat = as_;
+      ['--x', '--y', '--w', '--h'].forEach((k, i) => st.setProperty(k, b[i].toFixed(1) + 'px')); ['--tx', '--ty', '--tw'].forEach((k, i) => st.setProperty(k, tabs[i].toFixed(1) + 'px'));
+      if (S.wide !== wide) { S.wide = wide; if (S.mode === 'use' && S.run) { drop(); letgo(); draw(); } } else if (S.mode === 'use') inkAll();
+    },
+    // The app is going away or another screen comes: what is being changed is kept, nothing stays held.
+    hide() { if (!shown) return; drop(); letgo(); if (S.mode === 'edit') act.done(); S.mode = 'use'; S.ask = null; S.toast = null; shown = false; host.style.display = 'none'; },
+    rest() { if (!shown) return; drop(); letgo(); if (S.mode === 'edit' && S.pad.id) { const d = S.pad; store(copy(d)).then(r => { d.version = r.version; S.before = JSON.stringify(B.toPad(d)); }).catch(() => { /* it is still open here */ }); } },
+    // Another program is in front. Never while he is changing a pad; that no finger is down, live.js sees to.
+    front(now) {
+      const was = cur(), other = front.app !== now.app || front.title !== now.title;
+      if (S.run === 'auto' && S.mode === 'use' && B.match(all(), now.app, now.title) !== was) { drop(); letgo(); S.layer = 0; S.ask = null; front = now; draw(true); } else front = now;
+      if (!shown) return;
+      if (other) look4();
+      api.changed();
+    },
     shown: () => shown,
+    // A whole page of its own: the editor, or choosing a program or a layout.
+    page: () => shown && S.mode !== 'use',
+    busy: () => !!(S.ask || S.sheet), fingers: () => fingers, cur, best: follow, keyOf, front_: () => front, frontName: () => front.app ? frontName() : '', bad,
+    colors: d => colorOf(d, {}), unknown: () => unknown, icon: iconOf_,
+    // From the home: a new one, for the program in front or for one to be chosen; changing one; its name; its place.
+    add(now) { if (now && front.app && !self()) act.choose(); else act.add(); draw(); },
+    edit(d) { begin(d); draw(); },
+    rename(d, name) { const e = { ...copy(d), name }; if (d.id) list = list.map(q => q === d ? e : q); else ready = ready.map(q => q === d ? e : q); api.changed(); return store(e).catch(x => { if (d.id) list = list.map(q => q === e ? d : q); settle(); bad(x); }); },
+    move(d, to) { keep('portalPadOrder', order = B.moved(order, all().map(keyOf), keyOf(d), to)); api.changed(); },
     // One level up inside this room; false when there is none.
     up() {
       if (!shown) return false;
@@ -860,7 +904,7 @@
       draw();
       return true;
     },
-    resize() { if (!shown) return; if (lies(cur()) === S.lay) return inkAll(); drop(); letgo(); draw(); }, S, list: all,
+    resize() { if (shown) inkAll(); }, S, list: all,
     // For the PC's own page (portal/windows/ui/hub.js), which sets `hub`.
     hub: null, draw, begin, pressed, remove: d => act.remove(d), apps: () => apps, cross, sign: d => sign(appOf(d), d.name),
     // A press on the controller that is being taught: a new part comes onto the canvas, a known one lights up.

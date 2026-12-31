@@ -91,10 +91,10 @@
 
   // out is a Sender. One finger moves; tap clicks; two-finger tap right-clicks; two fingers scroll;
   // tap, then press and move, drags.
-  function Trackpad(out) {
+  function Trackpad(out, pace = { his: 1, start: 1 }) {
     const f = new Map();
-    // his: how fast he set it; start: what that computer's screen asks for. Three fingers slid sideways set the first.
-    const pace = { his: 1, start: 1 };
+    // pace.his: how fast he set it; pace.start: what that computer's screen asks for. Three fingers slid sideways set the first. A
+    // touchpad inside a pad is given the page's own, so that both are always equally fast.
     let most = 0, moved = false, started = 0, lastTap = -1e9, lastAt = null, drag = 'no';
 
     function end() {

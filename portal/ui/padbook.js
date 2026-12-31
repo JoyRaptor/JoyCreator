@@ -113,6 +113,28 @@
     return list.find(d => d.sites.some(has)) || list.find(d => d.programs.some(p => program(p) === prog) && (!d.title.length || d.title.every(has))) || null;
   }
 
+  // ---------- the order in which he sees them, kept on this phone as a list of names. A pad that is new goes to the end. A ready
+  // one that became his own (it gets an id at the first press) stays where it was. One that is gone keeps its place, for Undo.
+  const keyOf = d => d.id || 'ready:' + d.ready;
+  function settle(pads, order, aliasOf = () => '') {
+    const out = order.slice(), keys = pads.map(keyOf);
+    pads.forEach((d, i) => {
+      if (out.includes(keys[i])) return;
+      const was = d.id ? out.indexOf('ready:' + aliasOf(d)) : -1;
+      if (was >= 0 && !keys.includes(out[was])) out[was] = keys[i]; else out.push(keys[i]);
+    });
+    while (out.length > 300) { const i = out.findIndex(k => !keys.includes(k)); if (i < 0) break; out.splice(i, 1); }
+    return out;
+  }
+  const arrange = (pads, order) => pads.map((d, i) => [d, order.indexOf(keyOf(d)), i]).sort((a, b) => (a[1] < 0 ? 1e6 : a[1]) - (b[1] < 0 ? 1e6 : b[1]) || a[2] - b[2]).map(e => e[0]);
+  // The pad `key` goes to place `to` among those he sees.
+  function moved(order, seen, key, to) {
+    const now = seen.filter(k => k !== key);
+    now.splice(to, 0, key);
+    const left = now.slice();
+    return order.map(k => seen.includes(k) ? left.shift() : k);
+  }
+
   // ---------- what a key press is called: [name, icon]
   const ALL = {
     'ctrl+z': ['Undo', 'undo'], 'ctrl+shift+z': ['Redo', 'redo'], 'ctrl+c': ['Copy', 'clip'], 'ctrl+v': ['Paste'], 'ctrl+s': ['Save'],
@@ -241,7 +263,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { MADE, print, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { keyOf, settle, arrange, moved, MADE, print, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -115,29 +115,6 @@
 
   const part = (L, id) => L.parts.find(p => p.id === id);
 
-  const steer = SC.steer;
-  SC.steer = (W, H) => {
-    if (on && short(W, H)) return sideways(W, H, false);
-    const L = steer(W, H);
-    if (!on) return L;
-    wire_(L);
-    const scr_ = part(L, 'scr'), grab = scr_.down, drag = scr_.move;
-    let last = 0;
-    scr_.down = (x, y) => { last = y; grab(x, y); };
-    scr_.move = (x, y) => { sender.scroll(0, Math.round((y - last) * SCROLL)); last = y; drag(x, y); };
-    const car = part(L, 'car');
-    car.down = function (x) { this.x = x; };
-    car.move = () => {};
-    car.up = function (x) {
-      if (list.length < 2) return;
-      const step = x - this.x > 30 || (Math.abs(x - this.x) <= 30 && x < W * .3) ? -1 : 1;
-      choose(list[(V.dev + step + list.length) % list.length], 'steer');
-    };
-    const tabs_ = part(L, 'tabs');
-    tabs_.up = () => { screen('room', V.tab); };
-    return L;
-  };
-
   // ---------- the Sound drawer
   let hits = {};
   const speak = (action) => {
@@ -319,7 +296,7 @@
   // The picture's place in the page, for the live screen that grows out of it. Null when none is in sight.
   function from(id) {
     const q = seenAt[id], b = document.getElementById('pc').getBoundingClientRect();
-    if (!q || !shown_ || V.open < .5 || room_.shown() || !W) return null;
+    if (!q || !shown_ || V.open < .5 || pads.full() || room_.page() || !W) return null;
     const x = Math.max(q[0] + 1, drawn[0]), y = Math.max(q[1] + 1, drawn[1]), w = Math.min(q[0] + q[2] - 1, drawn[0] + drawn[2]) - x, h = Math.min(q[1] + q[3] - 1, drawn[1] + drawn[3]) - y, k = b.width / W, n = v => Math.round(v * 10) / 10;
     return w > 8 && h > 8 ? { x: n(b.left + x * k), y: n(b.top + y * k), w: n(w * k), h: n(h * k) } : null;
   }
@@ -485,28 +462,19 @@
   // Comes to the middle. A computer that can be controlled is then the one you are on.
   function bring(d) {
     sel = d.id;
-    if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 'room', 1); else touch();
+    if (list.some(p => p.id === d.id) && on.id !== d.id) choose(d, 1); else touch();
   }
   // The middle one, tapped: his own computer or phone shows its screen, and a computer that is away is looked for first; for anything else, files are what can be sent.
   const open_ = d => window.PortalLive.left(PortalHome.actions(d).some(a => a[0] === 'screen') ? 'screen' : PortalHome.lost(d) ? 'look' : 'send', d.id);
 
-  const ask = name => { letGo(); portal.cmd(name, { to: on.id, name: on.name }).catch(x => problem(x.message)); };
+  // The pads, in the region above the touchpad (controls.js). On a phone on its side the sign for the whole screen stands below them.
+  let caret = null, padsSeen = false;
   function controls(c, x, y, w, h) {
-    if (!on.id) return note(c, none, x, y, w, h);
-    // The other pads. Typing and seeing the screen are in the bar below, on every drawer.
-    const all = [['Trackpad', () => screen('steer')], ['Pads', () => screen('xpad')], ['Orbit', () => screen('orbit')]];
-    const gap = 10, tw = Math.min(124, (w - 24 - gap * 2) / 3), th = Math.min(132, h - 16), x0 = x + (w - tw * 3 - gap * 2) / 2, y0 = y + (h - th) / 2, box_ = (X, Y, W_, H_, r, fill) => { c.beginPath(); c.roundRect(X, Y, W_, H_, r); c.fillStyle = fill; c.fill(); };
-    all.forEach(([label, act], i) => {
-      const X = x0 + i * (tw + gap), pw = Math.min(tw - 24, 92), ph = th - 48, px = X + (tw - pw) / 2, py = y0 + 13, lit = c.createLinearGradient(px, py, px + pw, py + ph), key = '#3a3154';
-      lit.addColorStop(0, '#ff2f8f'); lit.addColorStop(1, '#8f7bff');
-      if (ph > 24) {
-        if (i === 0) { box_(px, py, pw, ph - 15, 9, key); box_(px, py + ph - 11, pw * .48, 11, 5.500, key); box_(px + pw * .52, py + ph - 11, pw * .48, 11, 5.500, key); c.beginPath(); c.arc(px + pw * .6, py + ph * .4, 5.500, 0, 7); c.fillStyle = lit; c.fill(); }
-        if (i === 1) { const u = (ph - 8) / 2; box_(px, py, 13, ph, 6.500, key); box_(px, py + ph * .42, 13, ph * .58, 6.500, lit); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) box_(px + 21 + a * ((pw - 21) / 2 + 2), py + b * (u + 8), (pw - 21) / 2 - 2, u, 8, key); }
-        if (i === 2) { const r = ph / 2, cx = X + tw / 2, cy = py + r; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = key; c.fill(); c.lineWidth = 1.800; c.strokeStyle = lit; c.beginPath(); c.ellipse(cx, cy, r * .42, r - 1, 0, 0, 7); c.moveTo(cx - r + 1, cy); c.lineTo(cx + r - 1, cy); c.moveTo(cx + r - 1, cy); c.arc(cx, cy, r - 1, 0, 7); c.stroke(); }
-      }
-      T(c, label, X + tw / 2, y0 + th - 14, 14, '#fff', 'center', 1, tw - 8);
-      tap('ctl' + i, X, y0, tw, th, act);
-    });
+    if (!on.id) { pads.sign(null); return note(c, none, x, y, w, h); }
+    const at = caret && caret();
+    padsSeen = true;
+    pads.sign(at ? [W - 54, at.y - 27, 50, 44] : [x + w - 46, y + h - 38, 48, 40]);
+    pads.draw(c, [x, y, w, at ? h : h - 32]);
   }
 
   function sound(c, x, y, w, h, hot) {
@@ -631,12 +599,13 @@
     acts = {};
     seenAt = {};
     drawn = [x, y, w, h];
+    if (i === 4) return controls(c, x, y, w, h);         // the hexagons go on past the edge of the drawer
     c.save();
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
     if (i === 5) note(c, 'Agents are not built yet', x, y, w, h);
-    else [sound, computers, files, clips, controls][i](c, x, y, w, h, hot);
+    else [sound, computers, files, clips][i](c, x, y, w, h, hot);
     c.restore();
   };
 
@@ -707,16 +676,15 @@
     };
   }
 
-  // A phone on its side is too short to stack the mixer's parts: the touchpad and its buttons stand to the right,
-  // and on the Sound, Files and Omniclip screens the tabs and drawer stand to the left.
+  // A phone on its side is too short to stack the mixer's parts: the touchpad and its buttons stand to the right, the tabs and the
+  // drawer to the left.
   const short = (W, H) => H < 440 && W > H * 1.3;
-  function sideways(W, H, drawers) {
-    const top = 62, bh = 50, x = drawers ? Math.round(W * .48) : 14, w = W - x - 14, py = drawers ? 8 : top;
+  function sideways(W, H) {
+    const top = 62, bh = 50, x = Math.round(W * .48), w = W - x - 14, py = 8;
     const by = H - bh - 8, ph = by - 8 - py, dw = x - 24, dy = top + 56, dh = H - dy - 8;
-    const sx = drawers ? [x, w * .5, w] : [x, w, w];
     const L = {
-      // The name keeps to its own corner, clear of the touchpad and the Drawers button.
-      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${drawers ? x - 4 : W - 194}px">${head(PortalHome.esc(on.name), subtitle_())}</div>`,
+      // The name keeps to its own corner, clear of the touchpad.
+      html: `<div style="position:absolute;left:0;top:0;height:${top}px;width:${x - 4}px">${head(PortalHome.esc(on.name), subtitle_())}</div>`,
       parts: [box('pad', 'pad', x, py, w - 40, ph),
         box('scr', 'bars', x + w - 30, py, 30, ph, {}, 4),
         box('bl', 'shape', x, by, w * .39, bh), box('bm', 'shape', x + w * .41, by, w * .18, bh),
@@ -731,10 +699,8 @@
         [['bl', 0, .39, 'Left'], ['bm', .41, .18, ''], ['br', .61, .39, 'Right']].forEach(([id, a, b, t]) =>
           as(id, () => btn(c, S.shape, S.finish, x + w * a, by, w * b, bh, { t, hot: h(id) })));
         wheel(c, x + w * .5, by, bh);
-        if (drawers) {
-          tabs(c, S.tabs, 8, top, dw, 52, V.rt, { bare: 1 });
-          drawerIn(c, V.rt, 8, dy, dw, dh, h('drw'));
-        }
+        tabs(c, S.tabs, 8, top, dw, 52, V.rt, { bare: 1 });
+        drawerIn(c, V.rt, 8, dy, dw, dh, h('drw'));
       }
     };
     wire_(L);
@@ -742,111 +708,85 @@
     const scr_ = part(L, 'scr');
     scr_.down = (x_, y) => { last = y; };
     scr_.move = (x_, y) => { sender.scroll(0, Math.round((y - last) * SCROLL)); last = y; };
-    if (drawers) {
-      const tabs_ = box('tabs', 'tabs', 8, top, dw, 52, {
-        down(x_) { V.rt = V.tab = Math.max(0, Math.min(TABS - 1, Math.floor((x_ - 8) / dw * TABS))); }
-      });
-      const drw = box('drw', 'nest', 8, dy, dw, dh);
-      fingerDrawer(drw);
-      L.parts.push(tabs_, drw);
-      asks(L, () => V.rt);
-    } else {
-      L.parts.push(box('tabs', 'tabs', W - 190, 8, 110, 48, { t: 1, up() { screen('room', V.rt); } }));
-      const draw = L.draw;
-      L.draw = function (c) {
-        draw.call(this, c);
-        btn(c, S.shape, S.finish, W - 190, 8, 110, 48, { t: 'Drawers' });
-      };
-    }
+    const tabs_ = box('tabs', 'tabs', 8, top, dw, 52, {
+      down(x_) { V.rt = V.tab = Math.max(0, Math.min(TABS - 1, Math.floor((x_ - 8) / dw * TABS))); }
+    });
+    const drw = box('drw', 'nest', 8, dy, dw, dh);
+    caret = null;
+    fingerDrawer(drw);
+    L.parts.push(tabs_, drw);
+    asks(L, () => V.rt);
+    withPads(L, drw);
     return L;
   }
 
   const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id, seen.look);
 
+  // ---------- the pads: their home and the one that runs, in the drawer or over the whole screen
+  const pads = window.PortalControls, room_ = window.PadRoom, out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button, click: sender.click,
+    pace: dx => sender.pace(dx), speed: fingers.pace, many: ev => on && on.id ? portal.cmd('input', { to: on.id, ev }) : Promise.resolve() };
+  room_.left = () => up();
+  room_.orb = () => window.PortalLive.left('joybot');
+  // A finger on a pad's part has the page's own light too.
+  room_.light = (kind, e) => { const [x, y] = at(e); if (kind === 'down') press(e.pointerId, x, y, null, e); else if (kind === 'move') slide(e.pointerId, x, y, e); else lift(e.pointerId, x, y, e); };
+  // The drawer's fingers are the pads' own while it shows them. What hangs over the page, the sign beside the grip and the three
+  // things under a held pad, is asked first.
+  function withPads(L, drw) {
+    const { down, move, up: lift_ } = drw, draw = L.draw, theirs = () => V.rt === 4 && on.id, tick = L.tick;
+    let mine = false;
+    drw.down = (x, y, e) => { mine = !!theirs(); if (mine) pads.finger.down(x, y, e); else down(x, y, e); };
+    drw.move = (x, y, e) => mine ? pads.finger.move(x, y, e) : move(x, y, e);
+    drw.up = (x, y, e) => mine ? pads.finger.up(x, y, e) : lift_(x, y, e);
+    const over = (id, hit, up_) => ({ id, cat: 'nest', quiet: 1, hit: (x, y) => theirs() && hit(x, y), tie: () => [], ...up_ });
+    L.parts.unshift(over('ctlmenu', () => pads.menu(), pads.finger), over('ctlsign', (x, y) => pads.on(x, y), { up: (x, y, e) => { if (pads.on(x, y) && e && e.type !== 'pointercancel') pads.toggle(1); } }));
+    L.tick = dt => (tick ? tick.call(L, dt) : 0) | pads.tick(dt);
+    L.draw = function (c) { padsSeen = false; draw.call(this, c); if (!padsSeen) pads.sign(null); };
+  }
+  // Pulled further than the drawer goes, the grip opens the whole screen. The size he gives the drawer for a pad that runs is that
+  // one's, and the home keeps its own.
+  let padTall = -1;
+  try { padTall = +(localStorage.getItem('portalPadTall') || -1); } catch (e) { /* as it comes */ }
+  window.drawerWish = (tab, free, lo, hi, H) => tab !== 4 || !on ? 0 : pads.running() ? padTall >= 0 ? lo + padTall * (hi - lo) : pads.wish(1, H) : free ? pads.wish(0, H) : 0;
+  function pulls(c) {
+    const { down, move, up: lift_ } = c;
+    let was = null, past = false;
+    c.down = function (x, y, e) { was = DZ.slice(); past = false; down.call(this, x, y, e); };
+    c.move = function (x, y, e) { move.call(this, x, y, e); const t = this.tie()[0]; if (V.rt === 4 && on.id && t && Math.abs(y - t.y) > 46 && (t.y > H * .5) === (y > t.y)) past = true; };
+    c.up = function (x, y, e) {
+      lift_.call(this, x, y, e);
+      if (V.rt === 4 && on.id && was && pads.running() && DZ[4] !== was[4]) { padTall = DZ[4]; try { localStorage.setItem('portalPadTall', padTall); } catch (x_) { /* for this run */ } }
+      if (V.rt === 4 && on.id && was && (past || pads.running())) { DZ.splice(0, DZ.length, ...was); save(); }
+      if (past) pads.toggle(1);
+      was = null;
+    };
+  }
+  const whole = (W, H) => {
+    const L = { html: room_.page() ? '' : pads.running() ? '<div class="orb"><img src="art/bot.png" alt=""></div>' : head('Controls', ''), play: null, draw(c) { room_.away(false); pads.draw(c, null); }, tick: pads.tick,
+      parts: [{ id: 'ctl', cat: 'nest', quiet: 1, hit: () => !room_.page(), tie: () => [], ...pads.finger }] };
+    return L;
+  };
+
   const room = SC.room;
   SC.room = (W, H) => {
-    if (on && short(W, H)) return sideways(W, H, true);
+    if (on && on.id && (pads.full() && V.rt === 4 || room_.page())) return whole(W, H);
+    if (on && short(W, H)) return sideways(W, H);
     const L = room(W, H);
     if (!on) return L;
     wire_(L);
     L.html = head(PortalHome.esc(on.name), subtitle_());
     fingerDrawer(part(L, 'drw'));
     asks(L, () => V.open ? V.rt : -1);
+    const grip = part(L, 'caret');
+    caret = () => grip.tie()[0];
+    pulls(grip);
+    withPads(L, part(L, 'drw'));
     return L;
   };
-
-  // ---------- the custom pad and the orbit pad: the same parts, now pressing keys on the computer
-  const Pads = window.PortalPads;
-  const out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button, click: sender.click,
-    many: ev => on && on.id ? portal.cmd('input', { to: on.id, ev }) : Promise.resolve() };
-  const timers = new Set();
-  function quiet() {
-    timers.forEach(clearInterval);
-    timers.clear();
-  }
-  const subtitle = (L, text) => {
-    L.html = L.html.replace(/(<p class="su" id="su">)[^<]*/, (m, open_) => open_ + text.replace(/[&<>]/g, ' '));
-  };
-  // Puts "after" behind what a part already does, and only for a real finger (the design's demo has none).
-  function joined(part_, begin, change, end) {
-    if (!part_) return;
-    const down = part_.down, move = part_.move, up = part_.up;
-    let real_ = false;
-    part_.down = function (x, y, e) {
-      real_ = !!e;
-      if (real_ && begin) begin(x, y);
-      if (down) down.call(this, x, y, e);
-      if (real_ && change) change(x, y);
-    };
-    part_.move = function (x, y, e) {
-      if (move) move.call(this, x, y, e);
-      if (real_ && change) change(x, y);
-    };
-    part_.up = function (x, y, e) {
-      if (up) up.call(this, x, y, e);
-      if (real_ && end) end(x, y);
-      real_ = false;
-    };
-  }
-
-  // The custom pad is the pad room (padroom.js), over an empty screen. The mixer keeps its own demo of one.
-  const xpad = SC.xpad, room_ = window.PadRoom;
-  SC.xpad = (W, H) => on ? { html: '', play: null, parts: [], draw() {} } : xpad(W, H);
-  room_.left = () => up();
-  room_.orb = () => window.PortalLive.left('joybot');
-
-  const orbit = SC.orbit;
-  SC.orbit = (W, H) => {
-    const L = orbit(W, H);
-    if (!on) return L;
-    quiet();
-    subtitle(L, 'ZBrush keys, sent to ' + on.name);
-    // A drag turns the model: the right button, held while the finger moves.
-    const turning = (part_, moved) => {
-      let held = false, at = null;
-      joined(part_, (x, y) => { at = moved.from(x, y); }, (x, y) => {
-        const [dx, dy, next] = moved.by(at, x, y);
-        at = next;
-        if (!dx && !dy) return;
-        if (!held) { sender.button('right', true); held = true; }
-        sender.move(dx, dy);
-      }, () => { if (held) sender.button('right', false); held = false; });
-    };
-    turning(part(L, 'ball'), { from: (x, y) => [x, y], by: (a, x, y) => [(x - a[0]) * 2, (y - a[1]) * 2, [x, y]] });
-    const spin = () => V.yaw, around = { from: spin, by: a => [Math.atan2(Math.sin(V.yaw - a), Math.cos(V.yaw - a)) * 180, 0, V.yaw] };
-    turning(part(L, 'ring'), around);
-    turning(part(L, 'w-turn'), around);
-    for (const id of ['arcL', 'w-size']) {
-      const turn = Pads.steps(out, 1 / 12, ['leftbracket', 'rightbracket']);
-      let was = 0;
-      joined(part(L, id), () => { was = V.size; }, () => { turn(V.size - was); was = V.size; });
-    }
-    const history = Pads.steps(out, 1, [['ctrl', 'z'], ['ctrl', 'shift', 'z']]);
-    let step = 0;
-    joined(part(L, 'arcR'), () => { step = V.vi; }, () => { history(V.vi - step); step = V.vi; });
-    for (const id in Pads.CORNER) joined(part(L, id), null, null, () => Pads.tap(out, Pads.CORNER[id]));
-    return L;
-  };
+  // A page of the pads, the editor, opens or closes over the room.
+  const said_ = room_.changed;
+  let paged = false;
+  room_.changed = () => { said_(); if (paged !== room_.page()) { paged = room_.page(); if (on && shown_) relay(); } };
+  pads.join({ computer: () => on ? on.name : '', relay: () => { if (on && shown_) relay(); }, on: () => V.rt === 4 && (V.open === 1 || pads.full()) });
 
   // ---------- the pads follow the program in front, never under a finger
   const fronts = {};
@@ -855,10 +795,8 @@
     clearTimeout(followT);
     const front = on && fronts[on.id];
     if (!front) return;
-    if (scr === 'xpad') { room_.front(front); return; }
-    if (scr !== 'orbit' || Pads.layoutFor(front.app, front.title) === 'orbit' || !room_.fits(front)) return;
-    if (ptr.size) { followT = setTimeout(follow, 500); return; }
-    screen('xpad');
+    if (ptr.size || room_.fingers()) { followT = setTimeout(follow, 250); return; }
+    room_.front(front);
   }
   portal.on('focus', d => {
     const was = fronts[d.id];
@@ -883,26 +821,26 @@
     V.dev = V.ci = Math.max(0, list.findIndex(d => d.id === on.id));
   }
 
-  function screen(key, drawerNo) {
+  function screen(drawerNo) {
     letGo();
-    quiet();
-    // The orbit pad's undo arc starts in the middle, so that there is room both ways.
-    if (key === 'orbit') { while (V.views.length < 12) V.views.push({ yaw: V.yaw, pitch: V.pitch }); V.vi = 6; }
-    scr = key;
-    if (key === 'room') { V.rt = V.rtE = drawerNo == null ? last : drawerNo; V.open = V.openE = 1; }
-    V.tab = V.tabE = key === 'room' ? 0 : 1;
+    pads.rest();
+    scr = 'room';
+    V.rt = V.rtE = drawerNo == null ? last : drawerNo;
+    V.open = V.openE = 1;
+    V.tab = V.tabE = 0;
     calc();
     stopDemo();
     ptr.clear();
+    if (on.id) room_.show(on, out, fronts[on.id]); else room_.hide();
     relay();
     calm();
     if (on.id) speak();
-    if (key === 'xpad') room_.show(on, out, fronts[on.id]); else room_.hide();
     awake(true);
   }
 
-  function choose(d, key, drawerNo) {
+  function choose(d, drawerNo) {
     letGo();
+    if (!on || !d || d.id !== on.id) pads.stop();
     on = d && d.id ? { id: d.id, name: d.name } : NONE;
     window.portalLive = !!on.id;
     volume = wanted = null;
@@ -911,8 +849,7 @@
     plays();
     if (on.id) try { localStorage.setItem('portalPc', on.id); } catch (e) { /* kept for this run */ }
     fill();
-    screen(key, drawerNo);
-    if (key === 'orbit') follow();
+    screen(drawerNo);
     inUse();
   }
   // The phone's volume buttons turn the one in use.
@@ -925,20 +862,21 @@
     return list.find(d => on && d.id === on.id) || list.find(d => d.id === kept) || list[0] || NONE;
   };
 
-  // The room. With an id that computer is chosen; `key` picks the screen, `drawerNo` the drawer that is open.
-  function open(id, key, drawerNo) {
+  // The room. With an id that computer is chosen; `drawerNo` is the drawer that is open.
+  function open(id, drawerNo) {
     list = usable(seen.devices);
     const d = list.find(x => x.id === id) || preferred();
     document.body.classList.add('live', 'full');
     document.body.classList.remove('home');
     shown_ = true;
-    choose(d, d.id ? key || 'room' : 'room', drawerNo);
+    choose(d, drawerNo);
     requestAnimationFrame(() => { size(); relay(); });
   }
 
   // A page takes the room's place; nothing stays held on the computer.
   function hide() {
-    if (on) { letGo(); quiet(); if (shown_ && scr === 'room') last = V.rt; }
+    if (on) { letGo(); if (shown_) last = V.rt; }
+    pads.rest();
     room_.hide();
     shown_ = false;
     use();
@@ -1006,8 +944,7 @@
       const lost = on.id && !list.some(d => d.id === on.id) ? on.name : '';
       if (!shown_) { on = next; heard = null; paused = false; plays(); inUse(); if (on.id) speak(); return; }
       if (on.id) { fingers.reset(); sender.drop(); }   // the computer lets go by itself when the link ends
-      const room_ = scr === 'room' || !next.id;
-      choose(next, room_ ? 'room' : scr, scr === 'room' ? V.rt : last);
+      choose(next, V.rt);
       if (lost) problem('Lost ' + lost + '. Nothing is being sent.');
       return;
     }
@@ -1022,13 +959,8 @@
 
   const page = (view, id) => { hide(); window.PortalLive.left(view, id); };
 
-  // One level up: from a pad or the trackpad to the room. False at the top.
-  function up() {
-    if (room_.up()) return true;
-    if (!shown_ || scr === 'room') return false;
-    screen('room', 1);
-    return true;
-  }
+  // One level up, exactly one: a question or a menu, the pad that runs, the whole screen. False at the top.
+  const up = () => shown_ && pads.up();
 
   // The big title goes up a level and Joybot opens his menu: both are drawn under the touch layer.
   const over = (e, q) => {
@@ -1047,7 +979,7 @@
     pressed = '';
     if (!was) return;
     e.stopPropagation();
-    if (was === 'orb') window.PortalLive.left('joybot'); else up();
+    if (was === 'orb') window.PortalLive.left('joybot'); else if (pads.full()) up();
   }, true);
 
   // A call, a locked screen, another app in front.
@@ -1068,7 +1000,7 @@
     document.body.append(sign);
     tick(); signT = setInterval(tick, 1000);
   });
-  portal.on('app_release', () => { if (on) { room_.rest(); quiet(); letGo(); awake(false); } });
+  portal.on('app_release', () => { if (on) { room_.rest(); letGo(); awake(false); } });
   portal.on('app_resume', () => { if (on) awake(true); });
   bar_.addEventListener('click', e => {
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;

@@ -22,7 +22,7 @@ SC.room=(W,H)=>{const k=S.nest,top=70,bh=clamp(H*.08,38,50),cs=k=='cards',lh=S.h
  // the drawer and the trackpad share this much height. The trackpad always keeps some of it
  const share=low?H-8-th-bh-41-top:k=='rail'?H-8-bh-35-top:k=='fan'?H-32-top:cs?H-211-bh-top:k=='tiles'?H-91-bh-top:H-8-bh-35-top-(k=='folder'?46:66),hi=Math.max(60,share-(k=='fan'?112:72)),lo=Math.min(hi,k=='rail'?204:84),
   std=clamp(k=='rail'?H*.4:cs?(H-top-bh-231<115?H-top-184:Math.min(250,H-top-bh-231)):k=='tiles'?clamp(Math.min(H*.42,H-top-bh-110),132,300)-48:clamp(Math.min(H*.36,H-top-bh-172),84,250),lo,hi),
-  want=()=>{const f=DZ[V.rt]>=0?DZ[V.rt]:DZ[6];return f<0?std:lo+f*(hi-lo)},up=low||cs?-1:1;let DH=want(),pull=0;
+  want=()=>{const f=DZ[V.rt]>=0?DZ[V.rt]:DZ[6],d=f<0?std:lo+f*(hi-lo),g=window.drawerWish&&drawerWish(V.rt,f<0,lo,hi,H);return g?clamp(g,lo,hi):d},up=low||cs?-1:1;let DH=want(),pull=0;
  const panel=(c,x,y,w,h,a=1)=>{if(h<6||w<6)return;c.save();c.globalAlpha=a;const P=SH.soft(x,y,w,h);c.fillStyle='rgba(9,7,19,.93)';c.fill(P);pad(c,S.pad=='open'||S.pad=='dots'?'sheet':S.pad,x,y,w,h,.0);c.restore()};
  // where everything sits right now; o is how far the drawer is open
  const geo=()=>{const o=V.openE,t=V.rtE,b=H-8,by=b-bh,r={o,pad:null,dr:null,tab:null,car:null,btn:by};

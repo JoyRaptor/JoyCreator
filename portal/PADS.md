@@ -53,26 +53,33 @@ Teaching a button means pressing its keys once on the computer. It is the only p
 - Mostly it is not needed: the page has a whole keyboard of its own, and one tap on it is enough.
 - There is no command for it yet. The page needs: start, cancel, and the answer (`{"keys":"ctrl+j"}`, or that nothing came).
 
-## Following the program in front
+## Controls: the home and the pad that runs
 
-- The page changes pads by itself, never while a finger is down. "Stay on this pad" holds one: that is kept on the phone, not in the pad.
-- In use there is one sign only, the icon of the program it follows; a small lock on it means "stays".
-- No pad for the program in front: the touchpad stays, with one line "Make a pad for ..." that can be sent away for that program.
-- Adding shows the programs of `apps` by their icons, the one in front first, without those that have a pad.
-- Removing a pad shows Undo for 8 seconds (`pad_restore`).
+`portal/ui/controls.js` draws them, in the drawer above the page's own touchpad or over the whole screen. There is no touchpad page any
+more: the touchpad below is always the real one, and a touchpad in a pad is a part like any other, with the same speed.
+
+- **The home** is a honeycomb: Add (dotted), AutoX, then his pads, each with its program's icon and a gradient of its own. Two rows in the
+  drawer, going on to the right; more only when he pulls the drawer much taller. On the whole screen the full names stand below.
+- **A tap** runs a pad and it stays until he leaves it, whatever comes in front on the computer. **AutoX** runs the first pad in his order
+  that fits the program in front and changes with it, never while a finger is down anywhere on the page.
+- **Hold:** Rename, Customize, Delete (with Undo). **Hold and move:** the pad takes the nearest place and the others make room.
+- **One level up, exactly one:** a question or the three things of a held pad, then the pad that runs, then the whole screen, then the
+  room. The phone's Back does that, and so does the name of a pad.
+- The sign with two arrows, lower right, makes it the whole screen and small again; so does pulling the grip further than the drawer goes.
+- The order, the gradients and the drawer's height for a pad are kept on the phone (`portalPadOrder`, `portalPadHues`, `portalPadTall`).
 - A part without steps shows only while the pad is being changed.
 
 ## In the real app (2026-12-26)
 
 `portal/ui/padbook.js` holds the ready pads and turns a pad of the page into the engine's form and back; `padroom.js` is the screen and the
-one editor, drawn with the theme editor's own parts. It opens from the drawer (Pads) and follows the program in front.
+one editor, drawn with the theme editor's own parts.
 
 - A ready pad is written nowhere until he presses something on it. Its keys were not checked in the programs: each part stays marked until it
   ran once. More than three such parts are said in one sentence, not with a mark on each.
 - What must be allowed is asked at the first press, with the engine's own words for the steps.
 - Every leaving sends `letgo`: another program, another pad, the editor, another screen, the app going away.
-- Held sideways a pad opens like a book: what is above lies under the left thumb, what is below under the right one (`sideways` in `padbook.js`,
-  cut where no part lies across). Nothing of that is saved, and the editor asks for the phone upright.
+- In the drawer and held sideways a pad opens like a book: what is above lies under the left thumb, what is below under the right one (`sideways` in `padbook.js`,
+  cut where no part lies across). Nothing of that is saved.
 - A stick holds its keys with `input` as long as it leans; one that must be allowed first runs through the engine.
 - A slider or dial says no value, because the program's own is not known. It goes back to its middle when let go.
 - A color or style on a slider: `look` is `{color, style, shape}` with `tall`, `wide` or `dial` as the shape.

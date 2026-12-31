@@ -677,7 +677,7 @@ const HandKeys = (() => {
       drawn = '';
       home.innerHTML = '';
       news();
-      room.open('', 'room');
+      room.open('');
       return;
     }
     room.hide();

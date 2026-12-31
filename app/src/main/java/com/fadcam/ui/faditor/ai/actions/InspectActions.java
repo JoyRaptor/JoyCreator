@@ -199,7 +199,7 @@ public final class InspectActions {
         line(d, "transcript", transcriptLine(c));
         line(d, "cuts", String.valueOf(c.getRemovedSpans().size()));
         line(d, "rotation", c.getRotationDegrees() + "°");
-        line(d, "mirror", flipText(c.isFlipHorizontal(), c.isFlipVertical()));
+        line(d, "mirror", flipText(c.isSeenFlippedAcross(), c.isSeenFlippedDown()));
         line(d, "crop", c.getCropPreset());
         line(d, "volume points", String.valueOf(c.getVolumeKeyframes().size()));
         line(d, "opacity keyframes", yesNo(c.hasOpacityKeyframes()));

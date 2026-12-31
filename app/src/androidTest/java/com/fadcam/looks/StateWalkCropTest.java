@@ -26,6 +26,7 @@ public final class StateWalkCropTest {
             StateWalkShapeHand s = new StateWalkShapeHand(h);
             FaditorProject p = StateWalkShapeHand.films("crop", "B4000 A2000");
             StateWalkShapeHand.layers(p, 1500, 5500);
+            s.ownFilms();
             h.open(p);
             Bitmap[] whole = s.previews("0-whole", 1.5, AT);
             Bitmap next = h.preview(NEXT, "0-next");

@@ -41,6 +41,7 @@ public final class StateWalkStillTest {
             StateWalkShapeHand s = new StateWalkShapeHand(h);
             FaditorProject p = StateWalkShapeHand.films("still", "A2000 B2000");
             StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "moving", StateWalkMaskHand.GREEN, 0.2f, 0.88f, 0.18f, 9, 200, 3800), StateWalkMaskHand.X, 0.2f, 0.8f);
+            s.ownFilms();
             h.open(p);
             Bitmap[] once = s.previews("0-once", 1.5, 500, 2300, 3200);
             long start = h.item("moving").getStartMs();

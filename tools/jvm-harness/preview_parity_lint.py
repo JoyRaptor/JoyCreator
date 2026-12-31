@@ -60,6 +60,24 @@ REQUIRED_CALLSITES = {
         "app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java",
         ["effectiveCropFractions", "setClipCrop"],
     ),
+    # STU-lookprev: a look's colour table was in the film only, for as long as there were looks. The film loads it by
+    # LutManager and draws it with media3's LUT shader; the preview must be told it, draw it, and use those same two.
+    "EffectStack.toEffects -> the look's table": (
+        "app/src/main/java/com/fadcam/ui/faditor/effects/EffectStack.java",
+        ["LutManager.load(context, lutId, lutIntensity)"],
+    ),
+    "FaditorEditorActivity -> the look's table": (
+        "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
+        ["glPreview.setLook(", "LookTablePass.Look.of(under.getEffectStack())"],
+    ),
+    "FxPreviewTextureView draws the look's table": (
+        "app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java",
+        ["lookTable.draw("],
+    ),
+    "LookTablePass: the film's table and shader": (
+        "app/src/main/java/com/fadcam/ui/faditor/effects/LookTablePass.java",
+        ["fragment_shader_lut_es2.glsl", "LutManager.loadBitmap", "LutManager.applyIntensity"],
+    ),
 }
 
 CLIP_PROPERTIES = [
@@ -129,6 +147,10 @@ def strip_crop_wiring(text):
             continue
         kept.append(line)
     return "".join(kept)
+
+
+def strip_look_wiring(text):
+    return "".join(l for l in text.splitlines(True) if "lookTable.draw(" not in l)
 
 
 def strip_routing_wiring_preview(text):
@@ -244,8 +266,10 @@ def main():
         sources[ctl_path] = strip_routing_wiring_preview(sources[ctl_path])
         if model_path in sources:
             sources[model_path] = strip_routing_wiring_model(sources[model_path])
+        view_path = norm(os.path.join(SRC, PREVIEW_FILES[1]))
+        sources[view_path] = strip_look_wiring(sources[view_path])
         checked, gaps, wiring = run_check(sources)
-        failed = bool(gaps or wiring)
+        failed = bool(gaps or wiring) and any("look's table" in w for w in wiring)
         print("NEGCTL: stripped crop+routing wiring; %d props checked, "
               "%d gap(s), %d wiring failure(s)" % (checked, len(gaps), len(wiring)))
         for g in gaps:

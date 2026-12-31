@@ -217,7 +217,7 @@ fn a_paired_device_types_at_the_lock_screen_and_was_asked_nothing() {
             data: vec![1, 2, 3],
         },
     ];
-    *pc.made.picture.borrow_mut() = Some(frame::pack(&frames));
+    *pc.made.picture.borrow_mut() = Some(frame::pack((1280, 720), &frames));
     let mut pieces = 0;
     let got = loop {
         pieces += 1;
@@ -226,7 +226,7 @@ fn a_paired_device_types_at_the_lock_screen_and_was_asked_nothing() {
             other => break other,
         }
     };
-    assert_eq!(got, Piece::Frames(frames));
+    assert_eq!(got, Piece::Frames((1280, 720), frames));
     assert!(pieces > 2);
     assert_eq!(
         sitting.piece(&carrier.piece(&pc, Some(&phone.key))),
@@ -407,12 +407,15 @@ fn a_device_can_ask_portal_for_nothing_but_its_own_few_steps() {
     // While one sits, another gets none of its picture and none of its sealed messages are passed on.
     let (mut sitting, how) = phone.sit(&pc, &mut carrier);
     assert_eq!(how, Ok(()));
-    *pc.made.picture.borrow_mut() = Some(frame::pack(&[Frame {
-        id: 1,
-        key: true,
-        capture_us: 0,
-        data: vec![1],
-    }]));
+    *pc.made.picture.borrow_mut() = Some(frame::pack(
+        (64, 64),
+        &[Frame {
+            id: 1,
+            key: true,
+            capture_us: 0,
+            data: vec![1],
+        }],
+    ));
     assert!(carrier.piece(&pc, Some(&other.key)).is_empty());
     let sealed = sitting.say(&Ask::Here).unwrap();
     assert!(
@@ -426,7 +429,7 @@ fn a_device_can_ask_portal_for_nothing_but_its_own_few_steps() {
     );
     assert!(matches!(
         sitting.piece(&carrier.piece(&pc, Some(&phone.key))),
-        Piece::Frames(_)
+        Piece::Frames(..)
     ));
     // The other one trying to sit is told that someone does.
     let (_, how) = other.sit(&pc, &mut carrier);

@@ -275,3 +275,57 @@ pub fn screen_session() -> Option<u32> {
 pub fn at_the_screen(client: u32, screen: Option<u32>) -> bool {
     client != 0 && screen == Some(client)
 }
+
+/// The carrier's end of the pipe: one connection kept, because hanging up tells the service that the
+/// carrier is gone and ends a sitting. Opened at the first message; opened anew when it broke.
+#[derive(Default)]
+pub struct Client(Option<std::fs::File>);
+
+impl Client {
+    /// Not opened yet.
+    pub fn new() -> Client {
+        Client(None)
+    }
+
+    /// One message and its answer. Nothing when no service is there or it does not answer.
+    pub fn ask(&mut self, name: &str, message: &[u8]) -> Option<Vec<u8>> {
+        // Once more on a connection that broke: the service hangs up when what shows changes.
+        for _ in 0..2 {
+            if self.0.is_none() {
+                self.0 = Self::open(name);
+            }
+            let answer = self.0.as_mut().and_then(|pipe| Self::say(pipe, message));
+            if answer.is_some() {
+                return answer;
+            }
+            self.0 = None;
+        }
+        None
+    }
+
+    fn open(name: &str) -> Option<std::fs::File> {
+        // "Busy" (231) for the moment in which the service is not yet waiting again: come again.
+        for _ in 0..50 {
+            let opened = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(path(name));
+            match opened {
+                Err(why) if why.raw_os_error() == Some(231) => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                opened => return opened.ok(),
+            }
+        }
+        None
+    }
+
+    fn say(pipe: &mut std::fs::File, message: &[u8]) -> Option<Vec<u8>> {
+        use std::io::{Read, Write};
+        pipe.write_all(message).ok()?;
+        let mut answer = vec![0u8; MESSAGE_MAX as usize];
+        let got = pipe.read(&mut answer).ok()?;
+        answer.truncate(got);
+        (got > 0).then_some(answer)
+    }
+}

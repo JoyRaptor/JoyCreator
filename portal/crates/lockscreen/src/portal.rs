@@ -16,6 +16,10 @@ pub trait Link {
     fn ask(&self, message: &[u8]) -> Option<Vec<u8>>;
 }
 
+/// Added to a step's number when the computer answers it, so that two computers that are each other's
+/// devices never take an answer for a question.
+pub const ANSWER: u8 = 0x80;
+
 /// A step between a device and the computer (`LockTalk.what`): the device's key for the lock screen, 32
 /// bytes; answered with the service's key, or with no bytes where there is no service.
 pub const KEY: u8 = 1;

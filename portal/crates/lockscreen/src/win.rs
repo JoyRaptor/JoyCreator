@@ -822,6 +822,7 @@ fn plain_copy() -> bool {
 /// while nothing changes.
 pub struct Picture {
     live: Option<joyportal_screen::win::LiveScreen>,
+    size: (u16, u16),
     failed: Option<std::time::Instant>,
 }
 
@@ -837,6 +838,7 @@ impl Picture {
     pub fn new() -> Picture {
         Picture {
             live: None,
+            size: (0, 0),
             failed: None,
         }
     }
@@ -862,6 +864,7 @@ impl Picture {
             )
             .ok()?;
             live.request_key();
+            self.size = (u16::try_from(size.0).ok()?, u16::try_from(size.1).ok()?);
             self.live = Some(live);
             self.failed = None;
         }
@@ -870,7 +873,9 @@ impl Picture {
             live.request_key();
         }
         match live.step(30) {
-            Ok(step) if !step.frames.is_empty() => Some(crate::frame::pack(&step.frames)),
+            Ok(step) if !step.frames.is_empty() => {
+                Some(crate::frame::pack(self.size, &step.frames))
+            }
             Ok(_) => None,
             Err(_) => {
                 self.live = None;

@@ -118,8 +118,8 @@ pub fn word(showing: Option<u8>, sat: Option<Result<(), u8>>, rested: bool) -> &
 /// What came with a piece of the picture.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Piece {
-    /// A whole picture: frames for the decoder, in order.
-    Frames(Vec<Frame>),
+    /// A whole picture: how wide and high it is, and its frames for the decoder, in order.
+    Frames((u16, u16), Vec<Frame>),
     /// A piece of one; ask for the next at once.
     More,
     /// Nothing new on the screen; ask again in a moment.
@@ -207,7 +207,7 @@ impl Sitting {
                     return Piece::More;
                 }
                 match frame::unpack(&std::mem::take(&mut self.part)) {
-                    Some(frames) => Piece::Frames(frames),
+                    Some((size, frames)) => Piece::Frames(size, frames),
                     None => over(self),
                 }
             }

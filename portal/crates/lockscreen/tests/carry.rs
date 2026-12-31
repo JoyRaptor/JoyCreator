@@ -496,24 +496,34 @@ fn frames_come_back_exactly_or_not_at_all() {
             data: vec![5; 70_000],
         },
     ];
-    let bytes = pack(&frames);
-    assert_eq!(unpack(&bytes), Some(frames.clone()));
-    assert_eq!(unpack(&pack(&frames[..1])), Some(frames[..1].to_vec()));
+    let size = (1280, 720);
+    let bytes = pack(size, &frames);
+    assert_eq!(unpack(&bytes), Some((size, frames.clone())));
+    assert_eq!(
+        unpack(&pack(size, &frames[..1])),
+        Some((size, frames[..1].to_vec()))
+    );
+    // A picture of no width or no height is none.
+    assert_eq!(unpack(&pack((0, 720), &frames)), None);
+    assert_eq!(unpack(&pack((1280, 0), &frames)), None);
     // Nothing, cut short anywhere, one byte too many, a key mark that is none, an empty frame: no frames.
     assert_eq!(unpack(&[]), None);
-    for cut in [1, 4, 5, 13, 17, 20, bytes.len() - 1] {
+    for cut in [1, 3, 4, 8, 9, 17, 21, 24, bytes.len() - 1] {
         assert_eq!(unpack(&bytes[..cut]), None, "{cut}");
     }
     assert_eq!(unpack(&[&bytes[..], &[0]].concat()), None);
     let mut marked = bytes.clone();
-    marked[4] = 2;
+    marked[8] = 2;
     assert_eq!(unpack(&marked), None);
-    let empty = pack(&[Frame {
-        id: 1,
-        key: true,
-        capture_us: 0,
-        data: vec![],
-    }]);
+    let empty = pack(
+        size,
+        &[Frame {
+            id: 1,
+            key: true,
+            capture_us: 0,
+            data: vec![],
+        }],
+    );
     assert_eq!(unpack(&empty), None);
     // Through the carrier whole: packed, cut into sealed pieces, put together, unpacked.
     let mut w = world();
@@ -528,7 +538,7 @@ fn frames_come_back_exactly_or_not_at_all() {
             break;
         }
     }
-    assert_eq!(unpack(&got), Some(frames));
+    assert_eq!(unpack(&got), Some((size, frames)));
 }
 
 #[test]

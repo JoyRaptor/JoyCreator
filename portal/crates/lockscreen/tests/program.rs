@@ -133,7 +133,8 @@ fn the_picture_comes_as_frames_a_decoder_can_start_at() {
         println!("no picture can be taken on this computer; nothing to look at");
         return;
     };
-    let frames = unpack(&first).expect("not frames");
+    let (size, frames) = unpack(&first).expect("not frames");
+    assert!(size.0 >= 64 && size.0 <= 1280 && size.1 >= 2, "{size:?}");
     assert!(
         frames[0].key,
         "the first picture is not one decoding can start at"
@@ -142,14 +143,16 @@ fn the_picture_comes_as_frames_a_decoder_can_start_at() {
         joyportal_screen::annexb::has(&frames[0].data, 7),
         "no parameter set in it"
     );
-    assert_eq!(pack(&frames), first);
+    assert_eq!(pack(size, &frames), first);
     // A device that sits down later gets one it can start at, also when nothing on the screen changed.
     let again = (0..40)
         .find_map(|_| picture.next(true))
         .expect("no key frame on asking");
-    assert!(unpack(&again).unwrap().iter().any(|f| f.key));
+    assert!(unpack(&again).unwrap().1.iter().any(|f| f.key));
     println!(
-        "the picture here: first {} bytes, a key frame on asking {} bytes",
+        "the picture here: {} by {}, first {} bytes, a key frame on asking {} bytes",
+        size.0,
+        size.1,
         first.len(),
         again.len()
     );

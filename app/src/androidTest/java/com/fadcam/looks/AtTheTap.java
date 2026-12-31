@@ -6,11 +6,15 @@ import android.os.ParcelFileDescriptor;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
 import com.fadcam.R;
 import com.fadcam.ui.dialogkit.JoyBanner;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,17 +36,14 @@ final class AtTheTap {
         look.shot("at-the-tap");
         StringBuilder all = new StringBuilder();
         int n = 0;
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
-                Look.ins().getUiAutomation().executeShellCommand("dumpsys input"))))) {
-            for (String line; (line = in.readLine()) != null; ) {
-                Matcher name = NAME.matcher(line), reach = REACH.matcher(line);
-                if (!line.contains("visible=true") || !name.find() || !reach.find()) continue;
-                all.append("\n    ").append(line.trim());
-                Matcher box = BOX.matcher(reach.group(1));
-                boolean on = false;
-                while (box.find()) on |= new Rect(at(box, 1), at(box, 2), at(box, 3), at(box, 4)).contains(x, y);
-                if (on) look.info("at the tap " + x + "," + y + ", window " + ++n + ": " + name.group(1) + (line.contains("NOT_TOUCHABLE") ? " (lets touches through)" : "") + " reach " + reach.group(1));
-            }
+        for (String line : windows()) {
+            Matcher name = NAME.matcher(line), reach = REACH.matcher(line);
+            if (!name.find() || !reach.find()) continue;
+            all.append("\n    ").append(line);
+            Matcher box = BOX.matcher(reach.group(1));
+            boolean on = false;
+            while (box.find()) on |= new Rect(at(box, 1), at(box, 2), at(box, 3), at(box, 4)).contains(x, y);
+            if (on) look.info("at the tap " + x + "," + y + ", window " + ++n + ": " + name.group(1) + (line.contains("NOT_TOUCHABLE") ? " (lets touches through)" : "") + " reach " + reach.group(1));
         }
         if (n == 0) look.info("at the tap " + x + "," + y + ": no window found in Android's list");
         look.info("all windows in sight:" + all);
@@ -57,6 +58,53 @@ final class AtTheTap {
             own.append("\n    the export's page is ").append(page != null && page.isShown() ? "in front" : "away").append(", a notice is ").append(JoyBanner.showing() == null ? "not up" : "up, " + Look.place(JoyBanner.showing()).toShortString());
         });
         look.info("the app's own views there, newest window first:" + own);
+    }
+
+    /**
+     * Beside a walk, until that Studio is gone: each moment a window (the phone's bars too) comes, goes or changes the place it takes
+     * touches in, and each moment the app is told the bars are there or not. It only looks, about twice a second, and touches nothing.
+     */
+    static void watch(Look look, Activity a) {
+        Thread t = new Thread(() -> {
+            String was = "";
+            while (!a.isDestroyed()) {
+                try {
+                    StringBuilder s = new StringBuilder();
+                    for (String line : windows()) {
+                        Matcher name = NAME.matcher(line), reach = REACH.matcher(line);
+                        if (name.find() && reach.find()) s.append("\n    ").append(name.group(1)).append(line.contains("NOT_TOUCHABLE") ? " (lets touches through) " : " ").append(reach.group(1));
+                    }
+                    Look.main(() -> {
+                        for (View r : Look.roots()) {
+                            WindowInsetsCompat i = ViewCompat.getRootWindowInsets(r);
+                            s.append("\n    told to ").append(r.getClass().getSimpleName()).append(r.hasWindowFocus() ? " (focus)" : "").append(": clock ").append(i == null ? "?" : i.isVisible(WindowInsetsCompat.Type.statusBars()))
+                                    .append(", buttons ").append(i == null ? "?" : i.isVisible(WindowInsetsCompat.Type.navigationBars())).append(", asks ").append(Integer.toHexString(r.getWindowSystemUiVisibility()));
+                        }
+                        View page = a.findViewById(R.id.export_progress_overlay);
+                        s.append("\n    the export's page ").append(page != null && page.isShown() ? "in front" : "away");
+                    });
+                    String is = s.toString();
+                    if (!is.equals(was)) look.info("WATCH" + is);
+                    was = is;
+                    Thread.sleep(400);
+                } catch (Exception e) {
+                    look.info("WATCH stopped: " + e);
+                    return;
+                }
+            }
+        }, "bars-watch");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Android's own lines for the windows in sight, topmost first. */
+    private static List<String> windows() throws Exception {
+        List<String> out = new ArrayList<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
+                Look.ins().getUiAutomation().executeShellCommand("dumpsys input"))))) {
+            for (String line; (line = in.readLine()) != null; ) if (line.contains("visible=true") && line.contains("touchableRegion=")) out.add(line.trim());
+        }
+        return out;
     }
 
     private static int at(Matcher m, int g) { return Integer.parseInt(m.group(g)); }

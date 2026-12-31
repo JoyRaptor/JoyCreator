@@ -147,6 +147,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         AtomicReference<FaditorEditorActivity> on = new AtomicReference<>();
         scene.onActivity(on::set);
         a = on.get();
+        AtTheTap.watch(look, a);
         View[] later = {null};
         Look.main(() -> later[0] = Look.first(v -> Look.says(v, "Not now", true)));
         if (later[0] != null) look.tap(later[0]);

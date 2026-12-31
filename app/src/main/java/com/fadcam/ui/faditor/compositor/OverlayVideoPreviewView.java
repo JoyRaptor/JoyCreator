@@ -364,6 +364,24 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** The view that draws the composite this one is routed into. */
     public void drawnBy(@Nullable FxPreviewTextureView composite) {
         fxView = composite;
+        // A paused film is planned by no tick: its first plan is made before the composite's surface is there, and the next one
+        // came only when something was touched.
+        if (composite != null) composite.whenPipInputReady(() -> {
+            if (callback != null && !masterPlaying && !clips.isEmpty()) callback.onPausedFxPipReady();
+        });
+    }
+
+    /** The composite has the small pictures but has not drawn them yet: this view shows them until it has. */
+    private boolean stillsHeld;
+
+    /** What was painted here lay over the composite's own pictures until something else had this view painted again. */
+    private void handStillsOver(boolean first) {
+        stillsHeld = fxSurface != null && fxView != null && (stillsHeld || first && !stills.isEmpty());
+        if (fxView != null) fxView.whenStillsDrawn(!stillsHeld ? null : () -> {
+            stillsHeld = false;
+            invalidate();
+        });
+        if (!stillsHeld) invalidate();
     }
 
     private void letGoOfHeld() {
@@ -473,7 +491,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Route the PiP into {@code s}, or pass null to hand it back to this view's own surface. */
     public void setFxCompositeSurface(@Nullable Surface s) {
         if (s == fxSurface) return;
+        boolean first = fxSurface == null;
         fxSurface = s;
+        handStillsOver(first);
         if (s == null) releaseExtraLive();   // the tier exists only inside the composite
         if (s == null) letGoOfHeld();
         if (s == null && fxRouted) {
@@ -1441,7 +1461,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // z-order; drawing them here too would double every PiP AND hoist them ABOVE the
         // adjustment layers meant to grade them — the exact z-inversion the routing exists
         // to fix.
-        if (fxSurface != null) return;
+        if (fxSurface != null && !stillsHeld) return;
         RectF r = callback.getVideoContentRect();
         if (r.width() <= 0 || r.height() <= 0) return;
         Clip top = topVideoAt(currentTimeMs);
@@ -2102,5 +2122,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         stillExecutor.shutdownNow();
         // The composite's surface went with its own view; it offers a new one when it is back.
         fxSurface = null;
+        stillsHeld = false;
+        if (fxView != null) fxView.whenStillsDrawn(null);
     }
 }

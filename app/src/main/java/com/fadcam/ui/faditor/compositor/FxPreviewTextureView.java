@@ -1697,9 +1697,10 @@ public class FxPreviewTextureView extends TextureView
      * animating.</p>
      */
     public void setCompositePlan(@Nullable CompositePlan next) {
-        plansSet++;
-        if (next != null) next.number = plansSet;
+        long number = plansSet + 1;
+        if (next != null) next.number = number;
         plan = next;
+        plansSet = number;      // after the plan: whoever reads this first finds that plan or a later one
         requestFrame();
     }
 
@@ -2024,7 +2025,7 @@ public class FxPreviewTextureView extends TextureView
     @Override
     public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
         presented = false;
-        answerDrawn(drawnWait);
+        answerDrawn(Long.MAX_VALUE);
         HandlerThread t = glThread;
         releaseGl();
         if (t != null) {
@@ -2080,7 +2081,7 @@ public class FxPreviewTextureView extends TextureView
     void forgetPresented() {
         presented = false;
         whenPresented = null;
-        answerDrawn(drawnWait);
+        answerDrawn(Long.MAX_VALUE);
     }
 
     /** Whoever waits for a clip's live picture to be drawn here; see {@link #whenPipDrawn}. */
@@ -2101,8 +2102,8 @@ public class FxPreviewTextureView extends TextureView
     /** Whoever waits for the plan of this {@link CompositePlan#number}, or a later one, to be drawn. */
     private record DrawnWait(long plan, Runnable then) {}
     @Nullable private volatile DrawnWait drawnWait;
-    /** Main thread: how many plans were published. */
-    private long plansSet;
+    /** How many plans were published; written on the main thread. */
+    private volatile long plansSet;
 
     /**
      * Main thread, before the next {@link #setCompositePlan}: runs {@code then} once, on the main thread, when the first frame of
@@ -2115,17 +2116,35 @@ public class FxPreviewTextureView extends TextureView
         drawnWait = new DrawnWait(plansSet + 1, then);
     }
 
+    /** As {@link #drawnWait}, for the small pictures that the overlay layer shows until this view has drawn them. */
+    @Nullable private volatile DrawnWait stillsWait;
+
+    /** As {@link #whenDrawn}, beside it and not in its place; null forgets the last one asked for. */
+    void whenStillsDrawn(@Nullable Runnable then) {
+        stillsWait = then == null ? null : new DrawnWait(plansSet + 1, then);
+    }
+
+    /** Main thread: told when the first input for a small video is there, so that a paused film is planned with it. */
+    @Nullable private Runnable pipInputReady;
+
+    void whenPipInputReady(@Nullable Runnable r) { pipInputReady = r; }
+
     /**
-     * Any thread: {@code waiting} is answered, unless another has taken its place. At the front of the queue: this view's new
-     * picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
+     * Any thread: who waits for plan {@code upTo} or an earlier one is answered, unless another took its place. At the front of
+     * the queue: this view's new picture has by then asked for the next screen frame, and Android keeps back whatever is posted behind that until it is
      * shown, one frame with the title nowhere (run 53000790426).
      */
-    private void answerDrawn(@Nullable DrawnWait waiting) {
-        if (waiting == null) return;
-        main.postAtFrontOfQueue(() -> {
+    private void answerDrawn(long upTo) {
+        DrawnWait waiting = drawnWait, stills = stillsWait;
+        if (waiting != null && waiting.plan() <= upTo) main.postAtFrontOfQueue(() -> {
             if (drawnWait != waiting) return;
             drawnWait = null;
             waiting.then().run();
+        });
+        if (stills != null && stills.plan() <= upTo) main.postAtFrontOfQueue(() -> {
+            if (stillsWait != stills) return;
+            stillsWait = null;
+            stills.then().run();
         });
     }
 
@@ -2281,6 +2300,7 @@ public class FxPreviewTextureView extends TextureView
                 if (glThread != mine) return;           // as for the film's own surface
                 SurfaceListener l = surfaceListener;
                 if (l != null) l.onFxPipSurfaceReady(surface, s);
+                if (s == 0 && pipInputReady != null) pipInputReady.run();
             });
         }
     }
@@ -2529,12 +2549,13 @@ public class FxPreviewTextureView extends TextureView
 
             ensureTargets(vw, vh);
             if (targets[0] == null) {   // FBO allocation failed; it already logged
-                answerDrawn(drawnWait);
+                answerDrawn(Long.MAX_VALUE);
                 return;
             }
 
             // 1 — OES into an ordinary 2D texture, decoder transform applied once.
             FastFootageExposure footage = fastFootage;
+            long planned = plansSet;
             CompositePlan cp = plan;
             AvatarShutter avatar = cp != null && cp.rungs.size() == 1 ? cp.rungs.get(0).avatar : null;
             boolean avatarBase = !degraded && motionFrame != null && footage == null
@@ -2731,8 +2752,7 @@ public class FxPreviewTextureView extends TextureView
                 });
             }
             // Read after the plan: whoever waits for a plan asked before it was published.
-            DrawnWait forPlan = drawnWait;
-            if (forPlan != null && (cp == null || cp.number >= forPlan.plan())) answerDrawn(forPlan);
+            answerDrawn(cp == null ? planned : cp.number);
             // Pilot measurement: frame time
             long frameNs = System.nanoTime() - frameStartNs;
             if (motionPreviewTiming && swapped && !degraded && capture == null && motionFrame != null
@@ -2754,7 +2774,7 @@ public class FxPreviewTextureView extends TextureView
                 FLog.w(TAG, "preview draw failed; showing ungraded", e);
                 degraded = true;
             }
-            answerDrawn(drawnWait);
+            answerDrawn(Long.MAX_VALUE);
         }
     }
 

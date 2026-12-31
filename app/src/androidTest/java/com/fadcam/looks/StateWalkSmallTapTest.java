@@ -14,7 +14,8 @@ import org.junit.runner.RunWith;
 /**
  * STATE walk (row 1431): one tap on a title or picture chooses it, a second one opens its drawer; also on a small one, where the
  * handles' reach covers it all: a picture a fifth of the film high and a title as Text makes it. Touched in the middle and on a
- * corner. A corner pulled still makes it bigger and opens nothing, and a double tap leaves the drawer open.
+ * corner. A corner pulled still makes it bigger and opens nothing; a double tap, on a large one too, opens the drawer and changes nothing;
+ * on a title the keyboard comes up with it.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkSmallTapTest {
@@ -83,6 +84,39 @@ public final class StateWalkSmallTapTest {
         if (drawerUp()) throw new AssertionError("the tap that chose it opened its drawer too");
     }
 
+    private String stands(TextOverlayItem o) {
+        return "at " + o.getCenterX() + ", " + o.getCenterY() + " size " + o.getSizeFraction() + " x " + o.getScaleX() + ", " + o.getScaleY()
+                + " turned " + o.getRotationDeg() + " opacity " + o.getOpacity();
+    }
+
+    private boolean keyboardUp() {
+        boolean[] up = {false};
+        Look.main(() -> {
+            androidx.core.view.WindowInsetsCompat in = androidx.core.view.ViewCompat.getRootWindowInsets(h.a.getWindow().getDecorView());
+            up[0] = in != null && in.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+        });
+        return up[0];
+    }
+
+    /** The drawer opens over the picture: the second touch must not fall on what is in it. A title's words are ready to type in. */
+    private void doubleTap(String what, TextOverlayItem o) {
+        h.look.step(what + "-double-tap", () -> {
+            chosen(o);
+            int steps = h.steps();
+            String stood = stands(o);
+            h.touchPicture(0.5f, 0.5f);
+            Look.sleep(90);
+            h.touchPicture(0.5f, 0.5f);
+            boolean open = opens();
+            h.look.shot(what + "-double-tapped");
+            boolean keys = keyboardUp();
+            String line = what + ": a double tap: drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
+                    + ", steps " + steps + " to " + h.steps() + "; " + stood + " to " + stands(o);
+            h.look.info(line);
+            if (!open || keys == o.isImage() || h.steps() != steps || !stood.equals(stands(o))) throw new AssertionError(line);
+        });
+    }
+
     private void taps(String what, TextOverlayItem o) {
         h.look.step(what + "-second-tap-in-the-middle", () -> {
             chosen(o);
@@ -104,13 +138,7 @@ public final class StateWalkSmallTapTest {
             if (!open) throw new AssertionError("a tap on the corner did not open the drawer");
             if (o.getSizeFraction() != size || h.steps() != steps) throw new AssertionError("a tap on the corner changed it");
         });
-        h.look.step(what + "-double-tap", () -> {
-            chosen(o);
-            h.touchPicture(0.5f, 0.5f);
-            Look.sleep(90);
-            h.touchPicture(0.5f, 0.5f);
-            if (!opens()) throw new AssertionError("a double tap left no drawer open");
-        });
+        doubleTap(what, o);
         h.look.step(what + "-corner-pulled", () -> {
             chosen(o);
             float[] c = corner();
@@ -126,6 +154,11 @@ public final class StateWalkSmallTapTest {
     }
 
     @Test public void theSecondTapOpensItsDrawer() throws Exception {
+        // The emulator has a keyboard plugged in, which keeps the one on the screen away.
+        try (java.io.InputStream done = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                Look.ins().getUiAutomation().executeShellCommand("settings put secure show_ime_with_hard_keyboard 1"))) {
+            while (done.read() >= 0) { }
+        }
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-small-tap")) {
             h = hand;
             StateWalkTitleHand t = new StateWalkTitleHand(h);
@@ -135,8 +168,16 @@ public final class StateWalkSmallTapTest {
             TextOverlayItem small = h.item("small");
             taps("picture", small);
             h.letGo();
+            // Its middle, and a large title's, is out of the handles' reach.
+            Look.main(() -> small.setSizeFraction(0.6f));
+            doubleTap("large-picture", small);
+            h.letGo();
             Look.main(() -> h.project().getTimeline().removeTextOverlay(small));
-            taps("title", t.addTitle(500, "river"));
+            TextOverlayItem title = t.addTitle(500, "river");
+            taps("title", title);
+            h.letGo();
+            Look.main(() -> { title.setSizeFraction(0.35f); title.setText("river"); });
+            doubleTap("large-title", title);
             h.end();
         }
     }

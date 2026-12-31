@@ -9369,9 +9369,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             int at = shorter.indexOf(tl.getClip(i));
             if (at >= 0 && was[at][1] > films.get(shorter.get(at).getSourceUri())) less -= tl.getClipSpanMs(i);
         }
-        endsAtFilms = true;     // the black under a longer sound is fitted again, and would ask for a save
-        showLayerTimes(() -> { });
-        endsAtFilms = false;
+        showUnsaved(() -> { });
         tellFilmEnd(cut, which.toString(), less, 0);
     }
 
@@ -9484,6 +9482,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
             }
         };
+    }
+
+    /** {@link #showLayerTimes}, without the save it asks for when the black under a longer sound is fitted again. */
+    private void showUnsaved(@NonNull Runnable change) {
+        endsAtFilms = true;
+        try {
+            showLayerTimes(change);
+        } finally {
+            endsAtFilms = false;    // left on, nothing would be saved by itself any more
+        }
     }
 
     /** The same refresh a history step gets: layers moved in time, sound lanes included. */

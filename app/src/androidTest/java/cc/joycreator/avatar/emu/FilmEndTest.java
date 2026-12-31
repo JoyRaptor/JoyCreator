@@ -211,7 +211,9 @@ public class FilmEndTest extends EdgeChecks {
             String says = app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()) == 0 ? "?"
                     : app.getString(app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()), "1, 3", "5 s");
             boolean told = until(60_000, () -> said.contains(says));
+            boolean covered = (Boolean) get(a, "openingOverlayPending");
             shot("shorter-told");
+            check(!covered, "the opening's cover is gone when it says so");
             check(told, "it says: " + says + " (heard: " + said + ")");
             Timeline now = timeline(a);
             check(Math.abs(now.getClip(0).getOutPointMs() - 5000) < 150 && Math.abs(now.getClip(2).getOutPointMs() - 5200) < 150,
@@ -233,6 +235,73 @@ public class FilmEndTest extends EdgeChecks {
             shot("shorter-undone");
             close(a);
         });
+    }
+
+    /** Only the cut itself asks for no save: what the person does after it is saved as ever, also when showing the cut went wrong. */
+    @Test public void gSavedAfterTheCut() {
+        step("an edit right after the cut", () -> {
+            String id = tooLong("TEST film end edit");
+            FaditorEditorActivity a = editor(id);
+            check(isCut(a), "it is cut");
+            check(savesAnEdit(a, id, "one"), "an edit right after the cut is saved by itself");
+            boolean thrown = ui(() -> {
+                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("showUnsaved", Runnable.class);
+                m.setAccessible(true);
+                try {
+                    m.invoke(a, (Runnable) () -> { throw new IllegalStateException("TEST: the refresh went wrong"); });
+                    return false;
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return e.getCause() instanceof IllegalStateException;
+                }
+            });
+            check(thrown, "the refresh went wrong");
+            check(savesAnEdit(a, id, "two"), "an edit after an error in the refresh is saved by itself");
+            close(a);
+        });
+        step("left right after the cut", () -> {
+            String id = tooLong("TEST film end left");
+            FaditorEditorActivity a = editor(id);
+            check(isCut(a), "it is cut");
+            close(a);
+            check(end(id, 0) == 5000, "leaving saves it, cut: " + end(id, 0));
+            File[] copies = new File(st.projectDir(id), "backups").listFiles((d, n) -> n.startsWith("replaced-"));
+            check(copies != null && copies.length == 1, "one copy stands: " + (copies == null ? 0 : copies.length));
+            String old = copies == null || copies.length == 0 ? "" : new String(java.nio.file.Files.readAllBytes(copies[0].toPath()), "UTF-8");
+            check(old.contains("7000"), "the copy has the length from before the cut");
+            FaditorEditorActivity b = editor(id);
+            Emu.sleep(4000);
+            ui(() -> call(b, "performUndo"));
+            Emu.sleep(2000);
+            check(timeline(b).getClip(0).getOutPointMs() == 7000, "opened again, one Undo puts it back: " + timeline(b).getClip(0).getOutPointMs());
+            close(b);
+        });
+    }
+
+    /** A project with one clip of 7 s on a film of 5 s, and a second reading that says so. */
+    private String tooLong(String name) throws Exception {
+        File f = film(true, 50, 0, 0, 0);
+        FaditorProject p = new FaditorProject(name);
+        p.getTimeline().addClip(new Clip(Uri.fromFile(f), 7000));
+        second(u -> 5000);
+        return keep(p);
+    }
+
+    private boolean isCut(FaditorEditorActivity a) {
+        return until(60_000, () -> {
+            try { return ui(() -> timeline(a).getClip(0).getOutPointMs() == 5000); } catch (Exception e) { return false; }
+        });
+    }
+
+    /** A title laid down the way every edit ends; the app's own wait is 3 s. */
+    private boolean savesAnEdit(FaditorEditorActivity a, String id, String words) throws Exception {
+        int had = timeline(a).getTextOverlays().size();
+        ui(() -> {
+            TextOverlayItem t = new TextOverlayItem(words, 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+            t.setTimeRange(had * 1000L, had * 1000L + 900);
+            timeline(a).addTextOverlay(t);
+            return call(a, "scheduleAutoSave");
+        });
+        return until(12_000, () -> new ProjectStorage(app).load(id).getTimeline().getTextOverlays().size() == had + 1);
     }
 
     private static long starts(Timeline t) { return t.getTextOverlays().get(0).getStartMs(); }

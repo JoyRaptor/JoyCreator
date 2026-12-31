@@ -110,8 +110,8 @@ test('each kind of file says in its own words what the difference is', () => {
   assert.match(g('a.png', { sides: [{ wide: 1920, high: 1080 }, { wide: 1280, high: 720 }], seen: { share: .031, where: [0, 0, .2, .2] } }).join(), /About 3% of the picture.*1,920 × 1,080/s);
   assert.match(g('a.png', { sides: [{}, {}], seen: { share: 0 } })[0], /look the same/);
   const cut = g('a.joyproject', { sides: [{}, {}], changes: { all: 2, list: [{ at: ['timeline', 'clips', '1 (beach.mp4)', 'speedMultiplier'], is: ['1', '2'] }, { at: ['title'], is: [null, '<b>'] }] } });
-  assert.match(cut.join(), /2 things are different.*speed multiplier.*From|2 things are different.*speed multiplier/s);
-  assert.match(cut[1], /does not have it.*&lt;b/s);
+  assert.match(cut.join(), /2 things are different.*Beach\.mp4: speed.*1×.*From this phone.*2×.*From Laptop/s);
+  assert.match(cut[1], /Not there.*&lt;b/s);
   assert.match(g('a.joyproject', { sides: [{}, {}], changes: { all: 0, saved: true, list: [] } })[0], /Only the time/);
   assert.match(g('a.zip', { sides: [{}, {}], inside: { all: 1, same: 4, list: [{ name: 'x/b.png', is: [2000, null] }] } }).join(), /1 of the 5 parts.*B\.png.*2\.0 KB/s);
   assert.match(g('a.blend', { sides: [{}, {}], alike: { front: 82000, back: 0, of: 100000 } })[0], /82% of it is the same/);
@@ -157,7 +157,19 @@ test('a longer list than could be shown is never counted too small', () => {
 test('while two versions flicker, neither can be chosen by accident', () => {
   const st = s({ folders: [f({ doubles: [{ main: 'a.png', other: 'b.png', from: 'Laptop', times_ms: [1, 2], sizes: [1, 2], shown: 'q' }] })] });
   assert.match(F.SHEETS.two({ id: 'f', i: 0, blink: true }, st), /data-fo="keep"[^>]* disabled>/);
-  assert.ok(!/data-fo="keep"[^>]* disabled>/.test(F.SHEETS.two({ id: 'f', i: 0 }, st)));
+  assert.ok(!/data-fo="keep"[^>]* disabled>/.test(F.SHEETS.two({ id: 'f', i: 0, pick: 1 }, st)));
+});
+
+test('nothing is chosen for him, and the button names the one he keeps', () => {
+  const st = s({ folders: [f({ doubles: [{ main: 'a.mp3', other: 'b.mp3', from: 'Laptop', times_ms: [1, 2], sizes: [1, 2], shown: 'q' }] })] });
+  const none = F.SHEETS.two({ id: 'f', i: 1 }, st), one = F.SHEETS.two({ id: 'f', i: 1, pick: 1 }, st);
+  assert.match(none, /data-a="other"[^>]* disabled>|data-a="main"[^>]* disabled>/);
+  assert.ok(!none.includes('aria-checked="true"'));
+  assert.match(one, /data-fo="keep" data-a="other">Keep the one from Laptop</);
+  assert.match(none, /data-fo="hear" data-a="0".*data-fo="hear" data-a="1"/s);
+  assert.strictEqual(F.place(['timeline', 'clips', '2 (city.mp4)']), 'city.mp4 (clip)');
+  assert.strictEqual(F.place(['timeline', 'layers', '3', 'volumeLevel']), 'layer 3: volume');
+  assert.deepStrictEqual([['volumeLevel', '0.5'], ['speedMultiplier', '2'], ['inPointMs', '2500'], ['rotationDegrees', '90'], ['name', 'x']].map(q => F.amount(...q)), ['50%', '2×', '2.5 s', '90°', 'x']);
 });
 
 test('names from files and devices are never read as page code', () => {

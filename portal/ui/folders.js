@@ -197,7 +197,7 @@
   function versions(d, f, s, lit, act) {
     const [t, z] = [d.times_ms, d.sizes], T = textsOf(d, f, s), only = T ? merged(T[0], T[1]).only : null, a = apartOf(d, f, s).sides, ink = inks(d, f, s), tint = tints(d, f, s), W = whose(d, f, s);
     const P = [d.main, d.other].map(q => s.pics && s.pics[f.id + ':' + q + '@']), F = a ? [facts(a[0], a[1]), facts(a[1], a[0])] : [[], []], at = [when(t[0], s.now), when(t[1], s.now)];
-    return `<div class="fo-v" ${lit < 0 ? '' : 'role="radiogroup" aria-label="Which one"'}>${[d.main, d.other].map((q, i) => `<button type="button" ${lit < 0 ? '' : `role="radio" aria-checked="${lit === i}" `}data-fo="${act}" data-a="${i}" style="--k:${esc(tint[i])}">`
+    return `<div class="fo-v" ${lit < 0 ? '' : 'role="radiogroup" aria-label="Which one"'}>${[d.main, d.other].map((q, i) => `<button type="button" ${lit < 0 ? '' : `role="radio" aria-checked="${lit === i}" `}data-fo="${act}" data-a="${i}" style="--k:${esc(tint[i])}">${lit === i ? `<i>${ic('tick')}</i>` : ''}`
       + `${P[0] && P[1] ? lit < 0 ? `<img src="${esc(P[i])}" alt="">` : '' : paint.fileIcon(paint.kindOf(q), ink[i], 34)}<b>${esc(W[i][0])}</b><small>${esc(at[i])}</small>`
       + `${t[i] > t[1 - i] && t[1 - i] > 0 ? `<em>Newer by ${span(t[i] - t[1 - i])}</em>` : ''}<small${z[0] !== z[1] ? ' class="df"' : ''}>${fine(z[i])}${z[i] > z[1 - i] ? `, ${fine(z[i] - z[1 - i])} bigger` : z[0] === z[1] ? ', same size' : ''}</small>`
       + F[i].map(([k, w]) => `<small${(F[1 - i].find(x => x[0] === k) || [])[1] !== w ? ' class="df"' : ''}>${esc(w)}</small>`).join('')
@@ -216,13 +216,32 @@
     return a.sides ? 'Both are too big to compare every bit of them.' : '';
   }
   // What was changed in a project or a look, or which parts of a packed file: each with what the one has and what the other has.
-  const plain = w => { const t = String(w).replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/\b(Ms|Px|Db)$/, x => '(' + x.toLowerCase() + ')'); return /^[a-z]/.test(w) ? t.toLowerCase() : t; };
+  const plain = w => { const t = String(w).replace(/^speedMultiplier$/, 'speed').replace(/^volumeLevel$/, 'volume').replace(/^rotationDegrees$/, 'turned').replace(/^audioMuted$/, 'sound off').replace(/Ms$/, '').replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' '); return /^[a-z]/.test(w) ? t.toLowerCase() : t; };
+  // Where a change is, as he would say it: the thing by its name, then what about it. The lists it lies in are how a program sees it.
+  function place(at) {
+    const k = at.reduce((n, w, i) => /^\d+( \(.*\))?$/.test(w) ? i : n, -1);
+    if (k < 0) return at.filter(w => w !== 'timeline').map(plain).join(', ');
+    const named = /^\d+ \((.*)\)$/.exec(at[k]), kind = k ? plain(at[k - 1]).replace(/s$/, '') : 'part';
+    return [named ? `${named[1]}${k === at.length - 1 ? ` (${kind})` : ''}` : `${kind} ${at[k]}`].concat(at.slice(k + 1).map(plain)).join(': ');
+  }
+  // A number as he knows it from the app: twice as fast, half as loud, so many seconds.
+  function amount(key, v) {
+    const n = Number(v);
+    if (v == null || v === '' || !Number.isFinite(n)) return v;
+    if (/speed/i.test(key)) return v + '×';
+    if (/(volume|opacity|alpha)/i.test(key) && n >= 0 && n <= 4) return Math.round(n * 100) + '%';
+    if (/Ms$/.test(key)) return Math.abs(n) < 6e4 ? n / 1e3 + ' s' : long(n);
+    return /degrees|rotation|angle/i.test(key) ? v + '°' : v;
+  }
   function rowsOf(d, f, s) {
-    const a = apartOf(d, f, s), c = a.changes, n = a.inside, tint = tints(d, f, s), W = whose(d, f, s).map(w => w[0].replace(/^From /, '')), up = t => t[0] ? t[0].toUpperCase() + t.slice(1) : t;
-    const row = (name, is) => `<li><b>${esc(up(name))}</b>${is ? is.map((v, i) => `<span style="--k:${esc(tint[i])}"><i>${esc(up(W[i]))}</i>${v == null ? '<u>does not have it</u>' : esc(v)}</span>`).join('') : '<span>stands in another order</span>'}</li>`;
-    const L = c ? c.list.map(q => row(q.at.map(plain).join(', '), q.order ? null : q.is)) : n && !a.texts ? n.list.map(q => row(base(q.name), q.is.map(z => z == null ? null : fine(z)))) : [], all = c ? c.all : n ? n.all : 0;
+    const a = apartOf(d, f, s), c = a.changes, n = a.inside, tint = tints(d, f, s), W = whose(d, f, s).map(w => w[0]), up = t => t[0] ? t[0].toUpperCase() + t.slice(1) : t;
+    const row = (name, is) => `<li><b>${esc(up(name))}</b>${is ? `<div>${is.map((v, i) => `<span style="--k:${esc(tint[i])}">${v == null ? '<u>Not there</u>' : esc(v)}<i>${esc(W[i])}</i></span>`).join('')}</div>` : '<span>Stands in another order</span>'}</li>`;
+    const L = c ? c.list.map(q => row(place(q.at), q.order ? null : q.is.map(v => amount(q.at[q.at.length - 1], v)))) : n && !a.texts ? n.list.map(q => row(base(q.name), q.is.map(z => z == null ? null : fine(z)))) : [], all = c ? c.all : n ? n.all : 0;
     return L.length ? `<ul class="fo-ch">${L.join('')}</ul>${all > L.length ? `<p class="fo-c">and ${num(all - L.length)} more</p>` : ''}` : '';
   }
+  // "From this PC" as he says it: "the one from this PC".
+  const theOne = w => /^From /.test(w) ? 'the one f' + w.slice(1) : w[0].toLowerCase() + w.slice(1);
+  const HEARD = 40e6, hears = d => paint.kindOf(d.main) === 'music' && Math.max(...d.sizes) <= HEARD;
 
   // The question itself, so that a folder is opened and answered with two taps.
   function asks(f, s) {
@@ -299,14 +318,20 @@
         return `<section><button type="button" class="fo-g" data-fo="group" data-a="${i}" aria-pressed="${all}"><b>${esc(g.name)}</b><small>${num(g.files.length)}</small><i>${ic('tick')}</i></button><div class="fo-os">${g.files.slice(0, most).map(cell).join('')}</div>${g.files.length > most && most < 600 ? btn('wide', `Show all ${num(g.files.length)}`, 'small', g.key) : g.files.length > most ? `<p class="fo-c">and ${num(g.files.length - most)} more</p>` : ''}</section>`;
       }).join('')}</div><div class="fo-foot">${n && n < total ? btn('keepsome', `Keep ${num(n)}, delete ${num(total - n)}`, 'fo-go') : btn('keepall', 'Keep them all', 'fo-go', o.at) + (n ? '' : btn('delall', 'Delete them', '', o.at))}</div>`;
     },
+    // `i`: the one that is looked at. `pick`: the one he has chosen; until then nothing can be kept, because the newer one is not
+    // always the better one.
     two(o, s) {
       const f = s.folders.find(q => q.id === o.id), d = f && (f.doubles || []).find(q => q.other === o.other) || f && (f.doubles || [])[0];
       if (!d) return '';
-      const L = [d.main, d.other], pics = L.map(q => s.pics && s.pics[f.id + ':' + q + '@']), both = pics[0] && pics[1];
-      const T = textsOf(d, f, s), M = T && !both ? merged(T[o.i], T[1 - o.i]) : null, names = whose(d, f, s).map(w => w[0]), tint = tints(d, f, s), a = apartOf(d, f, s), g = gist(d, f, s), w = both && a.seen && a.seen.share > 0 && a.seen.share < .6 ? a.seen.where : null, one = d.same || a.same;
-      return head(base(d.main), 1) + `<div class="fo-body fo-two">${both ? `<button type="button" class="fo-pic" data-fo="side" data-a="${1 - o.i}" aria-label="Flip between the two">${pics.map((p, i) => `<img src="${esc(p)}" alt="${esc(names[i])}" class="${o.i === i ? 'on' : ''}">`).join('')}</button>` : ''}`
-        + versions(d, f, s, o.i, 'side') + (g ? `<p class="fo-c">${esc(g)}</p>` : '') + (w ? `<p class="fo-c">It is ${spot(w)}.</p>` : '') + (one ? '' : rowsOf(d, f, s))
-        + `${M && (M.only[0] || M.only[1]) ? `<div class="fo-df">${texts(M.lines.slice(0, 400), [tint[o.i], tint[1 - o.i]], [names[o.i], names[1 - o.i]])}${M.lines.length > 400 ? '<p>And more below this.</p>' : ''}</div>` : ''}${both ? `<div class="fo-ss">${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div><div class="fo-foot">${one ? '' : `<p class="fo-c">You keep the one ${esc(names[o.i][0].toLowerCase() + names[o.i].slice(1))}, on every device. The other goes to Earlier, and you can undo it.</p>`}${btn('keep', one ? 'Keep one' : 'Keep this one', 'fo-go', o.i ? 'other' : 'main').replace('>', o.blink ? ' disabled>' : '>')}${one ? '' : btn('keep', 'Keep both', '', 'both')}</div>`;
+      const L = [d.main, d.other], pics = L.map(q => s.pics && s.pics[f.id + ':' + q + '@']), both = pics[0] && pics[1], i = o.i || 0, p = o.pick;
+      const T = textsOf(d, f, s), M = T && !both ? merged(T[i], T[1 - i]) : null, names = whose(d, f, s).map(w => w[0]), tint = tints(d, f, s), a = apartOf(d, f, s), g = gist(d, f, s), w = both && a.seen && a.seen.share > 0 && a.seen.share < .6 ? a.seen.where : null, one = d.same || a.same;
+      const now = k => `<b style="color:${esc(tint[k])}">${esc(names[k])}</b>`;
+      return head(base(d.main), 1) + `<div class="fo-body fo-two">${both ? `<button type="button" class="fo-pic" data-fo="flip" aria-label="Flip between the two">${pics.map((q, k) => `<img src="${esc(q)}" alt="${esc(names[k])}" class="${i === k ? 'on' : ''}">`).join('')}</button><div class="fo-now"><span><span${i ? ' hidden' : ''}>${now(0)}</span><span${i ? '' : ' hidden'}>${now(1)}</span><small>Tap the picture for the other</small></span>${sign('blink', 'flip', o.blink ? 'Stand still' : 'Flicker')}</div>` : ''}`
+        + versions(d, f, s, p == null ? 2 : p, 'side')
+        + (hears(d) ? `<div class="fo-hear">${[0, 1].map(k => `<button type="button" data-fo="hear" data-a="${k}" aria-pressed="${o.play === k}" style="--k:${esc(tint[k])}">${ic(o.play === k ? 'wait' : 'play')}${o.play === k ? 'Pause' : o.wait === k ? 'One moment…' : 'Listen'}</button>`).join('')}</div>` : '')
+        + (g ? `<p class="fo-c">${esc(g)}${w ? ` It is ${spot(w)}.` : ''}</p>` : '') + (one ? '' : rowsOf(d, f, s))
+        + `${M && (M.only[0] || M.only[1]) ? `<div class="fo-df">${texts(M.lines.slice(0, 400), [tint[i], tint[1 - i]], [names[i], names[1 - i]])}${M.lines.length > 400 ? '<p>And more below this.</p>' : ''}</div>` : ''}${(f.doubles || []).length > 1 ? `<p class="fo-c">${num(f.doubles.length)} files have two versions. This is one of them.</p>` : ''}</div>`
+        + `<div class="fo-foot">${one ? btn('keep', 'Keep one', 'fo-go', 'main') : `<p class="fo-tell">${p == null ? 'Tap the one you want to keep. Or keep both: then you have two files, side by side.' : `Every device gets ${esc(theOne(names[p]))}. The other is kept under “Earlier”, and you can bring it back.`}</p>${btn('keep', p == null ? 'Choose one' : `Keep ${esc(theOne(names[p]))}`, 'fo-go', p ? 'other' : 'main').replace('>', p == null || o.blink ? ' disabled>' : '>')}${btn('keep', 'Keep both files', '', 'both')}`}</div>`;
     },
     earlier(o, s) {
       const f = s.folders.find(q => q.id === o.id);
@@ -430,7 +455,7 @@
       if (!l) return '<hr>';
       const t = l.t.slice(0, 2000), m = l.mark && l.mark[1] > l.mark[0] ? l.mark : null, k = l.is === 'was' ? 1 : 0, n = L[i + 1];
       const last = l.is && (!n || n.is !== l.is);
-      return `<p${l.is ? ` class="fo-own" style="--k:${esc(tint[k])}"` : ''}>${m ? `${esc(t.slice(0, m[0]))}<mark>${esc(t.slice(...m))}</mark>${esc(t.slice(m[1]))}` : esc(t) || '&nbsp;'}</p>${last ? `<p class="fo-own by" style="--k:${esc(tint[k])}">${esc(names[k])}</p>` : ''}`;
+      return `<p${l.is ? ` class="fo-own" style="--k:${esc(tint[k])}"` : ''}>${m ? `${esc(t.slice(0, m[0]))}<mark>${esc(t.slice(...m))}</mark>${esc(t.slice(m[1]))}` : esc(t) || '&nbsp;'}${last ? `<small>${esc(names[k])}</small>` : ''}</p>`;
     }).join('');
   }
   // Where in the picture it differs, in words.
@@ -440,7 +465,7 @@
     return a && b ? `${a} ${b}` : a || (b ? `on the ${b}` : 'in the middle');
   }
 
-  const api = { gist, facts, merged, whose, pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
+  const api = { place, amount, gist, facts, merged, whose, pressed, standing, did, whence, wentBack, sides, differs, needs, say, told, groups, goesTo, rows, SHEETS, size, files, when, base };
   root.PortalFolders = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -466,11 +491,11 @@
 .fo-pick{display:flex;flex-wrap:wrap;gap:6px;margin:0 -6px 16px}.fo-pick button{display:grid;justify-items:center;align-content:end;gap:8px;flex:1 1 84px;max-width:130px;min-height:78px;padding:10px 6px!important;border-radius:14px;text-align:center;font-size:13px;color:#a8a3c0}.fo-pick .fo-m{opacity:.5}.fo-pick [aria-pressed=true]{color:#fff;box-shadow:inset 0 0 0 1.500px #f2f0fb}.fo-pick [aria-pressed=true] .fo-m{opacity:1}.fo-pick span{overflow-wrap:anywhere;max-width:100%}
 .fo-w{margin:0 0 8px!important;font:700 15px/1.3 Archivo,system-ui,sans-serif!important}.fo-seg{display:flex;padding:4px;margin-bottom:12px;border-radius:16px;background:#ffffff12}.fo-seg button{flex:1;min-height:44px;border-radius:12px;text-align:center;color:#c3bfda;font-weight:650}.fo-seg [aria-checked=true]{background:#f2f0fb;color:#14111f}
 .fo-to{display:flex;align-items:center;gap:12px;margin:0 0 12px}.fo-to>span{flex:1;min-width:0}.fo-to b,.fo-to small{display:block;overflow-wrap:anywhere}.fo-to small{color:#a8a3c0;font-size:12px}
-.fo-foot{flex:none;padding:6px 22px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}.fo-foot .fo-b{flex:1}.fo-foot{flex-wrap:wrap}.fo-foot .fo-c{flex:1 1 100%;margin:0!important}.fo-ds+.fo-w{margin-top:16px!important}
+.fo-foot{flex:none;padding:6px 22px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}.fo-foot .fo-b{flex:1}.fo-foot{flex-wrap:wrap}.fo-foot .fo-tell~.fo-go{flex:1.7}.fo-foot .fo-c{flex:1 1 100%;margin:0!important}.fo-foot .fo-tell{flex:1 1 100%;color:#f2f0fb;font-size:14.500px;line-height:1.35}.fo-v button{position:relative}.fo-v i{position:absolute;right:6px;top:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f2f0fb;color:#0f0b1c}.fo-v i .fo-i{width:13px;height:13px;stroke-width:3}.fo-now{display:flex;align-items:center;gap:10px;margin:-4px 0 10px}.fo-now>span{flex:1}.fo-now small{display:block;color:#a8a3c0;font-size:12.500px}.fo-now .fo-s{flex:none;min-width:84px;min-height:52px}.fo-hear{display:flex;gap:10px;margin-top:10px}.fo-hear button{flex:1;display:flex!important;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:16px;font-weight:700;box-shadow:inset 0 0 0 1.300px var(--k);color:#f2f0fb}.fo-hear [aria-pressed=true]{background:color-mix(in srgb,var(--k) 26%,#0f0b1c)}.fo-hear .fo-i{color:var(--k)}.fo-ds+.fo-w{margin-top:16px!important}
 .fo-g{display:flex;align-items:center;gap:10px;width:100%;min-height:50px}.fo-g b{flex:1;overflow-wrap:anywhere}.fo-g small{color:#a8a3c0}.fo-g i,.fo-o i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.500px #c8c4e680;color:#0000}.fo-g i .fo-i,.fo-o i .fo-i{width:16px;height:16px;stroke-width:2.800}[aria-pressed=true]>i{background:#f2f0fb;color:#14111f!important}
 .fo-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;margin-bottom:10px}.fo-o{position:relative;display:grid!important;align-content:center;justify-items:center;gap:8px;min-height:96px;padding:12px 6px 8px!important;border-radius:12px;box-shadow:inset 0 0 0 1px #c8c4e633}.fo-o small{max-width:100%;font-size:11.500px;line-height:1.25;color:#c3bfda;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.fo-o>i{position:absolute;right:6px;top:6px;background:#07060d99}.fo-o[aria-pressed=true]{box-shadow:inset 0 0 0 2px #f2f0fb}.fo-o.pic{padding:0!important;overflow:hidden}.fo-o.pic img{width:100%;height:100%;min-height:96px;object-fit:cover}.fo-o.pic small{display:none}.fo-o.pic[aria-pressed=true] img{opacity:.75}
-.fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:8px!important}.fo-v em{font-style:normal;font-size:12.500px;font-weight:700;color:#ffd166}.fo-v b{color:var(--k,inherit)}.fo-v small.df{color:#f2f0fb;font-weight:650}.fo-v small.fo-own{color:var(--k);font-weight:650}.fo-v img{width:100%;height:84px;object-fit:contain;margin-bottom:6px}.fo-q .fo-v{margin-top:10px}.fo-df p.fo-own{box-shadow:inset 3px 0 var(--k,#cc7bff);background:color-mix(in srgb,var(--k,#cc27ff) 9%,#07060d)}.fo-df mark{display:inline;padding:0;font:inherit;color:inherit;border-radius:3px;background:color-mix(in srgb,var(--k,#cc27ff) 42%,#0000)}.fo-df p.by{padding-bottom:7px;color:var(--k);font-size:12px;font-weight:700}.fo-ch{margin:12px 0 0!important}.fo-ch li{display:grid;gap:3px;padding:10px 14px;margin-top:6px;border-radius:12px;background:#07060d;overflow-wrap:anywhere}.fo-ch b{font-size:13.500px;font-weight:650;color:#a8a3c0}.fo-ch i{font-style:normal;font-weight:700;font-size:12.500px;color:var(--k);margin-right:9px}.fo-ch u{text-decoration:none;color:#a8a3c0}
-.fo-pic{position:relative;display:block;width:100%;height:min(48dvh,460px);margin-bottom:12px;border-radius:14px;overflow:hidden;background:#07060d}.fo-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.fo-pic .on{opacity:1}
+.fo-v{display:flex;gap:10px}.fo-v button{flex:1;display:grid!important;justify-items:center;align-content:center;gap:4px;min-height:128px;padding:14px 8px!important;border-radius:18px;text-align:center!important;box-shadow:inset 0 0 0 1.300px #c8c4e647}.fo-v .fi{margin-bottom:6px}.fo-v b{overflow-wrap:anywhere}.fo-v small{color:#a8a3c0;font-size:12.500px}.fo-v [aria-checked=true]{box-shadow:inset 0 0 0 2.500px #f2f0fb}.fo-pic~.fo-v button{min-height:78px;padding:12px 8px!important}.fo-v em{font-style:normal;font-size:12.500px;font-weight:700;color:#ffd166}.fo-v b{color:var(--k,inherit)}.fo-v small.df{color:#f2f0fb;font-weight:650}.fo-v small.fo-own{color:var(--k);font-weight:650}.fo-v img{width:100%;height:84px;object-fit:contain;margin-bottom:6px}.fo-q .fo-v{margin-top:10px}.fo-df p.fo-own{box-shadow:inset 3px 0 var(--k,#cc7bff);background:color-mix(in srgb,var(--k,#cc27ff) 9%,#07060d)}.fo-df mark{display:inline;padding:0;font:inherit;color:inherit;border-radius:3px;background:color-mix(in srgb,var(--k,#cc27ff) 42%,#0000)}.fo-df small{display:block;padding:1px 0 7px;color:var(--k);font-size:12px;font-weight:700}.fo-ch{margin:12px 0 0!important}.fo-ch li{display:grid;gap:3px;padding:10px 14px;margin-top:6px;border-radius:12px;background:#07060d;overflow-wrap:anywhere}.fo-ch b{font-size:13.500px;font-weight:650;color:#a8a3c0}.fo-ch li>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fo-ch i{display:block;font-style:normal;font-weight:700;font-size:12px;color:var(--k)}.fo-ch u{text-decoration:none;color:#a8a3c0}
+.fo-pic{position:relative;display:block;width:100%;height:min(38dvh,400px,60vw);margin-bottom:12px;border-radius:14px;overflow:hidden;background:#07060d}.fo-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0}.fo-pic .on{opacity:1}
 .fo-h li{display:flex;align-items:center;gap:12px;min-height:58px}.fo-h div{flex:1;min-width:0}.fo-h b,.fo-h small{display:block;overflow-wrap:anywhere}.fo-h small{color:#a8a3c0;font-size:12.500px}.fo-h em{font-style:normal;color:#7dffd6;font-size:13.500px;padding:0 14px}.fo-h .fo-day{min-height:36px;align-items:end;color:#a8a3c0;font-size:13px}
 .fo-e .fo-f{min-height:64px}.fo-e .fo-day{display:flex;align-items:end;min-height:36px;padding-bottom:4px;color:#a8a3c0;font-size:13px}.fo-ok{color:#7dffd6}
 .fo-o.none{box-shadow:none;border:1.500px dotted #cfcbe466!important}.fo-o.none>:not(.fo-pre){opacity:.28}.fo-pre{position:absolute;inset:0;pointer-events:none}.fo-pic>span{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#a8a3c0;text-align:center}.fo-df p.was{box-shadow:inset 3px 0 #ff9d5c;background:#ff9d5c1c}.fo-one{display:grid;justify-items:center;gap:16px;padding:34px 12px;color:#c3bfda;text-align:center;overflow-wrap:anywhere}.fo-one.none .fi{opacity:.28}.fo-lv.fit{margin:0 0 6px!important}
@@ -515,7 +540,43 @@
     const oops = e => say(words(e));
 
     let was = '';
+    // Two songs are told apart by ear: the second goes on where the first was, so that he hears the same place in both.
+    const songs = new Map();
+    let sounding = null;
+    function song(id, path, whole, mark) {
+      const k = id + ':' + path + ':' + mark;
+      if (!songs.has(k)) {
+        const parts = [], next = from => cmd('folder_sound', { id, path, from }).then(r => {
+          parts.push(Uint8Array.from(atob(r.data), c => c.charCodeAt(0)));
+          const to = from + parts[parts.length - 1].length;
+          return to < whole && to > from ? next(to) : new Audio(URL.createObjectURL(new Blob(parts)));
+        });
+        if (songs.size > 3) for (const [q, a] of songs) { songs.delete(q); a.then(x => { x.pause(); URL.revokeObjectURL(x.src); }, () => {}); }
+        songs.set(k, next(0));
+        songs.get(k).catch(() => songs.delete(k));
+      }
+      return songs.get(k);
+    }
+    function hush() { if (sounding) sounding.pause(); sounding = null; }
+    function listen(q, i) {
+      const f = folder(), d = f && ((f.doubles || []).find(x => x.other === q.other) || (f.doubles || [])[0]);
+      if (!d) return;
+      const at = sounding ? sounding.currentTime : q.at || 0, stop = q.play === i;
+      hush();
+      q.at = at;
+      q.play = q.wait = null;
+      if (stop) { paintTop(); return; }
+      q.wait = i;
+      paintTop();
+      song(f.id, i ? d.other : d.main, d.sizes[i], d.shown).then(a => {
+        if (top !== q || q.wait !== i) return;
+        a.currentTime = a.duration && at >= a.duration ? 0 : at;
+        a.onended = () => { if (sounding === a) { sounding = null; q.at = 0; q.play = null; if (top === q) paintTop(); } };
+        return a.play().then(() => { if (top !== q || q.wait !== i) { a.pause(); return; } sounding = a; q.wait = null; q.play = i; paintTop(); });
+      }).catch(() => { if (top === q) { q.wait = null; paintTop(); say('This one cannot be played here'); } });
+    }
     function paintTop() {
+      if (sounding && (!top || top.k !== 'two')) hush();
       if (!top) { if (box.open) box.close(); was = ''; return; }
       const html = SHEETS[top.k](top, seen());
       if (!html) { shut(); return; }
@@ -741,8 +802,6 @@
     const folderOf = id => data.folders.find(f => f.id === id);
     const putBack = (id, e, only) => cmd('folder_put_back', Object.assign({ id, n: e.n }, only ? { only } : {}));
 
-    // The newer of the two is the one that is lit at first.
-    const newer = f => { const d = (f.doubles || [])[0]; return d && d.times_ms[1] > d.times_ms[0] ? 1 : 0; };
     const ACT = {
       close: shut, back,
       undo() { const u = undo; toast.hidden = true; undo = null; if (u) u(); },
@@ -765,9 +824,11 @@
       keepall() { answer({ delete: false }, 'They come back'); },
       delall() { answer({ delete: true }, 'Deleted. They can still be found in Earlier.'); },
       keepsome() { const keep = Object.keys(top.keep), n = top.list.length - keep.length; answer({ keep }, `Kept ${num(keep.length)}. The other ${num(n)} can still be found in Earlier.`); },
-      two(i) { open({ k: 'two', id: top.id, i: i ? +i : newer(folder()), blink: false }); },
-      side(i) { top.i = +i; top.blink = false; paintTop(); },
-      // About twice a second, both in the very same place; the lit one goes with it. What is kept is chosen standing still.
+      two(i) { open({ k: 'two', id: top.id, i: i ? +i : 0, blink: false }); },
+      flip() { top.i = 1 - top.i; top.blink = false; paintTop(); },
+      hear(i) { listen(top, +i); },
+      side(i) { top.i = top.pick = +i; top.blink = false; paintTop(); },
+      // About twice a second, both in the very same place; the name below goes with it. What is kept is chosen standing still.
       blink() {
         const q = top;
         q.blink = !q.blink;
@@ -777,7 +838,7 @@
           if (top !== q || !q.blink) { clearInterval(t); return; }
           q.i = 1 - q.i;
           box.querySelectorAll('.fo-pic img').forEach((e, i) => e.classList.toggle('on', i === q.i));
-          box.querySelectorAll('.fo-v button').forEach((e, i) => e.setAttribute('aria-checked', i === q.i));
+          box.querySelectorAll('.fo-now>span>span').forEach((e, i) => { e.hidden = i !== q.i; });
         }, 520);
       },
       keep(which) {
@@ -786,7 +847,7 @@
         q.busy = true;
         cmd('folder_keep', { id: f.id, other: d.other, shown: d.shown, which }).then(r => load().then(() => {
           const n = (data.folders.find(x => x.id === f.id) || {}).doubles || [];
-          if (top === q) { if (n.length) open({ k: 'two', id: f.id, i: newer({ doubles: n }) }); else shut(); }
+          if (top === q) { if (n.length) open({ k: 'two', id: f.id, i: 0 }); else shut(); }
           say(which === 'both' ? 'Kept both' : 'Kept that one', r && r.undo != null ? () => cmd('folder_undo', { undo: r.undo }).then(load, oops) : null);
         }), e => { q.busy = false; oops(e); load(); });
       },

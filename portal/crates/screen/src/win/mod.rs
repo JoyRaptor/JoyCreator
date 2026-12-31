@@ -61,7 +61,8 @@ pub fn now_us() -> u64 {
     ticks_to_us(t)
 }
 
-/// One screen and the graphics chip that draws it.
+/// One screen and the graphics chip that draws it. A clone is the same chip.
+#[derive(Clone)]
 pub struct Chip {
     pub(crate) device: ID3D11Device,
     pub(crate) context: ID3D11DeviceContext,

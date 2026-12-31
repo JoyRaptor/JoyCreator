@@ -288,7 +288,7 @@ function crossing() {
 }
 // Folders that are the same on his devices: the page of the phone too (portal/ui/folders.js). Without it, or before the engine knows them, nothing shows.
 const heard = {};
-const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canOpen: true, cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), look: () => ({ devices: S.devices, me: S.me, walls: Object.fromEntries(S.devices.filter(d => walls[d.id]).map(d => [d.id, 'data:image/jpeg;base64,' + walls[d.id]])) }), redraw: () => draw() });
+const keeps = window.PortalFolders?.start({ here: 'PC', pick: 'pick_place', canOpen: true, cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), look: () => ({ devices: S.devices, me: S.me, walls: Object.fromEntries([['me', walls.here], ...S.devices.map(d => [d.id, walls[d.id]])].filter(w => w[1]).map(w => [w[0], 'data:image/jpeg;base64,' + w[1]])) }), redraw: () => draw() });
 // This PC's own files (explorer.js). Until the engine answers for them the Files page is as it was.
 const files = window.PortalExplorer?.start({
   cmd: (n, a) => cmd(n, a), on: (n, f) => (heard[n] ||= []).push(f), redraw: () => draw(), stops: () => PortalColour.stops(colorObj('here')), name: nameOf, others: () => S.devices.length > 0,

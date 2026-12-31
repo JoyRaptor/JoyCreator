@@ -269,7 +269,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         return Math.round(ms / 1000f);
     }
 
-    private void measured(File film, long ms) throws Exception {
+    void measured(File film, long ms) throws Exception {
         Log.i(TAG, "SKIPPED: the Library's own measuring of the film's length: FFprobe is an ARM library and does not run on the emulator");
         String uri = Uri.fromFile(film).toString();
         VideoIndexRepository.getInstance(rig.app).persistDurationToDb(uri, ms, film.length(), film.lastModified());

@@ -1,0 +1,115 @@
+package com.fadcam.fadrec.ui;
+
+import static com.fadcam.fadrec.ui.HoverRig.byId;
+import static com.fadcam.fadrec.ui.HoverRig.main;
+import static com.fadcam.fadrec.ui.HoverRig.place;
+import static com.fadcam.fadrec.ui.HoverRig.quickTap;
+import static com.fadcam.fadrec.ui.HoverRig.shown;
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
+
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.dialogkit.JoyBanner;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.Set;
+
+/**
+ * STATE walk, the "Saved" notice after a take: the person goes on into the Library while it is still up and taps Screen in its
+ * row of kinds. The tap must choose Screen; the notice covers no button of the Library, and its own "Show in Library" still works.
+ * Once with Android's own times (the notice is up for 8 s) and once with its "time to take action" at 30 s.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StateWalkSavedNoticeTest extends StateWalkTakeCase {
+
+    @Test public void aQuickTapAtTheUsualTime() throws Exception {
+        for (int i = 0; i < 3; i++) if (quickTapOnScreen(false)) return;
+        assumeTrue("SKIPPED: this machine is too slow to reach the Library's row within the notice's 8 s, in three takes", false);
+    }
+
+    @Test public void aTapWithMoreTimeToAct() throws Exception {
+        assertTrue("the notice was gone before the tap", quickTapOnScreen(true));
+        View show = says(word(R.string.library_export_show));
+        assertNotNull("the notice still has its Show in Library", show);
+        String film = bare(only());
+        tap(show);
+        until("Show in Library shows the film", 15_000, () -> startsWith(film + ". ") != null);
+        sleep(1500);
+        rig.shot(shot("shown_in_library"));
+    }
+
+    /** One take, and into the Library at once; false when the notice went before the finger came. */
+    private boolean quickTapOnScreen(boolean longer) throws Exception {
+        Set<File> earlier = fresh();
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 40_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> clock() >= 4);
+        calm(longer);
+        hit(R.id.capture_record);
+        until("the notice", 60_000, () -> notice() != null);
+        long up = SystemClock.uptimeMillis();
+        for (File f : fresh()) if (!earlier.contains(f)) measured(f, 5000);      // before the Library looks at it
+        now(R.id.capture_back, "the lobby", R.id.lobby_library_door);
+        now(R.id.lobby_library_door, "the Library", R.id.library_dock);
+        String recordings = word(R.string.library_kind_recordings) + ": ";
+        String screen = "Recordings, " + word(R.string.library_source_screen) + ": ";
+        until("the Library's kinds", 10_000, () -> startsWith(recordings) != null);
+        if (startsWith(screen) == null) {
+            press(startsWith(recordings));
+            until("the row Camera, Screen", 10_000, () -> startsWith(screen) != null);
+        }
+        Rect button = place(startsWith(screen)), card = notice();
+        if (card == null) {
+            Log.i(TAG, "the notice went " + (SystemClock.uptimeMillis() - up) + " ms after it was seen, before the tap");
+            return false;
+        }
+        boolean over = Rect.intersects(card, button);
+        String where = "the notice " + card.toShortString() + ", Screen " + button.toShortString() + ", the dock " + place(byId(R.id.library_dock)).toShortString();
+        quickTap(button.exactCenterX(), button.exactCenterY());
+        long tapped = SystemClock.uptimeMillis() - up;
+        Log.i(TAG, "tapped " + tapped + " ms after the notice was seen; " + where);
+        rig.shot(shot(longer ? "tapped_30s" : "tapped"));
+        until("Screen is chosen by the tap; " + where, 5000, () -> { View v = startsWith(screen); return v != null && v.isSelected(); });
+        assertTrue("the notice lies over the button Screen: " + where, !over);
+        return true;
+    }
+
+    /** The one button at once, no waiting for the screen to come to rest. */
+    private static void now(int id, String what, int next) {
+        until("the button before " + what, 10_000, () -> shown(byId(id)));
+        press(byId(id));
+        until(what, 15_000, () -> shown(byId(next)));
+    }
+
+    private static void press(View v) {
+        Rect r = place(v);
+        quickTap(r.exactCenterX(), r.exactCenterY());
+    }
+
+    /** What is seen of the notice's card, or null when none is up. */
+    private static Rect notice() {
+        View card = main(() -> {
+            ViewGroup up = JoyBanner.showing();
+            return up == null ? null : up.getChildAt(0);
+        });
+        if (!shown(card)) return null;
+        Rect r = place(card);
+        return new Rect(r.left + card.getPaddingLeft(), r.top + card.getPaddingTop(), r.right - card.getPaddingRight(), r.bottom - card.getPaddingBottom());
+    }
+}

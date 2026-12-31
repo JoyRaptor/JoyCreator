@@ -415,8 +415,10 @@ final class SoundWalkRig {
 
     void tap(String what) throws Exception { tap(see(what, 8000)); }
 
-    private static void send(long downAt, int action, float x, float y, boolean wait) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait); }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait) {
+        MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         Emu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
@@ -429,15 +431,24 @@ final class SoundWalkRig {
         send(t, MotionEvent.ACTION_UP, x, y, true);
     }
 
-    /** Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. */
+    /**
+     * Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. Each touch bears
+     * the finger's own time: on a busy tablet the test itself got round to the second lift so late that the two were over 320 ms apart.
+     */
     static void doubleTapAt(float x, float y) {
-        for (int i = 0; i < 2; i++) {
-            long t = SystemClock.uptimeMillis();
-            send(t, MotionEvent.ACTION_DOWN, x, y, false);
-            SystemClock.sleep(50);
-            send(t, MotionEvent.ACTION_UP, x, y, false);
-            SystemClock.sleep(80);
+        long first = SystemClock.uptimeMillis();
+        for (long t = first; t <= first + 130; t += 130) {
+            until(t);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false);
+            until(t + 50);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false);
         }
+        SystemClock.sleep(80);
+    }
+
+    private static void until(long at) {
+        long left = at - SystemClock.uptimeMillis();
+        if (left > 0) SystemClock.sleep(left);
     }
 
     /** Words put into the text field a touch has opened, and OK. */
@@ -565,49 +576,13 @@ final class SoundWalkRig {
         Assert.assertEquals("a tap on " + c.getLabel() + " picks it", c.getId(), picked());
     }
 
-    private final StringBuffer touches = new StringBuffer();
-    private android.view.Window.Callback watched;
-
-    /** For now: when each touch was made, when the app got round to it, and what the row makes of it. */
-    private void watchTouches() throws Exception {
-        ui(() -> {
-            android.view.Window.Callback was = a.getWindow().getCallback();
-            if (was == watched) return null;
-            watched = (android.view.Window.Callback) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{android.view.Window.Callback.class}, (p, m, args) -> {
-                if (!"dispatchTouchEvent".equals(m.getName())) return m.invoke(was, args);
-                MotionEvent e = (MotionEvent) args[0];
-                long made = e.getEventTime(), got = SystemClock.uptimeMillis();
-                int what = e.getActionMasked();
-                Object r = m.invoke(was, args);
-                touches.append("[touch ").append(what).append(" made ").append(made % 100_000).append(" got +").append(got - made).append(" done +").append(SystemClock.uptimeMillis() - made)
-                        .append(" taken ").append(r).append(rowState()).append("] ");
-                return r;
-            });
-            a.getWindow().setCallback(watched);
-            return null;
-        });
-    }
-
-    private String rowState() {
-        try {
-            Object g = get(strip(), "layerGestureController");
-            StringBuilder b = new StringBuilder(" row{");
-            for (String f : new String[]{"active", "pendingBodyDown", "pickupArmed", "movedDuringGesture", "activeKind", "lastTapItemId", "lastTapUpMs"}) b.append(f).append('=').append(get(g, f)).append(' ');
-            return b.append("focus ").append(a.hasWindowFocus()).append('}').toString();
-        } catch (Exception e) { return " row{" + e + "}"; }
-    }
-
     /** Two taps on a sound's bar open its drawer. */
     void drawer(AudioClip c) throws Exception {
         pick(c);
         for (int go = 0; go < 3; go++) {
             if (look(v -> says(v, "Tap to type an exact percentage"), 1500) != null) return;
             float[] at = bar(c);
-            touches.setLength(0);
-            watchTouches();
             doubleTapAt(at[0], at[1]);
-            Emu.sleep(1500);
-            say("INFO  two taps at " + Math.round(at[0]) + ", " + Math.round(at[1]) + ": " + touches + rowState());
             // Long enough for a slow emulator: two more taps on a drawer that is just coming would put it away again.
             if (look(v -> says(v, "Tap to type an exact percentage"), 8000) != null) { Emu.sleep(1000); return; }
         }

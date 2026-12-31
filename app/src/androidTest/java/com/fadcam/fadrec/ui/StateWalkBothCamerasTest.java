@@ -68,12 +68,13 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         rig.shot(shot("before_stop"));
         int clock = stopByFinger();
         File film = only();
-        int length = finished(film, clock);
+        int length = filmed(film, clock);
 
         library(R.string.library_kind_recordings);
-        chip("Recordings, " + word(R.string.library_source_dual) + ": ");
         open(bare(film));
         plays(length, true);
+        chip("Recordings, " + word(R.string.library_source_dual) + ": ");
+        until("under Dual too", 15_000, () -> startsWith(bare(film) + ". ") != null);
     }
 
     @Test public void b_twoFiles() throws Exception {
@@ -113,11 +114,10 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         }
         Log.i(TAG, "the two files: " + fresh());
         assertNotNull("the second is named after the first: " + fresh(), first);
-        int length = finished(first, clock);
-        int other = finished(second, clock);
+        int length = filmed(first, clock);
+        int other = filmed(second, clock);
 
         library(R.string.library_kind_recordings);
-        chip("Recordings, " + word(R.string.library_source_dual) + ": ");
         open(bare(first));
         plays(length, true);
         open(bare(second));

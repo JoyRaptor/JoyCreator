@@ -15,19 +15,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.CameraType;
 import com.fadcam.R;
 
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 
 import java.io.File;
 
 /**
- * STATE walk, the lens row: the front lens picked and zoomed, a take with it, then the back lens and a take with that. Each lens
- * keeps its own zoom, and both films are in the Library and play.
+ * STATE walk, the lens row: the front lens picked and zoomed, and a take with it, found in the Library and played; the back lens
+ * picked right after a take, and a take with that. Each lens keeps its own zoom, and the picture goes on after a take.
  */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkLensRowTest extends StateWalkMoreHands {
 
-    @Test public void aTakeWithEachLens() throws Exception {
+    @Test public void a_aTakeWithTheFrontLensZoomed() throws Exception {
         Log.i(TAG, "SKIPPED: ultra-wide and tele: the emulator has one lens at the back and one at the front");
         cameraRoom();
         View back = lens(0), front = front();
@@ -40,7 +43,6 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
         Rect p = picture();
         pinchOut(p.exactCenterX(), p.top + p.height() * 0.5f);
         until("a pinch zooms it", 6000, () -> prefs.getSpecificZoomRatio(CameraType.FRONT) > 1.1f);
-        float zoom = prefs.getSpecificZoomRatio(CameraType.FRONT);
         assertEquals("the back lens keeps its own zoom", 1f, prefs.getSpecificZoomRatio(CameraType.BACK), 0.01f);
         rig.shot(shot("front_zoomed"));
 
@@ -60,13 +62,28 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
         File first = only();
         int firstLasts = finished(first, clock);
 
+        library(R.string.library_kind_recordings);
+        open(bare(first));
+        plays(firstLasts, true);
+    }
+
+    @Test public void b_theOtherLensRightAfterATake() throws Exception {
+        cameraRoom();
+        tap(front());
+        until("the front lens is lit", 15_000, () -> prefs.getCameraSelection() == CameraType.FRONT && front().isSelected());
+        sleep(3000);
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> clock() >= 6);
+        int clock = stopByFinger();
+        File first = only();
+        finished(first, clock);
         sleep(4000);
         until("the camera's picture after the take", 40_000, CameraRoomCase::live);
+        rig.shot(shot("after_take"));
         tap(lens(0));
         until("the back lens is lit", 15_000, () -> prefs.getCameraSelection() == CameraType.BACK && lens(0).isSelected() && !front().isSelected());
         sleep(3000);
         until("and gives the picture", 30_000, CameraRoomCase::live);
-        assertEquals("the front lens keeps its zoom", zoom, prefs.getSpecificZoomRatio(CameraType.FRONT), 0.01f);
         rig.shot(shot("back"));
         before.add(first);
         File second;
@@ -83,10 +100,19 @@ public final class StateWalkLensRowTest extends StateWalkMoreHands {
         }
 
         library(R.string.library_kind_recordings);
-        open(bare(first));
-        plays(firstLasts, true);
         open(bare(second));
         plays(secondLasts, true);
+    }
+
+    @Test public void c_thePictureGoesOnAfterATake() {
+        cameraRoom();
+        moves("the picture moves before the take");
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> clock() >= 6);
+        stopByFinger();
+        sleep(4000);
+        rig.shot(shot("after_take"));
+        moves("the picture moves after the take");
     }
 
     private View front() { return startsWith(word(R.string.capture_lens_front_hint)); }

@@ -5,6 +5,7 @@ import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
 import android.util.Log;
@@ -50,9 +51,8 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         sleep(1500);
         int at = clock();
         home();
-        shade(word(R.string.notification_video_recording_paused_description));
+        shade();
         press(word(R.string.button_resume));
-        until("the notification says it films", 15_000, () -> inShade(word(R.string.notification_video_recording_progress_description)) != null);
         closeShade();
         sleep(6000);
         comeBack();
@@ -64,31 +64,65 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
 
     @Test public void b_screenPausedCarriedOnAndStopped() throws Exception {
         Log.i(TAG, "SKIPPED: Android's question before a take of the screen: it is allowed beforehand, a script never answers it");
+        long began = screenTake();
+        long paused = SystemClock.elapsedRealtime();
+        sleep(6000);
+        press(word(R.string.button_resume));
+        long rested = SystemClock.elapsedRealtime() - paused;
+        until("the notification says it films", 15_000, () -> inShade(word(R.string.notification_video_recording_progress_description)) != null);
+        sleep(8000);
+        press(word(R.string.notification_action_stop));
+        int clock = Math.round((SystemClock.elapsedRealtime() - began - rested) / 1000f);
+        until("stopped from the notification", 30_000, () -> !prefs.isScreenRecordingInProgress());
+        Log.i(TAG, "by the watch the film should last " + clock + " s; the take rested " + rested + " ms");
+        closeShade();
+        comeBack();
+        until("Capture says it is over", 15_000, () -> !shown(byId(R.id.capture_time_pill)));
+        toTheFilm(clock);
+    }
+
+    /** Filming the screen, the app left, paused from the notification; when the take began by its clock. */
+    private long screenTake() {
         shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
         prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
         walkIn();
         mode(R.string.capture_ui_mode_screen_hint);
         hit(R.id.capture_record);
         until("filming", 30_000, () -> prefs.isScreenRecordingInProgress() && clock() >= 5);
+        long began = SystemClock.elapsedRealtime() - clock() * 1000L;
         home();
-        shade(word(R.string.notification_video_recording_progress_description));
+        shade();
         press(word(R.string.button_pause));
         until("the notification says it is paused", 15_000, () -> inShade(word(R.string.notification_video_recording_paused_description)) != null);
-        closeShade();
-        comeBack();
-        until("paused in Capture too", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
-        int at = clock();
-        stands("paused from the notification", 6000);
-        home();
-        shade(word(R.string.notification_video_recording_paused_description));
-        press(word(R.string.button_resume));
-        until("the notification says it films", 15_000, () -> inShade(word(R.string.notification_video_recording_progress_description)) != null);
+        return began;
+    }
+
+    @Test public void d_screenPausedAndTheClockInCapture() {
+        long began = screenTake();
+        int filmed = Math.round((SystemClock.elapsedRealtime() - began) / 1000f);
         closeShade();
         sleep(5000);
         comeBack();
-        until("carried on from the notification", 10_000, () -> clock() >= at + 5);
-        int clock = stopFromTheShade(word(R.string.notification_action_stop), () -> !prefs.isScreenRecordingInProgress());
-        toTheFilm(clock);
+        until("paused in Capture too", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
+        rig.shot(shot("paused"));
+        Log.i(TAG, "paused after " + filmed + " s, Capture's clock says " + clock() + " s");
+        stands("paused from the notification", 6000);
+        assertTrue("paused after " + filmed + " s, and Capture says " + clock() + " s", Math.abs(clock() - filmed) <= NEAR);
+    }
+
+    @Test public void e_cameraTheNotificationSaysHowItStands() {
+        cameraRoom();
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> clock() >= 4);
+        hit(R.id.capture_pause);
+        until("paused", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
+        home();
+        shade();
+        until("it says it is paused", 10_000, () -> inShade(word(R.string.notification_video_recording_paused_description)) != null);
+        press(word(R.string.button_resume));
+        sleep(4000);
+        rig.shot(shot("after_resume"));
+        until("it says it films", 15_000, () -> inShade(word(R.string.notification_video_recording_progress_description)) != null);
     }
 
     @Test public void c_cameraPaused() {
@@ -96,7 +130,7 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         hit(R.id.capture_record);
         until("filming", 30_000, () -> clock() >= 4);
         home();
-        shade(word(R.string.notification_video_recording_progress_description));
+        shade();
         press(word(R.string.button_pause));
         until("the notification says it is paused", 15_000, () -> inShade(word(R.string.notification_video_recording_paused_description)) != null);
     }
@@ -106,7 +140,7 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         int seen = clock();
         long since = SystemClock.elapsedRealtime();
         home();
-        shade(word(R.string.notification_video_recording_progress_description));
+        shade();
         press(word);
         int clock = seen + Math.round((SystemClock.elapsedRealtime() - since) / 1000f);
         until("stopped from the notification", 30_000, over);

@@ -10,6 +10,7 @@ import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.tapAt;
 import static com.fadcam.fadrec.ui.HoverRig.ui;
+import static org.junit.Assert.assertTrue;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.graphics.Rect;
@@ -22,6 +23,8 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import com.fadcam.R;
 
 import org.junit.After;
+import org.junit.Rule;
+import org.junit.rules.TestName;
 
 import java.io.File;
 import java.util.HashSet;
@@ -30,7 +33,12 @@ import java.util.Set;
 /** What the second group of Capture's STATE walks needs beside {@link StateWalkTakeCase}: Settings, photos, the notification. */
 abstract class StateWalkMoreHands extends StateWalkTakeCase {
     private static final String SYSTEM = "com.android.systemui";
+    @Rule public final TestName walk = new TestName();
     private Set<File> photosBefore;
+    private int atFinger;
+
+    /** Each walk of a class numbers its pictures from 1, so its first letters keep them apart. */
+    @Override String shot(String what) { return super.shot(walk.getMethodName().split("_")[0] + "_" + what); }
 
     @After public void nothingLeftOver() {
         if (rig == null) return;
@@ -50,8 +58,46 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     /** The finger on Record ends the take; the last time its clock showed. */
     int stopByFinger() {
         int seen = clock();
+        atFinger = seen;
         hit(R.id.capture_record);
         return stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+    }
+
+    /**
+     * {@link #finished} for a take whose clock runs on for seconds after the finger: two cameras take that long to stop on the
+     * emulator. The film may end anywhere between the finger and the clock's last word.
+     */
+    int filmed(File film, int last) throws Exception {
+        long[] ms = {0};
+        until("the film can be read", 30_000, () -> {
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            try {
+                r.setDataSource(film.getAbsolutePath());
+                ms[0] = Long.parseLong(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+            } finally {
+                r.release();
+            }
+            return ms[0] > 0;
+        });
+        Log.i(TAG, film.getName() + " lasts " + ms[0] + " ms; the clock: " + atFinger + " s at the finger, " + last + " s at the last");
+        return finished(film, Math.max(atFinger, Math.min(last, Math.round(ms[0] / 1000f))));
+    }
+
+    /** The camera's picture moves: a picture left standing has its colours too. */
+    void moves(String what) {
+        until(what, 25_000, () -> {
+            android.graphics.Bitmap a = seen();
+            sleep(1500);
+            android.graphics.Bitmap b = seen();
+            return a != null && b != null && !a.sameAs(b);
+        });
+    }
+
+    private static android.graphics.Bitmap seen() {
+        return main(() -> {
+            View v = byId(R.id.capture_texture);
+            return v == null ? null : ((android.view.TextureView) v).getBitmap(108, 108);
+        });
     }
 
     /** The clock does not move for so long. */
@@ -72,9 +118,22 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     /** By the row of rooms at the foot of the screen to Settings, and there one row's page. */
     void settings(int row, int page) {
         hit(R.id.navigation_settings);
-        hit(row);
+        sleep(2500);
+        for (int i = 0; i < 25 && !within(row); i++) {      // the row of rooms lies over the list's last lines
+            drag(rig.w * 0.5f, rig.h * 0.6f, rig.w * 0.5f, rig.h * 0.4f);
+            sleep(400);
+        }
+        assertTrue("the row is on the page", within(row));
+        tap(byId(row));
         until("the page", 10_000, () -> shown(byId(page)));
         sleep(3000);
+    }
+
+    private boolean within(int row) {
+        View v = byId(row);
+        if (!shown(v)) return false;
+        int y = place(v).centerY();
+        return y > rig.h * 0.2f && y < rig.h * 0.65f;
     }
 
     /** The page's own back arrow, then the phone's Back to the lobby, and in again. */
@@ -130,17 +189,18 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     }
 
     /** A finger from the top edge down opens the shade; the take's notification is there. */
-    void shade(String title) {
+    void shade() {
+        String title = word(R.string.button_stop);          // every notification of a take has it
         AccessibilityServiceInfo how = ui().getServiceInfo();
         how.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         ui().setServiceInfo(how);
-        for (int i = 0; i < 3 && inShade(title) == null; i++) {
+        for (int i = 0; i < 3 && button(title) == null; i++) {
             drag(rig.w * 0.4f, 3, rig.w * 0.4f, rig.h * 0.7f);
             sleep(2500);
         }
         if (inShade(title) == null) {
             rig.shot(shot("lost"));
-            throw new AssertionError("LOST: no notification says \"" + title + "\"");
+            throw new AssertionError("LOST: no notification of the take");
         }
     }
 

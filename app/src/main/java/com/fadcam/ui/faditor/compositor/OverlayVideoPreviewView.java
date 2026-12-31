@@ -569,12 +569,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             // that routing actually holds; a keyed PiP keeps its own tier and must NOT also be
             // drawn here.
             if (!fxRouted || videoW <= 0 || videoH <= 0) return null;
-            return pipFor(clip, videoW, videoH, null, 0);
+            return looked(pipFor(clip, videoW, videoH, null, 0), clip);
         }
         // A clip in the tier below the top-most: its own decoder, on its own composite input. Its still stands in
         // until that decoder has drawn.
         ExtraLive el = extraFor(clip);
-        if (showsLive(el)) return pipFor(clip, el.videoW, el.videoH, null, el.slot);
+        if (showsLive(el)) return looked(pipFor(clip, el.videoW, el.videoH, null, el.slot), clip);
         StillFrame sf = stills.get(clip.getId());
         android.graphics.Bitmap b = sf == null ? null : sf.bitmap;
         if (b == null || b.isRecycled()) {
@@ -582,7 +582,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " (stills has " + stills.size() + ")");
             return null;
         }
-        return pipFor(clip, b.getWidth(), b.getHeight(), b, 0);
+        return looked(pipFor(clip, b.getWidth(), b.getHeight(), b, 0), clip);
+    }
+
+    /** With the clip's look. A clip read as another's matte goes without: the film's does. */
+    @Nullable
+    private static FxPreviewTextureView.Pip looked(@Nullable FxPreviewTextureView.Pip p, @NonNull Clip clip) {
+        return p == null ? null : p.withLook(com.fadcam.ui.faditor.effects.LookTablePass.Look.of(clip.getEffectStack()));
     }
 
     /** The active ordinary decoder's display size, when its preview input is routed. */

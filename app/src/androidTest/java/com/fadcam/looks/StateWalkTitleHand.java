@@ -150,7 +150,7 @@ final class StateWalkTitleHand {
         return n;
     }
 
-    private static boolean isWhite(int p) { return Math.min(Color.red(p), Math.min(Color.green(p), Color.blue(p))) > 170; }
+    static boolean isWhite(int p) { return Math.min(Color.red(p), Math.min(Color.green(p), Color.blue(p))) > 170; }
 
     /** A layer cut in two at this moment by the strip's Split. */
     void splitLayer(TextOverlayItem o, long at) {

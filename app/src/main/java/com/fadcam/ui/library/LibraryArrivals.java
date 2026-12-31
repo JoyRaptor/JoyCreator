@@ -32,12 +32,49 @@ public final class LibraryArrivals {
      */
     public static volatile int debugNewsMs = 0;
 
+    /** What an export brought into the folder, until the folder's own list on the disk holds it. The app's private storage, never in a backup: it names this phone's folder. */
+    private static java.io.File notes(@NonNull android.content.Context app) {
+        return new java.io.File(app.getNoBackupFilesDir(), "folder-arrivals");
+    }
+
+    /**
+     * LIB-indexrace (12-31): the app only. The list is written here for what a guest brought in: an export that wrote it itself met
+     * the app's own save, one was told as failed and the list was lost. Folder thread. When it can't be written the note stays.
+     */
+    private static void takeIn(@NonNull android.content.Context app, @NonNull JoyFolder jf, @Nullable String came) {
+        if (jf.isGuest()) return;
+        try {
+            java.util.List<String> in = com.fadcam.joyfolder.FolderArrivals.takeIn(notes(app), String.valueOf(jf.fs.place()), jf);
+            if (came != null && !in.contains(came)) jf.saveIndex();   // it could not leave a note (a full phone)
+            if (!in.isEmpty()) FLog.i(TAG, "on the folder's list now: " + in);
+        } catch (java.io.IOException | RuntimeException e) {
+            FLog.w(TAG, "not on the folder's list yet; tried again at the next start", e);
+        }
+    }
+
+    /** At the start of the app: what an export brought in while the app was closed. */
+    public static void onAppStart(@NonNull android.content.Context c) {
+        final android.content.Context app = c.getApplicationContext();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            if (!com.fadcam.joyfolder.FolderArrivals.any(notes(app))) return;
+            JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(app);
+            if (jf != null) takeIn(app, jf, null);
+        });
+    }
+
     public static void install(@NonNull android.content.Context c) {
         final android.content.Context app = c.getApplicationContext();
         final int me = android.os.Process.myPid();
         JoyFolder.setPlacedListener((folder, rel, size, modified, origin) -> {
             com.fadcam.joyfolder.FolderIndex.Item fi = folder.index.get(rel);
             shelve(folder, rel, origin);
+            if (folder.isGuest()) {
+                try {   // before the app is told: it may be closed, or close before it has written the list
+                    com.fadcam.joyfolder.FolderArrivals.note(notes(app), String.valueOf(folder.fs.place()), folder, rel);
+                } catch (java.io.IOException | RuntimeException e) {
+                    FLog.w(TAG, "no note of " + rel, e);
+                }
+            }
             // The Library lives in the main process; an export finishes in ":export". Tell every process.
             try {
                 app.sendBroadcast(new android.content.Intent(ACTION_PLACED).setPackage(app.getPackageName())
@@ -61,6 +98,7 @@ public final class LibraryArrivals {
                     // This process's copy of the index learns the file as the writer's did (origin, fingerprint).
                     jf.index.put(rel, size, modified, fp, origin);
                     shelve(jf, rel, origin);
+                    takeIn(app, jf, rel);
                 });
             }
         };

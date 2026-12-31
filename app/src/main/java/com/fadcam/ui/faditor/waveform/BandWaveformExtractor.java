@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.BandedWaveformData;
 
+import cc.joycreator.tape.HalfTape;
 import cc.joycreator.tape.SightFirst;
 import cc.joycreator.tape.TapeGrowth;
 
@@ -106,19 +107,26 @@ public class BandWaveformExtractor {
             java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
     /** What is being read now is not wanted any more: it stops and nobody is told. */
     private volatile boolean dropped;
+    /** Another number since something was dropped: what began before that is not wanted, whatever was asked for since. */
+    private volatile int round;
+    /** A sound that is read from its start stands still while another one gets what is in sight, and no more. */
+    private volatile boolean aside;
 
     public BandWaveformExtractor(@NonNull Context context) {
         this.context = context.getApplicationContext();
     }
 
     public void shutdown() {
-        executor.shutdownNow();
+        for (Runnable r : executor.shutdownNow()) if (r instanceof Growing) ((Growing) r).half.close();
     }
 
     /** Nothing asked for up to now is wanted any more (the bands are split elsewhere): what waits goes, what runs stops. */
     public void forget() {
         dropped = true;
-        executor.getQueue().clear();
+        round++;
+        List<Runnable> waited = new ArrayList<>();
+        executor.getQueue().drainTo(waited);
+        for (Runnable r : waited) if (r instanceof Growing) ((Growing) r).half.close();
     }
 
     private volatile boolean peaksToo;
@@ -147,6 +155,7 @@ public class BandWaveformExtractor {
                           @Nullable TapeGrowth.Look look, @Nullable TapeWaveformStyle style, @NonNull Callback callback) {
         executor.execute(() -> {
             dropped = false;
+            int mine = round;
             try {
                 BandedWaveformData cached = readCache(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn);
@@ -170,8 +179,8 @@ public class BandWaveformExtractor {
                     return;
                 }
                 BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz,
-                        presenceOn, callback::onProgress);
-                if (dropped) return;
+                        presenceOn, callback::onProgress, look == null || style == null ? null : new Straight(endMs, lowHz, presHz, highHz, presenceOn, style, callback));
+                if (dropped || mine != round) return;
                 finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, data);
             } catch (Exception e) {
                 if (dropped) return;
@@ -215,11 +224,13 @@ public class BandWaveformExtractor {
         final TapeWaveformStyle style;
         final Callback callback;
         final TapeGrowth growth;
+        final HalfTape half;
         final long begun = System.nanoTime();
+        private boolean opened;
         private long shownAt;
 
         Growing(Uri uri, Uri from, Probe probe, long startMs, long endMs, long start, long end, int lowHz, int presHz, int highHz,
-                boolean presenceOn, TapeGrowth.Look look, TapeWaveformStyle style, Callback callback) {
+                boolean presenceOn, TapeGrowth.Look look, TapeWaveformStyle style, Callback callback) throws java.io.IOException {
             this.uri = uri;
             this.from = from;
             this.startMs = startMs;
@@ -235,40 +246,57 @@ public class BandWaveformExtractor {
             firstSample = Math.round(start * (double) rate / 1000);
             int frames = (int) Math.ceil((end - start) * (double) rate / 1000 / HOP);
             growth = new TapeGrowth(frames, rate / (float) HOP, start, probe.durationUs / 1000, new int[]{lowHz, presHz, highHz}, presenceOn);
+            File kept = cacheFile(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn), is = "file".equals(uri.getScheme()) && uri.getPath() != null ? new File(uri.getPath()) : null;
+            half = new HalfTape(new File(kept.getPath() + HalfTape.END), CACHE_VERSION + "|" + kept.getName() + "|" + rate + "|" + start + "|" + probe.durationUs
+                    + "|" + (is == null ? "" : is.length() + "|" + is.lastModified()), frames);
         }
 
         /** Reads on, on the one reading thread, until all is read or another sound's turn has come. */
         @Override public void run() {
             dropped = false;
             List<Future<?>> all = new ArrayList<>();
+            boolean turn = false;
             try {
+                if (!opened) {
+                    opened = true;
+                    int kept = half.open(growth);
+                    if (kept > 0) FLog.d(TAG, "Band extraction goes on where it was left: " + Math.round(growth.part() * 100) + " % is there");
+                    if (kept > 0) show(true);
+                }
                 for (int i = 0; i < PARALLELISM; i++) all.add(WORKERS.submit(() -> { some(); return null; }));
                 for (Future<?> f : all) f.get();
                 if (dropped) return;
                 if (!growth.whole()) {
                     executor.execute(this);   // behind the ones that wait
+                    turn = true;
                     return;
                 }
                 FLog.d(TAG, "Band extraction by stretches took " + (System.nanoTime() - begun) / 1_000_000 + "ms complete=" + growth.sound());
                 finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, growth.done());
+                half.drop();
             } catch (Exception e) {
                 for (Future<?> f : all) f.cancel(true);
                 if (dropped || executor.isShutdown()) return;
                 FLog.w(TAG, "Reading by stretches failed; the sound is read in one go", e);
                 try {
                     BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback::onProgress);
-                    if (!dropped) finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, data);
+                    if (!dropped) {
+                        finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, data);
+                        half.drop();
+                    }
                 } catch (Exception x) {
                     if (dropped) return;
                     FLog.e(TAG, "Band waveform extraction failed", x);
                     callback.onError(x.getMessage() != null ? x.getMessage() : "extraction failed");
                 }
+            } finally {
+                if (!turn) half.close();
             }
         }
 
         private void some() throws Exception {
             for (boolean read = false; !dropped && !Thread.currentThread().isInterrupted(); read = true) {
-                if (read && !executor.getQueue().isEmpty() && growth.has(look.at())) return;
+                if (read && (aside || !executor.getQueue().isEmpty()) && growth.has(look.at())) return;
                 int[] s = growth.next(look.at());
                 if (s == null) return;
                 long a = firstSample + s[0] * (long) HOP, b = firstSample + s[1] * (long) HOP;
@@ -278,7 +306,7 @@ public class BandWaveformExtractor {
                 if (sight) SightFirst.begin();
                 try {
                     r = extractRange(from, a, b, true, lowHz, presHz, highHz, presenceOn, null, n -> !growth.seen(look.at(), s[0], s[1])
-                            && (growth.wants(look.at()) || n >= growth.per && othersWant()));
+                            && (growth.wants(look.at()) || n >= growth.per && (aside || othersWant())));
                 } finally {
                     if (sight) SightFirst.end();
                 }
@@ -295,14 +323,9 @@ public class BandWaveformExtractor {
                     if (to == s[0]) continue;
                 }
                 growth.put(s[0], to, env, r.peak.a, r.env[0].n, after, r.stopped || r.complete);
+                if (r.stopped || r.complete) half.add(s[0], to, env, r.peak.a, r.env[0].n, after);
                 show(growth.seen(look.at(), s[0], s[1]));
             }
-        }
-
-        /** Whether a sound that waits has something in sight that is not read; one that was only just asked for counts as such. */
-        private boolean othersWant() {
-            for (Runnable w : executor.getQueue()) if (!(w instanceof Growing) || ((Growing) w).growth.wants(((Growing) w).look.at())) return true;
-            return false;
         }
 
         /** What is in sight is shown sooner than what is not: each time costs the screen a drawing. */
@@ -318,12 +341,71 @@ public class BandWaveformExtractor {
         }
     }
 
+    /** Whether a sound that waits has something in sight that is not read; one that was only just asked for counts as such. */
+    private boolean othersWant() {
+        for (Runnable w : executor.getQueue()) if (!(w instanceof Growing) || ((Growing) w).growth.wants(((Growing) w).look.at())) return true;
+        return false;
+    }
+
+    /** A long recording that cannot be entered in the middle is read from its start; what is read of it so far is shown on the way. */
+    private final class Straight {
+        final long endMs;
+        final int[] splits;
+        final boolean presenceOn;
+        final TapeWaveformStyle style;
+        final Callback callback;
+        private TapeGrowth growth;
+        private int told;
+        private long shownAt;
+
+        Straight(long endMs, int lowHz, int presHz, int highHz, boolean presenceOn, TapeWaveformStyle style, Callback callback) {
+            this.endMs = endMs;
+            this.splits = new int[]{lowHz, presHz, highHz};
+            this.presenceOn = presenceOn;
+            this.style = style;
+            this.callback = callback;
+        }
+
+        /** So much is through the filters, and nothing is at them now. */
+        void at(BandCtx[] bands, FloatList peak, long firstUs, int rate, long durationUs) {
+            long start = Math.max(0, firstUs / 1000), end = Math.min(durationUs / 1000, endMs);
+            if (end - start < PARALLEL_MIN_SPAN_MS) return;
+            if (growth == null) growth = new TapeGrowth((int) Math.ceil((end - start) * (double) rate / 1000 / HOP), rate / (float) HOP, start, durationUs / 1000, splits, presenceOn);
+            int to = Math.min(growth.frames(), Math.min(bands[0].env.n, peak.n)) / growth.per * growth.per;
+            if (to > told) {
+                float[][] env = new float[bands.length][];
+                for (int b = 0; b < env.length; b++) env[b] = bands[b] == null ? null : java.util.Arrays.copyOfRange(bands[b].env.a, told, to);
+                growth.put(told, to, env, java.util.Arrays.copyOfRange(peak.a, told, to), to - told, 0, true);
+                told = to;
+                long now = System.nanoTime() / 1_000_000;
+                if (shownAt == 0 || now - shownAt >= 700) {
+                    shownAt = now;
+                    if (growth.shape(style.smooth, style.contrast, style.perBandNormalize)) callback.onGrown(growth);
+                }
+            }
+            Runnable w = othersWant() ? executor.getQueue().poll() : null;
+            if (w == null) return;
+            aside = true;
+            try {
+                w.run();
+            } finally {
+                aside = false;
+            }
+        }
+    }
+
     /** Synchronous extraction. Call off the main thread. */
     @NonNull
     public BandedWaveformData extract(@NonNull Uri uri, long startMs, long endMs,
                                       int lowHz, int presHz, int highHz, boolean presenceOn,
                                       @Nullable WaveformExtractor.ProgressListener progress)
             throws Exception {
+        return extract(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, progress, null);
+    }
+
+    @NonNull
+    private BandedWaveformData extract(@NonNull Uri uri, long startMs, long endMs, int lowHz, int presHz, int highHz, boolean presenceOn,
+                                       @Nullable WaveformExtractor.ProgressListener progress, @Nullable Straight way) throws Exception {
         long t0 = System.nanoTime();
         Uri decodeUri = resolveDecodeUri(context, uri);
         Probe probe = probe(decodeUri);
@@ -346,7 +428,7 @@ public class BandWaveformExtractor {
         }
         if (out == null) {
             out = extractPipelined(decodeUri, clampedStartMs, endMs,
-                    lowHz, presHz, highHz, presenceOn, progress);
+                    lowHz, presHz, highHz, presenceOn, progress, way);
         }
         FLog.d(TAG, "Band extraction " + mode + " span=" + spanMs + "ms took "
                 + ((System.nanoTime() - t0) / 1_000_000) + "ms complete=" + out.complete);
@@ -690,8 +772,9 @@ public class BandWaveformExtractor {
     private BandedWaveformData extractPipelined(@NonNull Uri uri, long startMs, long endMs,
                                                 int lowHz, int presHz, int highHz,
                                                 boolean presenceOn,
-                                                @Nullable WaveformExtractor.ProgressListener progress)
+                                                @Nullable WaveformExtractor.ProgressListener progress, @Nullable Straight way)
             throws Exception {
+        int mine = round;
         long startUs = Math.max(0, startMs) * 1000L;
         long endUs = endMs >= FULL_END / 2 ? FULL_END : Math.max(startMs + 1, endMs) * 1000L;
         MediaExtractor extractor = new MediaExtractor();
@@ -743,7 +826,7 @@ public class BandWaveformExtractor {
             float lastReported = 0f;
             int drainStalls = 0;
             while (!outputDone) {
-                if (dropped || Thread.currentThread().isInterrupted()) {
+                if (dropped || mine != round || Thread.currentThread().isInterrupted()) {
                     endedEarly = true;
                     break;
                 }
@@ -795,6 +878,7 @@ public class BandWaveformExtractor {
                             if (fillN == BATCH_SAMPLES) {
                                 for (Future<?> f : inflight) f.get();
                                 inflight.clear();
+                                if (way != null) way.at(ctxs, peak, firstSampleUs, sampleRate, durationUs);
                                 float[] tmp = busy;
                                 busy = filling;
                                 filling = tmp;

@@ -56,6 +56,8 @@ public final class StateWalkMaskPictureTest {
             h.look.step("the-film-is-the-preview", () -> h.filmIsThePreview(h.export(), "5-film", AT, masked));
             h.look.step("a-second-shape-subtracts", () -> {
                 h.maskTab(red, 0.42f, 0.62f, false);
+                // Back from the export with the tab open again: the mask still cuts, its hidden part faint.
+                h.aided("6-tab-open-after-the-film", h.pictureNow("6-tab-open-after-the-film"), with[1], without[1], mask, 1 / 3f, false);
                 h.addMask(50, 50, 16, 16);
                 h.pressInDrawer("Subtract");
                 h.look.shot("subtract");

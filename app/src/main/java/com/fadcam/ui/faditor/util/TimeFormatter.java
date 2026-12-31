@@ -29,13 +29,13 @@ public final class TimeFormatter {
 
     /**
      * SPEC_C: a time somebody typed, in milliseconds: {@code [h:]mm:ss[.fff]} or plain seconds ({@code 4.5}, {@code 90},
-     * with or without an {@code s}). Anything else is -1, so the caller can say so instead of quietly using another time.
+     * with or without an {@code s}). A comma counts as a point. Anything else is -1, so the caller can say so instead of quietly using another time.
      *
      * <p>Held by {@code bash tools/jvm-harness/run-frame-time.sh}.</p>
      */
     public static long parseTimecodeMs(@Nullable String raw) {
         if (raw == null) return -1L;
-        String s = raw.trim().toLowerCase(Locale.US);
+        String s = raw.trim().toLowerCase(Locale.US).replace(',', '.');
         if (s.isEmpty()) return -1L;
         if (s.endsWith("s")) s = s.substring(0, s.length() - 1).trim();
         if (s.isEmpty() || s.contains("-")) return -1L;

@@ -17801,7 +17801,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             frameTimeInput.setSingleLine(true);
             frameTimeInput.setTextColor(Studio.INK);
             frameTimeInput.setTextSize(14);
-            frameTimeInput.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+            frameTimeInput.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
             frameExtras.addView(frameTimeInput);
 
             final TextView frameError = new TextView(this);
@@ -17862,7 +17862,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 et.setSelectAllOnFocus(true);
                 et.setTextColor(Studio.INK);
                 et.setTextSize(14);
-                et.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+                et.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
                 et.setHint(R.string.export_range_hint);
             }
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeFrom, getString(R.string.export_range_from_desc));
@@ -36903,6 +36903,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** STU-lookprev: the GL preview, which this tick tells the playhead clip's look (its colour table). */
+    @Nullable private com.fadcam.ui.faditor.compositor.FxPreviewTextureView glPreview;
+
     /** The texts and pictures the composite says it draws, and those whose own views are hidden for it. */
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
@@ -36935,12 +36938,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */
-
     private void syncGlAdjustmentPreview(long absoluteMs) {
         if (fxLivePreview == null) {
             com.fadcam.ui.faditor.compositor.FxPreviewTextureView v =
                     findViewById(R.id.fx_preview_view);
             if (v == null) return;
+            glPreview = v;
             if (com.fadcam.BuildConfig.DEBUG) {
                 if (getIntent().getBooleanExtra("studio_debug_motion_preview_timing", false)) {
                     v.enableMotionPreviewTiming();
@@ -37205,6 +37208,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
+        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
+        glPreview.setLook(under == null ? null
+                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 
@@ -56523,8 +56529,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.studio_ui_m_ss);
-        input.setInputType(android.text.InputType.TYPE_CLASS_DATETIME
-                | android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
+        input.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
         input.setText(TimeFormatter.formatAuto(editorTimeline.getPlayheadPositionMs()));
         input.setSelectAllOnFocus(true);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);

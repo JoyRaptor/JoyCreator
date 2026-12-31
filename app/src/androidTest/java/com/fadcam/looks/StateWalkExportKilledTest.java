@@ -66,12 +66,12 @@ public final class StateWalkExportKilledTest {
 
     /** When the service last wrote that it had begun: its first act after coming to the front. */
     @SuppressWarnings("deprecation")
-    private static long begun() {
+    static long begun() {
         return Look.app().getSharedPreferences("faditor_export", Context.MODE_MULTI_PROCESS).getLong("running_started_at", 0L);
     }
 
     /** The export's process, 0 when there is none. */
-    private static int pid() {
+    static int pid() {
         ActivityManager am = (ActivityManager) Look.app().getSystemService(Context.ACTIVITY_SERVICE);
         List<ActivityManager.RunningAppProcessInfo> all = am.getRunningAppProcesses();
         if (all != null) for (ActivityManager.RunningAppProcessInfo p : all) {
@@ -81,7 +81,7 @@ public final class StateWalkExportKilledTest {
     }
 
     /** One left from an earlier export is already loaded: it would answer at once. */
-    private static void endOldOne() {
+    static void endOldOne() {
         for (int i = 0; i < 40 && pid() != 0; i++) {
             Process.killProcess(pid());
             Look.sleep(250);
@@ -90,7 +90,7 @@ public final class StateWalkExportKilledTest {
     }
 
     /** Watches for the next export process and holds it still: its number once held, -1 when none came or it could not be held. */
-    private static AtomicInteger holdTheNextOne() {
+    static AtomicInteger holdTheNextOne() {
         AtomicInteger held = new AtomicInteger();
         new Thread(() -> {
             long end = SystemClock.uptimeMillis() + 55_000;

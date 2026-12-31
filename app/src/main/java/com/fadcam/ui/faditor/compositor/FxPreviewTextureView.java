@@ -1322,6 +1322,10 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private volatile CompositePlan plan;
     /** The clip grade, or null when the clip under the playhead has none. */
     @Nullable private volatile Grade grade;
+    /** STU-lookprev: the colour table of the playhead clip's look, or null; see {@link #setLook}. */
+    @Nullable private volatile com.fadcam.ui.faditor.effects.LookTablePass.Look look;
+    /** GL thread: its table and shader, made at the first look. */
+    @Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
     /**
      * The CLIP CROP under the playhead, as fractions {@code {left, top, right, bottom}} with a
      * TOP-LEFT origin — the exact array {@code Clip.effectiveCropFractions()} returns — or null
@@ -1712,6 +1716,14 @@ public class FxPreviewTextureView extends TextureView
         grade = g;
         requestFrame();
     }
+
+    /**
+     * STU-lookprev: the colour table of the look on the clip under the playhead (Warm, Cool, a pack's grade), or null for
+     * none. Drawn before {@link #setGrade}'s sliders and the clip's effect cards, the one order the film has:
+     * the table, then the cards, and the sliders are cards there. Asks for no frame: the editor says it just before the sync that
+     * gives the grade, and that one does.
+     */
+    public void setLook(@Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look l) { look = l; }
 
     /**
      * The crop the chain must apply to the base frame, or null for none.
@@ -2164,6 +2176,7 @@ public class FxPreviewTextureView extends TextureView
             dissolveTexId = 0;
             dissolveUploaded = null;
             if (dissolveLookDrawn != null) dissolveStage.forget();
+            lookTable = null;
             transitionPrograms.clear();
             overlayTexIds.clear();
             overlayUploaded.clear();
@@ -2505,9 +2518,22 @@ public class FxPreviewTextureView extends TextureView
             // 2 — the CLIP grade, before any composited item, exactly as the export chain
             //     orders them (ExportManager:2560 against the PiP block at :2714).
             Grade g = grade;
-            if (!degraded && g != null && g.rendersAnything()) {
-                drawGrade(g, cur, 1, vw, vh);
-                cur = 1;
+            var table = look;
+            boolean graded = !degraded && g != null && g.rendersAnything();
+            boolean looked = !degraded && table != null && lookReady(table);
+            if (looked) {
+                // First, as in the film: an export is made from a saved copy, whose sliders are effect cards, and those run
+                // after the table. The table is on the clip before it lies on the canvas: the bars beside it stay black.
+                int dst = cur == 1 ? 0 : 1;   // a cropped picture is in 1 already
+                lookTarget(dst, clipRect(cropRect, vw, vh), vw, vh);
+                lookTable.draw(table, targets[cur][0]);
+                GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+                cur = dst;
+            }
+            if (graded) {
+                int dst = cur == 1 ? 0 : 1;
+                drawGrade(g, cur, dst, vw, vh);
+                cur = dst;
             }
 
             // 2a — the MASTER (spine) clip's OWN FxStack, over the whole frame, after the crop
@@ -3249,16 +3275,8 @@ public class FxPreviewTextureView extends TextureView
         int sw = sourceW > 0 ? sourceW : vw;
         int sh = sourceH > 0 ? sourceH : vh;
         float[] pr = pictureRect(vw, vh);
-        float contentAspect = (cw * sw) / (ch * sh);
-        float frameAspect = (float) vw / (float) vh;
-        float dw, dh;
-        if (contentAspect >= frameAspect) {
-            dw = 1f;
-            dh = frameAspect / contentAspect;
-        } else {
-            dh = 1f;
-            dw = contentAspect / frameAspect;
-        }
+        float[] fit = croppedFit(cw * sw, ch * sh, vw, vh);
+        float dw = fit[0], dh = fit[1];
         int dst = src == 0 ? 1 : 0;
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         // The bars must be TRANSPARENT, not stale pixels from whatever last used this FBO —
@@ -3280,8 +3298,53 @@ public class FxPreviewTextureView extends TextureView
         return dst;
     }
 
+    /** A picture of these measures fit-centred in the frame: its width and height as shares of the frame's. */
+    @NonNull
+    private static float[] croppedFit(float w, float h, int vw, int vh) {
+        float contentAspect = w / h, frameAspect = (float) vw / (float) vh;
+        return contentAspect >= frameAspect ? new float[]{1f, frameAspect / contentAspect}
+                : new float[]{contentAspect / frameAspect, 1f};
+    }
+
+    /** Whether this look's table can be drawn. Loads it the first time; a look already drawn costs one look-up. */
+    private boolean lookReady(@NonNull com.fadcam.ui.faditor.effects.LookTablePass.Look l) {
+        if (lookTable == null) lookTable = new com.fadcam.ui.faditor.effects.LookTablePass(getContext());
+        return lookTable.ready(l);
+    }
+
+    /** The clip's own picture in the frame, in pixels from the foot: {x, y, width, height}; null when it fills the frame. */
+    @Nullable
+    private int[] clipRect(@Nullable float[] c, int vw, int vh) {
+        float w, h;
+        float cw = c != null && c.length == 4 ? c[2] - c[0] : 0f, ch = c != null && c.length == 4 ? c[3] - c[1] : 0f;
+        if (cw > 0.001f && ch > 0.001f && cw <= 1f && ch <= 1f) {   // drawCrop's own terms
+            float[] fit = croppedFit(cw * (sourceW > 0 ? sourceW : vw), ch * (sourceH > 0 ? sourceH : vh), vw, vh);
+            w = fit[0];
+            h = fit[1];
+        } else {
+            float[] pr = pictureRect(vw, vh);
+            w = pr[2];
+            h = pr[3];
+        }
+        int x = Math.round((1f - w) / 2f * vw), y = Math.round((1f - h) / 2f * vh);
+        return x <= 0 && y <= 0 ? null : new int[]{x, y, vw - 2 * x, vh - 2 * y};
+    }
+
+    /** Draw into this target next, and only where the clip's picture is: clear beside it. */
+    private void lookTarget(int dst, @Nullable int[] on, int vw, int vh) {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+        GLES20.glViewport(0, 0, vw, vh);
+        if (on == null) return;
+        GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glClearColor(0f, 0f, 0f, 0f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+        GLES20.glScissor(on[0], on[1], on[2], on[3]);
+    }
+
     /** The clip colour grade: {@code src} → {@code dst}, one pass, media3's own math. */
-    private void drawGrade(@NonNull Grade g, int src, int dst, int vw, int vh) {        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+    private void drawGrade(@NonNull Grade g, int src, int dst, int vw, int vh) {
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         GLES20.glViewport(0, 0, vw, vh);
         GLES20.glUseProgram(gradeProgram);
         bindQuad(gradeProgram);
@@ -5132,6 +5195,8 @@ public class FxPreviewTextureView extends TextureView
                 }
                 dissolveUploaded = null;
                 if (dissolveStage != null) dissolveStage.release();
+                if (lookTable != null) lookTable.release();
+                lookTable = null;
                 for (java.util.Map.Entry<String, Integer> e : overlayTexIds.entrySet()) {
                     try { GLES20.glDeleteTextures(1, new int[]{e.getValue()}, 0); } catch (Exception ignored) {}
                 }

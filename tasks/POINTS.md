@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 420 points**
+**Total open: 416 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 98 |
+| Studio | 94 |
 | JoyBrush | 84 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,20 +35,21 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **420** |
+| **Total** | **416** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (98)
+## Studio (94)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
+| STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-cutframes | First half NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): split at 2.5 and 5.0 s, 240 of 240 frames, every frame after both cuts is the source's frame of the same number; the standing picture is the emulator's decoder (StateWalkCutFramesTest stays red there for that). Second half mended and landed 12-30 (what ends exactly at a cut is off the first film picture after it). Left: that second half seen on a phone | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
-| STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-w-smalls | Small, from the hands-on walk on the Note 9 (group 2): within 20 to 30 px of a cut the chosen clip's end handle swallows the tap; after an Opacity drag a white line lies across the film row; a film clip's Volume panel has no fades | 1 | hands-on walk 12-30 | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): Stained Glass, LED Board, Flag Wave and Steamed Glass each export whole with the effect in the film (tasks/screens/walk-studio-20261230/four-effects-exported.jpg); the emulator's own encoder was the cause. A look note: Steamed Glass drops sit in a regular grid | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -69,9 +70,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
-| STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
-| STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
-| STU-w-fade | BUILT and landed 12-30: Fade in and Fade out in a sound's Volume panel; a clip with no sound says "No sound". Left: a phone; fades by dragging; a film clip's own sound gets no fades there | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
+| STU-w-fade | BUILT and landed 12-30: Fade in and Fade out in a sound's Volume panel; a clip with no sound says "No sound". Left: a phone; fades by dragging; a film clip's own sound gets no fades there PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-sndmore | BUILT and landed 12-30: the drawer's tabs take a second line when they do not fit (Effects and Move had no width on a phone), More opens the drawer as tall as its page, notes readable over a picture; it changes every object's drawer header. Left: the Note 9 (its "More opens nothing" was not reproduced on the emulator); the drawers of pictures, text and film clips looked at one by one | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
@@ -1422,3 +1423,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-croprot 2 to 1 and STU-flipturn mended (a phone left each); new STU-flipcrop 1. Total 410
 - 2026-12-30 the owner's asks: mask default, outline and ghost; clip marks on the sound tape; sound rows start open (+7). Total 417
 - 2026-12-30 the owner's ask: tape settings per project with a default and copy/paste (+3). Total 420
+- 2026-12-30 on the Note 9 by hand: Volume and Opacity drag, fades, Replace a sound, the tap at a cut, an effect layer over masked and blended pictures (film = preview) all pass. Total 416

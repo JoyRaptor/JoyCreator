@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 456 points**
+**Total open: 458 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 119 |
+| Studio | 118 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
+| FadCam freedom | 79 |
 | Library/files/safety | 24 |
-| App-wide UI | 23 |
+| App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **456** |
+| **Total** | **458** |
 
-**Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
+**Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (119)
+## Studio (118)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -51,7 +51,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-w-smalls | Small, from the hands-on walk on the Note 9 (group 2): within 20 to 30 px of a cut the chosen clip's end handle swallows the tap; after an Opacity drag a white line lies across the film row; a film clip's Volume panel has no fades Also (group 4): added films go before the clip under the playhead; after choosing 1:1 the Crop tool reads "Free". | 1 | hands-on walk 12-30 | open |
 | STU-w-vidsound | MENDED and landed 12-31: Replace on a film clip asks for a film and changes it, the clip keeps place, length and fades, one Undo brings back the old film with its words; Extract audio on a clip whose sound is out adds nothing and says why; the extracted sound and its file are named after the film; a film clip's Volume panel has Fade in and Fade out, heard in the film; a note when a replaced film's or sound's words go, shown once the editor is in front. Left: a phone | 1 | hands-on walk 12-30 (1398f4291b) | open |
-| STU-replsilent | If a film's sound had been taken out, the film that replaces it is silent too until its sound is turned on in Volume | 1 | Surface, 12-31 | open |
 | STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | Export > Range > Custom loses the decimal point: "0:01.2" leaves "0:012", "1.2" leaves "12", though the label offers "0:12.500, or seconds"; likely the boxes' input type refuses ".". StateWalkRangeTest is red on it; the exported part of a film needs a phone (FFmpeg does not run on the emulator) | 2 | Surface walk 5, 12-31 | open |
@@ -87,7 +86,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-paintframe | "Paint on this frame in JoyBrush": what comes back is the whole frozen video frame with the paint on it, which hides the moving film, not just the paint (M8). Android Back in JoyBrush drops the way home without a word, and the real way is Joybot > Files > Export > Back to Studio; nothing on the paint screen says Studio is waiting (M6, M7) | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-imagepick | MENDED and landed 12-31: the strip's "Image" opens our own "Add image" with "Your pictures"; a tap puts the picture over the film; Undo, Redo and reopening keep it; Add > Image has "Library" first. "Browse device" for pictures still opens Android's picker, as one choice. Left: a phone; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-overlayblink | MENDED and landed 12-31: a film put on top stays seen in its own view until the effects drawing has put its first picture with that film on screen; no fixed wait (gone 0.4 to 0.8 s before, 0 ms after). Left: a phone; adding a film while playing is not walked; a film with a key, effect, blend, matte or bend still appears only once the composite draws it, on purpose; while held the film can lie a moment above things drawn over it | 1 | Surface, 12-31 | open |
-| STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The wrong "preview shows the whole image" text (M10) was already taken out in STU-masksmall after this phone's build; the default of a new mask (hole or inside) is the owner's open choice | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The drawer was rebuilt after this phone's build (tabs on a line of their own, 55625e4c9f) and on the emulator's taller screen it stops above Undo and Play: M9 and M10 need a look on the Note 9 with a current build before anything is mended. The default of a new mask is settled (inside, 12-31) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-level | MENDED and landed 12-31 (my ruling, the owner did not know the control): Level in the sound editor turns the whole sound up or down, fade and keys scaled along, one Undo; a single key's height is set by dragging its dot or with the Volume tool while keys are on; Joybot's words say the new way. Left: a phone. The 12 translations of the new line are unread by a native speaker | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
@@ -97,7 +96,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-sndmore | BUILT and landed 12-30: the drawer's tabs take a second line when they do not fit (Effects and Move had no width on a phone), More opens the drawer as tall as its page, notes readable over a picture; it changes every object's drawer header. Left: the Note 9 (its "More opens nothing" was not reproduced on the emulator); the drawers of pictures, text and film clips looked at one by one | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
-| STU-maskwhere | STATE claims masks without limit. Titles have the Mask tab now (12-30, emulator walk StateWalkMaskTitleTest: alone, going along, in a stack; preview equal to film). Left, in `tasks/specs/STU_MASKWHERE.md`: the tab on documents and cards (their cut is built, their walk is not), sprites and visualizers (need to store a mask first), main clips (the owner first: black around the shape) | 2 | Surface, 12-30 (read, not run) | open |
+| STU-maskwhere | STATE claims masks without limit. Titles (12-30) and main clips (12-31) have the Mask tab now, walked on the emulator (StateWalkMaskTitleTest, StateWalkMaskMainTest), preview equal to film. Left, in `tasks/specs/STU_MASKWHERE.md`: the tab on documents and cards (their cut is built, their walk is not), sprites and visualizers (need to store a mask first). Unsteady: the title walk's stacked case read one of three moments wrong in 1 of 3 runs on the landing commit (the same case passed twice with 0.0%); find out whether it is the walk's reading or the editor | 2 | Surface, 12-30 (read, not run) | open |
 | STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
@@ -292,7 +291,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -335,6 +334,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savednotice | Both recorders: the "Saved" notice covers the Library's Camera / Screen row for 8 s; a tap on Screen soon after a take can press the notice's "Show in Library" instead (seen with a long notice time; a quick tap inside the 8 s not tried) | 2 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
+| CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -362,7 +362,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | LIB-indexrace | MENDED and landed 12-31: only the main process writes the folder's own files; the exporter opens the folder as a guest, leaves a note, and main saves the list; a missing or cut-off list is rebuilt by a scan, never taken as empty (two-process test 31 of 50 red before, 50 of 50 green after). Left: a phone; ExportBesideLookTest gets a check that Watch / Share / Show in Library come within 10 s and Watch opens the film (they now follow "complete" by a moment, longer with a busy folder); an export ending while the app is closed, taken in at the next start, walked on a device; a kill between the film and its note loses the film's origin; opening a very large folder without a list not timed; a missing folders.json loses jobs of custom-named folders; StudioMirror reads a missing studio.json as starting fresh; Portal's sync not covered | 3 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
 
-## App-wide UI (23)
+## App-wide UI (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -392,6 +392,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | APP-popbars | Every pop-up over a full-screen room brings the system's bars back: in Studio the clock lies over the top bar and back/home/recents over the tool row while "Export failed", "Rename project", the Export window or the "Film shape" sheet is open, gone about 3 s after it closes (StateWalkWindowBarsTest, run 52957528501). A pop-up is its own window and never asks for full screen. Mend: a pop-up over a full-screen screen asks for the same, one helper from dialogkit/JoyDialog plus the sheets | 3 | Surface, 12-31 | owner |
+| APP-glasswall | On glass, a pop-up that has just opened can keep the solid card's wall over the blurred picture, without the glass tint; the tint comes only when the card is drawn anew, so the wall changes look when the card grows or comes back (by reading: JoyDialogCard.setBehind redraws the card but not its tint view). Seen in one cloud run's pictures (52964446736); repeat it before mending | 1 | Surface, 12-31 | Surface |
 
 ## Play build (3)
 
@@ -1493,3 +1494,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 JB-fingerhint done (-2), as the owner ruled: one plain line once, no button, no settings row; Joybot's help made true. Not on a real pen and phone yet. Total 461
 - 2026-12-31 LIB-indexrace mended, 8 to 3. Total 456
 - 2026-12-31 STU-casedouble mended for titles, row stays at 1 for sprites, captions and visualizers. Total 456
+- 2026-12-31 the pink tab keeps its strength on glass (landed, had no row); new APP-glasswall +1. Total 457
+- 2026-12-31 STU-replsilent done (-1): the replacing film stays silent and says so, one tap on the speaker brings its sound. Not walked: Undo of such a replace, the cuts note joined with the sound note; no phone. Total 456
+- 2026-12-31 the Capture walks check the sound's length; new CAP-soundhole +2. Total 458
+- 2026-12-31 Masks, the owner's rulings of 12-30 built: a new mask shows the inside, Outline and Hidden part faint while the Mask tab is open, masks on main clips (StateWalkMaskAidsTest red before, 2 of 2; StateWalkMaskMainTest). STU-maskwhere and STU-w-masktab keep their points, their texts say what is left: 0
+- 2026-12-31 STU-maskwhere: the title walk's stacked case is unsteady (1 red of 3 on the landing commit), named in the row: 0

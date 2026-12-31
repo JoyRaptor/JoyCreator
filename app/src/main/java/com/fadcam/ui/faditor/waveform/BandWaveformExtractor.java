@@ -356,7 +356,7 @@ public class BandWaveformExtractor {
      * from byte 0 because its seek lands at the start.
      */
     @NonNull
-    static Uri resolveDecodeUri(@NonNull Context context, @NonNull Uri uri) {
+    public static Uri resolveDecodeUri(@NonNull Context context, @NonNull Uri uri) {
         try {
             if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
                 File src = new File(uri.getPath());

@@ -60,8 +60,13 @@ public final class CleanPatchProcessor extends BaseAudioProcessor {
     /** The clip's cards as they are now. Any thread; copies that are open already stay open. */
     public void setClip(@NonNull AudioParams clip) {
         inMs = clip.getInPointMs();
+        setCards(wanted(clip) ? clip.getAudioFx() : null);
+    }
+
+    /** The cards of a recording that is not cleaned as a whole; null for none. */
+    public void setCards(@Nullable AudioFxStack cards) {
         List<Patch> now = new ArrayList<>(), were = patches;
-        if (wanted(clip)) for (AudioFxCard c : clip.getAudioFx().cards()) {
+        if (cards != null) for (AudioFxCard c : cards.cards()) {
             if (!isClean(c) || !c.enabled) continue;
             Patch p = new Patch();
             p.name = c.file;

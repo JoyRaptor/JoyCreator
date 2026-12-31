@@ -13,6 +13,7 @@ public class JoyBrushDailyDressTest extends JoyBrushLooks {
         newDrawing("jb-daily-dress");
         int[][] fine = new int[2][];
         step("painted letters, dressed by one press", () -> {
+            act(() -> drag(.3, .7, .7, .72));                                               // (a line first: words painted on an empty page leave its "Draw, or start from a photo" lying over them)
             press("Text: type words");
             type("Joy");
             Emu.shell("input keyevent 4");                                                   // (the keyboard lies over the tick box)

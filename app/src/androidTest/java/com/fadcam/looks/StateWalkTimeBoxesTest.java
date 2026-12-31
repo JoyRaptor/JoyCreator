@@ -64,6 +64,7 @@ public final class StateWalkTimeBoxesTest {
     }
 
     private void stands(String what, EditText e, String due) {
+        for (int i = 0; i < 25 && !due.contentEquals(e.getText()); i++) Look.sleep(200);       // the keyboard may be slow with its last key
         String is = e.getText().toString();
         h.look.info(what + ": the box says \"" + is + "\"");
         if (!due.equals(is)) throw new AssertionError(what + ": the box says \"" + is + "\", not \"" + due + "\"");
@@ -95,7 +96,19 @@ public final class StateWalkTimeBoxesTest {
         stands(name + ", at last", e, last);
     }
 
+    /** The sheet, or a box, that a step left standing: under it the walk's end would wait for ever, the robot beside it never rests. */
+    private void away() {
+        for (int i = 0; i < 6; i++) {
+            View[] up = {null};
+            Look.main(() -> up[0] = Look.first(v -> Look.says(v, "Export now", true) || Look.says(v, Look.app().getString(R.string.faditor_jump_to_time), true)));
+            if (up[0] == null) return;
+            Look.back();
+            Look.sleep(1200);
+        }
+    }
+
     private void jump(StateWalkEditHand e, String name, String time, long due) throws Exception {
+        away();
         h.letGo();
         h.playhead(3000);
         h.look.tap((View) Look.get(h.a, "timeCurrent"));
@@ -123,6 +136,7 @@ public final class StateWalkTimeBoxesTest {
             h.look.step("2-jump-to-a-comma", () -> jump(e, "2-jump", "0:01,2", 1200));
             h.look.step("3-jump-to-seconds", () -> jump(e, "3-jump", "4.5", 4500));
             h.look.step("4-the-frame-of-that-moment", () -> {
+                away();
                 h.letGo();
                 h.playhead(3000);
                 String path = t.export("4-frame", () -> {
@@ -137,12 +151,18 @@ public final class StateWalkTimeBoxesTest {
                 e.s.isDue("4-frame-saved", b, 1200, SLACK);
             });
             h.look.step("5-the-range", () -> {
+                away();
                 h.letGo();
                 h.playhead(3000);
                 t.openExport();
                 View c = h.look.want("Custom", 6000);
                 Look.main(() -> c.requestRectangleOnScreen(new Rect(0, 0, c.getWidth(), c.getHeight()), true));
                 Look.sleep(900);
+                Rect row = Look.placeNow((View) c.getParent().getParent());
+                for (int i = 0; i < 4 && Look.placeNow(c).right > row.right; i++) {      // the row of chips goes on past the sheet's edge
+                    Look.swipe(row.right - 0.15f * row.width(), row.exactCenterY(), row.left + 0.15f * row.width(), row.exactCenterY(), 500);
+                    Look.sleep(900);
+                }
                 h.look.tap(c);
                 Look.sleep(1000);
                 EditText from = (EditText) h.look.waitFor("From", v -> v instanceof EditText && Look.says(v, "From:", false), 6000);
@@ -150,6 +170,7 @@ public final class StateWalkTimeBoxesTest {
                 h.look.want("Exports 00:04", 5000);
                 h.look.shot("5-range");
             });
+            away();
             h.end();
         }
     }

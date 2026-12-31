@@ -35,11 +35,11 @@ public final class StateWalkStillKeyTest {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-still-key")) {
             FaditorProject p = StateWalkMaskHand.film("still key", 2000);
             CompositingSpec key = new CompositingSpec();
-            still(p, 0.5f, 0.5f, 2000).setCompositing(key);
             key.keyEnabled = true;
             key.keyColor = GREEN & 0xFFFFFF;
             key.keyTolerance = 0.18f;
             key.keyFuzziness = 0.1f;
+            still(p, 0.5f, 0.5f, 2000).setCompositing(key);   // last: an empty one is not kept
             h.open(p);
             Bitmap seen = h.preview(1000, "keyed");
             h.look.step("the-red-half-stands", () -> h.stands("in the preview", seen, RED, 0.25f, 0.25f, 0.5f, 0.75f));

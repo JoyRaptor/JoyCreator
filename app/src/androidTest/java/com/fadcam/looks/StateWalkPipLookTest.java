@@ -52,7 +52,7 @@ public final class StateWalkPipLookTest {
         return p;
     }
 
-    private static void small(FaditorProject p, String as, long from, boolean look) throws Exception {
+    static void small(FaditorProject p, String as, long from, boolean look) throws Exception {
         Clip c = as.endsWith("still") ? still() : StateWalkShapeHand.clip('A', MS);
         c.setOutPointMs(MS);
         c.setAudioMuted(true);
@@ -81,12 +81,12 @@ public final class StateWalkPipLookTest {
             m.w = 0.4f;
             m.h = 0.4f;
             c.setCompositing(spec);
-        } else if (as.equals("bent")) {
+        } else if (as.startsWith("bent")) {
             MeshWarpSpec bend = MeshWarpSpec.lattice(1);
             bend.handles()[0] = 0.12f;
             bend.handles()[1] = 0.12f;
             c.setMesh(bend);
-        } else if (as.equals("cards")) {
+        } else if (as.startsWith("cards")) {
             c.getEffectStack().setSaturation(0);
             if (!FxGradeMigration.migrate(c.getEffectStack(), c.getOrCreateFx())) throw new AssertionError("no cards were made");
         }
@@ -149,7 +149,7 @@ public final class StateWalkPipLookTest {
 
     private static int[] rgb(int c) { return new int[]{Color.red(c), Color.green(c), Color.blue(c)}; }
 
-    private static double far(int a, int b) {
+    static double far(int a, int b) {
         int[] x = rgb(a), y = rgb(b);
         return Math.max(Math.abs(x[0] - y[0]), Math.max(Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2])));
     }
@@ -160,7 +160,7 @@ public final class StateWalkPipLookTest {
     private static boolean inside(int x, int y) { return x > W * 0.26 && x < W * 0.74 && y > H * 0.26 && y < H * 0.74; }
 
     /** The change that the table should make, and how much of it is there; {@code back} is what stands behind the small video. */
-    private void shows(StateWalkMaskHand h, String name, String as, Bitmap plain, Bitmap looked, int back) {
+    void shows(StateWalkMaskHand h, String name, String as, Bitmap plain, Bitmap looked, int back) {
         double along = 0, all = 0, should = 0;
         int n = 0;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
@@ -224,7 +224,7 @@ public final class StateWalkPipLookTest {
     }
 
     /** The table comes before the cards: with its colours pulled out by a card it is a plain grey, not a warm one. */
-    private static void grey(StateWalkMaskHand h, String name, Bitmap b, Bitmap plain) {
+    static void grey(StateWalkMaskHand h, String name, Bitmap b, Bitmap plain) {
         double red = 0, blue = 0, changed = 0;
         int n = 0;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {

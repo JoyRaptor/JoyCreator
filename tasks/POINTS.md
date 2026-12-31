@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 445 points**
+**Total open: 459 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 112 |
+| Studio | 126 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **445** |
+| **Total** | **459** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (112)
+## Studio (126)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -58,6 +58,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
 | STU-smalltap | On a small object the second single tap does not open its drawer (a picture a fifth of the film high every time; a default-size title nearly every time); likely the handles' touch areas cover the whole object | 3 | Surface walk 5, 12-31 | open |
 | STU-casedouble | By eye: with the title drawer open, changing the case shows the old words under the new for a moment, after Small caps still slightly doubled 4 s later; the closed preview and the film are clean | 1 | Surface walk 5, 12-31 | open |
+| STU-lookprev | A look such as Warm is in the film but not fully in the preview: preview grey-pink, film orange-tan, 71 to 75 % of the picture differs. The look's colour table (LUT) is drawn only at export (a comment in ColorGradeGlSource says so); Cinematic, Cool, Vivid, Vintage set one too. Sliders alone match. StateWalkFilterTest is red on it | 5 | Surface walk 6, 12-31 | open |
+| STU-filterreopen | After leaving and reopening, a clip's colour can no longer be changed in the Filter sheet: Exposure moves and the picture does not; "Reset all" leaves the look on. Opening turns the filter values into effect cards (FxGradeMigration) and the sheet still writes the old values, which nothing reads; "Copy look to all" probably copies a look that does not show | 4 | Surface walk 6, 12-31 | open |
+| STU-pausecut | Pausing just after a cut leaves the earlier clip's picture on screen for 8 s or more; Export single frame then saves the next clip's frame, not the one on screen (5 of 6 pauses in one run, 0 of 3 in another). restOnPicture does nothing, most likely because it asks playerHoldsClip. StateWalkFrameTest is red on it | 3 | Surface walk 6, 12-31 | open |
+| STU-w6small | Small, from walk 6: after a finished export the phone's status bar can lie over Export and take the first tap (with STU-exportkilled's bars: the helper is looking); right after a pause past a cut the pink time label read 44 ms less than the playhead; a clip without sound still shows the voice-cleaning chips under Effects | 2 | Surface walk 6, 12-31 | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): Stained Glass, LED Board, Flag Wave and Steamed Glass each export whole with the effect in the film (tasks/screens/walk-studio-20261230/four-effects-exported.jpg); the emulator's own encoder was the cause. A look note: Steamed Glass drops sit in a regular grid | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -1478,3 +1482,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 Studio walk 5: new STU-splitjoin 3, STU-rangepoint 2, STU-smallcaps 2, STU-smalltap 3, STU-casedouble 1. Total 438
 - 2026-12-31 STU-exportkilled mended, 3 to 2. Total 437
 - 2026-12-31 Capture walk 1: new CAP-savednotice 2, CAP-oldsound 3, CAP-walk2 3. Total 445
+- 2026-12-31 Studio walk 6: new STU-lookprev 5, STU-filterreopen 4, STU-pausecut 3, STU-w6small 2. Total 459

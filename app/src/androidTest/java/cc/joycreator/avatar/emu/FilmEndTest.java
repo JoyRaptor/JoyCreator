@@ -241,7 +241,7 @@ public class FilmEndTest extends EdgeChecks {
     /** A project with both faults: one question; closed unanswered it comes again; the ends come back, what follows moves along, one Undo. */
     @Test public void eTheEndComesBack() {
         step("put back", () -> {
-            File take = film(true, 60, 0, 6.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
+            File take = film(true, 50, 0, 5.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
             long wrong = wrong(take), wrong2 = wrong(other), real = really(take), real2 = really(other);
             check(wrong > 0 && real - wrong > 500 && wrong2 > 0 && real2 - wrong2 > 500, "both were read short before: " + wrong + " of " + real + " ms, " + wrong2 + " of " + real2);
             String id = keep(cut(take, wrong, other, wrong2));
@@ -264,7 +264,7 @@ public class FilmEndTest extends EdgeChecks {
             shot("back-put");
             long more = real - wrong + real2 - wrong2;
             check(t.getClip(0).getOutPointMs() == real && t.getClip(1).getOutPointMs() == real2, "both end where their films do: " + t.getClip(0).getOutPointMs() + ", " + t.getClip(1).getOutPointMs());
-            check(t.getClip(2).getOutPointMs() == 3000, "one trimmed by hand keeps its end: " + t.getClip(2).getOutPointMs());
+            check(t.getClip(2).getOutPointMs() == 2000, "one trimmed by hand keeps its end: " + t.getClip(2).getOutPointMs());
             check(starts(t) == title + more, "the title after them went along by " + more + ": " + title + " to " + starts(t));
             check(t.getAudioClips().size() == 2 && t.getAudioClips().get(0).getOffsetMs() == one + real - wrong && t.getAudioClips().get(1).getOffsetMs() == two + more
                     && t.getAudioClips().get(0).getOffsetMs() + 1500 <= t.getAudioClips().get(1).getOffsetMs(), "the sound laid right after the cut, and the last one, went with their clips: "
@@ -283,7 +283,7 @@ public class FilmEndTest extends EdgeChecks {
     /** "Leave it" is kept in the project's own file: read anew, it does not ask again. */
     @Test public void fLeftIsLeft() {
         step("left", () -> {
-            File take = film(false, 60, 0, 6.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
+            File take = film(false, 50, 0, 5.1, 0), other = asset("player/half_silent_4min_in_pieces.mp4");
             long wrong = wrong(take), wrong2 = wrong(other);
             String id = keep(cut(take, wrong, other, wrong2));
             FaditorEditorActivity a = editor(id);
@@ -305,15 +305,15 @@ public class FilmEndTest extends EdgeChecks {
         Timeline t = p.getTimeline();
         t.addClip(new Clip(Uri.fromFile(take), wrong));
         t.addClip(new Clip("TEST-other", Uri.fromFile(other), wrong2 - 4000, wrong2, wrong2));
-        t.addClip(new Clip("TEST-trimmed", Uri.fromFile(take), 0, 3000, wrong));
+        t.addClip(new Clip("TEST-trimmed", Uri.fromFile(take), 0, 2000, wrong));
         Clip still = new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 3000);
         still.setSourceDurationMs(3_600_000L);
         still.setImageClip(true);
         t.addClip(still);
         TextOverlayItem title = new TextOverlayItem("over the last", 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
-        title.setTimeRange(wrong + 7300, wrong + 8800);
+        title.setTimeRange(wrong + 6300, wrong + 7800);
         t.addTextOverlay(title);
-        for (long at : new long[]{wrong, wrong + 7400}) {
+        for (long at : new long[]{wrong, wrong + 6400}) {
             AudioClip s = new AudioClip(Uri.fromFile(take), 1500);
             s.setLabel("TEST " + at);
             s.setOffsetMs(at);
@@ -326,6 +326,7 @@ public class FilmEndTest extends EdgeChecks {
     private File asset(String name) throws Exception {
         File f = new File(app.getFilesDir(), "TEST-film-end-" + files.size() + "-pieces.mp4");
         files.add(f);
+        noCopy(f);
         try (java.io.InputStream in = Emu.ins().getContext().getAssets().open(name); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
             byte[] some = new byte[1 << 16];
             for (int n; (n = in.read(some)) > 0; ) o.write(some, 0, n);

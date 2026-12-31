@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 426 points**
+**Total open: 424 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 101 |
+| Studio | 99 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **426** |
+| **Total** | **424** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (101)
+## Studio (99)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-croprot | MENDED and landed 12-30: Rotate on a cropped clip turns the part that was kept; Undo gives the crop back exactly. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-flipcrop | MENDED and landed 12-31: Flip on a cropped clip mirrors the part that was kept, and the crop's frame opens on it (walk of 19 steps red first, with Undo, Redo, a cut, reopening and the film). Left: a phone; a cropped clip that is also bent. A clip cropped and flipped before keeps its saved look | 1 | Surface, 12-30 | open |
 | STU-maskaids | Masks, the owner's rulings: a new mask shows what is INSIDE it (the hole one tick away; saved masks keep what they are); while the Mask tab is open a hairline difference line along the mask's shape (tick, on by default, remembered) and a ghost of what the mask hides (tick, on by default, remembered); neither ever in the film. Masks on main clips: go, black around is right. JoyBrush's masks to match after | 3 | owner, 12-30 night | open |
-| STU-tapeclip | The sound tape: clipping shown in red only at the tops and bottoms of the wave where it reaches the ceiling, never the whole height (always on, at the set volume with fade and keys counted); and a tick in the Waveform visualizer sheet, "Tape follows the volume", off by default, that makes the bands grow, shrink and flatten red at the ceiling. First the facts: how the sheet and its crossover points are reached today, and whether a sound card (echo, compressor) changes the tape | 3 | owner, 12-30 night | open |
+| STU-tapeclip | BUILT and landed 12-31 (owner's ask): thin red caps at the very top and bottom of a sound's tape where it goes over the ceiling at its set volume, fades and keys counted, nothing red in the middle; in Settings > Waveform visualizer the tick "Tape follows the volume", off as it comes and remembered; the film is the same either way. Left: a phone and the owner's eye; a tablet; the caps on a film clip's sound drawer, an overlay film's shelf and the close-up are unwalked; pan and sound cards are not counted in the caps | 1 | owner, 12-30 night | open |
 | STU-tapeproj | The sound tape's settings (crossover points and look) are kept per project, with the owner's own default: in the Waveform visualizer sheet "Use for this project" and "Use for this and new projects" (never rewrites other projects), and Copy and Paste of the settings as text so one project's set can be put into an old one by hand. A slider drag reads the tape again once, not once per step. Found by reading: the sheet is under the gear in Studio's tool strip; four bands (Bass red under 110 Hz, Voice blue to 950, Presence green to 6300, Highs yellow); sound cards never change the tape (the owner is asked) | 3 | owner, 12-30 night | open |
 | STU-tapefirst | A long sound's tape shows the part on screen first and fills in the rest behind (the owner: on his 54 and 60 minute projects nothing showed until the whole sound was read; may differ now: read the code first, then measure a 60 minute file) | 2 | owner, 12-30 night | open |
 | STU-tapeheard | The tape shows what sound cards did (the owner agreed the plan 12-30): at most two tapes per sound, the source and "what you hear" through the cards on now; never one per card or combination; the last few chains in a small capped cache; visible stretch first with a lead-in, the rest behind, stopped when a card changes; group and mix cards not shown; clip caps go by the processed tape. Step one: measure a 60 minute file through echo, compressor and EQ before any drawing code; fallback: processed tape for the visible stretch only | 5 | owner, 12-30 night | open |
@@ -1447,3 +1447,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-stilllayers mended, 3 to 1. Total 424
 - 2026-12-31 STU-flipcrop mended (a phone left).
 - 2026-12-31 STU-stillplay mended, 3 to 1; new STU-stillfirst 2, APP-x86media 2. Total 426
+- 2026-12-31 STU-tapeclip built, 3 to 1. Total 424

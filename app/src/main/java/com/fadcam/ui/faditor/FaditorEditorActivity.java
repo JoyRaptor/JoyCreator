@@ -4025,6 +4025,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Override
     protected void onDestroy() {
+        com.fadcam.ui.faditor.tools.MaskAids.unlisten(maskAidsRedraw);
         com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);   // not on pause: drawing a card pauses this screen, and that is when it asks
         cc.joycreator.textlab.LookQuiet.exportingGone(exportRunning);
         dropChatHere();
@@ -4170,6 +4171,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         transitionPreviewOverlay = findViewById(R.id.transition_preview_overlay);
         glTransitionPreviewView = findViewById(R.id.gl_transition_preview_view);
         overlayLayer = findViewById(R.id.overlay_layer);
+        // The mask's editing aids (outline, hidden part faint) come and go with the Mask tab: draw the picture again.
+        com.fadcam.ui.faditor.tools.MaskAids.listen(maskAidsRedraw);
         layerImageOverlay = findViewById(R.id.layer_image_overlay);
         if (layerImageOverlay != null) {
             layerImageOverlay.setRectProvider(this::computeCanvasRect);
@@ -36768,6 +36771,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * covered no device the GL path does not, and keeping it meant maintaining a second
      * translation of every effect body that no one would notice going stale.</p>
      */
+    private final Runnable maskAidsRedraw = () -> {
+        if (overlayLayer != null) overlayLayer.invalidate();
+        // The layer under the film's effects draws the aids too: left alone it kept the outline after Close (12-31).
+        if (overlayLayerBelow != null) overlayLayerBelow.invalidate();
+        if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+        if (fxLivePreview != null) fxLivePreview.drawAgain();
+    };
+
     private void syncAdjustmentPreview(long absoluteMs) {
         if (project == null) return;
         // SPEC J — the CORRECTED overlay clock, once at the door. Every caller passes the
@@ -36982,6 +36993,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             float speed = clip.getSpeedMultiplier();
                             clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
                             return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
+                        }
+                        @Override public com.fadcam.ui.faditor.model.CompositingSpec spineMaskAt(
+                                long absoluteMs, @NonNull String[] idOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.model.CompositingSpec.masked(clip.getCompositing())) return null;
+                            idOut[0] = clip.getId();
+                            return com.fadcam.ui.faditor.model.MaskPathBuilder.resolve(clip.getCompositing(), null,
+                                    Math.max(0L, absoluteMs), 1f, 1f);
                         }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
@@ -37236,6 +37255,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * The Effects panel for a MASTER (spine) clip — one tab, and only the one that is real.
+     * (Since 12-30 a Mask tab too: a main clip's mask is real now, see STU-maskwhere in {@link #showMasterFxDrawer(Clip, boolean)}.)
      *
      * <p><b>Why not {@link #showPipDrawerForObject}.</b> That drawer offers Video overlay, Mask,
      * Key and Blend plus mute/hide/pass-through toggles, every one of which writes a field only
@@ -37274,11 +37294,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> withSoundCards(ctx, sound, masterPictureFx(ctx, c))));
+        // STU-maskwhere (the owner, 12-30: go): a mask on a main clip. The film cuts it in ClipPicture
+        // (ClipMaskExportEffect), the editor in FxPreviewTextureView.drawSpineMask; black where the clip is cut away.
+        // No "Move with the object": the clip's place keys run on its own clock, a mask's on the film's.
+        final com.fadcam.ui.faditor.model.CompositingSpec maskSpec = c.getCompositing() != null
+                ? c.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final Runnable applyMask = () -> {
+            c.setCompositing(maskSpec.isEmpty() ? null : maskSpec);
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            requestGlPreviewResync();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            scheduleAutoSave();
+        };
+        compSession = compositingSession(maskSpec, applyMask);
         if (sound != null) tabs.add(sound.tab());
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        // After Sound, so the tabs that were here keep their places.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, null, maskSpec, applyMask, () -> Math.max(0, lastPlayheadAbsoluteMs), true), c.getId())));
         // ONE volume icon here: green speaker when audible, red/struck when muted; tap = mute, one undo step.
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> masterToggles = new java.util.ArrayList<>();
         if (sound != null) {
@@ -37297,6 +37335,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }, true, getString(R.string.desc_volume_mute)));
         }
         ensureObjectDrawer().show(tabs, masterToggles, true);
+        ensureObjectDrawer().setAlsoOnClose(endOf(compSession));
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.FILM, c.getId(), c);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
@@ -39064,9 +39103,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         ctx, c, tabHost::onChanged)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, c, spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), c.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.chromaTab(
@@ -43516,10 +43555,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // a PiP does, so BOTH export paths honour them), and the preview shows them too: no caveat.
                 // "Move with the object" is offered now: the image supplies its pose on the
                 // timeline clock (TextOverlayItem.timelinePose), which is what was missing.
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
                         spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 // Chroma key reaches the export shader (ImageBlendGlEffect, the same shared
@@ -46432,9 +46471,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         compSession = compositingSession(spec, apply);
         return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
-                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)));
+                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId()));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */
@@ -57138,16 +57177,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final Uri file = at;
             final long lasts = ms;
             final String called = shownFileName(picked);
+            final boolean heard = ms > 0 && cc.joycreator.sound.SoundCopy.hasSound(this, file);
             runOnUiThread(() -> {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (lasts <= 0) JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
-                else putFilmInPlaceOf(id, file, called, lasts);
+                else putFilmInPlaceOf(id, file, called, lasts, heard);
             });
         });
     }
 
-    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs) {
+    /** @param heard whether the other film has a sound of its own */
+    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs, boolean heard) {
         final Timeline tl = project.getTimeline();
         Clip found = findClipById(id);
         if (found == null) for (Clip c : tl.getOverlayClips()) if (id.equals(c.getId())) found = c;
@@ -57165,6 +57206,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         now.setCleanSoundFile(null);
         now.setParkedCleanSound(null);
         now.setCleanSoundKind(null);
+        // "Extract audio" leaves a clip off AND at level 0: turned on in Volume, the new film would still be silent.
+        if (now.isAudioMuted() && now.getVolumeLevel() == 0f) now.setVolumeLevel(1f);
         resolvableCache.clear();
         final int at = tl.indexOfClip(was);
         if (at < 0) {   // a film on a layer
@@ -57193,7 +57236,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
-                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
+                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced,
+                // It stays off: an extracted sound still lies on its lane and would be doubled. A film on a layer comes without sound anyway.
+                at >= 0 && heard && now.isAudioMuted() ? getString(R.string.film_sound_off) : null);
     }
 
     /** The tab that opens the words went with them; it comes back with them. */
@@ -57239,15 +57284,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * before onResume, which may say that a film was saved, and one message takes the other's place: this one waits its turn.
      *
      * @param still whether the new file is still there; an Undo meanwhile leaves nothing to say
+     * @param more  one thing more to say of the new file, or null (STU-replsilent)
      */
-    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
+    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced, @Nullable String more) {
+        final String gone = words || cuts ? getString(words ? wordsGone : cutsGone) : null;
+        final String warn = gone == null ? more : more == null ? gone : gone + " " + more;
         new Runnable() {
             @Override
             public void run() {
                 if (isFinishing() || isDestroyed() || !still.getAsBoolean()) return;
                 if (!editorOnScreen) noteWhenInFront = this;
                 else if (com.fadcam.ui.dialogkit.JoyBanner.showing() != null) editorTimeline.postDelayed(this, 250L);
-                else if (words || cuts) JoyToast.warn(FaditorEditorActivity.this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+                else if (warn != null) JoyToast.warn(FaditorEditorActivity.this, warn, Toast.LENGTH_LONG).show();
                 else JoyToast.done(FaditorEditorActivity.this, replaced, Toast.LENGTH_SHORT).show();
             }
         }.run();
@@ -57328,7 +57376,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         readWordsAgain();
         captionsAtPlayhead();
         saveProjectNow();
-        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
+        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced, null);
     }
 
     /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */

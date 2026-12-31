@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 380 points**
+**Total open: 386 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 62 |
+| Studio | 68 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,18 +35,22 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **380** |
+| **Total** | **386** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 213.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (62)
+## Studio (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-w-voldrag | Dragging up on the Volume tool opens "All tools" and cuts the drag short (116 % where about 150 % was meant): the tool strip takes any upward move over 28 dp and the Volume tile never claims its drag; the Opacity tile is written the same. SoundWalkVolumeTest stays red until mended. Also: a second sound's row opens folded to a thin line with only a small arrow to open it | 3 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
+| STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
+| STU-cutframes | In the exported film each clip's first picture stands still and the next four are missing (about a sixth of a second) after every cut, seen on the emulator only (its decoder may be the cause): one export on a phone decides. And two pictures that end exactly at a cut still show on the first picture after it in the film; the paused preview has them gone (StateWalkCutFramesTest stays red) | 3 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-cuttap | A tap just right of a cut puts the playhead a hair before it and picks the earlier clip (the 4 dp after a clip belong to that clip in EditorTimelineView.hitTestSegment; StateWalkCutTapTest stays red) | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-shortfilm | When a film file is shorter than the project noted, the project opens 8.5 s long and the film comes out 7.0 s (StateWalkSpeedCutTest stays red on this part) | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-fxencode | With stained_glass, led_board, flag_wave or steamed_glass on a clip, still or layer the film is not written on the emulator (its own encoder errors): a person would see the export fail. Which of the four, and whether a phone does it, unknown: one export of each on a phone decides | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
@@ -1383,3 +1387,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-maskwhere: written up, not built (`tasks/specs/STU_MASKWHERE.md`); `StudioMaskNoteTest` (key masknote) holds the untrue note out: failed on the old code (it read the note), passes on the main line. No change
 - 2026-12-30 FOLDER-delete shown on the Note 9 in five of six cases, 2 to 1. Total 386
 - 2026-12-30 STU-fxexport 5 to 2 and STU-maskfx 3 to 0: one mend, landed. Total 380
+- 2026-12-30 STU-w-voldrag mended, 3 to 1. Total 378
+- 2026-12-30 Studio walk of cuts and speed: four new rows (+8). The motion-order class ran to its end green (27 cases) on the lane mend. Total 386

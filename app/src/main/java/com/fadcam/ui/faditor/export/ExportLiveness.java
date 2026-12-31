@@ -42,6 +42,21 @@ public final class ExportLiveness {
         return alive ? Verdict.RUNNING : Verdict.DIED;
     }
 
+    /** How long an export asked for may take to get a process at all. No shorter than Android's own limit for coming to the front. */
+    public static final long START_GRACE_MS = 30_000L;
+
+    /**
+     * The same, for an export that may never have begun: on a very slow device Android ends the export's process while it is
+     * still loading, before the service can write that it started. So the asking side writes that it asked.
+     *
+     * @param askedAtMs    when an export was last asked for (0 = never)
+     * @param processThere whether the export's process exists, whatever it is doing: a slow start is not a death
+     */
+    public static Verdict verdict(long askedAtMs, long startedAtMs, long terminalAtMs, long nowMs, boolean alive, boolean processThere) {
+        if (askedAtMs <= Math.max(startedAtMs, terminalAtMs)) return verdict(startedAtMs, terminalAtMs, alive);
+        return alive || processThere || nowMs - askedAtMs < START_GRACE_MS ? Verdict.RUNNING : Verdict.DIED;
+    }
+
     private long goneSinceMs = -1L;
 
     /**

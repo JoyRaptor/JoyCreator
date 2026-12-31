@@ -24,9 +24,12 @@ windows-sys = { version = "0.60.2", features = [
     "Win32_Storage_FileSystem",
     "Win32_System_Pipes",
     "Win32_System_RemoteDesktop",
+    "Win32_System_StationsAndDesktops",
     "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
 ] }
 
-# Windows is only reachable through unsafe calls. `src/pipe.rs` alone is allowed them; `lib.rs` denies the rest.
+# Windows is only reachable through unsafe calls. `src/pipe.rs` and `src/win.rs` alone are allowed them; `lib.rs`
+# denies the rest.
 [lints.rust]
 missing_docs = "warn"

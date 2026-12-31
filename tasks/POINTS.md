@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 464 points**
+**Total open: 463 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 121 |
-| JoyBrush | 83 |
+| JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **464** |
+| **Total** | **463** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -144,14 +144,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 
-## JoyBrush (83)
+## JoyBrush (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JB-lookfinds | MENDED and landed 12-30: one press places a TitleScreen look (JoyBrush gave up on the look's picture after 30 s though it was still being drawn; it now waits up to 3 minutes with the button saying "Drawing…", Cancel closes at once); "Change the words" marks and scrolls to the look in use. Left: a phone. Not faster, only no longer given up on: under the pop-up with Joybot moving a look took 60 to 117 s on the emulator against 6 s with him out of sight; the owner chooses whether Joybot rests while a look is drawn | 1 | Surface JoyBrush daily walks 2, 12-30 | open |
 | JB-hintover | MENDED and landed 12-30: the hint goes when the words land and stays away; Undo and Redo right; same after reopening. Left: a phone; pasted or lifted paint as the only content not walked | 1 | Surface walk 12-30 (jb-daily-dress, 3-dressed.png) | open |
 | JB-wordswide | MENDED and landed 12-31: new words in a look wider than 90 % of what is on screen (or of the page) are placed smaller so they fit; the slider counts from there (200 % is twice as wide). Left: a phone; looks other than Dark Steel, a turned or zoomed page | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
-| JB-wordsrefit | Change does not fit the words again: longer words put into an existing layer keep its letter size and can run off the page. And the width counted is the whole picture's, sparkles and shadow included (about 220 px each side in Dark Steel), so letters come out narrower than the page allows | 2 | Surface, 12-31 | open |
+| JB-wordstablet | Words on a tablet, after JB-wordsrefit landed 12-31 (on a phone the letters fit 90 % of the part of the page the tools leave free, at Place and Change): JoyBrushWordsWideTest fails on pixel_tablet: "Dark Steel" not found in the looks list with the keyboard over the lower half of the screen (a person's fault or the test's? joy-creator before was not run there), and the words fill about 43 % of the page at full size where the walk wants 70. Also not walked anywhere: Change on a zoomed page, a turned page, hidden tools; no phone | 1 | Surface, 12-31 | open |
 | JB-placeblank | The page stands blank about 2 s between the Text pop-up closing and the words appearing (the pop-up closes first, the words are shaped after); jb-wordsfreeze may mend it | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
 | JB-wordsfreeze | MENDED and landed 12-31: words with a look are shaped on a thread of their own, the pop-up says "Drawing…" until they are ready, then they go in as one Undo; Cancel works meanwhile; moving paint costs far less (Resample, equal to the old byte for byte), which serves Select too. Emulator: Place about 2 s against 3 to 4 s. Left: time Place and Change with a look on the Note 9; one emulator run of 49 s stays unexplained | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-cropdone | MENDED and landed 12-31: the note with Done stays as long as the crop frame and goes with it; one Undo gives the old size back. Left: a phone; the note can lie over the page's lower handle on a full-height page (touches pass through it except on Done); once the screen reader's list lacked the note for a moment | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
@@ -1514,3 +1514,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-exportkilled second part (the Library's pill), 2 to 1. Total 458
 - 2026-12-31 STU-lookprev mended, 5 to 1; new STU-pipfilter +2. Total 456
 - 2026-12-31 Studio walk 7 landed: STU-timerhand +2, STU-transfade +3, STU-regioncut +2, STU-w6small 2 to 3. Total 464
+- 2026-12-31 JB-wordsrefit mended (-2); what is left became JB-wordstablet 1. Total 463

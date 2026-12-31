@@ -172,7 +172,7 @@ final class PortalFarVolume {
             float right = getWidth() - dp, left = right - WIDE * dp, bottom = getHeight() - dp, x = (left + right) / 2;
             ground(c, left, dp, right, bottom, (right - left) / 2);
             boolean known = level >= 0;
-            PortalVolume.light(c, paint, x, bottom - 15 * dp, (known ? 40 : 15) * dp, Math.max(0, level) / 100f, dp);
+            PortalVolume.light(c, paint, x, bottom - 15 * dp, x, (known ? 40 : 15) * dp, Math.max(0, level) / 100f, dp);
             paint.setColor(PortalSkin.INK);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(13 * dp);

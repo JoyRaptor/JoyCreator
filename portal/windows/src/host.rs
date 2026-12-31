@@ -337,6 +337,15 @@ impl Host for WinHost {
         self.keys().chars(text).map_err(said)
     }
 
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        // A dry run reaches nothing of this computer. Where no service is put in, the pipe is not there: nothing.
+        if self.dry.is_some() {
+            return None;
+        }
+        static PIPE: Mutex<joyportal_lockscreen::pipe::Client> = Mutex::new(joyportal_lockscreen::pipe::Client::new());
+        PIPE.lock().ok()?.ask(joyportal_lockscreen::service::PIPE, message)
+    }
+
     fn lock_computer(&self) -> Result<(), String> {
         if self.would("lock_computer") {
             return Ok(());

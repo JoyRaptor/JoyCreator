@@ -29,7 +29,7 @@ engine.stop();
 |---|---|---|
 | `set_mine` | `{id, mine}` | A new device may only send files until this. Both sides must set it to share clips |
 | `demote` | `{id}` | Not mine any more, on all own devices: a guest where it was paired by hand, gone where it was only introduced. `{removed, also}`. `set_mine {mine:true}` takes it back on all |
-| `introduce` | `{on?}` | `{on, demote: true}` (`demote`: that command is there). Own devices come to know each other. On unless he switched it off |
+| `introduce` | `{on?}` | `{on, demote: true}` (`demote`: that command is there). Own devices come to know each other, whichever two are paired. On unless he switched it off |
 | `pair_close` | | The owner left the pairing screen. `pair_answer {yes:false}` does it too |
 | `copied` | `{text, private}` | The shell's clipboard watcher. `private` items are dropped |
 | `copied` | `{picture, private}` | `picture`: path of a PNG or JPEG, read at once; the shell may delete it after the answer |

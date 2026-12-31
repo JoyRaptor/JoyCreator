@@ -181,7 +181,8 @@ fn what_is_for_own_devices_alone_passes_only_between_them() {
             assert!(!did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_err());
         }
     }
-    assert_eq!(kinds, 6);
+    // The folder service's two, the lock screen's two, and four about who is his own.
+    assert_eq!(kinds, 8);
 }
 
 #[test]

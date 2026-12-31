@@ -1,10 +1,15 @@
 package cc.joycreator.portal;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -15,13 +20,14 @@ import com.fadcam.R;
 
 import org.json.JSONArray;
 import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.List;
 
 /**
  * The live screen's top bar on its own, no computer: the names under the name, and the ear with its volume. "hint" yes: the
- * light comes by itself with its words, as the first time. Upright the bar stands at the foot, over room for the omnibar. The
- * volume buttons turn a pretended computer.
+ * light comes by itself with its words, as the first time. "loud" 0 to 15: the phone's volume at the start. While the glass is
+ * touched a thumb is drawn there, for what it hides. The volume buttons turn a pretended computer.
  */
 public final class LiveBarLookActivity extends Activity {
     private static final String DEVICES = "[{'id':'a','name':'Studio','mine':true,'kind':'computer','state':'online','color':{'stops':['#ff4f9a','#b14dff']}},"
@@ -32,9 +38,40 @@ public final class LiveBarLookActivity extends Activity {
     private boolean hears;
     private PortalFarVolume loud;
     private int far = 46;
+    private Thumb thumb;
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         return loud.key(e, hears) || super.dispatchKeyEvent(e);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        boolean up = e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+        thumb.at(up ? -1 : e.getX(), e.getY());
+        return super.dispatchTouchEvent(e);
+    }
+
+    /** A right thumb, from below and from the right. */
+    private static final class Thumb extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float x = -1, y;
+
+        Thumb(Context c) {
+            super(c);
+            paint.setColor(0xF2B98068);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void at(float x, float y) {
+            this.x = x;
+            this.y = y;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float dp = getResources().getDisplayMetrics().density;
+            paint.setStrokeWidth(62 * dp);
+            if (x >= 0) c.drawLine(x + 4 * dp, y + 6 * dp, x + 130 * dp, y + 240 * dp, paint);
+        }
     }
 
     @Override protected void onCreate(Bundle saved) {
@@ -42,6 +79,8 @@ public final class LiveBarLookActivity extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         PortalSkin.night(getWindow());
+        String start = getIntent().getStringExtra("loud");
+        if (start != null) getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, Integer.parseInt(start), 0);
         FrameLayout stage = new FrameLayout(this);
         stage.setFitsSystemWindows(true);
         stage.setBackground(PortalSkin.wall(this));
@@ -73,30 +112,23 @@ public final class LiveBarLookActivity extends Activity {
         top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> { });
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> { });
         top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> { });
-        boolean low = getResources().getConfiguration().screenHeightDp > getResources().getConfiguration().screenWidthDp;
-        int foot = PortalSkin.dp(this, 190);
-        FrameLayout.LayoutParams b = new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, 48), low ? Gravity.BOTTOM : Gravity.TOP);
-        b.bottomMargin = low ? foot : 0;
-        top.ground(getIntent().hasExtra("over") ? PortalBarView.Top.Ground.BAND : low ? PortalBarView.Top.Ground.NONE : PortalBarView.Top.Ground.CLOCK);
-        if (getIntent().hasExtra("over")) ((FrameLayout.LayoutParams) screen.getLayoutParams()).height = -1;
-        stage.addView(top, b);
+        stage.addView(top, new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, 48), Gravity.TOP));
+        stage.addView(volume, new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, PortalVolume.TALL), Gravity.TOP));
         loud = new PortalFarVolume(this, (command, then) -> {
             Log.i("LiveBarLook", command);
             try {
-                org.json.JSONObject args = new org.json.JSONObject(command).getJSONObject("args");
+                JSONObject args = new JSONObject(command).getJSONObject("args");
                 far = args.optInt("volume", far);
-                org.json.JSONObject data = new org.json.JSONObject().put("volume", far);
+                JSONObject data = new JSONObject().put("volume", far);
                 stage.postDelayed(() -> then.with(data), 60);
             } catch (JSONException e) {
                 throw new IllegalStateException(e);
             }
         });
         loud.to("a", "Studio");
-        stage.addView(volume, new FrameLayout.LayoutParams(PortalSkin.dp(this, PortalVolume.WIDE + 2 * PortalVolume.SIDE),
-                PortalSkin.dp(this, PortalVolume.TALL), Gravity.TOP | Gravity.START));
         FrameLayout.LayoutParams j = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, (low ? Gravity.BOTTOM : Gravity.TOP) | Gravity.START);
-        j.setMargins(PortalSkin.dp(this, low ? 8 : 40), PortalSkin.dp(this, low ? 8 : 48), PortalSkin.dp(this, 8), low ? foot + PortalSkin.dp(this, 48) : 0);
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        j.setMargins(PortalSkin.dp(this, 40), PortalSkin.dp(this, 48), PortalSkin.dp(this, 8), 0);
         stage.addView(jump, j);
         try {
             List<PortalJump.Other> others = PortalJump.others(new JSONArray(DEVICES.replace('\'', '"')), "a");
@@ -104,11 +136,13 @@ public final class LiveBarLookActivity extends Activity {
                 boolean open = jump.getVisibility() != View.VISIBLE;
                 jump.show(others);
                 jump.setVisibility(open ? View.VISIBLE : View.GONE);
-                if (open) jump.drop(low);
+                if (open) jump.drop();
             });
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
+        thumb = new Thumb(this);
+        addContentView(thumb, new FrameLayout.LayoutParams(-1, -1));
         if (getIntent().hasExtra("hint")) stage.postDelayed(() -> {
             hear(ear[0], true);
             volume.hint(ear[0]);

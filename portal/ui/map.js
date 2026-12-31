@@ -45,8 +45,9 @@
       const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0));
       for (const x of L) {
         if (x.want === 'off' || x.device !== 'here' && !own.some(d => d.id === x.device)) continue;
-        const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : 1, why = WHY.includes(x.now) ? x.now : '';
-        lines.push({ folder: f.id, device: x.device, mode: /^(receives|copy)$/.test(x.how || (x.want === 'receive' ? 'receives' : '')) ? 'copy' : 'same', is: x.now === 'room' ? 'room' : x.waits || why ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why });
+        const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
+          why = !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
+        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : x.waits || why ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why });
       }
       return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
     });
@@ -58,7 +59,7 @@
   function told(l, d) {
     const on = here(d);
     const come = l.left ? size(l.left) : l.togo ? `${l.togo.toLocaleString('en-US')} file${l.togo === 1 ? '' : 's'}` : '';
-    if (l.why) return { asks: `waits for your yes on ${on}.`, paused: `is paused on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that ${on} cannot open right now.` }[l.why];
+    if (l.why) return { yes: `waits for your yes on ${on}.`, asks: `asks you something on ${on}.`, paused: `is paused on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that need a look on ${on}.` }[l.why];
     if (l.is === 'room') return `waits for ${l.left ? size(l.left) + ' of ' : ''}room on ${on}. It goes on by itself.`;
     if (l.is === 'moving') return `is on its way to ${on}${come ? `, ${come} to come` : ''}.`;
     if (l.is === 'waits' || d.state === 'offline' && l.part < 1) return `goes to ${on} when it is back.`;

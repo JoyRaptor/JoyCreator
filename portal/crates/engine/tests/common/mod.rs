@@ -77,6 +77,9 @@ pub struct Shell {
     pub bin: Mutex<Option<PathBuf>>,
     /// Which app on which machine it says it is; `None`: it cannot say.
     pub machine: Mutex<Option<Machine>>,
+    /// A made-up lock screen service; `None`: this device has none, as every device has until the person puts one in.
+    #[allow(clippy::type_complexity)]
+    pub lock_service: Mutex<Option<Box<dyn Fn(&[u8]) -> Option<Vec<u8>> + Send>>>,
 }
 
 struct Bin(PathBuf);
@@ -227,6 +230,9 @@ impl Shell {
 impl Host for Shell {
     fn machine(&self) -> Option<Machine> {
         self.machine.lock().unwrap().clone()
+    }
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        self.lock_service.lock().unwrap().as_ref()?(message)
     }
     fn windows(&self) -> Result<OpenWindows, String> {
         self.looks.fetch_add(1, Ordering::SeqCst);

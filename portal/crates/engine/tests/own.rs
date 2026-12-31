@@ -541,6 +541,25 @@ fn a_chain_of_four_each_paired_only_with_the_next_ends_as_all_know_all() {
 }
 
 #[test]
+fn a_new_one_hears_at_once_also_of_those_that_are_away() {
+    let all = ["One", "Two", "Three", "Four"].map(Device::new);
+    let n = [1, 2, 3].map(|i| all[i].start());
+    join(&n[0], "Two", &n[1], "Three");
+    join(&n[1], "Three", &n[2], "Four");
+    all_know_all(&[(&n[0], "Two"), (&n[1], "Three"), (&n[2], "Four")]);
+    let [two, three, four] = n;
+    drop((three, four));
+    // It is paired with the only one that is here, which knows the fourth only through the third.
+    let one = all[0].start();
+    join(&two, "Two", &one, "One");
+    until("all of them", || (names_of(&one) == ["Four", "Three", "Two"]).then_some(()));
+    assert_eq!(has(&one, "Four").unwrap()["added_by"], "Three");
+    // And the fourth hears of the new one when it is back, from the second.
+    let four = all[3].start();
+    until("the fourth", || is_own(&four, "One").then_some(()));
+}
+
+#[test]
 fn six_at_once_know_each_other_without_a_storm_and_a_restart_says_nothing_to_him() {
     const NAMES: [&str; 6] = ["Desk", "P1", "P2", "P3", "P4", "P5"];
     let all = NAMES.map(Device::new);
@@ -639,6 +658,10 @@ fn a_removed_device_does_not_come_back_through_a_third_that_had_not_heard_of_it(
     join(&nc, "Late", &nx, "Gone");
     all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nx, "Gone")]);
     let gone = here(&na, "Gone");
+    // Its clock is half a day fast.
+    let fast = nc.engine.vouch_as_is(bytes(&gone), "Gone", now_ms() + DAY / 2, &[]).unwrap();
+    say(&nc, "Desk", fast.clone());
+    settle();
     drop(nc);
     na.ok("forget", json!({"id": gone, "everywhere": true}));
     until("the phone heard", || has(&nb, "Gone").is_none().then_some(()));
@@ -655,6 +678,12 @@ fn a_removed_device_does_not_come_back_through_a_third_that_had_not_heard_of_it(
     // Nor to one that joins later, nor with the word the late one had given before.
     let old = nc.engine.vouch_as_is(bytes(&gone), "Gone", now_ms() - 60_000, &[]).unwrap();
     say(&nc, "Desk", old);
+    say(&nc, "Desk", fast.clone());
+    say(&nc, "Phone", fast);
+    settle();
+    for n in [&na, &nb, &nc] {
+        assert!(has(n, "Gone").is_none() && count(n, "introduced") == 0, "an older word counts for nothing");
+    }
     // Nor by what it says of itself, or one that hangs on it.
     settle();
     let d = Device::new("New");
@@ -685,6 +714,7 @@ fn a_guest_does_not_come_back_as_his_own_through_a_third_that_had_not_heard_of_i
     until("the phone heard", || has(&nb, "Friend").is_none().then_some(()));
     let nc = c.start();
     until("the late one hears it", || (!is_own(&nc, "Friend")).then_some(()));
+    say(&nc, "Desk", nc.engine.vouch_as_is(bytes(&friend), "Friend", now_ms(), &[]).unwrap());
     settle();
     assert!(has(&na, "Friend").is_none() && has(&nb, "Friend").is_none());
     assert_eq!(has(&nc, "Friend").unwrap()["mine"], false, "paired by hand there, so it stays as a guest");

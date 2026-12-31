@@ -385,4 +385,15 @@ impl Trust {
         self.vault.write(&name, key.as_slice())?;
         Ok(key)
     }
+
+    /// A small secret of another part of this Portal (`what` names it), kept where the device key is. `None` when
+    /// there is none yet. That part makes it and answers for what it is.
+    pub fn side_secret(&self, what: &str) -> Result<Option<Zeroizing<Vec<u8>>>, VaultError> {
+        self.vault.read(&format!("{} {what}", self.place.name))
+    }
+
+    /// Keeps such a secret, over an older one.
+    pub fn keep_side_secret(&self, what: &str, secret: &[u8]) -> Result<(), VaultError> {
+        self.vault.write(&format!("{} {what}", self.place.name), secret)
+    }
 }

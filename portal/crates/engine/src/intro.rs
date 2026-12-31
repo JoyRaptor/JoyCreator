@@ -671,26 +671,27 @@ fn place(inner: &Inner, who: &DeviceId) -> Option<(Line<256>, List<Line<64>, 12>
     Some((Line::tidy(there.relay.as_deref().unwrap_or_default()), List::new(addrs.take(12).collect()).ok()?))
 }
 
-/// A version before 1.22 introduces another device. Anything not as it should be is dropped without a word.
-pub(crate) fn introduced(inner: &Inner, talk: &Arc<Talk>, m: &Introduce) {
+/// A version before 1.22 introduces another device. Anything not as it should be is dropped without a word. Gives
+/// whether it is new here.
+pub(crate) fn introduced(inner: &Inner, talk: &Arc<Talk>, m: &Introduce) -> bool {
     let e = Edge { at: 0, name: m.name.clone(), device: m.device, through: Vec::new(), signature: None };
-    take(inner, talk, talk.peer(), m.who, e, &m.relay, &m.addrs);
+    take(inner, talk, talk.peer(), m.who, e, &m.relay, &m.addrs)
 }
 
 /// An own device passes on what it, or another own device, says of a third.
-pub(crate) fn vouched(inner: &Inner, talk: &Arc<Talk>, m: &Vouch) {
+pub(crate) fn vouched(inner: &Inner, talk: &Arc<Talk>, m: &Vouch) -> bool {
     let through = m.through.as_slice();
     if !speaker(inner, talk.peer()).believed()
         || m.at_ms > now_ms() + DAY_MS
         || !joyportal_trust::signed(&m.by, &words_of(&m.by, &m.who, m.at_ms, &m.name, through), &m.signature)
     {
-        return;
+        return false;
     }
     // Whatever becomes of it, they need not hear it from us.
     lock(&inner.intro).words(talk).insert((m.who, Word::Vouch(m.by, m.at_ms)));
     let (name, device, signature) = (m.name.clone(), m.device, Some(*m.signature));
     let e = Edge { at: m.at_ms, name, device, through: through.to_vec(), signature };
-    take(inner, talk, m.by, m.who, e, &m.relay, &m.addrs);
+    take(inner, talk, m.by, m.who, e, &m.relay, &m.addrs)
 }
 
 fn take(
@@ -701,15 +702,15 @@ fn take(
     e: Edge,
     relay: &Line<256>,
     addrs: &List<Line<64>, 12>,
-) {
+) -> bool {
     let from = talk.peer();
     let own = |k: &DeviceId| *k == inner.me || inner.peer(k).is_some_and(|p| p.rights.is_mine());
     // What we say ourselves nobody tells us. Who says it must be his own, and all it hangs on.
     if !speaker(inner, from).believed() || by == who || who == inner.me || by == inner.me {
-        return;
+        return false;
     }
     if !own(&by) || !e.through.iter().all(own) {
-        return;
+        return false;
     }
     let name = e.name.clone();
     {
@@ -717,10 +718,10 @@ fn take(
         // Removed: only a later word than any known then brings it back, and never one that he removed only here.
         let back = |g: &Gone| g.everywhere && e.signature.is_some() && e.at > g.at.max(g.seen);
         if intro.forgotten.get(&who).is_some_and(|g| !back(g)) || intro.guest(&who) {
-            return;
+            return false;
         }
         if intro.edges.get(&(by, who)).is_some_and(|old| old.at >= e.at && old.signature.is_some()) {
-            return;
+            return false;
         }
         if let Some(there) = inner.peer(&who) {
             // One that is a guest here is not raised.
@@ -728,19 +729,19 @@ fn take(
                 intro.edges.insert((by, who), e);
                 keep(inner, &intro);
             }
-            return;
+            return false;
         }
         for (i, k) in [from, by].into_iter().enumerate() {
             let taken = intro.taken[i].entry(k).or_default();
             taken.retain(|t| t.elapsed() < HOUR);
             if taken.len() >= PER_HOUR {
-                return;
+                return false;
             }
         }
         let peer = Peer { name: e.name.clone(), device: e.device, rights: Rights::MINE };
         // Whether that one is still ours and `who` still unknown is decided by the door itself.
         if !lock(&inner.door).introduce(&by, who, peer) {
-            return;
+            return false;
         }
         for (i, k) in [from, by].into_iter().enumerate() {
             intro.taken[i].entry(k).or_default().push(Instant::now());
@@ -764,6 +765,7 @@ fn take(
         json!({"id": hex(&who.0), "name": name.as_str(), "mark": mark(&who), "by": adder}),
     );
     inner.list_changed();
+    true
 }
 
 /// What a removal told by another device took here.

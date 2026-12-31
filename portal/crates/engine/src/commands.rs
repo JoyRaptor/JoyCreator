@@ -262,6 +262,8 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let paths = paths(args)?.into_iter().map(Into::into).collect();
             crate::dropping::command(inner, to, args, paths)
         }
+        "lock_key" => crate::lockfar::key(inner, device(inner, args, "to")?, text(args, "key")?),
+        "lockscreen" => crate::lockfar::switch(inner, args),
         "screen_feel" => crate::feel::command(inner, online(inner, args, "to")?, args),
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "pen_feel" => crate::pen::feel(inner, args),
@@ -422,9 +424,18 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     crate::clips::forget_device(inner, id);
     crate::plays::forget_device(inner, id);
     crate::folders::forget_device(inner, id);
+    crate::lockfar::forget_device(inner, id);
     crate::joybot::forget_device(inner, id);
     crate::think::forget_device(inner, id);
     inner.list_changed();
+}
+
+/// Another own device brought one that is new here. The rest begins when the two meet.
+pub(crate) fn brought(inner: &Arc<Inner>, id: DeviceId) {
+    // Whatever was tried before is no measure: it may have heard of us only now.
+    inner.state().calls.remove(&id);
+    crate::lockfar::meet(inner, id);
+    crate::lockfar::relist(inner);
 }
 
 /// Another own device said that one is gone.
@@ -453,6 +464,7 @@ fn lowered(inner: &Arc<Inner>, id: DeviceId, done: &crate::intro::Lowered) {
     }
     crate::think::revoked(inner, id);
     crate::folders::forget_device(inner, id);
+    crate::lockfar::relist(inner);
     inner.list_changed();
 }
 
@@ -482,6 +494,8 @@ pub(crate) fn take_place(inner: &Arc<Inner>) {
         crate::colors::carry(inner, r.old, r.new);
         cleanup(inner, r.old);
         r.also.iter().for_each(|g| cleanup(inner, g.0));
+        crate::lockfar::meet(inner, r.new);
+        crate::lockfar::relist(inner);
         inner.emit("replaced", json!({"id": hex(&r.new.0), "name": r.name, "old": hex(&r.old.0)}));
     }
     while let Some(t) = crate::intro::let_go(inner) {
@@ -505,6 +519,7 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         crate::folders::forget_device(inner, id);
         inner.list_changed();
     }
+    crate::lockfar::relist(inner);
     Ok(json!({}))
 }
 
@@ -518,6 +533,8 @@ fn own_now(inner: &Arc<Inner>, id: DeviceId) {
     crate::whereabouts::pass(inner);
     crate::pads::pass(inner);
     crate::folders::meet(inner, id);
+    crate::lockfar::meet(inner, id);
+    crate::lockfar::relist(inner);
     crate::think::listen(inner, id);
     inner.list_changed();
 }
@@ -713,7 +730,7 @@ fn pad_run(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
     Ok(json!({}))
 }
 
-fn input(inner: &Inner, args: &Value) -> Result<(), String> {
+fn input(inner: &Arc<Inner>, args: &Value) -> Result<(), String> {
     let to = online(inner, args, "to")?;
     let events = args["ev"].as_array().ok_or("\"ev\" is missing.")?;
     if events.len() > EVENTS_MAX {
@@ -729,6 +746,10 @@ fn input(inner: &Inner, args: &Value) -> Result<(), String> {
     }
     let knows = |m: &Message| inner.talk_for(to, m).is_none_or(|t| t.knows(Kind::Bar));
     let knows_bar = out.iter().find(|m| matches!(m, Message::Bar(_))).is_none_or(knows);
+    // At that computer's lock screen the ordinary way reaches nothing: the sitting takes the pointer and the text.
+    if crate::lockfar::sits(inner, to) {
+        return crate::lockfar::input(inner, to, &out);
+    }
     let refused = without_refused(&mut out, knows_bar, may.has(joyportal_contract::Right::Media));
     crate::remote::send_input(inner, to, out)?;
     refused

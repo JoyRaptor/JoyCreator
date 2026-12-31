@@ -55,3 +55,22 @@ test('from the engine: only his own devices, what he took off is gone, and a fol
   assert.equal(M.told(s.lines[2], s.devices[0]), 'is on its way to this phone, 50 files to come.');
   assert.equal(s.folders[0].bytes, 9e9);
 });
+
+test('what a device asks is told apart: his yes to take part again, or a question whose answer may be no', () => {
+  const look = { here: 'PC', me: null, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, kind: 'computer', color: { name: 'x', stops: ['#ffffff'] } }] };
+  const one = x => M.from({ folders: [{ id: 'f', name: 'F', on: [{ device: 'a', files: 9, bytes: 9, behind: 0, ...x }] }] }, look).lines[0], says = x => M.told(one(x), look.devices[0]);
+  assert.deepEqual([says({ how: 'receives', want: 'on', now: 'asks' }), one({ how: 'receives', want: 'on', now: 'asks' }).mode], ['waits for your yes on Desk.', 'same']);
+  assert.equal(says({ how: 'receives', want: 'receive', now: 'asks' }), 'asks you something on Desk.');
+  assert.equal(says({ how: 'same', want: 'on', now: 'stuck' }), 'has files that need a look on Desk.');
+  assert.deepEqual(['copy', 'receives', 'gives', 'same'].map(how => one({ how, now: 'same', want: how === 'receives' ? 'receive' : 'on' }).mode), ['copy', 'copy', 'same', 'same']);
+});
+// Written by the engine's own test: the answer of a real `folder_map` with every value in it.
+const sample = require('node:path').join(__dirname, 'folder_map.json'), there = require('node:fs').existsSync(sample);
+test('the engine\u2019s own sample is understood, every value of it', { skip: !there && 'the engine has not written it yet' }, () => {
+  const r = JSON.parse(require('node:fs').readFileSync(sample, 'utf8')), all = r.folders.flatMap(f => f.on), known = { how: ['same', 'receives', 'gives', 'copy', ''], now: ['same', 'working', 'waits', 'asks', 'room', 'paused', 'missing', 'stuck', ''], want: ['off', 'on', 'receive'] };
+  for (const x of all) for (const k in known) assert.ok(known[k].includes(x[k]), `${k}: ${x[k]}`);
+  const devices = [...new Set(all.map(x => x.device))].filter(d => d !== 'here').map(id => ({ id, name: id, mine: true, kind: 'computer', color: { name: 'x', stops: ['#ffffff'] } }));
+  const s = M.from(r, { here: 'PC', me: null, walls: {}, devices });
+  assert.equal(s.lines.length, all.filter(x => x.want !== 'off').length);
+  for (const l of s.lines) assert.match(M.told(l, s.devices.find(d => d.id === l.device)), /^[a-z].*\.$/);
+});

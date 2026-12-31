@@ -1052,6 +1052,16 @@ messages! {
         mark: [u8; 32],
     } where |m| m.mark != [0; 32];
 
+    /// What the owner last said of this key: a guest from now on, or their own again. Since 1.22.
+    0x021D Standing (Talk, Own, 41) {
+        /// The key.
+        who: DeviceId,
+        /// Yes: own again. No: a guest.
+        own: bool,
+        /// How long ago, in milliseconds.
+        age_ms: u64,
+    };
+
     /// `by` was paired with `who` by hand and holds it as the owner's own. Signed by `by`, so that anyone may pass it on
     /// and nobody can change it. CONTRACT.md, "Introducing". Since 1.22.
     0x021E Vouch (Talk, Own, 1800) {
@@ -1086,16 +1096,6 @@ messages! {
         seen_ms: u64,
         /// Its app was installed again. What it brought stays.
         again: bool,
-    };
-
-    /// What the owner last said of this key: a guest from now on, or their own again. Since 1.22.
-    0x021D Standing (Talk, Own, 41) {
-        /// The key.
-        who: DeviceId,
-        /// Yes: own again. No: a guest.
-        own: bool,
-        /// How long ago, in milliseconds.
-        age_ms: u64,
     };
 
     // ---- 0x0240-0x027F: omniclip ----
@@ -1621,6 +1621,24 @@ messages! {
         /// At least one byte.
         bytes: Bytes<SYNC_MAX>,
     } where |m| !m.bytes.as_slice().is_empty();
+
+    // ---- 0x0900-0x0901: the lock screen from afar ----
+
+    /// One step of the lock screen from afar, between an own device and a computer: keys swapped, a number asked, a
+    /// handshake, a sealed press, what shows. What is in it is the lock screen service's own affair; whoever carries
+    /// it can read nothing that is typed. Since 1.21.
+    0x0900 LockTalk (Talk, Own, 1205) {
+        /// Which step.
+        what: u8,
+        /// The step's own bytes.
+        bytes: Bytes<1200>,
+    };
+
+    /// A sealed piece of the lock screen's picture; with no bytes, the ask for the next one. Since 1.21.
+    0x0901 LockPiece (Screen, Own, 65556) {
+        /// The piece.
+        bytes: Bytes<65552>,
+    };
 }
 
 impl Kind {
@@ -1640,6 +1658,7 @@ impl Kind {
             Kind::SyncTalk | Kind::SyncData => 17,
             Kind::Ask | Kind::AnswerPiece | Kind::AnswerEnd | Kind::AskStop | Kind::ThinkWatch | Kind::ThinkNow => 19,
             Kind::Feel | Kind::Felt | Kind::PointerIs => 20,
+            Kind::LockTalk | Kind::LockPiece => 21,
             Kind::Introduce | Kind::ForgetKey => 16,
             // 1.21 is the lock screen's.
             Kind::MachineMark | Kind::Standing | Kind::Vouch | Kind::Gone => 22,

@@ -162,8 +162,8 @@
   function rows(s, lanes) {
     const row = (f, k) => { const [words, n] = say(f, s.devices, s.versions); return `<li>${lanes ? lanes(f, k) : ''}<button type="button" class="fo-f ${n ? 'need' : ''}" data-fo="open" data-a="${esc(f.id)}" data-folder="${esc(f.id)}">${pile(f, s)}<span class="fo-t"><b>${esc(f.name)}</b><small>${esc(words)}</small></span>${n ? `<em>${num(n)}</em>` : ''}</button></li>`; };
     // Why it did not land by itself.
-    const WHY = { files_there: 'Files are in its place already', no_room: 'Not enough room here', not_allowed: 'Files are not allowed yet', many: 'Many at once: say yes', guest: 'From a friend’s device' };
-    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>${o.why ? esc(WHY[o.why] || WHY.guest) : `From ${esc(d.name || 'your device')}${o.files ? ', ' + files(o.files) : ''}`}</small></span></button></li>`; };
+    const WHY = { files_there: 'Files are in its place already', no_room: 'Not enough room here', not_allowed: 'Files are not allowed yet', many: 'Many at once: say yes', guest: 'From a friend’s device', big: 'Take it?', gives: 'Where does it belong here?' };
+    const offer = o => { const d = (s.devices || []).find(x => x.id === o.from) || {}; return `<li><button type="button" class="fo-f ghost" style="--c:${esc(mid(d.color))}" data-fo="offer" data-a="${esc(o.id)}"><span class="fo-p">${paint.fileIcon('folder', d.color, 46)}</span><span class="fo-t"><b>${esc(o.name)}</b><small>${WHY[o.why] ? (o.why === 'big' ? size(o.bytes) + '. ' : '') + esc(WHY[o.why]) : `From ${esc(d.name || 'your device')}${o.files ? ', ' + files(o.files) : ''}`}</small></span></button></li>`; };
     const none = !s.folders.length && !s.offers.length;
     return `<ul class="fo-l${lanes ? ' clips' : ''}"${lanes ? ` style="--n:${lanes.n}"` : ''}>${s.folders.map(row).join('')}${s.offers.map(offer).join('')}<li><button type="button" class="fo-f add" data-fo="add" aria-label="Add a folder"><span class="fo-p">${ic('plus')}</span>${none ? '<span class="fo-t"><b>Keep a folder the same</b><small>Change it on one device, it changes on all of them.</small></span>' : '<span class="fo-t"><b>Add a folder</b></span>'}</button></li>${s.map && s.map.folders && s.map.folders.length ? `<li><button type="button" class="fo-f add" data-fo="map"><span class="fo-p"><svg class="fo-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 6C12 6 12 18 18.500 18M5.500 6h13M5.500 18C9 18 10 15 11 13"/><circle cx="4" cy="6" r="1.500"/><circle cx="4" cy="18" r="1.500"/><circle cx="20" cy="6" r="1.500"/><circle cx="20" cy="18" r="1.500"/></svg></span><span class="fo-t"><b>What is where</b></span></button></li>` : ''}</ul>`;
   }
@@ -309,12 +309,14 @@
       const q = s.offers.find(x => x.id === o.id);
       if (!q) return '';
       const from = nameOf(q.from, s.devices) || 'your device', a = o.about;
-      return head(`Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${q.files ? `${files(q.files)}, ${size(q.bytes)}, from` : 'From'} ${esc(from)}. ${q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
-        + (q.why === 'files_there' && o.to === q.path ? '<p class="fo-n">Files are in its place already. They stay, and the two become one.</p>' : q.why === 'no_room' ? '<p class="fo-n">There is not enough room where it would go. Another place may have more.</p>' : '')
+      // It holds the safe copy, and this one is where that comes from: after a new start of this device, for example.
+      if (q.why === 'gives' && !o.to) return head(`Where is ${q.name}?`) + `<div class="fo-body"><p class="fo-n">${esc(from)} has a safe copy of it. Choose the folder here that it belongs to.</p>${o.error ? `<div class="fo-q"><p>${esc(o.error)}</p></div>` : ''}${btn('offerto', 'Choose the folder', 'fo-go')}${btn('close', 'Not now')}</div>`;
+      return head(q.why === 'gives' ? `Is this ${q.name}?` : `Take ${q.name} too?`) + `<div class="fo-body"><p class="fo-n">${q.files ? `${files(q.files)}, ${size(q.bytes)}, from` : 'From'} ${esc(from)}. ${q.why === 'gives' ? 'It has the safe copy.' : q.mode === 'same' ? 'After that it is the same on both.' : 'This is a safe copy: it stays here if it is deleted there.'}</p>`
+        + (q.why === 'files_there' && o.to === q.path ? '<p class="fo-n">Files are in its place already. They stay, and the two become one.</p>' : q.why === 'no_room' ? '<p class="fo-n">There is not enough room where it would go. Another place may have more.</p>' : q.why === 'not_allowed' ? '<p class="fo-n">Joy Portal may not write where it would go. Choose another place.</p>' : '')
         + (o.error ? `<div class="fo-q"><p>${esc(o.error)}</p></div>` : '')
         + (o.to ? `<div class="fo-to">${paint.fileIcon('folder', s.me, 28)}<span><b>${esc(base(o.to))}</b><small>${esc(place_(o.to))}</small></span>${btn('offerto', 'Change', 'small')}</div><p class="fo-n">${!a ? 'Looking what is there already…' : a.here ? `You already have ${a.here >= a.files ? 'all of them' : `${num(a.here)} of ${num(a.files)}`}. ${a.bytes ? size(a.bytes) + ' to come.' : ''}` : a.bytes ? `${size(a.bytes)} to come.` : ''}${a && a.room && a.bytes > a.room ? ` But there is room for only ${size(a.room)}.` : ''}</p>`
-          + `<button type="button" class="fo-b fo-go" data-fo="take"${o.busy || !a ? ' disabled' : ''}>${o.busy ? 'Taking it…' : 'Take it'}</button>`
-          : btn('offerto', 'Choose where it goes', 'fo-go')) + btn('close', 'Not now') + '</div>';
+          + `<button type="button" class="fo-b fo-go" data-fo="take"${o.busy || !a ? ' disabled' : ''}>${o.busy ? 'Taking it…' : q.why === 'gives' ? 'Yes, this one' : 'Take it'}</button>`
+          : btn('offerto', 'Choose where it goes', 'fo-go')) + (q.why === 'big' ? btn('offerno', 'Not on this one') : btn('close', 'Not now')) + '</div>';
     },
     look(o, s) {
       const f = s.folders.find(q => q.id === o.id), v = f && (f.vanished || []).find(q => q.id === o.from);
@@ -740,7 +742,7 @@
     o.on('folder_set_by', m => { load(); const f = m.device === 'here' && m.want === 'off' && data.folders.find(x => x.id === m.id); if (f && K) K.put(`${f.name} is no longer kept here. Its files stay`, colorOf(m.by), [], true); });
     o.on('folder_map', askMap);
     const colorOf = id => (o.look().devices.find(d => d.id === id) || {}).color || null;
-    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here. What has arrived stays${r && r.path ? ' in ' + r.path : ''}.`, () => cmd('folder_set', { id, device: 'here', want: 'on' }).then(load, oops)); return load(); }, oops);
+    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here.${r && r.path ? ` What has arrived stays in ${r.path}.` : ''}`, () => cmd('folder_set', { id, device: 'here', want: 'on' }).then(load, oops)); return load(); }, oops);
     o.on('folder', load);
     o.on('folder_offer', load);
     o.on('folder_version', load);
@@ -939,10 +941,11 @@
       },
       offer(id) {
         const of = data.offers.find(x => x.id === id), q = { k: 'offer', id };
-        if (of && of.path && of.why === 'files_there') q.to = of.path;            // the place it would have taken, looked into at once
+        if (of && of.path && !/^(no_room|not_allowed|gives)$/.test(of.why)) q.to = of.path;            // the place it would have taken, looked into at once
         open(q);
         if (q.to) cmd('folder_compare', { id, path: q.to }).then(a => { q.about = a; }, e => { q.error = words(e); q.to = ''; }).then(() => { if (top === q) paintTop(); });
       },
+      offerno() { const of = data.offers.find(x => x.id === top.id); shut(); if (of) off(of.id, of.name); },
       offerto() {
         const q = top, of = data.offers.find(x => x.id === q.id);
         place().then(async path => {

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 461 points**
+**Total open: 456 points**
 
 | Wing | Points |
 |---|---|
@@ -30,12 +30,12 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 29 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 77 |
-| Library/files/safety | 29 |
+| Library/files/safety | 24 |
 | App-wide UI | 23 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **461** |
+| **Total** | **456** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -336,7 +336,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 
-## Library/files/safety (29)
+## Library/files/safety (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -360,7 +360,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| LIB-indexrace | THE ROW THAT MATTERS MOST (12-31). Two processes write the chosen folder's own files with the same temp names and a lock that holds in one process only: in run 52952733302 the export (:export) and MusicScape saving a look (main) both failed on index.json and, by reconstruction, the folder was left WITHOUT its list; the next opening would take the list as empty and the origin, made date and fingerprints of every file would be gone (names come back by scan). The person is also told the copy failed though the film is there. Ruled: only the main process writes the folder's own files; every other process opens as guest and leaves an arrival note in the app's private storage; a missing list in a folder that has files is rebuilt by scan, never taken as empty; main's recovery never deletes what a live guest is writing. No change to the folder's format. Forced-interleaving test red first. Portal's sync must skip .joycreator (its lead is told) | 8 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
+| LIB-indexrace | MENDED and landed 12-31: only the main process writes the folder's own files; the exporter opens the folder as a guest, leaves a note, and main saves the list; a missing or cut-off list is rebuilt by a scan, never taken as empty (two-process test 31 of 50 red before, 50 of 50 green after). Left: a phone; ExportBesideLookTest gets a check that Watch / Share / Show in Library come within 10 s and Watch opens the film (they now follow "complete" by a moment, longer with a busy folder); an export ending while the app is closed, taken in at the next start, walked on a device; a kill between the film and its note loses the film's origin; opening a very large folder without a list not timed; a missing folders.json loses jobs of custom-named folders; StudioMirror reads a missing studio.json as starting fresh; Portal's sync not covered | 3 | Surface, 12-31 (SoundChooserTest red on 6257a74984) | worker |
 
 ## App-wide UI (23)
 
@@ -1491,3 +1491,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-tapeheard built, 5 to 2. Total 465
 - 2026-12-31 STU-overlayblink mended, 3 to 1. Total 463
 - 2026-12-31 JB-fingerhint done (-2), as the owner ruled: one plain line once, no button, no settings row; Joybot's help made true. Not on a real pen and phone yet. Total 461
+- 2026-12-31 LIB-indexrace mended, 8 to 3. Total 456

@@ -21,7 +21,7 @@ Owner, first real use: the PIN box showed on the PC but not on the phone, and co
    owns the channel. No network, no files written, runs no commands, loads no plug-ins. It reads one thing: the
    list of ticked devices (below).
 2. **The helper** (the same program in another mode), started by the service in the person's session only
-   while the lock screen or the permission box is up, ended the moment it is gone. It follows the desktop
+   while the screen is locked, ended the moment it is not (version one: the lock screen only). It follows the desktop
    that takes input (OpenInputDesktop, SetThreadDesktop), copies its picture and puts presses in with SendInput.
    It makes one window: the sign that someone is there from afar.
 3. **The channel**: a named pipe, local only (PIPE_REJECT_REMOTE_CLIENTS), first instance only
@@ -86,25 +86,48 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen ticked phone | Whoever holds it reaches the lock screen | They still need the PIN; untick from any PC; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 25 tests, fourteen deliberate breaks each caught)
+## Built so far (`crates/lockscreen`, 49 tests, 37 deliberate breaks each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list, read whole or not at all. `tick`: the number on both sides, with a poser in the middle.
 - `guard`: the rules above on a made-up desktop: not ticked, wrong key, changed or replayed message, not
   locked, permission box, second device, flood, idle; and what is written down holds nothing typed.
-  The picture is under the same rules: nothing is sealed for a device unless it is sitting and the lock
-  screen is what shows. The device says "here" every second; five seconds of silence, or Portal hanging up,
-  ends the sitting and takes the sign off the PC's screen.
-- `pipe` (Windows): a real pipe made by the ordinary test process: another account is refused, also from a
-  second process; the name cannot be taken twice; the allowed account cannot make a further end.
+  The picture is under the same rules. The device says "here" every second; five seconds of silence, or
+  Portal hanging up, ends the sitting and takes the sign off the PC's screen. Nobody sits down unless the
+  PC could show its sign. A device unticked while it sits is sent away at once.
+- **A fresh number before every handshake.** The service gives 32 random bytes; both ends mix them into the
+  handshake; good once, ten seconds at most. The phone's first message brought again fits nothing and shows
+  no sign.
 - `noise`: the real sealed way, Noise KK through `snow` =0.10.3 (25519, AES-GCM, SHA-256), only its own
-  handshake and transport calls. Tested through the guard: a wrong key on either side, something posing as
-  the service, a press brought twice, out of order, with one left out, from an earlier sitting, or changed in
-  any single byte: all fail and end the sitting. What a carrier holds shows nothing typed. One thing a
-  carrier can do: bring the phone's first message again; that starts a sitting nobody can press in, which
-  ends within five seconds.
-- NOT built: the service, the helper, the picture, the sign on the lock screen, the administrator window,
-  the installer, and the phone's end (the same crate through `crates/android`, when this stands).
-  None of those can be proven without an install, which is the owner's decision.
+  handshake and transport calls. A wrong key on either side, something posing as the service, a press
+  brought twice, out of order, with one left out, from an earlier sitting, or changed in any single byte:
+  all fail and end the sitting. What a carrier holds shows nothing typed.
+- `carry`: what Portal may say to the service, one message in and one out: what is showing, a number, a
+  device's handshake, one sealed message, the next sealed piece of the picture. Anything else is refused.
+  No piece of a picture leaves once the lock screen is gone, also between two pieces of one picture.
+- `store`: **the service's own key** is made by the service at its first start, readable by the system
+  account only, never passed through the administrator window, no copy anywhere, never written over. Lost
+  key = new key = every tick off. A list that is not exactly right means nobody is ticked.
+- `helper`: the talk between the service and its helper. The helper looks for itself before it presses,
+  shows the sign or gives a picture; one that is gone reads as "Windows did not say"; its sign goes when the
+  service does. **The helper is there only while the screen is locked** (started by the first ask after
+  Windows says "locked", ended by the next ask after it says otherwise).
+- `pipe` (Windows): a real pipe made by the ordinary test process: another account is refused, also from a
+  second process; the name cannot be taken twice; the allowed account cannot make a further end; whole
+  messages in and out; a hang-up is noticed. After a hang-up a carrier is told "busy" for a moment and has
+  to come again.
+- `win` (Windows): what is showing from Windows' own two answers (the desktop that takes input, and whether
+  the session is locked); a press as Windows' input records, made and never sent in tests; the registry
+  calls, tried on a made-up place of the test's own that is taken away again.
+- `service` + the program `joyportal-lock`: the service, the helper and a watcher for the first try, one
+  program. Tried here: run by hand it does nothing; its real helper, run as an ordinary program on a desktop
+  in use, says "his own desktop" and refuses a press, the sign and a picture; the service's own loop serves a
+  phone on a real pipe with a made-up desktop and ends the sitting by itself.
+- **Compiled, never run** (they need the system account): starting and stopping as a service, starting the
+  helper in the person's session, the sign window, a press on the lock screen, the key's system-only place,
+  the event log line. First run and removal: `LOCKSCREEN_FIRST_RUN.md`.
+- NOT built: the picture (waits for the lead's word on `crates/screen`), the administrator window that
+  writes the ticked list, the installer inside Portal's settings, Portal's carrier end, and the phone's end
+  (the same crate through `crates/android`).
 
 ## For the phone side (names and fields, for the designer)
 - **The tick**, per paired PC, in that PC's settings on the phone and in Portal on the PC: "Also at the lock

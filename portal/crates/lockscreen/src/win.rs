@@ -263,9 +263,7 @@ struct Sign {
 
 impl Sign {
     fn show(device: &str) -> Option<Sign> {
-        let text = wide(&format!(
-            "{device} is at this lock screen through Joy Portal"
-        ));
+        let text = wide(&format!("Joy Portal: {device} is using this screen"));
         let (said, hear) = mpsc::channel();
         let done = std::thread::spawn(move || unsafe {
             let Some(desk) = onto_secure() else {

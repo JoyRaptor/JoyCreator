@@ -72,7 +72,9 @@ change, and what is stored stays readable. The new one can also keep an entry st
 Checked on 30 December 2026 at docs.rs and the project's repository. One library, for the sealed way between a device
 and the lock-screen service (Noise KK, 25519, AES-GCM, SHA-256). Pinned to exactly this version, default features off.
 What it uses for that (curve25519-dalek, aes-gcm, sha2, getrandom 0.4, subtle, zeroize and theirs) was in `Cargo.lock`
-before, from the libraries above and below.
+before, from the libraries above and below. Two of those the crate also names itself, in the versions already
+locked: getrandom 0.4.4 (the fresh number before a handshake) and zeroize 1.9.2 (wiping keys from memory). windows-sys
+0.60.2, already used by `pen`, `sync` and `wake`, reaches Windows; turning on more of its parts adds no package.
 
 | Library | Version | Licence | Last release | Who | Audit |
 |---|---|---|---|---|---|

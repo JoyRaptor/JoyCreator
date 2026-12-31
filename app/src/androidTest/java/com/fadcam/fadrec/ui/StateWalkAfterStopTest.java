@@ -137,18 +137,63 @@ public final class StateWalkAfterStopTest extends StateWalkMoreHands {
         until("pressed again: the photo", 25_000, () -> !newPhotos().isEmpty());
     }
 
-    /** A film that will not close: the page can be left, and after a minute the camera is there for the next take. */
-    @Test public void g_aFilmThatWillNotClose() throws Exception {
-        Stop clock = takeThatClosesIn(75_000);
-        until("it says that the film is saved", 3000, () -> shown(byId(R.id.capture_saving)));
+    /**
+     * A film that takes longer than a minute to close: the page can be left, the camera's picture and photos come back after that
+     * minute, Record waits and says why, the notification says what goes on, and in the end the film is whole and so is the next.
+     */
+    @Test public void g_aFilmThatTakesLongerThanAMinute() throws Exception {
+        photosHere();
+        Stop clock = takeThatClosesIn(110_000);
+        File first = only();
+        until("the notification says it too", 3000, () -> word(R.string.capture_ui_saving).equals(notice()));
         captureToLobby();
         lobbyToCapture();
-        until("the film is given its own time and the picture comes", 80_000, () -> !shown(byId(R.id.capture_saving)) && live());
-        moves("the picture moves although the film is not closed");
+        String still = word(R.string.capture_ui_still_saving);
+        until("the picture comes although the film is not closed", 80_000, () -> says(still) != null && live());
+        moves("and it moves");
+        assertEquals("the notification of the film being closed", still, notice());
+        rig.shot(shot("still_saving"));
+        hit(R.id.capture_record);
+        sleep(3000);
+        assertFalse("no second take begins beside it", prefs.isRecordingInProgress());
+        assertEquals("no second file", 1, fresh().size());
+        assertEquals("and the notification stays", still, notice());
+        hit(R.id.capture_shot);
+        until("a photo can be taken", 25_000, () -> !newPhotos().isEmpty());
+        until("the film is closed: the words go", 90_000, () -> says(still) == null && "none".equals(notice()));
+        moves("the picture stays when the film is closed");
+        finished(first, clock);
         closesIn(0);
-        sleep(20_000);
-        Log.i(TAG, "the film that closed late: " + kindsIn(only()) + "; the clock said " + clock.pill + " s");
-        assertTrue("nothing of it is lost", inIt(only())[1] >= clock.pill * 1000L - 3000);
+        before.add(first);
+        try {
+            hit(R.id.capture_record);
+            until("filming again", 30_000, () -> clock() >= 6);
+            Stop last = stopByFinger();
+            finished(only(), last);
+        } finally {
+            before.remove(first);
+        }
+    }
+
+    /** The same with the app out of sight all the while: Android must not end it over the film. */
+    @Test public void h_theAppAwayWhileAFilmTakesVeryLong() throws Exception {
+        Stop clock = takeThatClosesIn(100_000);
+        File first = only();
+        home();
+        sleep(70_000);
+        assertEquals("the notification of the film being closed", word(R.string.capture_ui_still_saving), notice());
+        until("the film is closed: the notification goes", 60_000, () -> "none".equals(notice()));
+        finished(first, clock);
+        comeBack();
+        moves("back in Capture the picture moves");
+        closesIn(0);
+        before.add(first);
+        try {
+            Stop second = take(0);
+            finished(only(), second);
+        } finally {
+            before.remove(first);
+        }
     }
 
     // ----

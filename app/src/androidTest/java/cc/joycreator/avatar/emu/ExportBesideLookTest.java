@@ -209,7 +209,7 @@ public final class ExportBesideLookTest {
 
     /**
      * Watch, touched: the app's player comes up with this very film, reads it whole, and its picture is on the screen: grey with
-     * stripes from the start, red from 2 to 6 s (the project of {@link SoundWalkRig}). "Ready" alone would pass on a black player.
+     * stripes from the start, a red picture on an eighth of it from 2 to 6 s (the project of {@link SoundWalkRig}). "Ready" alone would pass on a black player.
      */
     private static void watch(SoundWalkRig w, String film) throws Exception {
         try {
@@ -231,17 +231,19 @@ public final class ExportBesideLookTest {
             w.check(Math.abs(SoundWalkRig.ui(p::getDuration) - 8000) < 500, "whole, 8 s of it: " + now);
             long from = SystemClock.uptimeMillis();
             String lit = null, red = null;
+            int most = 0;
             while (red == null && SystemClock.uptimeMillis() - from < 30_000) {
                 int[] got = SoundWalkRig.ui(() -> onScreen(up[0], p));
                 String when = (SystemClock.uptimeMillis() - from) + " ms after it was ready, the film at " + got[2] + " ms";
                 if (lit == null && got[0] >= 50) lit = when;
-                if (got[1] >= 50) red = when;
+                most = Math.max(most, got[1]);
+                if (got[1] >= 8) red = when;   // (the block that wanders through the film has red cells too: 1 or 2)
                 else Emu.sleep(100);
             }
             w.shot("watched");
             w.say("INFO  its first picture on the screen: " + lit);
             w.check(lit != null, "its picture is on the screen");
-            w.check(red != null, "and it runs on to the red part (2 to 6 s): " + red);
+            w.check(red != null, "and it runs on to the red picture (2 to 6 s): " + red + ", red on " + most + " % of it");
         } finally {   // back to "Export complete", and to the editor
             SoundWalkRig.ui(() -> {
                 for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) if (a instanceof PlayerActivity) a.finish();

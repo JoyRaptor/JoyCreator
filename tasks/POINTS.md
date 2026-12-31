@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 428 points**
+**Total open: 426 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 104 |
+| Studio | 102 |
 | JoyBrush | 84 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **428** |
+| **Total** | **426** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (104)
+## Studio (102)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -81,7 +81,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
 | STU-maskwhere | STATE claims masks without limit. Titles have the Mask tab now (12-30, emulator walk StateWalkMaskTitleTest: alone, going along, in a stack; preview equal to film). Left, in `tasks/specs/STU_MASKWHERE.md`: the tab on documents and cards (their cut is built, their walk is not), sprites and visualizers (need to store a mask first), main clips (the owner first: black around the shape) | 2 | Surface, 12-30 (read, not run) | open |
-| STU-bendmain | STATE says Bend works on main-track clips ("PiP + spine"); the button is switched off for main clips | 2 | Surface, 12-30 (read, not run) | open |
 | STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
@@ -1433,3 +1432,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 group sound mended (STU-w-groupmute closed, STU-w-groupvol 2 to 1); new STU-stillplay 3. Total 423
 - 2026-12-30 hands-on walk group 3 (a video's own sound): extract, fade, replace pass; new STU-w-vidsound 3. Total 426
 - 2026-12-30 new BOT-popcost 2 (Joybot's drawing cost under a pop-up). Total 428
+- 2026-12-30 STU-bendmain closed: Bend works on main clips from the UI (a tap on a film clip brings its handles and the Bend pill), film and preview alike; StudioBendMainTest passes on the cloud emulator, failed before; Studio suite, transitions, clipfront and two-taps pass with it: -2

@@ -169,18 +169,13 @@ class FingerModesHost(
     }
 
     /**
-     * One finger went round nothing beside a brush: whoever did that may have meant to draw. The first [DRAW_TOLD_TIMES] times it is
-     * said that the pen draws, with the way to let a finger; true when it was said now. Never again once that way was taken.
+     * One finger went round nothing beside a brush: whoever did that may have meant to draw. That the pen draws is said once
+     * ever, with no button (owner, 12-31): letting a finger draw is a setting. True when it was said now.
      */
     fun fingerFoundNothing(): Boolean {
-        val told = prefs.getInt(PREF_DRAW_TOLD, 0)
-        if (told >= DRAW_TOLD_TIMES) return false
-        prefs.edit().putInt(PREF_DRAW_TOLD, told + 1).apply()
-        screen.say("The pen draws. One finger selects, two move the page.", "Let a finger draw") {
-            prefs.edit().putInt(PREF_DRAW_TOLD, DRAW_TOLD_TIMES).apply()
-            change { it.with(FingerMove.ONE_DRAG, FingerJob.PAINT) }
-            screen.say("One finger draws now. To change it back, tap Joybot, then Fingers and pen.")
-        }
+        if (prefs.getBoolean(PREF_DRAW_TOLD, false)) return false
+        prefs.edit().putBoolean(PREF_DRAW_TOLD, true).apply()
+        screen.say("The pen draws. One finger selects, two move the page.")
         return true
     }
 
@@ -251,9 +246,8 @@ class FingerModesHost(
         const val PREF = "finger_modes"
         /** Where the pen's buttons were kept before they joined the modes. */
         const val PREF_PEN_BEFORE = "pen_tricks"
-        /** How often it was said that the pen draws ([fingerFoundNothing]). */
+        /** It was said that the pen draws ([fingerFoundNothing]). */
         const val PREF_DRAW_TOLD = "finger_draw_told"
-        const val DRAW_TOLD_TIMES = 3
         const val HISTORY_HINT = "Travel in time"
         const val STEP_DP = 26f
         const val SIZE_DOUBLES_DP = 90f

@@ -137,22 +137,12 @@ class FingerModesHostTest {
         assertTrue(h.settings.turn); assertFalse(h.settings.zoom)
     }
 
-    @Test fun aFingerThatDrawsNothingIsToldThreeTimesWithTheWayToDraw() {
-        val told = "The pen draws. One finger selects, two move the page."
-        assertTrue(host().fingerFoundNothing()); assertTrue(host().fingerFoundNothing())
-        assertTrue("counted across starts", host().fingerFoundNothing())
-        assertFalse("not a fourth time", host().fingerFoundNothing())
-        assertEquals(listOf(told, told, told), screen.said)
-    }
-
-    @Test fun lettingAFingerDrawIsToldAsASettingAndNeverOfferedAgain() {
+    @Test fun aFingerThatDrawsNothingIsToldOnceEverAndOfferedNothing() {
         val h = host()
-        assertTrue(h.fingerFoundNothing())
-        screen.action!!()
-        assertTrue(screen.applied!!.settings.oneFingerPaints(penSeen = true))
-        assertEquals("One finger draws now. To change it back, tap Joybot, then Fingers and pen.", screen.said.last())
-        h.change { it.with(FingerMove.ONE_DRAG, FingerJob.SELECT) }   // by hand
-        assertFalse(h.fingerFoundNothing()); assertFalse(host().fingerFoundNothing())
+        assertTrue(h.fingerFoundNothing()); assertFalse(h.fingerFoundNothing())
+        assertFalse("nor after a new start", host().fingerFoundNothing())
+        assertEquals(listOf("The pen draws. One finger selects, two move the page."), screen.said)
+        assertNull("no button", screen.action)
     }
 
     @Test fun historyStepsBackAndForwardAndStopsAtTheEnds() {

@@ -1,0 +1,24 @@
+[package]
+name = "joyportal-lockscreen"
+description = "The lock screen from afar: who may press there, when, and how fast. Nothing here is installed by building it."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+joyportal-contract.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+] }
+
+# Windows is only reachable through unsafe calls. `src/pipe.rs` alone is allowed them; `lib.rs` denies the rest.
+[lints.rust]
+missing_docs = "warn"

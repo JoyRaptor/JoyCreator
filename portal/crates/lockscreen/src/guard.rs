@@ -1,0 +1,250 @@
+//! The rules of the lock screen from afar, kept in one place and free of Windows so they can be tried
+//! on a made-up desktop.
+//!
+//! - Only a device on the ticked list, proved by its key in the handshake. Who carried the bytes does
+//!   not matter and is not asked.
+//! - Only while Windows says the session is locked. A permission box is refused, and so is anything
+//!   that is not plainly the lock screen. This is asked again before every single press.
+//! - One device at a time, at a human pace, and it ends by itself when nothing comes.
+//! - While a device is there the computer's own screen says so.
+//! - Nothing typed is kept or written down: the log's events cannot hold a key.
+
+use crate::press::{Ask, Press};
+use crate::ticked::Ticked;
+use joyportal_contract::wire::DeviceId;
+
+/// What the computer's screen is showing, by Windows' own word.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Showing {
+    /// The lock screen of a session that is locked.
+    Lock,
+    /// A permission box (User Account Control). A different risk; not in this version.
+    PermissionBox,
+    /// The person's own desktop. Portal itself serves that; this service keeps out.
+    Person,
+    /// Windows did not say. Treated as not locked.
+    Unknown,
+}
+
+/// The computer, as far as these rules need it. Windows is one; tests make their own.
+pub trait Desktop {
+    /// What is showing right now.
+    fn showing(&self) -> Showing;
+    /// Does one thing at the lock screen. `false` when Windows did not take it.
+    fn press(&self, press: &Press) -> bool;
+    /// Shows on the computer's own screen that this device is at the lock screen, or takes the sign away.
+    fn sign(&self, device: Option<&str>);
+}
+
+/// The sealed way between one device and this service, after the handshake. The real one is an
+/// established two-way handshake with both known keys; none is written by hand here.
+pub trait Channel {
+    /// Opens what the device sealed. Nothing when it was changed, made by someone else, or came twice.
+    fn open(&mut self, sealed: &[u8]) -> Option<Vec<u8>>;
+    /// Seals an answer for the device.
+    fn seal(&mut self, plain: &[u8]) -> Vec<u8>;
+}
+
+/// The handshake's answering side: the service's secret key against one ticked device's public key.
+pub trait Handshake {
+    /// Answers a device's first message. Gives the bytes to send back and the sealed way, or nothing when
+    /// the message was not made with that device's key for this service.
+    fn answer(&self, device: &DeviceId, first: &[u8]) -> Option<(Vec<u8>, Box<dyn Channel>)>;
+}
+
+/// Why something was not done.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Refused {
+    /// The device is not ticked for the lock screen on this computer.
+    NotTicked,
+    /// The session is not locked.
+    NotLocked,
+    /// A permission box is showing. Not from afar in this version.
+    PermissionBox,
+    /// Another device is at the lock screen.
+    Busy,
+    /// The handshake did not fit the device's key.
+    Handshake,
+    /// A message was changed, made by someone else, or came twice. The sitting is over.
+    Sealed,
+    /// The message was none of the few that exist. The sitting is over.
+    Unknown,
+    /// Too many presses at once. This one is dropped.
+    TooFast,
+    /// No device is at the lock screen.
+    Nobody,
+    /// Windows did not take the press.
+    NotTaken,
+}
+
+/// What may be written down. None of these can hold a key, a character or a place on the screen.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Event {
+    /// A device sat down at the lock screen.
+    Began(String),
+    /// It left, or was sent away.
+    Ended,
+    /// Something was pressed.
+    Pressed,
+    /// Something was refused.
+    Refused(Refused),
+}
+
+/// Where events go.
+pub trait Log {
+    /// Writes one down.
+    fn note(&self, event: Event);
+}
+
+/// A sitting ends when nothing came for this long.
+pub const IDLE_MS: u64 = 120_000;
+/// How many presses may come in one burst, and again each second. A pointer on the move sends many.
+pub const PACE: u64 = 120;
+
+struct Sitting {
+    device: DeviceId,
+    channel: Box<dyn Channel>,
+    /// Presses still allowed right now, in thousandths.
+    left: u64,
+    last_ms: u64,
+}
+
+/// Keeps the rules.
+pub struct Guard<D: Desktop> {
+    desktop: D,
+    ticked: Ticked,
+    handshake: Box<dyn Handshake>,
+    log: Box<dyn Log>,
+    sitting: Option<Sitting>,
+}
+
+impl<D: Desktop> Guard<D> {
+    /// The list is read once, here. A change to it takes a new guard: the service is started again.
+    pub fn new(
+        desktop: D,
+        ticked: Ticked,
+        handshake: Box<dyn Handshake>,
+        log: Box<dyn Log>,
+    ) -> Guard<D> {
+        Guard {
+            desktop,
+            ticked,
+            handshake,
+            log,
+            sitting: None,
+        }
+    }
+
+    /// The device that is at the lock screen, if one is.
+    pub fn sitting(&self) -> Option<DeviceId> {
+        self.sitting.as_ref().map(|s| s.device)
+    }
+
+    fn refuse(&self, why: Refused) -> Refused {
+        self.log.note(Event::Refused(why));
+        why
+    }
+
+    fn locked(&self) -> Result<(), Refused> {
+        match self.desktop.showing() {
+            Showing::Lock => Ok(()),
+            Showing::PermissionBox => Err(Refused::PermissionBox),
+            Showing::Person | Showing::Unknown => Err(Refused::NotLocked),
+        }
+    }
+
+    /// A device asks to sit down: `device` is the key it says it has, `first` its handshake message.
+    /// Gives the handshake's answer to send back.
+    pub fn begin(
+        &mut self,
+        device: &DeviceId,
+        first: &[u8],
+        now_ms: u64,
+    ) -> Result<Vec<u8>, Refused> {
+        self.look(now_ms);
+        let Some(known) = self.ticked.find(device) else {
+            return Err(self.refuse(Refused::NotTicked));
+        };
+        let name = known.name.clone();
+        if let Err(why) = self.locked() {
+            return Err(self.refuse(why));
+        }
+        // The same device may come again, after a break in its connection; another must wait.
+        if self.sitting.as_ref().is_some_and(|s| s.device != *device) {
+            return Err(self.refuse(Refused::Busy));
+        }
+        let Some((answer, channel)) = self.handshake.answer(device, first) else {
+            return Err(self.refuse(Refused::Handshake));
+        };
+        self.sitting = Some(Sitting {
+            device: *device,
+            channel,
+            left: PACE * 1000,
+            last_ms: now_ms,
+        });
+        self.desktop.sign(Some(&name));
+        self.log.note(Event::Began(name));
+        Ok(answer)
+    }
+
+    /// One sealed message from the device that is sitting.
+    pub fn take(&mut self, sealed: &[u8], now_ms: u64) -> Result<(), Refused> {
+        self.look(now_ms);
+        let Some(sitting) = self.sitting.as_mut() else {
+            return Err(self.refuse(Refused::Nobody));
+        };
+        let Some(plain) = sitting.channel.open(sealed) else {
+            self.end();
+            return Err(self.refuse(Refused::Sealed));
+        };
+        let press = match Ask::from_bytes(&plain) {
+            Some(Ask::Press(press)) => press,
+            Some(Ask::End) => {
+                self.end();
+                return Ok(());
+            }
+            None => {
+                self.end();
+                return Err(self.refuse(Refused::Unknown));
+            }
+        };
+        // A proper message counts as a sign of life even when it comes too fast.
+        let since = now_ms.saturating_sub(sitting.last_ms);
+        sitting.left = (sitting.left + since.saturating_mul(PACE)).min(PACE * 1000);
+        sitting.last_ms = now_ms;
+        if sitting.left < 1000 {
+            return Err(self.refuse(Refused::TooFast));
+        }
+        sitting.left -= 1000;
+        if !self.desktop.press(&press) {
+            return Err(self.refuse(Refused::NotTaken));
+        }
+        self.log.note(Event::Pressed);
+        Ok(())
+    }
+
+    /// Looks whether the sitting may go on: call it whenever Windows says something changed, and now
+    /// and then. Ends the sitting the moment the lock screen is not what is showing, or nothing came.
+    pub fn look(&mut self, now_ms: u64) {
+        let Some(sitting) = &self.sitting else {
+            return;
+        };
+        let idle = now_ms.saturating_sub(sitting.last_ms) >= IDLE_MS;
+        if idle || self.locked().is_err() {
+            self.end();
+        }
+    }
+
+    /// Sends the device away and takes the sign off the screen.
+    pub fn end(&mut self) {
+        if self.sitting.take().is_some() {
+            self.desktop.sign(None);
+            self.log.note(Event::Ended);
+        }
+    }
+
+    /// Seals an answer for the device that is sitting.
+    pub fn seal(&mut self, plain: &[u8]) -> Option<Vec<u8>> {
+        self.sitting.as_mut().map(|s| s.channel.seal(plain))
+    }
+}

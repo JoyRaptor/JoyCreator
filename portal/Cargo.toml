@@ -6,6 +6,7 @@ members = [
     "crates/engine",
     "crates/explore",
     "crates/link",
+    "crates/lockscreen",
     "crates/net",
     "crates/pen",
     "crates/pen-test",

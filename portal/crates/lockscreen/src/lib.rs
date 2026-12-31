@@ -1,0 +1,23 @@
+//! The Windows lock screen from one of the owner's own devices. See `portal/LOCKSCREEN.md`.
+//!
+//! The lock is the device's key, not the program that carries its messages: Portal runs as the person,
+//! so anything of his could pose as it. What is here:
+//!
+//! - [`press`]: the few things a device may ask for, and nothing that names a file or a command.
+//! - [`ticked`]: the devices the owner ticked "Also at the lock screen" for on this computer.
+//! - [`tick`]: how a device gets onto that list: both sides show one number, as in pairing.
+//! - [`guard`]: the rules. Only a ticked device, only while Windows says the session is locked, never at
+//!   a permission box, one device at a time, at a human pace, and the computer shows that someone is there.
+//! - [`pipe`] (Windows): the local channel and who may open it. A thin fence, said plainly.
+//!
+//! Building or testing this crate installs nothing, registers nothing and presses nothing real.
+
+#![deny(unsafe_code)]
+
+pub mod guard;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod pipe;
+pub mod press;
+pub mod tick;
+pub mod ticked;

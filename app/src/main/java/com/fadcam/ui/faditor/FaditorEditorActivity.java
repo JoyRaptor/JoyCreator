@@ -60357,6 +60357,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (it.getTextOverlay() != null) {
                 com.fadcam.ui.faditor.model.TextOverlayItem copy = it.getTextOverlay()
                         .copyWithNewId(java.util.UUID.randomUUID().toString());
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, it.getId()));
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.TEXT, "Text"));
                 timeline.addTextOverlay(copy);
@@ -60368,6 +60369,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (it.getSprite() != null) {
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem copy = it.getSprite()
                         .copyWithNewId(java.util.UUID.randomUUID().toString());
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, it.getId()));
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite"));
                 timeline.addSpriteOverlay(copy);
@@ -60379,7 +60381,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (it.getAdjustment() != null) {
                 com.fadcam.ui.faditor.model.AdjustmentLayer copy = it.getAdjustment().copy();
                 copy.setId(java.util.UUID.randomUUID().toString());
-                copy.setName(it.getAdjustment().getName() + " copy");        // TODO(strings)
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, it.getId()));
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.ADJUSTMENT, "Adjustment"));
                 timeline.addAdjustmentLayer(copy);
@@ -60388,6 +60390,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 made++;
             } else if (it.getClip() != null && it.getClip().isOverlayClip()) {
                 Clip copy = new Clip(it.getClip());
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, it.getId()));
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getOverlayStartMs(),
                         copy.getOverlayStartMs() + overlayLengthMs(copy),
                         com.fadcam.ui.faditor.layers.TrackKind.LAYER, "Layer"));
@@ -60481,8 +60484,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * just there. Which side is {@link cc.joycreator.lanes.OnTop#COPY_ABOVE}.
      *
      * <p>Next to the original and not on a far lane: JoyRaptor, 2026-08-15: "currently it's making new lanes and placing
-     * visually far away lanes." Never on the other side of it when this side is taken: under its original a copy cannot be
-     * seen (STU-w-newunder). Any lane may hold any payload, so the whole lane is asked, not one kind of object.</p>
+     * visually far away lanes." Never on the other side of it when this side is taken (STU-w-newunder).
+     * Any lane may hold any payload, so the whole lane is asked, not one kind of object.</p>
      */
     @NonNull
     private String nearbyLaneOr(@NonNull String originalItemId, long startMs, long endMs,
@@ -60512,6 +60515,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             confirmLockedThen(t.isLocked(), () -> t.setLocked(false), () -> {
                 com.fadcam.ui.faditor.model.TextOverlayItem copy =
                         t.copyWithNewId(java.util.UUID.randomUUID().toString());
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, t.getId()));
                 String lane = nearbyLaneOr(t.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.TEXT, "Text");
                 copy.setLayerId(lane);
@@ -60525,6 +60529,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             confirmLockedThen(sp.isLocked(), () -> sp.setLocked(false), () -> {
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem copy =
                         sp.copyWithNewId(java.util.UUID.randomUUID().toString());
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, sp.getId()));
                 String lane = nearbyLaneOr(sp.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite");
                 copy.setLayerId(lane);
@@ -60538,7 +60543,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             confirmLockedThen(al.isLocked(), () -> al.setLocked(false), () -> {
                 com.fadcam.ui.faditor.model.AdjustmentLayer copy = al.copy();
                 copy.setId(java.util.UUID.randomUUID().toString());
-                copy.setName(al.getName() + " copy");
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, al.getId()));
                 String lane = nearbyLaneOr(al.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.ADJUSTMENT, "Adjustment");
                 copy.setLayerId(lane);
@@ -60559,6 +60564,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // asked, a locked PiP was duplicated without a word. Same gate, same wording.
             confirmLockedThen(c.isLockedObject(), () -> c.setLockedObject(false), () -> {
                 Clip copy = new Clip(c);
+                copy.setName(cc.joycreator.lanes.CopyName.of(this, timeline, c.getId()));
                 String lane = nearbyLaneOr(c.getId(), copy.getOverlayStartMs(),
                         copy.getOverlayStartMs() + overlayLengthMs(copy),
                         com.fadcam.ui.faditor.layers.TrackKind.LAYER, "Layer");

@@ -43,47 +43,66 @@ public class OnTopTest {
         assertEquals(made, rows(tl).get(0));
     }
 
-    @Test public void aCopyGoesOnTheFreeRowAbove() {
+    @Test public void aCopyGoesOnTheFreeRowJustUnder() {
         Timeline tl = new Timeline();
-        put(tl, "up", 2, 2000, 3000);
-        TextOverlayItem o = put(tl, "own", 1, 0, 1000);
-        put(tl, "low", 0, 2000, 3000);
+        put(tl, "up", 3, 2000, 3000);
+        TextOverlayItem o = put(tl, "own", 2, 0, 1000);
+        put(tl, "low", 1, 2000, 3000);
+        put(tl, "last", 0, 2000, 3000);
         OnTop.Rows before = new OnTop.Rows(tl);
-        assertEquals("up", copy(tl, o));
+        assertEquals("low", copy(tl, o));
         assertFalse(before.grew());
     }
 
-    @Test public void withoutRoomAboveANewRowGoesInJustThereAndNeverUnder() {
+    @Test public void withoutRoomUnderItANewRowGoesInJustThereAndNotUnderEverything() {
         Timeline tl = new Timeline();
         put(tl, "top", 0, 0, 1000);      // three rows that share one place
-        put(tl, "up", 0, 0, 1000);
+        put(tl, "up", 0, 2000, 3000);    // free, and over the original
         TextOverlayItem o = put(tl, "own", 0, 0, 1000);
-        put(tl, "low", 0, 2000, 3000);   // free, and under the original
+        put(tl, "low", 0, 0, 1000);
         assertEquals(List.of("top", "up", "own", "low"), rows(tl));
         OnTop.Rows before = new OnTop.Rows(tl);
         String made = copy(tl, o);
         put(tl, made, 0, 0, 1000);
         assertTrue(before.grew());
-        assertEquals(List.of("top", "up", made, "own", "low"), rows(tl));
+        assertEquals(List.of("top", "up", "own", made, "low"), rows(tl));
         Runnable again = before.again(), back = before.back();
         tl.removeTextOverlay(tl.getTextOverlays().get(4));
         back.run();
         assertEquals(List.of("top", "up", "own", "low"), rows(tl));
         assertTrue(tl.getAllTrackFlags().isEmpty());
         again.run();
-        assertEquals(List.of("top", "up", made, "own", "low"), rows(tl));
+        assertEquals(List.of("top", "up", "own", made, "low"), rows(tl));
     }
 
     @Test public void lockedAndHiddenRowsTakeNothing() {
         Timeline tl = new Timeline();
-        put(tl, "up", 2, 2000, 3000);
-        TextOverlayItem o = put(tl, "own", 1, 0, 1000);
-        tl.getOrCreateTrackFlags("up").locked = true;
+        TextOverlayItem o = put(tl, "own", 2, 0, 1000);
+        put(tl, "low", 1, 2000, 3000);
+        tl.getOrCreateTrackFlags("low").locked = true;
         String made = copy(tl, o);
-        assertEquals(List.of("up", made, "own"), rows(tl));
+        assertEquals(List.of("own", made, "low"), rows(tl));
         tl.getOrCreateTrackFlags(made).hidden = true;
         String second = copy(tl, o);
-        assertEquals(List.of("up", made, second, "own"), rows(tl));
+        assertEquals(List.of("own", second, made, "low"), rows(tl));
+    }
+
+    @Test public void underTheLowestRowThereIsOneMore() {
+        Timeline tl = new Timeline();
+        put(tl, "up", 1, 0, 1000);
+        TextOverlayItem o = put(tl, "own", 0, 0, 1000);
+        String made = copy(tl, o);
+        assertEquals(List.of("up", "own", made), rows(tl));
+        for (Track t : tl.getVisualBand()) assertTrue(t.getZIndex() >= 0);
+    }
+
+    @Test public void aCopySaysThatItIsOne() {
+        java.util.function.BiFunction<String, Integer, String> say = (name, n) -> name + " copy" + (n < 2 ? "" : " " + n);
+        assertEquals("Cat copy", CopyName.next("Cat", java.util.Set.of("Cat"), say));
+        assertEquals("Cat copy 2", CopyName.next("Cat", java.util.Set.of("Cat", "Cat copy"), say));
+        assertEquals("Cat copy 2", CopyName.next("Cat copy", java.util.Set.of("Cat", "Cat copy"), say));
+        assertEquals("Cat copy 3", CopyName.next("Cat copy 2", java.util.Set.of("Cat", "Cat copy", "Cat copy 2"), say));
+        assertEquals("Cat copy", CopyName.next("Cat", java.util.Set.of("Dog copy"), say));
     }
 
     @Test public void lanesAreFoundWhereTheyLie() {

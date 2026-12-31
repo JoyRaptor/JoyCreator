@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.ai.actions;
 
+import cc.joycreator.lanes.CopyName;
 import cc.joycreator.lanes.OnTop;
 
 import androidx.annotation.NonNull;
@@ -74,7 +75,7 @@ final class OrganiseActions {
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
         r.add(ActionSpec.of("duplicate_layer", "Copy a layer")
                 .help("Make a copy of a text, picture, sprite, adjustment or video layer. The copy starts at the"
-                        + " same time as the original, on the row beside it (or a new row if there is no room),"
+                        + " same time as the original, on the row just under it (or a new row there if there is no room),"
                         + " and gets its own id. Visualizers can't be copied. Locked layers must be unlocked first.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › select a layer › Duplicate in the tool strip")
@@ -137,18 +138,20 @@ final class OrganiseActions {
         OnTop.Rows rows = new OnTop.Rows(tl);
         if (h.kind == Kind.TEXT) {
             TextOverlayItem copy = h.text.copyWithNewId(UUID.randomUUID().toString());
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
             copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.TEXT, "Text"));
             tl.addTextOverlay(copy);
             copyId = copy.getId();
         } else if (h.kind == Kind.SPRITE) {
             SpriteOverlayItem copy = h.sprite.copyWithNewId(UUID.randomUUID().toString());
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
             copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.SPRITE, "Sprite"));
             tl.addSpriteOverlay(copy);
             copyId = copy.getId();
         } else if (h.kind == Kind.ADJUSTMENT) {
             AdjustmentLayer copy = h.adjustment.copy();
             copy.setId(UUID.randomUUID().toString());
-            copy.setName(h.adjustment.getName() + " copy");
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
             copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.ADJUSTMENT, "Adjustment"));
             tl.addAdjustmentLayer(copy);
             copyId = copy.getId();
@@ -157,6 +160,7 @@ final class OrganiseActions {
             Clip copy = new Clip(h.clip);
             long start = copy.getOverlayStartMs();
             long plays = copy.hasLoopExtension() ? copy.getVisualDurationMs() : copy.getTrimmedDurationMs();
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
             copy.setLayerId(OnTop.laneForCopy(tl, h.id, start, start + Math.max(0, plays), TrackKind.LAYER, "Layer"));
             tl.addOverlayClip(copy);
             copyId = copy.getId();

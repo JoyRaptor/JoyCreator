@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What is new lies on top, where it can be seen (STU-w-newunder). The one place that says where a new object's lane and a
+ * What is new lies on top, where it can be seen, and a copy lies next to its original (STU-w-newunder). The one place that says where a new object's lane and a
  * copy's lane go; the editor and Joybot both ask here.
  *
  * <p>The rows of {@link Timeline#getVisualBand()} run from the TOP down: row 0 is the highest row on the timeline and is drawn
@@ -28,9 +28,9 @@ public final class OnTop {
 
     /**
      * Where a COPY goes: true, the row directly above its original (higher on the timeline, drawn over it); false, the row
-     * directly below (lower on the timeline, drawn under it). The one switch for it.
+     * directly below (lower on the timeline, drawn under it). The one switch for it. Below, by the owner's ruling of 12-30.
      */
-    public static final boolean COPY_ABOVE = true;
+    public static final boolean COPY_ABOVE = false;
 
     private OnTop() {}
 
@@ -98,7 +98,7 @@ public final class OnTop {
 
         String made = tl.createLayerTrack(kind, name);
         int row = COPY_ABOVE ? at : at + 1;
-        int z = row < band.size() ? band.get(row).getZIndex() + 1 : band.get(at).getZIndex() - 1;
+        int z = row < band.size() ? band.get(row).getZIndex() + 1 : band.get(at).getZIndex();
         tl.getOrCreateTrackFlags(made).zIndex = z;
         // what lies over it stays over it: moved up only as far as needed
         for (int i = row - 1; i >= 0; i--) {

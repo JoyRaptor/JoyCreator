@@ -101,6 +101,56 @@ public final class StateWalkLookTablesTest {
         }
     }
 
+    /**
+     * One order, the table and then the sliders: the colours pulled out under a warm look leave a plain grey. The other way round it is a
+     * warm grey. The first clip by the Filter sheet, just now; the second as older projects have it, its sliders on cards.
+     */
+    @Test public void aLookAndSlidersTogether() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables-order")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            FaditorProject p = StateWalkShapeHand.films("look tables order", "A2000 B2000");
+            Clip cards = p.getTimeline().getClip(1);
+            cards.getEffectStack().setSaturation(0);
+            if (!FxGradeMigration.migrate(cards.getEffectStack(), cards.getOrCreateFx())) throw new AssertionError("no cards were made");
+            look(cards, LutManager.BUILTIN_WARM, 1);
+            h.open(p);
+            e.filterSheet(0, AT[0]);
+            e.inSheet("Warm");
+            e.pullInSheet("Saturation", 0);
+            h.look.shot("warm-and-no-colour");
+            Look.back();
+            Look.sleep(1000);
+            long[] at = {AT[0], AT[1]};
+            String[] of = {"sheet", "cards"};
+            Bitmap[] seen = e.sees("1-order", at);
+            for (int i = 0; i < 2; i++) { int k = i; h.look.step("1-" + of[i] + "-plain-grey", () -> grey(h, "preview, " + of[k], seen[k])); }
+            String film = h.export();
+            for (int i = 0; i < 2; i++) {
+                int k = i;
+                h.look.step("2-" + of[i] + "-the-film-is-the-preview", () -> grey(h, "film, " + of[k],
+                        e.film(film, "2-" + of[k], new long[]{at[k]}, new Bitmap[]{seen[k]}, 0, 1, StateWalkMaskHand.SAME, false)[0]));
+            }
+            h.leaveAndReopen();
+            e.same("3-reopened", at, e.sees("3-reopened", at), seen);
+            h.end();
+        }
+    }
+
+    /** Red, green and blue alike: how far they lie apart on the average point, of 255. */
+    private static void grey(StateWalkMaskHand h, String name, Bitmap b) {
+        double red = 0, blue = 0;
+        for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+            int c = b.getPixel(x, y);
+            red += Color.red(c) - Color.green(c);
+            blue += Color.blue(c) - Color.green(c);
+        }
+        double n = b.getWidth() * (double) b.getHeight();
+        String line = String.format(java.util.Locale.ROOT, "%s: red lies %.1f and blue %.1f from green, of 255", name, red / n, blue / n);
+        h.look.info(line);
+        if (Math.max(Math.abs(red), Math.abs(blue)) / n > 4) throw new AssertionError(line);
+    }
+
     /** Reopened, its cards all taken off, only the table left, and nothing else in the project that needs the GL preview. */
     @Test public void onlyTheTableIsLeft() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables-only")) {

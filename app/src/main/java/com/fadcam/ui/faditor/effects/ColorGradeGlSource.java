@@ -25,9 +25,9 @@ package com.fadcam.ui.faditor.effects;
  * interchangeable: saturation sits BETWEEN two matrix stages, which is exactly why they cannot be
  * collapsed into one multiply.</p>
  *
- * <p><b>A look's colour table (LUT) is not in here.</b> {@code toEffects} runs it as a pass of its
- * own after all of these, and so does the preview: {@link LookTablePass}, media3's own LUT shader
- * over the same table (STU-lookprev).</p>
+ * <p><b>A look's colour table (LUT) is not in here.</b> It is a pass of its own, before all of these in
+ * the film (whose sliders are effect cards by then) and in the preview: {@link LookTablePass}, media3's
+ * own LUT shader over the same table (STU-lookprev).</p>
  */
 public final class ColorGradeGlSource {
 

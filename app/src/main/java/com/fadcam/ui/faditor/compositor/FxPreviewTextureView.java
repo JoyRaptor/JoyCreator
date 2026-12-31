@@ -1716,8 +1716,8 @@ public class FxPreviewTextureView extends TextureView
 
     /**
      * STU-lookprev: the colour table of the look on the clip under the playhead (Warm, Cool, a pack's grade), or null for
-     * none. Drawn right after {@link #setGrade}'s sliders and before the clip's effect cards, where
-     * {@code EffectStack.toEffects} puts it in the film. Asks for no frame: the editor says it just before the sync that
+     * none. Drawn before {@link #setGrade}'s sliders and the clip's effect cards, the one order the film has:
+     * the table, then the cards, and the sliders are cards there. Asks for no frame: the editor says it just before the sync that
      * gives the grade, and that one does.
      */
     public void setLook(@Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look l) { look = l; }
@@ -2476,22 +2476,19 @@ public class FxPreviewTextureView extends TextureView
             var table = look;
             boolean graded = !degraded && g != null && g.rendersAnything();
             boolean looked = !degraded && table != null && lookReady(table);
-            if (graded || looked) {
-                // The film grades the clip before it lies on the canvas, so the bars beside it stay black there.
-                int[] on = gradedRect(cropRect, vw, vh);
-                if (graded) {
-                    int dst = cur == 1 ? 0 : 1;   // a cropped picture is in 1 already
-                    gradeTarget(dst, on, vw, vh);
-                    drawGrade(g, cur, dst, vw, vh);
-                    cur = dst;
-                }
-                if (looked) {
-                    int dst = cur == 1 ? 0 : 1;
-                    gradeTarget(dst, on, vw, vh);
-                    lookTable.draw(table, targets[cur][0]);
-                    cur = dst;
-                }
+            if (looked) {
+                // First, as in the film: an export is made from a saved copy, whose sliders are effect cards, and those run
+                // after the table. The table is on the clip before it lies on the canvas: the bars beside it stay black.
+                int dst = cur == 1 ? 0 : 1;   // a cropped picture is in 1 already
+                lookTarget(dst, clipRect(cropRect, vw, vh), vw, vh);
+                lookTable.draw(table, targets[cur][0]);
                 GLES20.glDisable(GLES20.GL_SCISSOR_TEST);
+                cur = dst;
+            }
+            if (graded) {
+                int dst = cur == 1 ? 0 : 1;
+                drawGrade(g, cur, dst, vw, vh);
+                cur = dst;
             }
 
             // 2a — the MASTER (spine) clip's OWN FxStack, over the whole frame, after the crop
@@ -3258,7 +3255,7 @@ public class FxPreviewTextureView extends TextureView
 
     /** The clip's own picture in the frame, in pixels from the foot: {x, y, width, height}; null when it fills the frame. */
     @Nullable
-    private int[] gradedRect(@Nullable float[] c, int vw, int vh) {
+    private int[] clipRect(@Nullable float[] c, int vw, int vh) {
         float w, h;
         float cw = c != null && c.length == 4 ? c[2] - c[0] : 0f, ch = c != null && c.length == 4 ? c[3] - c[1] : 0f;
         if (cw > 0.001f && ch > 0.001f && cw <= 1f && ch <= 1f) {   // drawCrop's own terms
@@ -3275,7 +3272,7 @@ public class FxPreviewTextureView extends TextureView
     }
 
     /** Draw into this target next, and only where the clip's picture is: clear beside it. */
-    private void gradeTarget(int dst, @Nullable int[] on, int vw, int vh) {
+    private void lookTarget(int dst, @Nullable int[] on, int vw, int vh) {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         GLES20.glViewport(0, 0, vw, vh);
         if (on == null) return;

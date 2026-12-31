@@ -343,6 +343,9 @@ impl RealDisk {
     }
     /// This folder was kept here before, and is to be kept again. What is known of its files stays; what lies here is looked at afresh.
     pub fn again(root: &Path) -> Result<(), Refuse> { suits(root)?; fs::write(root.join(SIDE).join("afresh"), b"").map_err(|e| Refuse::Broken(e.to_string())) }
+    /// Lets go of all that is kept open in the folder, so that a person can rename or move it, or a folder above it. What is known stays for
+    /// looking at, but nothing can be written any more: to go on, it has to be opened anew. `other` is any file that lies somewhere else.
+    pub fn let_go(&mut self, other: &Path) -> io::Result<()> { let (a, b) = (File::open(other)?, File::open(other)?); (self.book, self.pages, self._hold) = (a, None, b); Ok(()) }
     /// Whether some program, this one too, keeps the folder at this moment.
     pub fn in_use(root: &Path) -> bool { File::options().write(true).open(root.join(SIDE).join("in-use")).is_ok_and(|f| matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock))) }
     /// Which folder lies here, if any.
@@ -642,21 +645,23 @@ fn read_at(p: &Path, rest: (i64, i64)) -> Res<Got> {
     // changed a moment ago: more may follow, and a second change within the same tick of the clock would go unnoticed
     let (age, rest) = (now().saturating_sub(before.mtime), if before.size > 1 << 20 { rest.1 } else { rest.0 });
     if (-2_000_000_000..rest).contains(&age) { return Ok(Got::NotNow); }
-    let Some((hash, some, head)) = mild(hash_open(&mut f), "cannot read", p)? else { return Ok(Got::NotNow) };
+    let Some((hash, some, head, read)) = mild(hash_open(&mut f), "cannot read", p)? else { return Ok(Got::NotNow) };
     let after = mild(sys::stat(p), "cannot look at", p)?.flatten();
     if after != Some((Kind::File, before)) { return Ok(Got::NotNow); }
     if before.size > 0 && !some { return Ok(Got::Hollow); }
     let fits = p.file_name().and_then(|n| n.to_str()).is_none_or(|n| crate::odd::fits(n, before.size, &head));
-    Ok(Got::Yes(Body { hash, size: before.size, mtime: before.mtime, by: 0 }, before, fits))
+    let size = if sys::doubtful(p) { read } else { before.size };
+    Ok(Got::Yes(Body { hash, size, mtime: before.mtime, by: 0 }, before, fits))
 }
 /// Fingerprint of a file.
 pub fn hash_file(p: &Path) -> io::Result<Hash> { hash_open(&mut File::open(p)?).map(|h| h.0) }
-/// Fingerprint, whether there is anything but zeros in it, and the beginning.
-fn hash_open(f: &mut File) -> io::Result<(Hash, bool, Vec<u8>)> {
-    let (mut h, mut b, mut some, mut head) = (blake3::Hasher::new(), vec![0u8; 1 << 18], false, vec![]);
+/// Fingerprint, whether there is anything but zeros in it, the beginning, and how much was read.
+fn hash_open(f: &mut File) -> io::Result<(Hash, bool, Vec<u8>, u64)> {
+    let (mut h, mut b, mut some, mut head, mut read) = (blake3::Hasher::new(), vec![0u8; 1 << 18], false, vec![], 0);
     loop {
         let n = f.read(&mut b)?;
-        if n == 0 { return Ok((*h.finalize().as_bytes(), some, head)); }
+        if n == 0 { return Ok((*h.finalize().as_bytes(), some, head, read)); }
+        read += n as u64;
         if head.len() < crate::odd::HEAD { head.extend(&b[..n.min(crate::odd::HEAD - head.len())]); }
         some = some || b[..n].iter().any(|x| *x != 0);
         h.update(&b[..n]);
@@ -838,17 +843,20 @@ impl Disk for RealDisk {
         self.fit.clear();
         let (a, b) = (self.real(from), self.real(to));
         if !self.safe(&a) || !self.safe(&b) || sys::being_written(&a) { return Ok(None); }
-        if mild(sys::rename_new(&a, &b), "cannot rename", &a)? != Some(true) { return Ok(None); }
+        if mild(sys::rename_new(&a, &b), "cannot rename", &a)? != Some(true) { self.say(format!("cannot rename {from} to {to} now")); return Ok(None); }
         if key(from) == key(to) && self.spelled(to)?.as_deref() != to.rsplit('/').next() { // some systems do nothing if only capitals differ
             // the plan in the notebook covers the moment between the two, see `unpark`
             let t = self.parked(to);
-            sys::rename_new(&b, &t).and_then(|_| sys::rename_new(&t, &b)).map_err(stop("cannot rename", &b))?;
+            if !sys::rename_new(&b, &t).map_err(stop("cannot rename", &b))? { return Ok(None); }
+            // somebody made a file of that name in that moment: nothing may stay behind out of sight
+            if mild(sys::rename_new(&t, &b), "cannot rename", &b)? != Some(true) { self.unpark(to)?; return Ok(None); }
         }
         self.say(format!("renames {from} to {to}"));
         self.spoil(&a);
         self.spoil(&b);
         Ok(self.stat_at(&b).map_err(stop("cannot look at", &b))?.map(|s| s.1))
     }
+    fn doubtful(&self, path: &str) -> bool { !self.numbers && !path.is_ascii() && sys::doubtful(Path::new(path)) }
     fn truly(&self, path: &str) -> String {
         let (mut real, mut out) = (String::new(), String::new());
         for part in path.split('/') {

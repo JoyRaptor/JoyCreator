@@ -8,7 +8,7 @@ fn two(name: &str) -> (Place, Dev, Dev, Fid, Cable) {
     let r = place(name);
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     for i in 0..60u64 { put(&a, &format!("n{}/{i}.md", i % 5), &stuff(i, 300)); }
-    let f = a.hub.add(&a.at, "Notes", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Notes", Mode::Same, &[2]).unwrap();
     let c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 30);

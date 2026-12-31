@@ -56,6 +56,7 @@ mod os {
     }
     /// For writing, while nobody else writes to it.
     pub fn open_alone(p: &Path) -> io::Result<std::fs::File> { std::fs::File::options().write(true).share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE).open(p) }
+    pub fn doubtful(_: &Path) -> bool { false }
     pub fn stat_open(f: &std::fs::File) -> io::Result<Stat> { handle_info(f.as_raw_handle() as HANDLE).map(|i| i.1) }
     pub fn stat(p: &Path) -> io::Result<Option<(Kind, Stat)>> {
         // asks only for the attributes, so that it works even while a program has the file locked
@@ -90,8 +91,36 @@ mod os {
     }
     pub fn rename_over(from: &Path, to: &Path) -> io::Result<()> { ok(unsafe { MoveFileExW(wide(from).as_ptr(), wide(to).as_ptr(), MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING) }) }
     /// True if a program has the file open for writing at this moment.
+    ///
+    /// The only way to find out is to open the file so that nobody may write to it, and whoever wants to save in that moment would hear that the
+    /// file is in use. So the system is first told to let such a program wait until we are done, instead of refusing it (a "filter oplock").
     pub fn being_written(p: &Path) -> bool {
-        std::fs::File::options().read(true).share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE).open(p).is_err_and(|e| matches!(e.raw_os_error(), Some(32 | 33)))
+        const FSCTL_REQUEST_FILTER_OPLOCK: u32 = 0x9005C;
+        let mut o: OVERLAPPED = unsafe { std::mem::zeroed() };
+        let (mut n, mut tries) = (0, 0);
+        // The virus scanner looks at a changed file as soon as it is opened, and holds up whoever opens it, for up to a second. That may happen
+        // here, where nobody is in the way of anybody.
+        drop(std::fs::File::open(p));
+        let (_first, polite) = loop {
+            let Ok(f) = std::fs::File::options().access_mode(FILE_READ_ATTRIBUTES).custom_flags(FILE_FLAG_OVERLAPPED | FILE_FLAG_OPEN_REPARSE_POINT).open(p) else { break (None, None) };
+            let h = f.as_raw_handle() as HANDLE;
+            let e = if unsafe { DeviceIoControl(h, FSCTL_REQUEST_FILTER_OPLOCK, std::ptr::null(), 0, std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut o) } != 0 { None } else { io::Error::last_os_error().raw_os_error() };
+            // It is granted only while nobody else has the file open. If somebody has, it is asked for again a moment later; and if the file was
+            // changed only just now, it counts as still being written. Where somebody goes on reading an older one, or on a network drive, it is
+            // done without.
+            match e {
+                Some(997) => break (Some(f), Some(h)),
+                Some(300) if tries < 20 => { tries += 1; drop(f); std::thread::sleep(std::time::Duration::from_millis(2)); }
+                Some(300) if stat_open(&f).is_ok_and(|s| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).is_ok_and(|t| (t.as_nanos() as i64).saturating_sub(s.mtime).abs() < 3_000_000_000)) => return true,
+                _ => break (Some(f), None),
+            }
+        };
+        let alone = std::fs::File::options().read(true).share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE).open(p);
+        let r = alone.as_ref().is_err_and(|e| matches!(e.raw_os_error(), Some(32 | 33)));
+        drop(alone); // before those who wait are let in
+        // the system writes into `o` until it says that it has finished
+        if let Some(h) = polite { unsafe { CancelIoEx(h, &o); GetOverlappedResult(h, &o, &mut n, 1); } }
+        r
     }
     pub fn flush_dir(_: &Path) -> io::Result<()> { Ok(()) } // see `settle`: the journal of the file system keeps everything in order
     pub fn free(p: &Path) -> io::Result<(u64, u64)> {
@@ -167,11 +196,36 @@ mod os {
         (if t.is_file() { Kind::File } else if t.is_dir() { Kind::Dir } else { Kind::Other }, Stat { changed: m.ctime().wrapping_mul(1_000_000_000).wrapping_add(m.ctime_nsec()), ino: m.ino(), size: m.len(), mtime: m.mtime().saturating_mul(1_000_000_000).saturating_add(m.mtime_nsec()) })
     }
     pub fn open_alone(p: &Path) -> io::Result<std::fs::File> { std::fs::File::options().write(true).open(p) }
+    /// Since Android 11 the shared storage remembers what it knows of a file for each spelling of its name by itself, as soon as there is a
+    /// letter in it like Ä or ä. Whoever writes to `ä.md` changes `Ä.md`, but there the old date and length are still told, for hours, and
+    /// nothing makes it ask again. Of such a name only the contents can be believed.
+    #[cfg(target_os = "android")]
+    pub fn doubtful(p: &Path) -> bool {
+        static NEW: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let new = *NEW.get_or_init(|| { let mut b = [0u8; 128]; let n = unsafe { libc::__system_property_get(c"ro.build.version.sdk".as_ptr(), b.as_mut_ptr().cast()) }; n > 0 && std::str::from_utf8(&b[..(n as usize).min(127)]).ok().and_then(|s| s.trim().parse::<u32>().ok()).is_some_and(|v| v >= 30) });
+        new && p.to_str().is_some_and(|s| !s.is_ascii() && s.chars().any(|c| !c.is_ascii() && (c.is_lowercase() || c.is_uppercase())))
+    }
+    #[cfg(not(target_os = "android"))]
+    pub fn doubtful(_: &Path) -> bool { false }
     pub fn stat_open(f: &std::fs::File) -> io::Result<Stat> { f.metadata().map(|m| of(&m).1) }
-    pub fn stat(p: &Path) -> io::Result<Option<(Kind, Stat)>> { match std::fs::symlink_metadata(p) { Ok(m) => Ok(Some(of(&m))), Err(e) if absent(&e) => Ok(None), Err(e) => Err(e) } }
+    pub fn stat(p: &Path) -> io::Result<Option<(Kind, Stat)>> {
+        let s = match std::fs::symlink_metadata(p) { Ok(m) => of(&m), Err(e) if absent(&e) => return Ok(None), Err(e) => return Err(e) };
+        // under such a name even a file that is gone seems to be there still; who opens it learns the truth
+        if doubtful(p) { use std::os::unix::fs::OpenOptionsExt; if let Err(e) = std::fs::File::options().read(true).custom_flags(libc::O_NONBLOCK).open(p) { if absent(&e) { return Ok(None); } } }
+        Ok(Some(s))
+    }
+    /// Whether two names in the same folder that differ only in their capitals mean one file there.
+    fn one_file(from: &Path, to: &Path) -> bool {
+        let (Some(d), Some(x), Some(y)) = (from.parent(), from.file_name(), to.file_name()) else { return false };
+        if x == y || to.parent() != Some(d) || crate::core::key(&x.to_string_lossy()) != crate::core::key(&y.to_string_lossy()) { return false; }
+        let Ok(all) = std::fs::read_dir(d) else { return false };
+        let (mut a, mut b) = (false, false);
+        for e in all.flatten() { let n = e.file_name(); a |= n == x; b |= n == y; }
+        a != b
+    }
     pub fn list(dir: &Path) -> io::Result<Vec<(OsString, Kind, Stat)>> {
         let mut out = vec![];
-        for e in std::fs::read_dir(dir)? { let e = e?; if let Some((k, s)) = stat(&e.path())? { out.push((e.file_name(), k, s)); } }
+        for e in std::fs::read_dir(dir)? { let e = e?; match std::fs::symlink_metadata(e.path()) { Ok(m) => { let (k, s) = of(&m); out.push((e.file_name(), k, s)); } Err(x) if absent(&x) => {} Err(x) => return Err(x) } }
         Ok(out)
     }
     pub fn rename_new(from: &Path, to: &Path) -> io::Result<bool> {
@@ -179,10 +233,10 @@ mod os {
         {
             const NOREPLACE: u32 = 1;
             let r = unsafe { libc::syscall(libc::SYS_renameat2, libc::AT_FDCWD, c(from)?.as_ptr(), libc::AT_FDCWD, c(to)?.as_ptr(), NOREPLACE) };
-            match ok(r as i64) { Ok(()) => return Ok(true), Err(e) => match e.raw_os_error() { Some(libc::EEXIST) => return Ok(false), Some(libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP) => {} _ => return Err(e) } }
+            match ok(r as i64) { Ok(()) => return Ok(true), Err(e) => match e.raw_os_error() { Some(libc::EEXIST) if !one_file(from, to) => return Ok(false), Some(libc::EEXIST | libc::EINVAL | libc::ENOSYS | libc::EOPNOTSUPP) => {} _ => return Err(e) } }
         }
         // the shared storage of phones cannot do that in one step: a look first, then at once the rename
-        if stat(to)?.is_some_and(|t| stat(from).ok().flatten().is_none_or(|f| f.1.ino != t.1.ino)) { return Ok(false); }
+        if stat(to)?.is_some_and(|t| stat(from).ok().flatten().is_none_or(|f| f.1.ino != t.1.ino)) && !one_file(from, to) { return Ok(false); }
         std::fs::rename(from, to)?;
         Ok(true)
     }
@@ -326,8 +380,9 @@ pub fn drive_there(p: &Path) -> bool {
     let root: std::path::PathBuf = if cfg!(windows) { parts.iter().take_while(|c| matches!(c, std::path::Component::Prefix(_) | std::path::Component::RootDir)).collect() }
         else if p.starts_with("/sdcard") { "/sdcard".into() }
         else if p.starts_with("/storage/emulated") { parts.iter().take(4).collect() }
-        else if p.starts_with("/storage") { parts.iter().take(3).collect() }
-        else { return false };
+        else if p.starts_with("/storage") || p.starts_with("/Volumes") || p.starts_with("/mnt") { parts.iter().take(3).collect() }
+        else if p.starts_with("/media") || p.starts_with("/run/media") { return false }
+        else { return p.is_absolute() }; // the drive the system itself is on
     !root.as_os_str().is_empty() && std::fs::read_dir(root).is_ok_and(|mut d| d.next().is_some())
 }
 /// Free room on the drive of this path.

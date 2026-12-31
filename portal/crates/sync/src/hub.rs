@@ -791,7 +791,9 @@ impl Hub {
     }
     /// Another name for people.
     pub fn rename(&self, id: &Fid, name: &str) -> io::Result<()> { self.change(id, |s| s.name = name.into()) }
-    /// Stops it for a while, or goes on.
+    /// Stops it for a while, or goes on. Once the state says [`Paused`](Now::Paused), nothing in the folder is open any more: a person can
+    /// rename or move it, or a folder above it, which Windows does not allow before that. If it lies somewhere else when it goes on, the
+    /// state says [`NotFound`](Now::NotFound), until [`moved`](Self::moved) tells where.
     pub fn pause(&self, id: &Fid, yes: bool) -> io::Result<()> { self.change(id, |s| s.paused = yes) }
     /// Of a folder that is shared among several devices: this one only receives from now on ([`Mode::Keep`]), or takes part like the others
     /// again ([`Mode::Same`]). When it takes part again, nothing is deleted here: what the others had deleted, and what was made here
@@ -1040,7 +1042,7 @@ impl Want { fn later(&mut self, s: u64) { self.from = None; self.not_before = In
 struct Friend { /** It answered the sums of this device. */ answered: bool, /** It has heard from nobody who knows the folder. */ ignorant: bool, /** It is paused, or its drive is away. */ rests: bool, /** What it said and was not believed. */ refused: BTreeSet<Id>, joined: bool, tries: (Sum, Sum, u32), asks: Option<Vanished>, lacks: Option<(u64, u64)>, short: u64, peer: Option<Arc<Peer>>, sent: HashMap<Id, Sum>, compared: bool, told: Sum, has: Option<(Sum, Sum, u64, u64)>, said: Option<(Sum, Sum, u64, u64, u64, u64)>, recheck: Option<Instant>, last: i64 }
 struct Worker {
     /// Contents that are here but could not be put in place, and how long to wait before the next look because of it.
-    undone: Vec<String>, /** Files and bytes, as the devices that have not said yes yet were told, and when. */ offered: Option<(u64, u64, Instant)>, /** So many things can be put in their place and are not yet. */ placing: usize, settled: bool, stubborn: Duration,
+    undone: Vec<String>, /** It is paused, and nothing in the folder is open. */ loose: bool, /** Files and bytes, as the devices that have not said yes yet were told, and when. */ offered: Option<(u64, u64, Instant)>, /** So many things can be put in their place and are not yet. */ placing: usize, settled: bool, stubborn: Duration,
     /// Deletions of the last ten minutes, so that many small steps count as one large one; when the open question last grew, and when each of its files vanished; and the
     /// answer to it, for these files, with those that are to be kept: before it counts, one more look at the disk.
     recent: Vec<(Instant, usize)>, /** Damaged files that were let through lately, and how many wait at the moment. */ ruined: HashMap<String, Instant>, earlier: usize, odd: usize, grew: Instant, vanished_at: HashMap<(Id, Hash), Instant>, answer: Option<(BTreeSet<(String, Id)>, Option<BTreeSet<Sum>>)>,
@@ -1065,7 +1067,7 @@ const EVERY: Duration = Duration::from_secs(600);
 impl Worker {
     fn new(hub: Arc<Shared>, setup: Setup, rx: Receiver<Cmd>, tx: Sender<Cmd>, state: Arc<Mutex<State>>, halt: Arc<AtomicBool>) -> Worker {
         let n = Some(Instant::now());
-        Worker { undone: vec![], offered: None, placing: 0, settled: false, stubborn: Duration::from_millis(250), recent: vec![], ruined: HashMap::new(), earlier: 0, in_vain: vec![], odd: 0, grew: Instant::now(), vanished_at: HashMap::new(), answer: None, which: vec![], left: BTreeMap::new(), lost: vec![], twice: vec![], apart: 0, swept: Some(Instant::now() + Duration::from_secs(20)), halt, hub, setup, rx, tx, state, eng: None, friends: BTreeMap::new(), sums: BTreeMap::new(), parts: vec![[0; 16]; 256], wants: HashMap::new(), moving: Arc::default(), paths: BTreeSet::new(), soon: None, full: n, apply: n, again: n, thin: Some(Instant::now() + Duration::from_secs(300)),
+        Worker { undone: vec![], loose: false, offered: None, placing: 0, settled: false, stubborn: Duration::from_millis(250), recent: vec![], ruined: HashMap::new(), earlier: 0, in_vain: vec![], odd: 0, grew: Instant::now(), vanished_at: HashMap::new(), answer: None, which: vec![], left: BTreeMap::new(), lost: vec![], twice: vec![], apart: 0, swept: Some(Instant::now() + Duration::from_secs(20)), halt, hub, setup, rx, tx, state, eng: None, friends: BTreeMap::new(), sums: BTreeMap::new(), parts: vec![[0; 16]; 256], wants: HashMap::new(), moving: Arc::default(), paths: BTreeSet::new(), soon: None, full: n, apply: n, again: n, thin: Some(Instant::now() + Duration::from_secs(300)),
             shown: Instant::now(), stale: true, vanished: None, dark: vec![], waiting: BTreeSet::new(), told_at: Instant::now(), trouble: None, extra: (0, Instant::now()), away: false, first: true, first_unread: None, retry: None, tries: 0, eng_since: None, full_up: false, going: 0, begun: Instant::now(), watch: None }
     }
     fn run(&mut self) {
@@ -1185,7 +1187,11 @@ impl Worker {
     fn due(t: &mut Option<Instant>) -> bool { if t.is_some_and(|x| x <= Instant::now()) { *t = None; true } else { false } }
     fn work(&mut self) -> Res<()> {
         Self::due(&mut self.again);
-        if self.setup.paused { self.soon = None; self.full = None; self.apply = None; self.thin = None; self.swept = None; self.tell_rest(); return Ok(()); }
+        if self.setup.paused {
+            // a person may want to rename or move the folder now, and Windows allows that only if nothing in it is open
+            if let Some(e) = self.eng.as_mut().filter(|_| !self.loose) { e.save(false)?; self.loose = e.disk.let_go(&self.hub.dir.join("in-use")).is_ok(); self.watch = None; self.stale = true; }
+            self.soon = None; self.full = None; self.apply = None; self.thin = None; self.swept = None; self.tell_rest(); return Ok(());
+        }
         if !self.begin()? { self.soon = None; self.full = None; self.apply = None; return Ok(()); }
         self.compare();
         // nobody is left to hear from
@@ -1213,7 +1219,7 @@ impl Worker {
                 sooner(if self.paths.is_empty() { &mut self.full } else { &mut self.soon }, (t / 4).clamp(Duration::from_millis(25), Duration::from_secs(30)));
             }
             if l.changes > 0 { self.stubborn = Duration::from_millis(250); self.work_soon(Duration::from_millis(5)); }
-            if !self.eng.as_ref().is_some_and(|e| e.core.joining) { self.first = false; if joining { self.work_soon(Duration::ZERO); } }
+            if !self.eng.as_ref().is_some_and(|e| e.core.joining) { let new = self.new_here(); self.first = false; if joining || new { self.work_soon(Duration::ZERO); } }
             let t = self.every();
             sooner(&mut self.full, t);
             self.stale = true;
@@ -1371,7 +1377,7 @@ impl Worker {
         if self.tells() { let all: Vec<Id> = news.into_iter().collect(); for p in self.online() { self.know(&p, &all, false); } }
     }
     fn know(&mut self, p: &Arc<Peer>, ids: &[Id], answer: bool) {
-        let sum = self.sum();
+        let (sum, new) = (self.sum(), self.new_here());
         let (Some(e), Some(f)) = (&mut self.eng, self.friends.get_mut(&p.id)) else { return };
         let mut todo: Vec<Id> = ids.iter().filter(|i| answer || self.sums.get(*i) != f.sent.get(*i)).copied().collect();
         if todo.is_empty() && !answer { return; }
@@ -1380,7 +1386,7 @@ impl Worker {
         let at: HashMap<Hash, String> = if todo.len() < 200 { let w: HashSet<Id> = todo.iter().copied().collect(); e.core.index.values().filter(|x| w.contains(&x.id)).map(|x| (x.hash, x.path.clone())).collect() } else { HashMap::new() };
         let mut room = 1usize << 20;
         // whoever has not heard from somebody who knows the folder says what it has heard, but not that this is all
-        let knows = e.heard || !e.core.joining;
+        let knows = (e.heard || !e.core.joining) && !new;
         loop {
             let rest = todo.split_off(todo.len().min(2000));
             let (mut recs, mut small) = (vec![], vec![]);
@@ -1399,8 +1405,12 @@ impl Worker {
     }
     /// Whether this device has heard from somebody who knows the folder, or knows it itself.
     fn knows(&self) -> bool { self.eng.as_ref().is_some_and(|e| e.heard || !e.core.joining) }
+    /// This device brought the folder and has not looked through it yet. What it says before that is not all there is: another device
+    /// that has just said yes would take everything that comes later for news.
+    fn new_here(&self) -> bool { self.first && self.eng.as_ref().is_some_and(|e| !e.core.joining && e.watch.quiet) }
     /// With every device that has just come: find out where the two differ.
     fn compare(&mut self) {
+        if self.new_here() { return; }
         let knows = self.knows();
         for p in self.online() {
             let f = self.friends.entry(p.id).or_default();
@@ -1554,6 +1564,8 @@ impl Worker {
     }
 
     fn take(&mut self, c: Cmd) -> Res<()> {
+        // what a person wants to have done in a paused folder is written down there, so it is opened once more for a moment
+        if self.loose && matches!(c, Cmd::BringBack(_) | Cmd::Repair(_) | Cmd::Choose(..) | Cmd::Undo(_) | Cmd::KeepBoth(_)) { (self.eng, self.loose) = (None, false); self.begin()?; }
         match c {
             Cmd::Stop => {}
             Cmd::Changed(p) => {
@@ -1589,6 +1601,9 @@ impl Worker {
                     (self.eng, self.watch, self.retry, self.tries, self.away, self.trouble, self.settled, self.placing) = (None, None, None, 0, false, None, false, 0);
                     self.first = true;
                 }
+                // it goes on after a pause: as at a start
+                if self.loose && !s.paused { (self.eng, self.watch, self.retry, self.tries, self.settled, self.placing, self.first) = (None, None, None, 0, false, 0, true); }
+                self.loose &= s.paused && self.eng.is_some();
                 if let Some(e) = &mut self.eng { e.core.leave_out(Skip::new(&s.skip)); }
                 // shared with somebody again: what happened in between is not known there
                 for d in s.with.difference(&self.setup.with) { let f = self.friends.entry(*d).or_default(); (f.compared, f.has, f.said) = (false, None, None); f.joined = f.peer.as_ref().is_some_and(|p| lock(&p.keeps).contains(&self.setup.id)); f.sent.clear(); }
@@ -1834,7 +1849,7 @@ impl Worker {
                 if tells { p.say(&Msg::Lists { f: id, lists }); }
                 // what this device asked before may have come while the other one was paused or had no drive, and nobody answered
                 let mine = self.knows();
-                if unanswered || knows && !mine { p.say(&Msg::Sums { f: id, sums: self.parts.clone(), knows: mine }); }
+                if (unanswered || knows && !mine) && !self.new_here() { p.say(&Msg::Sums { f: id, sums: self.parts.clone(), knows: mine }); }
             }
             Msg::Lists { lists, .. } => {
                 if let Some(f) = self.friends.get_mut(&d) { f.answered = true; }

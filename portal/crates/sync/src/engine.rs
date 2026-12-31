@@ -73,6 +73,8 @@ pub trait Disk {
     fn taken(&mut self, n: u64, whose: &Entry) -> Res<Taken>;
     /// The true path of a file that the system names. They differ where this disk cannot write the true name.
     fn truly(&self, path: &str) -> String { path.into() }
+    /// Whether the system may still tell an old date and length for this file after somebody has written into it.
+    fn doubtful(&self, _path: &str) -> bool { false }
     /// Some systems change only capitals in two steps. Finishes that after a crash; nothing if there is nothing to finish.
     fn unpark(&mut self, _to: &str) -> Res<()> { Ok(()) }
     /// Files taken away lately that somebody has gone on writing to since: whose file it was, where, which contents were taken,
@@ -147,6 +149,8 @@ pub struct Engine<D> {
     pub disk: D,
     /// What happens here, for a person to read.
     pub watch: Watcher,
+    /// Nothing has been looked at since the start.
+    unsure: bool,
     next: u64,
     /// Plans from before a crash whose outcome could not be read yet. Their files are left alone until it can.
     open: Vec<(u64, Op)>,
@@ -186,7 +190,7 @@ impl<D: Disk> Engine<D> {
         }
         // every run numbers from somewhere else: a number in history is never used twice, even if an old plan is still open
         let next = life >> 8;
-        let mut e = Engine { core, disk, watch, next, open: plans, heard: false, impatient: false, portion: (usize::MAX, Duration::MAX), damage: Damage::Pass, held: BTreeSet::new(), mended: BTreeSet::new() };
+        let mut e = Engine { core, disk, watch, next, open: plans, heard: false, impatient: false, portion: (usize::MAX, Duration::MAX), damage: Damage::Pass, held: BTreeSet::new(), mended: BTreeSet::new(), unsure: true };
         if e.core.flaw.is(10) { e.open.clear(); }
         if e.core.flaw.is(70) { e.core.odd.clear(); }
         if !e.disk.there()? { return Ok(e); }
@@ -197,14 +201,15 @@ impl<D: Disk> Engine<D> {
         e.save(true)?;
         Ok(e)
     }
-    fn save(&mut self, flush: bool) -> Res<()> { let open = std::mem::take(&mut self.open); let r = self.write(&open, flush); self.open = open; r }
+    /// Writes down what is known by now.
+    pub fn save(&mut self, flush: bool) -> Res<()> { let open = std::mem::take(&mut self.open); let r = self.write(&open, flush); self.open = open; r }
     /// What somebody gave up looking for, and is only out of the way here for a moment, is not lost.
     fn take_back(&mut self) {
         for id in self.core.new_recs.iter().filter(|i| self.core.recs.get(*i).is_some_and(|r| !r.missed.is_empty())).copied().collect::<Vec<_>>() {
             for s in self.watch.away(&id) {
                 if !self.core.only_missed(&id, &s.hash) { continue; }
                 let it = Core::as_item(id, s.path, s.hash, s.size, s.mtime);
-                if self.disk.have(&it, None).unwrap_or(false) { self.core.still_have(&id, &it.hash, &it.path); }
+                if self.disk.have(&it, None).unwrap_or(false) { self.core.still_have(&id, &it); }
             }
         }
     }
@@ -304,6 +309,8 @@ impl<D: Disk> Engine<D> {
         self.core.back(&files);
         self.odd_ones(&mut files, dark.is_empty());
         let (mut read, mut missing) = self.core.compare(&files);
+        // what was written while this program was not running, nobody has told it. Large files are left to be told of
+        if self.unsure { let named: BTreeSet<String> = read.iter().cloned().collect(); read.extend(files.iter().filter(|f| f.1.size <= 1 << 20 && self.disk.doubtful(&f.0) && !named.contains(&f.0)).map(|f| f.0.clone())); }
         read.retain(|p| !off.contains(&key(p)));
         missing.retain(|k| !off.contains(k));
         if !dark.is_empty() && !self.core.flaw.is(17) {
@@ -335,6 +342,9 @@ impl<D: Disk> Engine<D> {
         for (p, r) in read.into_iter().zip(all) {
             match r { Some((b, s)) => fresh.push((p, s, b)), None => { unsure = true; waiting.push(p.clone()); if let Some(e) = self.core.index.get(&key(&p)) { half.insert(e.id); } if let Some(f) = files.iter().find(|f| f.0 == p) { busy.push(f.1.ino); } } }
         }
+        // it got its new name after the old one had been seen
+        let listed: BTreeSet<String> = files.iter().map(|f| key(&f.0)).filter(|k| !off.contains(k)).collect();
+        missing.extend(self.gone_since(&fresh, Some(&listed))?);
         let known = self.core.asked.files.len();
         let odd = self.look_for_damage(&mut fresh, &mut missing)?;
         for f in &fresh { self.see(&f.0, f.2.hash)?; }
@@ -343,6 +353,7 @@ impl<D: Disk> Engine<D> {
         // two versions of one file may have changed names with each other: they are taken in together or not at all
         fresh.retain(|f| { let wait = self.core.index.get(&key(&f.0)).is_some_and(|e| half.contains(&e.id)) && !self.core.flaw.is(22); if wait { busy.push(f.1.ino); waiting.push(f.0.clone()); } !wait });
         let all_read = !unsure;
+        if all_read { self.unsure = false; }
         // a file being written may be one of the missing under a new name: without lasting numbers nobody can tell, so wait
         let unsure = unsure && missing.iter().any(|k| self.core.index.get(k).is_some_and(|e| e.stat.ino == 0));
         let not_read = busy.len() - odd.len();
@@ -357,7 +368,15 @@ impl<D: Disk> Engine<D> {
             let folders: BTreeSet<String> = dirs.iter().map(|d| key(d)).collect();
             let sure = |k: &String| !self.core.flaw.is(42) && (folders.contains(k) || k.match_indices('/').any(|i| now.contains(&k[..i.0])));
             busy.retain(|n| !missing.iter().any(|k| self.core.index.get(k).is_some_and(|e| e.stat.ino == *n) && sure(k)));
-            if unsure { missing.retain(sure); }
+            if unsure {
+                // the new names of what waits wait too: taken in now, a new name would be a new file, and later a deletion. But only for
+                // some seconds, because a program may be writing into something for hours
+                if !self.impatient {
+                    let held: BTreeSet<Hash> = missing.iter().filter(|k| !sure(k)).filter_map(|k| self.core.index.get(k)).filter(|e| e.stat.ino == 0 && e.size > 0).map(|e| e.hash).collect();
+                    fresh.retain(|f| { let wait = held.contains(&f.2.hash) && !self.core.index.contains_key(&key(&f.0)); if wait { waiting.push(f.0.clone()); } !wait });
+                }
+                missing.retain(sure);
+            }
         } else if unsure && !back { missing.clear(); }
         let mut l = self.core.learn(fresh, missing, &busy, &dirs, limit);
         self.core.not_it.clear();
@@ -381,6 +400,19 @@ impl<D: Disk> Engine<D> {
         Ok(l)
     }
 
+    /// Something new that lies here under another name too is a copy. Or somebody gave it that name while this device was looking, and it was
+    /// seen under both: so the old names, of those that were seen, are looked at once more. These are gone by now.
+    fn gone_since(&mut self, fresh: &[(String, Stat, Body)], seen: Option<&BTreeSet<String>>) -> Res<Vec<String>> {
+        let new: Vec<_> = fresh.iter().filter(|f| f.1.size > 0 && !self.core.index.contains_key(&key(&f.0))).collect();
+        if new.is_empty() || self.core.joining || self.core.again { return Ok(vec![]); }
+        let (same, one): (BTreeSet<Hash>, BTreeSet<u64>) = (new.iter().map(|f| f.2.hash).collect(), new.iter().map(|f| f.1.ino).filter(|n| *n != 0).collect());
+        let old: Vec<(String, String)> = self.core.index.iter().filter(|(k, e)| if e.stat.ino != 0 { one.contains(&e.stat.ino) } else { same.contains(&e.hash) } && seen.is_none_or(|s| s.contains(*k)) && !fresh.iter().any(|f| key(&f.0) == **k)).map(|(k, e)| (k.clone(), e.path.clone())).collect();
+        if old.is_empty() { return Ok(vec![]); }
+        let l = self.disk.list_at(&old.iter().map(|o| o.1.clone()).collect::<Vec<_>>())?;
+        if !l.dark.is_empty() || !self.disk.there()? { return Ok(vec![]); } // if the drive went away just now, nothing is gone
+        let there: BTreeSet<String> = l.files.iter().map(|f| key(&f.0)).collect();
+        Ok(old.into_iter().map(|o| o.0).filter(|k| !there.contains(k)).collect())
+    }
     /// Two files here whose names differ only in capitals cannot both be kept, because not every system can tell them apart. The one that
     /// is known goes on; the other is left alone, and named.
     fn twice(&self, files: &mut Vec<(String, Stat)>) -> Vec<String> {
@@ -432,13 +464,16 @@ impl<D: Disk> Engine<D> {
         }
         self.core.back(&l.files);
         if !self.core.odd.is_empty() && l.files.iter().any(|f| self.odd_at(&key(&f.0)).is_some()) { return Ok(None); }
-        let (read, _) = self.core.compare(&l.files);
+        let (mut read, _) = self.core.compare(&l.files);
+        for f in &l.files { if self.disk.doubtful(&f.0) && !read.contains(&f.0) { read.push(f.0.clone()); } }
         // two versions of one file are only taken in together, and only a look at everything reads both
         let twins: BTreeSet<Id> = self.core.index.values().filter(|e| !e.main).map(|e| e.id).collect();
         if read.iter().any(|p| self.core.index.get(&key(p)).is_some_and(|e| twins.contains(&e.id))) && !self.core.flaw.is(22) { return Ok(None); }
         let (mut fresh, mut busy) = (vec![], vec![]);
         let every = self.disk.read_many(&read)?;
         for (p, r) in read.into_iter().zip(every) { match r { Some((b, s)) => fresh.push((p, s, b)), None => busy.push(p) } }
+        // a new name, and the old one is not reported yet, or was still there a moment ago
+        if !self.gone_since(&fresh, None)?.is_empty() { return Ok(None); }
         if self.damage != Damage::Pass { for f in &fresh { if self.is_odd(f)? { return Ok(None); } } }
         for f in &fresh { self.see(&f.0, f.2.hash)?; }
         let mut all: Vec<String> = self.core.dirs.values().map(|d| d.0.clone()).collect();
@@ -725,7 +760,7 @@ impl<D: Disk> Engine<D> {
             a.done += done;
             if a.more { break; }
             if done > 0 { continue; }
-            a.undone = ops.iter().filter_map(|o| match o { Op::Create { item } | Op::Swap { item, .. } => Some(item.path.clone()), Op::Mkdir { path } => Some(path.clone()), _ => None }).collect();
+            a.undone = ops.iter().filter_map(|o| match o { Op::Create { item } | Op::Swap { item, .. } => Some(item.path.clone()), Op::Mkdir { path } => Some(path.clone()), Op::Rename { to, .. } if !self.core.flaw.is(101) => Some(to.clone()), _ => None }).collect();
             // nothing moves: a file stands where another belongs, or has to take the name of the folder it lies in. Its
             // contents go to history and come back at their own place.
             let stuck = ops.iter().find_map(|o| {

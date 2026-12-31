@@ -639,7 +639,10 @@ impl Core {
             // where this device only gives, the other one keeps the old file beside the new one, so it is never a new version of it
             // and what lay here already under another name was not written just now
             let moved = same.is_none() && known.get_or_insert_with(|| self.index.values().map(|e| e.hash).collect()).contains(&f.2.hash);
-            if same.is_none() && (self.gives || self.kept && !self.flaw.is(99) || moved || self.young.as_ref().is_some_and(|y| self.asked.files.get(&a).is_some_and(|e| !y.contains(&(e.id, e.hash))))) { aside.push((a, k.split('/').count())); continue; }
+            // nor is it known what this is a new version of, if another version of that very file was to be put here: a power cut may have made
+            // this device forget that it was
+            let coming = same.is_none() && !self.flaw.is(106) && self.recs.get(&a.1).is_some_and(|r| r.body.live.iter().any(|b| b.1.hash != self.asked.files[&a].hash && r.shown(&b.1.hash) && !self.index.values().any(|e| e.id == a.1 && e.hash == b.1.hash)));
+            if same.is_none() && (coming || self.gives || self.kept && !self.flaw.is(99) || moved || self.young.as_ref().is_some_and(|y| self.asked.files.get(&a).is_some_and(|e| !y.contains(&(e.id, e.hash))))) { aside.push((a, k.split('/').count())); continue; }
             self.new_asked = true;
             if let Some(e) = self.asked.files.remove(&a) { let e = self.put_again(e); self.put_entry(e); }
         }
@@ -766,6 +769,12 @@ impl Core {
     }
     /// Somebody gave up looking for contents that lie here as another file, and that one is about to go: then they are what was looked for.
     pub fn found_here(&mut self) {
+        // Or as that very file: it was asked about when the news came, or had only just been put here before a power cut. Looked at once more
+        // before anything is taken away.
+        if !self.flaw.is(103) {
+            let given: Vec<Id> = self.recs.iter().filter(|(_, r)| !r.missed.is_empty()).map(|r| *r.0).collect();
+            for id in given { self.have_it(&id); }
+        }
         if self.keep || self.flaw.is(91) { return; }
         let mut all: Vec<(Id, Hash, String)> = vec![];
         // also where somebody else has made a new file of that name since: then these are a second version of it
@@ -788,16 +797,23 @@ impl Core {
         }
     }
     /// Whether somebody only gave up looking for these contents, and nobody deleted them.
-    pub(crate) fn only_missed(&self, id: &Id, h: &Hash) -> bool { !self.flaw.is(92) && self.recs.get(id).is_some_and(|r| !r.missed.is_empty() && r.body.live.iter().any(|b| b.1.hash == *h) && !r.shown(h) && !r.deleted(h)) }
+    /// Also if somebody has made a new file of that name since, and they gave way to it without anybody changing them, or if the file goes on
+    /// with another version. What a person replaced on purpose stays replaced, see [`Core::given_up`].
+    pub(crate) fn only_missed(&self, id: &Id, h: &Hash) -> bool {
+        let gave_way = |r: &Rec| r.missed.contains(&sought(h)) && !self.flaw.is(104) && if r.dead.iter().any(|b| b.hash == *h) { true } else { !r.past.contains(&short(h)) && !self.flaw.is(105) };
+        !self.flaw.is(92) && self.recs.get(id).is_some_and(|r| !r.missed.is_empty() && !r.deleted(h) && if r.body.live.iter().any(|b| b.1.hash == *h) { !r.shown(h) } else { gave_way(r) })
+    }
     pub(crate) fn as_item(id: Id, path: String, hash: Hash, size: u64, mtime: i64) -> Item { Item { id, path, hash, size, mtime, by: 0, dots: vec![], place: vec![], main: true } }
     /// Somebody gave up looking for contents that this device had only put out of the way for a moment, and has at hand: they are not lost,
     /// and go where they were to go.
-    pub(crate) fn still_have(&mut self, id: &Id, h: &Hash, path: &str) {
-        let d = self.dot();
+    pub(crate) fn still_have(&mut self, id: &Id, it: &Item) {
+        let (d, d2) = (self.dot(), self.dot());
         let Some(r) = self.recs.get_mut(id) else { return };
-        let (over, at) = (r.gone_over(h), r.path().unwrap_or(path).to_string());
-        r.set_at(&over, d, &at, *h, false);
+        let (over, at) = (r.gone_over(&it.hash), r.path().unwrap_or(&it.path).to_string());
+        r.set_at(&over, d, &at, it.hash, false);
+        if !r.body.live.iter().any(|b| b.1.hash == it.hash) && !r.dead.iter().any(|b| b.hash == it.hash) { r.body.write(&[], d2, Body { hash: it.hash, size: it.size, mtime: it.mtime, by: self.me }); }
         self.new_recs.insert(*id);
+        self.mend(id);
     }
     /// Somebody has contents in hand that gave way elsewhere to a new file of the same name, without anybody changing them: they are
     /// a version again.

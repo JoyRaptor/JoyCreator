@@ -19,27 +19,37 @@ public class JoyBrushWordsTimeTest extends JoyBrushDaily {
         return n;
     }
 
+    private static final String[] WAYS = {"as it is", "Joybot out of sight", "the pop-up out of sight", "the old way", "as it is, the main thread looked at every 20 ms"};
+
     @Test
     public void whereTheTimeGoes() throws Exception {
         newDrawing("jb-words-time");
-        for (int k = 0; k < 6; k++) {
-            boolean hidden = k % 2 == 1;
+        int[] order = {0, 0, 1, 2, 3, 4, 4, 3, 2, 1, 0};                                 // (the first places new words and warms up)
+        for (int k = 0; k < order.length; k++) {
+            int way = order[k];
+            String words = k % 2 == 0 ? "Creator" : "Reactor", button = k == 0 ? "=Place" : "=Change";
             step("round " + k, () -> {
                 press("Text: type words");
-                type("Creator");
+                type(words);
                 int[] n = {0};
-                if (hidden) Emu.ins().runOnMainSync(() -> { for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) n[0] += hide(w); });
+                if (way == 1) Emu.ins().runOnMainSync(() -> { for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) n[0] += hide(w); });
+                cc.joycreator.joybrush.android.text.TextTool.MODE = way == 2 || way == 3 ? way : 0;
                 Emu.sleep(2000);
-                long from = SystemClock.uptimeMillis();
-                Emu.clickText("=Place", 10_000);
+                boolean[] on = {way == 4};
+                Thread main = android.os.Looper.getMainLooper().getThread();
+                Thread t = new Thread(() -> { while (on[0]) { main.getStackTrace(); SystemClock.sleep(20); } });
+                t.start();
+                Emu.clickText(button, 10_000);
                 long pressed = SystemClock.uptimeMillis();
-                if (!until(120_000, () -> seen("Done: let go of the selection") != null)) throw new AssertionError("the words do not lie selected");
-                log.append("Joybot ").append(hidden ? "out of sight (" + n[0] + ")" : "as he is").append(": ").append(SystemClock.uptimeMillis() - from)
-                        .append(" ms, the press itself ").append(pressed - from).append('\n');
-                letGo();
+                boolean there = until(180_000, () -> kept().contains("words=" + words));
+                on[0] = false;
+                log.append("TIME ").append(k).append(' ').append(WAYS[way]).append(n[0] > 0 ? " (" + n[0] + ")" : "").append(": ")
+                        .append(there ? SystemClock.uptimeMillis() - pressed : -1).append(" ms from the press\n");
+                android.util.Log.i("WordsTime", "round " + k + " " + WAYS[way]);
+                Emu.sleep(4000);
+                if (k == 0) letGo();
             });
         }
-        android.util.Log.i("WordsTime", log.toString());
         end();
     }
 }

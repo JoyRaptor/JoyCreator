@@ -128,7 +128,7 @@ internal class TextToolDialog(
                 val px = (baseLetterPx * scale).coerceAtLeast(2.0)
                 fun wait() {
                     drawing = true
-                    shown.button(DialogInterface.BUTTON_POSITIVE)?.apply { isEnabled = false; text = context.getString(R.string.jb_text_drawing) }
+                    shown.button(DialogInterface.BUTTON_POSITIVE)?.apply { isEnabled = false; text = context.getString(R.string.jb_text_drawing); if (TextTool.MODE >= 2) rootView.visibility = android.view.View.GONE }
                 }
                 // Cancel while they were drawn or shaped: nothing is placed
                 fun ready(put: () -> Unit) { drawing = false; if (shown.isShowing) { shown.dismiss(); put() } }

@@ -127,7 +127,7 @@ class TextTool(
      * thread: big or bent words take seconds on a slow phone, and Android ends an app that answers nothing for five.
      */
     private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography, ready: (put: () -> Unit) -> Unit, put: (PaintClip) -> Unit) {
-        SHAPING.execute {
+        (if (MODE == 3) java.util.concurrent.Executor { UI.post(it) } else SHAPING).execute {
             var why = R.string.jb_text_not_drawn
             val t0 = android.os.SystemClock.uptimeMillis(); val c0 = android.os.SystemClock.currentThreadTimeMillis()
             val clip = try {
@@ -152,6 +152,8 @@ class TextTool(
     }
 
     companion object {
+        /** 2: the pop-up out of sight at once, 3: and shaped on the main thread, as it was before. */
+        @JvmField var MODE = 0
         private val SHAPING = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "jb-words").apply { isDaemon = true } }
         private val UI = android.os.Handler(android.os.Looper.getMainLooper())
 

@@ -16,20 +16,17 @@ public class JoybotCostWaysTest extends JoybotCosts {
 
     private void cases() throws Exception {
         measure("1 as it is");
-        shot("1");
-        ui(() -> room(true));
-        measure("2 a box round him with room for all he does, three times his own, and nothing drawn outside it");
+        ui(() -> card.setLayerType(View.LAYER_TYPE_HARDWARE, null));
+        measure("2 the card kept as one ready picture");
         shot("2");
-        ui(() -> { room(false); card.setLayerType(View.LAYER_TYPE_HARDWARE, null); });
-        measure("3 the card kept as one ready picture");
-        shot("3");
-        ui(() -> room(true));
-        measure("4 both");
-        shot("4");
-        ui(() -> { room(false); card.setLayerType(View.LAYER_TYPE_NONE, null); bot.setVisibility(View.INVISIBLE); });
-        measure("5 Joybot out of sight");
+        ui(() -> card.setLayerType(View.LAYER_TYPE_NONE, null));
+        measure("3 as it is");
+        ui(() -> card.setLayerType(View.LAYER_TYPE_HARDWARE, null));
+        measure("4 the card kept as one ready picture");
+        ui(() -> { card.setLayerType(View.LAYER_TYPE_NONE, null); room(true); });
+        measure("5 a box round him three times his own, and nothing drawn outside it");
+        shot("5");
     }
-
     private int l, t, w, h;
 
     /** His box grown by his own size on every side, he himself staying where he is; the stage keeps each child inside its box. */

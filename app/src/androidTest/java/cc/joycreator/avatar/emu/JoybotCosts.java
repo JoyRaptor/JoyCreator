@@ -89,6 +89,7 @@ abstract class JoybotCosts extends JoyBrushLooks {
 
     void measure(String what) throws Exception {
         Emu.sleep(4000);
+        say("canvas quiet after " + quiet() + " ms");
         final int[] draws = {0};
         final Map<String, Integer> who = new TreeMap<>();
         ViewTreeObserver.OnDrawListener on = () -> draws[0]++;
@@ -131,6 +132,17 @@ abstract class JoybotCosts extends JoyBrushLooks {
         b.append("\n    one look's picture: ").append(look).append(" ms");
         say(b.toString());
         Emu.sleep(25_000);                              // (the renderer lets go after 20 s: every case starts it anew)
+    }
+
+    /** Waits, a minute at the most, until JoyBrush's own drawing thread rests: it would be counted in with him. */
+    private long quiet() {
+        long from = android.os.SystemClock.uptimeMillis();
+        while (android.os.SystemClock.uptimeMillis() - from < 60_000) {
+            long was = threads().getOrDefault("GLThread #", 0L);
+            Emu.sleep(3000);
+            if (threads().getOrDefault("GLThread #", 0L) - was < 10) break;
+        }
+        return android.os.SystemClock.uptimeMillis() - from;
     }
 
     void say(String line) { log.append(line).append('\n'); android.util.Log.i(Emu.TAG, line); }

@@ -44,7 +44,7 @@ public final class StateWalkTitleFitTest {
     @Test public void caseAndWidth() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-fit")) {
             StateWalkTitleHand t = new StateWalkTitleHand(h);
-            com.fadcam.ui.faditor.model.FaditorProject project = StateWalkTitleHand.films("title fit", 0.5f, 0.3f, 500, 5500);
+            com.fadcam.ui.faditor.model.FaditorProject project = StateWalkTitleHand.films("title fit", 0.86f, 0.18f, 500, 5500);
             t.f.ownFilms();
             h.open(project);
             TextOverlayItem o = t.addTitle(500, "the wide river");
@@ -113,12 +113,12 @@ public final class StateWalkTitleFitTest {
             t.drawer(o, 0.5f, 0.5f, "Transform");
             h.look.tap(t.diamond("Pos Y"));
             h.playhead(4000);
-            t.pull("Pos Y", 0.1f);
+            t.pull("Pos Y", 0.05f);
             h.look.shot("keyed");
             h.letGo();
             Bitmap[] keyed = t.sees("5-keyed", AT);
             h.look.step("5-it-goes-down", () -> {
-                float a = StateWalkTitleHand.words(keyed[0], 0.2f, 1).centerY(), b = StateWalkTitleHand.words(keyed[2], 0.2f, 1).centerY(), c = StateWalkTitleHand.words(keyed[3], 0.2f, 1).centerY();
+                float a = StateWalkTitleHand.words(keyed[0], 0.2f, 0.76f).centerY(), b = StateWalkTitleHand.words(keyed[2], 0.2f, 0.76f).centerY(), c = StateWalkTitleHand.words(keyed[3], 0.2f, 0.76f).centerY();
                 h.look.info("heights " + a + ", " + b + ", " + c);
                 if (b < a + 0.02f || c < b + 0.02f) throw new AssertionError("heights " + a + ", " + b + ", " + c);
             });

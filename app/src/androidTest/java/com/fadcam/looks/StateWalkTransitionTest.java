@@ -11,9 +11,9 @@ import org.junit.runner.RunWith;
 
 /**
  * STATE walk, transitions (row 300): a card of the strip's Transitions, made a second long, then changed on its own card to a Push, a
- * Push upwards, a squeezed one and an effect of the second row. Over it a standing picture and a moving one mixed in with Multiply.
+ * Push upwards and a squeezed one. Over it a standing picture and a moving one mixed in with Multiply.
  * What a blend must show is made from the two films as they stood before it. Then a cut and the start thrown away, Undo and Redo,
- * leaving and opening, and films of a built-in blend and of a shader one held against the paused preview.
+ * leaving and opening, and the film held against the paused preview. The shader ones are in StateWalkTransitionEffectTest.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkTransitionTest {
@@ -42,11 +42,11 @@ public final class StateWalkTransitionTest {
             h.look.step(name + "-" + AT[i], () -> {
                 double least = 2;
                 float at = 0;
-                Bitmap best = null;
+                Bitmap best = null, from = StateWalkTitleHand.filmOnly(a[k]), to = StateWalkTitleHand.filmOnly(b[k]);
                 for (int d = -10; d <= 10; d++) {
                     float done = (AT[k] - 3000) / 1000f + d / 100f;
                     int[] p = new int[W * H];
-                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) p[y * W + x] = how.at(x, y, done, a[k], b[k]);
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) p[y * W + x] = how.at(x, y, done, from, to);
                     Bitmap should = Bitmap.createBitmap(p, W, H, Bitmap.Config.ARGB_8888);
                     double off = StateWalkTitleHand.offAbove(seen[k], should, TOP);
                     if (off < least) { least = off; at = done; best = should; }
@@ -59,7 +59,7 @@ public final class StateWalkTransitionTest {
         }
     }
 
-    @Test public void builtInAndShader() throws Exception {
+    @Test public void builtIn() throws Exception {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-transition")) {
             h = hand;
             t = new StateWalkTitleHand(h);
@@ -102,7 +102,6 @@ public final class StateWalkTransitionTest {
                 int from = x + Math.round(p * W);
                 return from < W ? m.getPixel(from, y) : n.getPixel(Math.min(W - 1, from - W), y);
             });
-            h.look.step("2-film", () -> t.film(h.export(), "2-film", AT, push));
 
             t.openCard(0);
             t.press(R.id.transition_inspector_type);
@@ -135,27 +134,12 @@ public final class StateWalkTransitionTest {
                 h.redoTo(upSteps + 1);
             });
 
-            t.openCard(0);
-            h.press(h.look.wantPart("More effects", 6000));
-            Look.sleep(1200);
-            h.look.shot("more-effects");
-            h.press(h.look.want("Heart Reveal", 6000));
-            Look.sleep(1500);
-            t.closeCard();
-            h.look.info("effect: " + t.kinds());
-            Bitmap[] heart = t.sees("5-heart", AT);
-            h.look.step("5-both-films-in-it", () -> {
-                double fromA = StateWalkTitleHand.offAbove(heart[2], a[2], TOP), fromB = StateWalkTitleHand.offAbove(heart[2], b[2], TOP);
-                h.look.info("in the middle it differs from film A on " + StateWalkTitleHand.pct(fromA) + ", from film B on " + StateWalkTitleHand.pct(fromB));
-                if (fromA < 0.02 || fromB < 0.02) throw new AssertionError("only one film shows");
-            });
-
             t.s.cutOffTheStart(500);
             h.look.info("start gone: " + t.kinds());
             Bitmap[] done = t.sees("6-start-gone", EARLIER);
             for (int i = 0; i < AT.length; i++) {
                 int k = i;
-                h.look.step("6-as-before-" + EARLIER[i], () -> h.same("half a second earlier", done[k], heart[k]));
+                h.look.step("6-as-before-" + EARLIER[i], () -> h.same("half a second earlier", done[k], squeezed[k]));
             }
             int after = h.steps();
             h.look.step("7-all-undone-and-done-again", () -> {

@@ -1,6 +1,8 @@
 package com.fadcam.looks;
 
 import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.view.View;
 import android.widget.EditText;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -54,7 +56,13 @@ public final class StateWalkRangeTest {
     }
 
     private void chip(String name) throws Exception {
-        h.press(h.look.want(name, 6000));
+        View c = h.look.want(name, 6000);
+        Rect row = Look.placeNow((View) c.getParent().getParent());
+        for (int i = 0; i < 4 && Look.placeNow(c).right > row.right; i++) {      // the row of chips goes on past the sheet's edge
+            Look.swipe(row.right - 0.15f * row.width(), row.exactCenterY(), row.left + 0.15f * row.width(), row.exactCenterY(), 500);
+            Look.sleep(900);
+        }
+        h.look.tap(c);
         Look.sleep(1000);
         h.look.shot("chip-" + name.replace(' ', '-'));
     }

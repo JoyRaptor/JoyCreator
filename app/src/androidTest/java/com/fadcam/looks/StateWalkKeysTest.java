@@ -80,8 +80,9 @@ public final class StateWalkKeysTest {
                 if (h.steps() != before + 2) throw new AssertionError((h.steps() - before) + " steps for a tap and a pull");
             });
             h.letGo();
-            Bitmap[] even = t.sees("1-even", AT);
-            stands("1-even", 0, even, x -> x);
+            // A new key eases in and out.
+            Bitmap[] even = t.sees("1-ease-in-out", AT);
+            stands("1-ease-in-out", 0, even, x -> x < 0.5f ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x));
             int two = h.steps();
 
             h.playhead(1500);
@@ -117,8 +118,22 @@ public final class StateWalkKeysTest {
             keys();
             Bitmap[] cut = t.sees("4-film-cut", AT);
             stands("4-film-cut", 0, cut, x -> x * x);
-            t.splitLayer(red, 2200);
-            keys();
+            // A picture is chosen and the film has a cut close by: Split still cuts the picture.
+            int whole = h.steps();
+            h.look.step("5-split-near-a-cut-of-the-film", () -> {
+                int layers = h.project().getTimeline().getTextOverlays().size(), clips = t.f.clips();
+                h.letGo();
+                h.playhead(2200);
+                Look.main(() -> t.f.strip().selectLayerItemById(red.getId()));
+                t.s.tool(com.fadcam.R.id.tool_split);
+                h.look.shot("split-near-a-cut");
+                int now = h.project().getTimeline().getTextOverlays().size();
+                String line = "Split with the picture chosen, 0.2 s after a cut of the film: layers " + layers + " to " + now + ", clips " + clips + " to " + t.f.clips();
+                h.look.info(line);
+                if (now != layers + 1 || t.f.clips() != clips) throw new AssertionError(line);
+            });
+            h.undoTo(whole);
+            t.splitLayer(red, 2400);            keys();
             Bitmap[] pieces = t.sees("5-picture-cut", AT);
             stands("5-picture-cut", 0, pieces, x -> x * x);
             t.f.speed(2, "2x", 2f);

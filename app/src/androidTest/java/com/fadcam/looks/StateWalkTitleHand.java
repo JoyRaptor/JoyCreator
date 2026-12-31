@@ -287,6 +287,15 @@ final class StateWalkTitleHand {
         try (FileOutputStream o = new FileOutputStream(new File(h.look.dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
 
+    /** A picture without its layers: they stand below 0.7, where the films have nothing but their upright bars. */
+    static Bitmap filmOnly(Bitmap b) {
+        Bitmap c = b.copy(Bitmap.Config.ARGB_8888, true);
+        int[] row = new int[W];
+        c.getPixels(row, 0, W, 0, 123, W, 1);
+        for (int y = 124; y < H; y++) c.setPixels(row, 0, W, 0, y, W, 1);
+        return c;
+    }
+
     /** What differs above this height only. */
     static double offAbove(Bitmap a, Bitmap b, float bottom) {
         int rows = Math.round(bottom * H);

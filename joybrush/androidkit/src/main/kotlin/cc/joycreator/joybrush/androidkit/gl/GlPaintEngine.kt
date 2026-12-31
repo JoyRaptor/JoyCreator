@@ -2366,6 +2366,8 @@ class GlPaintEngine(
             recordedScene?.hasContent == true || nativeLines.itemPlanes().isNotEmpty() -> "lines"
             layers.values.any { it.mask != null } -> "a mask"
             layers.values.any { it.text != null } -> "words"
+            // Paint in Select's hand (just pasted, or being moved) is out of its layer's tiles until it is let go.
+            lift?.lifted?.isNotEmpty() == true -> "paint"
             layers.values.any { l -> l.tiles.isNotEmpty() || l.cels.values.any { it.isNotEmpty() } } -> "paint"
             planes.any { (_, p) -> p.values.any { it.isNotEmpty() } } -> "wet paint"
             else -> null

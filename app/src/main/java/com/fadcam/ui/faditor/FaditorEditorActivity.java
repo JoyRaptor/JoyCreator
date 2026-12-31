@@ -14612,7 +14612,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // method, where the reason it has to run first is written out.
         // Every surface below is time-range driven, so each one had the same past-the-last-clip
         // blindness — see overlayClockMs. Corrected once here rather than four times.
-        long overlayMs = drawnMoment(overlayClockMs(absoluteMs));
+        long overlayMs = overlayClockMs(absoluteMs);
         // G4 (moved here, 2026-09-05): the handles box is fed the CORRECTED overlay clock —
         // the same value every overlay surface renders at — so the dashed box and the picture
         // cannot read different rotations past the last clip. The call stays unconditional (see
@@ -15943,7 +15943,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return ms > 0L && ms == totalEffectiveMs();
     }
 
-    /** The moment the layers are drawn for: at the film's very end its last one, so that what lasts to the end is still there. */
+    /** The moment the effect layers are asked for: at the film's very end its last one, as they alone do not count their own end. */
     private long drawnMoment(long ms) {
         return project != null && atFilmsEnd(ms) ? ms - 1L : ms;
     }
@@ -35230,7 +35230,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void setTextOverlayPlayhead(long ms) {
         refreshMarkerChips();
         if (soundDesk != null) soundDesk.playheadMoved();   // here, so also where there are only sounds and no film ticks
-        ms = drawnMoment(overlayClockMs(ms));
+        ms = overlayClockMs(ms);
         // Each surface gates on its OWN visibility. The per-tick caller used to gate both
         // on the ABOVE layer's, which would starve the below one whenever the above was
         // hidden — the same starvation in a different disguise.
@@ -35299,7 +35299,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */
     private void setOverlayVideoPlayhead(long ms) {
         if (overlayVideoLayer == null) return;
-        overlayVideoLayer.setPlayheadMs(drawnMoment(overlayClockMs(ms)),
+        overlayVideoLayer.setPlayheadMs(overlayClockMs(ms),
                 audioTailActive || (playerManager != null && playerManager.isPlaying()));
     }
 

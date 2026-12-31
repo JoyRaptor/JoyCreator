@@ -207,7 +207,7 @@ public final class StateWalkFilmEndTest {
         if (Color.green(c) < 150 || Color.red(c) > 120) throw new AssertionError(name + ": the picture's middle is " + Integer.toHexString(c));
     }
 
-    /** At the end the picture is that of 20 ms before it: the same last frame, with everything that lasts to the end, and nothing that starts there. */
+    /** At the end the picture is that of 20 ms before it: the same last frame, with everything that lasts to the end, and no effect that starts there. */
     @Test public void layersAtTheEnd() throws Exception {
         try (StateWalkMaskHand hand = hand("walk-end-layers")) {
             final long end = 2000;
@@ -237,7 +237,6 @@ public final class StateWalkFilmEndTest {
             });
             layer("look", film, p -> p.getTimeline().addAdjustmentLayer(invert(500, end - 500)));
             startsThere("look", film, p -> p.getTimeline().addAdjustmentLayer(invert(end, 0)));
-            startsThere("title", film, p -> title(p, end, end + 80));
             h.end();
         }
     }

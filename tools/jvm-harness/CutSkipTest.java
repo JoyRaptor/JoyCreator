@@ -178,7 +178,7 @@ public class CutSkipTest {
                     out.editorTimeline.head == filmEnd && out.shownMs == filmEnd && out.soughtAtHead == 1);
             out.restOnPicture();
             check("a pause there leaves it: " + out.editorTimeline.head, out.editorTimeline.head == filmEnd && out.soughtAtHead == 2);
-            check("the layers are drawn for the last moment there, and nowhere else", out.drawnMoment(filmEnd) == filmEnd - 1
+            check("the effect layers are asked for the last moment there, and nowhere else", out.drawnMoment(filmEnd) == filmEnd - 1
                     && out.drawnMoment(filmEnd - 1) == filmEnd - 1 && out.drawnMoment(filmEnd + 500) == filmEnd + 500 && out.drawnMoment(0) == 0);
         }
 

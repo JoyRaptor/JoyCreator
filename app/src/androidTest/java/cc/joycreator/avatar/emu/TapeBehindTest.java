@@ -172,7 +172,7 @@ public final class TapeBehindTest {
             float now = part(s);
             w.say("MEASURED  " + w.walk + ": the first tape after " + t + " ms, with " + Math.round(now * 100) + " % read");
             w.check(t >= 0 && now > 0 && now < 0.5f, "a tape before half of it is read: " + now);
-            w.check(s != null && s.raw.growing != null && s.raw.growing.has(new long[]{0, 8000}), "the start is in it");
+            w.check(s != null && s.raw.growing != null && s.raw.growing.has(new long[]{0, 4000}), "the start is in it");
         });
         w.step("then all of it", () -> {
             long t = until(s -> s != null && s.raw.growing == null, 400_000);

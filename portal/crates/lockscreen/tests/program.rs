@@ -83,6 +83,9 @@ fn the_real_helper_on_a_desktop_in_use_refuses_everything() {
 
 #[test]
 fn the_services_place_is_made_by_the_keys_first_write_and_by_nothing_else() {
+    let _turn = ONE_AT_A_TIME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let name = format!("s{}", std::process::id());
     let scratch = Scratch(Registry::scratch(&name).unwrap().strictly());
     let place = &scratch.0;
@@ -152,6 +155,10 @@ fn the_picture_comes_as_frames_a_decoder_can_start_at() {
     );
 }
 
+/// The made-up places share one folder, which goes when the last of them does. Two tests making and
+/// taking away at the same moment would trip over that, so they take turns.
+static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// A made-up place that is taken away again, also when the test fails.
 struct Scratch(Registry);
 impl Drop for Scratch {
@@ -162,6 +169,9 @@ impl Drop for Scratch {
 
 #[test]
 fn the_registry_keeps_and_gives_back_exactly_what_was_put() {
+    let _turn = ONE_AT_A_TIME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let scratch = Scratch(Registry::scratch(&format!("t{}", std::process::id())).unwrap());
     let place = &scratch.0;
     assert_eq!(place.read(KEY), Ok(None));

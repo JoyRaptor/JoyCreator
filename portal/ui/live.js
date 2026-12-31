@@ -316,7 +316,7 @@
     if (big && here) halo(c, P, a => col(col_, a), .8);
     c.save();
     c.lineWidth = big ? 1.8 : 1.2;
-    const sought = !here && seen.look && seen.look.id === d.id && !seen.look.missed;
+    const sought = !here && PortalHome.sought(d, seen.look);
     if (!here && (sought || d.state !== 'asleep')) c.setLineDash([3, 4]);
     if (sought && !still) { c.lineDashOffset = -performance.now() / 45 % 7; setTimeout(touch, 40); }      // its edge runs round while it is looked for
     c.strokeStyle = col(col_, here || sought ? .95 : .4);
@@ -733,7 +733,7 @@
     return L;
   }
 
-  const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id);
+  const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id, seen.look);
 
   const room = SC.room;
   SC.room = (W, H) => {

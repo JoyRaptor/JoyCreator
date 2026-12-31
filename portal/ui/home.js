@@ -114,7 +114,7 @@ const HandKeys = (() => {
     return out.concat([['send', 'Send files'], ['mine', d.mine ? 'Mine: yes' : 'Mine: no'], ['forget', 'Forget']]);
   }
 
-  const subtitle = (devices, controlling) => controlling ? ''
+  const subtitle = (devices, controlling, look) => controlling || devices.some(d => sought(d, look)) ? ''
     : devices.length ? 'No computer of yours is reachable now' : 'Add a device to begin';
 
   // The devices from left to right: `mid` in the middle, those that are here next to it, then asleep, then away at the edges.
@@ -131,7 +131,9 @@ const HandKeys = (() => {
   const lost = d => d.kind === 'computer' && !!d.mine && d.state !== 'online';
   // `stranger`: it answered, but no longer has this phone in its list. Waiting does not help then, only adding it again.
   const forgot = d => lost(d) && !!d.stranger;
-  const short = (d, look) => forgot(d) ? 'Tap to add it again' : lost(d) ? look && look.id === d.id ? look.missed ? 'No answer. Is it on, with Joy Portal open?' : 'Looking for it…'
+  // `any`: Portal was just opened and is calling them all.
+  const sought = (d, look) => !!look && (look.any ? lost(d) && !forgot(d) && d.state !== 'asleep' : look.id === d.id && !look.missed);
+  const short = (d, look) => forgot(d) ? 'Tap to add it again' : look && look.any && sought(d, look) ? 'Connecting…' : lost(d) ? look && look.id === d.id ? look.missed ? 'No answer. Is it on, with Joy Portal open?' : 'Looking for it…'
     : (d.state === 'asleep' ? 'Asleep' : 'Not reachable') + '. Tap to try again.'
     : d.state === 'asleep' ? 'Asleep. Files wait for it.' : d.state !== 'online' ? 'Not reachable. Files wait for it.'
     : d.slow ? 'Slow link' : d.path === 'relay' ? 'Through a relay' : d.mine ? '' : 'Can send you files';
@@ -309,7 +311,7 @@ const HandKeys = (() => {
     const first = m && m.by ? (gone ? `${m.by} removed ${gone}, so it is gone here too.` : `${m.by} removed a device.`) : gone && L.length ? `${gone} is forgotten.` : '';
     return [first, all && `${all} came with it and ${L.length > 1 ? 'are' : 'is'} gone too.`].filter(Boolean).join(' ');
   };
-  root.PortalHome = { options, wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, lost, seldom, subtitle, jobWords, where, esc };
+  root.PortalHome = { options, wentWith, limitRows, usedWords, render, fresh, parent, landing, actions, lineup, short, lost, sought, seldom, subtitle, jobWords, where, esc };
   if (typeof module === 'object' && module.exports) module.exports = root.PortalHome;
   if (typeof document === 'undefined' || !root.__portalNative) return;
 
@@ -450,7 +452,7 @@ const HandKeys = (() => {
     if (had && $('theirs')) $('theirs').focus();
   }
 
-  const news = () => room.update({ devices: state.devices, look: state.look, jobs: state.jobs, walls: state.walls, message: state.message,
+  const news = () => room.update({ devices: state.devices, look: state.look || (waking ? { any: true } : null), jobs: state.jobs, walls: state.walls, message: state.message,
     problem: state.about && state.about.problem || '', lost: !!(state.about && state.about.lost) });
 
   // Buttons are drawn by the look's own painter, so these screens are the same design as the room.
@@ -544,7 +546,13 @@ const HandKeys = (() => {
   };
   // A tap on his own computer always means "take me there". One that is away is looked for, and its screen opens when it answers,
   // unless he has gone on to something else meanwhile.
-  const LOOKS = 12000;
+  const LOOKS = 12000, WAKES = 6000;
+  // Just opened, or back after a while: the calls are on their way, so nothing is said to be out of reach yet.
+  let waking = 0;
+  function wake() {
+    clearTimeout(waking);
+    waking = setTimeout(() => { waking = 0; draw(); }, WAKES);
+  }
   let looking = 0;
   function look(id) {
     if (forgot(state.devices.find(x => x.id === id) || {})) { leaveAdd(); Object.assign(state, { back: id, auto: false }); return go('add'); }
@@ -647,7 +655,7 @@ const HandKeys = (() => {
   }
 
   function go(view) {
-    document.body.classList.remove('early');
+    if (document.body.classList.contains('early')) { document.body.classList.remove('early'); root.dispatchEvent(new Event('portal-first')); }
     if (view !== state.view) { if (view === 'pen') penOn(); else if (state.view === 'pen') penOff(); }
     state.view = view;
     state.message = '';
@@ -676,6 +684,7 @@ const HandKeys = (() => {
       // And they carry their own wallpapers, as in the room.
       for (const [j, d] of DEV.entries()) if (d.u) { const p = PIC['own' + j] = new Image(); p.onload = () => { dP = 1; kick(); }; p.src = d.u; d.f = 'own' + j; }
       document.body.classList.remove('home');
+      root.dispatchEvent(new Event('portal-design'));
     } else go('room');
   }
 
@@ -855,7 +864,7 @@ const HandKeys = (() => {
   });
   portal.on('app_jobs', j => { state.jobs = j || []; draw(); });
   portal.on('app_scanned', code => { state.theirs = code; if (state.view === 'add') { state.typing = true; ACT.join(); } else draw(); });
-  portal.on('app_resume', refresh);
+  portal.on('app_resume', () => { wake(); refresh(); });
   portal.on('error', d => {
     state.message = d.text;
     state.joining = false;
@@ -876,5 +885,6 @@ const HandKeys = (() => {
   room.hide();
 
   drawn = '';
+  wake();
   refresh().then(() => { if (state.view === 'room' && !room.shown()) go(state.devices.length || !state.about || state.about.problem ? 'room' : 'add'); });
 })();

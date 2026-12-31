@@ -56,7 +56,7 @@ One app, two sizes. A person who knows one side should recognise the other witho
 |---|---|
 | Ground | Near black, the drawn wall very faint behind it |
 | Type | Archivo, wide; big black capitals for the title only |
-| Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away |
+| Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away. In a tight row on the PC it stands on the line below the name; a charge is never cut |
 | Asleep, away | A moon and dimmed; dimmer still with a dashed edge |
 | Clips, as a list | A thin faint wire from each small device down the left, a dot where it has the clip; the time at the right |
 | Clips, as squares | Columns of one width, each clip as tall as what is in it, at most ten lines; fewer clips than columns share the whole width, one alone goes all the way across; a picture is only the picture, never wider than 16:9 |

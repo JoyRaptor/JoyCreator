@@ -188,15 +188,16 @@ function lineup() {
 }
 const CROSS = '<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 16h26"/></svg>';
 // Is there room for the empty place after the last device?
-const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 1) >= 110;
+const roomy = () => S.devices.length < 4 && innerWidth / (S.devices.length + 2) >= 108;
 function stand() {
-  const n = S.devices.length, w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68;
-  const h = Math.floor(clamp(Math.min(innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170) * (low() ? .62 : 1));
-  const few = n > 5 || w / (n + 1) < 92;
-  return `<div class="stand ${low() ? 'low' : S.drag ? 'open' : ''} ${few ? 'many' : ''}" data-key="stand">${lineup().map(d => {
-    if (!d) return `<button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files" title="${powerWord(herePower())}">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<span class="nm">${power(herePower())}<b class="gt">This PC</b></span>${spoken(herePower())}<small></small></button>`;
+  // In a tight row each has a place of the same width: the name takes up to two lines there, and the battery the line below it, so
+  // that a charge is never cut. This PC's own is left to Windows then.
+  const n = S.devices.length + (roomy() ? 2 : 1), w = innerWidth, far = d => d.state === 'online' || S.drag ? 1 : .68, cell = (w - 28 - 6 * (n - 1)) / n, tight = w / n < 200;
+  const h = Math.floor(clamp(Math.min(tight ? cell / 1.08 : 999, innerHeight * .22, (w - 60) / (S.devices.reduce((s, d) => s + (d.kind === 'phone' ? .62 : 1.12) * (d.state === 'online' ? 1 : .68), 1.12) + (roomy() ? .8 : 0)) - 18), 40, 170) * (low() ? .62 : 1));
+  return `<div class="stand ${low() ? 'low' : S.drag ? 'open' : ''} ${tight ? 'many' : ''} ${cell < 66 ? 'most' : ''}" data-key="stand">${lineup().map(d => {
+    if (!d) return `<button type="button" class="dev here" style="${tint('here')}" data-key="d-here" data-id="here" data-act="panel:files" title="${powerWord(herePower())}">${screen('here', 'computer', wallOf('here', HERE), Math.round(h * .66))}<span class="nm">${tight ? '' : power(herePower())}<b class="gt">This PC</b></span>${spoken(herePower())}<small></small></button>`;
     const j = jobsOf(d.id)[0], k = far(d), say = sayState(d, 1);
-    return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
+    return `<button type="button" class="dev ${d.state} ${d.path} ${S.panel === 'dev' && S.sel === d.id || S.panel === 'sound' && (S.music || S.devices.find(x => x.mine && x.state === 'online')?.id) === d.id ? 'sel' : ''} ${j ? 'busy' : ''}" style="${tint(d.id)};--p:${j ? part(j) : 0}" data-key="d-${d.id}" data-id="${d.id}" data-act="dev:${d.id}" title="${powerWord(d)}">${screen(d.id, d.kind === 'phone' ? 'phone' : 'computer', wallOf(d.id, PICS[shadeOf(d.id) % PICS.length]), Math.round((d.kind === 'phone' ? h : h * .66) * k))}<span class="nm">${tight ? '' : power(d)}<b class="gt">${X(d.name)}</b></span>${spoken(d)}<small>${tight ? power(d) : ''}${say || `<span class="sr">${d.path === 'relay' ? 'Ready, through a relay' : 'Ready'}</span>`}</small></button>`;
   }).join('')}${roomy() ? `<button type="button" class="dev ghost" data-key="d-add" data-act="add"><span class="hole" style="height:${Math.round(h * .46)}px;width:${Math.round(h * .7)}px">${CROSS}</span><span class="nm">Add</span><small></small></button>` : ''}</div>`;
 }
 const TABS = [['files', 'Files', 'folder'], ['clips', 'Omniclip', 'clip'], ['sound', 'Sound', 'note']];

@@ -5,7 +5,9 @@
 //! is its own, over the encrypted connection the two already have; the computer brings it to its lock screen service
 //! and answers with the service's key, which the device holds to from then on.
 //!
-//! Where no service is, nothing of this runs: the device hears "none" once and that is all.
+//! Where no service is, nothing can be done from afar. A computer that can say whether it is locked still says so, so
+//! that the device's page can tell the person how to turn this on ("off"); a device that cannot say hears "none" once
+//! and that is all.
 
 use std::{
     collections::HashMap,
@@ -132,6 +134,8 @@ pub(crate) struct Far {
     jobs: Option<mpsc::Sender<Job>>,
     /// On a device: the computers whose lock screen it can use.
     seats: HashMap<DeviceId, Seat>,
+    /// On a device: the computers without a service that say whether they are locked, and the word last said.
+    plain: HashMap<DeviceId, &'static str>,
     ticking: bool,
 }
 
@@ -156,6 +160,7 @@ impl Far {
             keys,
             jobs: None,
             seats: HashMap::new(),
+            plain: HashMap::new(),
             ticking: false,
         }
     }
@@ -201,13 +206,15 @@ pub(crate) fn relist(inner: &Arc<Inner>) {
     }
 }
 
-/// Gives the worker something to do. Without a service here there is no worker, and whoever asked hears "none".
+/// Gives the worker something to do. On a device that has no service and cannot say whether it is locked there is no
+/// worker, and whoever asked hears "none".
 fn work(inner: &Arc<Inner>, job: Job) {
     let mut far = lock(&inner.lockfar);
     if far.jobs.is_none() {
         let (jobs, todo) = mpsc::channel();
         let me = inner.clone();
-        let there = portal::who(&Through(inner.host.as_ref())).is_some();
+        let there =
+            portal::who(&Through(inner.host.as_ref())).is_some() || inner.host.screen_locked().is_some();
         if !there || !inner.spawn("portal-lock", move || serve(&me, &todo)) {
             drop(far);
             match job {
@@ -236,6 +243,11 @@ fn nobody() -> Vec<u8> {
 fn key_of(inner: &Inner, peer: DeviceId) -> Option<DeviceId> {
     let key = lock(&inner.lockfar).keys.get(&peer).copied()?;
     inner.peer(&peer).is_some_and(|p| p.rights.is_mine()).then_some(key)
+}
+
+/// What shows here, for a device: as the service says it, or, with no service, only that this computer is locked.
+fn shows(inner: &Inner, link: &dyn Link) -> Option<u8> {
+    portal::showing(link).or_else(|| (inner.host.screen_locked() == Some(true)).then_some(portal::LOCKED_NO_SERVICE))
 }
 
 /// Sets the service's list right. `true` when a device still waits to be brought until the screen is unlocked.
@@ -279,6 +291,8 @@ fn serve(inner: &Arc<Inner>, jobs: &mpsc::Receiver<Job>) {
     let mut carrier = Carrier::new();
     let mut waiting = false;
     let mut told: HashMap<DeviceId, Option<u8>> = HashMap::new();
+    // The devices that gave their key since this Portal started: the ones that want to hear what shows.
+    let mut met: Vec<DeviceId> = Vec::new();
     let mut looked = Instant::now();
     while !inner.stopping() {
         // With nobody to tell there is nothing to look at.
@@ -286,6 +300,10 @@ fn serve(inner: &Arc<Inner>, jobs: &mpsc::Receiver<Job>) {
         match jobs.recv_timeout(pause) {
             Ok(Job::Step(talk, KEY, bytes)) => {
                 let peer = talk.peer();
+                if !met.contains(&peer) {
+                    met.push(peer);
+                }
+                told.remove(&peer);
                 let service = <[u8; 32]>::try_from(bytes.as_slice()).ok().and_then(|key| {
                     let service = portal::who(&link)?;
                     let mut far = lock(&inner.lockfar);
@@ -299,7 +317,6 @@ fn serve(inner: &Arc<Inner>, jobs: &mpsc::Receiver<Job>) {
                     Some(service) => {
                         waiting = tidy(inner, &link);
                         tell(&talk, KEY | ANSWER, service.0.to_vec());
-                        told.remove(&peer);
                     }
                     None => {
                         tell(&talk, KEY | ANSWER, Vec::new());
@@ -308,7 +325,10 @@ fn serve(inner: &Arc<Inner>, jobs: &mpsc::Receiver<Job>) {
             }
             Ok(Job::Step(talk, what, bytes)) => {
                 let key = key_of(inner, talk.peer());
-                let answer = carrier.step(&link, key.as_ref(), what, &bytes);
+                let mut answer = carrier.step(&link, key.as_ref(), what, &bytes);
+                if what == STATE && answer.is_empty() {
+                    answer = shows(inner, &link).map(|b| vec![b]).unwrap_or_default();
+                }
                 tell(&talk, what | ANSWER, answer);
             }
             Ok(Job::Piece(talk)) => {
@@ -330,15 +350,14 @@ fn serve(inner: &Arc<Inner>, jobs: &mpsc::Receiver<Job>) {
         looked = Instant::now();
         // What shows, said to each of the person's devices that is here, when it changes.
         let here: Vec<(DeviceId, Arc<Talk>)> = {
-            let peers: Vec<DeviceId> = lock(&inner.lockfar).keys.keys().copied().collect();
-            let own = peers.into_iter().filter(|p| key_of(inner, *p).is_some());
-            own.filter_map(|p| Some((p, talk_of(inner, p)?))).collect()
+            let own = met.iter().filter(|p| inner.peer(p).is_some_and(|p| p.rights.is_mine()));
+            own.filter_map(|p| Some((*p, talk_of(inner, *p)?))).collect()
         };
         told.retain(|peer, _| here.iter().any(|(p, _)| p == peer));
         if here.is_empty() && !waiting {
             continue;
         }
-        let now = portal::showing(&link);
+        let now = shows(inner, &link);
         for (peer, talk) in here {
             if told.get(&peer) != Some(&now) && tell(&talk, STATE | ANSWER, now.map(|b| vec![b]).unwrap_or_default()) {
                 told.insert(peer, now);
@@ -527,8 +546,8 @@ pub(crate) fn came(inner: &Arc<Inner>, talk: &Arc<Talk>, what: u8, bytes: &[u8])
     let pc = talk.peer();
     let mut out = Vec::new();
     {
-        let mut far = lock(&inner.lockfar);
-        let far = &mut *far;
+        let mut far_all = lock(&inner.lockfar);
+        let far = &mut *far_all;
         let Some((mine, _)) = &far.mine else { return };
         match (what & !ANSWER, bytes) {
             (KEY, key) => match <[u8; 32]>::try_from(key).ok().map(DeviceId) {
@@ -546,7 +565,7 @@ pub(crate) fn came(inner: &Arc<Inner>, talk: &Arc<Talk>, what: u8, bytes: &[u8])
                         far.seats.remove(&pc);
                     }
                 },
-                // No service there: nothing more is said or done.
+                // No service there: nothing can be done at its lock screen. It may still say that it is locked.
                 None => {
                     if far.seats.remove(&pc).is_some_and(|s| s.word != "none") {
                         out.push(Out::Word("none", false));
@@ -554,7 +573,20 @@ pub(crate) fn came(inner: &Arc<Inner>, talk: &Arc<Talk>, what: u8, bytes: &[u8])
                 }
             },
             (step, bytes) => {
-                let Some(seat) = far.seats.get_mut(&pc) else { return };
+                if step == STATE && !far.seats.contains_key(&pc) {
+                    // A computer without a service: only whether it is locked.
+                    let locked = bytes == [portal::LOCKED_NO_SERVICE];
+                    let word = if locked { "off" } else { "none" };
+                    if far.plain.insert(pc, word).unwrap_or("none") != word {
+                        out.push(Out::Word(word, false));
+                    }
+                }
+                let Some(seat) = far.seats.get_mut(&pc) else {
+                    drop(far_all);
+                    done(inner, pc, out);
+                    return;
+                };
+                far.plain.remove(&pc);
                 match (step, bytes) {
                     (STATE, [showing]) => {
                         seat.showing = Some(*showing);
@@ -689,9 +721,15 @@ pub(crate) fn sits(inner: &Inner, pc: DeviceId) -> bool {
 pub(crate) fn watching(inner: &Arc<Inner>, pc: DeviceId) {
     let mut out = Vec::new();
     {
-        let mut far = lock(&inner.lockfar);
-        let far = &mut *far;
+        let mut far_all = lock(&inner.lockfar);
+        let far = &mut *far_all;
         let (Some((mine, _)), Some(seat)) = (&far.mine, far.seats.get_mut(&pc)) else {
+            // Said again for the new page, where that computer says anything at all.
+            let word = far.plain.get(&pc).copied();
+            drop(far_all);
+            if let Some(word) = word {
+                done(inner, pc, vec![Out::Word(word, false)]);
+            }
             return;
         };
         if seat.showing == Some(1) && seat.sitting.is_none() {
@@ -744,6 +782,9 @@ pub(crate) fn closed(inner: &Arc<Inner>, talk: &Arc<Talk>) {
                 out.push(Out::Word("lost", false));
             }
         }
+        if far.plain.remove(&peer).is_some_and(|word| word != "none") {
+            out.push(Out::Word("lost", false));
+        }
     }
     finish(inner, peer, out);
 }
@@ -754,6 +795,7 @@ pub(crate) fn forget_device(inner: &Arc<Inner>, id: DeviceId) {
     {
         let mut far = lock(&inner.lockfar);
         far.seats.remove(&id);
+        far.plain.remove(&id);
         phone::forget(&Files(far.dir.clone()), &id);
     }
     relist(inner);

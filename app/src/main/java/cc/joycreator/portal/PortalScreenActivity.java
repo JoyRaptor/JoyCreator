@@ -1737,7 +1737,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lock(String state) {
         PortalLockBox.At at_ = "open".equals(state) || "quiet".equals(state) ? PortalLockBox.At.OPEN
                 : "taken".equals(state) ? PortalLockBox.At.TAKEN : "asking".equals(state) ? PortalLockBox.At.ASKING
-                : "off".equals(state) ? PortalLockBox.At.OFF : null;
+                : "off".equals(state) ? PortalLockBox.At.OFF : "later".equals(state) ? PortalLockBox.At.LATER : null;
         if (phone || at_ == null) {                 // unlocked, or the connection dropped, which the page says itself
             if (!locked()) return;
             lockBox.numbers();
@@ -1764,10 +1764,6 @@ public final class PortalScreenActivity extends AppCompatActivity
                 @Override public void enter() {
                     lockKey("enter");
                 }
-
-                @Override public void other() {
-                    lockKey("other");
-                }
             });
             lockBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (b - t != ob - ot) main.post(this::lift);
@@ -1793,7 +1789,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | (lying ? Gravity.END : Gravity.CENTER_HORIZONTAL)));
     }
 
-    /** One press, at once, kept nowhere: one character, or "backspace", "enter", "other". Never logged, not even when it fails. */
+    /** One press, at once, kept nowhere: one character, or "backspace", "enter". Never logged, not even when it fails. */
     private void lockKey(String key) {
         send("{\"cmd\":\"lock_key\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"key\":" + JSONObject.quote(key) + "}}", null, this::say);
     }

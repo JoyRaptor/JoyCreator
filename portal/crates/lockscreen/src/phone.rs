@@ -103,6 +103,8 @@ pub fn key(name: &str) -> Option<Vec<Ask>> {
 /// a long quiet while and the next key opens it again.
 pub fn word(showing: Option<u8>, sat: Option<Result<(), u8>>, rested: bool) -> &'static str {
     match (showing, sat) {
+        // Locked, and no service there: the page can say how to turn it on.
+        (Some(crate::portal::LOCKED_NO_SERVICE), _) => "off",
         (Some(2), _) => "asking",
         (Some(1), Some(Ok(()))) => "open",
         (Some(1), Some(Err(why))) if why == why_byte(Refused::Busy) => "taken",

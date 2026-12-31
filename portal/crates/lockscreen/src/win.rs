@@ -763,7 +763,10 @@ pub fn probe() -> u8 {
                 answers |= ENCODER;
             }
         }
-        // Opens the encoder and duplication together; the screen crate offers duplication no other way.
+        // Duplication by itself, through the one all watchers of the screen share.
+        if screen::can_duplicate(0) {
+            answers |= DUPLICATION;
+        }
         if let Ok(mut live) = screen::LiveScreen::new(0, screen::Target::Native, FPS, BITRATE) {
             answers |= DUPLICATION;
             live.request_key();

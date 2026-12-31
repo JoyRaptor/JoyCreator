@@ -251,6 +251,11 @@ pub trait Host: Send + Sync {
         let _ = message;
         None
     }
+    /// Whether this computer's screen is locked. `None`: this device cannot say. Quick; asked a few times a second
+    /// while a device of the person's own is connected.
+    fn screen_locked(&self) -> Option<bool> {
+        None
+    }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the
     /// person at this computer makes (not the ones [`Host::input`] makes). Never what is in the field. Asked about ten
     /// times a second while a device watches: answer from what is at hand.

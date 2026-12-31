@@ -20,14 +20,16 @@ pub fn words(answers: u8) -> &'static str {
             "an answer that is not one"
         }
         () if has(PICTURE) => "the picture works (duplication and the hardware encoder)",
+        () if has(DUPLICATION) && !has(ENCODER) && has(PLAIN) => {
+            "duplication opens but the hardware encoder does not start here; the plain copy works"
+        }
+        () if has(DUPLICATION) && !has(ENCODER) => {
+            "duplication opens but the hardware encoder does not start here; no plain copy either"
+        }
         () if has(DUPLICATION) && has(PLAIN) => {
             "duplication opens but gave no picture; the plain copy works"
         }
         () if has(DUPLICATION) => "duplication opens but gave no picture; no plain copy either",
-        // Without the encoder the screen crate cannot say whether duplication alone would work.
-        () if has(PLAIN) && !has(ENCODER) => {
-            "the hardware encoder does not start here; only the plain copy works"
-        }
         () if has(PLAIN) => "duplication does not open here; only the plain copy works",
         () => "neither: no picture can be taken here",
     }

@@ -463,7 +463,13 @@ fn the_picture_question_is_answered_only_at_the_lock_screen_and_in_words_that_fi
     assert!(words(all).starts_with("the picture works"));
     assert!(words(CHIP | ENCODER | DUPLICATION | PICTURE).starts_with("the picture works"));
     assert!(words(CHIP | ENCODER | PLAIN).starts_with("duplication does not open"));
-    assert!(words(CHIP | PLAIN).starts_with("the hardware encoder does not start"));
+    assert!(words(CHIP | PLAIN).starts_with("duplication does not open"));
+    assert!(
+        words(CHIP | DUPLICATION | PLAIN).starts_with(
+            "duplication opens but the hardware encoder does not start here; the plain"
+        )
+    );
+    assert!(words(CHIP | DUPLICATION).ends_with("does not start here; no plain copy either"));
     assert!(
         words(CHIP | ENCODER | DUPLICATION | PLAIN)
             .contains("gave no picture; the plain copy works")

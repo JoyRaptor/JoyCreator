@@ -26,6 +26,9 @@ pub const KEY: u8 = 1;
 /// What shows: asked with no bytes; answered, and told unasked when it changes, with one byte as
 /// [`carry::showing_byte`] says it, or with no bytes where there is no service.
 pub const STATE: u8 = 2;
+/// In an answer to [`STATE`]: this computer is locked, but it has no lock screen service, so nothing can be done
+/// there from afar. Said by Portal itself; a service never says it.
+pub const LOCKED_NO_SERVICE: u8 = 4;
 /// A fresh number: asked with no bytes; answered with its 32 bytes, or none.
 pub const KNOCK: u8 = 3;
 /// The device's first handshake message; answered as the service answers [`carry::BEGIN`].

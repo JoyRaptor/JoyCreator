@@ -346,6 +346,13 @@ impl Host for WinHost {
         PIPE.lock().ok()?.ask(joyportal_lockscreen::service::PIPE, message)
     }
 
+    fn screen_locked(&self) -> Option<bool> {
+        if self.dry.is_some() {
+            return None;
+        }
+        joyportal_lockscreen::win::session_locked(joyportal_lockscreen::win::own_session()?)
+    }
+
     fn lock_computer(&self) -> Result<(), String> {
         if self.would("lock_computer") {
             return Ok(());

@@ -70,6 +70,11 @@ test('what is seldom done to a device is with Joybot, by its name', () => {
   assert.match(H.short(away, { id: away.id }), /^Looking/);
   assert.match(H.short(away, { id: away.id, missed: true }), /^No answer/);
   assert.match(H.short(away, { id: 'another' }), /Tap/);
+  // Just opened: it is being called, so nothing says yet that it is out of reach. What sleeps is said to sleep.
+  assert.strictEqual(H.short(away, { any: true }), 'Connecting…');
+  assert.strictEqual(H.subtitle([away], '', { any: true }), '');
+  assert.match(H.short({ ...away, state: 'asleep' }, { any: true }), /^Asleep/);
+  assert.strictEqual(H.short(pc, { any: true }), '');
   for (const x of [{ kind: 'phone' }, { mine: false }]) assert.match(H.short({ ...away, ...x }, { id: away.id }), /Files wait/);
   // it answered, but this phone is not in its list anymore: waiting would never help
   assert.match(H.short({ ...away, stranger: true }), /^Tap to add it again$/);

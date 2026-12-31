@@ -62,7 +62,7 @@
     <string name="lane_b_audio_fade_out_short">Keluar</string>
     <string name="lane_b_audio_env_flat">Gain rata — ◇ menjatuhkan titik envelope pertama</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="other">Envelope · %1$d titik — slider menggerakkan titik di bawah ▶︎</item>
+        <item quantity="other">Envelope · %1$d titik — Level menaikkan atau menurunkan semuanya</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Memproses…</string>
     <string name="lane_b_audio_bake_in_use">Audio hasil olahan dipakai — aslinya tetap disimpan.</string>

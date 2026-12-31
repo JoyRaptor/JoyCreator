@@ -128,6 +128,8 @@ public final class StateWalkMovedLineTest {
         h.look.step(name, () -> {
             s.choose(0);
             double was = s.startOf(s.clips());
+            long stood = s.head();
+            h.look.info(name + ": before it the preview at " + stood + " ms is " + StateWalkShapeHand.read(s.settled(s.now(name + "-before"), name + "-before", stood, 2.5)) + ", due " + s.due(stood));
             edit.run();
             String moved = line("with the clips");
             View leave = h.look.want("Leave them", 3000);
@@ -149,7 +151,14 @@ public final class StateWalkMovedLineTest {
             View shut = h.a.findViewById(R.id.loop_drawer_close);
             if (shut.isShown()) { h.look.tap(shut); Look.sleep(1200); }     // it lies over the picture
             long head = s.head();
-            s.isDue(name + "-picture", s.settled(s.now(name + "-picture"), name + "-picture", head, 2.5), head, 2.5);
+            Bitmap is = s.settled(s.now(name + "-picture"), name + "-picture", head, 2.5);
+            if (!StateWalkShapeHand.read(is).is(s.due(head), 2.5)) {
+                h.playhead(head + 200);
+                Look.sleep(2000);
+                long next = s.head();
+                h.look.info(name + ": the playhead moved to " + next + " ms, the preview is " + StateWalkShapeHand.read(s.settled(s.now(name + "-moved-on"), name + "-moved-on", next, 2.5)) + ", due " + s.due(next));
+            }
+            s.isDue(name + "-picture", is, head, 2.5);
         });
         h.look.step(name + "-one-undo", () -> {
             int after = h.steps();

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 456 points**
+**Total open: 458 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 77 |
+| FadCam freedom | 79 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **456** |
+| **Total** | **458** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
@@ -291,7 +291,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (77)
+## FadCam freedom (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -334,6 +334,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savednotice | Both recorders: the "Saved" notice covers the Library's Camera / Screen row for 8 s; a tap on Screen soon after a take can press the notice's "Show in Library" instead (seen with a long notice time; a quick tap inside the 8 s not tried) | 2 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
+| CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1495,3 +1496,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-casedouble mended for titles, row stays at 1 for sprites, captions and visualizers. Total 456
 - 2026-12-31 the pink tab keeps its strength on glass (landed, had no row); new APP-glasswall +1. Total 457
 - 2026-12-31 STU-replsilent done (-1): the replacing film stays silent and says so, one tap on the speaker brings its sound. Not walked: Undo of such a replace, the cuts note joined with the sound note; no phone. Total 456
+- 2026-12-31 the Capture walks check the sound's length; new CAP-soundhole +2. Total 458

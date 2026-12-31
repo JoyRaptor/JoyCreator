@@ -660,6 +660,7 @@ switch ($Cmd) {
         } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         . (Join-Path $PSScriptRoot "cloud\class-lines.ps1")
         Get-FetchedClassLines $outDir $got | ForEach-Object { Write-Host "  $_" }
+        Get-CountLine $outDir $got | ForEach-Object { Write-Host "  $_" }
         if (-not $ok) { exit 1 }
     }
     "logs" {

@@ -197,6 +197,29 @@ check("a run: one failed", c.total("PASS a (1 method)\nFAIL b (1 failed)\n"), "f
 check("a run: nothing ran", c.total("NOT RUN c (0): emulators only\n"), "fail: 0 passed, 1 not run. Nothing ran, so nothing was proved")
 check("a run: no class at all", c.total(""), "fail: 0 passed. Nothing ran, so nothing was proved")
 
+# The count against the list: every class of it once, and it adds up or is red
+ALL = "PASS a.One (1 method)\nFAIL a.Two (1 failed)\n     failed: b: no\nKNOWN FAULT, still there: a.Three#x: why\nKNOWN FAULT, still there: a.Three#y: why\n" \
+      "NEVER RAN a.Four: the emulator died twice\nPARTLY RUN a.Five (1 method run, 1 left out)\nNOT RUN a.Six (0 methods run, 1 left out): x\nNOTE the emulator died before a.Two: x\n"
+SIX = ["a.One", "a.Two", "a.Three", "a.Four", "a.Five", "a.Six"]
+check("count: every kind once", c.count(ALL, SIX), "fail: 6 classes: 1 passed, 1 failed, 1 known, 1 never ran, 1 partly run, 1 left themselves out")
+check("count: all passed", c.count("PASS a.One (1 method)\nPASS a.Two (1 method)\n", SIX[:2]), "pass: 2 classes: 2 passed, 0 failed, 0 known, 0 never ran")
+check("count: one never ran is red", c.count("PASS a.One (1 method)\nNEVER RAN a.Two: x\n", SIX[:2]), "fail: 2 classes: 1 passed, 0 failed, 0 known, 1 never ran")
+check("count: a class nobody told of is red, by name", c.count("PASS a.One (1 method)\n", SIX[:2]),
+      "fail: 2 classes: 1 passed, 0 failed, 0 known, 0 never ran. IT DOES NOT ADD UP, nothing is told of 1: Two")
+check("count: single methods are counted as they were asked for", c.count("PASS a.One#x (1 method)\nKNOWN FAULT, still there: a.One#y: why\n", ["a.One#x", "a.One#y"]),
+      "pass: 2 classes: 1 passed, 0 failed, 1 known, 0 never ran")
+check("count: nothing ran", c.count("NOT RUN a.One (0): x\n", SIX[:1]),
+      "fail: 1 classes: 0 passed, 0 failed, 0 known, 0 never ran, 1 left themselves out. Nothing ran, so nothing was proved")
+
+# The freezes in the log: a line every 5 seconds is one freeze, a new one begins at 5 again
+LINE = "I/WindowManager(  1): Input event dispatching timed out sending to com.fadcam.beta/cc.x.%s.  Reason: %s com.fadcam.beta/cc.x.%s (server) is not responding. Waited %dms for FocusEvent(hasFocus=false)\n"
+LOG = "".join(LINE % (a, w, a, ms) for a, w, ms in (("TextLab", "a1", 5003), ("TextLab", "a1", 10105), ("TextLab", "a1", 5012), ("VisLab", "b2", 5001)))
+WAITED = ["FROZE a.One: %s did not answer for %d s or more, waited out" % x for x in (("TextLab", 10), ("TextLab", 5), ("VisLab", 5))]
+check("froze: three, with their screens and seconds", c.froze(LOG, "a.One"), WAITED)
+check("froze: the last one ended the test", c.froze(LOG, "a.One", "INSTRUMENTATION_RESULT: longMsg=Input dispatching timed out (b2 x (server) is not responding. Waited)\n"),
+      WAITED[:2] + ["FROZE a.One: VisLab did not answer for 5 s or more, and Android ended the test"])
+check("froze: another app's is not ours", c.froze(LOG.replace("com.fadcam.beta", "com.android.launcher"), "a.One"), [])
+
 # The kind of machine
 LATE = "FAIL a.One (out of time in b; 0 methods run, 0 left out)\n"
 AGAIN = "slow machine: 267605 map pfn warnings; repeat once before reading code"
@@ -228,6 +251,43 @@ with tempfile.TemporaryDirectory() as folder:
     slow = "slow machine: %d map pfn warnings; repeat once before reading code" % c.SLOW_FROM
     check("total: slow, and the verdict is the same", told("total", classes), "fail: 0 passed, 1 failed; " + slow)
     check("machine: by itself", told("machine", log, classes), slow)
+
+# A full run: its parts against the test folder itself
+with tempfile.TemporaryDirectory() as folder:
+    def put(path, text):
+        path = os.path.join(folder, path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+    for name in ("One", "Two", "Three"):
+        put("src/a/%s.java" % name, "package a;\nclass %s {\n    @Test\n    public void x() {}\n}\n" % name)
+    put("src/a/deep/Four.kt", "package a.deep\nclass Four {\n    @Test fun x() {}\n}\n")
+    put("src/a/StoreOne.java", "package a;\nclass StoreOne {\n    @Test public void x() {}\n}\n")
+    put("src/a/Helper.java", "package a;\n/** for a @Test */\nclass Helper {}\n")
+    put("src/a/Base.java", "package a;\nabstract class Base {\n    @Test public void x() {}\n}\n")
+    found = told("source", os.path.join(folder, "src")).split()
+    check("source: the tests, below folders too, no helper, no shop pictures", found, ["a.One", "a.Three", "a.Two", "a.deep.Four"])
+    whole, parts = "\n".join(found) + "\n", os.path.join(folder, "parts")
+    put("parts/x-shard0/whole.txt", whole)
+    put("parts/x-shard0/list.txt", "a.One\na.Two\n")
+    put("parts/x-shard0/classes.txt", "PASS a.One (1 method)\nPASS a.Two (1 method)\n")
+    check("sweep: a part that brought nothing is missed by its classes", told("sweep", parts),
+          "fail: 4 classes: 2 passed, 0 failed, 0 known, 0 never ran. IT DOES NOT ADD UP, nothing is told of 2: Three, Four")
+    put("parts/x-shard1/whole.txt", whole)
+    put("parts/x-shard1/list.txt", "a.Three\n")
+    put("parts/x-shard1/classes.txt", "PASS a.Three (1 method)\n")
+    check("sweep: a class of the folder in no part's list is red, though every part was green", told("sweep", parts),
+          "fail: 4 classes: 3 passed, 0 failed, 0 known, 0 never ran. IT DOES NOT ADD UP, nothing is told of 1: Four")
+    put("parts/x-shard1/list.txt", "a.Three\na.deep.Four\n")
+    put("parts/x-shard1/classes.txt", "PASS a.Three (1 method)\nPASS a.deep.Four (1 method)\n")
+    check("sweep: all there", told("sweep", parts), "pass: 4 classes: 4 passed, 0 failed, 0 known, 0 never ran")
+    put("parts/x-shard1/list.txt", "a.Three\na.deep.Four\na.Gone\n")
+    put("parts/x-shard1/classes.txt", "PASS a.Three (1 method)\nPASS a.deep.Four (1 method)\nPASS a.Gone (1 method)\n")
+    check("sweep: a class that is not in the folder", told("sweep", parts),
+          "fail: 5 classes: 5 passed, 0 failed, 0 known, 0 never ran. IT DOES NOT ADD UP, not in the test folder: 1: Gone")
+    os.makedirs(os.path.join(folder, "none"))
+    check("sweep: no part at all", told("sweep", os.path.join(folder, "none")), "fail: 0 classes: no part told what the test folder holds, so nothing is known")
+
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "class-lines.ps1"), encoding="utf-8") as f:
     check("class-lines.ps1 has the same number", re.findall(r"^\$SlowFrom = (\d+)", f.read(), re.M), [str(c.SLOW_FROM)])
 

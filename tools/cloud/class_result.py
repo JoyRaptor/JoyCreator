@@ -8,10 +8,17 @@ Until 12-30 one assumption made the whole class a SKIP, though its other methods
     class_result.py each <output file> <class,class#method,...> [device state]   the same for a run of several classes in one go
     class_result.py total <classes.txt>                         "pass" or "fail", then the count in words, then the kind of machine when
                                                                 logcat-live.txt lies beside it (so it stands in the run's summary)
+                                                                With list.txt beside it (emu_part.sh writes it) the count is of the list:
+                                                                "N classes: P passed, F failed, K known, R never ran", and it adds up to N
+    class_result.py source <test folder>                        every test class in it, whole names, found on its own (not by shard_classes.py)
+    class_result.py sweep <folder>                              the count for the parts of a full run, a folder each, against what source
+                                                                found (whole.txt in each): a class left out of every part's list is missed too
+    class_result.py froze <logcat-live.txt> <first line> <class> <output file>   a line for each time a screen of the app did not answer
     class_result.py machine <logcat-live.txt> [classes.txt]     only the kind of machine: "slow machine: N map pfn warnings"
     one and each take a list of known faults at their end:      --known tools/cloud/known-red.txt (how it reads: in that file)
 
-A run fails when a class failed, and when no class ran at all: a run that proved nothing may not read as green. A class that did
+A class that the run never came to (its emulator died twice, or its time was up) is NEVER RAN: emu_part.sh writes that line.
+A run fails when a class failed, never ran or is not told of, and when no class ran at all: a run that proved nothing may not read as green. A class that did
 not run beside others that did is counted by itself, as in tools/jvm-harness/run-studio-all.sh.
 Used by .github/workflows/avatar-emulator.yml and stu7-motion-emulator.yml. Test: tools/cloud/test_class_result.py
 """
@@ -153,7 +160,8 @@ def one(text, name, device="device", did=None, planned=None, listed=None):
             why.append("%d failed" % len(broke))
         if cut:
             timed = re.search(r"^(?:retry )?instrument exit: 124\b|^INSTRUMENT ENDED early \(exit 124\)", text, re.M)
-            why.append("%s in %s" % ("out of time" if timed else "it broke off", cut[-1][0]))
+            part = timed and re.search(r"^the part's time was up$", text, re.M)
+            why.append("%s in %s" % ("the part's time was up" if part else "out of time" if timed else "it broke off", cut[-1][0]))
         if not broke and not cut:
             why.append("a failure outside its methods" if "FAILURES!!!" in text else "it did not come to its end")
         if device != "device" and not broke:
@@ -202,6 +210,79 @@ def total(text):
     return "pass: " + ", ".join(words)
 
 
+def count(text, names, whole=None):
+    """The same against the list the run was given: every class of it is counted once, by its line in classes.txt.
+    whole: the classes of the test folder; then the list must hold just those."""
+    names = list(dict.fromkeys(names))
+    stray = [c for c in names if c not in whole] if whole is not None else []
+    names += [c for c in dict.fromkeys(whole or []) if c not in names]
+    kind = {}
+    for k, name in re.findall(r"^(PASS|PARTLY RUN|FAIL|NOT RUN|NEVER RAN|KNOWN FAULT, still there:) ([\w.$#]+)", text, re.M):
+        if k.startswith("KNOWN") and name not in names:            # its line names the method, the list only the class
+            name = name.split("#")[0]
+        kind.setdefault(name, k.split(",")[0])
+    n = {k: sum(kind.get(c) == k for c in names) for k in ("PASS", "FAIL", "KNOWN FAULT", "NEVER RAN", "PARTLY RUN", "NOT RUN")}
+    words = "%d classes: %d passed, %d failed, %d known, %d never ran" % (len(names), n["PASS"], n["FAIL"], n["KNOWN FAULT"], n["NEVER RAN"])
+    words += ", %d partly run" % n["PARTLY RUN"] if n["PARTLY RUN"] else ""
+    words += ", %d left themselves out" % n["NOT RUN"] if n["NOT RUN"] else ""
+    frozen = len(re.findall(r"^FROZE ", text, re.M))
+    words += "; %s" % plural(frozen, "freeze") if frozen else ""
+    silent = [c for c in names if c not in kind]
+    for what, which in (("nothing is told of", silent), ("not in the test folder:", stray)):
+        if which:
+            words += ". IT DOES NOT ADD UP, %s %d: %s" % (what, len(which), ", ".join(c.split(".")[-1] for c in which))
+    red = n["FAIL"] or n["NEVER RAN"] or silent or stray
+    ran = n["PASS"] + n["PARTLY RUN"]
+    if not ran and not red:
+        words += ". Nothing ran, so nothing was proved"
+    return ("fail: " if red or not ran else "pass: ") + words
+
+
+def read(path):
+    if not os.path.isfile(path):
+        return ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        return f.read()
+
+
+def source(folder):
+    """Every class with tests under the folder, by its files alone. The Store ones make the shop's pictures and are no tests."""
+    out = []
+    for where, _, files in os.walk(folder):
+        for f in files:
+            name, kind = os.path.splitext(f)
+            text = read(os.path.join(where, f)) if kind in (".java", ".kt") and not name.startswith("Store") else ""
+            if re.search(r"^\s*@(?:org\.junit\.)?Test\b", text, re.M) and not re.search(r"\babstract\s+class\s+%s\b" % re.escape(name), text):
+                package = re.search(r"^\s*package\s+([\w.]+)", text, re.M)
+                out.append((package.group(1) + "." if package else "") + name)
+    return sorted(out)
+
+
+def sweep(folder):
+    """The parts of a full run together. Every part carries the whole of the test folder, so what no part has a line for is missed."""
+    parts = [os.path.join(folder, d) for d in sorted(os.listdir(folder))]
+    names = {f: [c for p in parts for c in read(os.path.join(p, f)).split()] for f in ("list.txt", "whole.txt")}
+    if not names["whole.txt"]:
+        return "fail: 0 classes: no part told what the test folder holds, so nothing is known"
+    return count("\n".join(read(os.path.join(p, "classes.txt")) for p in parts), names["list.txt"], names["whole.txt"])
+
+
+FROZE = re.compile(r"Input event dispatching timed out sending to com\.fadcam[\w.]*/([\w.$]+?)\.\s+Reason: (\w+) .*?Waited (\d+)ms")
+
+
+def froze(log, name, out=""):
+    """One line for each freeze. Android writes one every 5 seconds, with the time waited so far, for as long as it lasts."""
+    seen = []
+    for screen, window, ms in FROZE.findall(log):
+        if seen and seen[-1][:2] == [screen, window] and int(ms) - seen[-1][2] > 3000:
+            seen[-1][2] = int(ms)
+        else:
+            seen.append([screen, window, int(ms)])
+    ended = bool(re.search(r"^INSTRUMENTATION_RESULT: longMsg=.* is not responding", out, re.M))
+    return ["FROZE %s: %s did not answer for %d s or more, %s" % (name, screen.split(".")[-1], ms // 1000,
+            "and Android ended the test" if ended and i == len(seen) - 1 else "waited out") for i, (screen, _, ms) in enumerate(seen)]
+
+
 def machine(count, classes=""):
     """The kind of machine in words; it changes no verdict. classes: the text of classes.txt."""
     if count < SLOW_FROM:
@@ -231,7 +312,15 @@ def main(args):
         with open(args[1], encoding="utf-8", errors="replace") as f:
             text = f.read()
         kind = machine_of(os.path.join(os.path.dirname(args[1]), "logcat-live.txt"), text)
-        print(total(text) + ("; " + kind if kind else ""))
+        names = read(os.path.join(os.path.dirname(args[1]), "list.txt")).split()
+        print((count(text, names) if names else total(text)) + ("; " + kind if kind else ""))
+    elif len(args) == 2 and args[0] == "source":
+        print("\n".join(source(args[1])))
+    elif len(args) == 2 and args[0] == "sweep":
+        print(sweep(args[1]))
+    elif len(args) == 5 and args[0] == "froze":
+        for line in froze("\n".join(read(args[1]).split("\n")[int(args[2]) - 1:]), args[3], read(args[4])):
+            print(line)
     elif len(args) in (2, 3) and args[0] == "machine":
         text = ""
         if len(args) == 3:

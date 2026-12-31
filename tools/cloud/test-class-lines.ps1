@@ -17,6 +17,8 @@ Check "a line under a PASS is not another class's" (Get-ClassLines ($partly + 'P
 Check "an old run's SKIP still shows" (Get-ClassLines 'SKIP a.One (SKIPPED: x)', 'PASS a.Two') 'SKIP a.One (SKIPPED: x)'
 $known = 'KNOWN FAULT, still there: a.Six#b: drawn in software', '     left out: c: x'
 Check "a known fault still shows" (Get-ClassLines (@('PASS a.One (2 methods)') + $known + 'PASS a.Five (1 method)')) $known
+$new = 'NOTE the emulator died before a.Two: booted once more in 71 s, and the part went on', 'NEVER RAN a.Nine: the emulator died twice', 'FROZE a.One: TextLabActivity did not answer for 10 s or more, waited out'
+Check "a second boot, what never ran and a freeze under a PASS" (Get-ClassLines (@('PASS a.One (2 methods)') + $new + 'PASS a.Two (1 method)')) $new
 Check "an empty file" (Get-ClassLines @()) @()
 
 $dir = Join-Path ([IO.Path]::GetTempPath()) "joy-class-lines-$PID"
@@ -28,6 +30,15 @@ $pi = [string][char]0x201C + 'Moons' + [char]0x201D
 [IO.File]::WriteAllText("$dir/avatar-emulator-older/classes.txt", "FAIL a.Old (1 failed)`n", $utf8)     # another run, fetched a minute ago
 Check "the folders just fetched, their letters whole; one without the file is passed over" (Get-FetchedClassLines $dir 'avatar-emulator-1', 'avatar-emulator-2', 'avatar-emulator-empty') ($partly + "NOT RUN a.Six (0 methods run, 1 left out): no $pi here")
 Check "nothing was fetched: not a word of the older runs" (Get-FetchedClassLines $dir @()) @()
+
+foreach ($n in 'part', 'count') { New-Item -ItemType Directory -Force "$dir/avatar-emulator-$n" | Out-Null }
+[IO.File]::WriteAllText("$dir/avatar-emulator-part/COUNT.txt", "3 classes: 3 passed, 0 failed, 0 known, 0 never ran`n", $utf8)
+[IO.File]::WriteAllText("$dir/avatar-emulator-count/COUNT.txt", "241 classes: 200 passed, 1 failed, 0 known, 40 never ran`n", $utf8)
+$none = 'NO COUNT came with this run: nothing says that every class of its list ran'
+Check "the count of one run" (Get-CountLine $dir 'avatar-emulator-part') '3 classes: 3 passed, 0 failed, 0 known, 0 never ran'
+Check "the count of a full run is the whole's, not a part's" (Get-CountLine $dir 'avatar-emulator-part', 'avatar-emulator-count') '241 classes: 200 passed, 1 failed, 0 known, 40 never ran'
+Check "a full run without its count says so" (Get-CountLine $dir 'avatar-emulator-part', 'avatar-emulator-1') $none
+Check "nothing came: no count" (Get-CountLine $dir @()) $none
 
 $pat = "W/x86/PAT (    0): map pfn RAM range req write-combining, got write-back`n"
 $late = 'FAIL a.Late (out of time in b; 0 methods run, 0 left out)'

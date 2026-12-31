@@ -4,7 +4,7 @@
 function Get-ClassLines([string[]] $lines) {
     $told = $false
     foreach ($l in $lines) {
-        if ($l -cmatch '^(FAIL|KNOWN FAULT,|PARTLY RUN|NOT RUN|SKIP) ') { $told = $true; $l }      # SKIP: a run from before 12-30
+        if ($l -cmatch '^(FAIL|KNOWN FAULT,|PARTLY RUN|NOT RUN|NEVER RAN|FROZE|NOTE|SKIP) ') { $told = $true; $l }      # NOTE: a second boot; SKIP: a run from before 12-30
         elseif ($l -match '^\s+\S') { if ($told) { $l } }                              # "     left out: ...", "     failed: ..."
         else { $told = $false }
     }
@@ -35,4 +35,15 @@ function Get-FetchedClassLines([string] $dir, [string[]] $names) {
         $classes = Join-Path $folder "classes.txt"
         if (Test-Path -LiteralPath $classes) { Get-ClassLines (Get-Content -LiteralPath $classes -Encoding UTF8) }
     }
+}
+
+# The last line of all: "N classes: P passed, F failed, K known, R never ran". A full run's is made by its job "count", from all parts.
+function Get-CountLine([string] $dir, [string[]] $names) {
+    $own = @($names | Where-Object { $_ -like "*-count" })
+    if ($own.Count -eq 0 -and @($names).Count -eq 1) { $own = @($names) }
+    foreach ($n in $own) {
+        $file = Join-Path (Join-Path $dir $n) "COUNT.txt"
+        if (Test-Path -LiteralPath $file) { Get-Content -LiteralPath $file -Encoding UTF8; return }
+    }
+    "NO COUNT came with this run: nothing says that every class of its list ran"
 }

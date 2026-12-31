@@ -1,0 +1,258 @@
+diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
+index efb2e8a7e2..1d285bff81 100644
+--- a/.github/workflows/avatar-emulator.yml
++++ b/.github/workflows/avatar-emulator.yml
+@@ -4,7 +4,10 @@
+ #   AvatarDrawParityTest  Topps and Pip, five poses, solved and drawn with CharacterGl, against the web pilot's pictures
+ #   AvatarRoomSmokeTest   the room opens with Topps, real taps through the four stages, then Pip the same way
+ # "all" (the default, and every push) runs EVERY test class in that folder, found by name, so a new test cannot be left out:
+-# split over eight emulators (shards), each class run on its own, so one crash fails only that class.
++# split over eight emulators (shards), each class run on its own, so one crash fails only that class. An emulator that dies is booted
++# once more and its part goes on (tools/cloud/emu_part.sh); classes that were never reached are listed as NEVER RAN, and the part is red.
++# A run's first line counts its list: "N classes: P passed, F failed, K known, R never ran"; for "all" the job "count" does it for the
++# whole, against the classes found in the test folder. To prove these: fault = kill-once, kill-twice, freeze or time-up (emu_part.sh).
+ # Pictures (phone, pilot difference, room screenshots), the instrument output and logcat are the run's artifact.
+ #
+ # Started by:  .\tools\cloud-build.ps1 avatar-emu <ref> [tests] [fault] [device] [gpu] [msaa]   (or the Actions tab, "Run workflow"),
+@@ -73,8 +76,8 @@ on:
+     paths:
+       - .github/workflows/avatar-emulator.yml
+   schedule:
+-    # every six hours on joy-creator's newest commit: "all", eight parts
+-    - cron: '17 */6 * * *'
++    # once a night on joy-creator's newest commit: "all", eight parts (UTC)
++    - cron: '17 6 * * *'
+ 
+ run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
+ 
+@@ -102,7 +105,7 @@ env:
+ jobs:
+   emulator:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 90
++    timeout-minutes: 175   # 25 for the build and the first boot, 150 for the tests
+     strategy:
+       fail-fast: false
+       matrix:
+@@ -216,51 +219,29 @@ jobs:
+           ORIENT: ${{ inputs.orientation || 'portrait' }}
+         run: |
+           set -euo pipefail
++          # The emulator's script and the reader of results, as they are in the commit this workflow comes from: the tested branch
++          # may be older. Without them nothing could be told, so nothing is run.
++          git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
++          for f in emu_part.sh class_result.py; do
++            git show "$GITHUB_SHA:tools/cloud/$f" > "$RUNNER_TEMP/$f" && [ -s "$RUNNER_TEMP/$f" ] || { echo "FAIL tools/cloud/$f is not in $GITHUB_SHA"; exit 1; }
++          done
+           sudo chmod a+rw /dev/kvm
+           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"
+           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+           echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+-          mkdir -p "$ANDROID_AVD_HOME"
+-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name avatar \
+-            --package "system-images;android-$API;google_apis;x86_64" --device "$DEVICE"
+-          # (a front and a back camera, both the emulator's own moving picture: AvatarCameraTest opens each)
+-          printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\nhw.camera.front=emulated\nhw.camera.back=emulated\n' >> "$ANDROID_AVD_HOME/avatar.avd/config.ini"
+-          "$ANDROID_HOME/emulator/emulator" -avd avatar -no-window -no-audio -no-boot-anim -no-snapshot \
+-            -gpu "$GPU" -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+-          emu_pid=$!
+-          for attempt in $(seq 1 120); do
+-            if adb -e get-state 2>/dev/null | grep -qx device; then break; fi
+-            if ! kill -0 "$emu_pid" 2>/dev/null; then cat "$RUNNER_TEMP/emulator.log"; exit 1; fi
+-            sleep 2
+-          done
+-          timeout 400 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+-          # steadier taps and screenshots: no animations, screen stays on, portrait
+-          adb -e shell settings put global window_animation_scale 0
+-          adb -e shell settings put global transition_animation_scale 0
+-          adb -e shell settings put global animator_duration_scale 0
+-          adb -e shell settings put global hide_error_dialogs 1   # (the emulator's own "Pixel Launcher isn't responding" lay over the app for a whole run and took every tap, 12-22)
+-          adb -e shell svc power stayon true
+-          adb -e shell input keyevent 82 || true
+-          echo "abi: $(adb -e shell getprop ro.product.cpu.abilist | tr -d '\r')"
+-          # the screen is turned by the tests themselves (Emu.turn, -e orientation): adb user_rotation did not turn API 30
+-          adb -e shell wm size; adb -e shell wm density
++          bash "$RUNNER_TEMP/emu_part.sh" boot
+ 
+       - name: Install the app and the tests from this run
+-        run: |
+-          set -euo pipefail
+-          APK=$(find app/build/outputs/apk/default/debug -name '*arm64-v8a*.apk' -print -quit)
+-          [ -n "$APK" ] || APK=$(find app/build/outputs/apk/default/debug -name '*universal*.apk' -print -quit)
+-          TAPK=$(find app/build/outputs/apk/androidTest -name '*.apk' -print -quit)
+-          echo "app: $APK"; echo "tests: $TAPK"
+-          adb -e install -r -g "$APK"
+-          adb -e install -r "$TAPK"
+-          adb -e shell mkdir -p /sdcard/JoyTest   # an empty folder for AvatarSendToStudioTest to choose as the Joy Creator folder
++        run: bash "$RUNNER_TEMP/emu_part.sh" install
+ 
+       - name: Run the avatar tests
+         id: run
+-        timeout-minutes: 65
++        # The classes have 130 (PART_SECONDS in emu_part.sh: a third more than an even part takes; it stops by itself and lists the
++        # rest), a second boot 8 at most, and the logs and pictures are fetched at the end.
++        timeout-minutes: 150
+         env:
++          GPU: ${{ inputs.gpu || 'guest' }}
+           MSAA: ${{ inputs.msaa || '4' }}
+           ORIENT: ${{ inputs.orientation || 'portrait' }}
+           TESTS: ${{ inputs.tests || 'all' }}
+@@ -283,6 +264,9 @@ jobs:
+                   # the minutes it deals by, beside it; without them it deals by number and says so
+                   git show "$GITHUB_SHA:tools/cloud/class-minutes.txt" > "$RUNNER_TEMP/class-minutes.txt" || rm -f "$RUNNER_TEMP/class-minutes.txt"
+                   CLASSES=$(python3 "$RUNNER_TEMP/shard_classes.py" "$SHARD" "$SHARDS") && [ -n "$CLASSES" ] || { echo "FAIL tools/cloud/shard_classes.py gave no classes"; exit 1; }
++                  # what the test folder itself holds, found without the dealing above: the job "count" must hear of each class in it
++                  mkdir -p emu-out
++                  python3 "$RUNNER_TEMP/class_result.py" source app/src/androidTest/java/cc/joycreator/avatar/emu > emu-out/whole.txt
+                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
+             *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated
+                   [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.,#]+$ ]] || { echo "tests: class names are letters, digits, dots, commas (one method: full.Class#method)"; exit 1; }
+@@ -290,82 +274,9 @@ jobs:
+             *)    [[ "$TESTS" =~ ^[A-Za-z0-9_]+(#[A-Za-z0-9_]+)?$ ]] || { echo "tests: all, draw, room, studio, send, hand, face, shoulders, cameras or one test class name"; exit 1; }
+                   CLASSES="cc.joycreator.avatar.emu.$TESTS" ;;
+           esac
+-          COMMON=(-e msaa "$MSAA" -e orientation "$ORIENT")
+-          [ "$FAULT" != none ] && COMMON+=(-e fault "$FAULT")
+-          mkdir -p emu-out
+-          # What a class did is read by tools/cloud/class_result.py, as it is in the commit this workflow comes from: the tested
+-          # branch may be older. Without it nothing could be told, so nothing is run.
+           READ="$RUNNER_TEMP/class_result.py"
+-          git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+-          git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
+-          # The known faults are the tested commit's own list: a branch that mends one takes its line out. An older branch has none.
+-          KNOWN=(); [ -f tools/cloud/known-red.txt ] && KNOWN=(--known tools/cloud/known-red.txt)
+-          timeout 30 adb -e logcat -c
+-          adb -e logcat -v time > emu-out/logcat-live.txt 2>&1 &   # kept even if the emulator dies mid-test
+-          : > emu-out/instrument.txt; : > emu-out/classes.txt
+-          mkdir -p "$RUNNER_TEMP/pics"
+-          # the app's permissions, given again after each clean start (as install -g gave them; a grant that is not a runtime one fails, harmlessly)
+-          PERMS=$(timeout 30 adb -e shell dumpsys package "$PKG" | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android.permission.[A-Z_]*' | sort -u)
+-          FIRST=1
+-          # each class on its own, from a clean start as when it runs alone (the app's data cleared, an empty JoyTest folder):
+-          # a crash, or what a class leaves behind (characters, scenes, the room's last tab), costs only that class
+-          for C in $(echo "$CLASSES" | tr ',' ' '); do
+-            if [ "$FIRST" = 0 ]; then
+-              timeout 60 adb -e shell pm clear "$PKG" > /dev/null 2>&1
+-              for P in $PERMS; do timeout 20 adb -e shell pm grant "$PKG" "$P" > /dev/null 2>&1; done
+-              timeout 30 adb -e shell "rm -rf /sdcard/JoyTest && mkdir -p /sdcard/JoyTest" > /dev/null 2>&1
+-            fi
+-            # (12-11) a fresh or cleared app shows the one-time first-run door a few seconds after the room opens, over every card and tap:
+-            # marked as already shown, as on any phone after its first visit. The door's own test (AvatarFirstRunDoorTest) sets the
+-            # flag itself before each of its visits.
+-            echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="first_run_door_shown" value="true" /></map>' \
+-              | timeout 30 adb -e shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/avatar_room.xml'" > /dev/null 2>&1 || true
+-            timeout 20 adb -e shell "run-as $PKG cat shared_prefs/avatar_room.xml" 2>/dev/null | grep -q first_run_door_shown \
+-              || echo "NOTE $C: the first-run door's flag could not be set" | tee -a emu-out/flake.txt
+-            FIRST=0
+-            echo "=== $C" | tee -a emu-out/instrument.txt
+-            SEEN=$(wc -l < emu-out/logcat-live.txt)
+-            # MusicScape and TitleScreen are drawn by the graphics chip: in software one picture can hold the screen for over 5 s, and
+-            # Android then ended the whole test as "not responding". Marked as being debugged, the app is waited for (12-22).
+-            case "$C" in *TitleScreen*|*MusicScape*|*.Mash*) timeout 20 adb -e shell am set-debug-app --persistent "$PKG" ;; *) timeout 20 adb -e shell am clear-debug-app ;; esac
+-            timeout 900 adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
+-            RC=$?
+-            echo "instrument exit: $RC; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+-            if [ "$RC" = 124 ]; then
+-              # a class that ran out of time: every thread's Java stack at that moment, so a hang shows where it is (AVA-z, 12-11)
+-              HPID=$(timeout 20 adb -e shell pidof "$PKG" | tr -d '\r')
+-              if [ -n "$HPID" ]; then
+-                # (su is not on this image and /data/anr is root's: adb root for the read, unroot after so later classes run as before)
+-                timeout 30 adb -e root > /dev/null 2>&1 || true
+-                timeout 60 adb -e wait-for-device || true
+-                timeout 20 adb -e shell kill -3 "$HPID" || true
+-                sleep 6
+-                LAST=$(timeout 20 adb -e shell "ls -t /data/anr | head -1" 2>/dev/null | tr -d '\r')
+-                [ -n "$LAST" ] && timeout 30 adb -e shell "cat /data/anr/$LAST" > "emu-out/hang-${C##*.}.txt" 2>&1 || true
+-                timeout 30 adb -e unroot > /dev/null 2>&1 || true
+-                timeout 60 adb -e wait-for-device || true
+-                echo "TIMEOUT $C: stacks in hang-${C##*.}.txt ($(wc -l < "emu-out/hang-${C##*.}.txt" 2>/dev/null || echo 0) lines)" | tee -a emu-out/flake.txt
+-              fi
+-            fi
+-            # 12-11: ONE retry, only for the known infrastructure crash: the arm64-on-x86 emulator image (libndk_translation) dies
+-            # with SIGILL on an instruction it does not implement (AvatarKeyVideoTest, 1 run in 60). A failed assertion or any
+-            # other crash is never retried.
+-            if grep -q 'shortMsg=Process crashed' emu-out/one.txt && tail -n +"$SEEN" emu-out/logcat-live.txt | grep -q 'Fatal signal 4 (SIGILL)' \
+-                && tail -n +"$SEEN" emu-out/logcat-live.txt | grep -q 'libndk_translation'; then
+-              echo "FLAKE: emulator translation SIGILL in $C (known, infrastructure): retrying it once" | tee -a emu-out/flake.txt
+-              echo "### Flake: emulator translation SIGILL in $C, repeated once" >> "$GITHUB_STEP_SUMMARY"
+-              cat emu-out/one.txt >> emu-out/instrument-first.txt
+-              timeout 900 adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
+-              echo "retry instrument exit: $?; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+-            fi
+-            cat emu-out/one.txt >> emu-out/instrument.txt
+-            # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL, or NOT RUN
+-            python3 "$READ" one emu-out/one.txt "$C" "$(timeout 20 adb -e get-state 2>/dev/null)" "${KNOWN[@]}" > emu-out/one-result.txt || echo "FAIL $C (its output could not be read)" > emu-out/one-result.txt
+-            tee -a emu-out/classes.txt < emu-out/one-result.txt
+-            timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
+-            # this class's pictures, before the next clean start clears them
+-            timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu 2> /dev/null > "$RUNNER_TEMP/one.tar" && tar -xf "$RUNNER_TEMP/one.tar" -C "$RUNNER_TEMP/pics" 2> /dev/null || true
+-          done
++          mkdir -p emu-out
++          bash "$RUNNER_TEMP/emu_part.sh" run "$CLASSES"
+           grep -h 'instrument exit' emu-out/instrument.txt | tail -1 > emu-out/device.txt
+           # every adb call from here has a time limit: a frozen emulator must not hold the run (it once held it 2 hours)
+           timeout 60 adb -e logcat -d > emu-out/logcat.txt || true
+@@ -376,14 +287,16 @@ jobs:
+           [ -d "$RUNNER_TEMP/pics/files" ] && mkdir -p emu-out/files && cp -r "$RUNNER_TEMP/pics/files/." emu-out/files/ || true
+           # Studio's motion tests (com.fadcam.ui.faditor.motion.emu) save theirs in files/motion-emu (STU-5l)
+           mkdir -p "$RUNNER_TEMP/motion" && timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/motion-emu > "$RUNNER_TEMP/motion.tar" && tar -xf "$RUNNER_TEMP/motion.tar" -C "$RUNNER_TEMP/motion" && mv "$RUNNER_TEMP/motion/files/motion-emu" emu-out/motion-pictures || true
+-          kill %1 2>/dev/null || true
+-          cp "$RUNNER_TEMP/emulator.log" emu-out/ 2>/dev/null || true
++          cp "$RUNNER_TEMP"/emulator*.log emu-out/ 2>/dev/null || true   # (emulator-first.log: the one that died)
+           [ -d emu-out/files/avatar-emu ] && mv emu-out/files/avatar-emu emu-out/pictures && rmdir emu-out/files || true
+-          TOTAL=$(python3 "$READ" total emu-out/classes.txt)   # "pass: 3 passed, 1 partly run"; fail too when no class ran at all
++          TOTAL=$(python3 "$READ" total emu-out/classes.txt)   # "pass: 3 classes: 3 passed, 0 failed, 0 known, 0 never ran"; fail too when no class ran, or one said nothing
+           case "$TOTAL" in pass:*) result=pass ;; *) result=fail ;; esac
+           echo "result=$result" >> "$GITHUB_OUTPUT"
++          echo "${TOTAL#*: }" | tee emu-out/COUNT.txt
+           {
+-            echo "### Avatar emulator: ${TOTAL:-$result} (tests=$TESTS, fault=$FAULT, msaa=$MSAA, ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }}, ${{ inputs.gpu || 'guest' }}) @ ${{ steps.meta.outputs.sha }}"
++            echo "### $(cat emu-out/COUNT.txt)"
++            cat "$RUNNER_TEMP/flakes.md" 2>/dev/null
++            echo "Avatar emulator: $result (tests=$TESTS, fault=$FAULT, msaa=$MSAA, ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }}, ${{ inputs.gpu || 'guest' }}) @ ${{ steps.meta.outputs.sha }}"
+             echo '```'
+             cat emu-out/classes.txt
+             sed -n '/draw parity/,/^$/p;/room smoke/,/^$/p;/studio draw/,/^$/p;/send to studio/,/^$/p;/studio hand/,/^$/p' emu-out/avatar-log.txt | sed 's/^[^:]*: //' | head -60
+@@ -411,3 +324,41 @@ jobs:
+         run: |
+           echo "avatar emulator tests failed; see the summary and the artifact"
+           exit 1
++
++  # "all" only: the eight parts together against the classes in the test folder. One that no part has a line for makes this red, by name.
++  count:
++    needs: emulator
++    if: ${{ !cancelled() && (inputs.tests || 'all') == 'all' }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    steps:
++      - name: The reader of results
++        uses: actions/checkout@v4
++        with:
++          sparse-checkout: tools/cloud/class_result.py
++          sparse-checkout-cone-mode: false
++      - name: What the parts brought
++        uses: actions/download-artifact@v4
++        continue-on-error: true   # (none came: the count says so)
++        with:
++          pattern: avatar-emulator-*-shard*
++          path: parts
++      - name: Count
++        id: count
++        run: |
++          set +e -uo pipefail
++          mkdir -p parts out
++          TOTAL=$(python3 tools/cloud/class_result.py sweep parts)
++          echo "${TOTAL#*: }" | tee out/COUNT.txt
++          echo "### ${TOTAL#*: }" >> "$GITHUB_STEP_SUMMARY"
++          name=$(ls parts | head -1 | sed 's/-shard[0-9]*.*$//')
++          echo "name=${name:-avatar-emulator-none}-count" >> "$GITHUB_OUTPUT"
++          case "$TOTAL" in pass:*) echo "result=pass" >> "$GITHUB_OUTPUT" ;; esac
++      - uses: actions/upload-artifact@v4
++        with:
++          name: ${{ steps.count.outputs.name }}
++          path: out/
++          retention-days: 3
++      - name: Red unless every class of the test folder ran and none failed
++        if: steps.count.outputs.result != 'pass'
++        run: exit 1

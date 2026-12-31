@@ -7,11 +7,14 @@ Every class of the folder with a @Test (the Store ones, which make the shop's pi
 part takes about as long: the longest first, each to the part with the least to do so far. The minutes are in class-minutes.txt
 beside this file; a class that is not in it counts as an average one, and without the file they all do. The HEAVY ones come last, each at the end of a part of its own: the emulator died after four of them on 12-30 (three in
 one full run, where it took nine classes with it that had done nothing wrong).
+Within a part the light ones go by name, but each night they begin a third further on: when parts ended early, the same names at the
+end of the alphabet were lost night after night (12-30 to 12-31).
 Used by .github/workflows/avatar-emulator.yml. Test: tools/cloud/test_shard_classes.py
 """
 import os
 import re
 import sys
+import time
 
 PACKAGE = "cc.joycreator.avatar.emu"
 FOLDER = os.path.join("app", "src", "androidTest", "java", *PACKAGE.split("."))
@@ -47,7 +50,7 @@ def costs(names, table):
     return {n: table.get(n, average) for n in names}
 
 
-def deal(names, parts, table=None):
+def deal(names, parts, table=None, night=0):
     """One list for each part, the heavy ones at the ends of different parts (from the last backwards)."""
     cost = costs(names, table or {})
     heavy = [[] for _ in range(parts)]
@@ -59,7 +62,8 @@ def deal(names, parts, table=None):
         i = min(range(parts), key=lambda i: (round(load[i], 6), i))
         light[i].append(n)
         load[i] += cost[n]
-    return [sorted(a) + b for a, b in zip(light, heavy)]
+    turned = [a[k:] + a[:k] for a in map(sorted, light) for k in [night % 3 * len(a) // 3]]
+    return [a + b for a, b in zip(turned, heavy)]
 
 
 def main(args):
@@ -68,7 +72,7 @@ def main(args):
         return 2
     names = classes(args[2] if len(args) == 3 else FOLDER)
     table = minutes(os.path.join(os.path.dirname(os.path.abspath(__file__)), "class-minutes.txt"))
-    mine = deal(names, int(args[1]), table)[int(args[0])]
+    mine = deal(names, int(args[1]), table, int(time.time() // 86400))[int(args[0])]
     if table:
         cost = costs(names, table)
         print("part %s of %s: about %.0f minutes, by class-minutes.txt" % (args[0], args[1], sum(cost[n] for n in mine)), file=sys.stderr)

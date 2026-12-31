@@ -33,6 +33,15 @@ cost = s.costs(real, table)
 load = [sum(cost[n] for n in p) for p in eight]
 check("8 parts: never two heavy ones in one", max(sum(n in s.HEAVY for n in p) for p in eight), 1)
 check("8 parts: no further apart than the longest class", max(load) - min(load) <= max(cost.values()), True)
+import class_result  # noqa: E402
+check("the folder's own count finds the same classes", class_result.source(os.path.join(HERE, "..", "..", s.FOLDER)), [s.PACKAGE + "." + n for n in real])
+first = set()
+for night in (1, 2, 3):
+    turned = s.deal(real, 8, table, night)
+    check("night %d: the same parts, the heavy ones still last" % night, [(sorted(p), p[-1]) if p[-1] in s.HEAVY else sorted(p) for p in turned],
+          [(sorted(p), p[-1]) if p[-1] in s.HEAVY else sorted(p) for p in eight])
+    first.update(n for p in turned for n in p[:len(p) // 3 + 1])
+check("in three nights every light one stood in the first third", sorted(set(real) - set(s.HEAVY) - first), [])
 check("dealt the same every time", s.deal(list(reversed(real)), 8, table), eight)
 plain = s.deal(real, 8)
 check("without a table: as many in each, but for one", max(map(len, plain)) - min(map(len, plain)) <= 1, True)

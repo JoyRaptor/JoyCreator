@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 385 points**
+**Total open: 401 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 67 |
+| Studio | 83 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **385** |
+| **Total** | **401** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (67)
+## Studio (83)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -51,6 +51,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cuttap | A tap just right of a cut puts the playhead a hair before it and picks the earlier clip (the 4 dp after a clip belong to that clip in EditorTimelineView.hitTestSegment; StateWalkCutTapTest stays red) | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-shortfilm | When a film file is shorter than the project noted, the project opens 8.5 s long and the film comes out 7.0 s (StateWalkSpeedCutTest stays red on this part) | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | With stained_glass, led_board, flag_wave or steamed_glass on a clip, still or layer the film is not written on the emulator (its own encoder errors): a person would see the export fail. Which of the four, and whether a phone does it, unknown: one export of each on a phone decides | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-stillblack | Still with "Extend to start" on a 2x clip: the exported film is black for that second, only the layers show, and the preview is black too; the clip's first frame should be held (2 of 2 exports; StateWalkStillTest stays red) | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-prevblack | After a trim, a speed change or a loop the preview goes black at the playhead and stays black for 8 s and more until the playhead moves (2 of 2 runs; whether the edit or the tap on "Leave them" does it is open). Also seen once: from the next clip back to 0 on a 2x clip, black for 8 s with the layers visible | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stilllayers | During a Still the layers stand still in the preview but move on in the film; a moving picture freezes at the clip's last moment and shows past its own end; with a held start the layers are 1 s behind over the clip. Right after Still is set the preview sticks on the frame under the playhead over the whole clip and hold. Small: the film's Still holds one frame later than the preview | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-croprot | Rotate on a cropped clip shows a different narrow strip, not the kept part turned (4 of 4 runs; StateWalkCropTest stays red) | 2 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-flipturn | On a clip turned a quarter, "Flip horizontal" mirrors top to bottom and "Flip vertical" left to right (3 of 3 runs; StateWalkTurnTest stays red) | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
@@ -1390,3 +1395,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-w-voldrag mended, 3 to 1. Total 378
 - 2026-12-30 Studio walk of cuts and speed: four new rows (+8). The motion-order class ran to its end green (27 cases) on the lane mend. Total 386
 - 2026-12-30 STU-maskwhere: masks on titles built and walked (StateWalkMaskTitleTest 2 of 2 in the cloud, failed before; the Surface's mask-stack and mask-move walks and the Studio suite pass with it). 3 to 2: documents, cards, sprites, visualizers and main clips are left. Net -1
+- 2026-12-30 Studio walk of crop, turn, loop, still: five new rows (+16). Total 401

@@ -15,16 +15,13 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.pick.FilmState;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.IntConsumer;
 
 /**
  * STATE walk, the film clip's own shape and time: what the crop, turn, loop, fast tap and moved line tests do to it, on top of
@@ -96,21 +93,9 @@ final class StateWalkShapeHand {
         long in = c.getInPointMs(), out = c.getOutPointMs();
         File to = new ReversedSegmentCache(Look.app()).fileFor(c.getSourceUri(), in, out);
         if (to.exists()) return;
-        int first = (int) (in * FPS / 1000), n = (int) ((out - in) * FPS / 1000), variant = isA(c) ? 0 : 1;
-        Method with = null, draw = null;
-        for (Method m : MotionFootageTransitionTest.class.getDeclaredMethods()) {
-            if (m.getName().equals("filmWith")) with = m;
-            if (m.getName().equals("drawBouncing")) draw = m;
-        }
-        if (with == null || draw == null) throw new AssertionError("the maker of the test's films has changed");
-        with.setAccessible(true);
-        draw.setAccessible(true);
-        Method paint = draw;
-        IntConsumer each = i -> {
-            try { paint.invoke(null, first + n - 1 - i, variant); } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
-        };
+        int first = (int) (in * FPS / 1000), n = (int) ((out - in) * FPS / 1000);
         File part = new File(to.getParentFile(), "TEST-part-" + to.getName());
-        with.invoke(null, part, 640, 360, n, FPS, each);
+        StateWalkFilmMaker.make(part, FPS, n, !isA(c), i -> first + n - 1 - i);
         if (!part.renameTo(to)) throw new AssertionError("the backward copy was not put in place");
     }
 

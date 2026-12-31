@@ -109,9 +109,7 @@ final class GlPipFrameOverlay {
 
     boolean activeAt(long presentationTimeUs) {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        return timelineMs >= start && timelineMs <= end;
+        return FilmMoment.shows(clip, timelineMs);
     }
 
     boolean isDegraded() { return degraded || surfaceReader.isDegraded(); }
@@ -129,9 +127,7 @@ final class GlPipFrameOverlay {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
         long editorUs = presentationTimeUs + editorTimeOffsetMs * 1000L;
         long periodUs = shutterBreaks != null ? cadence.observe(editorUs) : 0L;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        if (timelineMs < start || timelineMs > end) {
+        if (!FilmMoment.shows(clip, timelineMs)) {
             return getTransparentTexture();
         }
 

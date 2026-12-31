@@ -183,7 +183,7 @@ final class ImageOverlayDraw {
     static boolean draw(@NonNull Canvas canvas, @NonNull Bitmap img, @NonNull TextOverlayItem o,
                         long timelineMs, long projectDurationMs, int outW, int outH,
                         float extraAlpha) {
-        if (!o.isImage() || !o.isVisibleAt(timelineMs)) return false;
+        if (!o.isImage() || !FilmMoment.shows(o, timelineMs)) return false;
         float opacity = o.animatedOpacity(timelineMs) * extraAlpha;
         if (opacity <= 0.001f) return false;
 

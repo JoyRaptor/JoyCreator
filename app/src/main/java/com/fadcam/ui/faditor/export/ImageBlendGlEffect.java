@@ -411,7 +411,7 @@ final class ImageBlendGlEffect implements GlEffect {
             // no mask — the flat bitmap already bakes its Canvas mask). Used for transparent,
             // undecoded, degenerate placement, identity and degraded stamp alike.
             try {
-                if (!item.isImage() || !item.isVisibleAt(timelineMs)) {
+                if (!item.isImage() || !FilmMoment.shows(item, timelineMs)) {
                     drawFlatFallback(inputTexId, presentationTimeUs);
                     return;
                 }

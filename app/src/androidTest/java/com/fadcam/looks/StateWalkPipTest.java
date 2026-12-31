@@ -63,7 +63,7 @@ public final class StateWalkPipTest {
             h.look.step("1-one-step", () -> e.oneStep(before));
 
             int two = h.steps();
-            h.dragPicture(moved[4], moved[5], m[0] + (moved[4] - m[0]) * 1.35f, m[1] + (moved[5] - m[1]) * 1.35f);
+            e.pull(moved[4], moved[5], m[0] + (moved[4] - m[0]) * 1.35f, m[1] + (moved[5] - m[1]) * 1.35f);
             float[] large = e.corners();
             h.look.shot("larger");
             h.look.info("pulled to " + StateWalkEditHand.wide(large) + " wide, middle " + java.util.Arrays.toString(StateWalkEditHand.middle(large)));
@@ -76,7 +76,7 @@ public final class StateWalkPipTest {
             int three = h.steps();
             float[] c = StateWalkEditHand.middle(large), knob = e.turnHandle();
             double a = Math.toRadians(30), dx = (knob[0] - c[0]) * 16, dy = (knob[1] - c[1]) * 9;
-            h.dragPicture(knob[0], knob[1], (float) (c[0] + (dx * Math.cos(a) - dy * Math.sin(a)) / 16), (float) (c[1] + (dx * Math.sin(a) + dy * Math.cos(a)) / 9));
+            e.pull(knob[0], knob[1], (float) (c[0] + (dx * Math.cos(a) - dy * Math.sin(a)) / 16), (float) (c[1] + (dx * Math.sin(a) + dy * Math.cos(a)) / 9));
             float[] turned = e.corners();
             h.look.shot("turned");
             h.look.info("turned to " + StateWalkEditHand.turned(turned) + " degrees");
@@ -102,7 +102,7 @@ public final class StateWalkPipTest {
             });
             h.redoTo(all);
             h.look.step("6-the-film-is-the-preview", () -> {
-                Bitmap[] frames = e.film(h.export(), "6-film", AT, put, 0, 1, StateWalkMaskHand.SAME);
+                Bitmap[] frames = e.film(h.export(), "6-film", AT, put, 0, 1, StateWalkMaskHand.SAME, false);
                 for (int i = 0; i < AT.length; i++) e.standsWhereItsHandlesWere("6-film-" + AT[i], frames[i], turned);
             });
             h.leaveAndReopen();

@@ -34,7 +34,10 @@ public final class StateWalkFrameTest {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-frame")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
             FaditorProject p = StateWalkShapeHand.films("frame", "A2500 B2000");
-            StateWalkShapeHand.layers(p, 500, 4000);
+            StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.2f, 0.88f, 0.14f, 1, 500, 4000);
+            com.fadcam.ui.faditor.model.TextOverlayItem moving = StateWalkMaskHand.picture(p, "moving", StateWalkMaskHand.GREEN, 0.4f, 0.88f, 0.14f, 9, 500, 4000);
+            StateWalkMaskHand.slides(moving, StateWalkMaskHand.X, 0.4f, 0.9f);
+            moving.setOverlayBlendMode(com.fadcam.ui.faditor.model.BlendModes.MULTIPLY);
             e.s.ownFilms();
             h.open(p);
             int before = h.steps();
@@ -59,11 +62,13 @@ public final class StateWalkFrameTest {
 
             Bitmap[] next = e.sees("3-second-clip", 3300);
             h.look.step("3-second-clip", () -> saved(e, "3-second", 3300, next[0], true));
-            Bitmap[] end = e.sees("4-end", 4490);
+            Bitmap[] end = {e.s.settled(e.see(4490, "4-end"), "4-end", 4490, SLACK)};
+            h.look.step("4-the-screen-shows-the-last-frame", () -> e.s.isDue("4-end", end[0], 4490, SLACK));
             h.look.step("4-end", () -> saved(e, "4-end", e.s.head(), end[0], false));
             h.look.step("5-saving-changes-nothing", () -> {
                 if (h.steps() != before) throw new AssertionError((h.steps() - before) + " steps");
             });
+            Look.sleep(5000);       // the emulator's own bars come and go over the Export button after a finished export
             long[] all = {at, 3300};
             h.look.step("6-the-film-has-it-too", () -> e.film(h.export(), "6-film", all, new Bitmap[]{paused, next[0]}));
             h.leaveAndReopen();

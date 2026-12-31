@@ -29,7 +29,7 @@ public final class StateWalkCaptionTest {
     /** While the words come in, then in the middle of the second, fourth and sixth word. */
     private static final long[] AT = {450, 800, 1600, 2400};
     private static final float TOP = 0.7f;
-    private static final double WORDS = 0.06;
+    private static final double WORDS = 0.04;
     private static final String THIN = "t-walk-thin";
 
     private static FaditorProject project() throws Exception {
@@ -51,6 +51,16 @@ public final class StateWalkCaptionTest {
         for (int y = Math.round(TOP * StateWalkMaskHand.H); y < StateWalkMaskHand.H; y++) for (int x = 0; x < StateWalkMaskHand.W; x++) {
             int p = b.getPixel(x, y), l = Math.max(Color.red(p), Color.green(p));
             if (l > 140) all += (l - 140) / 115.0;
+        }
+        return all;
+    }
+
+    /** The word being said is yellow in the thin style: how much of it there is. */
+    private static double yellow(Bitmap b) {
+        double all = 0;
+        for (int y = Math.round(TOP * StateWalkMaskHand.H); y < StateWalkMaskHand.H; y++) for (int x = 0; x < StateWalkMaskHand.W; x++) {
+            int p = b.getPixel(x, y);
+            all += Math.max(0, Math.min(Color.red(p), Color.green(p)) - Color.blue(p)) / 255.0;
         }
         return all;
     }
@@ -105,7 +115,12 @@ public final class StateWalkCaptionTest {
                 h.same("the words, bold again", words(e.s.now("1-redone")), words(bold[1]));
             });
             h.redoTo(before + 1);
-            h.look.step("2-the-film-has-the-bold-word", () -> e.film(h.export(), "2-film", AT, bold, TOP, 1, WORDS));
+            h.look.step("2-the-film-has-the-bold-word", () -> {
+                Bitmap[] film = e.film(h.export(), "2-film", AT, bold, TOP, 1, WORDS, true);
+                double was = yellow(thin[1]), is = yellow(bold[1]), in = yellow(film[1]);
+                h.look.info("yellow of the word: thin " + Math.round(was) + ", bold " + Math.round(is) + ", in the film " + Math.round(in));
+                if (Math.abs(in - is) > Math.abs(in - was) / 2) throw new AssertionError("in the film the word is not as heavy: " + Math.round(in));
+            });
 
             int one = h.steps();
             e.s.choose(0);
@@ -134,7 +149,7 @@ public final class StateWalkCaptionTest {
                 h.same("the words in their new style", words(e.s.now("3-redone")), words(bright[1]));
             });
             h.redoTo(one + 1);
-            h.look.step("4-the-film-has-the-style", () -> e.film(h.export(), "4-film", AT, bright, TOP, 1, WORDS));
+            h.look.step("4-the-film-has-the-style", () -> e.film(h.export(), "4-film", AT, bright, TOP, 1, WORDS, true));
             h.leaveAndReopen();
             Bitmap[] back = e.sees("5-reopened", AT);
             for (int i = 0; i < AT.length; i++) {

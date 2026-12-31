@@ -30,18 +30,18 @@ public final class StateWalkClipEffectTest {
             int before = h.steps();
 
             e.effects(0, AT[0]);
-            Bitmap bare = e.underTheDrawer("0-drawer");
             e.addEffect("Invert");
             h.look.shot("invert");
             h.look.step("1-one-step", () -> e.oneStep(before));
-            Bitmap whole = e.underTheDrawer("1-invert-paused");
-            h.look.step("1-it-shows-at-once", () -> e.changed("the paused picture", whole, bare, SEEN));
+            Bitmap whole = e.uncovered("1-invert-paused");
+            h.look.step("1-it-shows-at-once", () -> e.changed("the paused picture", whole, plain[0], SEEN));
+            e.effectsAgain();
             int added = h.steps();
             e.pullInDrawer("Amount", 0.25f);
             h.look.shot("a-quarter");
             h.look.step("2-one-pull-is-one-step", () -> e.oneStep(added));
-            h.look.step("2-the-slider-shows-at-once", () -> e.changed("the paused picture", e.underTheDrawer("2-quarter-paused"), whole, SEEN));
-            h.closeDrawer();
+            Bitmap less = e.uncovered("2-quarter-paused");
+            h.look.step("2-the-slider-shows-at-once", () -> e.changed("the paused picture", less, whole, SEEN));
             Bitmap[] quarter = e.sees("2-quarter", AT);
             h.look.step("2-the-next-clip-is-as-it-was", () -> h.same("the next clip", quarter[1], plain[1]));
 
@@ -53,7 +53,7 @@ public final class StateWalkClipEffectTest {
             Bitmap[] two = e.sees("3-two", AT);
             h.look.step("3-the-second-shows-over-the-first", () -> e.changed("the first clip", two[0], quarter[0], SEEN));
             h.look.step("3-the-next-clip-is-as-it-was", () -> h.same("the next clip", two[1], plain[1]));
-            h.look.step("3-the-picture-over-it-is-as-it-was", () -> h.stands("the yellow picture", two[0], StateWalkMaskHand.YELLOW, 0.42f, 0.8f, 0.58f, 0.96f));
+            h.look.step("3-the-picture-over-it-is-as-it-was", () -> e.yellowStands(two[0]));
             int all = h.steps();
 
             h.look.step("4-undo-and-redo-show-at-once", () -> {

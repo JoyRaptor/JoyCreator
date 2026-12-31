@@ -40,7 +40,7 @@ public final class StateWalkFilterTest {
             Bitmap[] warm = e.sees("1-warm", AT);
             h.look.step("1-the-look-shows", () -> e.changed("the first clip", warm[0], plain[0], SEEN));
             h.look.step("1-the-next-clip-is-as-it-was", () -> h.same("the next clip", warm[1], plain[1]));
-            h.look.step("1-the-picture-over-it-is-as-it-was", () -> h.stands("the yellow picture", warm[0], StateWalkMaskHand.YELLOW, 0.42f, 0.8f, 0.58f, 0.96f));
+            h.look.step("1-the-picture-over-it-is-as-it-was", () -> e.yellowStands(warm[0]));
             h.look.step("2-undo-and-redo-show-at-once", () -> {
                 h.letGo();
                 h.playhead(AT[0]);
@@ -83,6 +83,36 @@ public final class StateWalkFilterTest {
             Bitmap[] reset = e.sees("7-reset", AT);
             h.look.step("7-the-first-is-plain", () -> h.same("the first clip", reset[0], plain[0]));
             h.look.step("7-the-other-keeps-its-look", () -> h.same("the other clip", reset[1], both[1]));
+            h.end();
+        }
+    }
+
+    /** The sliders by themselves, without the colour table a look brings: in the film, and still at work after leaving. */
+    @Test public void theSlidersAreInTheFilmAndWorkAgain() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-filter-sliders")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            h.open(StateWalkShapeHand.films("filter sliders", "A2000 B2000"));
+            Bitmap[] plain = e.sees("0-plain", AT);
+            e.filterSheet(0, AT[0]);
+            e.pullInSheet("Exposure", 0.3f);
+            e.pullInSheet("Temperature", 0.8f);
+            h.look.shot("two-sliders");
+            Look.back();
+            Look.sleep(1000);
+            Bitmap[] set = e.sees("1-set", AT);
+            h.look.step("1-the-sliders-show", () -> e.changed("the first clip", set[0], plain[0], SEEN));
+            h.look.step("2-the-film-is-the-preview", () -> e.film(h.export(), "2-film", AT, set));
+            h.leaveAndReopen();
+            e.same("3-reopened", AT, e.sees("3-reopened", AT), set);
+
+            e.filterSheet(0, AT[0]);
+            h.look.shot("sheet-after-reopening");
+            e.pullInSheet("Exposure", -0.4f);
+            h.look.shot("darker-after-reopening");
+            Look.back();
+            Look.sleep(1000);
+            h.look.step("4-the-slider-works-after-reopening", () -> e.changed("the first clip", e.see(AT[0], "4-darker"), set[0], SEEN));
             h.end();
         }
     }

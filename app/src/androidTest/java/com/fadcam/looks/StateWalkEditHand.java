@@ -134,6 +134,25 @@ final class StateWalkEditHand {
     /** Its four corners as the handles have them, x and y in turn from the top left on, in shares of the film. */
     float[] corners() { return inFilm("quad", 4); }
 
+    /** A quick pull: few steps, the first a long one, so that a slow emulator does not make a hold of it (a hold opens the ring). */
+    void pull(float x0, float y0, float x1, float y1) {
+        float[] p = new float[4];
+        Look.main(() -> {
+            int[] on = new int[2];
+            ((View) Look.get(h.a, "overlayLayer")).getLocationOnScreen(on);
+            RectF c = canvas();
+            for (int i = 0; i < 2; i++) {
+                p[i * 2] = on[0] + c.left + (i == 0 ? x0 : x1) * c.width();
+                p[i * 2 + 1] = on[1] + c.top + (i == 0 ? y0 : y1) * c.height();
+            }
+        });
+        long t = android.os.SystemClock.uptimeMillis();
+        Look.touch(t, android.view.MotionEvent.ACTION_DOWN, p[0], p[1]);
+        for (float k : new float[]{0.45f, 0.6f, 0.75f, 0.9f, 1, 1}) Look.touch(t, android.view.MotionEvent.ACTION_MOVE, p[0] + (p[2] - p[0]) * k, p[1] + (p[3] - p[1]) * k);
+        Look.touch(t, android.view.MotionEvent.ACTION_UP, p[2], p[3]);
+        Look.sleep(1500);
+    }
+
     float[] turnHandle() { return inFilm("rotateHandle", 1); }
 
     private float[] inFilm(String field, int points) {
@@ -309,24 +328,32 @@ final class StateWalkEditHand {
         if (off < least) throw new AssertionError(name + ": changed on " + pct(off) + " only");
     }
 
-    /** What the drawer leaves to see of the film's lowest part, as it is now. */
-    Bitmap underTheDrawer(String name) throws Exception {
+    /** The drawer closed, the playhead not moved: the film as it is then. */
+    Bitmap uncovered(String name) throws Exception {
+        h.closeDrawer();
         Look.sleep(1500);
-        Bitmap b = s.now(name);
-        int[] from = {0};
-        Look.main(() -> {
-            int[] at = new int[2], on = new int[2];
-            drawer().getLocationOnScreen(at);
-            ((View) Look.get(h.a, "overlayLayer")).getLocationOnScreen(on);
-            RectF c = canvas();
-            from[0] = Math.round((at[1] + drawer().getHeight() - on[1] - c.top) / c.height() * H);
-        });
-        int top = Math.max(0, from[0] + 2);
-        h.look.info(name + ": the drawer leaves " + (H - top) + " of " + H + " rows of the film to see");
-        if (top > H - 20) throw new AssertionError("the drawer covers the film");
-        return band(b, top / (float) H, 1);
+        return s.now(name);
     }
 
+    /** The drawer again, for the clip that is chosen already. */
+    void effectsAgain() {
+        s.tool(R.id.tool_adjustment);
+        if (!drawerUp()) throw new AssertionError("Adjust opened no drawer");
+        h.tab("Effects");
+    }
+
+    /** The yellow picture low in the middle; what is above it is not looked at, as a look may make other things yellow. */
+    void yellowStands(Bitmap seen) {
+        Bitmap b = seen.copy(Bitmap.Config.ARGB_8888, true);
+        new android.graphics.Canvas(b).drawRect(0, 0, W, 0.72f * H, new android.graphics.Paint());
+        h.stands("the yellow picture", b, StateWalkMaskHand.YELLOW, 0.42f, 0.8f, 0.58f, 0.96f);
+    }
+
+    /** Without its finest lines: letter edges and the thin frame Studio draws round chosen words are no difference then. */
+    static Bitmap soft(Bitmap b) {
+        Bitmap small = Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, W / 2, H / 2, true), W / 4, H / 4, true);
+        return Bitmap.createScaledBitmap(small, W, H, true);
+    }
     /** Only what lies between these heights, drawn as large as a whole picture. */
     static Bitmap band(Bitmap b, float top, float bottom) {
         int t = Math.round(top * H);
@@ -342,9 +369,9 @@ final class StateWalkEditHand {
     /**
      * The film is these previews, and as long as the project. One frame earlier or later is let pass: which of two frames a moment on
      * their border shows is not asked here. {@code top} to {@code bottom}: the part that is looked at once more by itself, where up
-     * to {@code part} of the points may differ. The frames are given back.
+     * to {@code part} of the points may differ. {@code soft}: see {@link #soft}. The frames are given back.
      */
-    Bitmap[] film(String film, String name, long[] at, Bitmap[] seen, float top, float bottom, double part) throws Exception {
+    Bitmap[] film(String film, String name, long[] at, Bitmap[] seen, float top, float bottom, double part, boolean soft) throws Exception {
         List<String> wrong = new ArrayList<>();
         Bitmap[] frames = new Bitmap[at.length];
         long is = StateWalkMaskHand.length(film), want = h.project().getTimeline().getTotalDurationMs();
@@ -361,13 +388,14 @@ final class StateWalkEditHand {
                     Bitmap b = r.getFrameAtTime(Math.max(0, at[i] * 1000 + k * 33_333L), MediaMetadataRetriever.OPTION_CLOSEST);
                     if (b == null) continue;
                     b = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), W, H, true);
-                    double off = StateWalkMaskHand.off(b, seen[i]);
+                    double off = soft ? StateWalkMaskHand.off(soft(b), soft(seen[i])) : StateWalkMaskHand.off(b, seen[i]);
                     all.append(k).append(": ").append(pct(off)).append("  ");
                     if (off < least) { least = off; frames[i] = b; }
                 }
                 if (frames[i] == null) { wrong.add("no picture at " + at[i]); continue; }
                 save(frames[i], name + "-film-" + at[i]);
-                double there = StateWalkMaskHand.off(band(frames[i], top, bottom), band(seen[i], top, bottom));
+                Bitmap f = band(frames[i], top, bottom), p = band(seen[i], top, bottom);
+                double there = soft ? StateWalkMaskHand.off(soft(f), soft(p)) : StateWalkMaskHand.off(f, p);
                 h.look.info(name + " at " + at[i] + " ms: film against preview, by frames beside it: " + all + " and in the part looked at " + pct(there));
                 if (least > StateWalkMaskHand.SAME) wrong.add("at " + at[i] + " ms the film differs from the preview on " + pct(least));
                 if (there > part) wrong.add("at " + at[i] + " ms the part looked at differs on " + pct(there));
@@ -377,7 +405,7 @@ final class StateWalkEditHand {
         return frames;
     }
 
-    void film(String film, String name, long[] at, Bitmap[] seen) throws Exception { film(film, name, at, seen, 0, 1, StateWalkMaskHand.SAME); }
+    void film(String film, String name, long[] at, Bitmap[] seen) throws Exception { film(film, name, at, seen, 0, 1, StateWalkMaskHand.SAME, false); }
 
     /** One step for each moment: the same picture as before. */
     void same(String name, long[] at, Bitmap[] seen, Bitmap[] want) {

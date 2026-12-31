@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Έξοδος</string>
     <string name="lane_b_audio_env_flat">Σταθερή ενίσχυση — το ◇ αφαιρεί το πρώτο σημείο της περιβάλλουσας</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Περιβάλλουσα · %1$d σημείο — το ρυθμιστικό κινεί το σημείο κάτω από το ▶︎</item>
-        <item quantity="other">Περιβάλλουσα · %1$d σημεία — το ρυθμιστικό κινεί το σημείο κάτω από το ▶︎</item>
+        <item quantity="one">Περιβάλλουσα · %1$d σημείο — το Επίπεδο τα ανεβάζει ή τα κατεβάζει όλα</item>
+        <item quantity="other">Περιβάλλουσα · %1$d σημεία — το Επίπεδο τα ανεβάζει ή τα κατεβάζει όλα</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Επεξεργασία…</string>
     <string name="lane_b_audio_bake_in_use">Χρησιμοποιείται επεξεργασμένος ήχος — το πρωτότυπο διατηρείται.</string>

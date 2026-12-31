@@ -62,7 +62,7 @@
     <string name="lane_b_audio_fade_out_short">淡出</string>
     <string name="lane_b_audio_env_flat">增益平直，点按 ◇ 会放下第一个包络点</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="other">包络 · %1$d 个点，滑块控制 ▶︎ 所在的点</item>
+        <item quantity="other">包络 · %1$d 个点，音量会整体调高或调低</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">处理中…</string>
     <string name="lane_b_audio_bake_in_use">正在使用处理后的音频，原件已保留。</string>

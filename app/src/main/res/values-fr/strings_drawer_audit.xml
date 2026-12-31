@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Sortie</string>
     <string name="lane_b_audio_env_flat">Gain constant — ◇ retire le premier point de l\'enveloppe</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Enveloppe · %1$d pt — le curseur pilote le point sous ▶︎</item>
-        <item quantity="other">Enveloppe · %1$d pts — le curseur pilote le point sous ▶︎</item>
+        <item quantity="one">Enveloppe · %1$d pt — Niveau monte ou baisse le tout</item>
+        <item quantity="other">Enveloppe · %1$d pts — Niveau monte ou baisse le tout</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Traitement…</string>
     <string name="lane_b_audio_bake_in_use">Audio traité utilisé — l\'original est conservé.</string>

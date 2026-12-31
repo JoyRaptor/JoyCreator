@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 417 points**
+**Total open: 420 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 95 |
+| Studio | 98 |
 | JoyBrush | 84 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **417** |
+| **Total** | **420** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (95)
+## Studio (98)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -58,6 +58,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-flipcrop | By code reading, not walked: Flip on a cropped clip mirrors the picture under a crop frame that stays where it was, so another part shows | 1 | Surface, 12-30 | open |
 | STU-maskaids | Masks, the owner's rulings: a new mask shows what is INSIDE it (the hole one tick away; saved masks keep what they are); while the Mask tab is open a hairline difference line along the mask's shape (tick, on by default, remembered) and a ghost of what the mask hides (tick, on by default, remembered); neither ever in the film. Masks on main clips: go, black around is right. JoyBrush's masks to match after | 3 | owner, 12-30 night | open |
 | STU-tapeclip | The sound tape: clipping shown in red only at the tops and bottoms of the wave where it reaches the ceiling, never the whole height (always on, at the set volume with fade and keys counted); and a tick in the Waveform visualizer sheet, "Tape follows the volume", off by default, that makes the bands grow, shrink and flatten red at the ceiling. First the facts: how the sheet and its crossover points are reached today, and whether a sound card (echo, compressor) changes the tape | 3 | owner, 12-30 night | open |
+| STU-tapeproj | The sound tape's settings (crossover points and look) are kept per project, with the owner's own default: in the Waveform visualizer sheet "Use for this project" and "Use for this and new projects" (never rewrites other projects), and Copy and Paste of the settings as text so one project's set can be put into an old one by hand. A slider drag reads the tape again once, not once per step. Found by reading: the sheet is under the gear in Studio's tool strip; four bands (Bass red under 110 Hz, Voice blue to 950, Presence green to 6300, Highs yellow); sound cards never change the tape (the owner is asked) | 3 | owner, 12-30 night | open |
 | STU-w-rowsopen | Every sound's row starts open (today every row after the first starts folded to a thin plain line); a row the person folds shows the sound's name | 1 | owner, 12-30 night | open |
 | STU-flipturn | MENDED and landed 12-30: on a clip turned a quarter, Flip horizontal mirrors left to right and Flip vertical top to bottom, as seen; saved projects keep their look. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-w-overlayadd | Add > Video overlay opens Android's folder access screen for the whole phone, so no video can be put on top without granting it, while "Video clip" and New project use the app's own list (M4). The top pin "Media browser" opens the same screen (M3). Both should use our own chooser | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
@@ -1420,3 +1421,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 third JoyBrush daily walk: layers, merge, focus, paste, crop, shaped words green; two new rows (+5). Total 410
 - 2026-12-30 STU-croprot 2 to 1 and STU-flipturn mended (a phone left each); new STU-flipcrop 1. Total 410
 - 2026-12-30 the owner's asks: mask default, outline and ghost; clip marks on the sound tape; sound rows start open (+7). Total 417
+- 2026-12-30 the owner's ask: tape settings per project with a default and copy/paste (+3). Total 420

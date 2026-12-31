@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The media browser of a project with no folder of its own (STU-w-overlayadd). -->
+    <string name="media_sheet_sub">Take something of your own, a video from this phone, or choose a folder to browse</string>
+    <string name="media_sheet_folder_sub">Android asks which folder; it stays here for this project</string>
+    <string name="media_sheet_yours">Your videos, pictures and sounds</string>
+    <string name="media_sheet_how">Tap one to put it in the film. Hold it to look first.</string>
+    <string name="media_sheet_looking">Looking for your videos, pictures and sounds…</string>
+    <string name="media_sheet_none">Nothing here yet. What you record, and what you keep in your Joy Creator folder, shows up here.</string>
+</resources>

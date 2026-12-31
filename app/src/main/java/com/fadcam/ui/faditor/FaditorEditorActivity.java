@@ -57093,14 +57093,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * Show the asset browser panel (drops down from the top bar).
-     * If no directory is pinned, prompts the user to pick one first.
+     * If no directory is pinned, the person's own things come in our own chooser, a folder being one choice there
+     * (STU-w-overlayadd: Android's folder screen came up unasked, asking for a whole folder of the phone).
      */
     private void showAssetBrowser() {
         if (project == null) return;
 
-        // If no directory is pinned, prompt to pick one
         if (project.getPinnedAssetDir() == null) {
-            assetDirPickerLauncher.launch(null);
+            showOwnMedia();
             return;
         }
 
@@ -57198,6 +57198,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             root.addView(insertAffordanceBar);
         }
         updateInsertAffordanceVisibility();
+    }
+
+    /** The media browser of a project with no folder of its own: what is tapped goes in at the playhead. */
+    private void showOwnMedia() {
+        com.fadcam.ui.library.FilmSheet.anything(getString(R.string.faditor_asset_browser)).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
+            @Override
+            public void film(@NonNull Uri film) { thing(film, com.fadcam.joyfolder.FileKind.VIDEO, ""); }
+
+            @Override
+            public void thing(@NonNull Uri thing, @NonNull com.fadcam.joyfolder.FileKind kind, @NonNull String fileName) {
+                final AssetItem.Type type = kind == com.fadcam.joyfolder.FileKind.IMAGE ? AssetItem.Type.IMAGE
+                        : kind == com.fadcam.joyfolder.FileKind.AUDIO ? AssetItem.Type.AUDIO : AssetItem.Type.VIDEO;
+                insertAssetAtPlayhead(new AssetItem(thing, fileName, type, ""));
+            }
+
+            @Override
+            public void fromThePhone() {
+                relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+                videoPickerLauncher.launch(cc.joycreator.files.FilePick.intent(FaditorEditorActivity.this, new String[] {"video"}, true));
+            }
+
+            @Override
+            public void folder() { assetDirPickerLauncher.launch(null); }
+        }).show(getSupportFragmentManager(), "ownMedia");
     }
 
     private View createInsertAffordanceBar() {
@@ -58208,7 +58232,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     @Override
                     public void fromThePhone() {
                         overlayVideoPickerPending = true;
-                        videoPickerLauncher.launch(openDocumentIntent("video/*"));
+                        videoPickerLauncher.launch(cc.joycreator.files.FilePick.intent(FaditorEditorActivity.this, new String[] {"video"}, false));   // our own chooser, as for a video clip (STU-w-overlayadd)
                     }
                 }).show(getSupportFragmentManager(), "pipVideoSource");
             }

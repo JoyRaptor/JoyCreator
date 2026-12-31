@@ -209,17 +209,31 @@ final class Look {
     }
 
     private static void send(long downAt, int action, float x, float y, boolean wait) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+        send(downAt, SystemClock.uptimeMillis(), action, x, y, wait);
+    }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait) {
+        MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
 
+    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. */
     static void tapAt(float x, float y) {
-        long t = SystemClock.uptimeMillis();
-        touch(t, MotionEvent.ACTION_DOWN, x, y);
-        sleep(50);
-        touch(t, MotionEvent.ACTION_UP, x, y);
+        press(SystemClock.uptimeMillis(), x, y, true);
+    }
+
+    private static void press(long down, float x, float y, boolean wait) {
+        until(down);
+        send(down, down, MotionEvent.ACTION_DOWN, x, y, false);
+        until(down + 50);
+        send(down, down + 50, MotionEvent.ACTION_UP, x, y, wait);
+    }
+
+    private static void until(long at) {
+        long left = at - SystemClock.uptimeMillis();
+        if (left > 0) sleep(left);
     }
 
     static Rect placeNow(View v) {
@@ -247,16 +261,15 @@ final class Look {
         }
     }
 
-    /** Two taps whose lifts are about 150 ms apart. */
+    /**
+     * Two taps whose lifts are 130 ms apart by the touches' own times, sent without waiting for the app: on a busy machine the test
+     * itself gets round to the second lift so late that the two would be over 300 ms apart, which no finger does.
+     */
     static void doubleTapAt(float x, float y) {
-        // Sent without waiting for the app: waiting puts the second lift as late as the first tap's handling, which no finger does.
-        for (int i = 0; i < 2; i++) {
-            long t = SystemClock.uptimeMillis();
-            send(t, MotionEvent.ACTION_DOWN, x, y, false);
-            sleep(50);
-            send(t, MotionEvent.ACTION_UP, x, y, false);
-            sleep(80);
-        }
+        long t = SystemClock.uptimeMillis();
+        press(t, x, y, false);
+        press(t + 130, x, y, false);
+        sleep(80);
     }
 
     static void swipe(float x0, float y0, float x1, float y1, long ms) {

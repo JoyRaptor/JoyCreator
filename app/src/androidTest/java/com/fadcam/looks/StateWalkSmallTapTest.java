@@ -133,25 +133,22 @@ public final class StateWalkSmallTapTest {
                     }
                 });
         Look.main(() -> window.setCallback(slow));
-        long down = 0, lift = 0, second = 0;
+        long first = android.os.SystemClock.uptimeMillis(), lift = first + 50, second = first + 150;
+        long[] when = {first, lift, second, second + 50};       // the finger's own times, however late the test gets round to sending them
         for (int i = 0; i < 4; i++) {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (i % 2 == 0) down = now;
-            if (i == 1) lift = now;
-            if (i == 2) second = now;
-            android.view.MotionEvent e = android.view.MotionEvent.obtain(down, now,
+            Look.sleep(Math.max(0, when[i] - android.os.SystemClock.uptimeMillis()));
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(i < 2 ? first : second, when[i],
                     i % 2 == 0 ? android.view.MotionEvent.ACTION_DOWN : android.view.MotionEvent.ACTION_UP, x, y, 0);
             e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
             Look.ins().getUiAutomation().injectInputEvent(e, false);
             e.recycle();
-            Look.sleep(i == 1 ? 100 : 50);
         }
         for (int i = 0; i < 50 && handled[0] == 0; i++) Look.sleep(100);
         Look.sleep(500);
         Look.main(() -> window.setCallback(app));
         String line = "the second touch " + (second - lift) + " ms after the first lift, handled " + (handled[0] - lift) + " ms after it, the drawer "
                 + (covered[0] ? "over it" : "not over it");
-        if (second - lift > 300 || late && (handled[0] - lift < 1000 || !covered[0])) throw new AssertionError("the walk's own touches were not as they should be: " + line);
+        if (late && (handled[0] - lift < 1000 || !covered[0])) throw new AssertionError("the walk's own touches were not as they should be: " + line);
         return line;
     }
 

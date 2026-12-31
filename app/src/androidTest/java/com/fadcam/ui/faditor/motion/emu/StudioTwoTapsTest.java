@@ -120,15 +120,14 @@ public final class StudioTwoTapsTest {
                 String what = "round " + round + ", " + (when[0] < 0 ? "not busy" : "busy " + when[1] + " ms after "
                         + new String[]{"the first press", "the first lift", "the second press"}[when[0]]);
                 android.util.Log.d("TWOTAPS", "pair: " + what);
+                long first = SystemClock.uptimeMillis();
                 for (int i = 0; i < 4; i++) {
-                    long now = SystemClock.uptimeMillis();
-                    if (i % 2 == 0) downAt = now;
-                    put(downAt, now, i % 2 == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, at, i == when[0]);
+                    long downAt = first + i / 2 * 130;
+                    put(downAt, downAt + i % 2 * 50, i % 2 == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, at, i == when[0]);
                     if (i == when[0]) {
                         long ms = when[1];
                         new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> SystemClock.sleep(ms));
                     }
-                    Thread.sleep(i % 2 == 0 ? 50 : 80);
                 }
                 Thread.sleep(2000);
                 boolean open = showing();
@@ -141,8 +140,6 @@ public final class StudioTwoTapsTest {
         }
         assertTrue("every pair opens the drawer; missed" + missed, missed.length() == 0);
     }
-
-    private long downAt;
 
     private boolean showing() {
         boolean[] is = new boolean[1];

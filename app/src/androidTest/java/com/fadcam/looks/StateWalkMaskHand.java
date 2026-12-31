@@ -185,8 +185,19 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** 60 ms of finger by the events' own times, not waiting for the app between them: a slow emulator makes a hold of that. */
     void touchPicture(float x, float y) {
+        touchAt(canvas(), SystemClock.uptimeMillis() - 60, x, y);
+    }
+
+    /** Two of them, the second finger down 90 ms after the first went up, by their own times too. */
+    void touchPictureTwice(float x, float y) {
         Rect c = canvas();
         long t = SystemClock.uptimeMillis() - 60;
+        touchAt(c, t, x, y);
+        Look.sleep(Math.max(0, t + 210 - SystemClock.uptimeMillis()));
+        touchAt(c, t + 150, x, y);
+    }
+
+    private static void touchAt(Rect c, long t, float x, float y) {
         for (int i = 0; i < 2; i++) {
             MotionEvent e = MotionEvent.obtain(t, t + 60 * i, i == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP,
                     c.left + x * c.width(), c.top + y * c.height(), 0);
@@ -230,8 +241,8 @@ final class StateWalkMaskHand implements AutoCloseable {
     void maskTab(String object, float x, float y, boolean video) throws Exception {
         choose(object, x, y);
         Look.sleep(1500);
-        touchPicture(x, y);
-        if (video) { Look.sleep(90); touchPicture(x, y); }
+        if (video) touchPictureTwice(x, y);
+        else touchPicture(x, y);
         for (int i = 0; i < 40 && !drawerUp(); i++) Look.sleep(200);
         if (!drawerUp()) { look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }
         Look.sleep(900);

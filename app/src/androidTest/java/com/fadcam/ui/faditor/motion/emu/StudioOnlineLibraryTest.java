@@ -589,9 +589,15 @@ public final class StudioOnlineLibraryTest {
     }
 
     private static void touch(float x, float y) {
-        long t = android.os.SystemClock.uptimeMillis();
-        finger(t, android.view.MotionEvent.ACTION_DOWN, x, y);
-        finger(t, android.view.MotionEvent.ACTION_UP, x, y);
+        touch(android.os.SystemClock.uptimeMillis(), x, y, true);
+    }
+
+    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. */
+    private static void touch(long down, float x, float y, boolean wait) {
+        android.os.SystemClock.sleep(Math.max(0, down - android.os.SystemClock.uptimeMillis()));
+        finger(down, down, android.view.MotionEvent.ACTION_DOWN, x, y, false);
+        android.os.SystemClock.sleep(Math.max(0, down + 50 - android.os.SystemClock.uptimeMillis()));
+        finger(down, down + 50, android.view.MotionEvent.ACTION_UP, x, y, wait);
     }
 
     /** A touch as the app got it. */
@@ -647,9 +653,9 @@ public final class StudioOnlineLibraryTest {
      */
     private static boolean twice(FaditorEditorActivity a, float x, float y) throws Exception {
         watch(a);
-        touch(x, y);
-        Thread.sleep(60);
-        touch(x, y);
+        long first = android.os.SystemClock.uptimeMillis();
+        touch(first, x, y, false);
+        touch(first + 130, x, y, true);
         boolean[] counts = {true};
         onMain(() -> {
             List<Came> downs = new ArrayList<>();
@@ -710,10 +716,12 @@ public final class StudioOnlineLibraryTest {
         finger(t, android.view.MotionEvent.ACTION_UP, at[0] + 120, at[1] + 120);
     }
 
-    private static void finger(long from, int what, float x, float y) {
-        android.view.MotionEvent e = android.view.MotionEvent.obtain(from, android.os.SystemClock.uptimeMillis(), what, x, y, 0);
+    private static void finger(long from, int what, float x, float y) { finger(from, android.os.SystemClock.uptimeMillis(), what, x, y, true); }
+
+    private static void finger(long from, long at, int what, float x, float y, boolean wait) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(from, at, what, x, y, 0);
         e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-        MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+        MotionEmu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
     /** A full-screen card in the preview, and no film made of it: FFmpeg's ARM code crashes this kind of emulator. */

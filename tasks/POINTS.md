@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 424 points**
+**Total open: 426 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 99 |
+| Studio | 101 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **424** |
+| **Total** | **426** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (99)
+## Studio (101)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -56,7 +56,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-prevblack | MENDED and landed 12-31: after a trim, a loop change or a new speed the preview shows the playhead's own picture; after a new speed the playhead stays put. It also cures the frame stuck after Still is set. The fault was seen by hand on the Note 9; the mend is not yet. Left: that phone look; the old single-clip player's path | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-stilllayers | MENDED and landed 12-31: while a clip holds its last frame the layers over it keep moving in the preview as in the film, and the film holds the same last frame as the preview (before, at a cut, it could hold the first picture of the next shot). Left: a phone; a loop at another speed has no walk | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
-| STU-stillplay | Press Play on a film with a Still that holds its last frame: playback stops at the hold and never goes on to the next clip (30 s, at 1x and 2x), and the playhead jumps back; the editor's clock stops because no player plays. By reading only: a Still that holds the FIRST frame seems to be skipped by Play. Mend on surface/stu-stillplay after stilllayers (StateWalkStillPlayTest, StateWalkStillPauseTest) | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stillplay | MENDED and landed 12-31: Play goes on through a Still's hold to the next clip or the film's end; pause and play work inside the hold, button and sounds follow; leaving the app or moving the playhead ends the hold's playing. Left: a phone. In one run the Still and Loop walks were slow and red, green when run again: taken for the emulator, not proven | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stillfirst | By reading only: a Still that holds its FIRST frame, before the clip, looks to be skipped in play; Play pressed inside that hold starts the clip itself and the playhead jumps past the hold (FaditorEditorActivity 9954-9966, 15658). Walk it first | 2 | Surface, 12-31 | open |
+| APP-x86media | Low, behind Studio, JoyBrush and Capture: FFprobe calls that read more than a length (MediaProbe, QuickEditRunner, StudioVoiceRender, ReversedSegmentCache, BatchMediaActionService) and every FFmpeg call are ARM code with no guard; on an x86 tablet or Chromebook they could end the app (the length reader is guarded in STU-w-vidsound) | 2 | Surface, 12-31 | open |
 | STU-croprot | MENDED and landed 12-30: Rotate on a cropped clip turns the part that was kept; Undo gives the crop back exactly. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-flipcrop | MENDED and landed 12-31: Flip on a cropped clip mirrors the part that was kept, and the crop's frame opens on it (walk of 19 steps red first, with Undo, Redo, a cut, reopening and the film). Left: a phone; a cropped clip that is also bent. A clip cropped and flipped before keeps its saved look | 1 | Surface, 12-30 | open |
 | STU-maskaids | Masks, the owner's rulings: a new mask shows what is INSIDE it (the hole one tick away; saved masks keep what they are); while the Mask tab is open a hairline difference line along the mask's shape (tick, on by default, remembered) and a ghost of what the mask hides (tick, on by default, remembered); neither ever in the film. Masks on main clips: go, black around is right. JoyBrush's masks to match after | 3 | owner, 12-30 night | open |
@@ -1444,3 +1446,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-prevblack mended, 3 to 1. Total 426
 - 2026-12-31 STU-stilllayers mended, 3 to 1. Total 424
 - 2026-12-31 STU-flipcrop mended (a phone left).
+- 2026-12-31 STU-stillplay mended, 3 to 1; new STU-stillfirst 2, APP-x86media 2. Total 426

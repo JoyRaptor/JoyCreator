@@ -31,6 +31,10 @@ import java.util.List;
 public final class StateWalkLookTablesTest {
     private static final String[] LOOKS = {"Cinematic", "Cool", "Vivid", "Vintage"};
     private static final long[] AT = {1000, 3000, 5000, 7000};
+    /** How far two pictures may lie apart, of 255, on the average point: half of Cool moves every point by 10, below the walk's limit for one. */
+    private static final double NEAR = 4;
+    /** From this row down no clip has its moving block: there the look alone is seen, whichever frame the decoder has come to. */
+    private static final int CLEAR = 130;
 
     @Test public void eachLookIsInTheFilmAsInThePreview() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables")) {
@@ -54,7 +58,8 @@ public final class StateWalkLookTablesTest {
                 h.letGo();
                 h.playhead(AT[i] + 1700);                       // in the next clip, which has another look
                 for (long ms = AT[i] + 1600; ms >= AT[i]; ms -= 100) { scrub(e, ms); Look.sleep(40); }
-                e.becomes("2-scrubbed-" + LOOKS[i], seen[i]);
+                Look.sleep(3000);
+                near(h, "scrubbed to " + LOOKS[i], e.s.now("2-scrubbed-" + LOOKS[i]), seen[i], CLEAR);
             });
             h.look.step("3-playing", () -> playing(h, e, seen, plain));
             String film = h.export();
@@ -128,8 +133,11 @@ public final class StateWalkLookTablesTest {
             String film = h.export();
             for (int i = 0; i < 2; i++) {
                 int k = i;
-                h.look.step("2-" + of[i] + "-the-film-is-the-preview", () -> grey(h, "film, " + of[k],
-                        e.film(film, "2-" + of[k], new long[]{at[k]}, new Bitmap[]{seen[k]}, 0, 1, StateWalkMaskHand.SAME, false)[0]));
+                h.look.step("2-" + of[i] + "-the-film-is-the-preview", () -> {
+                    Bitmap f = e.film(film, "2-" + of[k], new long[]{at[k]}, new Bitmap[]{seen[k]}, 0, 1, StateWalkMaskHand.SAME, false)[0];
+                    near(h, of[k] + ", film against preview", f, seen[k], 0);
+                    grey(h, "film, " + of[k], f);
+                });
             }
             h.leaveAndReopen();
             e.same("3-reopened", at, e.sees("3-reopened", at), seen);
@@ -175,7 +183,26 @@ public final class StateWalkLookTablesTest {
     }
 
     private static void film(StateWalkMaskHand h, StateWalkEditHand e, String film, String name, long at, Bitmap seen) {
-        h.look.step(name + "-the-film-is-the-preview", () -> e.film(film, name, new long[]{at}, new Bitmap[]{seen}));
+        h.look.step(name + "-the-film-is-the-preview", () -> near(h, name + ", film against preview",
+                e.film(film, name, new long[]{at}, new Bitmap[]{seen}, 0, 1, StateWalkMaskHand.SAME, false)[0], seen, 0));
+    }
+
+    /** From this row down: the colour that lies furthest apart, of 255, on the average point. */
+    private static double apart(Bitmap a, Bitmap b, int top) {
+        double[] by = new double[3];
+        for (int y = top; y < StateWalkMaskHand.H; y++) for (int x = 0; x < StateWalkMaskHand.W; x++) {
+            int p = a.getPixel(x, y), q = b.getPixel(x, y);
+            by[0] += Math.abs(Color.red(p) - Color.red(q));
+            by[1] += Math.abs(Color.green(p) - Color.green(q));
+            by[2] += Math.abs(Color.blue(p) - Color.blue(q));
+        }
+        return Math.max(by[0], Math.max(by[1], by[2])) / StateWalkMaskHand.W / (StateWalkMaskHand.H - top);
+    }
+
+    private static void near(StateWalkMaskHand h, String name, Bitmap b, Bitmap want, int top) {
+        String line = String.format(java.util.Locale.ROOT, "%s: %.1f of 255 apart on the average point", name, apart(b, want, top));
+        h.look.info(line);
+        if (apart(b, want, top) > NEAR) throw new AssertionError(line);
     }
 
     /** What a finger on the timeline does. */
@@ -190,7 +217,7 @@ public final class StateWalkLookTablesTest {
         });
     }
 
-    /** Played from the start: well inside a clip the screen has that clip's paused colours, but for its block, which has moved on. */
+    /** Played from the start: the screen always has the paused colours of the clip the playhead was in, and never the plain clip's. */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
         h.letGo();
@@ -198,27 +225,23 @@ public final class StateWalkLookTablesTest {
         Look.sleep(2000);
         Look.main(play::performClick);
         List<String> wrong = new ArrayList<>();
-        boolean[] met = new boolean[seen.length];
+        java.util.Set<String> met = new java.util.TreeSet<>();
         for (int i = 0; i < 60; i++) {
-            long from = e.s.head();
-            if (from > 7600) break;
+            int from = (int) (e.s.head() / 2000);
+            if (e.s.head() > 7600) break;
             Bitmap b = e.s.now("3-playing-" + i);
-            long to = e.s.head();
-            int clip = (int) (from / 2000);
-            if (to / 2000 != clip || from % 2000 < 500 || to % 2000 > 1900 || to == from) continue;
-            double off = StateWalkMaskHand.off(b, seen[clip]), bare = StateWalkMaskHand.off(b, plain[clip]);
-            String line = "playing at " + from + " to " + to + " ms, " + LOOKS[clip] + ": differs from the paused look on " + StateWalkEditHand.pct(off)
-                    + ", from the plain clip on " + StateWalkEditHand.pct(bare);
+            int to = Math.min(seen.length - 1, (int) (e.s.head() / 2000)), is = from;   // a slow machine takes a second for a picture
+            for (int k = from; k <= to; k++) if (apart(b, seen[k], CLEAR) < apart(b, seen[is], CLEAR)) is = k;
+            String line = String.format(java.util.Locale.ROOT, "playing %d, %s: %.1f of 255 from the paused look, %.1f from the plain clip", i, LOOKS[is],
+                    apart(b, seen[is], CLEAR), apart(b, plain[is], CLEAR));
             h.look.info(line);
-            met[clip] = true;
-            if (off > 0.15) wrong.add(line);
+            if (apart(b, seen[is], CLEAR) > NEAR) wrong.add(line);
+            else met.add(LOOKS[is]);
         }
         Look.main(() -> { if (((com.fadcam.ui.faditor.player.FaditorPlayerManager) Look.get(h.a, "playerManager")).isPlaying()) play.performClick(); });
         Look.sleep(1500);
-        int n = 0;
-        for (boolean m : met) if (m) n++;
-        h.look.info(n + " of the looks were met while playing");
-        if (n < 2) wrong.add("only " + n + " looks were met while playing");
+        h.look.info("looks met while playing: " + met);
+        if (met.size() < 3) wrong.add("only these looks were met while playing: " + met);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }
 }

@@ -130,7 +130,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 338 | An effect shows while paused | Drawer, Effects, a slider | at once | key, blend | StateWalkClipEffectTest: green |
 | 365 | An effect knob follows an object | effect card, follows, An object | the knob moves with it | keys | none (near: knobfollow_more, seeded, no film) |
 | 648 | An effect slider follows the music | effect card, music row | flashes on the drum | no music there | none |
-| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview; after leaving and reopening, the sliders and Reset all of a clip that had colour do nothing. Sliders in the film: right |
+| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview (STU-lookprev). After leaving and reopening: the sheet, StateWalkFilterAgainTest; the film, StateWalkFilterReopenTest |
 | 406 | Link by name | Link button, tap the parent, or Names | it follows; nothing jumps | groups, loops, cut | none (near: StudioNamesTest, no film) |
 | 333 | Link to a pin of a bent sprite | the same, choose a pin | rides the pin | bend keys | none |
 | 712 | Paint on a picture in JoyBrush | Drawer, Paint, Paint in JoyBrush, Back to Studio | the painting takes its place | mask, turn, blend | none |
@@ -161,6 +161,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 368 | A slide as an object on top | the same, "An object on top" | moves and keys like an object | layers | none (near: owed_slide_assets, no film) |
 | 80 | A card from an HTML file | double-tap a slide, the file icon | the page is the card after Apply | large file | none (near: StudioHtmlFileTest, no film) |
 | 1430 | A card on top, changed by hand | tap, tap again, Card | words, style, picture, font; one Undo each | web pictures | none (near: StudioCardOnTopTest, no film) |
+| 1431 | One tap picks a title or picture, the second opens its drawer | tap it, tap it again | the drawer opens, also on a small one and on its corner; a corner pulled still makes it bigger; a double tap changes nothing, and brings up a title's keyboard | double tap | StateWalkSmallTapTest: green (red before STU-smalltap: the handles took the tap, a slider in the drawer the second touch) |
 | 79 | My online library | Slide code, My online library | picture, style, font on the card | offline film | none (near: StudioOnlineLibraryTest, film by code) |
 | 708 | A document on the video | Add, Document | scrolls by its keys, same in the film | looks, links | none (near: doc_studio, a probe, not the film) |
 
@@ -259,8 +260,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 318 | Export | top Export, Export now | the film is what the preview showed | every layer kind | none (near: stfirst_pro, film not held against the preview) |
-| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end |
-| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest: red, Custom loses the point of a typed time; the films themselves need a phone, not run |
+| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end; StateWalkTimeBoxesTest: a time typed on the number pad |
+| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest, and StateWalkTimeBoxesTest on the pad's own keys; the films themselves need a phone, not run |
 | 329 | Regions only | Marks, Export | one film each, named | - | none (near: marks_full) |
 | 332 | The typed name is the file's name | Export, the name box | so named in the Library | odd letters | none |
 | 982 | Never over a finished film | export twice, same name | "name 2" | - | none |

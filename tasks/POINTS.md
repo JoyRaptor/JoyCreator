@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 458 points**
+**Total open: 459 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 118 |
+| Studio | 116 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 79 |
+| FadCam freedom | 82 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **458** |
+| **Total** | **459** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (118)
+## Studio (116)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -53,12 +53,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-vidsound | MENDED and landed 12-31: Replace on a film clip asks for a film and changes it, the clip keeps place, length and fades, one Undo brings back the old film with its words; Extract audio on a clip whose sound is out adds nothing and says why; the extracted sound and its file are named after the film; a film clip's Volume panel has Fade in and Fade out, heard in the film; a note when a replaced film's or sound's words go, shown once the editor is in front. Left: a phone | 1 | hands-on walk 12-30 (1398f4291b) | open |
 | STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
-| STU-rangepoint | Export > Range > Custom loses the decimal point: "0:01.2" leaves "0:012", "1.2" leaves "12", though the label offers "0:12.500, or seconds"; likely the boxes' input type refuses ".". StateWalkRangeTest is red on it; the exported part of a film needs a phone (FFmpeg does not run on the emulator) | 2 | Surface walk 5, 12-31 | open |
+| STU-rangepoint | MENDED and landed 12-31: Export range, single frame time and Jump to time bring a number pad and take "0:01.2", "1.2" and "0:01,2" as typed. Left: Samsung's own keyboard on a phone (does its time pad show ":" and "."); a part-film export from typed times (skipped on the emulator) | 1 | Surface walk 5, 12-31 | open |
 | STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
-| STU-smalltap | On a small object the second single tap does not open its drawer (a picture a fifth of the film high every time; a default-size title nearly every time); likely the handles' touch areas cover the whole object | 3 | Surface walk 5, 12-31 | open |
+| STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED and landed 12-31 for titles: the title's own view waits until the effects picture has drawn a frame without the old words. Left: sprites, captions and visualizers are still given back at once and could double the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | A look such as Warm is in the film but not fully in the preview: preview grey-pink, film orange-tan, 71 to 75 % of the picture differs. The look's colour table (LUT) is drawn only at export (a comment in ColorGradeGlSource says so); Cinematic, Cool, Vivid, Vintage set one too. Sliders alone match. StateWalkFilterTest is red on it | 5 | Surface walk 6, 12-31 | open |
-| STU-filterreopen | After leaving and reopening, a clip's colour can no longer be changed in the Filter sheet: Exposure moves and the picture does not; "Reset all" leaves the look on. Opening turns the filter values into effect cards (FxGradeMigration) and the sheet still writes the old values, which nothing reads; "Copy look to all" probably copies a look that does not show | 4 | Surface walk 6, 12-31 | open |
+| STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | Pausing just after a cut leaves the earlier clip's picture on screen for 8 s or more; Export single frame then saves the next clip's frame, not the one on screen (5 of 6 pauses in one run, 0 of 3 in another). restOnPicture does nothing, most likely because it asks playerHoldsClip. StateWalkFrameTest is red on it | 3 | Surface walk 6, 12-31 | open |
 | STU-w6small | Small, from walk 6: after a finished export the phone's status bar can lie over Export and take the first tap (with STU-exportkilled's bars: the helper is looking); right after a pause past a cut the pink time label read 44 ms less than the playhead; a clip without sound still shows the voice-cleaning chips under Effects | 2 | Surface walk 6, 12-31 | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
@@ -137,6 +137,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-playrim | While a film plays, the player's last frame can show round a cropped, placed or faded clip under the effects chain; paused it is black as in the film. Hiding it while playing made the trail check alone fail 4 readings of 9 on the emulator, none of 23 without | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
+| STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole | 3 | Surface, 12-31 | Note 9 sitting |
 
 ## JoyBrush (83)
 
@@ -291,7 +293,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (79)
+## FadCam freedom (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -335,6 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
+| CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1499,3 +1502,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 the Capture walks check the sound's length; new CAP-soundhole +2. Total 458
 - 2026-12-31 Masks, the owner's rulings of 12-30 built: a new mask shows the inside, Outline and Hidden part faint while the Mask tab is open, masks on main clips (StateWalkMaskAidsTest red before, 2 of 2; StateWalkMaskMainTest). STU-maskwhere and STU-w-masktab keep their points, their texts say what is left: 0
 - 2026-12-31 STU-maskwhere: the title walk's stacked case is unsteady (1 red of 3 on the landing commit), named in the row: 0
+- 2026-12-31 STU-smalltap mended, 3 to 1. Total 456
+- 2026-12-31 STU-filterreopen mended, 4 to 1. Total 453
+- 2026-12-31 the export buttons and Watch are walked (test only); new CAP-soundkeep +3, STU-watchblack +1. Total 457
+- 2026-12-31 new STU-framewrong +3 (owed to a phone; the emulator's decoder is the cause found). Total 460
+- 2026-12-31 STU-rangepoint mended, 2 to 1. Total 459

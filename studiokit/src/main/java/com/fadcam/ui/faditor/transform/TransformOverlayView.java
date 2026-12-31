@@ -909,7 +909,7 @@ public class TransformOverlayView extends View {
     public void setOnDoubleTap(@Nullable Runnable r) { onDoubleTap = r; }
 
     /**
-     * Run on a clean, motionless SINGLE tap inside the object (the first of a would-be pair;
+     * Run on a clean, motionless SINGLE tap on the object or one of its handles (the first of a would-be pair;
      * the second still reports {@link #setOnDoubleTap}). The box is only up on a selected
      * object, so this is "tapped the thing that is already selected": the editor reopens its
      * drawer when none is open (STU-4: after closing the drawer a tap did nothing). Installed
@@ -2579,7 +2579,7 @@ public class TransformOverlayView extends View {
                 lastBodyTapUpMs = nowMs;
                 lastBodyTapX = downX;
                 lastBodyTapY = downY;
-                Runnable st = kind == HandleModel.Kind.BODY && !justPicked ? onBodyTap : null;
+                Runnable st = !justPicked ? onBodyTap : null;   // on a handle too, as the double tap
                 if (st != null) st.run();
             }
         }

@@ -13,7 +13,7 @@ public class JoyBrushCropDoneTest extends JoyBrushExports {
     private boolean frame() { return seen("Drag to resize") != null; }
     private boolean done() { return Emu.find("=Done", 1000) != null && Emu.find(NOTE, 1000) != null; }
 
-    private void crop(String shot) {
+    private void crop(String shot) throws Exception {
         joybot("Files");
         press("Crop or resize the page");
         Emu.sleep(4000);

@@ -43,6 +43,16 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
     }
 
     @Test public void everythingOnInOneTake() throws Exception {
+        filmsWith(false);
+        withFilms(this::walk);
+    }
+
+    @Test public void everythingOnInOneTakeOldRecorder() throws Exception {
+        filmsWith(true);
+        withFilms(this::walk);
+    }
+
+    private void walk() throws Exception {
         Log.i(TAG, "SKIPPED: the light: the emulator has no lamp, so its button is not pressed");
         picker(true);
         StateWalkFolder.choose(rig.app);
@@ -114,11 +124,9 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         press(R.id.capture_eye);
         until("the picture is back", 30_000, () -> !shown(byId(R.id.capture_sleep)) && live());
         rig.shot(shot("before_stop"));
-        int seen = clock();
-        press(R.id.capture_record);
-        int clock = stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        Stop stop = stopTake(false, true);
         File film = only();
-        int length = finished(film, clock);
+        int length = finished(film, stop);
         press(R.id.capture_full_leave);
         until("the room", 5000, () -> shown(byId(R.id.capture_top)));
         calm(false);

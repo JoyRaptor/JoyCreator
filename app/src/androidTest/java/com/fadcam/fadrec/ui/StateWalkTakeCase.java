@@ -11,6 +11,7 @@ import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,13 +20,17 @@ import android.graphics.Rect;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.data.VideoIndexRepository;
+import com.fadcam.media.OldRecorder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -46,8 +51,21 @@ import java.util.regex.Pattern;
  */
 abstract class StateWalkTakeCase extends CameraRoomCase {
     static final String TAG = "CaptureWalk";
-    /** The clock on the picture, the film and the player may differ by this many seconds. */
+    /** The film and the player's words may differ by this many seconds. */
     static final int NEAR = 4;
+    /**
+     * The film may differ by this many seconds from what the clock on the picture said when the finger came down on Stop.
+     * The pill shows whole seconds and is redrawn once a second (up to 2 s behind), the finger takes about half a second to
+     * become Stop, and the clock starts about half a second late: about 3 s. The app's own time below is the real guard.
+     */
+    static final float PILL_NEAR = 3f;
+    /** And by this many from the time the app itself had counted when Stop reached it. */
+    static final float APP_NEAR = 1f;
+    /**
+     * A film's sound may be this many seconds shorter than its picture. Read from the 16 films our recorder made in the walks of 12-31:
+     * the worst was 0.47 s short (a take of the screen), and its camera films were never short. Three times that worst.
+     */
+    static final float SOUND_NEAR = 1.5f;
     private static final Pattern CLOCK = Pattern.compile("(\\d+):(\\d\\d)");
 
     private Map<String, ?> was;
@@ -86,6 +104,35 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             if (now != null) now.rig.shot(now.shot("lost"));
             throw lost;
         }
+    }
+
+    /**
+     * The camera's walks are two methods, one for each recorder, because the old one's fault (POINTS.md, CAP-oldsound) stands in
+     * tools/cloud/known-red.txt by the method's name and ours may not be excused with it. The one not meant leaves itself out.
+     */
+    void filmsWith(boolean old) {
+        assumeTrue("SKIPPED: this run films with the other recorder", OldRecorder.on(rig.app) == old);
+    }
+
+    /** What is wrong with the films' lengths. */
+    private final StringBuilder wrong = new StringBuilder();
+
+    private void wrong(String what) { wrong.append(wrong.length() == 0 ? "" : ", and ").append(what); }
+
+    interface Walk { void go() throws Exception; }
+
+    /**
+     * A walk with films. A film short of sound, or not as long as the clock said, is told at the end, so that it does not keep the rest from being walked, and beside
+     * whatever else stopped the walk: each on a line of its own beginning with FAIL, as tools/cloud/class_result.py reads them.
+     */
+    void withFilms(Walk walk) throws Exception {
+        try {
+            walk.go();
+        } catch (AssertionError other) {
+            if (wrong.length() == 0) throw other;
+            throw new AssertionError("\nFAIL " + wrong + "\nFAIL " + other.getMessage(), other);
+        }
+        assertTrue(wrong.toString(), wrong.length() == 0);
     }
 
     // ---- by touch
@@ -195,15 +242,54 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         return shown(pill) ? seconds(pill) : -1;
     }
 
-    /** Waits for the take's end; the last time its clock showed (a slow emulator films on for seconds after the finger). */
-    int stopped(int seen, HoverRig.Is over) {
-        int[] last = {seen};
-        until("stopped", 30_000, () -> {
-            last[0] = Math.max(last[0], clock());
-            return over.ok();
-        });
-        Log.i(TAG, "the clock: " + seen + " s at the finger, " + last[0] + " s at the last");
-        return last[0];
+    /** A take stopped by the finger: what the clock on the picture said just then, and what the app had counted when Stop reached it. */
+    static final class Stop {
+        int pill;
+        float app;
+    }
+
+    /**
+     * The finger on the record button, and the take's end. The clock is read as the finger comes down: read before the button was
+     * looked for, it was 1 to 4 s old when Stop arrived.
+     *
+     * @param full on the whole screen, where a touch brings the buttons first
+     */
+    Stop stopTake(boolean screen, boolean full) {
+        Rect r = null;
+        for (int i = 0; r == null; i++) {
+            if (full) awake();
+            until("the record button", 10_000, () -> shown(byId(R.id.capture_record)));
+            Rect at = HoverRig.settled(byId(R.id.capture_record));
+            if (shown(byId(R.id.capture_record))) r = at;
+            else assertTrue("LOST: the record button leaves before the finger comes", i < 2);
+        }
+        SharedPreferences p = prefs.sharedPreferences;
+        String key = screen ? "screen_recording_start_time" : Constants.PREF_RECORDING_START_TIME;
+        long began = p.getLong(key, 0), rested = screen ? 0 : p.getLong(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, 0);
+        assertTrue("the app keeps no time of the take", began > 0);
+        // The camera's recorder forgets its start as Stop reaches it. The screen's does so only once the film is closed: there the click counts.
+        long[] end = {0};
+        SharedPreferences.OnSharedPreferenceChangeListener forgets = (of, k) -> {
+            if (key.equals(k) && !of.contains(key) && end[0] == 0) end[0] = SystemClock.elapsedRealtime();
+        };
+        if (!screen) main(() -> { p.registerOnSharedPreferenceChangeListener(forgets); return null; });
+        Stop s = new Stop();
+        try {
+            s.pill = clock();
+            long t = SystemClock.uptimeMillis(), down = SystemClock.elapsedRealtime();
+            HoverRig.event(t, MotionEvent.ACTION_DOWN, r.centerX(), r.centerY());
+            sleep(50);
+            HoverRig.event(t, MotionEvent.ACTION_UP, r.centerX(), r.centerY());
+            if (screen) end[0] = main(SystemClock::elapsedRealtime);       // the click ran before this
+            until("stopped", 30_000, () -> !(screen ? prefs.isScreenRecordingInProgress() : prefs.isRecordingInProgress())
+                    && !shown(byId(R.id.capture_time_pill)) && main(() -> end[0]) > 0);
+            s.app = (end[0] - began - rested) / 1000f;
+            Log.i(TAG, "the clock: " + s.pill + " s at the finger, where the app had counted " + (down - began - rested) / 1000f
+                    + " s; " + s.app + " s when Stop reached it");
+        } finally {
+            if (!screen) main(() -> { p.unregisterOnSharedPreferenceChangeListener(forgets); return null; });
+        }
+        return s;
     }
 
     void pauseAndGoOn() {
@@ -231,7 +317,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
      * The Library measures a film with FFprobe; that ARM library ends the app on the Intel emulator. So the length is told to
      * the Library beforehand, as if it had measured it: a card's running time proves nothing here.
      */
-    int finished(File film, int clock) throws Exception {
+    int finished(File film, Stop stop) throws Exception {
         long[] last = {-1, 0};
         until("the film is finished", 40_000, () -> {
             boolean same = film.length() == last[0];
@@ -240,7 +326,8 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             sleep(400);
             return last[1] > 8 && film.length() > 0;
         });
-        long ms = 0;
+        long ms = 0, picture = 0;
+        float sound = 0;
         int pictures = 0;
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(film.getAbsolutePath());
@@ -258,18 +345,27 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             x.unselectTrack(i);
             x.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
             in.append(kind).append(' ').append(n).append(" to ").append(end).append(" ms; ");
-            if (kind.startsWith("video")) pictures = n;
+            if (kind.startsWith("video")) {
+                pictures = n;
+                picture = end;
+            }
+            // counted, not read off the last piece's time: with holes in it the sound still ends where the picture does
+            if (kind.startsWith("audio")) sound = n * 1024f / f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
             ms = Math.max(ms, end);
         }
         x.release();
-        Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + clock + " s");
+        Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + stop.pill + " s, the app " + stop.app + " s; sound held " + sound + " s");
+        if (picture / 1000f - sound > SOUND_NEAR) {
+            wrong("the film's sound is shorter than its picture: " + Math.round(sound * 10) / 10f + " s of " + Math.round(picture / 100f) / 10f + " s");
+        }
         assertTrue("pictures in the film: " + pictures, pictures > 5);
         measured(film, ms);
-        assertTrue("the film lasts " + ms + " ms and the clock said " + clock + " s", Math.abs(ms / 1000f - clock) <= NEAR);
+        if (Math.abs(ms / 1000f - stop.pill) > PILL_NEAR) wrong("the film lasts " + ms + " ms and the clock said " + stop.pill + " s at the finger");
+        if (Math.abs(ms / 1000f - stop.app) > APP_NEAR) wrong("the film lasts " + ms + " ms and the app had counted " + stop.app + " s at Stop");
         return Math.round(ms / 1000f);
     }
 
-    private void measured(File film, long ms) throws Exception {
+    void measured(File film, long ms) throws Exception {
         Log.i(TAG, "SKIPPED: the Library's own measuring of the film's length: FFprobe is an ARM library and does not run on the emulator");
         String uri = Uri.fromFile(film).toString();
         VideoIndexRepository.getInstance(rig.app).persistDurationToDb(uri, ms, film.length(), film.lastModified());

@@ -28,6 +28,16 @@ import java.io.File;
 public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
 
     @Test public void setBeforeAndDuringATake() throws Exception {
+        filmsWith(false);
+        withFilms(this::walk);
+    }
+
+    @Test public void setBeforeAndDuringATakeOldRecorder() throws Exception {
+        filmsWith(true);
+        withFilms(this::walk);
+    }
+
+    private void walk() throws Exception {
         Log.i(TAG, "SKIPPED: how much detail the 16 Mbps give: the emulator's drawn picture needs less than that");
         walkIn();
         mode(R.string.capture_ui_mode_camera_hint);
@@ -87,11 +97,9 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
     private int lasts;
 
     private File stop() throws Exception {
-        int seen = clock();
-        hit(R.id.capture_record);
-        int clock = stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        Stop stop = stopTake(false, false);
         File film = only();
-        lasts = finished(film, clock);
+        lasts = finished(film, stop);
         return film;
     }
 

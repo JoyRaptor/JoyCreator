@@ -212,7 +212,15 @@ final class SoundWalkRig {
     /** The same with this for the film's sound. */
     FaditorProject projectWithOwnSound(File own) throws Exception {
         FaditorProject p = project();
-        File silent = new File(app.getFilesDir(), "TEST_walk_film.mp4"), to = new File(app.getFilesDir(), "TEST_walk_film_heard.mp4");
+        File to = heard(new File(app.getFilesDir(), "TEST_walk_film.mp4"), own, "TEST_walk_film_heard.mp4");
+        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
+        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
+        return p;
+    }
+
+    /** A silent film with this for a sound of its own. */
+    File heard(File silent, File own, String called) throws Exception {
+        File to = new File(app.getFilesDir(), called);
         androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
                 androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
         androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
@@ -233,9 +241,7 @@ final class SoundWalkRig {
         });
         Assert.assertTrue("the test's film was made", made.await(180, java.util.concurrent.TimeUnit.SECONDS));
         if (bad[0] != null) throw bad[0];
-        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
-        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
-        return p;
+        return to;
     }
 
     /** A film clip picked by a tap on its bar, the playhead taken to its middle first. */

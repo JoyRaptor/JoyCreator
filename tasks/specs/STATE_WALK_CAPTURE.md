@@ -33,14 +33,29 @@ settings take sometimes stop at the first finding. Nothing was mended.
 
 1. **Old recorder: most of the sound can be missing.** In nine of twelve camera films made by it, the sound held 0.1 to 29 s of films
    of 10 to 45 s; its log says "The sound encoder takes nothing: 8192 bytes lost". Every film of our recorder had its whole sound on the
-   same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **No walk goes red for
-   this**: they compare the film's longer track with the clock, and only log the sound.
+   same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **The walks
+   are red for this** since 12-31: a film's sound may be at most 1.5 s shorter than its picture (the worst of ours was 0.5 s). The camera's
+   walks have a method for each recorder; the old one's (`...OldRecorder`) stand in `tools/cloud/known-red.txt` by the row CAP-oldsound.
+   **Ours fell short once**: 43.4 s of sound in a full-screen take of 49.6 s, on a slow machine (run 52979270627). The repeat on a fast one
+   had it whole (52993513933). Ours is not on the list, so its walk is red when that comes again. The sound's feed is shared by both
+   recorders and fills a hole with silence only up to 5 s; that this hole was longer is likely, not proved.
 2. **Old recorder: the player can say too short a length** (four of ten films played): 0:29 for a film of 44 s, 0:33 for 40, 0:33 for 39, 0:34
    for 39. Its time runs on past that number. With our recorder the player was never more than 4 s off. Cause not known.
 3. **Old recorder: a second take right after the first held 5 to 12 pictures in 10 to 12 s** (four such takes), where ours held 17 or more. The walk goes red at 5.
-4. **The "Saved" notice lies on the Library's row of kinds.** For a person who has set Android's "time to take action" to 30 s, a tap on
-   Screen in the Library soon after a take pressed the notice's "Show in Library" instead, with both recorders. With Android's own time it is
-   away after 8 s and the walk goes through.
+4. **The "Saved" notice lay on the Library's row of kinds** (mended 12-31, CAP-savednotice). After a take of the screen (a camera take
+   raises no notice) a tap on Screen in the Library pressed the notice's "Show in Library", with both recorders, at Android's own time
+   (8 s) as with 30 s: run 53003873286. The notice now stands above the Library's rows. StateWalkSavedNoticeTest walks both times.
+
+**How long a film may be** (12-31, CAP-clocklong). The walks went red with "the film lasts about 4 s longer than the clock said". The films
+were right: within 0.7 s of the app's own count in 22 films. The walk had read the clock before it looked for the button, so its number was
+1 to 4 s old when Stop arrived. It now reads the clock as the finger comes down (the film may differ by 3 s: the pill shows whole seconds, is redrawn once a second, the finger takes about half a second to become Stop and
+the clock starts about half a second late; five films gave 1.0 to 2.3 s, run 53010763411), and takes the app's own count as Stop
+reaches it (1 s; the same films gave 0.0 to 0.3 s). The app's count is the real guard. Both are told at the end of the walk, beside the sound.
+
+**A finger on Stop that did not stop** (12-31, seen once, not mended). In the screen walk of run 53010763411 the take went on: "LOST: stopped".
+The phone buzzed at that moment, the only buzz in the run, and the record button has a long-press label (`RecordButton.java:108`) that
+swallows the click, so the touch most likely became a long press. The walk sends the same down, 50 ms, up as the shared tap; chance is
+likely, not proved. If it comes again: send both touches in one go, as `HoverRig.quickTap` does.
 
 ## Still to be walked
 

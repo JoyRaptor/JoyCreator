@@ -9,6 +9,7 @@ import cc.joycreator.joybrush.androidkit.select.PaintClip
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.select.Homography
 import cc.joycreator.joybrush.core.shape.Pt
+import cc.joycreator.joybrush.core.text.TextFit
 import cc.joycreator.joybrush.core.text.TextRecipe
 import cc.joycreator.joybrush.core.text.TextStamp
 
@@ -29,6 +30,8 @@ class TextTool(
     /** Let go of any floating selection first, so the layer's paint is where it shows. */
     private val settle: () -> Unit,
     private val say: (String) -> Unit,
+    /** The bars of tools that lie over the drawing now, in [canvas]'s own pixels. */
+    private val bars: () -> List<android.graphics.Rect>,
 ) {
     /** Whether the Text button is offered: plain letters always work; TextLab's looks join them when the app gives them. */
     val available: Boolean get() = true
@@ -46,7 +49,7 @@ class TextTool(
             // lines keep the width they have; a drawing from before lines wrapped keeps its long line, if it is one
             val wrap = old.wrapEm?.times(stand.shownPx) ?: maxOf(lineWidth(), old.w * stand.shownPx / old.letterPx)
             TextToolDialog(context, kit, JbTextLooks.host(), stand.shownPx, canvas.strokeColor, old, wrap,
-                { picture, next, wanted, _, ready -> change(layer, stand, picture, next, wanted, ready) }, say).show()
+                { picture, next, wanted, _, ready -> val (at, px) = refit(stand, next, wanted); change(layer, at, picture, next, px, ready) }, say).show()
         }
     }
 
@@ -93,13 +96,56 @@ class TextTool(
 
     /**
      * How much smaller words in a look, [w] px wide as drawn, are put down: a look is one line and never wraps, so at Size
-     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one.
+     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one. The letters are
+     * what has to fit: the shadow and sparkles round them may reach past the edge, or the letters would come out small.
      */
-    private fun fitting(recipe: TextRecipe, w: Int): Double =
-        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, lineWidth() * recipe.letterPx / (w * letterPx()))
+    private fun fitting(recipe: TextRecipe, w: Int, wide: Double): Double =
+        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, wide * recipe.letterPx / (TextFit.lettersWide(recipe.copy(w = w), room(recipe)) * letterPx()))
 
-    /** Most of what is on the screen, or of the page when that is narrower: words wrap there. */
-    private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9
+    /**
+     * Where [next]'s words go in place of those of [stand], and how big their letters are shown when [wanted] was asked: as
+     * the old ones stand, but on the page and clear of the tools ([TextFit]). Words in a look are fitted at Size 100 %, as
+     * new ones are; plain letters come wrapped for the size they were asked at. With only a part of the page's width on the
+     * screen the tools lie anywhere on it, and are not looked at.
+     */
+    private fun refit(stand: Standing, next: TextRecipe, wanted: Double): Pair<Standing, Double> {
+        val shown = if (next.plain) wanted else stand.shownPx
+        val page = canvas.pageRect
+        val whole = canvas.view.screenToDoc(0f, 0f).first <= page.x + 1 && canvas.view.screenToDoc(canvas.width.toFloat(), 0f).first >= page.x + page.w - 1
+        val fit = TextFit.again(stand.recipe, stand.map, room(stand.recipe), next, room(next), shown, page, if (whole) barsOnPage() else emptyList())
+        return Standing(stand.recipe, stand.map.then(Homography.translate(fit.dx, fit.dy))) to wanted * fit.size
+    }
+
+    /** The room round the letters in [recipe]'s picture, em: left, top, right, bottom ([PlainLetters.render] leaves half a letter). */
+    private fun room(recipe: TextRecipe): DoubleArray =
+        recipe.look?.let { JbTextLooks.host()?.room(it) ?: DoubleArray(4) } ?: DoubleArray(4) { 0.5 }
+
+    /** Where the tools lie on the page; nowhere when it is turned under them, as the boards have it. */
+    private fun barsOnPage(): List<TextFit.Box> = if (turned()) emptyList() else bars().map { r ->
+        val a = canvas.view.screenToDoc(r.left.toFloat(), r.top.toFloat())
+        val b = canvas.view.screenToDoc(r.right.toFloat(), r.bottom.toFloat())
+        TextFit.Box(a.first.toDouble(), a.second.toDouble(), b.first.toDouble(), b.second.toDouble())
+    }
+
+    private fun turned(): Boolean = kotlin.math.abs(canvas.view.rotation) > 0.001f
+
+    /**
+     * From where to where new words may run across the middle of the screen: what shows of the page there, less the tools
+     * beside words [high] px high ([bare]: as if there were none). Without enough page on the screen, the screen.
+     */
+    private fun across(high: Double, bare: Boolean = false): Pair<Double, Double> {
+        val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
+        val page = canvas.pageRect
+        val shows = canvas.width / canvas.view.zoom.toDouble()
+        val wide = minOf(shows, page.w.toDouble())
+        val from = maxOf(cx - shows / 2, page.x.toDouble())
+        val to = minOf(cx + shows / 2, page.x + page.w.toDouble())
+        if (turned() || to - from < wide * TextFit.LEAST) return cx - wide / 2 to cx + wide / 2
+        return if (bare) from to to else TextFit.free(from, to, barsOnPage(), cy - high / 2, cy + high / 2)
+    }
+
+    /** Most of the width there is for a line of words: they wrap there. */
+    private fun lineWidth(): Double = across(letterPx()).let { (from, to) -> (to - from) * 0.9 }
 
     /** [recipe] and where its picture stands on the page: as the drawing says, else worked out from the paint's [box]. */
     private fun standing(recipe: TextRecipe, box: RectPx): Standing {
@@ -117,11 +163,18 @@ class TextTool(
         return Standing(same, same.placeFrom(box, ink))
     }
 
-    /** New words in the middle of what is on the screen; [ready] as in [change]. */
+    /** New words in the middle of what is on the screen, between its tools; [ready] as in [change]. */
     internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean, ready: (put: () -> Unit) -> Unit) {
-        val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val f = wanted / recipe.letterPx * fitting(recipe, picture.width)
-        val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
+        val cy = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f).second
+        val room = room(recipe)
+        fun size(part: Pair<Double, Double>) = wanted / recipe.letterPx * fitting(recipe, picture.width, (part.second - part.first) * 0.9)
+        // as high as they come out with no tools there: that tells which tools are beside them
+        val high = (picture.height - (room[1] + room[3]) * recipe.letterPx).coerceAtLeast(1.0) * size(across(0.0, bare = true))
+        val part = across(high)
+        val f = size(part)
+        // the letters in the middle, whatever room their look leaves on either side
+        val left = (part.first + part.second) / 2 - f * (picture.width + (room[0] - room[2]) * recipe.letterPx) / 2
+        val at = Homography(doubleArrayOf(f, 0.0, left, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
         clipOf(picture, recipe, at, ready) { placed ->
             // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
             if (!editable) placePaint(PaintClip(placed.tiles, placed.cover))

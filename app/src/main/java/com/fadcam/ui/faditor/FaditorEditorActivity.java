@@ -36831,6 +36831,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
                             return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
                         }
+                        @Override public com.fadcam.ui.faditor.model.CompositingSpec spineMaskAt(
+                                long absoluteMs, @NonNull String[] idOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.model.CompositingSpec.masked(clip.getCompositing())) return null;
+                            idOut[0] = clip.getId();
+                            return com.fadcam.ui.faditor.model.MaskPathBuilder.resolve(clip.getCompositing(), null,
+                                    Math.max(0L, absoluteMs), 1f, 1f);
+                        }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
                             return overlayVideoLayer;
@@ -37086,6 +37094,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * The Effects panel for a MASTER (spine) clip — one tab, and only the one that is real.
+     * (Since 12-30 a Mask tab too: a main clip's mask is real now, see STU-maskwhere in {@link #showMasterFxDrawer(Clip, boolean)}.)
      *
      * <p><b>Why not {@link #showPipDrawerForObject}.</b> That drawer offers Video overlay, Mask,
      * Key and Blend plus mute/hide/pass-through toggles, every one of which writes a field only
@@ -37124,11 +37133,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> withSoundCards(ctx, sound, masterPictureFx(ctx, c))));
+        // STU-maskwhere (the owner, 12-30: go): a mask on a main clip. The film cuts it in ClipPicture
+        // (ClipMaskExportEffect), the editor in FxPreviewTextureView.drawSpineMask; black where the clip is cut away.
+        // No "Move with the object": the clip's place keys run on its own clock, a mask's on the film's.
+        final com.fadcam.ui.faditor.model.CompositingSpec maskSpec = c.getCompositing() != null
+                ? c.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final Runnable applyMask = () -> {
+            c.setCompositing(maskSpec.isEmpty() ? null : maskSpec);
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            requestGlPreviewResync();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            scheduleAutoSave();
+        };
+        compSession = compositingSession(maskSpec, applyMask);
         if (sound != null) tabs.add(sound.tab());
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        // After Sound, so the tabs that were here keep their places.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, null, maskSpec, applyMask, () -> Math.max(0, lastPlayheadAbsoluteMs), true), c.getId())));
         // ONE volume icon here: green speaker when audible, red/struck when muted; tap = mute, one undo step.
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> masterToggles = new java.util.ArrayList<>();
         if (sound != null) {
@@ -37147,6 +37174,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }, true, getString(R.string.desc_volume_mute)));
         }
         ensureObjectDrawer().show(tabs, masterToggles, true);
+        ensureObjectDrawer().setAlsoOnClose(endOf(compSession));
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.FILM, c.getId(), c);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }

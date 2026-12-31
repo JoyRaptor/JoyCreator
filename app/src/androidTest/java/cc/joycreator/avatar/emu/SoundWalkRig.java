@@ -201,11 +201,19 @@ final class SoundWalkRig {
     /** The same project, its film with a sound of its own (1900 Hz all through) and "hum" alone on a lane. */
     FaditorProject projectWithOwnSound() throws Exception {
         FaditorProject p = project();
-        File silent = new File(app.getFilesDir(), "TEST_walk_film.mp4"), to = new File(app.getFilesDir(), "TEST_walk_film_heard.mp4");
+        File to = heard(new File(app.getFilesDir(), "TEST_walk_film.mp4"), "own", OTHER, OTHER_AT, "TEST_walk_film_heard.mp4");
+        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
+        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
+        return p;
+    }
+
+    /** A silent film of 8 s with a steady tone for a sound of its own. */
+    File heard(File silent, String name, double hz, double level, String called) throws Exception {
+        File to = new File(app.getFilesDir(), called);
         androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
                 androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
         androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
-                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone("own", OTHER, OTHER_AT, 8)))).build();
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone(name, hz, level, 8)))).build();
         java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
         Exception[] bad = new Exception[1];
         ui(() -> {
@@ -222,9 +230,7 @@ final class SoundWalkRig {
         });
         Assert.assertTrue("the test's film was made", made.await(180, java.util.concurrent.TimeUnit.SECONDS));
         if (bad[0] != null) throw bad[0];
-        for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
-        for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
-        return p;
+        return to;
     }
 
     /** A film clip picked by a tap on its bar, the playhead taken to its middle first. */

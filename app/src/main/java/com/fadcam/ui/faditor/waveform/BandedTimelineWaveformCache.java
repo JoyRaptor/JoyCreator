@@ -128,6 +128,19 @@ public class BandedTimelineWaveformCache {
         return get(uri, clip.getInPointMs(), clip.getOutPointMs(), clip.getSourceDurationMs());
     }
 
+    /** Where one looks at each sound, {from, to} in ms of the source: a long one is read from there. */
+    private final Map<Uri, long[]> looks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A sound's bar is drawn from {@code left} to {@code right} and the screen shows {@code visLeft} to {@code visRight} of that. */
+    public void look(@Nullable Uri uri, long inMs, long spanMs, float left, float right, float visLeft, float visRight) {
+        float a = Math.max(left, visLeft), b = Math.min(right, visRight);
+        if (uri == null || b <= a) return;
+        double ms = spanMs / (double) (right - left);
+        long from = inMs + (long) ((a - left) * ms), to = inMs + (long) ((b - left) * ms);
+        long[] was = looks.get(uri);
+        if (was == null || Math.abs(was[0] - from) > 500 || Math.abs(was[1] - to) > 500) looks.put(uri, new long[]{from, to});
+    }
+
     /**
      * Source-span variant (clip-audio drawer): the drawer shows a MASTER {@code Clip}'s own
      * embedded audio, which is not an {@link AudioClip} — key directly off the source + span.
@@ -175,8 +188,18 @@ public class BandedTimelineWaveformCache {
         inFlight.add(k);
         spanByKey.put(k, new long[]{start, end});
         uriByKey.put(k, uri);
-        extractor.extractAsync(uri, start, end, style.lowHz, style.presHz, style.highHz,
-                style.presenceOn, new BandWaveformExtractor.Callback() {
+        extractor.growAsync(uri, start, end, style.lowHz, style.presHz, style.highHz,
+                style.presenceOn, () -> looks.get(uri), style, new BandWaveformExtractor.Callback() {
+                    @Override
+                    public void onGrown(@NonNull cc.joycreator.tape.TapeGrowth so) {
+                        final String with = shapingOf(style);
+                        main.post(() -> {
+                            if (!inFlight.contains(k)) return;   // dropped meanwhile
+                            show(k, new Shaped(so.raw, so.tape, with));
+                            listener.onWaveformReady();
+                        });
+                    }
+
                     @Override
                     public void onProgress(float fraction) {
                         // Extractor throttles to ~2% steps; surface for the minimap meters.
@@ -188,17 +211,21 @@ public class BandedTimelineWaveformCache {
 
                     @Override
                     public void onReady(@NonNull BandedWaveformData data) {
+                        // Worked out here, not on the screen's thread: for an hour of sound that takes a second or more.
+                        final String with = shapingOf(style);
+                        final ShapedTape made = BandEnvelopeShaper.shapeToTape(data, style.smooth,
+                                style.contrast, style.perBandNormalize);
                         main.post(() -> {
                             progressByKey.remove(k);
                             inFlight.remove(k);
-                            ShapedTape tape = BandEnvelopeShaper.shapeToTape(data, style.smooth,
-                                    style.contrast, style.perBandNormalize);
                             shapings++;
+                            ShapedTape tape = made;
+                            if (!with.equals(shapingOf(style))) {   // a knob was moved in between
+                                tape = BandEnvelopeShaper.shapeToTape(data, style.smooth, style.contrast, style.perBandNormalize);
+                                shapings++;
+                            }
                             Shaped shaped = new Shaped(data, tape, shapingOf(style));
-                            // One kept from before the peaks were read comes twice: the windows that share the first get the second.
-                            Shaped first = ready.get(k);
-                            if (first != null) for (Map.Entry<String, Shaped> e : ready.entrySet()) if (e.getValue() == first) e.setValue(shaped);
-                            ready.put(k, shaped);
+                            show(k, shaped);
                             listener.onWaveformReady();
                             if (!data.complete) {
                                 // Partial decode (stall under load): show what we have NOW,
@@ -232,13 +259,22 @@ public class BandedTimelineWaveformCache {
         return null;
     }
 
+    /** One kept from before the peaks were read comes twice, a long one many times: the windows that share the last get the new one. */
+    private void show(@NonNull String k, @NonNull Shaped shaped) {
+        Shaped last = ready.get(k);
+        if (last != null) for (Map.Entry<String, Shaped> e : ready.entrySet()) if (e.getValue() == last) e.setValue(shaped);
+        ready.put(k, shaped);
+    }
+
+    private static float part(@NonNull Shaped s) { return s.raw.growing == null ? 1f : s.raw.growing.part(); }
+
     /**
      * Analysis progress for a span: 1 when ready (exact or covering entry), the live
      * extraction fraction while in flight, 0 when not started. Feeds the minimap meters.
      */
     public float progressFor(@NonNull Uri uri, long inMs, long outMs, long srcDurMs) {
         String k = key(uri, inMs, outMs, srcDurMs);
-        if (ready.containsKey(k)) return 1f;
+        if (ready.containsKey(k)) return part(ready.get(k));
         Float p = progressByKey.get(k);
         if (p != null) return p;
         long start = quantStart(inMs);
@@ -246,7 +282,7 @@ public class BandedTimelineWaveformCache {
         for (Map.Entry<String, long[]> e : spanByKey.entrySet()) {
             long[] span = e.getValue();
             if (span[0] <= start && span[1] >= end && uri.equals(uriByKey.get(e.getKey()))) {
-                if (ready.containsKey(e.getKey())) return 1f;
+                if (ready.containsKey(e.getKey())) return part(ready.get(e.getKey()));
                 Float cp = progressByKey.get(e.getKey());
                 if (cp != null) return cp;
             }
@@ -267,12 +303,12 @@ public class BandedTimelineWaveformCache {
             Shaped fresh = done.get(old);
             if (fresh == null) {
                 ShapedTape tape = old.tape;
-                if (!now.equals(old.shapedWith)) {
+                if (!now.equals(old.shapedWith) && old.raw.growing == null) {   // (one still being read is worked out where it is read)
                     tape = BandEnvelopeShaper.shapeToTape(old.raw, style.smooth, style.contrast,
                             style.perBandNormalize);
                     shapings++;
                 }
-                fresh = new Shaped(old.raw, tape, now);
+                fresh = new Shaped(old.raw, tape, old.raw.growing == null ? now : old.shapedWith);
                 done.put(old, fresh);
             }
             e.setValue(fresh);

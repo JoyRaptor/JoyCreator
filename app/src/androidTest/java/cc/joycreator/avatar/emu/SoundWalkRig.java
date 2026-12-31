@@ -588,6 +588,11 @@ final class SoundWalkRig {
     /** The sound's level by the Volume tool: its drawer opened by a tap, a tap on the bar where the level lies. */
     void volumeBar(double level) throws Exception {
         tap(R.id.tool_mute);
+        volumeBarHere(level);
+    }
+
+    /** The same with that drawer open already. */
+    void volumeBarHere(double level) throws Exception {
         Rect r = place(see("the volume bar", v -> v.getId() == R.id.volume_bar, 5000));
         float side = 16 * app.getResources().getDisplayMetrics().density;
         tapAt(r.left + side + (float) (level / 2) * (r.width() - 2 * side), r.exactCenterY());
@@ -888,6 +893,14 @@ final class SoundWalkRig {
             Emu.save(now.looks.get(two), new File(out, String.format(Locale.US, "%02d-now-%.2f.png", ++shots, two / 1e6)));
         }
         check(ok, when + ": the same pictures (mean difference of 255, at most " + PICTURE_TOLERANCE + "):" + s);
+    }
+
+    /** How far two films' pictures are apart around a moment (mean of 255), or -1 with no picture there in both. */
+    static double change(Film was, Film now, double second) {
+        for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
+            if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - second) < NEAR) return differs(was.looks.get(t), now.looks.get(u));
+        }
+        return -1;
     }
 
     private static double differs(Bitmap x, Bitmap y) {

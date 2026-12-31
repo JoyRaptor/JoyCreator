@@ -12,6 +12,9 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.BandedWaveformData;
 
+import cc.joycreator.tape.SightFirst;
+import cc.joycreator.tape.TapeGrowth;
+
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -94,6 +97,8 @@ public class BandWaveformExtractor {
         void onReady(@NonNull BandedWaveformData data);
         void onError(@NonNull String message);
         default void onProgress(float fraction) {}
+        /** A stretch more of a long sound can be drawn ({@link #growAsync}); {@code onReady} follows with the whole. */
+        default void onGrown(@NonNull TapeGrowth so) {}
     }
 
     private final Context context;
@@ -130,6 +135,16 @@ public class BandWaveformExtractor {
     public void extractAsync(@NonNull Uri uri, long startMs, long endMs,
                              int lowHz, int presHz, int highHz, boolean presenceOn,
                              @NonNull Callback callback) {
+        growAsync(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, null, null, callback);
+    }
+
+    /**
+     * As above, and a long sound is shown while it is read: first where {@code look} says one looks, then outwards from there.
+     * A second sound does not wait for the whole of the first: they take turns once each has what is in sight.
+     */
+    public void growAsync(@NonNull Uri uri, long startMs, long endMs,
+                          int lowHz, int presHz, int highHz, boolean presenceOn,
+                          @Nullable TapeGrowth.Look look, @Nullable TapeWaveformStyle style, @NonNull Callback callback) {
         executor.execute(() -> {
             dropped = false;
             try {
@@ -148,23 +163,154 @@ public class BandWaveformExtractor {
                     }
                     return;
                 }
+                Growing g = look == null || style == null ? null
+                        : growing(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, look, style, callback);
+                if (g != null) {
+                    g.run();
+                    return;
+                }
                 BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn, callback::onProgress);
                 if (dropped) return;
-                callback.onReady(data);   // on screen first: keeping it for next time can wait
-                if (data.complete) {
-                    writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, data);
-                } else {
-                    // Show what we have, but never persist a partial extraction — a cached
-                    // prefix renders as flat stripes forever (2026-07-16). Next open re-tries.
-                    FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
-                }
+                finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, data);
             } catch (Exception e) {
                 if (dropped) return;
                 FLog.e(TAG, "Band waveform extraction failed", e);
                 callback.onError(e.getMessage() != null ? e.getMessage() : "extraction failed");
             }
         });
+    }
+
+    private void finish(@NonNull Uri uri, long startMs, long endMs, int lowHz, int presHz, int highHz, boolean presenceOn,
+                        @NonNull Callback callback, @NonNull BandedWaveformData data) {
+        callback.onReady(data);   // on screen first: keeping it for next time can wait
+        if (data.complete) {
+            writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, data);
+        } else {
+            // Show what we have, but never persist a partial extraction — a cached
+            // prefix renders as flat stripes forever (2026-07-16). Next open re-tries.
+            FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
+        }
+    }
+
+    // ── A long sound, shown while it is read ─────────────────────────
+
+    /** Null when the sound is short, or cannot be entered in the middle: then it is read in one go, as before. */
+    @Nullable
+    private Growing growing(@NonNull Uri uri, long startMs, long endMs, int lowHz, int presHz, int highHz, boolean presenceOn,
+                            @NonNull TapeGrowth.Look look, @NonNull TapeWaveformStyle style, @NonNull Callback callback) throws Exception {
+        Uri from = resolveDecodeUri(context, uri);
+        Probe probe = probe(from);
+        long start = Math.max(0, startMs), end = endMs >= FULL_END / 2 ? probe.durationUs / 1000 : endMs;
+        if (!probe.seekable || end - start < PARALLEL_MIN_SPAN_MS) return null;
+        return new Growing(uri, from, probe, startMs, endMs, start, end, lowHz, presHz, highHz, presenceOn, look, style, callback);
+    }
+
+    private final class Growing implements Runnable {
+        final Uri uri, from;
+        final long startMs, endMs, firstSample;
+        final int lowHz, presHz, highHz, rate;
+        final boolean presenceOn;
+        final TapeGrowth.Look look;
+        final TapeWaveformStyle style;
+        final Callback callback;
+        final TapeGrowth growth;
+        final long begun = System.nanoTime();
+        private long shownAt;
+
+        Growing(Uri uri, Uri from, Probe probe, long startMs, long endMs, long start, long end, int lowHz, int presHz, int highHz,
+                boolean presenceOn, TapeGrowth.Look look, TapeWaveformStyle style, Callback callback) {
+            this.uri = uri;
+            this.from = from;
+            this.startMs = startMs;
+            this.endMs = endMs;
+            this.lowHz = lowHz;
+            this.presHz = presHz;
+            this.highHz = highHz;
+            this.presenceOn = presenceOn;
+            this.look = look;
+            this.style = style;
+            this.callback = callback;
+            rate = probe.sampleRate;
+            firstSample = Math.round(start * (double) rate / 1000);
+            int frames = (int) Math.ceil((end - start) * (double) rate / 1000 / HOP);
+            growth = new TapeGrowth(frames, rate / (float) HOP, start, probe.durationUs / 1000, new int[]{lowHz, presHz, highHz}, presenceOn);
+        }
+
+        /** Reads on, on the one reading thread, until all is read or another sound's turn has come. */
+        @Override public void run() {
+            dropped = false;
+            List<Future<?>> all = new ArrayList<>();
+            try {
+                for (int i = 0; i < PARALLELISM; i++) all.add(WORKERS.submit(() -> { some(); return null; }));
+                for (Future<?> f : all) f.get();
+                if (dropped) return;
+                if (!growth.whole()) {
+                    executor.execute(this);   // behind the ones that wait
+                    return;
+                }
+                FLog.d(TAG, "Band extraction by stretches took " + (System.nanoTime() - begun) / 1_000_000 + "ms complete=" + growth.sound());
+                finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, growth.done());
+            } catch (Exception e) {
+                for (Future<?> f : all) f.cancel(true);
+                if (dropped || executor.isShutdown()) return;
+                FLog.w(TAG, "Reading by stretches failed; the sound is read in one go", e);
+                try {
+                    BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback::onProgress);
+                    if (!dropped) finish(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, callback, data);
+                } catch (Exception x) {
+                    if (dropped) return;
+                    FLog.e(TAG, "Band waveform extraction failed", x);
+                    callback.onError(x.getMessage() != null ? x.getMessage() : "extraction failed");
+                }
+            }
+        }
+
+        private void some() throws Exception {
+            for (boolean read = false; !dropped && !Thread.currentThread().isInterrupted(); read = true) {
+                if (read && !executor.getQueue().isEmpty() && growth.has(look.at())) return;
+                int[] s = growth.next(look.at());
+                if (s == null) return;
+                long a = firstSample + s[0] * (long) HOP, b = firstSample + s[1] * (long) HOP;
+                boolean sight = growth.seen(look.at(), s[0], s[1]);
+                Range r;
+                if (sight) SightFirst.begin();
+                try {
+                    r = extractRange(from, a, b, true, lowHz, presHz, highHz, presenceOn, null, n -> !growth.seen(look.at(), s[0], s[1])
+                            && (growth.wants(look.at()) || n >= growth.per && othersWant()));
+                } finally {
+                    if (sight) SightFirst.end();
+                }
+                if (dropped) return;
+                float[][] env = new float[r.env.length][];
+                for (int i = 0; i < env.length; i++) env[i] = r.env[i] == null ? null : r.env[i].a;
+                long late = r.firstSampleUs < 0 ? 0 : Math.round(r.firstSampleUs * (double) rate / 1_000_000) - a;
+                int after = (int) Math.max(0, late / HOP), to = s[1];
+                if (r.stopped) {   // something is wanted sooner: what is whole of this is kept, the rest is for later
+                    to = Math.min(to, s[0] + (after + r.env[0].n) / growth.per * growth.per);
+                    growth.back(to, s[1]);
+                    if (to == s[0]) continue;
+                }
+                growth.put(s[0], to, env, r.peak.a, r.env[0].n, after, r.stopped || r.complete);
+                show(growth.seen(look.at(), s[0], s[1]));
+            }
+        }
+
+        /** Whether a sound that waits has something in sight that is not read; one that was only just asked for counts as such. */
+        private boolean othersWant() {
+            for (Runnable w : executor.getQueue()) if (!(w instanceof Growing) || ((Growing) w).growth.wants(((Growing) w).look.at())) return true;
+            return false;
+        }
+
+        /** What is in sight is shown sooner than what is not: each time costs the screen a drawing. */
+        private void show(boolean inSight) {
+            long now = System.nanoTime() / 1_000_000;
+            synchronized (this) {
+                if (shownAt != 0 && now - shownAt < (inSight ? 250 : 700)) return;
+                shownAt = now;
+            }
+            if (growth.shape(style.smooth, style.contrast, style.perBandNormalize)) callback.onGrown(growth);
+        }
     }
 
     /** Synchronous extraction. Call off the main thread. */
@@ -277,7 +423,7 @@ public class BandWaveformExtractor {
         FloatList[] env;
         FloatList peak;
         long firstSampleUs = -1;
-        boolean complete;
+        boolean complete, stopped;
     }
 
     @NonNull
@@ -311,7 +457,7 @@ public class BandWaveformExtractor {
                                 progress.onProgress(f);
                             }
                         }
-                    })));
+                    }, null)));
         }
         List<Range> parts = new ArrayList<>();
         try {
@@ -364,7 +510,8 @@ public class BandWaveformExtractor {
     @NonNull
     private Range extractRange(@NonNull Uri uri, long gateStartSample, long gateEndSample,
                                boolean isLast, int lowHz, int presHz, int highHz,
-                               boolean presenceOn, @Nullable SampleProgress progress)
+                               boolean presenceOn, @Nullable SampleProgress progress,
+                               @Nullable java.util.function.IntPredicate stop)
             throws Exception {
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec codec = null;
@@ -491,6 +638,10 @@ public class BandWaveformExtractor {
                     codec.releaseOutputBuffer(outIdx, false);
                     drainStalls = 0;
                     if (reachedEnd) outputDone = true;
+                    else if (stop != null && stop.test(out.env[0].n)) {
+                        out.stopped = true;
+                        break;
+                    }
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     if (sound.changed(codec.getOutputFormat())) {   // (the pipelined way takes it from here)
                         throw new IllegalStateException("decodes at " + sound.rate + ", not " + sampleRate);

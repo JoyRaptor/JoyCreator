@@ -20,7 +20,7 @@ F=app/src/main/java/com/fadcam/ui/faditor
 printf -- '-cp "%s;%s"\n' "$OUT/classes" "$GSON" > "$OUT/runargs"
 javac @"$OUT/args" tools/jvm-harness/stubs/androidx/annotation/NonNull.java tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
   "$OUT/stand-in/SharedPreferences.java" "$OUT/stand-in/BandWaveformExtractor.java" \
-  studiokit/src/main/java/com/fadcam/ui/faditor/Studio.java app/src/main/java/cc/joycreator/tape/PeakLine.java \
+  studiokit/src/main/java/com/fadcam/ui/faditor/Studio.java app/src/main/java/cc/joycreator/tape/PeakLine.java app/src/main/java/cc/joycreator/tape/TapeGrowth.java \
   app/src/main/java/cc/joycreator/tape/TapeLook.java $F/model/BandedWaveformData.java $F/waveform/BandEnvelopeShaper.java \
   $F/waveform/ShapedTape.java $F/waveform/TapeWaveformStyle.java tools/jvm-harness/TapeLookTest.java || exit 1
 [ -f "$OUT/classes/TapeLookTest.class" ] || { echo "no TapeLookTest class: the compile did not run"; exit 1; }

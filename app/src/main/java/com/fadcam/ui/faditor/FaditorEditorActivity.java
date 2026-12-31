@@ -3567,6 +3567,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // From here this editor is the one on screen: its copy is the one to save (saveProjectNow).
         editorOnScreen = true;
+        if (noteWhenInFront != null) {
+            Runnable note = noteWhenInFront;
+            noteWhenInFront = null;
+            getWindow().getDecorView().post(note);
+        }
 
         // Files can change while we are backgrounded (the user goes to a file manager, or to the
         // sprite-sheet editor and relinks). Missing-frame state is cached to keep it off the draw
@@ -10577,6 +10582,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 @Override public void onVolumeCommitted() {
                     scheduleAutoSave();
                     recordVolumeEdit();   // one drag of the bar, one undo step (before 11-24: none)
+                    refreshVolumeFades();   // a film clip's fades work on a copy of its level and keys
                 }
             });
         }
@@ -10737,21 +10743,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         refreshVolumeFades();
     }
 
-    /** STU-w-fade: the picked sound's fades under its level, the same rows as in its drawer. Nothing for a film clip. */
+    /** The film clip whose fades the Volume panel shows (STU-w-vidsound), or null. */
+    @Nullable private ClipSound volumeFadesOf;
+
+    /** STU-w-fade: the fades of the picked sound, or of a film clip's own sound, under its level: the same rows as in its drawer. */
     private void refreshVolumeFades() {
         android.widget.LinearLayout place = findViewById(R.id.volume_fades);
         if (place == null) return;
         final AudioClip ac = selectedAudioClipOrNull();
-        if (place.getTag() == ac && ac != null) {
+        final Clip film = ac != null || volumeClipIsSilent() ? null : volumeClip();
+        final Object of = ac != null ? ac : film;
+        if (place.getTag() == of && of != null) {
+            if (film != null && volumeFadesOf != null) volumeFadesOf.readAgain();
             Object refresh = place.getChildCount() > 0 ? place.getChildAt(0).getTag(R.id.faditor_tag_row_refresh) : null;
             if (refresh instanceof Runnable) ((Runnable) refresh).run();
             return;
         }
         place.removeAllViews();
-        place.setTag(ac);
+        place.setTag(of);
+        volumeFadesOf = film == null ? null : new ClipSound(film);
         // A fade is written into the volume line, so the level shown above changes with it.
         if (ac != null && ac.getTrimmedDurationMs() > 0) {
             place.addView(com.fadcam.ui.faditor.tools.AudioDrawerTabs.fades(this, ac, soundHost(ac), this::refreshVolumeDrawer));
+        } else if (film != null && film.getTrimmedDurationMs() > 0) {
+            place.addView(com.fadcam.ui.faditor.tools.AudioDrawerTabs.fades(this, volumeFadesOf.synth, volumeFadesOf.host, this::refreshVolumeDrawer));
         }
     }
 
@@ -10873,6 +10888,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void updateVolumeUI(float volume, boolean muted) {
+        Clip chosen = getSelectedClip();   // nothing for Extract audio to take from a clip whose sound is off
+        if (toolAudio != null) toolAudio.setAlpha(chosen != null && chosen.isAudioMuted() ? 0.4f : 1f);
         // The Volume tile shows the object the Volume tool ACTS ON (selected audio clip, else a
         // selected PiP, else the main clip). Most callers pass the main clip's values -- and the
         // main clip index follows the playhead -- so with a song or a PiP selected the tile kept
@@ -13152,15 +13169,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.error(this, R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (clip.isAudioMuted()) {   // off, as Extract audio itself leaves it: a second time made a second, muted sound
+            JoyToast.warn(this, R.string.sound_extract_off, Toast.LENGTH_LONG).show();
+            return;
+        }
         // The clip the audio is taken FROM, by id: the work takes seconds and the selection can move.
         String from = clip.getId();
+        String called = soundNameOf(clip);
         long filmMs = clip.getSourceDurationMs();
         JoyToast.makeText(this, R.string.faditor_audio_extracting, Toast.LENGTH_SHORT).show();
         Uri film = clip.getSourceUri();
         audioExecutor.execute(() -> {
             File sound;
             try {
-                sound = cc.joycreator.sound.SoundCopy.of(this, film);
+                sound = cc.joycreator.sound.SoundCopy.of(this, film, called);
             } catch (java.io.InterruptedIOException leaving) {
                 return;   // the editor is closing
             }
@@ -13197,12 +13219,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             sound.delete();
             return;
         }
+        if (film.isAudioMuted()) {   // tapped twice: the first one has taken it out by now
+            sound.delete();
+            JoyToast.warn(this, R.string.sound_extract_off, Toast.LENGTH_LONG).show();
+            return;
+        }
         boolean wasMuted = film.isAudioMuted();
         float wasVolume = film.getVolumeLevel();
         // It plays what the clip played, where the clip plays NOW (12-22: it used to land at 0:00 at full length and 1x).
         Timeline timeline = project.getTimeline();
         AudioClip added = ExtractedSound.make(film, timeline.getClipStartMs(timeline.indexOfClip(film)), Uri.fromFile(sound), soundMs,
-                wasVolume, wasMuted, waveform, getString(R.string.faditor_audio_extract_current));
+                wasVolume, wasMuted, waveform, soundNameOf(film));
         timeline.addAudioClip(added);
         showAddedAudio(added);   // SPEC_U §3 + STU-4: drawn at once
         undoManager.recordAction(new EditActions.AddAudioClipAction(timeline, added, film, wasMuted, wasVolume));
@@ -13216,6 +13243,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         prepareAudioPlayer();
         scheduleAutoSave();
         JoyToast.done(this, R.string.faditor_audio_extracted, Toast.LENGTH_SHORT).show();
+    }
+
+    /** What the sound taken out of a clip is called: the clip's own name, else its film's. */
+    @NonNull
+    private String soundNameOf(@NonNull Clip clip) {
+        String own = com.fadcam.ui.faditor.model.ItemLabel.clean(clip.getName());
+        if (own != null) return own;
+        String file = clip.getDisplayName() != null ? clip.getDisplayName() : shownFileName(clip.getSourceUri());
+        return com.fadcam.ui.faditor.model.ItemLabel.audioFileName(file, getString(R.string.faditor_audio_extract_current));
     }
 
     /** The Sound tool is lit while the project has a sound of its own. */
@@ -19723,6 +19759,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // caption + overlay undo/redo is reflected on the timeline, and re-evaluate
         // the caption overlays for the current playhead.
         syncTimelineOverlays();
+        readWordsAgain();
+        filmHandlesAgain();
         // Rebuild the on-canvas text/image overlay layer from the (possibly
         // restored) model so overlay add/delete/move/keyframe undo is reflected
         // in the preview, then re-position it for the current playhead.
@@ -25667,6 +25705,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playerView.post(() -> {
             updatePreviewTransforms();
             if (overlayLayer != null) overlayLayer.rebuild();
+            if (transformOverlay != null) transformOverlay.refresh();   // its handles stood round the picture as it was
             if (spriteOverlayView != null) spriteOverlayView.invalidate();
             if (waveformOverlayView != null) waveformOverlayView.invalidate();
             if (captionOverlay != null) captionOverlay.invalidate();
@@ -33958,8 +33997,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         };
     }
 
+    /** The very clip the handles change: a replaced film (or an Undo) puts another one with the same id in its place. */
+    @Nullable private Clip transformSpineOf;
+
+    /** The handles over a film clip are those of the clip that is in the film now. */
+    private void filmHandlesAgain() {
+        Clip now = findClipById(transformSpineClipId);
+        if (now != null && now != transformSpineOf) enterSpineTransformMode(now);
+    }
+
     private void enterSpineTransformMode(@NonNull Clip clip) {
-        if (transformSpineClipId != null && transformSpineClipId.equals(clip.getId())
+        if (transformSpineOf == clip && clip.getId().equals(transformSpineClipId)
                 && transformOverlay != null && transformOverlay.host() != null) {
             transformOverlay.refresh();
             return;
@@ -33972,6 +34020,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         transformItemId = null;
         transformSpineClipId = clip.getId();
+        transformSpineOf = clip;
         transformPipClipId = null;
         transformSpriteId = null;
         transformVizId = null;
@@ -37307,8 +37356,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.AudioClip synth;
         final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host;
 
-        ClipSound(@NonNull Clip clip) {
-            this.clip = clip;
+        /** The clip as it is now, read into the stand-in: another control may have changed it since. */
+        void readAgain() {
             long clipStart;
             if (clip.isOverlayClip()) clipStart = clip.getOverlayStartMs();
             else {
@@ -37317,10 +37366,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     try { clipStart = editorTimeline.getSegmentStartTimeMs(idx); } catch (Exception e) { clipStart = 0; for (int i = 0; i < idx; i++) clipStart += project.getTimeline().getClip(i).getVisualDurationMs(); }
                 } else clipStart = 0;
             }
-            synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
             synth.setInPointMs(clip.getInPointMs()); synth.setOutPointMs(clip.getOutPointMs()); synth.setOffsetMs(clipStart); synth.setVolumeLevel(clip.getVolumeLevel()); synth.setMuted(clip.isAudioMuted());
             java.util.List<com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe> sk = new java.util.ArrayList<>(); for (Clip.VolumeKeyframe k : clip.getVolumeKeyframes()) sk.add(new com.fadcam.ui.faditor.model.AudioClip.VolumeKeyframe(k.timeMs, k.volume)); synth.setVolumeKeyframes(sk);
             synth.setPan(clip.getPan()); synth.setChannelMode(clip.getChannelMode()); synth.setPanKeys(clip.getPanKeys());
+        }
+
+        ClipSound(@NonNull Clip clip) {
+            this.clip = clip;
+            synth = new com.fadcam.ui.faditor.model.AudioClip(clip.getSourceUri(), clip.getSourceDurationMs());
+            readAgain();
             host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
                 private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
                 @Override public void refreshCards() { refreshClipSoundCards(clip); }
@@ -37365,8 +37419,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // stand-in to the clip. A snapshot of the clip taken here was the AFTER state, so the
                     // old undo restored the edit it was undoing (AUD-1b: found adding pan).
                     undoManager.recordAction(new EditActions.LambdaAction(label,
-                            () -> { redo.run(); afterUndoStep(); },
-                            () -> { undo.run(); afterUndoStep(); }));
+                            () -> { readAgain(); redo.run(); afterUndoStep(); },
+                            () -> { readAgain(); undo.run(); afterUndoStep(); }));
                 }
                 private void afterUndoStep() {
                     writeBack();
@@ -56731,12 +56785,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     final int relinkRow = takeRelinkPending();
+                    final String swapId = filmToReplace;
+                    filmToReplace = null;
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         android.content.ClipData several = result.getData().getClipData();
                         Uri uri = result.getData().getData();
                         if (uri == null && several != null && several.getItemCount() > 0) uri = several.getItemAt(0).getUri();
                         if (uri != null) {
-                            if (relinkRow == com.fadcam.ui.faditor.project.RelinkIndex.NONE && !overlayVideoPickerPending
+                            if (swapId != null) {
+                                replaceFilm(swapId, uri);
+                            } else if (relinkRow == com.fadcam.ui.faditor.project.RelinkIndex.NONE && !overlayVideoPickerPending
                                     && several != null && several.getItemCount() > 1) {
                                 onVideosPicked(several);
                             } else if (relinkRow != com.fadcam.ui.faditor.project.RelinkIndex.NONE) {
@@ -56996,11 +57054,171 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }).show(getSupportFragmentManager(), "soundSource");
     }
 
-    /** The tool "Replace sound": another file for the sound that is picked, where it lies. */
+    /** The film clip whose place the film asked of the phone takes, or null. */
+    @Nullable private String filmToReplace;
+
+    /** The tool "Replace": another file for the sound or the film clip that is picked, where it lies. */
     private void replaceSelectedSound() {
         AudioClip ac = selectedAudioClipOrNull();
-        if (ac == null) JoyToast.selectFirst(this, R.string.sound_replace_pick_first, Toast.LENGTH_SHORT).show();
-        else chooseSound(getString(R.string.sound_replace), ac.getId());
+        String layer = editorTimeline == null ? null : editorTimeline.getSelectedLayerItemId();
+        Clip film = selectedTargetClip();
+        if (ac != null) chooseSound(getString(R.string.sound_replace), ac.getId());
+        else if (film == null || film.isImageClip() || film.isGeneratedSlide() || (layer != null && !layer.equals(film.getId())))
+            JoyToast.selectFirst(this, R.string.sound_replace_pick_first, Toast.LENGTH_LONG).show();
+        else chooseFilmInPlaceOf(film.getId());
+    }
+
+    private void chooseFilmInPlaceOf(@NonNull String id) {
+        com.fadcam.ui.library.FilmSheet.toAdd(getString(R.string.film_replace)).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
+            @Override
+            public void film(@NonNull Uri other) { replaceFilm(id, other); }
+
+            @Override
+            public void fromThePhone() {
+                relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+                overlayVideoPickerPending = false;
+                filmToReplace = id;
+                videoPickerLauncher.launch(openDocumentIntent("video/*"));
+            }
+        }).show(getSupportFragmentManager(), "replaceVideoSource");
+    }
+
+    /**
+     * STU-w-vidsound: the film clip keeps its place, its length (as far as the other film reaches) and its edits; one Undo brings
+     * the old film back. What was made from the old recording goes with it, as in {@link #swapSound}, and that is said.
+     */
+    private void replaceFilm(@NonNull String id, @NonNull Uri picked) {
+        showRemuxProgress();
+        assetImportExecutor.execute(() -> {
+            Uri at = picked;
+            long ms = -1;
+            try {
+                at = copyUriToInternalStorage(picked, "videos");
+                if ("content".equals(at.getScheme())) {
+                    try {
+                        getContentResolver().takePersistableUriPermission(at, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (SecurityException ignored) { }
+                }
+                ms = getVideoDuration(at);
+            } catch (Exception e) {
+                FLog.w(TAG, "the other film cannot be read", e);
+            }
+            final Uri file = at;
+            final long lasts = ms;
+            final String called = shownFileName(picked);
+            runOnUiThread(() -> {
+                hideRemuxProgress();
+                if (isFinishing() || isDestroyed() || project == null) return;
+                if (lasts <= 0) JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                else putFilmInPlaceOf(id, file, called, lasts);
+            });
+        });
+    }
+
+    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs) {
+        final Timeline tl = project.getTimeline();
+        Clip found = findClipById(id);
+        if (found == null) for (Clip c : tl.getOverlayClips()) if (id.equals(c.getId())) found = c;
+        if (found == null) return;   // deleted while the film was read
+        final Clip was = found;
+        final Clip now = was.relinked(file);
+        now.setDisplayName(called);
+        trimToNewFile(was, now, lastsMs);
+        now.getTranscripts().clear();
+        now.setActiveTranscriptIndex(-1);
+        now.setCaptionBindings(java.util.Collections.emptyList());
+        now.setCaptionsEnabled(false);
+        now.setRemovedSpans(java.util.Collections.emptyList());
+        now.setSilenceCandidates(java.util.Collections.emptyList());
+        now.setCleanSoundFile(null);
+        now.setParkedCleanSound(null);
+        now.setCleanSoundKind(null);
+        resolvableCache.clear();
+        final int at = tl.indexOfClip(was);
+        if (at < 0) {   // a film on a layer
+            Runnable apply = () -> { tl.replaceOverlayClip(was, now); refreshAfterOverlayLayerChange(); };
+            Runnable restore = () -> { tl.replaceOverlayClip(now, was); refreshAfterOverlayLayerChange(); };
+            apply.run();
+            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.film_replace), apply, restore));
+        } else {
+            // Another length moves what comes after it: one bracket, as in applyRelink.
+            java.util.Map<String, Long> anchors = beginStructuralEdit();
+            try {
+                undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
+                tl.removeClip(at);
+                tl.addClip(at, now);
+            } finally {
+                endStructuralEdit(anchors, "replaceFilm");
+            }
+            seatFilmAt(tl, Math.max(0L, lastPlayheadAbsoluteMs), false);
+            syncTimelineOverlays();
+            refreshTotalTimeDisplay();
+        }
+        refreshToolRow();
+        readWordsAgain();
+        filmHandlesAgain();
+        rebindDrawerToModel();
+        captionsAtPlayhead();
+        saveProjectNow();
+        sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
+                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
+    }
+
+    /** The tab that opens the words went with them; it comes back with them. */
+    private boolean wordsTabWent;
+
+    /** Words went with a replaced film or sound, or came back with an Undo: the timeline and the open words follow. */
+    private void readWordsAgain() {
+        syncTimelineTranscript();
+        if (transcriptClipId == null || transcriptView == null) return;
+        Clip film = findClipById(transcriptClipId);
+        AudioClip sound = film == null ? findAudioClipById(transcriptClipId) : null;
+        if (film == null && sound == null) return;
+        if (currentTranscript != null) for (com.fadcam.ui.faditor.transcript.NamedTranscript t : film != null ? film.getTranscripts() : sound.getTranscripts())
+            if (t.transcript == currentTranscript) return;
+        com.fadcam.ui.faditor.transcript.Transcript now = film != null ? film.getTranscript() : sound.getTranscript();
+        if (now == currentTranscript) return;
+        currentTranscript = now;
+        if (now != null) transcriptView.setTranscript(now);
+        else updateModelChoiceReadyLabels();
+        transcriptView.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        transcriptModelChoice.setVisibility(now != null ? View.GONE : View.VISIBLE);
+        if (now == null) {
+            wordsTabWent = transcriptReopenTab.getVisibility() == View.VISIBLE;
+            transcriptReopenTab.setVisibility(View.GONE);
+        } else if (wordsTabWent) {
+            wordsTabWent = false;
+            if (!transcriptPanelOpen) transcriptReopenTab.setVisibility(View.VISIBLE);
+        }
+        refreshTranscriptVersionBar();
+    }
+
+    /** The captions over the picture are those of what is under the playhead now. */
+    private void captionsAtPlayhead() {
+        if (playheadPastFilm) goPastFilm(lastPlayheadAbsoluteMs);
+        else updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
+    }
+
+    /** What {@link #sayReplaced} has to say once this editor is in front again. */
+    @Nullable private Runnable noteWhenInFront;
+
+    /**
+     * What went with the old recording is said; an Undo brings it back together with the file. The phone's file box answers just
+     * before onResume, which may say that a film was saved, and one message takes the other's place: this one waits its turn.
+     *
+     * @param still whether the new file is still there; an Undo meanwhile leaves nothing to say
+     */
+    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
+        new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed() || !still.getAsBoolean()) return;
+                if (!editorOnScreen) noteWhenInFront = this;
+                else if (com.fadcam.ui.dialogkit.JoyBanner.showing() != null) editorTimeline.postDelayed(this, 250L);
+                else if (words || cuts) JoyToast.warn(FaditorEditorActivity.this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+                else JoyToast.done(FaditorEditorActivity.this, replaced, Toast.LENGTH_SHORT).show();
+            }
+        }.run();
     }
 
     /**
@@ -57032,7 +57250,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final String plain = getString(R.string.faditor_add_asset_audio);
         final String wasName = ac.getLabel(), newName = com.fadcam.ui.faditor.model.ItemLabel.audioFileName(shownFileName(uri), plain);
-        final boolean namedByFile = com.fadcam.ui.faditor.model.ItemLabel.audioFileName(shownFileName(ac.getSourceUri()), plain).equals(wasName);
+        final String wasFile = com.fadcam.ui.faditor.model.ItemLabel.audioFileName(shownFileName(ac.getSourceUri()), plain);
+        // An extracted sound is called by its film, its file the same with a number when there was one already; before 12-30
+        // every one was called "Extract from video".
+        final boolean namedByFile = wasFile.equals(wasName) || getString(R.string.faditor_audio_extract_current).equals(wasName)
+                || (wasName != null && wasFile.replaceFirst("_[0-9]+$", "").equals(cc.joycreator.sound.SoundCopy.fileName(wasName)));
         final EditActions.LambdaAction file = relinkSound(ac, uri, newName, ms);
         final int[] wave = ac.getWaveform();
         final java.util.List<com.fadcam.ui.faditor.transcript.NamedTranscript> words = new java.util.ArrayList<>(ac.getTranscripts());
@@ -57071,8 +57293,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         apply.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.sound_replace), apply, restore));
         afterAudioClipsReplaced(id);
+        readWordsAgain();
+        captionsAtPlayhead();
         saveProjectNow();
-        JoyToast.done(this, R.string.sound_replaced, Toast.LENGTH_SHORT).show();
+        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
     }
 
     /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */

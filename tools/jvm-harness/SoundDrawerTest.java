@@ -186,7 +186,7 @@ public class SoundDrawerTest {
         // AUD-1b: a video clip's / PiP's Sound tab offers pan; preview and export play it (behaviour: ClipPanTest)
         check(fea2.contains("AudioDrawerTabs.levelTab(ctx, synth, host, true)") && fea2.contains("clip.setChannelMode(synth.getChannelMode());"),
                 "video sound: the Sound tab offers pan and channel chips, written back to the clip");
-        check(fea2.contains("() -> { undo.run(); afterUndoStep(); }") && !fea2.contains("clip.setVolumeLevel(bv)"),
+        check(fea2.contains("() -> { readAgain(); undo.run(); afterUndoStep(); }") && !fea2.contains("clip.setVolumeLevel(bv)"),
                 "video sound: undo runs the tab's own before-state, not a snapshot taken after the edit");
         String em = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
         check(em.contains("vp.setPanShape(c);") && em.contains("vp.setChannelMode(clip.getChannelMode());"),

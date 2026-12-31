@@ -168,6 +168,17 @@ class FingerModesHost(
         }
     }
 
+    /**
+     * One finger went round nothing beside a brush: whoever did that may have meant to draw. That the pen draws is said once
+     * ever, with no button (owner, 12-31): letting a finger draw is a setting. True when it was said now.
+     */
+    fun fingerFoundNothing(): Boolean {
+        if (prefs.getBoolean(PREF_DRAW_TOLD, false)) return false
+        prefs.edit().putBoolean(PREF_DRAW_TOLD, true).apply()
+        screen.say("The pen draws. One finger selects, two move the page.")
+        return true
+    }
+
     private var from = 0f
     private var value: Float? = null
     private var steps = 0
@@ -235,6 +246,8 @@ class FingerModesHost(
         const val PREF = "finger_modes"
         /** Where the pen's buttons were kept before they joined the modes. */
         const val PREF_PEN_BEFORE = "pen_tricks"
+        /** It was said that the pen draws ([fingerFoundNothing]). */
+        const val PREF_DRAW_TOLD = "finger_draw_told"
         const val HISTORY_HINT = "Travel in time"
         const val STEP_DP = 26f
         const val SIZE_DOUBLES_DP = 90f

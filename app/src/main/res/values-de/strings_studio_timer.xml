@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Timer</string>
+    <string name="title_timer_off">Aus</string>
+    <string name="title_timer_down">Rückwärts zählen</string>
+    <string name="title_timer_up">Vorwärts zählen</string>
+    <string name="title_timer_of">Zählt</string>
+    <string name="title_timer_of_title">Dieser Titel</string>
+    <string name="title_timer_of_film">Ganzer Film</string>
+    <string name="title_timer_shows">Zeigt</string>
+    <string name="title_timer_frames">Bilder</string>
+    <string name="title_timer_thousandths">Tausendstel</string>
+    <string name="title_timer_note_title">Zählt vom Anfang bis zum Ende des Titels. „Aus“ bringt deine Wörter zurück.</string>
+    <string name="title_timer_note_film">Folgt der Zeit des Films. „Aus“ bringt deine Wörter zurück.</string>
+    <string name="title_timer_tip_off">Die getippten Wörter zeigen</string>
+    <string name="title_timer_tip_down">Den Titel in einen Countdown verwandeln</string>
+    <string name="title_timer_tip_up">Den Titel in einen Zähler verwandeln, der hochzählt</string>
+    <string name="title_timer_tip_of_title">Über die eigene Zeit dieses Titels zählen, vom Anfang bis zum Ende</string>
+    <string name="title_timer_tip_of_film">Mit der Zeit des Films zählen</string>
+    <string name="title_timer_tip_frames">Die Bilder nach den Sekunden zeigen</string>
+    <string name="title_timer_tip_thousandths">Tausendstelsekunden zeigen</string>
+    <string name="title_timer_tip_shows">Zeigen oder ausblenden: %1$s</string>
+    <string name="title_timer_undo_off">Timer aus</string>
+    <string name="title_timer_undo_of">Was der Timer zählt</string>
+    <string name="title_timer_undo_shows">Was der Timer zeigt</string>
+</resources>

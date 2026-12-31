@@ -43,3 +43,13 @@ test('the nearest line within a finger', () => {
   assert.equal(M.nearest(L, 50, 8, 18), L[0]);
   assert.equal(M.nearest(L, 50, 30, 18), null);
 });
+
+test('from the engine: only his own devices, what he took off is gone, and a folder this device does not hold is there too', () => {
+  const col = { name: 'x', stops: ['#ffffff'] }, look = { here: 'phone', me: col, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, kind: 'computer', color: col }, { id: 'b', name: 'Fold', mine: true, kind: 'phone', color: col }, { id: 'g', name: 'Guest', mine: false, kind: 'computer', color: col }] };
+  const s = M.from({ folders: [{ id: 'm', name: 'Music', on: [{ device: 'a', how: 'same', now: 'same', files: 100, bytes: 9e9, behind: 0, want: 'on' }, { device: 'b', how: 'receives', now: 'room', files: 25, bytes: 1e9, behind: 75, want: 'receive' }, { device: 'g', how: 'same', now: 'same', files: 100, want: 'on' }] },
+    { id: 'n', name: 'Notes', on: [{ device: 'here', how: 'same', now: 'working', files: 50, behind: 50, want: 'on' }, { device: 'a', how: 'same', now: 'same', files: 100, want: 'off' }, { device: 'b', want: 'on', waits: true }] }] }, look);
+  assert.deepEqual(s.devices.map(d => d.id), ['here', 'a', 'b']);
+  assert.deepEqual(s.lines.map(l => [l.folder, l.device, l.mode, l.is, l.part]), [['m', 'a', 'same', 'done', 1], ['m', 'b', 'copy', 'room', .25], ['n', 'here', 'same', 'moving', .5], ['n', 'b', 'same', 'waits', 0]]);
+  assert.equal(M.told(s.lines[2], s.devices[0]), 'is on its way to this phone, 50 files to come.');
+  assert.equal(s.folders[0].bytes, 9e9);
+});

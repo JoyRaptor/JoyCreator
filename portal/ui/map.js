@@ -22,7 +22,7 @@
   // Where everything stands in a room of this size. It may be taller than the room: then the map scrolls as one.
   const LOW = 46, HIGH = 88;
   function layout(folders, devices, w, h) {
-    const wide = Math.min(w, 860), left = (w - wide) / 2, side = Math.max(112, Math.min(230, wide * .335)), n = Math.max(folders, devices, 1);
+    const wide = Math.min(w, 860), left = (w - wide) / 2, side = Math.max(112, Math.min(230, wide * (wide < 420 ? .36 : .335))), n = Math.max(folders, devices, 1);
     const tall = Math.max(h, n * LOW + 8), col = k => { const step = Math.min(HIGH, (tall - 8) / Math.max(1, k)), top = (tall - step * k) / 2; return Array.from({ length: k }, (_, i) => top + step * (i + .5)); };
     return { w, tall, side, left, x1: left + side, x2: left + wide - side, f: col(folders), d: col(devices), step: Math.min(HIGH, (tall - 8) / n) };
   }
@@ -36,12 +36,31 @@
     return best;
   }
 
+  // From the engine's `folder_map`: `on` has one entry for each device that keeps the folder or is wished to. 'here' is this device.
+  // Only his own devices are on the map, and what he has taken off is gone from it at once, also where the device is away.
+  const WHY = ['asks', 'paused', 'missing', 'stuck'];
+  function from(r, look) {
+    const me = { id: 'here', name: '', me: true, kind: look.here === 'phone' ? 'phone' : 'computer', color: look.me, state: 'online', room: r.room }, own = (look.devices || []).filter(d => d.mine);
+    const lines = [], folders = (r.folders || []).map(f => {
+      const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0));
+      for (const x of L) {
+        if (x.want === 'off' || x.device !== 'here' && !own.some(d => d.id === x.device)) continue;
+        const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), part = !x.how ? 0 : behind ? Math.max(0, all - behind) / all : 1, why = WHY.includes(x.now) ? x.now : '';
+        lines.push({ folder: f.id, device: x.device, mode: /^(receives|copy)$/.test(x.how || (x.want === 'receive' ? 'receives' : '')) ? 'copy' : 'same', is: x.now === 'room' ? 'room' : x.waits || why ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left: 0, togo: behind, why });
+      }
+      return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
+    });
+    return { folders, devices: [me, ...own.map(d => ({ id: d.id, name: d.name, kind: d.kind, color: d.color, state: d.state }))], lines, walls: { ...look.walls, here: look.walls && look.walls.me } };
+  }
+
   // What is said of one line: where the folder is, and how far.
   const here = d => d.me ? `this ${d.kind === 'phone' ? 'phone' : 'computer'}` : d.name;
   function told(l, d) {
     const on = here(d);
-    if (l.is === 'room') return `waits for ${size(l.left)} of room on ${on}. It goes on by itself.`;
-    if (l.is === 'moving') return `is on its way to ${on}${l.left ? `, ${size(l.left)} to come` : ''}.`;
+    const come = l.left ? size(l.left) : l.togo ? `${l.togo.toLocaleString('en-US')} file${l.togo === 1 ? '' : 's'}` : '';
+    if (l.why) return { asks: `waits for your yes on ${on}.`, paused: `is paused on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that ${on} cannot open right now.` }[l.why];
+    if (l.is === 'room') return `waits for ${l.left ? size(l.left) + ' of ' : ''}room on ${on}. It goes on by itself.`;
+    if (l.is === 'moving') return `is on its way to ${on}${come ? `, ${come} to come` : ''}.`;
     if (l.is === 'waits' || d.state === 'offline' && l.part < 1) return `goes to ${on} when it is back.`;
     return l.mode === 'copy' ? `has a safe copy on ${on}. What is deleted elsewhere stays there.` : `is the same on ${on}.`;
   }
@@ -115,7 +134,7 @@
 .pm-n i{position:absolute;top:50%;width:7px;height:7px;margin:-3.500px;border-radius:50%;background:#4a4468}.pm-n.f i{right:-8px}.pm-n.d i{left:-8px;background:var(--c)}.pm-n.away{opacity:.6}.pm-n.faint{opacity:.35}.pm-n.mine span{color:#fff}.pm-n.mine>svg{filter:drop-shadow(0 0 9px color-mix(in srgb,var(--c) 70%,transparent))}
 .pm-n.has span{color:#fff}.pm-n.free span{color:#a49ec2}.pm-n.free>svg{opacity:.45}.pm-n.free i{width:15px;height:15px;margin:-7.500px;background:linear-gradient(#cfc8ee,#cfc8ee) center/9px 1.500px no-repeat,linear-gradient(#cfc8ee,#cfc8ee) center/1.500px 9px no-repeat,#0b0912;box-shadow:0 0 0 1px #57507a}.pm-n:focus-visible{outline:2px solid #ff4f9a;outline-offset:-4px;border-radius:14px}.pm-n:hover span{color:#fff}
 .pm-f{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-height:112px;padding:8px 16px 14px;box-sizing:border-box}.pm-f p{margin:0;font-size:14px;line-height:1.350;color:#c3bfda;text-align:center}.pm-f b{color:#fff}.pm-b,.pm-seg button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#1d1830;color:#f3f0ff;font:600 14px Archivo,system-ui,sans-serif}.pm-seg{display:flex;background:#1d1830;border-radius:22px}.pm-seg button{background:none;color:#a49ec2}.pm-seg button[aria-checked=true]{background:#3a2f5e;color:#fff}
-@media(min-width:700px){.pm-f{min-height:64px}.pm-n{font-size:15px}}@media(prefers-reduced-motion:reduce){.pm-l .run{animation:none;opacity:0}.pm-l,.pm-n{transition:none}}`;
+.pm .pm-in button.pm-n{background:none;box-shadow:none;border-radius:12px;min-height:0;min-width:0;font:500 13px/1.200 Archivo,system-ui,sans-serif}@media(max-width:480px){.pm .pm-in button.pm-n{font-size:12.500px;font-stretch:100%;gap:5px;padding-left:4px}.pm .pm-in button.pm-n.d{padding:0 4px 0 12px}.pm-n.f>svg,.pm-n.f>img{width:30px;height:30px}.pm-n.d>.pm-dv{width:32px;height:27px}}@media(min-width:700px){.pm-f{min-height:64px}.pm .pm-in button.pm-n{font-size:15px}}@media(prefers-reduced-motion:reduce){.pm-l .run{animation:none;opacity:0}.pm-l,.pm-n{transition:none}}`;
 
   // On a page: `ask(what, args)` tells the engine; `close` leaves. The page gives the news with `update`.
   function open(box, first, ask) {
@@ -155,6 +174,6 @@
     return { update(more) { Object.assign(s, more); for (const f of s.folders) if (!s.order.includes(f.id)) s.order.push(f.id); show(); }, back() { if (!s.pick) return false; s.pick = s.last = null; s.wrong = ''; show(); return true; }, close() { watch.disconnect(); box.textContent = ''; } };
   }
 
-  const api = { open, order, layout, nearest, told, tapped, last, draw, foot, spot, device, STYLE };
+  const api = { open, from, order, layout, nearest, told, tapped, last, draw, foot, spot, device, STYLE };
   if (typeof module !== 'undefined') module.exports = api; else root.PortalMap = api;
 })(typeof window !== 'undefined' ? window : globalThis);

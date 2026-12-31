@@ -37,6 +37,7 @@ body.live #livebar.bad{height:auto;min-height:46px}body.live #livebar.bad p{whit
 body.live #livebar{display:flex;flex:none;align-items:center;gap:8px;height:52px;padding:0 14px 8px;background:#07060d}#livebar p:empty{display:none}#livebar p:empty~button{flex:1}
 body.live #livebar p{flex:1;margin:0;text-align:center;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #livebar button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;background:none;font:600 14px Archivo,system-ui,sans-serif;font-stretch:112%;color:#c3bfda}#livebar svg{width:20px;height:20px;fill:#fff}#livebar svg .s{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#livebar svg .k{fill:#07060d}#livebar svg .ks{fill:none;stroke:#07060d;stroke-width:1.8;stroke-linecap:round}
+#livebar button[data-l="play"]{flex:none!important;width:64px;padding:0}#livebar button[data-l="play"] svg{width:26px;height:26px;stroke-width:3}#livebar button[data-l="play"] svg .s{stroke-width:4}#livebar button[data-l="play"][hidden],#livebar.none button[data-l="play"],#livebar.bad button[data-l="play"]{display:none}
 body.live #livebar.bad{background:#5a1230}
 body.live #stage{flex:1;width:100%;max-height:none;border-radius:0}
 body.live #say{display:none}

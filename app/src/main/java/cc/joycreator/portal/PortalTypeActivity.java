@@ -107,6 +107,7 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         auto = getIntent().getBooleanExtra(AUTO, false);
         hiddenByField = getIntent().getBooleanExtra(SECRET, false);
         omnibar();
+        loud = new PortalFarVolume(this, (command, then) -> ask(command, reply -> then.with(reply.optBoolean("ok") ? reply.optJSONObject("data") : null)));
         hub.engine.addListener(events);
         devices();
     }
@@ -190,6 +191,13 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
             if (why.contains("needs the newest")) plain();
             else if (!why.contains("be reached")) wrong(why);         // that it is away, the list of devices says
         });
+    }
+
+    /** The phone's volume buttons turn the computer. */
+    @Nullable private PortalFarVolume loud;
+
+    @Override public boolean dispatchKeyEvent(@NonNull android.view.KeyEvent e) {
+        return loud != null && loud.key(e, !watched) || super.dispatchKeyEvent(e);
     }
 
     private void devices() {
@@ -514,7 +522,8 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         }
         JSONObject d = in.optJSONObject("data");
         if (d == null || desk == null) return;
-        if ("field".equals(name) && to.equals(d.optString("id"))) {
+        if ("media".equals(name)) loud.heard(d);
+        else if ("field".equals(name) && to.equals(d.optString("id"))) {
             String field = d.optString("field");
             if ("none".equals(field)) {
                 // The field was left: the keyboard goes too.
@@ -535,12 +544,14 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         if (desk == null) return;
         LEFT.remove(to);                        // it still stands in the box
         if (!watched) watch();
+        loud.to(to, computer);
     }
 
     /** Out of sight nothing is held over there, and it need not tell of its windows. */
     @Override
     protected void onStop() {
         if (desk != null) {
+            loud.to("", "");
             turnEnd();
             desk.keys.letGo();
             String words = desk.keys.draft();

@@ -114,6 +114,45 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         }
     }
 
+    /** Each kind in it by itself: how many, how many bytes, from when to when. The bytes of a silent sound are few and all alike. */
+    static String kindsIn(File film) throws Exception {
+        StringBuilder b = new StringBuilder();
+        for (int track = 0, tracks = 1; track < tracks; track++) {
+            android.media.MediaExtractor x = new android.media.MediaExtractor();
+            try {
+                x.setDataSource(film.getAbsolutePath());
+                tracks = x.getTrackCount();
+                if (tracks == 0) return "nothing";
+                x.selectTrack(track);
+                java.nio.ByteBuffer one = java.nio.ByteBuffer.allocate(4 << 20);
+                int n = 0, least = Integer.MAX_VALUE, most = 0;
+                long bytes = 0, from = -1, to = -1;
+                for (int size; (size = x.readSampleData(one, 0)) >= 0; x.advance()) {
+                    n++;
+                    bytes += size;
+                    least = Math.min(least, size);
+                    most = Math.max(most, size);
+                    to = x.getSampleTime() / 1000;
+                    if (from < 0) from = to;
+                }
+                b.append(b.length() == 0 ? "" : "; ").append(x.getTrackFormat(track).getString(android.media.MediaFormat.KEY_MIME)).append(": ").append(n);
+                if (n > 0) b.append(", ").append(bytes).append(" bytes, each ").append(least).append(" to ").append(most).append(", ").append(from).append(" to ").append(to).append(" ms");
+            } finally {
+                x.release();
+            }
+        }
+        return b.toString();
+    }
+
+    /** A file of a few kilobytes, byte for byte, in the log: what Android's reader leaves out can be read from that. */
+    static void bytesOf(File film) throws Exception {
+        if (film.length() > 30_000) return;
+        String all = android.util.Base64.encodeToString(java.nio.file.Files.readAllBytes(film.toPath()), android.util.Base64.NO_WRAP);
+        for (int at = 0; at < all.length(); at += 3000) {
+            Log.i(TAG, "bytes of " + film.getName() + " from " + at + ": " + all.substring(at, Math.min(all.length(), at + 3000)));
+        }
+    }
+
     /** The camera's picture moves: a picture left standing has its colours too. */
     void moves(String what) {
         until(what, 25_000, () -> {
@@ -284,7 +323,7 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     /** The camera take's notification as Android has it now: its words, then its buttons. */
     String notice() { return notice(1); }
 
-    /** 1 is one camera's, 12 the one of two cameras. */
+    /** 1 is one camera's; two cameras' is 2 with the old recorder and 12 with ours. */
     String notice(int id) {
         for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
             if (n.getId() != id) continue;

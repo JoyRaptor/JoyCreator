@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">Visualizer gelombang</string>
     <string name="studio_tape_follows_volume">Pita mengikuti volume</string>
     <string name="studio_tape_follows_volume_hint">Lebih keras berarti lebih tinggi, dan rata di tempat suara terpotong. Mati: ukuran pita tetap. Merah di tepinya menandai suara terpotong pada keduanya.</string>
+    <string name="studio_tape_look_undo">Setelan pita</string>
+    <string name="studio_tape_look_copy">Salin setelan pita</string>
+    <string name="studio_tape_look_paste">Tempel setelan pita</string>
+    <string name="studio_tape_look_here">Pakai untuk proyek ini</string>
+    <string name="studio_tape_look_new">Pakai untuk ini dan proyek baru</string>
+    <string name="studio_tape_look_copied">Setelan pita disalin sebagai teks</string>
+    <string name="studio_tape_look_pasted">Setelan pita ditempel</string>
+    <string name="studio_tape_look_bad">Ini bukan setelan pita. Tidak ada yang diubah.</string>
+    <string name="studio_tape_look_kept_here">Disimpan untuk proyek ini</string>
+    <string name="studio_tape_look_kept_new">Disimpan di sini, dan proyek baru mulai seperti ini</string>
     <string name="studio_addasset_ai_slide">Slide AI (beranimasi)</string>
     <string name="studio_addasset_fx_layer">Lapisan penyesuaian FX</string>
     <string name="studio_addasset_sprite">Sprite</string>

@@ -5,7 +5,9 @@ import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.Studio;
 
 import android.app.Dialog;
-import android.content.SharedPreferences;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -26,14 +28,23 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.dialogkit.JoyToast;
+import com.fadcam.ui.faditor.SheetKit;
+
+import cc.joycreator.tape.TapeDefault;
+import cc.joycreator.tape.TapeLook;
+import cc.joycreator.tape.TapeLooks;
 
 /**
- * Settings → "Waveform visualizer": edits the global {@link TapeWaveformStyle} live. Built
+ * Settings → "Waveform visualizer": edits the open project's {@link TapeWaveformStyle} live. Built
  * programmatically in the dark editor theme (matching {@code FilterBottomSheet}). Every control
- * writes straight back into the {@link TapeWaveformStyle} handed to {@link #newInstance}, persists
- * it to the app's default SharedPreferences, and fires {@link Listener#onStyleChanged(boolean)} so
+ * writes straight back into the {@link TapeWaveformStyle} handed to {@link #newInstance}
+ * and fires {@link Listener#onStyleChanged(boolean)} so
  * the host can react — passing {@code true} only when a crossover/presence change means the cached
- * band envelopes must be re-EXTRACTED (expensive) rather than just re-shaped/redrawn (cheap).
+ * band envelopes must be re-EXTRACTED (expensive) rather than just re-shaped/redrawn (cheap). Then
+ * {@link Listener#onKept} hands over the whole set for the project, once for each touch: a crossover is not even tried before the
+ * finger is off its slider, as every step would read the sounds again. The buttons at the foot: this project only, or also the
+ * default for new ones; the set goes from project to project as text by Copy and Paste.
  *
  * <p>The style + listener are held as plain (non-persisted) fields set right after construction;
  * the sheet is shown transiently from the editor, matching how the other faditor sheets carry live
@@ -44,6 +55,9 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
     /** Host hook: the style changed. {@code crossoversChanged} true → re-extract, else re-shape. */
     public interface Listener {
         void onStyleChanged(boolean crossoversChanged);
+
+        /** A change is made, not just tried: the project keeps {@code look} (cc.joycreator.tape.TapeLook). */
+        void onKept(@NonNull String look);
     }
 
     // Crossover Hz slider bounds (shared min so SeekBar progress == hz - HZ_MIN).
@@ -144,7 +158,74 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding((int) (20 * dp), (int) (8 * dp), (int) (20 * dp), (int) (28 * dp));
         scroll.addView(root);
+        LinearLayout sheet = new LinearLayout(requireContext());
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        sheet.addView(foot(root, dp));
+        controls(root, dp);
+        return sheet;
+    }
 
+    /** Which projects the settings are for. Always in sight, under the settings that scroll. */
+    @NonNull
+    private View foot(@NonNull LinearLayout controls, float dp) {
+        LinearLayout foot = new LinearLayout(requireContext());
+        foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setPadding((int) (20 * dp), (int) (8 * dp), (int) (20 * dp), (int) (12 * dp));
+        LinearLayout text = new LinearLayout(requireContext());
+        text.addView(SheetKit.pillButton(requireContext(), getString(R.string.studio_tape_look_copy), false, v -> copy()), half(0));
+        text.addView(SheetKit.pillButton(requireContext(), getString(R.string.studio_tape_look_paste), false, v -> paste(controls, dp)), half((int) (8 * dp)));
+        foot.addView(text);
+        foot.addView(SheetKit.pillButton(requireContext(), getString(R.string.studio_tape_look_here), false, v -> use(false)), under(dp));
+        foot.addView(SheetKit.pillButton(requireContext(), getString(R.string.studio_tape_look_new), false, v -> use(true)), under(dp));
+        return foot;
+    }
+
+    private static LinearLayout.LayoutParams half(int gap) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        p.setMarginStart(gap);
+        return p;
+    }
+
+    private static LinearLayout.LayoutParams under(float dp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = (int) (8 * dp);
+        return p;
+    }
+
+    private void copy() {
+        if (style == null) return;
+        ((ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(
+                ClipData.newPlainText(getString(R.string.studio_tape_look_undo), TapeLook.text(style)));
+        JoyToast.done(requireContext(), R.string.studio_tape_look_copied, JoyToast.LENGTH_SHORT).show();
+    }
+
+    private void paste(@NonNull LinearLayout controls, float dp) {
+        if (style == null) return;
+        ClipData d = ((ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
+        TapeWaveformStyle now = new TapeWaveformStyle();
+        TapeLook.copy(style, now);
+        if (d == null || d.getItemCount() == 0 || !TapeLook.read(String.valueOf(d.getItemAt(0).coerceToText(requireContext())), now)) {
+            JoyToast.error(requireContext(), R.string.studio_tape_look_bad, JoyToast.LENGTH_LONG).show();
+            return;
+        }
+        boolean splits = TapeLook.splitsDiffer(now, style);
+        TapeLook.copy(now, style);
+        controls.removeAllViews();
+        controls(controls, dp);
+        commit(splits);
+        JoyToast.done(requireContext(), R.string.studio_tape_look_pasted, JoyToast.LENGTH_SHORT).show();
+    }
+
+    private void use(boolean forNewToo) {
+        if (style == null) return;
+        if (listener != null) listener.onKept(TapeLook.text(style));
+        if (forNewToo) TapeDefault.set(requireContext(), TapeLook.text(style));
+        JoyToast.done(requireContext(), forNewToo ? R.string.studio_tape_look_kept_new : R.string.studio_tape_look_kept_here, JoyToast.LENGTH_SHORT).show();
+        dismiss();
+    }
+
+    private void controls(@NonNull LinearLayout root, float dp) {
         // Grabber handle — a round rail (record 06 .dgrab), not a square bar.
         View grabber = new View(requireContext());
         GradientDrawable grabBg = new GradientDrawable();
@@ -185,7 +266,7 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             style.analyzeEager = checked;
             eagerHint.setText(checked
                     ? "Analyzed at import." : "Analyzed when a clip is first opened.");
-            commit(false); // timing only — no re-extract / re-shape needed
+            TapeLooks.setReadAtOnce(requireContext(), checked);   // for every project; nothing to draw anew
         });
 
         // ── Crossovers ───────────────────────────────────────────────
@@ -204,8 +285,10 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             int v = HZ_MIN + lowBar.getProgress();
             // keep low < pres (leave a 10 Hz guard)
             if (v >= style.presHz) { v = Math.max(HZ_MIN, style.presHz - 10); lowBar.setProgress(v - HZ_MIN); }
-            style.lowHz = v;
             lowValue.setText(hz(v));
+        }, () -> {
+            if (style == null) return;
+            style.lowHz = HZ_MIN + lowBar.getProgress();
             commit(true);
         }));
         presBar.setOnSeekBarChangeListener(new SimpleSeek(() -> {
@@ -213,16 +296,20 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             int v = HZ_MIN + presBar.getProgress();
             if (v <= style.lowHz) { v = style.lowHz + 10; presBar.setProgress(v - HZ_MIN); }
             if (v >= style.highHz) { v = style.highHz - 10; presBar.setProgress(v - HZ_MIN); }
-            style.presHz = v;
             presValue.setText(hz(v));
+        }, () -> {
+            if (style == null) return;
+            style.presHz = HZ_MIN + presBar.getProgress();
             commit(true);
         }));
         highBar.setOnSeekBarChangeListener(new SimpleSeek(() -> {
             if (style == null) return;
             int v = HZ_MIN + highBar.getProgress();
             if (v <= style.presHz) { v = Math.min(HZ_MAX, style.presHz + 10); highBar.setProgress(v - HZ_MIN); }
-            style.highHz = v;
             highValue.setText(hz(v));
+        }, () -> {
+            if (style == null) return;
+            style.highHz = HZ_MIN + highBar.getProgress();
             commit(true);
         }));
 
@@ -264,8 +351,8 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             if (style == null) return;
             style.contrast = fromProgress(contrastBar.getProgress(), CONTRAST_MIN, CONTRAST_MAX);
             contrastValue.setText(f2(style.contrast));
-            commit(false);
-        }));
+            if (listener != null) listener.onStyleChanged(false);
+        }, () -> commit(false)));
 
         final TextView smoothValue = new TextView(requireContext());
         SeekBar smoothBar = floatRow(root, dp, "Smooth",
@@ -274,8 +361,8 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
             if (style == null) return;
             style.smooth = fromProgress(smoothBar.getProgress(), SMOOTH_MIN, SMOOTH_MAX);
             smoothValue.setText(f2(style.smooth));
-            commit(false);
-        }));
+            if (listener != null) listener.onStyleChanged(false);
+        }, () -> commit(false)));
 
         // ── FX ───────────────────────────────────────────────────────
         sectionHeader(root, dp, "Effects");
@@ -283,8 +370,6 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
         fxCheck(root, "Rounded", style.fxRound, checked -> { if (style != null) { style.fxRound = checked; commit(false); } });
         fxCheck(root, "Peak sparks", style.fxSparks, checked -> { if (style != null) { style.fxSparks = checked; commit(false); } });
         fxCheck(root, "Overlap tint", style.fxTint, checked -> { if (style != null) { style.fxTint = checked; commit(false); } });
-
-        return scroll;
     }
 
     // ── Row builders ─────────────────────────────────────────────────
@@ -507,13 +592,11 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
 
     // ── Commit / persist ─────────────────────────────────────────────
 
-    /** Persist the style and notify the host. {@code crossoversChanged} → host must re-extract. */
+    /** A change is made: the host draws it and the project keeps it. {@code crossoversChanged} → host must re-extract. */
     private void commit(boolean crossoversChanged) {
-        if (style == null) return;
-        SharedPreferences p =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(requireContext());
-        style.saveTo(p);
-        if (listener != null) listener.onStyleChanged(crossoversChanged);
+        if (style == null || listener == null) return;
+        listener.onStyleChanged(crossoversChanged);
+        listener.onKept(TapeLook.text(style));
     }
 
     // ── Small helpers ────────────────────────────────────────────────
@@ -585,15 +668,25 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
         return String.format(java.util.Locale.US, "%.2f", v);
     }
 
-    /** Fire an action on progress change (from the user) and on stop; debounces nothing heavy. */
+    /** {@code moved} at every step a person makes; {@code done} once, when the finger is off (at every step of a keyboard). */
     private static final class SimpleSeek implements SeekBar.OnSeekBarChangeListener {
-        private final Runnable onChange;
-        SimpleSeek(Runnable onChange) { this.onChange = onChange; }
-        @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-            if (fromUser) onChange.run();
+        private final Runnable moved, done;
+        private boolean held;
+        SimpleSeek(Runnable moved, Runnable done) {
+            this.moved = moved;
+            this.done = done;
         }
-        @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-        @Override public void onStopTrackingTouch(SeekBar seekBar) { onChange.run(); }
+        @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+            if (!fromUser) return;
+            moved.run();
+            if (!held) done.run();
+        }
+        @Override public void onStartTrackingTouch(SeekBar seekBar) { held = true; }
+        @Override public void onStopTrackingTouch(SeekBar seekBar) {
+            held = false;
+            moved.run();
+            done.run();
+        }
     }
 
     private interface BoolSink { void set(boolean value); }

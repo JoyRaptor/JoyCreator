@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">Waveform visualizer</string>
     <string name="studio_tape_follows_volume">Tape follows the volume</string>
     <string name="studio_tape_follows_volume_hint">Louder is taller, and flat where it clips. Off: the tape keeps its size. Red at its edges marks clipping either way.</string>
+    <string name="studio_tape_look_undo">Tape settings</string>
+    <string name="studio_tape_look_copy">Copy tape settings</string>
+    <string name="studio_tape_look_paste">Paste tape settings</string>
+    <string name="studio_tape_look_here">Use for this project</string>
+    <string name="studio_tape_look_new">Use for this and new projects</string>
+    <string name="studio_tape_look_copied">Tape settings copied as text</string>
+    <string name="studio_tape_look_pasted">Tape settings pasted</string>
+    <string name="studio_tape_look_bad">These are not tape settings. Nothing was changed.</string>
+    <string name="studio_tape_look_kept_here">Kept for this project</string>
+    <string name="studio_tape_look_kept_new">Kept here, and new projects start like this</string>
     <string name="studio_addasset_ai_slide">AI slide (animated)</string>
     <string name="studio_addasset_fx_layer">FX adjustment layer</string>
     <string name="studio_addasset_sprite">Sprite</string>

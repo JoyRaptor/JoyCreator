@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">Lainekuju visualiseerija</string>
     <string name="studio_tape_follows_volume">Heliriba järgib helitugevust</string>
     <string name="studio_tape_follows_volume_hint">Valjem on kõrgem ja lame seal, kus heli lõigatakse. Väljas: riba suurus ei muutu. Punane servades näitab lõikumist mõlemal juhul.</string>
+    <string name="studio_tape_look_undo">Heliriba seaded</string>
+    <string name="studio_tape_look_copy">Kopeeri seaded</string>
+    <string name="studio_tape_look_paste">Kleebi seaded</string>
+    <string name="studio_tape_look_here">Kasuta selles projektis</string>
+    <string name="studio_tape_look_new">Kasuta selles ja uutes projektides</string>
+    <string name="studio_tape_look_copied">Heliriba seaded kopeeriti tekstina</string>
+    <string name="studio_tape_look_pasted">Heliriba seaded kleebiti</string>
+    <string name="studio_tape_look_bad">Need ei ole heliriba seaded. Midagi ei muudetud.</string>
+    <string name="studio_tape_look_kept_here">Jäeti sellele projektile</string>
+    <string name="studio_tape_look_kept_new">Jäeti siia ja uued projektid algavad nii</string>
     <string name="studio_addasset_ai_slide">AI slaid (animeeritud)</string>
     <string name="studio_addasset_fx_layer">FX korrektsioonikiht</string>
     <string name="studio_addasset_sprite">Sprait</string>

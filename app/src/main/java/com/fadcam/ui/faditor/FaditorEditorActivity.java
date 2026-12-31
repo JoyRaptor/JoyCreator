@@ -13109,7 +13109,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * AV4: open the "Waveform visualizer" settings sheet, bound to the timeline's LIVE
      * {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} so every control edits (and the
-     * sheet persists) the same instance the renderer draws from. The sheet's listener routes back
+     * project keeps) the same instance the renderer draws from. The sheet's listener routes back
      * into the timeline: crossover changes re-extract, cheap knobs re-shape/redraw.
      */
     private void openWaveformVisualizerSheet() {
@@ -13117,10 +13117,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.waveform.TapeWaveformStyle style = editorTimeline.getTapeStyle();
         com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet sheet =
                 com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet.newInstance(style);
-        sheet.setListener(crossoversChanged -> {
-            if (editorTimeline != null) editorTimeline.onTapeStyleChanged(crossoversChanged);
+        sheet.setListener(new com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet.Listener() {
+            @Override public void onStyleChanged(boolean crossoversChanged) { editorTimeline.onTapeStyleChanged(crossoversChanged); }
+
+            @Override public void onKept(@NonNull String look) {
+                String was = project == null ? null : project.getTimeline().getTapeLook();
+                if (project == null || look.equals(was)) return;
+                keepTapeLook(look);
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tape_look_undo),
+                        () -> keepTapeLook(look), () -> keepTapeLook(was)));
+            }
         });
         sheet.show(getSupportFragmentManager(), "waveformVisualizer");
+    }
+
+    private void keepTapeLook(@Nullable String look) {
+        // The undo step is recorded by the caller, the sheet's onKept; Undo and Redo come through here themselves.
+        if (project == null) return;
+        project.getTimeline().setTapeLook(look);
+        editorTimeline.takeTapeLook();
+        scheduleAutoSave();
     }
 
     // ── Audio ─────────────────────────────────────────────────────────

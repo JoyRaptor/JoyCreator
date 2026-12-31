@@ -283,6 +283,7 @@ public class BandedTimelineWaveformCache {
 
     /** Drop all cached shapes (AV4: called when crossovers change → forces re-extract). */
     public void clear() {
+        extractor.forget();
         ready.clear();
         inFlight.clear();
         failed.clear();

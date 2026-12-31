@@ -87,33 +87,9 @@ public final class TapeWaveformStyle {
         analyzeEager = p.getBoolean(K + "analyzeEager", analyzeEager);
     }
 
-    /** Write every field to {@code p} under the stable {@code wave_viz_} keys. */
-    public void saveTo(android.content.SharedPreferences p) {
-        if (p == null) return;
-        android.content.SharedPreferences.Editor e = p.edit();
-        e.putInt(K + "low", lowHz);
-        e.putInt(K + "pres", presHz);
-        e.putInt(K + "high", highHz);
-        e.putBoolean(K + "presenceOn", presenceOn);
-
-        for (int i = 0; i < bandColor.length; i++) {
-            e.putInt(K + "bandColor" + i, bandColor[i]);
-            e.putInt(K + "bandLane" + i, bandLane[i]);
-            e.putBoolean(K + "bandOn" + i, bandOn[i]);
-        }
-
-        e.putFloat(K + "smooth", smooth);
-        e.putFloat(K + "contrast", contrast);
-        e.putBoolean(K + "perBandNormalize", perBandNormalize);
-
-        e.putBoolean(K + "fxGlow", fxGlow);
-        e.putBoolean(K + "fxRound", fxRound);
-        e.putBoolean(K + "fxSparks", fxSparks);
-        e.putBoolean(K + "fxTint", fxTint);
-
-        e.putBoolean(K + "followVolume", followVolume);
-        e.putBoolean(K + "analyzeEager", analyzeEager);
-        e.apply();
+    /** The one setting that holds for every project: when the sounds are read. The rest is a project's own (cc.joycreator.tape.TapeLooks). */
+    public static void saveReadAtOnce(android.content.SharedPreferences p, boolean on) {
+        p.edit().putBoolean(K + "analyzeEager", on).apply();
     }
 
     /** midTop crossover the voice band ends at: presence-start when on, else highs-start. */

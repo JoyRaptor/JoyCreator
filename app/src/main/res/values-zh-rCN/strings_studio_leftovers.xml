@@ -54,6 +54,16 @@
     <string name="studio_waveform_settings_title">波形可视化</string>
     <string name="studio_tape_follows_volume">波形随音量变化</string>
     <string name="studio_tape_follows_volume_hint">声音越大波形越高，削波处变平。关闭时波形大小不变。两种情况下，边缘的红色都表示削波。</string>
+    <string name="studio_tape_look_undo">波形设置</string>
+    <string name="studio_tape_look_copy">复制波形设置</string>
+    <string name="studio_tape_look_paste">粘贴波形设置</string>
+    <string name="studio_tape_look_here">用于此项目</string>
+    <string name="studio_tape_look_new">用于此项目和新项目</string>
+    <string name="studio_tape_look_copied">波形设置已复制为文本</string>
+    <string name="studio_tape_look_pasted">波形设置已粘贴</string>
+    <string name="studio_tape_look_bad">这不是波形设置。未做任何更改。</string>
+    <string name="studio_tape_look_kept_here">已保存到此项目</string>
+    <string name="studio_tape_look_kept_new">已保存到此项目，新项目也将如此开始</string>
     <string name="studio_addasset_ai_slide">AI 幻灯片（动画）</string>
     <string name="studio_addasset_fx_layer">特效调整图层</string>
     <string name="studio_addasset_sprite">精灵</string>

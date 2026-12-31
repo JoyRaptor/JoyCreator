@@ -67,8 +67,56 @@ public final class StateWalkFilmCutTest {
                 String name = "studio-" + i;
                 h.look.step(name, () -> reads(name, keep(Uri.parse(e.exportFilm(name)), name), CUT, ALL));
             }
+            // A single frame is taken from a small film of its own: that film is kept and read too.
+            for (long at : new long[]{2600, 3000}) h.look.step("single-" + at, () -> {
+                e.see(at, "single-" + at);
+                Bitmap saved = e.picture(small("single-" + at, () -> e.exportFrame("single-" + at, false)), "single-" + at);
+                StateWalkShapeHand.Frame is = StateWalkShapeHand.read(saved), due = new StateWalkShapeHand.Frame('B', Math.round((at - 2500) * 30 / 1000.0));
+                h.look.info("single frame at " + at + ": " + is + ", due " + due);
+                if (!is.is(due, 0.6)) throw new AssertionError("the single frame at " + at + " is " + is + ", due " + due);
+            });
             h.end();
         }
+    }
+
+    private interface Saved { String as() throws Exception; }
+
+    /** The small film a single frame is taken from is deleted at once; held open while it is made, it can still be read. */
+    private String small(String name, Saved saved) throws Exception {
+        File dir = new File(Look.app().getCacheDir(), "faditor_export");
+        java.util.Set<String> old = new java.util.HashSet<>(java.util.Arrays.asList(dir.list() == null ? new String[0] : dir.list()));
+        AtomicReference<java.io.FileInputStream> held = new AtomicReference<>();
+        boolean[] over = {false};
+        Thread watch = new Thread(() -> {
+            while (!over[0] && held.get() == null) {
+                String[] now = dir.list();
+                if (now != null) for (String n : now) if (n.startsWith("frame_") && n.endsWith(".mp4") && !old.contains(n)) {
+                    try { held.set(new java.io.FileInputStream(new File(dir, n))); } catch (java.io.IOException gone) { /* the next look */ }
+                }
+                android.os.SystemClock.sleep(5);
+            }
+        });
+        watch.start();
+        String as;
+        try { as = saved.as(); } finally { over[0] = true; watch.join(); }
+        if (held.get() == null) { h.look.info(name + ": its small film was not caught"); return as; }
+        File out = new File(h.look.dir, name + "-small.mp4");
+        try (java.io.FileInputStream in = held.get(); FileOutputStream o = new FileOutputStream(out)) {
+            byte[] b = new byte[65536];
+            for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
+        }
+        StringBuilder said = new StringBuilder();
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(out.getPath());
+            List<Long> times = times(out);
+            for (int i = 0; i < times.size(); i++) {
+                StateWalkShapeHand.Frame is = StateWalkShapeHand.read(r.getFrameAtIndex(i));
+                said.append(' ').append(ms(times.get(i))).append('=').append(is.film).append(Math.round(is.number));
+            }
+        } finally { r.release(); }
+        h.look.info(name + ", its small film:" + said);
+        return as;
     }
 
     private static File own(char film) { return new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + "2.mp4"); }

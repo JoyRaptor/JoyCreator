@@ -135,7 +135,7 @@ impl Track {
 }
 
 /// The sender's count of its own pen.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Source {
     stream: u32,
     next: u64,

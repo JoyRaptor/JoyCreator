@@ -94,6 +94,7 @@ block. Every key picture carries its parameter sets, so a decoder can start on a
 |---|---|---|
 | `pen` | `{to, screen, pts:[[t_us, x, y, pressure, tilt_x, tilt_y, twist, flags], …]}` | `x`, `y`, `pressure` 0 to 1; tilts degrees (right and towards you are above 0); `twist` degrees 0 to 360; `flags`: 1 touching, 2 side button, 4 second side button, 8 eraser, 16 tilt known, 32 twist known. `t_us` any clock that never goes back (the event's own time). Send every point, several to a call. |
 | `pen` | `{to, leave:true}` | The pen left the glass's reach. |
+| `pens`, `pen_set`, `pen_forget`, `pen_learn`, `pen_feel` | see `portal/PEN.md` | What each pen's ends and buttons do. `pen` takes `pen:{id, name, tilt, pressure, hover?}` too, and flags 64 and 128 for a third and fourth button |
 
 The engine numbers streams and points, and starts a new stream after a cut. A stroke that was lifted by the far side
 continues as a new one.

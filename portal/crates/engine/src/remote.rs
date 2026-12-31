@@ -352,7 +352,9 @@ fn track(sent: &mut Sent, talk: &Arc<Talk>, queue: &mut VecDeque<Message>, out: 
             continue;
         }
         // A click or key waits for the movement before it, and movement after it waits for it: the mark says so.
-        if sent.seq > 0 || loose {
+        // Only movement that is not yet on the stream: saying a place again puts the pointer back there. In front of
+        // each pen message that would pull a window the pen is dragging to and fro.
+        if sent.unsettled.is_some() {
             sent.mark += 1;
             queue.push_back(sent.message(true));
             (sent.unsettled, loose) = (None, false);
@@ -397,7 +399,8 @@ fn tracked(inner: &Inner, talk: &Arc<Talk>, m: &PointerTrack) {
     };
     if m.screen == 255 {
         nudge(inner, talk, dx, dy);
-    } else {
+    } else if !crate::pen::touches(inner, peer) {
+        // An older version says its last place again in front of each pen message.
         crate::watch::point_to(inner, &PointerTo { screen: m.screen, x: m.x, y: m.y });
     }
 }
@@ -446,6 +449,11 @@ pub(crate) fn send_input(inner: &Inner, to: DeviceId, out: Vec<Message>) -> Resu
     }
     drain(inner, to, queue);
     Ok(())
+}
+
+/// Whether this many more messages have a place there now.
+pub(crate) fn has_room(inner: &Inner, to: DeviceId, more: usize) -> bool {
+    lock(&inner.pending).get(&to).map_or(0, VecDeque::len) + more <= PENDING_MAX
 }
 
 /// Send what waits, as far as the link takes it. Call it often.

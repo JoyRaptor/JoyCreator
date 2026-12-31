@@ -185,8 +185,9 @@ never sent what it does not know, and all else is as before.
 sum of all relative movement on this connection so far (both ends start at 0), else a place on that screen. It goes as a
 QUIC datagram (one frame, number 0), which is never sent again; the receiver applies only a higher `seq` than the last,
 so a lost one costs nothing. Nothing else is accepted from a datagram, nor anything before the hellos. Clicks, keys and
-the wheel stay on the stream, and each run of them is preceded there by a `PointerTrack` with `stays` and a `mark` one
-higher, so they happen where the pointer was then; a datagram whose mark is ahead of the stream's waits to be said
+the wheel stay on the stream, and when movement came since the last word of it there, they are preceded by a
+`PointerTrack` with `stays` and a `mark` one higher, so they happen where the pointer was then (never a place said
+again: it would put the pointer back there); a datagram whose mark is ahead of the stream's waits to be said
 again. 40 ms after movement stops, where it got to is said once on the stream. Toward an older version, `PointerMove`
 and `PointerTo` as before.
 

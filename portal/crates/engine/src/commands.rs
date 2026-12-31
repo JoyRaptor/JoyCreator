@@ -256,6 +256,8 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             crate::dropping::command(inner, to, args, paths)
         }
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
+        "pen_feel" => crate::pen::feel(inner, args),
+        "pens" | "pen_set" | "pen_forget" | "pen_learn" => crate::pen::known(inner, |k| k.command(cmd, args)),
         "clips" => Ok(crate::clips::list(inner)),
         "clip_limits" => crate::clips::limits(inner, args),
         "key_listen" => crate::listen::ask(inner, online(inner, args, "to")?, args["label"].as_str().unwrap_or_default()),

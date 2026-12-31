@@ -2317,7 +2317,7 @@ public final class HelpBook {
                     + "turn+drawing|move around",
                     "In JoyBrush, use two fingers on the drawing: drag to move the page, pinch to zoom, twist to "
                             + "turn it. One finger paints until you use a pen; after that it selects. To make one finger move the "
-                            + "page, tap Joybot, then Fingers and pen.",
+                            + "page, tap Joybot, then Fingers and pen, then Present.",
                     "joybrush", null),
             new Topic("joybrush_fingers", "finger mode|finger modes|finger+settings|pen settings|fingers+do|finger+do|present mode|kids mode|"
                     + "draw mode|lock+turning|lock+rotation|lock+zoom|stop+turning|page+keeps turning|page+turns by itself|"
@@ -2326,7 +2326,7 @@ public final class HelpBook {
                     "In JoyBrush, your fingers and pen have three modes. Draw: the pen draws, one finger "
                             + "selects and two move the page (one finger paints until you use a pen). Present: one finger moves the "
                             + "page and never paints, and zooming and turning are locked. Kids: every finger paints, and one Undo takes back the "
-                            + "lot. Tap Joybot, then Fingers and pen, to switch or to choose what each finger does. Or tell me here: "
+                            + "lot. Tap Joybot, then Fingers and pen, to switch. Or tell me here: "
                             + "“switch to present”, “lock turning”.",
                     "joybrush", null),
             new Topic("delete_drawing", "delete a drawing|delete+drawing|throw away a drawing|remove+drawing",

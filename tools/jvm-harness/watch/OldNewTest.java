@@ -114,7 +114,7 @@ public final class OldNewTest {
     /** The same row of levels to the old state machine and to ours: every start and stop at the same look. */
     private static void rules() {
         MotionPolicy policy = new MotionPolicy();
-        int runs = 0, differ = 0, differHigh = 0, runsHigh = 0;
+        int runs = 0, differ = 0, runsHigh = 0;
         String first = null;
         for (int seed = 0; seed < 4000; seed++) {
             Random r = new Random(seed);
@@ -139,7 +139,6 @@ public final class OldNewTest {
             boolean same = o.toString().equals(n.toString());
             if (policy.stopThresholdFromSensitivity(easily) > policy.startThresholdFromSensitivity(easily)) {
                 runsHigh++;
-                if (!same) differHigh++;
             } else {
                 runs++;
                 if (!same) {
@@ -149,12 +148,17 @@ public final class OldNewTest {
             }
         }
         check("start and stop rules: " + runs + " rows of levels, old and ours say the same at every look" + (first == null ? "" : " (" + differ + " differ, first: " + first + ")"), differ == 0);
-        check("above 94 the old rule could notice movement and then not count it (it went on from a higher level than it began at);"
-                + " ours goes on from where it began: " + differHigh + " of " + runsHigh + " rows differ there", differHigh > 0);
+        // CAP-motionmark: above 94 the old rule noticed movement at 0.08 (Capture's mark stood there, "Something moves" showed) and
+        // then did not count it, because it went on only from 0.12: at 100 nothing was filmed. The mark and the filming are one number.
+        check("nowhere does a take go on from a higher level than it begins at: " + runsHigh + " rows do", runsHigh == 0);
         for (int e = 0; e <= 100; e++) {
-            if (Math.abs(policy.startThresholdFromSensitivity(e) - Watcher.start(e)) > 1e-5f) check("at " + e + " a take begins at another level", false);
-            if (e <= 94 && Math.abs(policy.stopThresholdFromSensitivity(e) - Watcher.hold(e)) > 1e-5f) check("at " + e + " a take goes on from another level", false);
+            float start = policy.startThresholdFromSensitivity(e), hold = policy.stopThresholdFromSensitivity(e);
+            if (Math.abs(start - Watcher.start(e)) > 1e-5f) check("at " + e + " a take begins at another level", false);
+            if (Math.abs(hold - Watcher.hold(e)) > 1e-5f) check("at " + e + " a take goes on from another level", false);
+            if (hold > start) check("at " + e + " the mark stands at " + start + " and filming needs " + hold, false);
+            if (e > 0 && start > policy.startThresholdFromSensitivity(e - 1)) check("at " + e + " a take begins less easily than at " + (e - 1), false);
         }
+        check("a take begins from 0.12 at 100", Math.abs(policy.startThresholdFromSensitivity(100) - 0.12f) < 1e-5f);
     }
 
     // ------------------------------------------------------------------ drawn scenes

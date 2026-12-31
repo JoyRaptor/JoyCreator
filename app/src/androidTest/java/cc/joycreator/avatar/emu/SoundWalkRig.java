@@ -587,6 +587,11 @@ final class SoundWalkRig {
     /** The sound's level by the Volume tool: its drawer opened by a tap, a tap on the bar where the level lies. */
     void volumeBar(double level) throws Exception {
         tap(R.id.tool_mute);
+        volumeBarHere(level);
+    }
+
+    /** The same with that drawer open already. */
+    void volumeBarHere(double level) throws Exception {
         Rect r = place(see("the volume bar", v -> v.getId() == R.id.volume_bar, 5000));
         float side = 16 * app.getResources().getDisplayMetrics().density;
         tapAt(r.left + side + (float) (level / 2) * (r.width() - 2 * side), r.exactCenterY());

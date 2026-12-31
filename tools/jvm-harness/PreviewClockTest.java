@@ -264,7 +264,7 @@ public class PreviewClockTest {
         check("end to end it is the plain sum of the lengths", sums);
         String chat = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                 "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java")), java.nio.charset.StandardCharsets.UTF_8);
-        check("the player's tick, the preview after an Undo and Joybot all ask it", act.split("PreviewClock.clipAt\\(", -1).length == 3
+        check("the player's tick, the preview after an Undo, after a trim or loop, after a new speed, and Joybot all ask it", act.split("PreviewClock.clipAt\\(", -1).length == 5
                 && chat.split("PreviewClock.clipAt\\(", -1).length == 3);
 
         System.out.println("PreviewClockTest: " + passed + " passed, " + failed + " failed");

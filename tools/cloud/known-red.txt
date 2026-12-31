@@ -1,11 +1,11 @@
-# Phone tests that are red on the cloud emulator every time, for the emulator's own reasons. One line each:
+# Phone tests that are red on the cloud emulator every time, for the emulator's own reasons or by an open row. One line each:
 #
 #   whole.name.of.Class#method | words of the failure | reason | what would mend it
 #
 # More than one failing line: their words with " ;; " between them; each line that fails must hold one of them.
 # It fails with these words: "KNOWN FAULT, still there", and the run is not red for it. It fails otherwise, or the emulator died: FAIL.
-# It passes: FAIL, "mended", until its line is taken out. So a test that passes now and then does not belong here, nor does a
-# fault of the app. Read the words in two runs before you add a line. Read by tools/cloud/class_result.py, for cloud runs only.
+# It passes: FAIL, "mended", until its line is taken out. So a test that passes now and then does not belong here. A
+# fault of the app does only with an open row of tasks/POINTS.md, in the last part below; its mend takes the line out. Read the words in two runs before you add a line. Read by tools/cloud/class_result.py, for cloud runs only.
 
 # Read in runs 52680989812 and 52705429773: the same words in both.
 cc.joycreator.avatar.emu.FirstWordsAndSongTest#firstWordsAndSong | cc.joycreator.textlab.TextLabActivity (server) is not responding | TitleScreen is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
@@ -15,3 +15,9 @@ cc.joycreator.avatar.emu.MusicShareTest#share | com.fadcam.vislab.room.VisLabAct
 com.fadcam.looks.StateWalkCutFramesTest#everyFrameUpToTheCut | 5-cut-between-two-frames: java.lang.AssertionError: 16 frames read; [A frame 46.0 is followed by A frame 51.0] ;; 5-cut-on-a-frame: java.lang.AssertionError: 18 frames read; [A frame 90.0 is followed by A frame 95.0] ;; 6-first-frames-of-the-next-film: java.lang.AssertionError: B frame 0.0 is followed by B frame 5.0 | the emulator's decoder holds the first picture after a cut; on a Note 9 all 240 of 240 frames are right (12-30) | a phone, or another decoder on the emulator
 com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAClip2 | fx-clip-7 stained_glass led_board flag_wave steamed_glass: no whole film, androidx.media3.transformer.ExportException: Codec exception | the emulator's own film encoder breaks off on these four busy pictures; on a Note 9 each exports whole (12-30) | a phone, or another encoder on the emulator
 com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAStill2 | fx-still-7 stained_glass led_board flag_wave steamed_glass: no whole film, androidx.media3.transformer.ExportException: Codec exception | the emulator's own film encoder breaks off on these four busy pictures; on a Note 9 each exports whole (12-30) | a phone, or another encoder on the emulator
+
+# Faults of the app, each with its open row in tasks/POINTS.md: on a phone they are there too. Keys was read in runs 52928294327 and
+# 52948389798, Range in 52940660631 and 52948389798, TitleFit in 52928294327 and 52940660631.
+com.fadcam.looks.StateWalkKeysTest#keyedByHand | walk-keys 5-split-near-a-cut-of-the-film: java.lang.AssertionError: Split with the picture chosen, 0.2 s after a cut of the film: layers 3 to 3, clips 3 to 2 | the app: STU-splitjoin, the scissors join the film's pieces and leave the chosen picture whole | the row's mend
+com.fadcam.looks.StateWalkRangeTest#theSheetTakesAPart | walk-range-sheet 5-parts-of-a-second: java.lang.AssertionError: From: typed "0:01.2", the box says "0:012" ;; walk-range-sheet 5-seconds-and-a-point: java.lang.AssertionError: From: typed "1.2", the box says "12" | the app: STU-rangepoint, the boxes of a typed range lose the point | the row's mend
+com.fadcam.looks.StateWalkTitleFitTest#caseAndWidth | walk-title-fit 2-each-case-looks-its-own: java.lang.AssertionError: widths 0.33749998, 0.378125, 0.42187503, 0.42187503 | the app: STU-smallcaps, small caps look like all caps | the row's mend

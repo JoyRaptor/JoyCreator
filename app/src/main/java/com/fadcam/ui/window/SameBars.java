@@ -47,14 +47,18 @@ public final class SameBars {
         if ((asked & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) != 0 || in != null && !in.isVisible(WindowInsetsCompat.Type.navigationBars())) {
             hide |= WindowInsetsCompat.Type.navigationBars();
         }
-        if (hide == 0) return;                       // (every room hides both or neither)
+        if (hide == 0) return;
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(popup, popup.getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         bars.hide(hide);
         // The window's own size too: Android fits a pop-up between the bars that show, and made it shorter when they came back.
         WindowManager.LayoutParams size = popup.getAttributes();
-        if (Build.VERSION.SDK_INT >= 30) size.setFitInsetsTypes(size.getFitInsetsTypes() & ~android.view.WindowInsets.Type.systemBars());
-        else size.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR;
+        if (Build.VERSION.SDK_INT >= 30) {
+            int fit = size.getFitInsetsTypes();
+            if ((hide & WindowInsetsCompat.Type.statusBars()) != 0) fit &= ~android.view.WindowInsets.Type.statusBars();
+            if ((hide & WindowInsetsCompat.Type.navigationBars()) != 0) fit &= ~android.view.WindowInsets.Type.navigationBars();
+            size.setFitInsetsTypes(fit);
+        } else size.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR;
         popup.setAttributes(size);
         final int gone = hide;
         ViewCompat.setOnApplyWindowInsetsListener(popup.getDecorView(), (v, told) -> ViewCompat.onApplyWindowInsets(v,

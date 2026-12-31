@@ -13,7 +13,7 @@ import org.junit.runner.RunWith;
 import java.io.File;
 
 /**
- * STU-openblack: the film the sound walks use, drawn through the graphics chip, opened the same way. Their pictures of a project opened
+ * STU-openblack: the film the sound walks used until 12-31, drawn through the graphics chip, opened the same way. Their pictures of a project opened
  * again were all black. What Studio shows at the start must be what the film's file has there.
  */
 @RunWith(AndroidJUnit4.class)
@@ -22,7 +22,7 @@ public final class StateWalkOpenChipFilmTest {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-open-chip")) {
             StateWalkOpenHand o = new StateWalkOpenHand(h);
             File film = new File(Look.app().getFilesDir(), "TEST_walk_open_chip.mp4");
-            // As SoundWalkRig.project makes it.
+            // As SoundWalkRig.project made it.
             MotionFootageTransitionTest.filmBouncing(film, 10, 80, 0, 24);
             boolean[] begins = {false};
             h.look.step("0-the-film-itself", () -> begins[0] = o.firstPicture(film));

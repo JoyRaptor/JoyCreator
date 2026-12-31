@@ -28,6 +28,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.R;
+import com.fadcam.looks.StateWalkFilmMaker;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.export.ExportService;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -35,7 +36,6 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.SolidColourFile;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
@@ -168,10 +168,18 @@ final class SoundWalkRig {
 
     // ── the project ─────────────────────────────────────────────────────────────────────────────────────────────
 
+    /**
+     * A silent film of 8 s, its block going to and fro 48 pixels a picture: orange, or blue and the other way. Painted, not drawn through
+     * the graphics chip: that left the first two pictures black in the file, and Studio was taken for black after opening (STU-openblack).
+     */
+    static void film(File to, boolean blue) throws Exception {
+        StateWalkFilmMaker.make(to, FPS, 8 * FPS, blue, i -> { int d = i * 48 % 880; return Math.min(d, 880 - d) / 2; });
+    }
+
     FaditorProject project() throws Exception {
         FaditorProject p = new FaditorProject("TEST sound walk " + walk);
         File film = new File(app.getFilesDir(), "TEST_walk_film.mp4");
-        if (!film.exists()) MotionFootageTransitionTest.filmBouncing(film, FPS, 8 * FPS, 0, 240 / FPS);
+        if (!film.exists()) film(film, false);
         for (int i = 0; i < 2; i++) {
             Clip c = new Clip(Uri.fromFile(film), 8000);
             c.setOutPointMs(4000 * (i + 1));

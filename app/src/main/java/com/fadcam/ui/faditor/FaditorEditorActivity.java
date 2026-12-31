@@ -12279,7 +12279,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateOpacityUI();
         updateSpeedUI(film != null ? film.getSpeedMultiplier() : 1f);
         updateRotateUI(film != null ? film.getRotationDegrees() : 0);
-        updateFlipUI(film != null && film.isFlipHorizontal(), film != null && film.isFlipVertical());
+        updateFlipUI(film != null && film.isSeenFlippedAcross(), film != null && film.isSeenFlippedDown());
         // In crop mode the tile shows the crop being drawn, which is not in the project until it is accepted.
         if (!cropping()) updateCropUI(film != null ? film.getCropPreset() : "none");
         updateFilterUI(selectedTargetClip());
@@ -12313,10 +12313,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int oldDeg = clip.getRotationDegrees();
         int newDeg = (oldDeg + 90) % 360;
         undoManager.recordAction(new EditActions.RotateAction(clip, oldDeg, newDeg));
-        clip.setRotationDegrees(newDeg);
+        clip.turnTo(newDeg);
         updateRotateUI(newDeg);
         updatePreviewTransforms();
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));   // the effects chain draws a turned clip
+        updateFlipUI(clip.isSeenFlippedAcross(), clip.isSeenFlippedDown());
         scheduleAutoSave();
     }
 
@@ -12333,16 +12334,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        boolean across = clip.isFlipHorizontal(), down = clip.isFlipVertical();
+        boolean across = clip.isSeenFlippedAcross(), down = clip.isSeenFlippedDown();   // as the turned picture is seen
         FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(across, down);
         sheet.setCallback((h, v) -> {
             if (across != h || down != v) {
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_flip),
-                        () -> { clip.setFlipHorizontal(h); clip.setFlipVertical(v); },
-                        () -> { clip.setFlipHorizontal(across); clip.setFlipVertical(down); }));
+                        () -> clip.setSeenFlips(h, v),
+                        () -> clip.setSeenFlips(across, down)));
             }
-            clip.setFlipHorizontal(h);
-            clip.setFlipVertical(v);
+            clip.setSeenFlips(h, v);
             updateFlipUI(h, v);
             updatePreviewTransforms();
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));

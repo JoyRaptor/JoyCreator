@@ -187,6 +187,7 @@ public final class StateWalkMovedLineTest {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-moved-line")) {
             h = hand;
             s = new StateWalkShapeHand(h);
+            s.ownFilms();
             h.open(project());
             all("opened", FROM);
             Bitmap over = h.preview(4200, "0-over-the-second-clip");

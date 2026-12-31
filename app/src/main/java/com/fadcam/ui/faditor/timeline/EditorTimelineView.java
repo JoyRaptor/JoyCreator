@@ -11216,9 +11216,12 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (second) listener.onTransitionDoubleTapped(index); else listener.onTransitionSelected(index);
     }
 
-    /** The film clip there, or -1. */
+    /** The film clip there, or -1. At a cut it is the later clip, as in {@link #seekToTimelineMs}; a hair beside the film still counts. */
     private int hitTestSegment(float x, float y) {
         if (y < masterTopPx() - touchSlopPx / 2 || y > masterBotPx() + touchSlopPx / 2) return -1;
+        for (int i = 0; i < segRects.size(); i++) {
+            if (x >= segRects.get(i).left && x < segRects.get(i).right) return i;
+        }
         for (int i = 0; i < segRects.size(); i++) {
             if (x >= segRects.get(i).left - segmentGapPx && x <= segRects.get(i).right + segmentGapPx) return i;
         }

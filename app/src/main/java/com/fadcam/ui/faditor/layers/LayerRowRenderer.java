@@ -1976,11 +1976,16 @@ public final class LayerRowRenderer {
             int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                     canvas, tapeRect, isSilenced(clip, t));
             canvas.clipRect(x0, top, x1, bottom);
+            tapeLevel.of(clip, !isSilenced(clip, t));
             tapeRenderer.draw(canvas, tapeRect, tape.raw, tape.tape, tapeStyle,
+                    clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()), tapeLevel);
+            tapeRenderer.marks(canvas, tapeRect, tape.raw, tapeLevel,
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()));
             canvas.restoreToCount(tapeSave);
         }
     }
+
+    private final cc.joycreator.tape.TapeLevel tapeLevel = new cc.joycreator.tape.TapeLevel();
 
     /** True if {@code item} is a member of {@code t}'s (ephemeral) item list this frame. */
     private static boolean isItemOnRow(@NonNull TimedItem item, @NonNull Track t) {
@@ -2152,7 +2157,7 @@ public final class LayerRowRenderer {
             // on-screen tiles bake/blit — item bodies are laid out in the god view's
             // scroll-translated content space, so the viewport is [hScroll, hScroll + width].
             if (tapeTileCache != null) {
-                tapeTileCache.draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
                         inMs, durMs, item.getAudioClip().getId(),
                         lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
             } else {
@@ -2374,6 +2379,15 @@ public final class LayerRowRenderer {
             // Captions are clip-owned (no delete semantics) — no trash badge.
             drawItemSelection(canvas, x0, top, x1, bottom, baseColor,
                     item.getCaptionSpan() == null);
+            if (tape != null && tapeTileCache != null) {   // the outline lies on the red caps: once more, just inside it
+                float in = SELECTION_STROKE_DP * density;
+                tapeRect.set(x0, top + in, x1, bottom - in);
+                canvas.save();
+                canvas.clipRect(tapeRect);
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).marks(canvas, tapeRect, tape.raw,
+                        item.getAudioClip().getInPointMs(), Math.max(1, item.getAudioClip().getSourceSpanMs()));
+                canvas.restore();
+            }
             drawSequenceResizeModeHandles(canvas, item, x0, top, x1, bottom);
             if (hasFadeHost(item)) drawFadeKnobs(canvas, item, x0, top, x1, bottom, baseColor, totalMs, timeToX);
         }

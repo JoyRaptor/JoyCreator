@@ -94,7 +94,8 @@ final class SoundWalkRig {
     final File out;
     final ProjectStorage st = new ProjectStorage(app);
     FaditorEditorActivity a;
-    private String id;
+    /** The project {@link #again} opens. */
+    String id;
     private int fails, shots;
     private final List<String> red = new ArrayList<>();
     private final List<String> reported = new ArrayList<>();

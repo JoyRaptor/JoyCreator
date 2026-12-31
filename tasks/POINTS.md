@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 424 points**
+**Total open: 422 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 99 |
+| Studio | 97 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **424** |
+| **Total** | **422** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (99)
+## Studio (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -56,18 +56,21 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-prevblack | MENDED and landed 12-31: after a trim, a loop change or a new speed the preview shows the playhead's own picture; after a new speed the playhead stays put. It also cures the frame stuck after Still is set. The fault was seen by hand on the Note 9; the mend is not yet. Left: that phone look; the old single-clip player's path | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-stilllayers | MENDED and landed 12-31: while a clip holds its last frame the layers over it keep moving in the preview as in the film, and the film holds the same last frame as the preview (before, at a cut, it could hold the first picture of the next shot). Left: a phone; a loop at another speed has no walk | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
-| STU-stillplay | Press Play on a film with a Still that holds its last frame: playback stops at the hold and never goes on to the next clip (30 s, at 1x and 2x), and the playhead jumps back; the editor's clock stops because no player plays. By reading only: a Still that holds the FIRST frame seems to be skipped by Play. Mend on surface/stu-stillplay after stilllayers (StateWalkStillPlayTest, StateWalkStillPauseTest) | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stillplay | MENDED and landed 12-31: Play goes on through a Still's hold to the next clip or the film's end; pause and play work inside the hold, button and sounds follow; leaving the app or moving the playhead ends the hold's playing. Left: a phone. In one run the Still and Loop walks were slow and red, green when run again: taken for the emulator, not proven | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stillfirst | By reading only: a Still that holds its FIRST frame, before the clip, looks to be skipped in play; Play pressed inside that hold starts the clip itself and the playhead jumps past the hold (FaditorEditorActivity 9954-9966, 15658). Walk it first | 2 | Surface, 12-31 | open |
+| APP-x86media | Low, behind Studio, JoyBrush and Capture: FFprobe calls that read more than a length (MediaProbe, QuickEditRunner, StudioVoiceRender, ReversedSegmentCache, BatchMediaActionService) and every FFmpeg call are ARM code with no guard; on an x86 tablet or Chromebook they could end the app (the length reader is guarded in STU-w-vidsound) | 2 | Surface, 12-31 | open |
 | STU-croprot | MENDED and landed 12-30: Rotate on a cropped clip turns the part that was kept; Undo gives the crop back exactly. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-flipcrop | MENDED and landed 12-31: Flip on a cropped clip mirrors the part that was kept, and the crop's frame opens on it (walk of 19 steps red first, with Undo, Redo, a cut, reopening and the film). Left: a phone; a cropped clip that is also bent. A clip cropped and flipped before keeps its saved look | 1 | Surface, 12-30 | open |
 | STU-maskaids | Masks, the owner's rulings: a new mask shows what is INSIDE it (the hole one tick away; saved masks keep what they are); while the Mask tab is open a hairline difference line along the mask's shape (tick, on by default, remembered) and a ghost of what the mask hides (tick, on by default, remembered); neither ever in the film. Masks on main clips: go, black around is right. JoyBrush's masks to match after | 3 | owner, 12-30 night | open |
-| STU-tapeclip | The sound tape: clipping shown in red only at the tops and bottoms of the wave where it reaches the ceiling, never the whole height (always on, at the set volume with fade and keys counted); and a tick in the Waveform visualizer sheet, "Tape follows the volume", off by default, that makes the bands grow, shrink and flatten red at the ceiling. First the facts: how the sheet and its crossover points are reached today, and whether a sound card (echo, compressor) changes the tape | 3 | owner, 12-30 night | open |
-| STU-tapeproj | The sound tape's settings (crossover points and look) are kept per project, with the owner's own default: in the Waveform visualizer sheet "Use for this project" and "Use for this and new projects" (never rewrites other projects), and Copy and Paste of the settings as text so one project's set can be put into an old one by hand. A slider drag reads the tape again once, not once per step. Found by reading: the sheet is under the gear in Studio's tool strip; four bands (Bass red under 110 Hz, Voice blue to 950, Presence green to 6300, Highs yellow); sound cards never change the tape (the owner is asked) | 3 | owner, 12-30 night | open |
+| STU-tapeclip | BUILT and landed 12-31 (owner's ask): thin red caps at the very top and bottom of a sound's tape where it goes over the ceiling at its set volume, fades and keys counted, nothing red in the middle; in Settings > Waveform visualizer the tick "Tape follows the volume", off as it comes and remembered; the film is the same either way. Left: a phone and the owner's eye; a tablet; the caps on a film clip's sound drawer, an overlay film's shelf and the close-up are unwalked; pan and sound cards are not counted in the caps | 1 | owner, 12-30 night | open |
+| STU-tapeproj | BUILT and landed 12-31 (owner's ask): each project keeps its own crossovers and tape look (optional project field "tapeLook"); "Use for this project", "Use for this and new projects" (other projects are not rewritten), "Copy tape settings" and "Paste tape settings" as text, a bad paste changes nothing and says so; one Undo per change; a crossover drag reads each sound once. Left: a phone and the owner's eye; a tablet; an older app opening such a project is by reading only (it would ignore the field and drop it on saving) | 1 | owner, 12-30 night | open |
 | STU-tapefirst | A long sound's tape shows the part on screen first and fills in the rest behind (the owner: on his 54 and 60 minute projects nothing showed until the whole sound was read; may differ now: read the code first, then measure a 60 minute file) | 2 | owner, 12-30 night | open |
 | STU-tapeheard | The tape shows what sound cards did (the owner agreed the plan 12-30): at most two tapes per sound, the source and "what you hear" through the cards on now; never one per card or combination; the last few chains in a small capped cache; visible stretch first with a lead-in, the rest behind, stopped when a card changes; group and mix cards not shown; clip caps go by the processed tape. Step one: measure a 60 minute file through echo, compressor and EQ before any drawing code; fallback: processed tape for the visible stretch only | 5 | owner, 12-30 night | open |
 | STU-w-rowsopen | MENDED and landed 12-31: every sound's row is open with its waveform after adding and after reopening; a folded row shows the sound's name and stays as the person left it; from the fourth open row on they share the height of three (down to 24 dp each). Old projects' rows saved folded stay folded (the old automatic folds cannot be told from a person's); one tap opens a row for good. Left: a phone, a tablet, sideways; more than six sounds | 1 | owner, 12-30 night | open |
 | STU-flipturn | MENDED and landed 12-30: on a clip turned a quarter, Flip horizontal mirrors left to right and Flip vertical top to bottom, as seen; saved projects keep their look. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-w-overlayadd | Add > Video overlay opens Android's folder access screen for the whole phone, so no video can be put on top without granting it, while "Video clip" and New project use the app's own list (M4). The top pin "Media browser" opens the same screen (M3). Both should use our own chooser | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
-| STU-w-newunder | A new text layer and a duplicated layer land UNDER what is there and cannot be seen, with no word of why (M14, M16): new things belong on top | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-newunder | MENDED and landed 12-31 (owner's ruling 12-30): a new text, effect layer, video overlay or sprite lands on the top row; a copy lies directly under its original and is drawn under it, the original stays selected; a copy is named "X copy", then "X copy 2" (this replaces the 10-14 ruling that copies keep the name); Joybot's copy the same; film clips and sounds as before. One switch for the Photoshop way: OnTop.COPY_ABOVE. Left: a phone; only text and one picture are walked; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-smalldrawers | StudioInAHurryTest#smallDrawers crashes on joy-creator as it was at 7816ebe7f8 too: IndexOutOfBounds in EditorTimelineView$ReorderFilm.picture. Find what a person does to meet it | 2 | Surface, 12-31 | open |
 | STU-w-paintframe | "Paint on this frame in JoyBrush": what comes back is the whole frozen video frame with the paint on it, which hides the moving film, not just the paint (M8). Android Back in JoyBrush drops the way home without a word, and the real way is Joybot > Files > Export > Back to Studio; nothing on the paint screen says Studio is waiting (M6, M7) | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-imagepick | The strip's "Image" goes straight to Android's "Complete action using" box, and Add image offers no pick from the app's own Library (M1, M2) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The wrong "preview shows the whole image" text (M10) was already taken out in STU-masksmall after this phone's build; the default of a new mask (hole or inside) is the owner's open choice | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
@@ -1444,3 +1447,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-prevblack mended, 3 to 1. Total 426
 - 2026-12-31 STU-stilllayers mended, 3 to 1. Total 424
 - 2026-12-31 STU-flipcrop mended (a phone left).
+- 2026-12-31 STU-stillplay mended, 3 to 1; new STU-stillfirst 2, APP-x86media 2. Total 426
+- 2026-12-31 STU-tapeclip built, 3 to 1. Total 424
+- 2026-12-31 STU-tapeproj built, 3 to 1. Total 422
+- 2026-12-31 STU-w-newunder mended, 3 to 1; new STU-smalldrawers 2. Total 422

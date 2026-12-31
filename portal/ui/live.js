@@ -37,9 +37,9 @@
     shows();
   };
   window.PortalLivePace = { now: () => on && on.id ? pct(fingers.pace.his) : null, set: n => setPace(n / 100).then(shows) };
-  let asking = 0;
+  let askAgain = 0;
   function askPace(again = 0) {
-    clearTimeout(asking);
+    clearTimeout(askAgain);
     if (!again) raw = fingers.pace.his = fingers.pace.start = 1;
     const id = on && on.id;
     if (!id) return;
@@ -48,7 +48,7 @@
     portal.cmd('screens', { to: id }).then(r => {
       const wide = Math.max(0, ...((r && r.screens) || []).map(s => s.width || 0));
       if (wide) return portal.cmd('app_pace', { to: id, wide }).then(take);
-    }).catch(() => { if (again < 6 && on && on.id === id) asking = setTimeout(() => askPace(again + 1), 5000); });   // not reached yet
+    }).catch(() => { if (again < 6 && on && on.id === id) askAgain = setTimeout(() => askPace(again + 1), 5000); });   // not reached yet
   }
 
   const bar_ = document.createElement('div');

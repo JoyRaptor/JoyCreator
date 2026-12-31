@@ -66,6 +66,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private static final String TO = "to";
     private static final String NAME = "name";
     private static final String PHONE = "phone";
+    private static final String HEAR = "hear";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService out = Executors.newSingleThreadExecutor();
@@ -84,6 +85,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Behind the list: a tap outside closes it and reaches nothing. */
     private View outside;
     private ImageButton moreSign;
+    /** Under the name: his other devices. With {@link #naming}, what is open is this and not the More list. */
+    private PortalJump jump;
+    private boolean naming;
+    private java.util.List<PortalJump.Other> others = java.util.Collections.emptyList();
     private PortalBar bar;
     private final PortalBar.Pull pull = new PortalBar.Pull();
     private final PortalBar.Black black = new PortalBar.Black();
@@ -166,6 +171,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean soundWanted;
     private PortalSound sound;
     private android.widget.ImageButton ear;
+    private PortalVolume volume;
 
     /** Pointer and wheel, merged while they wait: old movement never piles up behind a slow link. */
     private final PortalPad.Queue waiting = new PortalPad.Queue(work -> {
@@ -204,6 +210,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(false);
         bar = new PortalBar(getPreferences(MODE_PRIVATE).getInt("bar_hints", 0), SystemClock.uptimeMillis());
         build();
+        if (getIntent().getBooleanExtra(HEAR, false)) ear(true);
         AccessibilityManager spoken = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
         if (spoken != null) {
             spoken.addTouchExplorationStateChangeListener(reader);
@@ -211,6 +218,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
+                naming = false;
                 if (typingOn) typeEnd();
                 else if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
                 else showBar();
@@ -384,7 +392,22 @@ public final class PortalScreenActivity extends AppCompatActivity
             ear(!soundWanted);
             if (soundWanted) hear();
             else unhear();
+            if (soundWanted && !getPreferences(MODE_PRIVATE).getBoolean("volume_told", false)) {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("volume_told", true).apply();
+                volume.hint(ear);
+            }
         });
+        volume = new PortalVolume(this, new PortalVolume.Ear() {
+            @Override public boolean hears() {
+                return soundWanted;
+            }
+
+            @Override public void hear() {
+                ear(true);
+                PortalScreenActivity.this.hear();
+            }
+        });
+        volume.on(ear);
         glass = top.sign(R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> glass(!sight.pad));
         glass.setVisibility(View.GONE);
         ImageButton write = top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> {
@@ -396,7 +419,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             write.setVisibility(View.GONE);
         }
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> full(!full));
-        moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> list(!bar.open()));
+        moreSign = top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> {
+            boolean open = naming || !bar.open();
+            list(false);
+            list(open);
+        });
         stage.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP));
 
         outside = new View(this);
@@ -404,6 +431,14 @@ public final class PortalScreenActivity extends AppCompatActivity
         outside.setOnClickListener(v -> list(false));
         outside.setVisibility(View.GONE);
         stage.addView(outside);
+        stage.addView(volume, new FrameLayout.LayoutParams(dp(PortalVolume.WIDE + 2 * PortalVolume.SIDE), dp(PortalVolume.TALL), Gravity.TOP | Gravity.START));
+
+        jump = new PortalJump(this, this::jump);
+        jump.setVisibility(View.GONE);
+        FrameLayout.LayoutParams j = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        j.setMargins(dp(40), dp(48), dp(8), dp(8));
+        stage.addView(jump, j);
 
         menu = new PortalBarView.Menu(this);
         menu.row(getString(R.string.portal_live_turn), null, v -> {
@@ -443,6 +478,40 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         m.setMargins(0, dp(48), dp(4), dp(8));
         stage.addView(menu, m);
+    }
+
+    /** Which others there are to go to. With none, the name is only a name. */
+    private void others(@Nullable JSONArray devices) {
+        others = PortalJump.others(devices, to);
+        top.named(getString(R.string.portal_jump, computer), others.isEmpty() ? null : v -> names());
+        if (!naming) return;
+        if (others.isEmpty()) list(false);
+        else jump.show(others);
+    }
+
+    private void names() {
+        boolean open = !naming;
+        list(false);
+        if (!open) return;
+        naming = true;
+        jump.show(others);
+        list(true);
+        jump.drop();
+    }
+
+    /** Over to another one's screen. This one is let go of first, and heard on over there when it was heard here. */
+    private void jump(PortalJump.Other other) {
+        if (leaving) return;
+        leaving = stopped = true;
+        boolean heard = soundWanted && !other.phone;
+        list(false);
+        typeEnd();
+        letGo();
+        unhear();
+        stopWatch();
+        startActivity((other.phone ? phone(this, other.id, other.name) : intent(this, other.id, other.name)).putExtra(HEAR, heard));
+        super.finish();
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
     private void addComputerRows() {
@@ -1160,6 +1229,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void list(boolean open) {
+        if (!open) naming = false;
         bar.open(open, SystemClock.uptimeMillis());
         showBar();
     }
@@ -1168,9 +1238,10 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void showBar() {
         main.removeCallbacks(barTime);
         boolean open = bar.open();
-        menu.setVisibility(open ? View.VISIBLE : View.GONE);
+        menu.setVisibility(open && !naming ? View.VISIBLE : View.GONE);
+        jump.setVisibility(open && naming ? View.VISIBLE : View.GONE);
         outside.setVisibility(open ? View.VISIBLE : View.GONE);
-        moreSign.setSelected(open);
+        moreSign.setSelected(open && !naming);
         long fade = android.provider.Settings.Global.getFloat(getContentResolver(),
                 android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0 ? 0 : 160;
         top.animate().cancel();
@@ -1320,6 +1391,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 JSONArray list = new JSONObject(engine.command("{\"cmd\":\"devices\"}")).optJSONArray("data");
                 main.post(() -> {
                     for (int i = 0; list != null && i < list.length(); i++) colour(list.optJSONObject(i));
+                    if (list != null) others(list);
                 });
             } catch (JSONException | RuntimeException e) {
                 FLog.w("Portal", "the computer's colour could not be read");
@@ -1624,6 +1696,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void devices(@Nullable JSONArray list) {
+        if (list != null) others(list);
         for (int i = 0; list != null && i < list.length(); i++) {
             JSONObject d = list.optJSONObject(i);
             if (d == null || !to.equals(d.optString("id"))) continue;

@@ -259,6 +259,14 @@ public final class FilmMarks {
                 // Its end came in past this moment. (Not when the app only learnt how long the film really is.)
                 boolean cut = over && n.whole == k.whole && by - k.start >= n.span
                         && (n.in == k.in || (!k.loops && k.film(by - k.start) >= n.out));
+                if (cut && !k.loops) {                          // or the rest of it became a clip of its own in the same edit
+                    double film = k.film(by - k.start);
+                    for (Lay p : fresh) {
+                        if (Objects.equals(p.source, k.source) && p.start >= n.start + n.span && p.in >= n.out && film >= p.in && film < p.out) {
+                            return new Spot(p.start + p.lead + Math.round((k.film(ms - k.start) - p.in) / p.speed), false, i);
+                        }
+                    }
+                }
                 return new Spot(cut ? n.start + n.span : ms + n.start - k.start, cut, i);
             }
             if (!over || k.blank) return new Spot(ms + before(by), false, i);

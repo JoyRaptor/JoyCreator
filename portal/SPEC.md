@@ -273,4 +273,6 @@ After "yes, delete" the engine begins at once: no second question behind that bu
 
 Events: `folder {id}` (ask again), `folder_offer`, `folder_version {id,newer}` (once for each device).
 
+On the phone the engine writes down what the folders took away or renamed there (`folder_record.rs`, `Config::folder_record`), in `files/joyportal/synced-<folder id>.json`, for Joy Creator: `tasks/specs/FOLDER_DELETE.md`, "The sync tool's record". Its own `.joycreator` folder is never shared, wherever it lies.
+
 Say on the pages: taking a device off the list here does not take it off on the other devices, and files already on it stay there.

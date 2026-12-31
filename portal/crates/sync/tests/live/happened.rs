@@ -33,7 +33,7 @@ fn h17_yes_while_it_counts() {
     let _c = cable(&a, &b, 0);
     let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
-    calm(&[&a, &b], &f, 60);
+    calm(&[&a, &b], &f, 150); // this is not about speed, and many tests share the disk
     for d in [&a, &b] { assert_eq!(all(d, &f), [], "the first copy is no news on {}", d.name); }
     put(&a, "1/1.md", b"changed");
     calm(&[&a, &b], &f, 20);

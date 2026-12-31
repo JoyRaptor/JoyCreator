@@ -65,6 +65,7 @@ Names are compared without regard to capitals. For an item whose copy is not in 
 | `removed` | the Trash, never written back, also where today's own proof is lacking. The 10 minutes and the question above ten files stay |
 | `renamed`, and the file lies under its new name | it lives there now; also after several renames |
 | `renamed`, and its own file is not to be found there | kept: no Trash, no writing back |
+| `renamed` to the very name it had | kept: the sync has it on its way back to that place, and the line goes when it is there |
 | `renamed`, then `removed` under the new name | the Trash |
 | `removed`, and a new file of the same size and date (to 2 s) lies in the folder, which nobody has | a rename that came as made and deleted: it is that one. A file with another item's id is not |
 | in neither list | the sync did not do it: today's own proof decides |
@@ -77,6 +78,12 @@ Work changed here since its copy was removed is written again, as ever: newer wo
 
 The price: while the sync is switched off for good and its last record stays, `complete_to` stands still, and what goes missing after that
 waits: it stays in the app, and the folder has no copy of it until it is next saved or the record moves on.
+
+Who writes it: `portal/crates/engine/src/folder_record.rs`, only on the phone. Soon after the sync did something in the folder, else once a
+minute (a long list more seldom, at most every 15 minutes). What a person or another program removed on this phone itself is not in it.
+Nor is a file that only made room for another one under its name. While the folder is paused, or its card is away, or the app was cut off
+in the middle of something that was not looked at since, nothing is written and `complete_to` stands still. When the folder is given up
+in Portal, the file goes.
 
 ## One look (`GonePass`)
 

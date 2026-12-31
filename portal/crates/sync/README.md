@@ -43,6 +43,10 @@ An app uses `hub::Hub`. `Hub::start` gives the service and a channel of events, 
 - File numbers are a hint and no proof: Android gives the number of a deleted file to the next new one.
 - One program at a time per folder. A second one waits.
 
+## What is never shared
+
+Its own things (`.joyportal`), those of other sync programs, half-written files of other programs, the lists that every device makes for itself (Obsidian's open notes, thumbnails), and everything in a `.joycreator` folder at any depth: Joy Creator's index and Trash. `whose` in `disk.rs` is the whole list. It is not counted, not asked about, and stays where it lies. If an earlier version kept something that is on the list today, it is forgotten on every device, and nobody takes that for a deletion.
+
 ## The question after many deletions
 
 If many files vanish within ten minutes (more than 20 and more than a quarter), or all of them, nobody deletes anything elsewhere until a person has answered: all, none, or only some of them. There is no hurry; the question can stay open for days, also over restarts.
@@ -82,6 +86,8 @@ Every device keeps a list for itself: who did what, in sittings. A sitting ends 
 - What counts is what a person sees in the list, also if the contents are still on their way here.
 - It is written down in one piece. What only another device still has comes when that device is here again. If nobody has it any more, `State::lost` names the file.
 - A folder that got its new name only with its files goes when these get their old names back.
+
+`Hub::traces` is for other programs on this device that keep copies of the files, like Joy Creator on the phone: what this program itself took away or renamed here, step by step and as it lay, and until when that is all. What was done here by a person or another program is not in it.
 
 ## A longer memory for notes
 

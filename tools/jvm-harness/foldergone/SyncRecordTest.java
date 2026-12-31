@@ -317,6 +317,28 @@ public class SyncRecordTest {
             check("only its capitals changed", "DINO.joybrush".equals(r.works.places.get("Dino")) && r.has("Dino"), state(r));
         });
 
+        run("3b: it is on its way back to its own place", () -> {
+            for (Rig r : new Rig[]{noted(), unproved()}) {
+                String text = "id-Dino\none";
+                if (r.there("Dino.joybrush")) r.away("Dino.joybrush");
+                Book b = new Book(r).renamed("Dino.joybrush", "Dino.joybrush").to(r.date() + 1);
+                r.look();
+                r.later();
+                r.later();
+                check("neither trashed nor written, although the record reaches far enough", waits(r), state(r));
+                r.arrive("Dino.joybrush", text);
+                r.look();
+                r.later();
+                check("it is there again: as if nothing had been", r.has("Dino") && r.trash().isEmpty() && r.there("Dino.joybrush"), state(r));
+                b.renamed.remove(0);
+                r.away("Dino.joybrush");
+                b.removed("Dino.joybrush").to(r.date() + DAY);
+                r.look();
+                r.later();
+                check("and removed later: the Trash", !r.has("Dino") && r.trash().size() == 1, state(r));
+            }
+        });
+
         run("4: a file lies there again", () -> {
             Rig r = noted();
             String text = Rig.read(new File(r.folder, "Dino.joybrush"));

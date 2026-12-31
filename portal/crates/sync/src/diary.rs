@@ -61,6 +61,19 @@ impl Step {
     }
 }
 
+/// A file that this program itself took away or renamed on this device's disk. What a person or another program did here is none.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Trace {
+    /// Where it lay.
+    pub path: String,
+    /// Where it lies since; nothing if it was taken away.
+    pub to: Option<String>,
+    /// Its length.
+    pub size: u64,
+    /// The time it had on this disk.
+    pub mtime: i64,
+}
+
 /// What is not in its place at the moment, but not deleted either.
 /// With each, which naming of the file that was.
 pub type Away = BTreeMap<Id, Vec<(Side, Vec<Dot>)>>;
@@ -142,6 +155,8 @@ pub struct Watcher {
     /// These are being put back. Their old contents may still have to come from another device.
     back: BTreeMap<Id, Back>,
     new_back: BTreeSet<Id>,
+    /// These were away when the program was cut off, and are here again under another name.
+    found: Vec<Trace>,
 }
 fn gone_in(core: &Core, id: &Id, h: &Hash) -> u64 {
     if core.dropped.contains(&(*id, *h)) { return core.life; }
@@ -155,8 +170,16 @@ impl Watcher {
         for (k, e) in &core.asked.files { w.lay.insert((k.0.clone(), k.1, e.hash), (Side::of(e), e.place.clone())); w.asked.insert(k.clone()); }
         (w.away, w.back) = (n.away, n.back);
         // an old notebook may know them as lying there
-        let here: BTreeSet<(Id, Hash)> = w.lay.keys().map(|k| (k.1, k.2)).collect();
-        for (id, v) in &mut w.away { let n = v.len(); v.retain(|o| !here.contains(&(*id, o.0.hash))); if v.len() < n { w.new_away.insert(*id); } }
+        let here: BTreeMap<(Id, Hash), &Side> = w.lay.iter().map(|k| ((k.0.1, k.0.2), &k.1.0)).collect();
+        for (id, v) in &mut w.away {
+            let n = v.len();
+            v.retain(|(o, _)| {
+                let Some(now) = here.get(&(*id, o.hash)) else { return true };
+                if now.path != o.path && !core.flaw.is(109) { w.found.push(Trace { path: o.path.clone(), to: Some(now.path.clone()), size: o.size, mtime: o.mtime }); }
+                false
+            });
+            if v.len() < n { w.new_away.insert(*id); }
+        }
         w.away.retain(|_, v| !v.is_empty());
         w
     }
@@ -182,8 +205,12 @@ impl Watcher {
     pub fn is_put_back(&self, id: &Id) -> bool { self.back.contains_key(id) }
     /// Its old contents will never come.
     pub fn in_vain(&mut self, id: &Id) { if self.back.remove(id).is_some() { self.new_back.insert(*id); } }
-    /// What happened since the last time. Call it before the core forgets what has changed.
-    pub fn news(&mut self, core: &Core) -> Vec<Step> {
+    /// Whether something was found at the start that is not written down yet.
+    pub fn has_found(&self) -> bool { !self.found.is_empty() }
+    /// What is not here at the moment and comes back to this very place.
+    pub fn coming(&self) -> impl Iterator<Item = &str> { self.away.values().flatten().map(|o| o.0.path.as_str()).filter(|p| !self.skip.has(&key(p))) }
+    /// What happened since the last time, and what of it this program did itself. Call it before the core forgets what has changed.
+    pub fn news(&mut self, core: &Core) -> (Vec<Step>, Vec<Trace>) {
         if core.joining { self.quiet = true; }
         if core.skip != self.skip {
             // what was left out and is not any more comes now, but it is no news
@@ -206,9 +233,10 @@ impl Watcher {
         }
         // what lies there as before is no news
         after.retain(|n| match before.iter().position(|o| o.0 == n.0 && o.1.is(&n.1)) { Some(i) => { before.swap_remove(i); false } None => true });
-        let mut out = vec![];
+        // with each step, whether the file had been away until then
+        let (mut out, mut away) = (vec![], vec![]);
         // `who`: the run, and the device if it is about contents
-        let mut say = |id: Id, was: Option<Side>, now: Option<Side>, (life, by): (u64, u64), left: bool| out.push(Step { id, life, by, was, now, left, undoes: 0 });
+        let mut say = |id: Id, was: Option<Side>, now: Option<Side>, (life, by): (u64, u64), left: bool, back: bool| { out.push(Step { id, life, by, was, now, left, undoes: 0 }); away.push(back); };
         // the same contents under another name first, then other contents under the same name, then the same contents as another file (one
         // of two versions got a name of its own, or a safe copy keeps something of its own out of the way), then what is left of the file
         let mut came = BTreeSet::new();
@@ -221,7 +249,7 @@ impl Watcher {
                     if self.away.get(id).is_some_and(|v| v.is_empty()) { self.away.remove(id); } else { came.insert(*id); }
                     self.new_away.insert(*id);
                     let aside = named == *place && (o.path.contains(" (") || n.path.contains(" ("));
-                    if !o.is(n) { say(*id, Some(o), Some(n.clone()), (core.recs.get(id).filter(|_| !aside).map_or(0, |r| r.named_in(&n.path)), 0), false); }
+                    if !o.is(n) { say(*id, Some(o), Some(n.clone()), (core.recs.get(id).filter(|_| !aside).map_or(0, |r| r.named_in(&n.path)), 0), false, true); }
                     false
                 });
             }
@@ -229,7 +257,7 @@ impl Watcher {
                 if turn == 2 {
                     let Some(i) = before.iter().position(|o| o.1.hash == n.hash) else { return true };
                     let o = before.swap_remove(i).1;
-                    if !o.is(n) { say(*id, Some(o), Some(n.clone()), (core.recs.get(id).filter(|_| !core.keep).map_or(0, |r| r.named_in(&n.path)), 0), false); }
+                    if !o.is(n) { say(*id, Some(o), Some(n.clone()), (core.recs.get(id).filter(|_| !core.keep).map_or(0, |r| r.named_in(&n.path)), 0), false, false); }
                     return false;
                 }
                 let Some(i) = before.iter().position(|o| o.0 == *id && match turn { 0 => o.1.hash == n.hash, 1 => key(&o.1.path) == key(&n.path), _ => true }) else { return true };
@@ -242,7 +270,7 @@ impl Watcher {
                     0 if named != *place && !core.flaw.is(64) => (r.path().filter(|p| key(p) != key(&o.path)).map_or(0, |p| r.named_in(p)), 0),
                     l => (l, 0),
                 });
-                say(*id, Some(o), Some(n.clone()), who, false);
+                say(*id, Some(o), Some(n.clone()), who, false, false);
                 false
             });
         }
@@ -255,18 +283,18 @@ impl Watcher {
                 if v.is_empty() { self.away.remove(&id); } else { came.insert(id); }
                 self.new_away.insert(id);
                 let aside = named == place && (o.path.contains(" (") || n.path.contains(" ("));
-                if !o.is(&n) { let who = if o.hash != n.hash { (life, by) } else if aside { (0, 0) } else { (r.map_or(0, |r| r.named_in(&n.path)), 0) }; say(id, Some(o), Some(n), who, false); }
+                if !o.is(&n) { let who = if o.hash != n.hash { (life, by) } else if aside { (0, 0) } else { (r.map_or(0, |r| r.named_in(&n.path)), 0) }; say(id, Some(o), Some(n), who, false, true); }
                 continue;
             }
             if self.known.get(&life).is_some_and(|k| *k >= seq) { continue; }
-            say(id, None, Some(n), (life, by), false);
+            say(id, None, Some(n), (life, by), false, false);
         }
         // of a file with two versions only one was to come back, and it has come: the other one is deleted
         for id in came {
             let lie: BTreeSet<Hash> = self.lay.iter().filter(|x| x.0.1 == id).map(|x| x.1.0.hash).collect();
             if core.recs.get(&id).is_some_and(|r| r.body.live.iter().any(|b| r.wants(&b.1.hash) && !lie.contains(&b.1.hash))) { continue; }
             self.new_away.insert(id);
-            for (o, _) in self.away.remove(&id).into_iter().flatten() { let l = gone_in(core, &id, &o.hash); say(id, Some(o), None, (l, 0), true); }
+            for (o, _) in self.away.remove(&id).into_iter().flatten() { let l = gone_in(core, &id, &o.hash); say(id, Some(o), None, (l, 0), true, true); }
         }
         let mut here: Option<BTreeSet<Id>> = None;
         for (id, o, named) in before {
@@ -274,13 +302,13 @@ impl Watcher {
             // it goes on, as it was or with other contents, and is only not here at the moment
             // unless it was this version that was deleted here
             let goes_on = r.is_some_and(|r| r.wants(&o.hash) || core.is_somewhere(r) && !core.dropped.contains(&(id, o.hash)) && !here.get_or_insert_with(|| self.lay.keys().map(|k| k.1).collect()).contains(&id));
-            if goes_on { self.new_away.insert(id); self.away.entry(id).or_default().push((o, named)); } else { let l = gone_in(core, &id, &o.hash); say(id, Some(o), None, (l, 0), r.is_some_and(|r| core.is_somewhere(r)) && !core.flaw.is(80)); }
+            if goes_on { self.new_away.insert(id); self.away.entry(id).or_default().push((o, named)); } else { let l = gone_in(core, &id, &o.hash); say(id, Some(o), None, (l, 0), r.is_some_and(|r| core.is_somewhere(r)) && !core.flaw.is(80), false); }
         }
         // and then somebody deleted it after all, before it came
         for id in &core.new_recs {
             if !self.away.contains_key(id) || core.recs.get(id).is_none_or(|r| core.is_somewhere(r)) { continue; }
             self.new_away.insert(*id);
-            for o in self.away.remove(id).into_iter().flatten().map(|o| o.0).filter(|o| !self.skip.has(&key(&o.path))) { let l = gone_in(core, id, &o.hash); say(*id, Some(o), None, (l, 0), false); }
+            for o in self.away.remove(id).into_iter().flatten().map(|o| o.0).filter(|o| !self.skip.has(&key(&o.path))) { let l = gone_in(core, id, &o.hash); say(*id, Some(o), None, (l, 0), false, true); }
         }
         for s in &mut out {
             let Some(b) = self.back.get(&s.id) else { continue };
@@ -289,8 +317,20 @@ impl Watcher {
             // done, or somebody has made something else of it before its old contents came
             if !core.flaw.is(81) && (done == Some(true) || done.is_none() && s.life != 0 && s.was.as_ref().map(|w| w.hash) == b.now.as_ref().map(|w| w.hash)) { self.back.remove(&s.id); self.new_back.insert(s.id); }
         }
+        // what a program that keeps copies of these files has to know, also while nothing is news for a person
+        let mut traces = std::mem::take(&mut self.found);
+        traces.extend(out.iter().zip(away).filter_map(|(s, back)| {
+            let was = s.was.as_ref()?;
+            let k = key(&was.path);
+            let time = core.ours.get(&(k.clone(), was.hash));
+            if time.is_none() && !back { return None; }
+            let to = match &s.now { Some(n) if n.path == was.path => return None, n => n.as_ref().map(|n| n.path.clone()) };
+            // one of several versions went, and another one lies there
+            if to.is_none() && s.left && core.index.contains_key(&k) { return None; }
+            Some(Trace { path: was.path.clone(), to, size: was.size, mtime: time.copied().unwrap_or(was.mtime) })
+        }));
         if self.quiet { out.clear(); }
-        out
+        (out, traces)
     }
 }
 

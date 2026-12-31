@@ -7,7 +7,7 @@
 //! versions and bring things back from history. In the test `questions` what is missing is often asked about first, and answered later,
 //! or only at the very end: some of it is to be kept and the rest goes.
 use joyportal_sync::core::*;
-use joyportal_sync::diary::{Diary, Noted, Notes, Step, What};
+use joyportal_sync::diary::{Diary, Noted, Notes, Step, Trace, What};
 use joyportal_sync::engine::*;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -46,12 +46,12 @@ impl Bag {
 #[derive(Clone, Debug, PartialEq)]
 struct Node { ino: u64, what: u64, mtime: i64 }
 #[derive(Clone, Default, Debug)]
-struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, String>, taken: BTreeMap<u64, Node>, staged: BTreeSet<u64> }
+struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, String>, taken: BTreeMap<u64, Node>, staged: BTreeSet<u64>, /** What the engine took away or renamed: where it lay, what it was, where to, and whether it had lain there longer than a moment. */ did: Vec<(String, u64, Option<String>, bool)>, /** Where it did anything to a file that lay there. */ touched: BTreeSet<String>, /** The names that a person gave to a file, by key. */ folk: BTreeSet<String> }
 #[derive(Clone)]
 struct World {
     name: usize, fs: Fs, undo: Vec<Fs>, saved: (Core, Vec<(u64, Op)>), durable: (Core, Vec<(u64, Op)>), mirror: Core,
     /// What this device wrote down about what happened.
-    /** The list of what happened, page by page, how much of it was looked through, and how short it was since because of crashes. */ pages: Vec<(u64, Vec<Step>, Notes)>, looked: usize, low: usize, known: Noted,
+    /** The list of what happened, page by page, how much of it was looked through, and how short it was since because of crashes. */ pages: Vec<(u64, Vec<Step>, Notes)>, /** What it says that the engine did itself, by page. */ traces: Vec<(u64, Vec<Trace>)>, looked: usize, low: usize, known: Noted,
     rng: Rc<RefCell<Rng>>, book: Rc<RefCell<Book>>, crash: u32, race: u32, busy: u32, gap: bool, numbers: bool, reuse: bool, coarse: bool, drift: i64, inos: u64, vacated: BTreeMap<String, u64>, tight: bool, quiet: bool, tally: u64, away: bool, dark: Option<String>, late: Vec<(u64, Id, String, Hash)>, late_saved: Vec<(u64, Id, String, Hash)>, late_durable: Vec<(u64, Id, String, Hash)>,
 }
 /// Contents that are damaged.
@@ -68,6 +68,9 @@ impl World {
     fn time(&self, t: i64) -> i64 { if self.coarse { t / 2_000_000_000 * 2_000_000_000 } else { t } }
     fn now(&mut self) -> i64 { let mut b = self.book.borrow_mut(); b.clock += 2; (b.clock + self.drift) * 1_000_000_000 + 7_000_000 }
     fn free(&self, p: &str) -> bool { let k = key(p); !self.fs.files.contains_key(&k) && !self.fs.dirs.contains_key(&k) && up(p).is_none_or(|u| self.fs.dirs.contains_key(&key(&u))) }
+    fn did(&mut self, p: &str, what: u64, to: Option<String>) { let long = self.saved.0.index.contains_key(&key(p)); self.fs.did.push((p.into(), what, to, long)); self.fs.touched.insert(key(p)); }
+    /// Something of the engine's lies there again: what went from there before is not missing any more.
+    fn filled(&mut self, p: &str) { self.fs.did.retain(|d| key(&d.0) != key(p)); }
     /// Android: the lowest number that nothing has just now.
     fn ino(&mut self) -> u64 { if self.reuse { let used: BTreeSet<u64> = self.fs.files.values().map(|f| f.1.ino).chain(self.fs.taken.values().map(|n| n.ino)).collect(); return (1..).find(|i| !used.contains(i)).unwrap(); } self.inos += 1; self.inos }
     fn fresh(&mut self) -> u64 { let mut b = self.book.borrow_mut(); b.next += 1; let t = b.next; b.written.insert(t); t }
@@ -121,6 +124,7 @@ impl World {
                 if k != key(&p) { self.unknown(&k); if !self.saved.0.index.contains_key(&k) { self.book.borrow_mut().twice.insert(n.what); } }
                 if let Some((_, o)) = self.fs.files.remove(&key(&p)) { self.unknown(&key(&p)); let mut b = self.book.borrow_mut(); b.deleted.insert(o.what); b.twice.insert(n.what); }
                 self.say(format!("renames {from} to {p}: {}{}", n.what, if q == 0 { " (by copying)" } else { "" }));
+                self.fs.folk.insert(key(&p));
                 if q == 0 { n.ino = self.ino(); }
                 if k != key(&p) { self.vacated.insert(k, n.what); }
                 self.person_puts(&p, n);
@@ -173,6 +177,7 @@ impl World {
         let n = Node { ino: self.ino(), what: what(&i.hash), mtime: self.time(i.mtime) };
         let s = self.node_stat(&n);
         self.fs.files.insert(key(&i.path), (i.path.clone(), n));
+        self.filled(&i.path);
         self.fs.staged.remove(&what(&i.hash));
         s
     }
@@ -194,10 +199,11 @@ impl World {
 }
 impl World { fn holds(&self, h: &Hash) -> bool { let w = what(h); self.fs.staged.contains(&w) || self.fs.taken.values().any(|n| n.what == w) || self.fs.files.values().any(|f| f.1.what == w) } }
 impl Disk for World {
-    fn note(&mut self, page: u64, steps: &[Step], n: Notes) -> Res<()> { self.tick()?; if std::env::var_os("ONLY").is_some() { self.say(format!("   page {page}: {} steps, away {:?}", steps.len(), n.away.iter().map(|a| a.1.iter().map(|x| what(&x.0.hash)).collect::<Vec<_>>()).collect::<Vec<_>>())); } self.pages.push((page, steps.to_vec(), n.clone())); self.known.take(n); Ok(()) }
+    fn note(&mut self, page: u64, steps: &[Step], traces: &[Trace], n: Notes) -> Res<()> { self.tick()?; if std::env::var_os("ONLY").is_some() { self.say(format!("   page {page}: {} steps, away {:?}", steps.len(), n.away.iter().map(|a| a.1.iter().map(|x| what(&x.0.hash)).collect::<Vec<_>>()).collect::<Vec<_>>())); } if std::env::var_os("ONLY").is_some() { for t in traces { self.say(format!("     wrote: {} -> {:?}", t.path, t.to)); } for t in steps { self.say(format!("     step: {:?} -> {:?}", t.was.as_ref().map(|s| (&s.path, what(&s.hash))), t.now.as_ref().map(|s| (&s.path, what(&s.hash))))); } } self.pages.push((page, steps.to_vec(), n.clone())); self.traces.push((page, traces.to_vec())); self.known.take(n); Ok(()) }
     fn noted(&mut self, pages: u64) -> Noted {
         if std::env::var_os("ONLY").is_some() { self.say(format!("   opened with {pages} pages of {:?}", self.pages.last().map(|p| p.0))); }
         if !self.saved.0.flaw.is(86) { self.pages.retain(|p| p.0 <= pages); }
+        if self.saved.0.flaw.is(108) { self.traces.retain(|p| p.0 <= pages); }
         self.low = self.low.min(self.pages.len());
         self.known = Noted::default();
         for p in &self.pages { self.known.take(p.2.clone()); }
@@ -254,6 +260,7 @@ impl Disk for World {
         let Some((_, o)) = self.fs.files.get(&key(old)).cloned() else { return Ok(None) };
         self.before();
         self.fs.taken.insert(n, o.clone());
+        self.did(old, o.what, None);
         if self.gap { self.fs.files.remove(&key(old)); self.tick()?; self.before(); }
         if self.gap && !self.quiet && self.rng.borrow_mut().chance(self.race) { // somebody saves a new file in the gap
             let (t, now, ino) = (self.fresh(), self.now(), self.ino());
@@ -282,6 +289,7 @@ impl Disk for World {
         let Some((_, o)) = self.fs.files.remove(&key(p)) else { return Ok(None) };
         self.say(format!("ENGINE takes away {p}: {}", o.what));
         self.fs.taken.insert(n, o.clone());
+        self.did(p, o.what, None);
         self.late.push((n, e.id, e.path.clone(), hash(o.what)));
         self.writes_on(n, e);
         self.tick()?;
@@ -295,6 +303,8 @@ impl Disk for World {
         self.at_once(a);
         let Some((_, n)) = self.fs.files.remove(&key(a)) else { return Ok(None) };
         let s = self.node_stat(&n);
+        self.did(a, n.what, Some(b.into()));
+        self.filled(b);
         self.fs.files.insert(key(b), (b.into(), n));
         self.say(format!("ENGINE renames {a} to {b}"));
         self.tick()?;
@@ -386,7 +396,7 @@ impl Case {
                 if !w.saved.0.asked.files.contains_key(k) && w.saved.0.recs.get(&k.1).is_some_and(elsewhere) { open.insert(k.clone(), what(&e.hash)); }
             } }
             let n = w.undo.len();
-            if n > 0 { let i = self.rng.borrow_mut().below(n + 1); if i < n { w.fs = w.undo[i].clone(); w.say("(the last moves on the disk are undone)".into()); } }
+            if n > 0 { let i = self.rng.borrow_mut().below(n + 1); if i < n { let (touched, folk) = (std::mem::take(&mut w.fs.touched), std::mem::take(&mut w.fs.folk)); w.fs = w.undo[i].clone(); (w.fs.touched, w.fs.folk) = (touched, folk); w.say("(the last moves on the disk are undone)".into()); } }
             w.saved = w.durable.clone();
             w.late_saved = w.late_durable.clone();
             // whatever was put in place in the last moments and changed by the person at once: nobody noted which came from which
@@ -479,7 +489,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, young: long_ago.then(BTreeSet::new), ..Default::default() };
         let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: seed.rotate_left(23).is_multiple_of(3), coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         if asks { c.portion = [(usize::MAX, Duration::MAX), (1, Duration::ZERO), (3, Duration::ZERO)][r(3)]; }
         c.start(d, false);
@@ -602,6 +612,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
                 let w = &mut c.devs[d].eng.as_mut().unwrap().disk;
                 for e in w.saved.0.asked.files.values() { for _ in 0..3 { book.borrow_mut().deleted.insert(what(&e.hash)); } }
                 w.say("NOTEBOOK LOST, joins anew".into());
+                (w.traces, w.fs.did) = (vec![], vec![]); // and the list with it
                 w.only_in_history();
                 // what the notebook calls replaced or deleted lies there again (put back, or moved while it could not be read), and nobody had
                 // looked yet: without the notebook it cannot be told from a
@@ -615,7 +626,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
             },
             97 => if let Some(b) = c.backup.pop() { // the notebook of an earlier day comes back, the files are of today
                 let o = b.0.me as usize - 1;
-                if o < c.devs.len() { let w = &mut c.devs[o].eng.as_mut().unwrap().disk; for e in w.saved.0.asked.files.values().chain(b.0.asked.files.values()) { for _ in 0..3 { book.borrow_mut().deleted.insert(what(&e.hash)); } } w.say("OLD NOTEBOOK RESTORED".into()); w.only_in_history(); { let mut b = book.borrow_mut(); let all: Vec<u64> = b.written.iter().copied().collect(); b.twice.extend(all); } /* it cannot know what replaced what: both may stay */ w.saved = b.clone(); w.durable = b; c.start(o, false); }
+                if o < c.devs.len() { let w = &mut c.devs[o].eng.as_mut().unwrap().disk; for e in w.saved.0.asked.files.values().chain(b.0.asked.files.values()) { for _ in 0..3 { book.borrow_mut().deleted.insert(what(&e.hash)); } } (w.traces, w.fs.did) = (vec![], vec![]); w.say("OLD NOTEBOOK RESTORED".into()); w.only_in_history(); { let mut b = book.borrow_mut(); let all: Vec<u64> = b.written.iter().copied().collect(); b.twice.extend(all); } /* it cannot know what replaced what: both may stay */ w.saved = b.clone(); w.durable = b; c.start(o, false); }
             },
             _ => if c.devs.len() < 5 { // the whole computer is copied, and both are used
                 let mut w = c.devs[d].eng.as_ref().unwrap().disk.clone();
@@ -641,6 +652,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
         c.settle(); // it only sees that all know the same; the first ones have not done yet what the last one answered
     }
     if !c.settle() { return Err(fail(&c, "does not come to rest".into())); }
+    for d in &c.devs { if let Some(e) = wrong_record(d.eng.as_ref().unwrap()) { return Err(fail(&c, format!("RECORD on D{}: {e}", d.eng.as_ref().unwrap().disk.name))); } }
     let t = c.tree(0);
     for d in 1..c.devs.len() { if c.tree(d) != t { return Err(fail(&c, format!("D1 and D{} differ", d + 1))); } }
     let coarse = c.devs.iter().any(|d| d.eng.as_ref().unwrap().disk.coarse);
@@ -653,6 +665,26 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
     }
     let second = t.0.values().filter(|f| f.0.contains("(from")).count() as u64;
     Ok([turns as u64, b.written.len() as u64, second, c.devs.len() as u64])
+}
+
+/// What a device wrote down of what this program itself took away and renamed there is all of that, and nothing that somebody else did.
+fn wrong_record(e: &Engine<World>) -> Option<String> {
+    let w = &e.disk;
+    if !e.all_noted() { return Some("not everything is written down".into()); }
+    let coming: BTreeSet<String> = e.watch.coming().map(key).collect();
+    let mut said: BTreeMap<String, Vec<&Trace>> = BTreeMap::new();
+    for t in w.traces.iter().flat_map(|p| &p.1) { said.entry(key(&t.path)).or_default().push(t); }
+    let did: BTreeMap<String, &(String, u64, Option<String>, bool)> = w.fs.did.iter().filter(|d| d.3).map(|d| (key(&d.0), d)).collect();
+    for (k, d) in &did {
+        if w.fs.files.contains_key(k) || coming.contains(k) { continue; }
+        let Some(t) = said.get(k) else { return Some(format!("{} ({}) went to {:?}, and nothing says so", d.0, d.1, d.2)) };
+        if d.2.is_some() && t.iter().all(|t| t.to.is_none()) { return Some(format!("{} ({}) got the name {:?}, and is said to be taken away", d.0, d.1, d.2)); }
+    }
+    // what a person deleted here and then wanted back, or somebody else had changed, may come back under another name, or go after all
+    let away: BTreeSet<String> = w.pages.iter().flat_map(|p| &p.2.away).flat_map(|a| &a.1).map(|a| key(&a.0.path)).collect();
+    // or it was to be renamed when all was cut off, and a person gave it that very name meanwhile: nobody can tell
+    for (k, t) in said.iter().flat_map(|s| s.1.iter().map(move |t| (s.0, t))) { if !w.fs.touched.contains(k) && !away.contains(k) && !t.to.as_ref().is_some_and(|to| w.fs.folk.contains(&key(to))) { return Some(format!("{} is said to have gone to {:?}, and nobody did that", t.path, t.to)); } }
+    None
 }
 
 #[test]
@@ -863,6 +895,8 @@ const NOTICED: &[(u64, u32, Kind, &str)] = &[
     (8845458657947433998, 104, Any(false, true, false), "somebody gave up looking for what is put aside here for a moment, and a third one wrote a new file of that name: both stay"),
     (11356008985635980654, 105, Any(false, true, true), "somebody gave up looking for one of two versions while it is put aside here for a moment: both stay"),
     (6889952676556841062, 106, Any(false, true, true), "another version was put where a file is asked about, and changed before a power cut: that is no new version of the one asked about"),
+    (6333281369652925656, 108, Any(false, false, false), "what was renamed here just before a power cut is in the record, also if the notebook knows nothing of that page"),
+    (14827808392524739349, 109, Any(false, false, true), "a second version that was away at a power cut and lies here under another name: the record says so"),
 ];
 #[test]
 fn every_rule_is_needed() {
@@ -914,7 +948,7 @@ fn copy_world(seed: u64, flaw: Flaw, asks: bool, many: bool) -> Result<u64, Stri
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: d == 0 && !many, kept: d < g && many, keep: d >= g, joining: d >= g, ..Default::default() };
         let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: if d >= g && !helps { 0 } else { race }, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: r(2) == 0, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: r(2) == 0, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         c.start(d, false);
     }
@@ -1245,6 +1279,24 @@ fn rules_on_the_disk() {
         d[1].0.apply().unwrap();
         let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.as_ref().is_some_and(|n| n.hash == sum(b"two, and longer"))).collect();
         assert_eq!((s.len(), s.iter().all(|s| s.by == 1)), (1, flaw == 0), "mistake {flaw}: {s:?}");
+    }
+    for (flaw, new) in [(0, false), (107, false), (0, true), (107, true)] { // one of two equal files is put back, then the other one is changed: what was put back stays so
+        let first: &[(&str, &[u8])] = if new { &[] } else { &[("a.md", b"one"), ("b.md", b"two")] };
+        let mut d = pair(if new { 1070 } else { 107 }, flaw, first);
+        d[1].0.scan(9).unwrap(); // what was there before is no news
+        for n in ["a.md", "b.md"] { std::fs::write(d[1].1.join(n), b"the same").unwrap(); }
+        rest();
+        d[1].0.scan(9).unwrap();
+        let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.as_ref().is_some_and(|n| n.path == "a.md")).collect();
+        assert_eq!(d[1].0.put_back(&s.iter().collect::<Vec<_>>(), 1).unwrap(), [true]);
+        std::fs::write(d[1].1.join("b.md"), b"written since").unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        d[1].0.disk.arrived_small(b"one").unwrap();
+        d[1].0.apply().unwrap();
+        let there: Vec<(String, Vec<u8>)> = d[1].0.core.index.values().map(|e| (e.path.clone(), std::fs::read(d[1].1.join(&e.path)).unwrap())).collect();
+        let b = ("b.md".to_string(), b"written since".to_vec());
+        assert_eq!(there == if new { vec![b] } else { vec![("a.md".into(), b"one".to_vec()), b] }, flaw == 0, "mistake {flaw}, new {new}: {there:?}");
     }
     for flaw in [0, 80] { // one of two versions was deleted: the diary knows that another one stayed
         let (mut d, _, _, three) = two(80, flaw);

@@ -358,7 +358,7 @@ pub(crate) fn start(
     for id in crate::intro::sweep(&inner) {
         crate::commands::cleanup(&inner, id);
     }
-    crate::folders::start(&inner, trust.trouble().is_none());
+    crate::folders::start(&inner, trust.trouble().is_none(), config.folder_record);
     crate::lockfar::start(&inner);
     let me = inner.clone();
     inner.spawn("portal-accept", move || me.accept());

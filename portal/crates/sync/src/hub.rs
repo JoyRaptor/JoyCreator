@@ -3,7 +3,7 @@
 //! The app gives it a [`Line`] for every device that is connected, and the paths that the system reports as changed. Everything
 //! else happens in here, in threads of its own; no call waits for the network.
 use crate::core::*;
-use crate::diary::{Sitting, Step, What};
+use crate::diary::{Sitting, Step, Trace, What};
 use crate::disk::*;
 use crate::engine::*;
 use crate::sys::{self, Kind};
@@ -417,6 +417,19 @@ pub struct Happened {
     /// So many were changed since in another way: these stay as they are when the rest is put back.
     pub since: usize,
 }
+/// What this program itself took away or renamed in one folder on this device, for other programs here that keep copies of its files.
+/// Paths are relative to `root`, with `/`, as the files lay on this disk.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Traces {
+    /// Where the folder lies.
+    pub root: PathBuf,
+    /// Until this moment it is all of that, in billionths of a second since 1970.
+    pub until: i64,
+    /// What was done in the last half year, the oldest first, and when it was written down: soon after it was done.
+    pub done: Vec<(i64, Trace)>,
+    /// These were taken away, or are missing, and come back to the same place: nobody deleted them.
+    pub coming: Vec<String>,
+}
 /// The answer to [`Hub::put_back`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct PutBack {
@@ -607,6 +620,7 @@ enum Cmd {
     Diary(Option<u64>, usize, Sender<Vec<Happened>>),
     Happened(u64, Option<String>, usize, Sender<Option<Vec<Did>>>),
     PutBack(u64, Option<HashSet<String>>, Sender<Option<PutBack>>),
+    Traces(Sender<Traces>),
     BringBack(u64),
     /// Which of the two goes, if they are still what the person saw.
     Choose(Double, bool, Sender<Option<Undo>>),
@@ -623,7 +637,7 @@ enum Cmd {
 struct Folder { moving: Arc<Mutex<BTreeMap<Hash, Moving>>>, halt: Arc<AtomicBool>, tx: Sender<Cmd>, setup: Setup, state: Arc<Mutex<State>>, stopped: Option<thread::JoinHandle<()>> }
 /// What people call the devices, and since when. All devices must agree on it, because second versions are named after them.
 type Names = BTreeMap<u64, (i64, String)>;
-struct Shared { me: u64, dir: PathBuf, folders: Mutex<BTreeMap<Fid, Folder>>, peers: Mutex<BTreeMap<u64, Arc<Peer>>>, names: Mutex<Names>, offers: Mutex<Vec<Offer>>, /** With whom else a folder is shared that is offered here. */ others: Mutex<HashMap<Fid, BTreeSet<u64>>>, events: Mutex<Sender<Event>>, traffic: Arc<Traffic>, peeks: Mutex<HashMap<(u64, Fid), Sender<Vec<(u64, u64)>>>>, writing: Mutex<()>, starting: Mutex<()>, hold: Mutex<Option<File>>, /** So many seconds after a question whatever vanishes still belongs to it. */ calm: AtomicU64 }
+struct Shared { me: u64, dir: PathBuf, folders: Mutex<BTreeMap<Fid, Folder>>, peers: Mutex<BTreeMap<u64, Arc<Peer>>>, names: Mutex<Names>, offers: Mutex<Vec<Offer>>, /** With whom else a folder is shared that is offered here. */ others: Mutex<HashMap<Fid, BTreeSet<u64>>>, events: Mutex<Sender<Event>>, traffic: Arc<Traffic>, peeks: Mutex<HashMap<(u64, Fid), Sender<Vec<(u64, u64)>>>>, writing: Mutex<()>, starting: Mutex<()>, hold: Mutex<Option<File>>, /** It is being stopped. */ over: AtomicBool, /** So many seconds after a question whatever vanishes still belongs to it. */ calm: AtomicU64 }
 
 /// The service.
 #[derive(Clone)]
@@ -649,12 +663,14 @@ impl Hub {
                 .map(|s| Setup { id: s.id, name: s.name, path: s.path, mode: s.mode, with: s.with, heard_of: s.heard_of, without: s.without, paused: s.paused, skip: s.skip, receives: false, kinds: BTreeMap::new() }).collect(), Err(e) if e.kind() == io::ErrorKind::NotFound => vec![], Err(e) => return Err(e) };
         let mut names: Names = fs::read(dir.join("names")).ok().and_then(|b| postcard::from_bytes(&b).ok()).unwrap_or_default();
         if names.get(&me).is_none_or(|n| n.1 != name) { names.insert(me, (now(), name.into())); }
-        let hub = Hub(Arc::new(Shared { me, dir: dir.into(), folders: Mutex::default(), peers: Mutex::default(), names: Mutex::new(names), offers: Mutex::default(), others: Mutex::default(), events: Mutex::new(tx), traffic: Arc::default(), peeks: Mutex::default(), writing: Mutex::default(), starting: Mutex::default(), hold: Mutex::new(Some(hold)), calm: AtomicU64::new(600) }));
+        let hub = Hub(Arc::new(Shared { me, dir: dir.into(), folders: Mutex::default(), peers: Mutex::default(), names: Mutex::new(names), offers: Mutex::default(), others: Mutex::default(), events: Mutex::new(tx), traffic: Arc::default(), peeks: Mutex::default(), writing: Mutex::default(), starting: Mutex::default(), hold: Mutex::new(Some(hold)), over: AtomicBool::new(false), calm: AtomicU64::new(600) }));
         for s in setups { hub.run(s); }
         Ok((hub, rx))
     }
     /// Stops everything and waits until all is written down.
     pub fn stop(&self) {
+        // whoever takes a folder at this moment comes first, and nobody after that
+        { let _one_at_a_time = lock(&self.0.starting); self.0.over.store(true, Relaxed); }
         let all: Vec<Folder> = std::mem::take(&mut *lock(&self.0.folders)).into_values().collect();
         for f in &all { f.halt.store(true, Relaxed); let _ = f.tx.send(Cmd::Stop); }
         for f in all { if let Some(t) = f.stopped { let _ = t.join(); } }
@@ -675,7 +691,7 @@ impl Hub {
     }
     fn remember(&self) -> io::Result<()> {
         let _one_at_a_time = lock(&self.0.writing);
-        let all: Vec<Setup> = lock(&self.0.folders).values().map(|f| f.setup.clone()).collect();
+        let all: Vec<Setup> = { let all = lock(&self.0.folders); if self.0.over.load(Relaxed) { return Err(io::Error::other("Joy Portal is closing")); } all.values().map(|f| f.setup.clone()).collect() };
         write_whole(&self.0.dir.join("folders"), &[FOLDERS, &postcard::to_stdvec(&all).map_err(io::Error::other)?].concat())
     }
     /// `from`: who says so. What a device says about itself always counts, whatever its clock said when it had another name.
@@ -775,6 +791,7 @@ impl Hub {
     }
     fn begin(&self, mut s: Setup, joining: bool) -> Result<Fid, Refuse> {
         let _one_at_a_time = lock(&self.0.starting);
+        if self.0.over.load(Relaxed) { return Err(Refuse::Broken("Joy Portal is closing".into())); }
         let runs = |id: &Fid| lock(&self.0.folders).contains_key(id);
         if runs(&s.id) || self.keeps(&s.path) { return Err(Refuse::Other("Joy Portal".into())); }
         match RealDisk::whose(&s.path) {
@@ -861,6 +878,9 @@ impl Hub {
     }
     /// All folders of this device.
     pub fn folders(&self) -> Vec<Setup> { lock(&self.0.folders).values().map(|f| f.setup.clone()).collect() }
+    /// The same for whoever clears up after folders that are not kept any more: nothing once this has been stopped, because then they are
+    /// not gone, only closed.
+    pub fn all_folders(&self) -> Option<Vec<Setup>> { let all = self.folders(); (!self.0.over.load(Relaxed)).then_some(all) }
     /// What to show for one.
     pub fn state(&self, id: &Fid) -> Option<State> { let mut s = lock(&self.0.folders).get(id).map(|f| State { moving: lock(&f.moving).values().cloned().collect(), ..lock(&f.state).clone() })?;
         // known at once, even while the folder is busy with something long
@@ -868,8 +888,14 @@ impl Hub {
         for w in &mut s.with { w.here = peers.get(&w.device).is_some_and(|p| p.alive.load(Relaxed)); }
         Some(s)
     }
-    /// Folders that other devices offer and that are not here yet.
-    pub fn offers(&self) -> Vec<Offer> { let mut v = lock(&self.0.offers).clone(); v.sort_by_key(|o| o.id); v.dedup_by_key(|o| o.id); v }
+    /// Folders that other devices offer and that are not here yet. Of several who offer the same one, one who is connected.
+    pub fn offers(&self) -> Vec<Offer> {
+        let here: BTreeSet<u64> = lock(&self.0.peers).values().filter(|p| p.alive.load(Relaxed)).map(|p| p.id).collect();
+        let mut v = lock(&self.0.offers).clone();
+        v.sort_by_key(|o| (o.id, !here.contains(&o.from)));
+        v.dedup_by_key(|o| o.id);
+        v
+    }
     fn tell(&self, id: &Fid, c: Cmd) { if let Some(f) = lock(&self.0.folders).get(id) { let _ = f.tx.send(c); } }
     /// The system reported changes at these places, relative to the folder, with `/` between the parts.
     pub fn changed(&self, id: &Fid, paths: Vec<String>) { self.tell(id, Cmd::Changed(paths)); }
@@ -909,6 +935,10 @@ impl Hub {
     /// The files of one entry, by name, at most `most`; to go on, give the last name as `after`. Nothing if there is no such entry (any
     /// more). Files with the same name always come together, so there may be a few more.
     pub fn happened(&self, id: &Fid, n: u64, after: Option<&str>, most: usize) -> Option<Vec<Did>> { let (tx, rx) = channel(); self.tell(id, Cmd::Happened(n, after.map(String::from), most, tx)); rx.recv_timeout(Duration::from_secs(20)).ok()? }
+    /// What this program itself did in the folder here, and until when that is all. What was done here by a person or another program is not
+    /// in it. Nothing while it cannot be said: the folder is paused, its drive is away, or something was cut off and not looked at since.
+    /// Then what was said last still holds, until the moment named there.
+    pub fn traces(&self, id: &Fid) -> Option<Traces> { let (tx, rx) = channel(); self.tell(id, Cmd::Traces(tx)); rx.recv_timeout(Duration::from_secs(20)).ok() }
     /// Undoes an entry on all devices, or only the files named: each becomes again what it was before. What was changed since stays as it
     /// is, and what goes now goes to history. This is an entry of its own, so it can be undone in the same way. Nothing if it cannot be done now, because the folder is paused, its
     /// drive is away, this device only keeps a safe copy, or the entry is too old. Contents that no device has any more: see
@@ -1133,6 +1163,7 @@ impl Worker {
                 core.keep = self.setup.keeps();
                 core.gives = self.setup.mode == Mode::Give;
                 core.kept = self.kept();
+                core.never_kept(&skipped);
                 core.leave_out(Skip::new(&self.setup.skip));
                 let mut e = Engine::open(core, plans, disk, new_life(self.hub.me))?;
                 if self.setup.mode == Mode::Give { e.heard = true; }
@@ -1195,8 +1226,10 @@ impl Worker {
         if !self.begin()? { self.soon = None; self.full = None; self.apply = None; return Ok(()); }
         self.compare();
         // nobody is left to hear from
-        // or everybody there is has only just come: then nobody knows more than the others
-        let all_new = self.setup.heard_of.is_empty() && self.setup.with.iter().all(|d| self.friends.get(d).is_some_and(|f| f.joined && f.ignorant && f.peer.as_ref().is_some_and(|p| p.alive.load(Relaxed))));
+        // or everybody there is has only just come: then nobody knows more than the others. Whoever only receives never tells what it
+        // knows, so nobody waits for it, not even while it is away
+        let new = |d: &u64| self.friends.get(d).is_some_and(|f| f.joined && f.ignorant && f.peer.as_ref().is_some_and(|p| p.alive.load(Relaxed)));
+        let all_new = self.setup.heard_of.iter().all(|d| self.setup.receives(*d)) && self.setup.with.iter().all(|d| self.setup.receives(*d) || new(d));
         if all_new { if let Some(e) = &mut self.eng { if !e.heard { e.heard = true; self.full = Some(Instant::now()); } } }
         // whoever deletes all and writes it anew, as many programs do, needs seconds for it, not minutes
         if let Some(e) = &mut self.eng { let soon = Duration::from_secs(self.hub.calm.load(Relaxed).min(120)); e.core.young = Some(self.vanished_at.iter().filter(|v| v.1.elapsed() < soon).map(|v| *v.0).collect()); }
@@ -1598,6 +1631,9 @@ impl Worker {
                 // it lies somewhere else now, or means something else here: it begins anew with what is written down
                 if s.receives != self.setup.receives || s.path != self.setup.path {
                     self.no_yes();
+                    // also what it heard a moment ago: what was deleted elsewhere and is only kept here goes to all from now on, and
+                    // without that news it would count as deleted here too
+                    if let Some(e) = self.eng.as_mut().filter(|_| !self.loose) { if let Err(e) = e.save(false) { self.log(|| format!("could not write down what was new: {}", e.0)); } }
                     (self.eng, self.watch, self.retry, self.tries, self.away, self.trouble, self.settled, self.placing) = (None, None, None, 0, false, None, false, 0);
                     self.first = true;
                 }
@@ -1710,6 +1746,15 @@ impl Worker {
                 let most = most.max(1);
                 if all.len() > most { let last = all[most - 1].path.clone(); let n = all.iter().take_while(|d| d.path <= last).count(); all.truncate(n); }
                 let _ = to.send(Some(all));
+            }
+            Cmd::Traces(to) => {
+                // the time first: whatever is done later is later than that
+                let until = now();
+                let Some(e) = self.eng.as_ref().filter(|e| !self.setup.paused && e.all_noted()) else { return Ok(()) };
+                let done = e.disk.traces.iter().filter(|t| t.0 >= until - REMEMBER).cloned().collect();
+                let coming = e.watch.coming().filter(|p| !e.core.index.contains_key(&key(p))).map(String::from).collect::<Vec<_>>();
+                let Some(e) = &mut self.eng else { return Ok(()) };
+                let _ = to.send(Traces { root: self.setup.path.clone(), until, done, coming: coming.iter().map(|p| e.disk.lies_at(p)).collect() });
             }
             Cmd::PutBack(n, only, to) => {
                 if self.setup.paused || self.setup.keeps() || !self.begin()? { let _ = to.send(None); return Ok(()); }

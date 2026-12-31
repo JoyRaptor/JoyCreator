@@ -307,8 +307,8 @@ public final class PortalActivity extends AppCompatActivity {
                     if (loud != null) loud.to(live ? args.optString("to") : "", args.optString("name"));
                     watchForCall();
                     break;
-                case "app_touch":             // {style}: the light under a finger he chose for his trackpad, for the omnibar's keys too
-                    getSharedPreferences("portal_omnibar", MODE_PRIVATE).edit().putString("touch", args.getString("style")).apply();
+                case "app_look":              // {look}: all he set in the mixer, for the native screens too (PortalLook)
+                    PortalLook.keep(this, args.getJSONObject("look"));
                     break;
                 case "app_jobs":
                     answer(r.id, hub.jobs.json());

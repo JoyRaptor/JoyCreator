@@ -3,16 +3,13 @@ package cc.joycreator.portal;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.ComposeShader;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
-import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -41,7 +38,7 @@ final class PortalSkin {
     static final int FAINT = 0xFF8F8AAB;
     static final int PINK = 0xFFFF4F9A;
     static final int VIOLET = 0xFFB14DFF, BLUE = 0xFF38C8FF;
-    private static final int INDIGO = 0xFF5C43FD, PLUM = 0xFFCC27FF;
+    @Nullable private static Bitmap graffiti;
 
     /** What a button draws in place of words. */
     enum Icon { NONE, LEFT, UP, DOWN, RIGHT, BACKSPACE }
@@ -57,10 +54,9 @@ final class PortalSkin {
     }
 
     static void title(TextView v) {
-        v.setTypeface(archivo(v.getContext()));
-        v.setFontVariationSettings("'wdth' 120, 'wght' 850");
         v.setTextColor(0xFFFFFFFF);
         v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        PortalLook.of(v.getContext()).title(v, false);
     }
 
     private static Typeface font(Context c, int id) {
@@ -75,9 +71,10 @@ final class PortalSkin {
         b.setText(icon == Icon.NONE ? words : "");
         b.setContentDescription(words);
         b.setTooltipText(words);
-        b.setTypeface(plex(c));
-        b.setTextColor(INK);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        PortalLook look = PortalLook.of(c);
+        look.letters(c, b.getPaint());
+        b.setTextColor("full".equals(look.finish) ? 0xFF0B0714 : INK);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * look.letters());
         b.setGravity(Gravity.CENTER);
         b.setStateListAnimator(null);
         int dp = dp(c, 1);
@@ -94,11 +91,12 @@ final class PortalSkin {
         return Math.round(n * c.getResources().getDisplayMetrics().density);
     }
 
-    /** The double line of the owner's look; pressed or switched on, the inner line lights up violet. */
+    /** A button in the look he made; pressed or switched on, it lights up in his colors. */
     static final class Lines extends Drawable {
         private final float dp;
         private final Icon icon;
         private final boolean primary;
+        private final PortalLook look;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private boolean lit;
@@ -109,6 +107,7 @@ final class PortalSkin {
             dp = c.getResources().getDisplayMetrics().density;
             this.icon = icon;
             this.primary = primary;
+            look = PortalLook.of(c);
         }
 
         @Override public boolean isStateful() {
@@ -132,32 +131,28 @@ final class PortalSkin {
             out.inset(dp, dp);
             RectF in = new RectF(out);
             in.inset(4 * dp, 4 * dp);
-            float r = Math.min(16 * dp, out.height() / 2);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setShader(null);
-            paint.setColor(0xCC0D0A19);
-            canvas.drawRoundRect(out, r, r, paint);
-            Shader violet = new LinearGradient(in.left, in.top, in.right, in.bottom, PLUM, INDIGO, Shader.TileMode.CLAMP);
-            if ((lit && !field) || primary) {
-                paint.setShader(violet);
-                paint.setAlpha(lit ? 210 : 120);
+            if (!field) {
+                look.button(canvas, dp, out, lit ? 1 : primary ? .6f : 0, 0, null);
+            } else {                                // words are written in it: calm, whatever the buttons' finish
+                float r = Math.min(16 * dp, out.height() / 2);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setShader(null);
+                paint.setColor(0xCC0D0A19);
+                canvas.drawRoundRect(out, r, r, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.1f * dp);
+                paint.setColor(0x59D6D1FF);
+                canvas.drawRoundRect(out, r, r, paint);
+                paint.setStrokeWidth(1.4f * dp);
+                paint.setColor(0x80B9A6FF);
+                if (lit) {
+                    paint.setShader(new LinearGradient(in.left, in.top, in.right + .1f, in.bottom, look.colors, null, Shader.TileMode.CLAMP));
+                    paint.setAlpha(255);
+                }
                 canvas.drawRoundRect(in, r - 3 * dp, r - 3 * dp, paint);
+                paint.setShader(null);
             }
             paint.setStyle(Paint.Style.STROKE);
-            paint.setShader(null);
-            paint.setStrokeWidth(1.1f * dp);
-            paint.setColor(0x59D6D1FF);
-            canvas.drawRoundRect(out, r, r, paint);
-            paint.setStrokeWidth(1.4f * dp);
-            if (lit || primary) {
-                paint.setShader(new LinearGradient(in.left, in.top, in.right, in.bottom,
-                        new int[]{PINK, VIOLET, INDIGO}, null, Shader.TileMode.CLAMP));
-                paint.setAlpha(255);
-            } else {
-                paint.setColor(0x80B9A6FF);
-            }
-            canvas.drawRoundRect(in, r - 3 * dp, r - 3 * dp, paint);
-            paint.setShader(null);
             if (icon != Icon.NONE) icon(canvas, out.centerX(), out.centerY());
         }
 
@@ -209,34 +204,35 @@ final class PortalSkin {
         w.setNavigationBarColor(android.graphics.Color.BLACK);
     }
 
-    /** Black with the room's graffiti wall, faint and in the room's blue, violet and pink; plain black if the picture cannot be read. */
-    static Drawable wall(Context c) {
-        Bitmap picture = null;
+    /** The graffiti's lines; null if the picture cannot be read. */
+    @Nullable static Bitmap graffiti(Context c) {
+        if (graffiti != null) return graffiti;
         try (InputStream in = c.getAssets().open("portalui/art/wall.webp")) {
-            picture = BitmapFactory.decodeStream(in);
+            graffiti = BitmapFactory.decodeStream(in);
         } catch (IOException e) {
             com.fadcam.FLog.w("Portal", "no wall picture");
         }
-        final Paint tile = new Paint(Paint.FILTER_BITMAP_FLAG);
-        final BitmapShader lines = picture == null ? null
-                : new BitmapShader(picture, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
-        if (lines != null) {
-            Matrix size = new Matrix();                      // as large as on the pages
-            size.setScale(dp(c, 430) / (float) picture.getWidth(), dp(c, 430) / (float) picture.getHeight());
-            lines.setLocalMatrix(size);
-            tile.setAlpha(62);
-        }
-        return new Drawable() {
-            @Override public void draw(@NonNull Canvas canvas) {
-                canvas.drawColor(GROUND);
-                if (lines != null) canvas.drawRect(getBounds(), tile);
-            }
+        return graffiti;
+    }
 
-            @Override protected void onBoundsChange(@NonNull android.graphics.Rect b) {
-                if (lines == null || b.isEmpty()) return;
-                tile.setShader(new ComposeShader(lines, new LinearGradient(b.left, b.top, b.right, b.bottom,
-                        new int[]{BLUE, 0xFF8C86FF, VIOLET, 0xFFE44BD0, PINK}, null, Shader.TileMode.CLAMP),
-                        PorterDuff.Mode.SRC_IN));
+    /** The background he made, as it is behind the pages: the graffiti wall, night sky, sunset, circuits and all. */
+    static Drawable wall(Context c) {
+        final Bitmap lines = graffiti(c);
+        final PortalLook look = PortalLook.of(c);
+        final float dp = c.getResources().getDisplayMetrics().density;
+        return new Drawable() {
+            private final Paint paint = new Paint();
+            private Bitmap made;
+
+            @Override public void draw(@NonNull Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                if (b.isEmpty()) return;
+                if (made == null || made.getWidth() != b.width() || made.getHeight() != b.height()) {
+                    made = Bitmap.createBitmap(b.width(), b.height(), Bitmap.Config.ARGB_8888);
+                    look.backdrop(new Canvas(made), dp, b.width() / dp, b.height() / dp, lines);
+                    made.prepareToDraw();
+                }
+                canvas.drawBitmap(made, b.left, b.top, paint);
             }
 
             @Override public void setAlpha(int alpha) { }
@@ -249,40 +245,46 @@ final class PortalSkin {
         };
     }
 
-    /** The touchpad: a double-line field with its name in it, lit where a finger is. */
+    /** The touchpad, in the style he chose for it. */
     static final class Pad extends View {
         private final float dp;
+        private final PortalLook look;
         private final Paint words = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private float x = -1, y = -1;
-        /** Another light shines where he touches it. */
-        boolean lit;
+        private final RectF at = new RectF();
+        private final boolean still;
+        private float x, y, on;
+        private boolean held;
 
         Pad(Context c) {
             super(c);
             dp = c.getResources().getDisplayMetrics().density;
-            setBackground(new Lines(c, Icon.NONE, false));
-            words.setTypeface(plex(c));
-            words.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
+            look = PortalLook.of(c);
+            still = PortalOmniNames.still(c);
+            look.letters(c, words);
+            words.setTextSize(look.letters() * TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
                     c.getResources().getDisplayMetrics()));
             words.setTextAlign(Paint.Align.CENTER);
-            words.setColor(FAINT);
+            words.setColor(DIM);
             setContentDescription(c.getString(R.string.portal_type_pad));
         }
 
         void at(float nx, float ny) {
-            x = nx;
-            y = ny;
+            held = nx >= 0;
+            if (held) {
+                x = nx;
+                y = ny;
+            }
             invalidate();
         }
 
         @Override protected void onDraw(@NonNull Canvas canvas) {
-            if (x >= 0) {
-                if (lit) return;
-                glow.setShader(new android.graphics.RadialGradient(x, y, 56 * dp, 0xB0B14DFF, 0x00B14DFF,
-                        Shader.TileMode.CLAMP));
-                canvas.drawCircle(x, y, 56 * dp, glow);
-            } else {
+            on += ((held ? 1 : 0) - on) * (still ? 1 : held ? .3f : .12f);
+            if (Math.abs((held ? 1 : 0) - on) < .01f) on = held ? 1 : 0;
+            else postInvalidateOnAnimation();
+            at.set(dp, dp, getWidth() - dp, getHeight() - dp);
+            look.pad(canvas, dp, at, on, x, y);
+            if (on < 1 && !"open".equals(look.pad)) {
+                words.setAlpha(Math.round(200 * (1 - on)));
                 canvas.drawText(getContext().getString(R.string.portal_type_pad), getWidth() / 2f,
                         getHeight() / 2f - (words.ascent() + words.descent()) / 2, words);
             }

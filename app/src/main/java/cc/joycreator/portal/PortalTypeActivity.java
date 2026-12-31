@@ -138,7 +138,6 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         top.title();
         top.name.setText(computer);
         PortalSkin.Pad surface = new PortalSkin.Pad(this);
-        surface.lit = true;
         touch(surface);
         PortalTypeRoom room = new PortalTypeRoom(this, top, surface, desk.bar,
                 PortalOmniDesk.wishes(this).getBoolean("omni_right", false));
@@ -385,12 +384,9 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         });
         float density = getResources().getDisplayMetrics().density;
         PortalGlow glow = new PortalGlow(surface);
-        glow.style(PortalOmniDesk.light(this));
         surface.setOnTouchListener((v, e) -> {
-            if (surface.lit) {
-                glow.attached();
-                glow.touch(e);
-            }
+            glow.attached();
+            glow.touch(e);
             int action = e.getActionMasked(), i = e.getActionIndex();
             long t = e.getEventTime();
             if (turned(e, density)) {

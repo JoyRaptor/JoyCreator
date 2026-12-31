@@ -104,18 +104,12 @@ final class PortalOmniDesk {
         SharedPreferences wishes = wishes(page);
         bar.reversed = wishes.getBoolean("omni_reverse", false);
         bar.pinkNames(wishes.getBoolean("omni_pink", false));
-        bar.light(light(page));
     }
 
     /** What he chose in the live screen's More list: that screen's own preferences, by the name Android gives them. */
     static SharedPreferences wishes(Activity page) {
         String name = PortalScreenActivity.class.getName(), app = page.getPackageName() + ".";
         return page.getSharedPreferences(name.startsWith(app) ? name.substring(app.length()) : name, Context.MODE_PRIVATE);
-    }
-
-    /** The light he chose for his trackpad. */
-    static String light(Context c) {
-        return c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).getString("touch", "circuit");
     }
 
     boolean keep() {

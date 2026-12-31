@@ -580,7 +580,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         show[0] = now -> {
             on[0] = now;
             right.setText(now ? R.string.portal_live_on : R.string.portal_live_off);
-            right.setTextColor(now ? PortalSkin.PINK : PortalSkin.DIM);
+            right.setTextColor(now ? PortalLook.tones()[0] : PortalSkin.DIM);
             row.setContentDescription(getString(words) + ", " + right.getText());
         };
         show[0].set(first);
@@ -679,7 +679,6 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void addPhoneKeys() {
         // The keys a PC sends for the same three (portal/windows/ui/far.js).
         phoneKeys = new PortalPhoneBar(this, () -> press("escape"), () -> press("win"), () -> press("menu"), this::write);
-        phoneKeys.light(PortalOmniDesk.light(this));
         stage.addView(phoneKeys);
         placePhoneKeys();
     }

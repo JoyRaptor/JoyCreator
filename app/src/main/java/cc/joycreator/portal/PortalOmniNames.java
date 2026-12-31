@@ -242,7 +242,7 @@ final class PortalOmniNames extends View {
                 c.drawLine(x - half + 2 * dp, y, x + half - 2 * dp, y, paint);
             }
             paint.setColor(0xFF000000);
-            paint.setShader(new LinearGradient(x - half, 0, x + half, 0, new int[]{PortalSkin.PINK, PortalSkin.VIOLET, PortalSkin.BLUE},
+            paint.setShader(new LinearGradient(x - half, 0, x + half, 0, PortalLook.tones(),
                     null, Shader.TileMode.CLAMP));
             paint.setStrokeWidth(h);
             c.drawLine(x - half + 2 * dp, y, x + half - 2 * dp, y, paint);

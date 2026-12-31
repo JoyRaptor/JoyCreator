@@ -63,7 +63,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 404 | Keep things together, stitch a sound | drag one onto another; Together; tap the stitch | they move as one, nothing jumps | cuts, copies | ux_grp_drop, ux_grp_together (no film needed) |
 | 398 | A pause holds | play button | clock and picture stand still | three sounds, loop | stu8_pause_holds (not a tap while play is starting) |
 | 400 | A pause inside a transition holds | play button in a blend | stops part-way, goes on from there | shader blends | none (near: stu8_blend_pause) |
-| 399 | The frame you pause on is the frame you get | play button; Export single frame | picture, playhead and saved frame are one | slow phone | StateWalkFrameTest: green in the middle of a clip; red just past a cut, the earlier clip's picture stays on the screen while the playhead stands in the next (cloud emulator, slow decoder) |
+| 399 | The frame you pause on is the frame you get | play button; Export single frame | picture, playhead and saved frame are one | slow phone | StateWalkFrameTest: green; once in a while red just past a cut (cloud emulator run 52936338059): the earlier clip's picture stayed while the playhead stood in the next clip |
 | 401 | Exact frames while scrubbing | drag the timeline slowly | the exact frame shows | overlays, transitions | stu8_scrub_frame |
 | 402 | Single frames by deep zoom | pinch the timeline in | each frame its own slice | speed | none (near: StudioFrameZoomTest, zooms by code) |
 | 95 | Paused, every layer shows the playhead's moment | scrub, Undo, jump | small pictures and looks follow | past the film's end | none (near: StudioPausedPictureTest) |

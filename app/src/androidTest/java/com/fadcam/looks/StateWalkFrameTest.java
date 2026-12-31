@@ -69,9 +69,8 @@ public final class StateWalkFrameTest {
             h.look.step("5-saving-changes-nothing", () -> {
                 if (h.steps() != before) throw new AssertionError((h.steps() - before) + " steps");
             });
-            Look.sleep(5000);       // the emulator's own bars come and go over the Export button after a finished export
             long[] all = {at, 4800};
-            h.look.step("6-the-film-has-it-too", () -> e.film(h.export(), "6-film", all, new Bitmap[]{paused, next[0]}));
+            h.look.step("6-the-film-has-it-too", () -> e.film(e.exportFilm("6-film"), "6-film", all, new Bitmap[]{paused, next[0]}));
             h.leaveAndReopen();
             Bitmap back = e.see(4800, "7-reopened");
             h.look.step("7-reopened", () -> h.same("the second clip", back, next[0]));
@@ -80,7 +79,7 @@ public final class StateWalkFrameTest {
         }
     }
 
-    /** Played over the cut and paused as soon as the playhead is past it, three times: each time the picture is the playhead's. */
+    /** Played over the cut and paused as soon as the playhead is past it, six times: each time the picture is the playhead's. */
     @Test public void aPauseJustPastACutShowsTheNextClip() throws Exception {
         long cut = 2500;
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-frame-cut")) {
@@ -90,13 +89,13 @@ public final class StateWalkFrameTest {
             h.open(p);
             h.letGo();
             android.view.View play = h.a.findViewById(R.id.btn_play_pause);
-            for (int i = 1; i <= 3; i++) {
+            for (int i = 1; i <= 6; i++) {
                 String name = i + "-past-the-cut";
                 h.playhead(700);
                 Look.sleep(2000);
                 Look.main(play::performClick);
                 long seen = e.s.head();
-                for (int k = 0; k < 400 && seen <= cut; k++) { Look.sleep(20); seen = e.s.head(); }
+                for (int k = 0; k < 1200 && seen <= cut; k++) { Look.sleep(5); seen = e.s.head(); }
                 Look.main(play::performClick);
                 Look.sleep(3000);
                 long was = seen, at = e.s.head();

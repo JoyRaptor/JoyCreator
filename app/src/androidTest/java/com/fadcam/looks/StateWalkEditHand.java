@@ -257,22 +257,41 @@ final class StateWalkEditHand {
 
     // ── export ───────────────────────────────────────────────────────────
 
-    /** Export, "Export single frame", its format, Export now, and the finished picture. The time stays as the sheet filled it in. */
-    String exportFrame(String name, boolean jpg) throws Exception {
-        List<?> films = (List<?>) Look.get(h, "films");
-        h.letGo();
-        int had = films.size();
+    /** After a finished export the phone's own status bar may lie over the Export button and take the tap: said, and pressed once more. */
+    private void tapExport(String name) throws Exception {
         h.look.shot("before-export-" + name);
         h.look.tap(h.a.findViewById(R.id.btn_export));
         try {
             h.look.want("Export now", 8000);
         } catch (AssertionError none) {
-            // twice on the emulator, and only at the film's end, this tap did nothing: said, and pressed once more as a person would
-            h.look.info(name + ": the first tap on Export opened nothing; the window is " + (h.a.hasWindowFocus() ? "" : "not ") + "in front");
-            h.look.shot("export-tap-opened-nothing-" + name);
+            h.look.info(name + ": the first tap on Export opened nothing");
             h.look.tap(h.a.findViewById(R.id.btn_export));
             h.look.want("Export now", 15_000);
         }
+    }
+
+    /** {@link StateWalkMaskHand#export} for a walk that has exported before: see {@link #tapExport}. */
+    String exportFilm(String name) throws Exception {
+        List<?> films = (List<?>) Look.get(h, "films");
+        h.letGo();
+        int had = films.size();
+        tapExport(name);
+        h.press(h.look.want("Export now", 8000));
+        h.look.waitFor("Export complete", v -> Look.says(v, "Export complete", false), 400_000);
+        for (int i = 0; i < 40 && films.size() == had; i++) Look.sleep(250);
+        h.look.shot("finished-" + name);
+        if (films.size() == had) throw new AssertionError("the film was finished, but where it is was not said");
+        Look.back();
+        Look.sleep(1500);
+        return String.valueOf(films.get(films.size() - 1));
+    }
+
+    /** Export, "Export single frame", its format, Export now, and the finished picture. The time stays as the sheet filled it in. */
+    String exportFrame(String name, boolean jpg) throws Exception {
+        List<?> films = (List<?>) Look.get(h, "films");
+        h.letGo();
+        int had = films.size();
+        tapExport(name);
         Look.sleep(800);
         h.press(h.look.want(Look.app().getString(R.string.export_frame), 6000));
         Look.sleep(900);

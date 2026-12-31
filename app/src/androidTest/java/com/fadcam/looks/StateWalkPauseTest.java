@@ -44,7 +44,9 @@ public final class StateWalkPauseTest {
         Look.main(play::performClick);
         long seen = e.s.head();
         for (int k = 0; k < 1600 && seen <= there; k++) { Look.sleep(5); seen = e.s.head(); }
-        Look.main(play::performClick);
+        boolean[] rolls = {false};
+        Look.main(() -> { rolls[0] = "pause".contentEquals(((android.widget.TextView) play).getText()); play.performClick(); });
+        if (!rolls[0]) throw new AssertionError("the film had stopped by itself at " + seen + ": nothing was paused");
         if (seen <= there) throw new AssertionError("play from " + from + " stood at " + seen);
         return seen;
     }
@@ -76,6 +78,11 @@ public final class StateWalkPauseTest {
                 if (!is.is(was, 0.6)) throw new AssertionError("saved " + is + ", the screen showed " + was);
                 h.same("2-saved", saved, screen);
             });
+            // The control: the same place and a later one, put there by hand with no pause before it.
+            for (long at : new long[]{2600, 3000}) h.look.step("2-saved-from-" + at + "-without-a-pause", () -> {
+                e.see(at, "2-touched-" + at);
+                e.s.isDue("2-touched-saved-" + at, e.picture(e.exportFrame("2-touched-saved-" + at, false), "2-touched-saved-" + at), at, SLACK);
+            });
             h.look.step("3-another-place-right-after", () -> {
                 pausedPast(1200, 2500);
                 h.playhead(1000);
@@ -92,7 +99,7 @@ public final class StateWalkPauseTest {
                 if (on < seen + 700) throw new AssertionError("paused at " + seen + " and played again, it stands at " + on);
                 rests("4-played-on");
             });
-            h.look.step("5-near-the-films-end", () -> { pausedPast(3000, 4150); rests("5-near-the-end"); });
+            h.look.step("5-near-the-films-end", () -> { pausedPast(3000, 3950); rests("5-near-the-end"); });
             h.look.step("6-the-films-end", () -> {
                 h.playhead(3300);
                 Look.sleep(2000);

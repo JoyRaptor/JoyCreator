@@ -48,6 +48,12 @@ import com.fadcam.ui.faditor.effects.EffectStack;
  * Closing that gap needs a new {@code FxParam.Kind} plus a sampler-binding path through
  * {@code FxCompiler}, {@code FxGlSource} and {@code AdjustmentLayerGlEffect} — a separate change.</p>
  *
+ * <h3>A CLIP WITH A TABLE STAYS AS IT IS</h3>
+ * <p>The old path runs the ten floats and then the table; cards run after the table. Until 12-31 a clip with both was
+ * converted all the same, so leaving and reopening gave it another film. It keeps its floats now, and they go on being
+ * drawn on the old path. A clip converted before that date keeps the order it was given then: its film is made that way.
+ * The Filter sheet writes to whichever of the two is drawn, see {@link ClipGrade}.</p>
+ *
  * <p>Unlike the rest of {@code fx/}, this class is NOT Android-free: it names {@link EffectStack},
  * which pulls in media3. That is unavoidable — it is the bridge between the two systems — and it
  * is why the maths itself lives in {@code FxRegistry} (which stays harness-reachable) rather than
@@ -85,6 +91,7 @@ public final class FxGradeMigration {
         if (stack == null || fx == null) return false;
         if (stack.isFxMigrated()) return false;
         if (!stack.hasGrade()) return false;
+        if (hasTable(stack)) return false;           // see "A CLIP WITH A TABLE STAYS AS IT IS"
 
         // Bottom-up, in the old chain's order: matrix/HSL half first, custom-shader half second.
         // insertAtBottom() puts each at the given index, so the pair ends up [color_grade, film,
@@ -119,6 +126,9 @@ public final class FxGradeMigration {
         stack.setFxMigrated(true);
         return true;
     }
+
+    /** Whether a look's table is chosen, at whatever strength: at 0 it draws nothing yet, but its strength can be raised later. */
+    static boolean hasTable(@NonNull EffectStack stack) { return stack.isLutEnabled() && stack.getLutId() != null; }
 
     /** Whether the matrix/HSL half would do anything — {@code toEffects}' four gates, OR'd. */
     private static boolean hasColorGrade(@NonNull EffectStack s) {

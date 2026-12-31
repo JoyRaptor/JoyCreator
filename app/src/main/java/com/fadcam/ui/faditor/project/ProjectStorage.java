@@ -2604,6 +2604,7 @@ public class ProjectStorage {
         // every clip in every project ever written. It would still serialize away to nothing —
         // the "fx" gate is isEmpty() — but an object that exists is an object the FX panel can
         // bind to, and there is no reason to create thousands of them to migrate nothing.
+        // A clip with a look's table is not migrated (12-31): cards run after the table, so its film would change.
         if (clip.getLayerId() == null && clip.getEffectStack().hasGrade()) {
             com.fadcam.ui.faditor.fx.FxGradeMigration.migrate(
                     clip.getEffectStack(), clip.getOrCreateFx());

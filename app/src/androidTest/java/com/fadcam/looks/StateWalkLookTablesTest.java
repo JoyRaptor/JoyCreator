@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.effects.EffectStack;
 import com.fadcam.ui.faditor.effects.LutManager;
+import com.fadcam.ui.faditor.fx.FxGradeMigration;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
@@ -76,13 +77,15 @@ public final class StateWalkLookTablesTest {
             still.setOutPointMs(2000);
             look(still, LutManager.BUILTIN_TEAL_ORANGE, 1);
             p.getTimeline().addClip(still);
-            Clip cards = StateWalkShapeHand.clip('A', 2000);      // its sliders become effect cards as the project opens
-            EffectStack s = look(cards, LutManager.BUILTIN_PUNCHY, 1);
-            s.setContrast(0.2f);
-            s.setSaturation(1.3f);
+            // As older projects have it: the sliders became effect cards when it was reopened, so they come after the table.
+            Clip cards = StateWalkShapeHand.clip('A', 2000);
+            cards.getEffectStack().setContrast(0.2f);
+            cards.getEffectStack().setSaturation(1.3f);
+            if (!FxGradeMigration.migrate(cards.getEffectStack(), cards.getOrCreateFx())) throw new AssertionError("no cards were made");
+            look(cards, LutManager.BUILTIN_PUNCHY, 1);
             p.getTimeline().addClip(cards);
             h.open(p);
-            h.look.info("the last clip's sliders are cards: " + h.project().getTimeline().getClip(3).getEffectStack().isFxMigrated());
+            if (!h.project().getTimeline().getClip(3).getEffectStack().isFxMigrated()) throw new AssertionError("the last clip's sliders are no cards");
             Bitmap[] seen = e.sees("1-made", AT);
             h.look.step("1-black-beside-the-cropped-clip", () -> {
                 for (int x : new int[]{8, StateWalkMaskHand.W - 8}) {

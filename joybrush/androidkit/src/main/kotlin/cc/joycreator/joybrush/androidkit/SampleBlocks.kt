@@ -13,6 +13,9 @@ internal object SampleBlocks {
 
     private const val OPAQUE = 0xFF shl 24
 
+    /** SCRATCH: the measurement's switch. */
+    @JvmField @Volatile var scratchOn = true
+
     /** A block as glReadPixels takes it: its left and BOTTOM edge counted from the surface's lower left. */
     class Block(var x0: Int, var y0: Int, var x1: Int, var y1: Int) {
         val w get() = x1 - x0 + 1
@@ -50,6 +53,7 @@ internal object SampleBlocks {
 
     /** Joined as long as joining any two costs less than a read. */
     private fun blocks(places: List<Block>): List<Block> {
+        if (!scratchOn) return places
         val all = ArrayList<Block>()
         for (p in places) {
             val near = all.minByOrNull { it.waste(p) }

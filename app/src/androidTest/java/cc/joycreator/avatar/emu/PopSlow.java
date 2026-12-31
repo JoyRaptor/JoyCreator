@@ -274,10 +274,20 @@ abstract class PopSlow extends JoyBrushLooks {
         say("  rested after " + (SystemClock.uptimeMillis() - from) + " ms");
     }
 
+    /** The parts of the mend named in {@code way} on, the others off: 1 Joybot's box, 2 the marked look still, 3 the colours in blocks. */
+    private void mends(String way) throws Exception {
+        List<String> of = java.util.Arrays.asList(way.split("\\+"));
+        com.fadcam.ui.dialogkit.DialogStage.scratchOn = of.contains("1");
+        cc.joycreator.textlab.LookChipRow.scratchOn = of.contains("2");
+        Class.forName("cc.joycreator.joybrush.androidkit.SampleBlocks").getField("scratchOn").setBoolean(null, of.contains("3"));
+        say("mends on: box " + of.contains("1") + ", still " + of.contains("2") + ", blocks " + of.contains("3"));
+    }
+
     /** Place on a new drawing and then Change, the pop-up set this way both times. {@code look} null: plain letters. */
     void both(String way, String look, String one, String two) throws Exception {
         step(way, () -> {
             String what = look == null ? "PLAIN" : "LOOK";
+            mends(way);
             newDrawing(getClass().getSimpleName());
             Emu.sleep(3000);
             int[] empty = middle();

@@ -35,6 +35,8 @@ public final class DialogStage extends ViewGroup {
     /** Room round him in it, dp: his sparks fly up to 96 dp from his middle, a roll goes 72 dp aside. */
     private static final float ROOM = 96f;
     private int way;
+    /** SCRATCH: the measurement's switch. */
+    public static boolean scratchOn = true;
     private final DialogKind.Seat seat;
     private final float botDp;
     @Nullable private Runnable outside;
@@ -137,7 +139,7 @@ public final class DialogStage extends ViewGroup {
     Runnable coming() {
         final int now = ++way;
         if (box != null) box.setClipChildren(false);
-        return () -> { if (box != null && now == way) box.setClipChildren(true); };
+        return () -> { if (box != null && now == way && scratchOn) box.setClipChildren(true); };
     }
 
     /** His seat in window coordinates, for {@link DialogJoybot#arrive}. */

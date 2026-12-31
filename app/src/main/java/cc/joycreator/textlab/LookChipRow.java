@@ -169,12 +169,15 @@ public final class LookChipRow extends RecyclerView {
 
     /** Nothing in this row moves any more, and it makes no more pictures. */
     private volatile boolean still;
+    /** SCRATCH: the measurement's switch. */
+    public static volatile boolean scratchOn = true;
 
     /**
      * For good: the chosen look stops where it is and the pictures not made yet are left. The row is about to go, and what it
      * was opened for is being drawn: its moving picture took from that all along.
      */
     public void holdStill() {
+        if (!scratchOn) return;
         still = true;
         main.removeCallbacks(makeNext);
         for (int i = 0; i < getChildCount(); i++) {

@@ -43,6 +43,16 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
     }
 
     @Test public void everythingOnInOneTake() throws Exception {
+        filmsWith(false);
+        walk();
+    }
+
+    @Test public void everythingOnInOneTakeOldRecorder() throws Exception {
+        filmsWith(true);
+        walk();
+    }
+
+    private void walk() throws Exception {
         Log.i(TAG, "SKIPPED: the light: the emulator has no lamp, so its button is not pressed");
         picker(true);
         StateWalkFolder.choose(rig.app);
@@ -131,6 +141,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         until("the photo opens", 15_000, () -> shown(byId(R.id.look_picture)));
         sleep(2500);
         rig.shot(shot("photo"));
+        soundWasWhole();
     }
 
     private static String script() {

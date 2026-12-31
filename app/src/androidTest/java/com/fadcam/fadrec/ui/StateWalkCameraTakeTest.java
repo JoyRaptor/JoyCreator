@@ -23,6 +23,16 @@ import java.io.File;
 public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
 
     @Test public void fromTheButtonToTheFilmPlayed() throws Exception {
+        filmsWith(false);
+        walk();
+    }
+
+    @Test public void fromTheButtonToTheFilmPlayedOldRecorder() throws Exception {
+        filmsWith(true);
+        walk();
+    }
+
+    private void walk() throws Exception {
         walkIn();
         mode(R.string.capture_ui_mode_camera_hint);
         until("the camera's picture", 30_000, CameraRoomCase::live);
@@ -38,6 +48,7 @@ public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
             before.remove(first);       // both go when the test is over
         }
         assertTrue("both films are there", first.length() > 0 && second.length() > 0);
+        soundWasWhole();
     }
 
     private File take(boolean away) throws Exception {

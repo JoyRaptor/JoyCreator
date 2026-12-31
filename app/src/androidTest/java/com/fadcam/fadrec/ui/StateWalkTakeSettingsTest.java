@@ -28,6 +28,16 @@ import java.io.File;
 public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
 
     @Test public void setBeforeAndDuringATake() throws Exception {
+        filmsWith(false);
+        walk();
+    }
+
+    @Test public void setBeforeAndDuringATakeOldRecorder() throws Exception {
+        filmsWith(true);
+        walk();
+    }
+
+    private void walk() throws Exception {
         Log.i(TAG, "SKIPPED: how much detail the 16 Mbps give: the emulator's drawn picture needs less than that");
         walkIn();
         mode(R.string.capture_ui_mode_camera_hint);
@@ -82,6 +92,7 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
         PageTouch.open(R.id.camera_page_way);
         assertTrue("and the way up", picked(word(R.string.camera_page_sideways)));
         rig.shot(shot("page_after"));
+        soundWasWhole();
     }
 
     private int lasts;

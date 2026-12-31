@@ -82,5 +82,6 @@ public final class StateWalkScreenTakeTest extends StateWalkTakeCase {
         outOfTheLibrary();
         lobbyToCapture();
         assertTrue("Capture still stands on Screen", says(word(R.string.capture_ui_mode_screen_hint)).isSelected());
+        soundWasWhole();
     }
 }

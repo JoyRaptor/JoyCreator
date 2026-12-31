@@ -33,8 +33,9 @@ settings take sometimes stop at the first finding. Nothing was mended.
 
 1. **Old recorder: most of the sound can be missing.** In nine of twelve camera films made by it, the sound held 0.1 to 29 s of films
    of 10 to 45 s; its log says "The sound encoder takes nothing: 8192 bytes lost". Every film of our recorder had its whole sound on the
-   same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **No walk goes red for
-   this**: they compare the film's longer track with the clock, and only log the sound.
+   same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **The walks
+   are red for this** since 12-31: a film's sound may be at most 1.5 s shorter than its picture (the worst of ours was 0.5 s). The camera's
+   walks have a method for each recorder; the old one's (`...OldRecorder`) stand in `tools/cloud/known-red.txt` by the row CAP-oldsound.
 2. **Old recorder: the player can say too short a length** (four of ten films played): 0:29 for a film of 44 s, 0:33 for 40, 0:33 for 39, 0:34
    for 39. Its time runs on past that number. With our recorder the player was never more than 4 s off. Cause not known.
 3. **Old recorder: a second take right after the first held 5 to 12 pictures in 10 to 12 s** (four such takes), where ours held 17 or more. The walk goes red at 5.

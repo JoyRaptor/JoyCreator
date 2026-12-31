@@ -11,6 +11,7 @@ import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -26,6 +27,7 @@ import android.widget.TextView;
 
 import com.fadcam.R;
 import com.fadcam.data.VideoIndexRepository;
+import com.fadcam.media.OldRecorder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -48,6 +50,11 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
     static final String TAG = "CaptureWalk";
     /** The clock on the picture, the film and the player may differ by this many seconds. */
     static final int NEAR = 4;
+    /**
+     * A film's sound may be this many seconds shorter than its picture. Read from the 16 films our recorder made in the walks of 12-31:
+     * the worst was 0.47 s short (a take of the screen), and its camera films were never short. Three times that worst.
+     */
+    static final float SOUND_NEAR = 1.5f;
     private static final Pattern CLOCK = Pattern.compile("(\\d+):(\\d\\d)");
 
     private Map<String, ?> was;
@@ -86,6 +93,21 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             if (now != null) now.rig.shot(now.shot("lost"));
             throw lost;
         }
+    }
+
+    /**
+     * The camera's walks are two methods, one for each recorder, because the old one's fault (POINTS.md, CAP-oldsound) stands in
+     * tools/cloud/known-red.txt by the method's name and ours may not be excused with it. The one not meant leaves itself out.
+     */
+    void filmsWith(boolean old) {
+        assumeTrue("SKIPPED: this run films with the other recorder", OldRecorder.on(rig.app) == old);
+    }
+
+    private final StringBuilder shortSound = new StringBuilder();
+
+    /** The end of a walk with films. Told only here, so that a film short of sound does not keep the rest from being walked. */
+    void soundWasWhole() {
+        assertTrue(shortSound.toString(), shortSound.length() == 0);
     }
 
     // ---- by touch
@@ -240,7 +262,8 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             sleep(400);
             return last[1] > 8 && film.length() > 0;
         });
-        long ms = 0;
+        long ms = 0, picture = 0;
+        float sound = 0;
         int pictures = 0;
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(film.getAbsolutePath());
@@ -258,11 +281,20 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             x.unselectTrack(i);
             x.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
             in.append(kind).append(' ').append(n).append(" to ").append(end).append(" ms; ");
-            if (kind.startsWith("video")) pictures = n;
+            if (kind.startsWith("video")) {
+                pictures = n;
+                picture = end;
+            }
+            // counted, not read off the last piece's time: with holes in it the sound still ends where the picture does
+            if (kind.startsWith("audio")) sound = n * 1024f / f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
             ms = Math.max(ms, end);
         }
         x.release();
-        Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + clock + " s");
+        Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + clock + " s; sound held " + sound + " s");
+        if (picture / 1000f - sound > SOUND_NEAR) {
+            shortSound.append(shortSound.length() == 0 ? "" : ", and ").append("the film's sound is shorter than its picture: ")
+                    .append(Math.round(sound * 10) / 10f).append(" s of ").append(Math.round(picture / 100f) / 10f).append(" s");
+        }
         assertTrue("pictures in the film: " + pictures, pictures > 5);
         measured(film, ms);
         assertTrue("the film lasts " + ms + " ms and the clock said " + clock + " s", Math.abs(ms / 1000f - clock) <= NEAR);

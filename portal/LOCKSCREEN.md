@@ -129,7 +129,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 53 tests; 50 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 61 tests, and 4 between two real Portals in `crates/engine`; 64 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
   built and is taken out again by the owner's ruling.)
@@ -182,9 +182,37 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   packed one after the other; the service cuts them into sealed pieces without looking inside. A device
   that sits down gets a frame decoding can start at. The pointer is not sent yet. Tried here on this desktop
   as an ordinary program (a first frame of about 190 KB); never at a lock screen.
-- NOT built: the slow plain picture as the way out (built only if a real PC's answer asks for it), the switch and
-  installer inside Portal's settings, Portal's carrier end with the swap of keys and its own list as the
-  source, the phone's end with its pinning (the same crate through `crates/android`).
+- `portal`: Portal's end on the computer. It sets the service's list right from its own (brings each device
+  that is the person's own, takes off every other one at any time, names what it never knew) and carries a
+  device's few steps: what shows, a number, the handshake, sealed messages, pieces of the picture. A device
+  can reach nothing else through it (not the list, not a key, not a removal) and cannot sit down as another
+  device: the handshake goes under the key Portal holds for the device on that connection. Only the device
+  that sat is given the picture's pieces.
+- `phone`: the device's end. Its own key for the lock screen (made by the same call as the service's, kept
+  where the device key is), the service key of each computer held to after the first swap (another one is
+  not taken; removing the computer lets it go), one sitting, the keys under the picture, the word for the
+  page.
+- In Portal's engine (`crates/engine/src/lockfar.rs`), contract 1.21 (`LockTalk` 0x0900, `LockPiece` 0x0901,
+  own devices only): the swap of keys by itself when two own devices meet; the list set right at every
+  start, at every change of "mine", at every removal, and again when the screen is unlocked if a device
+  waited; what shows told to the devices that are here; on the device a sitting begins when that computer's
+  screen is being watched and it locks, and ends with the watch; `lock_key {to, key}`; taps and text of the
+  ordinary way go to the lock screen while it sits; the lock screen's picture goes to the watch's own
+  decoder, said with its size, and the watch's own picture comes back after; events `lock {to, state}` and,
+  for a stranger found on the list, `lockscreen {state, unknown: [names]}`; `lockscreen {}` answers
+  off / on / none. Tried between two real engines with a made-up service and a made-up desktop.
+- Where no service is: one tiny question when two own devices meet, the answer "none", and nothing else. No
+  event, no thread, no file. (Every device does make its own key for this at its first start and keeps it
+  where its device key is; it leaves the device only as its public half, and only to an own computer.)
+- NOT built: the slow plain picture as the way out (built only if a real PC's answer asks for it); the
+  switch turning it on from Portal's settings (`lockscreen {on: true}` is refused: putting it in is done by
+  hand on the first PC, by `LOCKSCREEN_FIRST_RUN.md`); Windows' "Sign-in options" from the keys under the
+  picture (the key "other" is refused); the pointer's own picture.
+- Two fences no test can reach from outside, because the door's own rule ("own device") stops the message
+  first: Portal looking up a device's key only while that device is the person's own, and no worker thread
+  being started where no service is. Both are in the code; breaking them on purpose changed no test.
+- NOT tried anywhere: the phone's real decoder taking the lock screen's picture in the place of the watch's
+  (another size in the same stream); Portal's Windows program reaching a real service through the pipe.
 
 ## For the phone side (names and fields, for the designer)
 - **On the phone: nothing to set up.** No tick, no number, no question. A PC where the switch is on simply

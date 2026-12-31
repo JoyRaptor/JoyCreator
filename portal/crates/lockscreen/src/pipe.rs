@@ -283,7 +283,7 @@ pub struct Client(Option<std::fs::File>);
 
 impl Client {
     /// Not opened yet.
-    pub fn new() -> Client {
+    pub const fn new() -> Client {
         Client(None)
     }
 

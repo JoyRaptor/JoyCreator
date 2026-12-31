@@ -1951,6 +1951,7 @@ dependencies = [
  "joyportal-contract",
  "joyportal-explore",
  "joyportal-link",
+ "joyportal-lockscreen",
  "joyportal-pen",
  "joyportal-screen",
  "joyportal-sync",

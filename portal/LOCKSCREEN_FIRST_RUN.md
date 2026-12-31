@@ -102,7 +102,13 @@ reads once the service is gone. Once it is gone, no device works at that PC's lo
 
 ## 6. After a good first minute, in this order, each its own yes
 
-1. The picture question (section 1), same watcher, one more word.
-2. Portal bringing his devices by itself (no question on any device).
-3. One press on the lock screen from that device, with the sign showing on the PC.
-4. Only then: starting with Windows, and Portal's own settings doing steps 3 and 5 in one question.
+1. The picture question is answered by the watcher's `picture:` line in that same first minute (section 1).
+2. Portal bringing his devices by itself (no question on any device). Built, and tried between two Portals
+   with a made-up service; with the service in and Portal running, look at Portal's own page `lockscreen`:
+   it says "on", and the phone that is "mine" needs nothing done to it.
+3. From that phone, watching this PC's screen: lock the PC. The keys come up under the picture, the sign
+   "Joy Portal: <the phone> is using this screen" stands on the PC, and one key pressed on the phone lands
+   in the PIN box. Not yet tried anywhere real, and two things in it are open until then: whether the
+   phone's decoder takes the lock screen's picture in the place of the watch's, and whether Windows' lock
+   curtain lets the first key through or wants a tap first (a tap on the picture is sent too).
+4. Only then: starting with Windows, and Portal's own settings doing sections 3 and 5 in one question.

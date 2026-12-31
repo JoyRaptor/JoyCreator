@@ -488,6 +488,15 @@ fn over(inner: &Inner, req: [u8; 16], why: &str) {
         "watch",
         view_event(&name, view.to, "ended", json!({ "why": why })),
     );
+    crate::lockfar::unwatched(inner, view.to);
+}
+
+/// The watches of one device's screen: each one's name for the decoder, its question, its conversation and its
+/// picture size once known. For the lock screen from afar, whose picture is shown in their place.
+pub(crate) fn views_to(inner: &Inner, to: DeviceId) -> Vec<(String, Id, Arc<Talk>, Option<(u32, u32)>)> {
+    let watch = lock(&inner.watch);
+    let views = watch.views.iter().filter(|(_, v)| v.to == to && !v.phones);
+    views.map(|(req, v)| (hex(req), Id(*req), v.talk.clone(), v.size)).collect()
 }
 
 fn may_see(inner: &Inner, to: DeviceId) -> Result<(), String> {
@@ -682,11 +691,12 @@ pub(crate) fn watching(inner: &Inner, m: &Watching) {
 }
 
 pub(crate) fn picture(inner: &Inner, talk: &Arc<Talk>, m: &Picture) {
-    let (whole, broken) = {
+    let (whole, broken, to) = {
         let mut watch = lock(&inner.watch);
         let Some(v) = watch.views.get_mut(&m.req.0) else {
             return;
         };
+        let to = v.to;
         if m.at == 0 {
             v.part = Some((
                 m.seq,
@@ -702,9 +712,9 @@ pub(crate) fn picture(inner: &Inner, talk: &Arc<Talk>, m: &Picture) {
             {
                 data.extend_from_slice(m.bytes.as_slice());
                 let done = data.len() == m.size as usize;
-                (done.then(|| v.part.take()).flatten(), false)
+                (done.then(|| v.part.take()).flatten(), false, to)
             }
-            _ => (None, v.part.take().is_some()),
+            _ => (None, v.part.take().is_some(), to),
         }
     };
     if broken {
@@ -715,6 +725,10 @@ pub(crate) fn picture(inner: &Inner, talk: &Arc<Talk>, m: &Picture) {
     };
     // First say it is here: the link is what is being judged, not the decoder.
     let _ = talk.send(&PictureGot { req: m.req, seq }.into());
+    // While this device sits at that computer's lock screen, its decoder is given that picture and no other.
+    if crate::lockfar::sits(inner, to) {
+        return;
+    }
     let sink = lock(&inner.sink).clone();
     if let Some(sink) = sink {
         sink.picture(

@@ -267,6 +267,46 @@ mod through_the_pipe {
         answer
     }
 
+    /// Portal's way to the service keeps one connection (hanging up would end a sitting), comes again by
+    /// itself when the service hung up, and answers nothing where no service is.
+    #[test]
+    fn portals_client_keeps_one_connection_and_comes_again_when_it_broke() {
+        use joyportal_lockscreen::pipe::Client;
+        let name = format!("joyportal-lock-test-client-{}", std::process::id());
+        let server = Server::make(&name, &own_account().unwrap()).unwrap();
+        let served = std::thread::spawn(move || {
+            // Two connections: on the first, two messages are answered and the third is hung up on.
+            let mut connections = 0;
+            for (messages, then_one_unanswered) in [(2, true), (1, false)] {
+                server.wait().unwrap();
+                connections += 1;
+                for _ in 0..messages {
+                    let mut message = server.read().unwrap();
+                    message.reverse();
+                    server.write(&message).unwrap();
+                }
+                if then_one_unanswered {
+                    server.read().unwrap();
+                    server.hang_up();
+                }
+            }
+            connections
+        });
+        let mut client = Client::new();
+        assert_eq!(client.ask(&name, &[1, 2, 3]), Some(vec![3, 2, 1]));
+        assert_eq!(client.ask(&name, &[4, 5]), Some(vec![5, 4]));
+        // The service hangs up on this one: it goes again over a new connection, unasked.
+        assert_eq!(client.ask(&name, &[6, 7]), Some(vec![7, 6]));
+        assert_eq!(served.join().unwrap(), 2);
+        // No service: nothing, at once, and again nothing.
+        let began = Instant::now();
+        let mut nowhere = Client::new();
+        let none = format!("joyportal-lock-test-none-{}", std::process::id());
+        assert_eq!(nowhere.ask(&none, &[1]), None);
+        assert_eq!(nowhere.ask(&none, &[1]), None);
+        assert!(began.elapsed() < Duration::from_secs(2));
+    }
+
     /// The service's own loop on a real pipe, the real sealed way, and a made-up desktop: a phone sits
     /// down and types through it; when it falls silent the loop ends the sitting without being asked;
     /// when the carrier hangs up the loop ends.

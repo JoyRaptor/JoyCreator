@@ -130,6 +130,7 @@ pub(crate) struct Inner {
     pub texts: Mutex<crate::texts::Texts>,
     pub drops: Mutex<crate::dropping::Drops>,
     pub feels: Mutex<crate::feel::Feels>,
+    pub lockfar: Mutex<crate::lockfar::Far>,
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
     pub jobs: Mutex<Jobs>,
@@ -262,6 +263,7 @@ pub(crate) fn start(
     let colors = crate::colors::Colors::load(&config.data_dir);
     // Without the key pins are not kept, and the person is told when pinning.
     let key = trust.side_key("clips").ok();
+    let lockfar = crate::lockfar::Far::new(&config.data_dir, crate::lockfar::own_key(&trust));
     let mut pins = crate::pins::Store::new(&config.data_dir, key.as_ref());
     let mut clips = crate::clips::load(&mut pins, crate::pins::Limits::load(&config.data_dir));
     crate::clips::mine_too(&mut clips, me);
@@ -313,6 +315,7 @@ pub(crate) fn start(
         texts: Mutex::default(),
         drops: Mutex::default(),
         feels: Mutex::default(),
+        lockfar: Mutex::new(lockfar),
         folders: Mutex::default(),
         joybot: Mutex::default(),
         think: Mutex::new(think),
@@ -349,6 +352,7 @@ pub(crate) fn start(
         crate::commands::cleanup(&inner, id);
     }
     crate::folders::start(&inner, trust.trouble().is_none());
+    crate::lockfar::start(&inner);
     let me = inner.clone();
     inner.spawn("portal-accept", move || me.accept());
     let me = inner.clone();
@@ -656,6 +660,7 @@ impl Inner {
                 crate::pads::pass(self);
                 crate::bar::again(self, peer);
                 crate::folders::ready(self, peer);
+                crate::lockfar::meet(self, peer);
                 crate::joybot::met(self, peer);
                 crate::think::listen(self, peer);
                 self.list_changed();
@@ -719,6 +724,7 @@ impl Inner {
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
                 crate::folders::closed(self, talk);
+                crate::lockfar::closed(self, talk);
                 self.list_changed();
                 return true;
             }
@@ -743,6 +749,7 @@ impl Inner {
             crate::remote::watch_focus(self, talk, rights);
             if rights.is_mine() {
                 crate::folders::meet(self, peer);
+                crate::lockfar::meet(self, peer);
             } else {
                 crate::folders::closed(self, talk);
             }

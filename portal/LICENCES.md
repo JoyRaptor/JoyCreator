@@ -86,6 +86,11 @@ their files into its own cache when it lists the tree, but they are never compil
 of them. If one ever appears there, stop: blake2 0.11.0, hkdf 0.13.0, p256 0.14.0, ecdsa 0.17.1, elliptic-curve
 0.14.3, crypto-bigint 0.7.12, ff 0.14.0, group 0.14.0, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, wnaf 0.14.1.
 
+**Where snow is built since the lock screen's two ends are in the engine (2026-12-30):** not only in the lock screen
+service's own program, but in everything that holds the engine: Portal's Windows program and the phone's library. A
+device must speak the same handshake as the service it sits at. The same twelve are written into `windows/Cargo.lock`
+for the same reason and are as little built there; nothing else in either lock file moved.
+
 ## Recommended for Part 1
 
 | Library | Version | Licence | Last release | For |

@@ -81,6 +81,8 @@ public final class SoundWalkVideoTest {
                 SoundWalkRig.ui(() -> out.addTranscript(words()));
                 w.pick(out);
                 w.tap("=Replace");
+                Thread look = new Thread(() -> trace(9000));
+                look.start();
                 w.tap("=Browse device");
                 said = w.look(v -> SoundWalkRig.says(v, "words of the old sound were removed"), 5000) != null;
                 w.shot("sound-replaced-said");
@@ -138,6 +140,38 @@ public final class SoundWalkVideoTest {
                     "as long as before, other pictures in the first clip and the same in the second: " + f.lengthMs + " ms, " + one + ", " + six);
         });
         w.end();
+    }
+
+    private static void trace(long ms) {
+        long from = android.os.SystemClock.uptimeMillis();
+        String last = "";
+        while (android.os.SystemClock.uptimeMillis() - from < ms) {
+            try {
+                String now = SoundWalkRig.ui(() -> {
+                    StringBuilder b = new StringBuilder();
+                    java.lang.ref.WeakReference<?> r = (java.lang.ref.WeakReference<?>) field(com.fadcam.ui.dialogkit.JoyBanner.class, null, "showing");
+                    android.view.View l = (android.view.View) r.get();
+                    if (l == null) b.append("no banner");
+                    else b.append("banner ").append(System.identityHashCode(l)).append(" words ").append(((android.widget.TextView) field(l.getClass(), l, "words")).getText())
+                            .append(" over ").append(field(l.getClass(), l, "over")).append(" leaving ").append(field(l.getClass(), l, "leaving"))
+                            .append(" parent ").append(l.getParent() == null ? "none" : l.getParent().getClass().getSimpleName())
+                            .append(" shown ").append(l.isShown()).append(" vis ").append(l.getVisibility()).append(" size ").append(l.getWidth()).append("x").append(l.getHeight());
+                    for (android.view.View v : android.view.inspector.WindowInspector.getGlobalWindowViews())
+                        b.append(" | ").append(v.getClass().getSimpleName()).append(" att ").append(v.isAttachedToWindow()).append(" vis ").append(v.getVisibility())
+                                .append(" win ").append(v.getWindowVisibility()).append(" focus ").append(v.hasWindowFocus()).append(" ").append(v.getWidth()).append("x").append(v.getHeight());
+                    return b.toString();
+                });
+                if (!now.equals(last)) android.util.Log.i("AvatarEmu", "TRACE " + (android.os.SystemClock.uptimeMillis() - from) + " " + now);
+                last = now;
+            } catch (Exception e) { android.util.Log.i("AvatarEmu", "TRACE " + e); }
+            android.os.SystemClock.sleep(40);
+        }
+    }
+
+    private static Object field(Class<?> c, Object on, String name) throws Exception {
+        java.lang.reflect.Field f = c.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(on);
     }
 
     private static NamedTranscript words() {

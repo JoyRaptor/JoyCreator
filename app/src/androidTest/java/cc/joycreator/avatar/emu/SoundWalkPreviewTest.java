@@ -59,15 +59,23 @@ public final class SoundWalkPreviewTest {
                 double g = w.timeline().getAudioGroups().groups().get(0).getVolume();
                 w.playedLevel("song", "song at its own half and the group's", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, false, new double[]{3.5, 5, 6.5}, new double[]{0.5 * g, 0.5 * g, 0.5 * g});
             });
-            w.step("the group muted", () -> {
+            w.step("hum in the group too, and the group muted", () -> {
                 w.goTo(3);
+                w.drawer(w.sound("hum"));
+                w.tap("Send to Group 1");
+                w.closeDrawer();
                 w.drawer(w.sound("song"));
                 w.tap("Silence everything in Group 1");
+                w.shot("group-muted");
+                w.check(w.timeline().getAudioGroups().groups().get(0).isMuted(), "the group is muted: " + w.timeline().getAudioGroups().toJson());
                 w.closeDrawer();
                 w.play(3, 5);
-                w.playedLevel("song", "song silent with its group", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, false, new double[]{3.5, 4.5}, new double[]{0, 0});
+                w.playedLevel("song", "song, which has a fade, silent with its group", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, false, new double[]{3.5, 4.5}, new double[]{0, 0});
+                w.playedLevel("hum", "hum, which has none, silent with its group", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, true, new double[]{3.5, 4.5}, new double[]{0, 0});
                 w.undo();
                 w.check(!w.timeline().getAudioGroups().groups().get(0).isMuted(), "one Undo opens the group again");
+                w.undo();
+                w.check(w.timeline().getAudioGroups().members("g1").size() == 1, "the next takes hum out of it: " + w.timeline().getAudioGroups().toJson());
             });
             w.step("in the film", () -> {
                 double g = w.timeline().getAudioGroups().groups().get(0).getVolume();
@@ -99,6 +107,9 @@ public final class SoundWalkPreviewTest {
                 w.play(0, 7.6);
                 LaneMixer.debugTap = null;
                 w.check(there[LaneMixer.RATE * 7], "the mix was played as far as 7 s");
+                int still = 0, first = -1;
+                for (int i = 0; i < LaneMixer.RATE / 2; i++) if (Math.abs(x[1][i]) > 0.003) { if (first < 0) first = i; } else still++;
+                w.say("INFO  hum is first heard in the mix " + first * 1000L / LaneMixer.RATE + " ms in; " + still * 1000L / LaneMixer.RATE + " ms of the first 500 are silent");
                 double g = w.timeline().getAudioGroups().groups().get(0).getVolume();
                 mixed(w, "song", x[0], SoundWalkRig.SONG, SoundWalkRig.SONG_AT, new double[]{0.5, 1, 1.5, 3, 5, 7}, new double[]{0.125 * g, 0.25 * g, 0.375 * g, 0.5 * g, 0.5 * g, 0.5 * g});
                 mixed(w, "hum on the right", x[1], SoundWalkRig.HUM, SoundWalkRig.HUM_AT, new double[]{0.15, 3, 4.5, 6}, new double[]{RIGHT, echo, echo, 0});

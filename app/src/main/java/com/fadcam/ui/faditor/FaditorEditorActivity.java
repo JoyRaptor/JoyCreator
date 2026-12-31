@@ -35767,6 +35767,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.LambdaAction(label, apply, revert));
     }
 
+    /** STU-timerhand: the Timer rows of a title's drawer. */
+    @NonNull
+    private View buildTitleTimerRows(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
+                                     @NonNull TextStyleSession session) {
+        final com.fadcam.ui.faditor.tools.TitleTimerRows[] rows = new com.fadcam.ui.faditor.tools.TitleTimerRows[1];
+        rows[0] = new com.fadcam.ui.faditor.tools.TitleTimerRows(this, item, (next, label) -> {
+            settleTextSession();   // what was typed or styled before is a step of its own
+            if (next != null && overlayLayer != null && overlayLayer.isEditingItem(item.getId())) {
+                overlayLayer.setEditingSelection(item.getId(), -1, -1);
+                overlayLayer.endTextEditing();
+                if (previewHandlesOverlay != null) previewHandlesOverlay.setEditingItemId(null);
+                session.selStart = session.selEnd = -1;
+            }
+            applyTimerEdit(item, next, item.getTimerSpec(), label);
+            if (next == null) offerTitleTyping(item, session, false);
+            session.refresh.run();
+        });
+        session.refreshers.add(rows[0]::refresh);
+        return rows[0];
+    }
+
     /**
      * A timer edit changes the STRING an overlay draws, so the preview view must be rebuilt
      * (not just repositioned) before the playhead re-evaluates it — the TextView caches its
@@ -41350,7 +41371,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .append(com.fadcam.ui.faditor.undo.TextBoxLook.of(session.item).toJson());
         java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spans = session.item.getStyleSpans();
         if (spans != null) for (com.fadcam.ui.faditor.model.StyleSpan sp : spans) all.append('|').append(new com.google.gson.Gson().toJson(sp));
-        return all.append('|').append(session.item.getTextLook() == null ? "" : session.item.getTextLook().toJson()).toString();
+        return all.append('|').append(session.item.getTextLook() == null ? "" : session.item.getTextLook().toJson())
+                .append('|').append(session.item.getTimerSpec()).toString();
     }
 
     /** One undo step for the whole session's span edits, recorded at drawer CLOSE or when Undo is pressed with it open. */
@@ -45031,6 +45053,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Motion range (Start/Span/End) · selection status (Whole/Clear) · trash — one line.
         root.addView(buildTextMotionRangeSection(item, session));
+        // STU-timerhand: words, countdown, clock or counter. From and to are the line above.
+        root.addView(buildTitleTimerRows(item, session));
 
         // Live text: this drawer writes EVERYTHING as it happens (SPEC_TEXT_DRAWER — "you will
         // be seeing it live in the preview window anyway"), so there is no staged "OK" for the
@@ -45064,37 +45088,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // lane double-tap can open the drawer with the playhead outside the item's range.
             editorTimeline.seekToTimelineMs(Math.max(0, item.getStartMs()));
         }
-        final String authoredText = item.getText();
-        final String initialText =
-                (authoredText == null || getString(R.string.faditor_text_hint).equals(authoredText))
-                        ? "" : authoredText;
-        if (overlayLayer != null) {
-            overlayLayer.startTextEditing(item.getId(), initialText,
-                    new com.fadcam.ui.faditor.overlay.TextOverlayLayer.TextEditingHost() {
-                        @Override public void onBeforeTextChanged(int start, int before, int count) {
-                            // Align every span to the edit BEFORE the string changes: text typed
-                            // inside a span extends it, deletion shrinks it, a span fully deleted
-                            // disappears — the resolver owns the exact convention (§3.8, pinned
-                            // by the JVM harness).
-                            TextStyleResolver.adjustForEdit(session.spans, start, before, count);
-                        }
-                        @Override public void onAfterTextChanged(String text) {
-                            item.setText(text);
-                            scheduleAutoSave();   // typed words are kept like any other edit (12-22: only the next edit saved them)
-                            // The selection may now dangle past a shorter string — clamp, repaint.
-                            session.selStart = Math.min(session.selStart, text.length());
-                            session.selEnd = Math.min(session.selEnd, text.length());
-                            session.refresh.run();
-                            refreshOverlayPreview();
-                            syncTimelineOverlays();
-                        }
-                        @Override public void onSelectionChanged(int selStart, int selEnd) {
-                            updateTextStyleSelection(session, selStart, selEnd);
-                        }
-                    }, type);
-            previewHandlesOverlay = ensurePreviewHandlesOverlay();
-            previewHandlesOverlay.setEditingItemId(item.getId());
-        }
+        offerTitleTyping(item, session, type);
         // THE TRANSFORM SURFACE STEPS ASIDE ON THE TEXT TAB (TEXT_REPAIR_PASS, 2026-09-23;
         // narrowed to the tab 2026-09-24). It sits above the text layer and eats every in-box
         // touch, so the transparent editor never got caret taps or selection drags and no span
@@ -45191,6 +45185,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // into it (amendTopAction) for a session-created item — one press undoes both.
             endTextStyleSession(session);
         });
+    }
+
+    /** The words box over the picture, to type and select in. A timer's digits are counted, not typed: it gets none, and no keyboard. */
+    private void offerTitleTyping(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
+                                  @NonNull TextStyleSession session, boolean type) {
+        if (overlayLayer == null || item.isTimer()) return;
+        // Typed words get their undo step from the session: at the drawer's close, or when Undo or a timer is pressed (recordTextStyleUndo).
+        final String authoredText = item.getText();
+        final String initialText =
+                (authoredText == null || getString(R.string.faditor_text_hint).equals(authoredText))
+                        ? "" : authoredText;
+        overlayLayer.startTextEditing(item.getId(), initialText,
+                new com.fadcam.ui.faditor.overlay.TextOverlayLayer.TextEditingHost() {
+                    @Override public void onBeforeTextChanged(int start, int before, int count) {
+                        // Align every span to the edit BEFORE the string changes: text typed
+                        // inside a span extends it, deletion shrinks it, a span fully deleted
+                        // disappears — the resolver owns the exact convention (§3.8, pinned
+                        // by the JVM harness).
+                        TextStyleResolver.adjustForEdit(session.spans, start, before, count);
+                    }
+                    @Override public void onAfterTextChanged(String text) {
+                        item.setText(text);
+                        scheduleAutoSave();   // typed words are kept like any other edit (12-22: only the next edit saved them)
+                        // The selection may now dangle past a shorter string — clamp, repaint.
+                        session.selStart = Math.min(session.selStart, text.length());
+                        session.selEnd = Math.min(session.selEnd, text.length());
+                        session.refresh.run();
+                        refreshOverlayPreview();
+                        syncTimelineOverlays();
+                    }
+                    @Override public void onSelectionChanged(int selStart, int selEnd) {
+                        updateTextStyleSelection(session, selStart, selEnd);
+                    }
+                }, type);
+        previewHandlesOverlay = ensurePreviewHandlesOverlay();
+        previewHandlesOverlay.setEditingItemId(item.getId());
     }
 
     /**
@@ -47693,27 +47723,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // P017: save this box's whole look (colour, font, outline, glow, shadow, plate...) and put
         // it on any other text. Applying re-opens the drawer: drawer.show closes this session
         // first, so the change lands as this visit's one undo step and every control re-reads.
-        if (!item.isTimer()) {
-            box.addView(com.fadcam.ui.faditor.tools.PresetRow.build(this, "textlook",
-                    new com.fadcam.ui.faditor.tools.PresetRow.Tool() {
-                        @NonNull @Override public com.google.gson.JsonObject capture() {
-                            return com.fadcam.ui.faditor.tools.SavedTextLook.capture(item);
-                        }
-                        @Override public boolean apply(@NonNull com.google.gson.JsonObject s,
-                                                       @NonNull String name) {
-                            com.fadcam.ui.faditor.tools.SavedTextLook look =
-                                    com.fadcam.ui.faditor.tools.SavedTextLook.read(s);
-                            if (look == null) return false;
-                            session.wordsBefore = item.getTextLook() == null ? null : item.getTextLook().copy();
-                            session.wordsSwapped = look.saysTextLook;
-                            look.applyTo(item);
-                            refreshOverlayPreview();
-                            scheduleAutoSave();
-                            showTextOverlayEditor(item, false);
-                            return true;
-                        }
-                    }, () -> showTextOverlayEditor(item, false)));
-        }
+        box.addView(com.fadcam.ui.faditor.tools.PresetRow.build(this, "textlook",
+                new com.fadcam.ui.faditor.tools.PresetRow.Tool() {
+                    @NonNull @Override public com.google.gson.JsonObject capture() {
+                        return com.fadcam.ui.faditor.tools.SavedTextLook.capture(item);
+                    }
+                    @Override public boolean apply(@NonNull com.google.gson.JsonObject s,
+                                                   @NonNull String name) {
+                        com.fadcam.ui.faditor.tools.SavedTextLook look =
+                                com.fadcam.ui.faditor.tools.SavedTextLook.read(s);
+                        if (look == null) return false;
+                        session.wordsBefore = item.getTextLook() == null ? null : item.getTextLook().copy();
+                        session.wordsSwapped = look.saysTextLook;
+                        look.applyTo(item);
+                        refreshOverlayPreview();
+                        scheduleAutoSave();
+                        showTextOverlayEditor(item, false);
+                        return true;
+                    }
+                }, () -> showTextOverlayEditor(item, false)));
 
         box.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.sectionLabel(this,
                 getString(R.string.faditor_text_decor_section)));
@@ -48438,26 +48466,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // A timer's text is generated, so it has no spans to clear: no Clear chip at all, rather
         // than one that silently does nothing. And a Kit chip, enabled only when there is style
         // to clear — it was GUIDE violet, which means "snap line" (drawer audit 2026-09-24, E20).
-        final TextView clearChip = item.isTimer() ? null
-                : com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(
-                        this, getString(R.string.faditor_text_selection_clear));
-        if (clearChip != null) {
-            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(clearChip,
-                    getString(R.string.faditor_text_selection_clear));
-            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.pressable(clearChip);
-            clearChip.setOnClickListener(v -> {
-                if (session.hasSelection()) {
-                    TextStyleResolver.clearRange(session.spans, session.selStart, session.selEnd);
-                } else {
-                    TextStyleResolver.clearAll(session.spans);
-                }
-                TextStyleResolver.normalize(session.spans, session.len());
-                session.refresh.run();
-                refreshOverlayPreview();
-                scheduleAutoSave();
-            });
-            row.addView(clearChip, com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(this));
-        }
+        final TextView clearChip = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(
+                this, getString(R.string.faditor_text_selection_clear));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(clearChip,
+                getString(R.string.faditor_text_selection_clear));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.pressable(clearChip);
+        clearChip.setOnClickListener(v -> {
+            if (session.hasSelection()) {
+                TextStyleResolver.clearRange(session.spans, session.selStart, session.selEnd);
+            } else {
+                TextStyleResolver.clearAll(session.spans);
+            }
+            TextStyleResolver.normalize(session.spans, session.len());
+            session.refresh.run();
+            refreshOverlayPreview();
+            scheduleAutoSave();
+        });
+        row.addView(clearChip, com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(this));
+        // The Timer rows switch it while the drawer is open.
+        final Runnable clearForWords = () -> clearChip.setVisibility(item.isTimer() ? View.GONE : View.VISIBLE);
+        session.refreshers.add(clearForWords);
+        clearForWords.run();
 
         // The DELETE affordance at the END of the line, as the TRASHCAN ICON the spec actually
         // asked for — "Start span end | whole clear | trashcan icon" (user, 2026-08-10). It was

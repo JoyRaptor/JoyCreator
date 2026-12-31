@@ -17753,8 +17753,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             frameTimeInput.setSingleLine(true);
             frameTimeInput.setTextColor(Studio.INK);
             frameTimeInput.setTextSize(14);
-            // Plain text: a DATETIME box throws the point away ("0:01.2" became "0:012"), as does the range's below.
-            frameTimeInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            frameTimeInput.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
             frameExtras.addView(frameTimeInput);
 
             final TextView frameError = new TextView(this);
@@ -17815,7 +17814,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 et.setSelectAllOnFocus(true);
                 et.setTextColor(Studio.INK);
                 et.setTextSize(14);
-                et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                et.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
                 et.setHint(R.string.export_range_hint);
             }
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeFrom, getString(R.string.export_range_from_desc));
@@ -56394,7 +56393,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.studio_ui_m_ss);
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);   // (DATETIME refuses the point)
+        input.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
         input.setText(TimeFormatter.formatAuto(editorTimeline.getPlayheadPositionMs()));
         input.setSelectAllOnFocus(true);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);

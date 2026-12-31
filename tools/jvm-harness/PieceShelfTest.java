@@ -121,8 +121,58 @@ public class PieceShelfTest {
         Files.write(rec.toPath(), new byte[0]);
         check("an empty file has none", PieceScan.of(rec).count == 0);
 
+        // CAP-lengthlie: a take stopped on the first picture of a piece. Media3 lists that picture as 0 long, for both our recorders.
+        for (boolean soundFirst : new boolean[]{true, false}) {
+            String o = soundFirst ? " (sound first)" : " (picture first)";
+            lasts(rec, "one last picture, a little sound" + o, stopped(soundFirst, 1, 5.9, 0.2), 6_100_000L);
+            lasts(rec, "one last picture, sound that came late" + o, stopped(soundFirst, 1, 0.3, 5.9), 6_200_000L);
+            lasts(rec, "one last picture, sound that ended long before" + o, stopped(soundFirst, 1, 0, 2.816), 6_000_000L);
+            lasts(rec, "one last picture, no sound" + o, stopped(soundFirst, 1, 0, 0), 6_000_000L);
+            lasts(rec, "several last pictures, as before" + o, stopped(soundFirst, 30, 5.9, 1.2), 6_966_666L);
+        }
+        // a list kept by a build that measured it wrong is not believed
+        File older = new File(root, "older");
+        Files.write(rec.toPath(), stopped(true, 1, 5.9, 0.2));
+        new PieceShelf(older).of(rec);
+        int before = scans();
+        for (File f : older.listFiles()) {
+            byte[] b = Files.readAllBytes(f.toPath());
+            b[3] = b[b.length - 1] = 0x35;      // "FM45"
+            Files.write(f.toPath(), b);
+        }
+        check("a list kept before the mend is read anew", new PieceShelf(older).of(rec).durationUs == 6_100_000L && scans() == before + 1);
+
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    /** Every one of these films has its last piece from 6 s. */
+    static void lasts(File rec, String what, byte[] film, long us) throws Exception {
+        Files.write(rec.toPath(), film);
+        FilmPieces x = PieceScan.of(rec);
+        long from = x.startUs[x.count - 1];
+        check(what + ": " + x.durationUs / 1000 + " ms, really " + us / 1000 + "; its last piece from " + from / 1000,
+                Math.abs(x.durationUs - us) <= 40 && from == 6_000_000L && OldFilmLength.from(x) == null);
+    }
+
+    /** Three pieces of 2 s of picture, then one of {@code pictures} (the last lists 0) with the sound that was still to come. */
+    static byte[] stopped(boolean soundFirst, int pictures, double soundAt, double soundLasts) throws Exception {
+        byte[] film = numbered();
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(film, 0, 16 + java.nio.ByteBuffer.wrap(film).getInt(16));   // ftyp, moov
+        for (int i = 0; i < 4; i++) {
+            int n = i < 3 ? 60 : pictures;
+            int[] run = new int[2 + n];
+            run[0] = 0x100;
+            run[1] = n;
+            for (int k = 0; k < n; k++) run[2 + k] = i == 3 && k == n - 1 ? 0 : 3000;
+            byte[] picture = box("traf", box("tfhd", ints(0, 7)), box("tfdt", ints(0, i * 180000)), box("trun", ints(run)));
+            byte[] sound = i < 3 || soundLasts == 0 ? new byte[0] : box("traf", box("tfhd", ints(0, 3)),
+                    box("tfdt", ints(0, (int) Math.round(soundAt * 48000))), box("trun", ints(0x100, 1, (int) Math.round(soundLasts * 48000))));
+            all.write(box("moof", box("mfhd", ints(0, 1)), soundFirst ? sound : picture, soundFirst ? picture : sound));
+            all.write(box("mdat", new byte[64]));
+        }
+        return all.toByteArray();
     }
 
     static long length(File f) { return PieceScan.of(f).durationUs; }

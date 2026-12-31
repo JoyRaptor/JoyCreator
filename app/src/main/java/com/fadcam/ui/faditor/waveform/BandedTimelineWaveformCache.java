@@ -54,6 +54,9 @@ public class BandedTimelineWaveformCache {
         public final long serial;
         /** The shaping settings {@link #tape} was made with (see {@link #shapingOf}); equal means the tape is still right. */
         final String shapedWith;
+        /** One that is worked out again elsewhere ({@link cc.joycreator.tape.HeardTapes}). */
+        public Shaped(@NonNull BandedWaveformData raw, @NonNull ShapedTape tape) { this(raw, tape, ""); }
+
         Shaped(@NonNull BandedWaveformData raw, @NonNull ShapedTape tape, @NonNull String shapedWith) {
             this.raw = raw;
             this.tape = tape;
@@ -110,6 +113,7 @@ public class BandedTimelineWaveformCache {
     /** F3c: gate NEW extraction kicks (in-flight ones keep running). */
     public void setSuspended(boolean s) {
         this.suspended = s;
+        heard.setSuspended(s);
     }
 
     public BandedTimelineWaveformCache(@NonNull Context context, @NonNull TapeWaveformStyle style,
@@ -118,6 +122,23 @@ public class BandedTimelineWaveformCache {
         this.extractor.wantPeaks();   // the red marks where a sound is over the ceiling need them
         this.style = style;
         this.listener = listener;
+        this.heard = new cc.joycreator.tape.HeardTapes(context, style, listener::onWaveformReady);
+    }
+
+    private final cc.joycreator.tape.HeardTapes heard;
+
+    /** What is drawn of a sound: {@code recording}, its own tape, or that of how it is heard through its cards once there is one. */
+    @Nullable
+    public Shaped heard(@NonNull com.fadcam.ui.faditor.model.AudioParams sound, @Nullable Shaped recording) {
+        return heard.get(sound, recording);
+    }
+
+    /** {@link #look} for the recording and for how this sound is heard. */
+    public void look(@NonNull com.fadcam.ui.faditor.model.AudioParams sound, long inMs, long spanMs, float left, float right, float visLeft, float visRight) {
+        look(sound.getSourceUri(), inMs, spanMs, left, right, visLeft, visRight);
+        float a = Math.max(left, visLeft), b = Math.min(right, visRight);
+        double ms = spanMs / (double) (right - left);
+        if (b > a) heard.look(sound.getId(), inMs + (long) ((a - left) * ms), inMs + (long) ((b - left) * ms));
     }
 
     /** Shaped tape for this clip, or {@code null} (kicking a lazy extraction) if not ready. */
@@ -313,6 +334,7 @@ public class BandedTimelineWaveformCache {
             }
             e.setValue(fresh);
         }
+        heard.restyle();
         FLog.d(TAG, "waveform style change: " + (shapings - before) + " shapings for " + ready.size() + " entries");
         listener.onWaveformReady();
     }
@@ -320,6 +342,7 @@ public class BandedTimelineWaveformCache {
     /** Drop all cached shapes (AV4: called when crossovers change → forces re-extract). */
     public void clear() {
         extractor.forget();
+        heard.clear();
         ready.clear();
         inFlight.clear();
         failed.clear();
@@ -347,5 +370,6 @@ public class BandedTimelineWaveformCache {
 
     public void shutdown() {
         extractor.shutdown();
+        heard.shutdown();
     }
 }

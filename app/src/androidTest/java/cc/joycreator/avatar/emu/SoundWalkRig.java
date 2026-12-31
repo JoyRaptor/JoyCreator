@@ -207,13 +207,16 @@ final class SoundWalkRig {
     }
 
     /** The same project, its film with a sound of its own (1900 Hz all through) and "hum" alone on a lane. */
-    FaditorProject projectWithOwnSound() throws Exception {
+    FaditorProject projectWithOwnSound() throws Exception { return projectWithOwnSound(tone("own", OTHER, OTHER_AT, 8)); }
+
+    /** The same with this for the film's sound. */
+    FaditorProject projectWithOwnSound(File own) throws Exception {
         FaditorProject p = project();
         File silent = new File(app.getFilesDir(), "TEST_walk_film.mp4"), to = new File(app.getFilesDir(), "TEST_walk_film_heard.mp4");
         androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
                 androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
         androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
-                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone("own", OTHER, OTHER_AT, 8)))).build();
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(own))).build();
         java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
         Exception[] bad = new Exception[1];
         ui(() -> {

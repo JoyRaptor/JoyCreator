@@ -23378,6 +23378,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Per-object readouts follow the selection THE MOMENT it changes (owner 12-13:
                 // a PiP said 1.3x and Muted because those were the previous object's values).
                 refreshToolRow();
+                updateSplitHealButton();
                 // G7 (contract §6/§7): first-ever selection teaches the invisible
                 // per-item gestures (double-tap / hold / drag) once.
                 if (item != null) maybeShowGestureCoachMark();
@@ -37515,6 +37516,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: a video clip's or picture-in-picture's sound cards or voice clean-up changed. */
     private void refreshClipSoundCards(@NonNull Clip c) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (c.isOverlayClip()) {
             if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx();
         } else if (playerManager != null) {
@@ -39423,6 +39425,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** AUD-1: push a sound clip's card stack to its live player (rebuild every lane player if it is not ready). */
     private void refreshAudioClipCards(@NonNull AudioClip ac) {
+        if (editorTimeline != null) editorTimeline.invalidate();   // its tape is drawn as it is heard
         if (project == null) return;
         int idx = project.getTimeline().getAudioClips().indexOf(ac);
         com.fadcam.ui.faditor.audio.live.LanePlayer p = readyAudioPlayer(idx);
@@ -59997,12 +60000,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateSplitHealButton();
     }
 
-    /** True when the playhead sits on a seam Heal can actually rejoin (§3.6). */
+    /** True when the playhead sits on a seam Heal can actually rejoin (§3.6). A chosen layer or sound is what Split is for: it is cut, the film is left alone. */
     private boolean isHealableHere() {
         Timeline timeline = project != null ? project.getTimeline() : null;
         Clip clip = getSelectedClip();
         long playhead = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0;
         return timeline != null && clip != null && !clip.isImageClip()
+                && editorTimeline.getSelectedLayerItemId() == null
                 && healableSeam(playhead) >= 0;
     }
 

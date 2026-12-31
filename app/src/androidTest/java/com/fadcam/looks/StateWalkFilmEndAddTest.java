@@ -7,7 +7,12 @@ import android.net.Uri;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.model.AdjustmentLayer;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,7 +22,8 @@ import java.util.List;
 
 /**
  * STATE walk, adding at the film's end (STU-pauseshift): with the playhead at the very end a person adds a title, a picture and a
- * drawing sent from JoyBrush. Each is seen and can be edited right away, before the playhead moves.
+ * drawing sent from JoyBrush, a sprite and a small video. Each is seen and can be edited right away, before the playhead moves, and
+ * still when it is put to the same place again; also over a film with a look, which the GL picture draws. One Undo, one Redo.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkFilmEndAddTest {
@@ -26,20 +32,46 @@ public final class StateWalkFilmEndAddTest {
 
     private interface Add { void now() throws Exception; }
 
-    /** The new object, added with the playhead at the end of a film of 2 s. */
-    private TextOverlayItem added(String name, Add add) throws Exception {
-        h.open(StateWalkShapeHand.films("end add " + name, "A2000"));
+    /** A look (Invert) over all of the film: the new thing, on a lane over it, keeps its own colour. */
+    private boolean withLook;
+
+    private FaditorProject film(String name) throws Exception {
+        FaditorProject p = StateWalkShapeHand.films("end add " + name, "A2000");
+        if (withLook) {
+            AdjustmentLayer l = new AdjustmentLayer();
+            l.setLayerId("effect");
+            l.setStartMs(0);
+            l.setDurationMs(2000);
+            l.getFx().add("invert");
+            p.getTimeline().addAdjustmentLayer(l);
+        }
+        return p;
+    }
+
+    private void atTheEnd(String name) throws Exception {
+        h.open(film(name));
         h.letGo();
         h.playhead(2000);
         Look.sleep(2000);
-        List<TextOverlayItem> had = new ArrayList<>(e.s.timeline().getTextOverlays());
-        h.look.info(name + ": before, the playhead at " + e.s.head() + " of " + e.s.timeline().getTotalDurationMs());
         if (e.s.head() != 2000) throw new AssertionError("the playhead is not at the end: " + e.s.head());
+    }
+
+    private void told(String name, long from, long to) {
+        h.look.info(name + ": added at " + from + "-" + (to == Long.MAX_VALUE ? "open" : to) + ", the playhead at " + e.s.head() + " of "
+                + e.s.timeline().getTotalDurationMs() + ", " + e.s.told());
+    }
+
+    /** The playhead put where it is already: what the next tick of the clock does too. */
+    private void again() { h.playhead(2000); Look.sleep(1500); }
+
+    /** The new object, added with the playhead at the end of a film of 2 s. */
+    private TextOverlayItem added(String name, Add add) throws Exception {
+        atTheEnd(name);
+        List<TextOverlayItem> had = new ArrayList<>(e.s.timeline().getTextOverlays());
         add.now();
         Look.sleep(2500);
         for (TextOverlayItem o : e.s.timeline().getTextOverlays()) if (!had.contains(o)) {
-            h.look.info(name + ": added at " + o.getStartMs() + "-" + o.getEndMs() + ", the playhead at " + e.s.head() + " of " + e.s.timeline().getTotalDurationMs()
-                    + ", " + e.s.told());
+            told(name, o.getStartMs(), o.getEndMs());
             return o;
         }
         throw new AssertionError(name + " was not added");
@@ -106,8 +138,19 @@ public final class StateWalkFilmEndAddTest {
     private void picture(String name, String door, int colour) throws Exception {
         walk("walk-end-add-" + name, () -> {
             Uri file = Uri.fromFile(StateWalkMaskHand.flat("end-add-" + name, colour));
-            TextOverlayItem o = added(name, () -> Look.call(h.a, door, file));
+            int[] steps = {0};
+            TextOverlayItem o = added(name, () -> { steps[0] = h.steps(); Look.call(h.a, door, file); });
             seen("the " + name, share(name + "-added", colour), 0.3);
+            h.undoTo(steps[0]);
+            Look.sleep(1500);
+            if (share(name + "-undone", colour) > 0.02 || e.s.timeline().getTotalDurationMs() != 2000) {
+                throw new AssertionError("after Undo the " + name + " is still there, or the film is " + e.s.timeline().getTotalDurationMs() + " long");
+            }
+            h.redoTo(steps[0] + 1);
+            Look.sleep(1500);
+            seen("after Redo the " + name, share(name + "-redone", colour), 0.3);
+            again();
+            seen("later the " + name, share(name + "-again", colour), 0.3);
             dragged(name, o);
             seen("the dragged " + name, share(name + "-after", colour), 0.2);
         });

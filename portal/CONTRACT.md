@@ -515,7 +515,7 @@ then after twice as long each time, at most 5 minutes.
 | 0x0901 | LockPiece | Screen | own device | 65556 | bytes bytes ≤ 65552. Since 1.21. A sealed piece of the lock screen's picture; no bytes: the ask for the next one |
 
 Between an own device and a computer whose lock screen service is put in (`LOCKSCREEN.md`). What is in a step is that
-service's own affair (`crates/lockscreen`): the two keys swapped, a fresh number, a handshake, sealed presses, what
+service's own affair (`crates/lockscreen`): the two keys swapped, a fresh 32 bytes between the two machines (never shown to anybody; not the pairing number), a handshake, sealed presses, what
 shows. Portal only carries: whatever is typed is sealed between the device and the service, and neither Portal nor
 anyone on the way can read it. A computer with no such service answers every step with "none" and nothing else happens.
 

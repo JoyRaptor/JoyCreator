@@ -505,6 +505,15 @@ fn the_keys_and_the_words() {
     assert_eq!(phone::word(Some(1), why(Refused::NoSign), false), "lost");
     assert_eq!(phone::word(Some(1), Some(Err(0)), false), "lost");
     assert_eq!(phone::word(Some(1), None, true), "quiet");
+    // Locked where no service is: "off", whatever else.
+    assert_eq!(
+        phone::word(Some(portal::LOCKED_NO_SERVICE), Some(Ok(())), true),
+        "off"
+    );
+    assert_eq!(
+        phone::word(Some(portal::LOCKED_NO_SERVICE), None, false),
+        "off"
+    );
     assert_eq!(phone::word(Some(1), None, false), "none");
     assert_eq!(phone::word(Some(2), Some(Ok(())), false), "asking");
     // Unlocked, or Windows does not say: nothing to show, whatever went before.

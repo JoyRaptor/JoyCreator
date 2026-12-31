@@ -818,6 +818,10 @@ public final class PipDrawerTabs {
                 ObjectDrawer.Kit.describe(add, ctx.getString(R.string.lane_a_mask_add_shape));
                 add.setOnClickListener(v -> {
                     spec.addShape();
+                    // The owner, 2026-12-30: "I am masking the outside area more often than I am punching a hole."
+                    // A NEW mask shows only what is inside it; the hole is one tick away. Only here, on the first
+                    // shape of a mask that did not exist: a saved mask keeps what it is.
+                    spec.invertMasks = true;
                     sel[0] = 0;
                     rebuild[0].run();
                     apply.run();
@@ -1014,6 +1018,25 @@ public final class PipDrawerTabs {
         }
         root.addView(checkRow);
 
+        // The two editing aids (MaskAids): seen only while this tab is open, never in the film. Tick boxes, on from
+        // the start, remembered across projects. An effect layer has no object to show faintly, so it has the
+        // outline alone.
+        LinearLayout aidRow = row(ctx);
+        CheckBox outline = check(ctx, R.string.faditor_mask_outline, MaskAids.outlineTicked(ctx));
+        ObjectDrawer.Kit.describe(outline, ctx.getString(R.string.faditor_mask_outline_hint));
+        outline.setOnCheckedChangeListener((b, on) -> MaskAids.tickOutline(ctx, on));
+        aidRow.addView(outline, linkSource != null
+                ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) : new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        if (linkSource != null) {
+            CheckBox faint = check(ctx, R.string.faditor_mask_faint, MaskAids.faintTicked(ctx));
+            ObjectDrawer.Kit.describe(faint, ctx.getString(R.string.faditor_mask_faint_hint));
+            faint.setOnCheckedChangeListener((b, on) -> MaskAids.tickFaint(ctx, on));
+            aidRow.addView(faint, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        root.addView(aidRow);
+        MaskAids.watch(root, spec, linkSource);
+
         @Nullable final TextView hint;
         if (link != null) {
             hint = ObjectDrawer.Kit.note(ctx, ctx.getString(R.string.faditor_mask_link_hint));
@@ -1073,9 +1096,10 @@ public final class PipDrawerTabs {
         // there is no shape — and re-shown the moment one is added. Wired through syncSelected
         // because that is the one hook rebuild already calls on every state change.
         final View[] shapeOnly = hint != null
-                ? new View[]{checkRow, hint, keyRow} : new View[]{checkRow, keyRow};
+                ? new View[]{checkRow, aidRow, hint, keyRow} : new View[]{checkRow, aidRow, keyRow};
         syncSelected[0] = () -> {
             boolean any = !spec.masks.isEmpty();
+            inv.setChecked(spec.invertMasks);       // the first shape of a new mask ticks it
             for (View v : shapeOnly) v.setVisibility(any ? View.VISIBLE : View.GONE);
             if (any && link != null) link.setChecked(spec.masks.get(sel[0]).linkedToObject);
         };

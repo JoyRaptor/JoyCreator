@@ -28,6 +28,9 @@ public class FrameTimecodeTest {
         expect("01:02:03.999", 3_723_999L);
         // Millisecond precision is capped at 3 digits, not discarded.
         expect("1.123456", 1_123L);
+        // A comma is a point where people write one.
+        expect("0:01,2", 1_200L);
+        expect("4,5", 4_500L);
         // Whitespace tolerance.
         expect(" 01:23.4 ", 83_400L);
 
@@ -41,6 +44,9 @@ public class FrameTimecodeTest {
         expectRejected("-0:05");
         expectRejected("01:23.");
         expectRejected(".5");
+        expectRejected("1,");
+        expectRejected("1,2,3");
+        expectRejected("1.2,3");
         expectRejected(":30");
         expectRejected("1:2a:3");
         expectRejected("1e3");

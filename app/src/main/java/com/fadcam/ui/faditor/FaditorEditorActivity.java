@@ -2508,7 +2508,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         baselineRefreshAfterTouch = null;
     }
 
+    /** Where and when a finger last lifted; {@link #tapOpenedDrawerOf} is set while that lift is the tap that opened its drawer. */
+    private float lastLiftX, lastLiftY;
+    private long lastLiftAt;
+    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem tapOpenedDrawerOf;
+    /** Whose double tap the touch being swallowed is. */
+    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem swallowingTapOn;
+
+    /**
+     * The drawer opens on the first tap of a double tap and lies over the picture, so the second touch landed on a slider in it.
+     * That one touch reaches nothing; its lift does what a double tap on the object does: a title's keyboard comes up.
+     */
+    private boolean swallowSecondTap(@NonNull MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            boolean second = ev.getEventTime() - lastLiftAt <= android.view.ViewConfiguration.getDoubleTapTimeout()
+                    && Math.hypot(ev.getRawX() - lastLiftX, ev.getRawY() - lastLiftY)
+                            <= android.view.ViewConfiguration.get(this).getScaledDoubleTapSlop();
+            swallowingTapOn = second ? tapOpenedDrawerOf : null;
+            tapOpenedDrawerOf = null;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem on = swallowingTapOn;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            swallowingTapOn = null;
+            lastLiftX = ev.getRawX();
+            lastLiftY = ev.getRawY();
+            lastLiftAt = ev.getEventTime();
+            if (on != null && action == MotionEvent.ACTION_UP) {
+                // A picture's drawer is up already; noted all the same, so that the next double tap closes it.
+                doubleTapDrawer("text:" + on.getId(), () -> { if (!on.isImage()) showTextOverlayEditor(on, true); });
+            }
+        }
+        return on != null;
+    }
+
     private boolean dispatchEditorTouchEvent(@NonNull MotionEvent ev) {
+        if (swallowSecondTap(ev)) return true;
         // §3a eyedropper — one-shot, and it must be taken HERE. Five sibling overlay layers
         // sit above the PiP view in the layout and the text layer swallows preview taps, so a
         // dropper armed inside that view is never called at all. Disarms whatever the outcome:
@@ -8711,6 +8746,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (autoAdvance) {
             float startFraction = (float) nextClip.getInPointMs() / nextClip.getSourceDurationMs();
             editorTimeline.setPlayheadFraction(startFraction);
+            // STU-pausecut: played over the cut, but paused before that was told. A paused player draws nothing for it.
+            if (!filmWantsToPlay() && !stillHolds()) restOnPicture();
         }
     }
 
@@ -10783,7 +10820,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final Clip c = volumeClip();
         if (c == null) return false;
         if (c.isImageClip() || c.isGeneratedSlide()) return true;
-        final Uri file = c.getSourceUri();
+        return fileIsSilent(c.getSourceUri());
+    }
+
+    /** True when this file is known to have no sound track. Until it was asked, and when it cannot be read: false. */
+    private boolean fileIsSilent(@NonNull final Uri file) {
         if (!soundInFile.containsKey(file)) {
             soundInFile.put(file, null);
             audioExecutor.execute(() -> {
@@ -10794,6 +10835,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Clip now = volumeClip();
                     if (now != null) updateVolumeUI(now.getVolumeLevel(), volumeShownMuted(now));
                     refreshVolumeDrawer();
+                    refreshOpenDrawerRows();
                 });
             });
         }
@@ -12103,11 +12145,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Tint the Filter tool green when the selected clip has any active color/grade effect. */
     private void updateFilterUI(@Nullable Clip clip) {
-        int color = clip != null && clip.getEffectStack().isActive() ? Studio.GO : Studio.INK_FAINT;
+        int color = clip != null && com.fadcam.ui.faditor.fx.ClipGrade.shows(clip) ? Studio.GO : Studio.INK_FAINT;
         View icon = findViewById(R.id.tool_filter_icon);
         View label = findViewById(R.id.tool_filter_label);
         tintToolTile("filter", color, icon instanceof TextView ? (TextView) icon : null,
                 label instanceof TextView ? (TextView) label : null);
+    }
+
+    /** Undo and Redo of the Filter sheet. This clip's open drawer lists the effect cards as they were: it is shown again. */
+    private void putColoursBack(@NonNull Clip clip, @NonNull com.fadcam.ui.faditor.fx.ClipGrade.State colours) {
+        colours.putBack(clip);
+        final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
+        if (owner == null || owner.object != clip || !objectDrawer.isShowing()) return;
+        if (clip.isOverlayClip()) showObjectMenuSheetForPipClip(clip);
+        else showMasterFxDrawer(clip);
     }
 
     /**
@@ -14233,6 +14284,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through
         // here — gate background waveform analysis while playback owns the codec/disk.
         if (editorTimeline != null) editorTimeline.setAnalysisSuspended(isPlaying);
+        // The sound's delay shifts what the timeline shows only while it plays: at rest the time label says the playhead's own time.
+        if (!isPlaying && editorTimeline != null) editorTimeline.setPlayheadDrawOffsetMs(0);
         // Where only the sound played, no player tells the small pictures to stop: this does.
         if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
     }
@@ -15854,21 +15907,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * playhead to the millisecond ({@code TimeFormatter.frameTimeFromField}).</p>
      *
      * <p>Not inside a blend (two players and an animator own the picture there) and not in the sound-only tail.</p>
+     *
+     * <p>STU-pausecut: just past a cut the player can still be in the clip before (its clock runs on past that clip's
+     * end while a slow decoder catches up). Its position means nothing for the playhead's clip, so it is brought there;
+     * left alone, the earlier clip's picture stayed up and a single frame was taken from the next one.</p>
      */
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
         Clip clip = clipUnderPlayhead();
-        if (clip == null || clip.isImageClip() || clip.isGeneratedSlide()) return;
-        if (!playerHoldsClip(clip)) return;   // the player's position means nothing for a clip it does not hold
-        long sourceDuration = clip.getSourceDurationMs();
-        if (sourceDuration <= 0) return;
-        if (!playerManager.restOnDrawnFrame()) return;
-        followPlayerPosition(clip, sourceDuration);
+        if (clip == null) return;
+        final boolean drawn;
+        if (!playerHoldsClip(clip)) {
+            Timeline tl = project.getTimeline();
+            long head = editorTimeline.getPlayheadPositionMs();
+            if (!playerManager.bringTo(clip, PreviewClock.seekMediaMs(tl, tl.indexOfClip(clip), head))) return;
+            setPlayheadPositionMsWithLatency(head);
+            drawn = false;
+        } else {
+            if (clip.isImageClip() || clip.isGeneratedSlide()) return;
+            long sourceDuration = clip.getSourceDurationMs();
+            if (sourceDuration <= 0) return;
+            drawn = playerManager.restsOnDrawnFrame();
+            if (!playerManager.restOnDrawnFrame()) return;
+            followPlayerPosition(clip, sourceDuration);
+        }
         if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
             overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
         }
         seekAudioPlayersToPlayhead();
+        if (!drawn) awaitPicture();
     }
 
     /**
@@ -15880,6 +15948,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final boolean rolling = playerManager.isPlaying();
         playerManager.pause();
         if (rolling) restOnPicture();
+    }
+
+    /** STU-pausecut: the playhead's place and the time when a paused film began to wait for its frame. */
+    private long pictureAwaitedAtMs, pictureAwaitedSince;
+    private final Runnable pictureCheck = this::restWhenDrawn;
+
+    /** STU-pausecut: the player was sent to the playhead's frame; once it is drawn, the film rests on it as after any pause. */
+    private void awaitPicture() {
+        pictureAwaitedAtMs = editorTimeline.getPlayheadPositionMs();
+        pictureAwaitedSince = android.os.SystemClock.uptimeMillis();
+        playheadHandler.removeCallbacks(pictureCheck);
+        playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    private void restWhenDrawn() {
+        if (playerManager == null || editorTimeline == null || isFinishing() || isDestroyed()) return;
+        if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
+        if (playerManager.restFrameDrawn()) restOnPicture();
+        else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -17757,7 +17844,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             frameTimeInput.setSingleLine(true);
             frameTimeInput.setTextColor(Studio.INK);
             frameTimeInput.setTextSize(14);
-            frameTimeInput.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+            frameTimeInput.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
             frameExtras.addView(frameTimeInput);
 
             final TextView frameError = new TextView(this);
@@ -17818,7 +17905,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 et.setSelectAllOnFocus(true);
                 et.setTextColor(Studio.INK);
                 et.setTextSize(14);
-                et.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
+                et.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
                 et.setHint(R.string.export_range_hint);
             }
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeFrom, getString(R.string.export_range_from_desc));
@@ -26493,15 +26580,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        // Snapshot the color grade BEFORE editing so the whole grading session
-        // becomes ONE undo entry (recorded on sheet dismiss), rather than nothing.
-        final com.fadcam.ui.faditor.effects.EffectStack filterBefore =
-                new com.fadcam.ui.faditor.effects.EffectStack(clip.getEffectStack());
+        // One visit to the sheet: it shows what the picture shows and writes where the picture reads,
+        // and becomes ONE undo entry (recorded on sheet dismiss).
+        final com.fadcam.ui.faditor.fx.ClipGrade grade =
+                new com.fadcam.ui.faditor.fx.ClipGrade(clip, Math.max(0, lastPlayheadAbsoluteMs));
         FilterBottomSheet sheet = new FilterBottomSheet();
         sheet.setTarget(clip.getEffectStack(), new FilterBottomSheet.Callback() {
             @Override
             public void onEffectsChanged() {
-                // RenderEffect is a cheap GPU View property — apply directly each change (no decode).
+                grade.changed(Math.max(0, lastPlayheadAbsoluteMs));
+                show();
+            }
+
+            @Override
+            public void onLookChosen() {
+                grade.chosen();
+                show();
+            }
+
+            private void show() {
                 applyPreviewColorGrade(clip);
                 updateFilterUI(clip);
                 scheduleAutoSave();
@@ -26509,21 +26606,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onCopyToAll() {
-                com.fadcam.ui.faditor.effects.EffectStack src = clip.getEffectStack();
                 int count = 0;
-                final java.util.Map<Clip, com.fadcam.ui.faditor.effects.EffectStack> was = new java.util.LinkedHashMap<>();
-                final com.fadcam.ui.faditor.effects.EffectStack look = new com.fadcam.ui.faditor.effects.EffectStack(src);
+                final java.util.Map<Clip, com.fadcam.ui.faditor.fx.ClipGrade.State> was = new java.util.LinkedHashMap<>(), now = new java.util.LinkedHashMap<>();
                 for (Clip c : project.getTimeline().getClips()) {
                     if (c != clip) {
                         count++;
-                        if (c.getEffectStack().equals(look)) continue;   // it looks like that already
-                        was.put(c, new com.fadcam.ui.faditor.effects.EffectStack(c.getEffectStack()));
-                        c.getEffectStack().copyFrom(src);
+                        com.fadcam.ui.faditor.fx.ClipGrade.State before =
+                                com.fadcam.ui.faditor.fx.ClipGrade.copy(clip, c, Math.max(0, lastPlayheadAbsoluteMs));
+                        if (before == null) continue;   // it looks like that already
+                        was.put(c, before);
+                        now.put(c, new com.fadcam.ui.faditor.fx.ClipGrade.State(c));
                     }
                 }
                 if (!was.isEmpty()) undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_undo_copy_look),
-                        () -> { for (Clip c : was.keySet()) c.getEffectStack().copyFrom(look); },
-                        () -> { for (java.util.Map.Entry<Clip, com.fadcam.ui.faditor.effects.EffectStack> e : was.entrySet()) e.getKey().getEffectStack().copyFrom(e.getValue()); }));
+                        () -> now.forEach(FaditorEditorActivity.this::putColoursBack),
+                        () -> was.forEach(FaditorEditorActivity.this::putColoursBack)));
                 scheduleAutoSave();
                 JoyToast.done(FaditorEditorActivity.this,
                         "Look applied to " + count + " clip(s)", Toast.LENGTH_SHORT).show();
@@ -26532,10 +26629,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onClosed() {
                 // Record one undo entry for the grading session if anything changed.
-                com.fadcam.ui.faditor.effects.EffectStack after = clip.getEffectStack();
-                if (!filterBefore.equals(after)) {
-                    undoManager.recordAction(new EditActions.EffectStackAction(
-                            clip, filterBefore, after));
+                com.fadcam.ui.faditor.fx.ClipGrade.State before = grade.step();
+                if (before != null) {
+                    undoManager.recordAction(new EditActions.EffectStackAction(clip, before,
+                            new com.fadcam.ui.faditor.fx.ClipGrade.State(clip), FaditorEditorActivity.this::putColoursBack));
                     saveProjectNow();
                 }
             }
@@ -33327,7 +33424,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Hold opens it too, as it does for a visualiser. Set after setHost, which clears the hook.
         v.setOnBodyHold(() -> showTextOverlayEditor(o));
         // And a tap on the selected picture brings its drawer back once it was closed.
-        v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
+        v.setOnBodyTap(() -> previewTapOpensDrawer(o));
         v.bringToFront();
         v.refresh();
     }
@@ -33499,7 +33596,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         v.setBendVisible(o.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true)));
         v.setOnBodyHold(() -> showTextOverlayEditor(o, true));
-        v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
+        v.setOnBodyTap(() -> previewTapOpensDrawer(o));
         v.bringToFront();
         v.refresh();
     }
@@ -36849,6 +36946,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** STU-lookprev: the GL preview, which this tick tells the playhead clip's look (its colour table). */
+    @Nullable private com.fadcam.ui.faditor.compositor.FxPreviewTextureView glPreview;
+
     /** The texts and pictures the composite says it draws, and those whose own views are hidden for it. */
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
@@ -36881,12 +36981,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */
-
     private void syncGlAdjustmentPreview(long absoluteMs) {
         if (fxLivePreview == null) {
             com.fadcam.ui.faditor.compositor.FxPreviewTextureView v =
                     findViewById(R.id.fx_preview_view);
             if (v == null) return;
+            glPreview = v;
             if (com.fadcam.BuildConfig.DEBUG) {
                 if (getIntent().getBooleanExtra("studio_debug_motion_preview_timing", false)) {
                     v.enableMotionPreviewTiming();
@@ -37151,6 +37251,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
+        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
+        glPreview.setLook(under == null ? null
+                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 
@@ -37447,6 +37550,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return com.fadcam.ui.faditor.model.SoundClock.startOf(project.getTimeline(), of == clip ? clip : synth);
                 }
                 @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
+                @Override public boolean noSound() { return fileIsSilent(clip.getSourceUri()); }
                 @Override public void onCleanSoundChanged() {
                     // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);
                     // the main track's copy is part of its playlist, rebuilt where it is.
@@ -46022,6 +46126,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (objectMenuSheet != null && objectMenuSheet.isShowing()) return;
         if (project == null || !project.getTimeline().getTextOverlays().contains(o)) return;
         showTextOverlayEditor(o);
+    }
+
+    /** The same for a tap on the picture, where the drawer may come up under the finger. */
+    private void previewTapOpensDrawer(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        boolean wasShowing = objectDrawerPanel.isShowing();
+        reopenOverlayDrawerOnTap(o);
+        if (!wasShowing && objectDrawerPanel.isShowing()) tapOpenedDrawerOf = o;
     }
 
     /**
@@ -56462,8 +56573,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         final android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.studio_ui_m_ss);
-        input.setInputType(android.text.InputType.TYPE_CLASS_DATETIME
-                | android.text.InputType.TYPE_DATETIME_VARIATION_TIME);
+        input.setKeyListener(new com.fadcam.ui.faditor.util.TimeKeys());
         input.setText(TimeFormatter.formatAuto(editorTimeline.getPlayheadPositionMs()));
         input.setSelectAllOnFocus(true);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
@@ -58204,6 +58314,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The person pressed play, most likely to look at what they just added: that keeps its place while they stay on it. */
     private void playTapped(long nowMs) {
         playIntent.playTapped(nowMs);
+        playheadHandler.removeCallbacks(pictureCheck);   // STU-pausecut: no rest on a frame once the film is to play
         if (project != null) justAdded().played(project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
     }
 

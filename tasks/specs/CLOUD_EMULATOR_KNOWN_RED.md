@@ -25,13 +25,13 @@ classes by themselves, and list only what fails every time for the emulator's ow
 
 | Class#method | Words | Reason |
 |---|---|---|
-| FirstWordsAndSongTest#firstWordsAndSong | TextLabActivity (server) is not responding | drawn in software: the screen is held for more than 5 seconds |
-| MusicShareTest#share | VisLabActivity (server) is not responding | the same |
+| TitleScreenFirstWordsAndSongTest#firstWordsAndSong | TextLabActivity (server) is not responding | drawn in software: the screen is held for more than 5 seconds |
+| MusicScapeShareTest#share | VisLabActivity (server) is not responding | the same |
 
 A graphics card in the emulator, or a phone, would mend both.
 
 Looked at and not listed, because they fail differently from run to run: MusicScapeFilmTest (Joybot's question not found; another time it
-died of ARM code, SIGILL) and ShareInterruptedTest (not responding, three times; another time only the words about a song that is gone came
+died of ARM code, SIGILL) and MusicScapeShareInterruptedTest (not responding, three times; another time only the words about a song that is gone came
 after the test's ten seconds; it waits sixty now, not yet proven).
 
 ## Better mended or moved than listed: slow, so unsteady
@@ -40,7 +40,7 @@ after the test's ten seconds; it waits sixty now, not yet proven).
 |---|---|---|
 | JoybotBadgeMusicScapeTest | the chat began to open 2 ms after the 15 s limit | waits 60 s, green (run 52705127832) |
 | LobbyPicksTest | the phone's keyboard was still starting after 20 s (likely, not proven) | waits 60 s, green (run 52709126941) |
-| EveryMusicRoomTest, TitlePicksTest | Input dispatching timed out, in software drawing | open; EveryMusicRoomTest goes last, TitlePicksTest in its turn |
+| EveryMusicScapeRoomTest, TitlePicksTest | Input dispatching timed out, in software drawing | open; EveryMusicScapeRoomTest goes last, TitlePicksTest in its turn |
 
 ## The emulator died: never a known fault
 
@@ -48,7 +48,7 @@ PicksAwkward, SlideFilmLeftOut, StudioSoundHeard, ToastOnTop, RoomLeftovers, Spr
 TitleScreenImpatient (each ...Test) did not run. All three deaths came straight after a MusicScape class (MusicScapeFilm, MusicShare,
 ShareInterrupted) whose process had just been killed. One is proven: a fault in the emulator's own graphics driver (`goldfish_sync`).
 The other two left no cause in the logs. Listing these would hide tests that prove nothing. Instead five classes now run
-last, each in a part of its own, so that a death takes nobody along: those three, EveryMusicRoomTest, and JoybotBadgeMusicScapeTest, after
+last, each in a part of its own, so that a death takes nobody along: those three, EveryMusicScapeRoomTest, and JoybotBadgeMusicScapeTest, after
 which it died in run 52705127832. A part that runs out of its 65 minutes loses that last class.
 `tools/cloud/shard_classes.py` deals by the minutes in `tools/cloud/class-minutes.txt`; eight parts are a patch
 (`tasks/patches/emulator-deal-by-minutes.md`).

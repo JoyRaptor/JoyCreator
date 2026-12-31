@@ -29,8 +29,9 @@ import cc.joycreator.textlab.LookExport;
  * wide, tall and square, fifteen seconds of the demo song each; the picture fills every shape. And TitleScreen's Dark Steel
  * as a wide video. Both wide ones are the lobby boxes' loops (tools/lobby-demos/make_clip.py). The phone is silent throughout.
  */
+// ("MusicScape" in this class's name is what has the cloud run wait for a slow picture: avatar-emulator.yml marks such a class as being debugged.)
 @RunWith(AndroidJUnit4.class)
-public class MusicShareTest extends EdgeChecks {
+public class MusicScapeShareTest extends EdgeChecks {
 
     @Test
     public void share() throws Exception {

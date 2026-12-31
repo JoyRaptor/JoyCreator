@@ -65,6 +65,7 @@ public class MusicScapeFilmTest extends EdgeChecks {
     public void aFilmFromMusicScape() throws Exception {
         out = Emu.dir("music-film");
         AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();                        // (at full size the room, drawn in software, held the app for 530 s on 12-31, and the question never came)
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
         check(am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0, "0: the phone is silent");
@@ -79,8 +80,9 @@ public class MusicScapeFilmTest extends EdgeChecks {
             ui(() -> call(a, "useSource", 2, Uri.fromFile(song)));
             Emu.sleep(5000);
             shot("1-room");
+            if (emulator()) RoomPicks.still(a);
             ui(() -> { a.useInStudio(); return null; });
-            check(Emu.find("=New project", 30_000) != null, "1: Joybot asks which project");
+            check(Emu.find("=New project", 90_000) != null, "1: Joybot asks which project");
             Emu.sleep(2500);
             for (int i = 0; i < 4 && !(front() instanceof FaditorEditorActivity); i++) {
                 if (Emu.find("=New project", 1000) != null) Emu.tapText("=New project", 3000);

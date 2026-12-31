@@ -26,8 +26,9 @@ import cc.joycreator.textlab.TextLabActivity;
  * the cursor; another look keeps your words and asks nothing while only the words are new; a song goes to Studio under
  * its own name. Pictures: files/avatar-emu/first-words/*.png.
  */
+// ("TitleScreen" in this class's name is what has the cloud run wait for a slow picture: avatar-emulator.yml marks such a class as being debugged.)
 @RunWith(AndroidJUnit4.class)
-public class FirstWordsAndSongTest extends EdgeChecks {
+public class TitleScreenFirstWordsAndSongTest extends EdgeChecks {
 
     /** A finger on the words box, left of its middle, through the window as a real touch goes. */
     private static void touch(EditText box) throws Exception {

@@ -11,7 +11,7 @@ cc/joycreator/avatar/emu/KeptAndSentTest.java | the step "sending a character fr
 cc/joycreator/avatar/emu/OddArtFullPhoneTest.java | the step "Avatar on a full phone" | it fills the storage | emulators
 cc/joycreator/avatar/emu/OddArtFullPhoneTest.java | the step "a talking take and pins on a full phone, left and come back to" | it fills the storage | emulators
 cc/joycreator/avatar/emu/RoomPicks.java | nothing: it lets the room rest | only the emulator draws it in software | emulators
-cc/joycreator/avatar/emu/ShareInterruptedTest.java | the step "notice" | a film made in software drawing stalls the whole emulator | a real phone only, by hand: no run on GitHub does it
+cc/joycreator/avatar/emu/MusicScapeShareInterruptedTest.java | the step "notice" | a film made in software drawing stalls the whole emulator | a real phone only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/SlideFilmAskTest.java | the look at the film and its notes | the export made no film and said why, which passes too | where the export makes a film
 cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that the clip is made when asked for directly | it needs a hardware encoder; without one the refusal is checked | real phones only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that leaving the room makes the clip | it needs a hardware encoder; without one it is checked that none is made | real phones only, by hand: no run on GitHub does it

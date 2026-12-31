@@ -9,8 +9,8 @@
 # line out. Read the words in two runs before you add a line. Read by tools/cloud/class_result.py, for cloud runs only.
 
 # Read in runs 52680989812 and 52705429773: the same words in both.
-cc.joycreator.avatar.emu.FirstWordsAndSongTest#firstWordsAndSong | cc.joycreator.textlab.TextLabActivity (server) is not responding | TitleScreen is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
-cc.joycreator.avatar.emu.MusicShareTest#share | com.fadcam.vislab.room.VisLabActivity (server) is not responding | MusicScape is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
+cc.joycreator.avatar.emu.TitleScreenFirstWordsAndSongTest#firstWordsAndSong | cc.joycreator.textlab.TextLabActivity (server) is not responding | TitleScreen is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
+cc.joycreator.avatar.emu.MusicScapeShareTest#share | com.fadcam.vislab.room.VisLabActivity (server) is not responding | MusicScape is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone
 
 # The emulator's film decoder and encoder. The words are of the only steps and effects excused: any other beside them is a FAIL.
 com.fadcam.looks.StateWalkCutFramesTest#everyFrameUpToTheCut | 5-cut-between-two-frames: java.lang.AssertionError: 16 frames read; [A frame 46.0 is followed by A frame 51.0] ;; 5-cut-on-a-frame: java.lang.AssertionError: 18 frames read; [A frame 90.0 is followed by A frame 95.0] ;; 6-first-frames-of-the-next-film: java.lang.AssertionError: B frame 0.0 is followed by B frame 5.0 | the emulator's decoder holds the first picture after a cut; on a Note 9 all 240 of 240 frames are right (12-30) | a phone, or another decoder on the emulator

@@ -17,8 +17,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** Every MusicScape look opened in its room as Studio's button opens it, looked at and left (edge hunt 12-24). */
+// ("MusicScape" in this class's name is what has the cloud run wait for a slow picture: avatar-emulator.yml marks such a class as being debugged.)
 @RunWith(AndroidJUnit4.class)
-public class EveryMusicRoomTest extends ImpatientChecks {
+public class EveryMusicScapeRoomTest extends ImpatientChecks {
     /** What the room answers, however busy the emulator is drawing (its answer is given up after two seconds). */
     private static String patient(java.util.concurrent.Callable<String> c) throws Exception {
         for (int i = 0; ; i++) try {

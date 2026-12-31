@@ -44,6 +44,6 @@ with tempfile.TemporaryDirectory() as d:
         t.write("# words\nA 2.5\nB soon\n\nC 1 # why\nD -3\nE\n")
     check("the table's lines, and a slip in one is left out", s.minutes(f), {"A": 2.5, "C": 1.0})
     check("no table, no minutes", s.minutes(os.path.join(d, "none.txt")), {})
-check("a heavy class that is gone is not asked for", s.deal(["A", "B", "MusicShareTest"], 2), [["A", "B"], ["MusicShareTest"]])
+check("a heavy class that is gone is not asked for", s.deal(["A", "B", "MusicScapeShareTest"], 2), [["A", "B"], ["MusicScapeShareTest"]])
 print("shard classes: %d failed" % bad)
 sys.exit(1 if bad else 0)

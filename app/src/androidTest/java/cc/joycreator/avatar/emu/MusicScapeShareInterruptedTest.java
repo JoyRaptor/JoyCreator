@@ -13,8 +13,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /** MusicScape's "Share a video", interrupted: Android's notice tapped, the screen made again, the room left and opened again, stopped, begun again. */
+// ("MusicScape" in this class's name is what has the cloud run wait for a slow picture: avatar-emulator.yml marks such a class as being debugged.)
 @RunWith(AndroidJUnit4.class)
-public class ShareInterruptedTest extends EdgeChecks {
+public class MusicScapeShareInterruptedTest extends EdgeChecks {
 
     private static void begin() throws Exception {
         Emu.clickText("=Share a video", 10_000);

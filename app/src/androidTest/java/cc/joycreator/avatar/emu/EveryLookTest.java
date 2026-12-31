@@ -35,7 +35,7 @@ import cc.joycreator.textlab.TlTitleEdit;
 /**
  * Every look there is, from Studio and back (edge hunt 12-24): each TitleScreen look on a long title, on Hebrew and Arabic, and
  * with a font that is not there, as a film draws it, then opened in its room from the title and handed back; each MusicScape look
- * as a film draws it with long and right-to-left words (its room: {@link EveryMusicRoomTest}).
+ * as a film draws it with long and right-to-left words (its room: {@link EveryMusicScapeRoomTest}).
  */
 @RunWith(AndroidJUnit4.class)
 public class EveryLookTest extends ImpatientChecks {

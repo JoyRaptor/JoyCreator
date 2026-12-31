@@ -105,9 +105,8 @@ BannerWritingTest 6.5
 CrashOfferTest 1.2
 EffectsEngineRefusedTest 0.1
 EveryLookTest 9.7
-EveryMusicRoomTest 9.3
+EveryMusicScapeRoomTest 9.3
 FilmIndexTest 0.9
-FirstWordsAndSongTest 1.1
 JoyBrushSendOutTest 1.9
 JoybotAvatarMoreTest 2.6
 JoybotBadgeMusicScapeTest 1.0
@@ -122,7 +121,7 @@ JoybotPlayerTest 0.5
 JoybotProductionTest 3.5
 JoybotRigTest 1.9
 JoybotSoundToolsTest 0.1
-JoybotTitleMusicTest 4.1
+JoybotTitleScreenMusicTest 4.1
 JoybotUndoRoomsTest 4.7
 KeptAndSentTest 1.8
 LightPadByReaderTest 0.1
@@ -138,7 +137,8 @@ MusicScapeFilmTest 11.6
 MusicScapeImpatientTest 4.0
 MusicScapeKeptTest 4.0
 MusicScapeRoomEdgeTest 2.8
-MusicShareTest 0.9
+MusicScapeShareInterruptedTest 1.4
+MusicScapeShareTest 0.9
 NoPickerPagesTest 2.1
 NoPickerRoomsTest 0.6
 OddArtFullPhoneTest 5.0
@@ -148,7 +148,6 @@ PlayerLookTest 3.5
 PlayerSeekTest 1.0
 RoomLeftoversTest 4.3
 RoomsKeptTest 3.3
-ShareInterruptedTest 1.4
 SlideFilmAskTest 0.6
 SlideFilmLeftOutTest 3.4
 SmallButtonsTest 0.6
@@ -162,6 +161,7 @@ StudioSoundHeardTest 3.0
 TitlePicksTest 1.9
 TitleScreenAwkwardTest 6.0
 TitleScreenEdgeTest 4.7
+TitleScreenFirstWordsAndSongTest 1.1
 TitleScreenImpatientTest 1.9
 TitleScreenLettersTest 2.9
 TitleScreenLobbyClipTest 1.9

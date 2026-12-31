@@ -1,16 +1,27 @@
 package cc.joycreator.avatar.emu;
 
+import android.app.Activity;
 import android.content.pm.ComponentInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.view.View;
+import android.widget.EditText;
 
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
+import com.fadcam.R;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
+import com.fadcam.ui.player.PlayerActivity;
 import com.fadcam.vislab.room.VisLabSession;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -38,6 +49,8 @@ import java.util.concurrent.atomic.AtomicReference;
 @RunWith(AndroidJUnit4.class)
 public final class ExportBesideLookTest {
     private static final String LOOK = "test-beside-film";
+    /** How long the buttons under a finished film may take, from "Export complete" on. */
+    private static final long BUTTONS_MS = 10_000;
 
     @Test public void theListHoldsBoth() throws Exception {
         SoundWalkRig w = new SoundWalkRig("beside");
@@ -89,9 +102,8 @@ public final class ExportBesideLookTest {
             int before;
             try {
                 before = saves.get();
-                File f = w.export("film", null);
                 film[0] = "TEST_walk_beside_film.mp4";
-                w.check(f.length() > 0, "the film is there: " + f.length() + " bytes");
+                export(w, "TEST_walk_beside_film");
             } finally {
                 on.set(false);
                 saver.join(400_000);
@@ -99,6 +111,8 @@ public final class ExportBesideLookTest {
             w.check(broke.get() == null, "MusicScape's saves: " + broke.get());
             w.check(saves.get() - before >= 3, "the look was saved while the film was made: " + (saves.get() - before) + " times");
         });
+
+        w.step("Watch opens the film", () -> watch(w, film[0]));
 
         w.step("the folder's list on the disk", () -> {
             EdgeChecks.folderDone();
@@ -108,6 +122,8 @@ public final class ExportBesideLookTest {
             try (FileOutputStream o = new FileOutputStream(new File(w.out, "index.json"))) { o.write(raw); }
             JsonArray items = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("items");
             w.say("INFO  " + items.size() + " files on the list");
+            JoyFs.Entry there = jf.fs.stat(film[0]);   // (this folder keeps its films at the top)
+            w.check(there != null && there.size > 0, "the film is there: " + (there == null ? "no file" : there.size + " bytes"));
             JsonObject look = null, made = null;
             for (JsonElement e : items) {
                 String path = e.getAsJsonObject().get("path").getAsString();
@@ -154,5 +170,65 @@ public final class ExportBesideLookTest {
             w.say("INFO  not cleared away: " + e);
         }
         w.end();
+    }
+
+    /**
+     * The export by its button, as {@link SoundWalkRig#export} does it, staying on "Export complete": what the person can do with
+     * the film shows there once the app has heard of it from the export's process, while the look is still being saved.
+     */
+    private static void export(SoundWalkRig w, String name) throws Exception {
+        w.tap(R.id.btn_export);
+        w.see("=Export now", 20_000);
+        Emu.sleep(1000);
+        View field = w.see("the file's name", v -> v instanceof EditText, 5000);
+        SoundWalkRig.ui(() -> { ((EditText) field).setText(name); return null; });
+        Emu.sleep(700);
+        w.shot("sheet");
+        w.tap("=Export now");
+        View end = w.look(v -> v.getId() == R.id.export_btn_done, 300_000);
+        long from = SystemClock.uptimeMillis();
+        if (end == null) { w.words(); throw new AssertionError("no \"Export complete\""); }
+        StringBuilder seen = new StringBuilder(), missing = new StringBuilder();
+        String[] words = {"Watch", "Share", "Show in Library"};
+        int[] ids = {R.id.export_btn_watch, R.id.export_btn_share, R.id.export_btn_library};
+        for (int i = 0; i < ids.length; i++) {
+            int id = ids[i];
+            String word = words[i];
+            View b = w.look(v -> v.getId() == id && SoundWalkRig.says(v, "=" + word), Math.max(1, from + BUTTONS_MS - SystemClock.uptimeMillis()));
+            if (b == null) missing.append('[').append(word).append("] ");
+            else seen.append(word).append(" after ").append(SystemClock.uptimeMillis() - from).append(" ms, ");
+        }
+        w.shot("complete");
+        w.say("INFO  the buttons: " + seen);
+        w.check(missing.length() == 0, "Watch, Share and Show in Library are there within 10 s of \"Export complete\"; not there: " + missing);
+    }
+
+    /** Watch, touched: the app's player comes up with this very film, reads it whole and has its picture. */
+    private static void watch(SoundWalkRig w, String film) throws Exception {
+        try {
+            w.tap(R.id.export_btn_watch);
+            PlayerActivity[] up = {null};
+            SoundWalkRig.until(30_000, () -> {
+                for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) if (a instanceof PlayerActivity) up[0] = (PlayerActivity) a;
+                return up[0] != null;
+            });
+            w.check(up[0] != null, "a touch on Watch brings the player");
+            if (up[0] == null) { w.shot("no-player"); w.words(); return; }
+            Uri link = up[0].getIntent().getData();
+            w.check(link != null && Placement.nameOf(String.valueOf(link.getLastPathSegment())).equals(film), "with this film: " + link);
+            ExoPlayer p = (ExoPlayer) SoundWalkRig.get(up[0], "player");
+            boolean ready = SoundWalkRig.until(30_000, () -> (p.getPlaybackState() == Player.STATE_READY || p.getPlaybackState() == Player.STATE_ENDED) && p.getVideoSize().width > 0);
+            String now = SoundWalkRig.ui(() -> "state " + p.getPlaybackState() + ", " + p.getVideoSize().width + " x " + p.getVideoSize().height + ", "
+                    + p.getDuration() + " ms long, at " + p.getCurrentPosition() + " ms, trouble " + p.getPlayerError());
+            w.check(ready, "it opens there: " + now);
+            w.check(Math.abs(SoundWalkRig.ui(p::getDuration) - 8000) < 500, "whole, 8 s of it: " + now);
+            w.shot("watched");
+        } finally {   // back to "Export complete", and to the editor
+            SoundWalkRig.ui(() -> {
+                for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) if (a instanceof PlayerActivity) a.finish();
+                return null;
+            });
+            w.backFromExport();
+        }
     }
 }

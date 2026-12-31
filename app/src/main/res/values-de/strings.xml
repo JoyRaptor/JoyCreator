@@ -2882,7 +2882,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="faditor_image_inert_key">Bei Bild-Overlays noch nicht wirksam — dein Key wird gespeichert, ändert aber weder Vorschau noch Export.</string>
     <string name="faditor_image_inert_fx">Bei Bild-Overlays noch nicht wirksam — deine Effekte werden gespeichert, ändern aber weder Vorschau noch Export.</string>
     <string name="faditor_image_fx_export_note">Unschärfe und andere Effekte, die einen eigenen Durchgang brauchen, werden übersprungen — beim Export wie hier.</string>
-    <string name="faditor_image_mask_export_note">Masken auf einem Bild werden beim Export angewendet. Die Vorschau zeigt das ganze Bild, außer das Bild hat auch einen Effekt, einen Chroma-Key oder einen Mischmodus — dann wird es auch hier maskiert.</string>
     <string name="faditor_blend_normal">Normal</string>
     <string name="faditor_blend_multiply">Multiplizieren</string>
     <string name="faditor_blend_screen">Negativ multiplizieren</string>

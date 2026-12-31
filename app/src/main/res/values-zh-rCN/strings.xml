@@ -4772,7 +4772,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="faditor_image_inert_key">暂时还不适用于图片叠层，抠像设置已保存，但不会影响预览或导出。</string>
     <string name="faditor_image_inert_fx">暂时还不适用于图片叠层，效果已保存，但不会影响预览或导出。</string>
     <string name="faditor_image_fx_export_note">模糊等需要单独处理一遍的效果会被跳过，导出和这里都是如此。</string>
-    <string name="faditor_image_mask_export_note">图片上的蒙版会在导出时应用。预览里会显示整张图片，除非图片还带有效果、色度抠像或混合模式，这时这里也会应用蒙版。</string>
     <string name="faditor_blend_normal">正常</string>
     <string name="faditor_blend_multiply">正片叠底</string>
     <string name="faditor_blend_screen">滤色</string>

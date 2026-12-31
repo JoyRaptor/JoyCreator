@@ -180,9 +180,9 @@ public final class PortalActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                // An open box in the page closes first, then the page goes back to its first screen.
+                // An open box hears of it first, as from a keyboard: it may go one step back itself. Then the page goes back to its first screen.
                 web.evaluateJavascript("(function(){var d=document.querySelector('dialog[open]');"
-                        + "if(d){d.close();return true}return !!(window.portalBack&&portalBack())})()", closed -> {
+                        + "if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true}return !!(window.portalBack&&portalBack())})()", closed -> {
                     if (!"true".equals(closed)) finish();
                 });
             }

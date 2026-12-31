@@ -9,6 +9,7 @@ use joy_portal::engine::{make_engine, Engine, EventFn};
 use joy_portal::feed::Feed;
 use joy_portal::page;
 use joy_portal::real::Setup;
+use joy_portal::seen::{Seen, Tell};
 use joy_portal::strip::{self, Mode};
 use serde_json::{json, Value};
 use std::borrow::Cow;
@@ -43,6 +44,8 @@ pub(crate) enum Msg {
     /// For both pages.
     Event(String),
     Script(Page, String),
+    /// Another own device sees this screen or hears its sound: the line, and whose color.
+    Seen(String, String),
     /// Files were dropped onto a page, there.
     Dropped(Page, Vec<PathBuf>, (i32, i32)),
     Request(Page, String),
@@ -724,21 +727,16 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     }
 
     let events = proxy.clone();
-    // Someone starting to watch this screen brings the window up: it must never go unseen.
-    let watched = std::sync::atomic::AtomicBool::new(false);
+    // Someone starting to see this screen or hear its sound must never go unseen.
+    let seen = std::sync::Mutex::new(Seen::default());
     let events: EventFn = Arc::new(move |json: String| {
         if let Ok(v) = serde_json::from_str::<Value>(&json) {
-            if v["name"] == "watched" {
-                let on = v["data"]["on"].as_bool() == Some(true);
-                if on && !watched.swap(on, std::sync::atomic::Ordering::Relaxed) {
-                    let _ = events.send_event(Msg::Open);
-                }
-                watched.store(on, std::sync::atomic::Ordering::Relaxed);
-            }
-            // Sound going out must show, as the screen does.
-            if v["name"] == "listened" && v["data"]["on"] == true {
-                let _ = events.send_event(Msg::Open);
-            }
+            let tell = seen.lock().unwrap_or_else(|e| e.into_inner()).take(&v, Instant::now());
+            let _ = match tell {
+                Some(Tell::Window) => events.send_event(Msg::Open),
+                Some(Tell::Line(text, of)) => events.send_event(Msg::Seen(text, of)),
+                None => Ok(()),
+            };
             if v["name"] == "key_listen" {
                 let _ = events.send_event(Msg::Listen(v["data"]["on"] == true));
             }
@@ -848,6 +846,7 @@ pub fn run() -> Result<(), Box<dyn Error>> {
                     crossing.hide();
                 }
             }
+            Event::UserEvent(Msg::Seen(text, of)) => crossing.mention(&text, &of),
             Event::UserEvent(Msg::Cross(v)) => {
                 let data = &v["data"];
                 let on = data["on"].as_bool() == Some(true);

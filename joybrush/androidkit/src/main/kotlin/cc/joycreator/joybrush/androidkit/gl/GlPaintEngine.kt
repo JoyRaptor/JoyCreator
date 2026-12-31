@@ -1213,14 +1213,7 @@ class GlPaintEngine(
                 blend = state.blend, clip = state.clip, locked = state.locked, text = state.text,
                 mask = if (state.hasMask) base.mask ?: Cel(UUID.randomUUID().toString()) else null)
         }
-        // GOTO-d: a drawing that keeps words is a version 17 file (an older build says it is from a newer Joy Brush).
-        // Where the words stand came with version 18.
-        val version = when {
-            next.any { it.text?.let { t -> t.place != null || t.wrapEm != null } == true } -> maxOf(doc.version, TEXT_PLACE_DOC_VERSION)
-            next.any { it.text != null } -> maxOf(doc.version, TEXT_LAYER_DOC_VERSION)
-            else -> doc.version
-        }
-        return doc.copy(version = version, layers = next, activeLayerId = target.activeId).also {
+        return doc.copy(version = DocOps.versionForWords(doc.version, next), layers = next, activeLayerId = target.activeId).also {
             require(DocOps.validate(it).isEmpty()) { "Invalid board layer stack" }
         }
     }

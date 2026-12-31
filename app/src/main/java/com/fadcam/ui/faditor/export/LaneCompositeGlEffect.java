@@ -87,11 +87,16 @@ final class LaneCompositeGlEffect implements GlEffect {
                     if (!LanePlan.supportsOrderedPicture(picture)) {
                         return new Candidate(null, "picture " + entry.id);
                     }
-                    var effect = new GlImageOverlayEffect(context, List.of(picture), totalDurationMs,
-                            editorOffsetMs, null, pieceStartMs, motionDurationMs, true);
-                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
-                            picture::isVisibleAt));
-                    replayablePrefix &= addExactFences(fences, picture, editorOffsetMs);
+                    // As on the plain route: a bent picture has its own pass, every other one (blend, mask, key,
+                    // effects) the preview's own drawing.
+                    GlEffect effect = picture.hasMesh()
+                            ? new ImageBlendGlEffect(context, picture, totalDurationMs, editorOffsetMs)
+                            : new GlImageOverlayEffect(context, List.of(picture), totalDurationMs,
+                                    editorOffsetMs, null, pieceStartMs, motionDurationMs, true);
+                    bindings.add(new Binding(entry.kind.name() + ":" + entry.id,
+                            c -> (BaseGlShaderProgram) effect.toGlShaderProgram(c, false), picture::isVisibleAt));
+                    replayablePrefix &= addExactFences(fences, picture, editorOffsetMs)
+                            && !picture.hasMesh() && !picture.hasActiveFx();
                     hasMovingProducer |= picture.isAnimated();
                 }
                 case TEXT -> {

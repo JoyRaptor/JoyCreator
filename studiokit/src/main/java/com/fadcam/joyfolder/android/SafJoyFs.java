@@ -51,6 +51,12 @@ public final class SafJoyFs implements JoyFs {
         return tree.toString();
     }
 
+    /** Only the phone's own storage and its cards have paths. */
+    @Override
+    public String diskPath() {
+        return "com.android.externalstorage.documents".equals(tree.getAuthority()) ? com.fadcam.joyfolder.StorageIds.diskPath(rootId) : null;
+    }
+
     /** Android notes when it gave the lasting permission, which is when the folder was picked (the last time). */
     @Override
     public long pickedAt() {

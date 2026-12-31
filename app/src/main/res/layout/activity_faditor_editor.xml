@@ -2267,6 +2267,15 @@
                 android:textSize="26sp"
                 android:background="?attr/selectableItemBackgroundBorderless" />
         </LinearLayout>
+
+        <!-- A picked sound's fade in and fade out (STU-w-fade); empty for a film clip -->
+        <LinearLayout
+            android:id="@+id/volume_fades"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp" />
     </LinearLayout>
 
     <!-- ─── Opacity drawer (top drop-down, non-blocking) ────────────── -->

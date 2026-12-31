@@ -826,7 +826,7 @@ public final class HelpBook {
             new Topic("mask", "mask|spotlight|show only inside|shape over|cut out a shape|circle around",
                     "Double-tap a picture or video overlay, open its Mask tab and tap + (Add a mask shape). Set "
                             + "Centre X, Centre Y, Width and Height. The shape cuts that part out; turn on Show only inside "
-                            + "the box to keep only that part instead. On a picture, the mask is applied when you export.",
+                            + "the box to keep only that part instead.",
                     "studio", null),
             new Topic("puppet", "puppet|bend a picture|bend the picture|bend my picture|bend a photo|rig a picture"
                             + "|rig a character|pins on|make a character move|move a character"

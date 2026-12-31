@@ -897,6 +897,7 @@ const NOTICED: &[(u64, u32, Kind, &str)] = &[
     (6889952676556841062, 106, Any(false, true, true), "another version was put where a file is asked about, and changed before a power cut: that is no new version of the one asked about"),
     (6333281369652925656, 108, Any(false, false, false), "what was renamed here just before a power cut is in the record, also if the notebook knows nothing of that page"),
     (14827808392524739349, 109, Any(false, false, true), "a second version that was away at a power cut and lies here under another name: the record says so"),
+    (2375207503894005333, 110, Calm(false, false, true), "whoever keeps contents that somebody else took out of the file did not make them"),
 ];
 #[test]
 fn every_rule_is_needed() {

@@ -16,13 +16,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * JB-fingerhint: where a pen has been used, a finger's stroke draws nothing. A person is told so the first three times, in plain words,
- * with the way to draw with a finger beside them; "The selection has no area" was all they saw.
+ * JB-fingerhint: where a pen has been used, a finger's stroke draws nothing. That the pen draws is said once ever, in one plain line with
+ * no button; "The selection has no area" was all a person saw. Letting a finger draw stays a setting, in Fingers and pen.
  */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushFingerHintTest extends JoyBrushHands {
-    private static final String TOLD = "The pen draws. One finger selects, two move the page.", WAY = "Let a finger draw",
-        BACK = "One finger draws now. To change it back, tap Joybot, then Fingers and pen.", MISLEADS = "The selection has no area";
+    private static final String TOLD = "The pen draws. One finger selects, two move the page.", BUTTON = "Let a finger", MISLEADS = "The selection has no area";
 
     private boolean penBefore;
 
@@ -38,45 +37,43 @@ public class JoyBrushFingerHintTest extends JoyBrushHands {
     public void thePenIsForgotten() { if (!penBefore) pen().edit().putBoolean("penSeen", false).commit(); }
 
     @Test
-    public void aFingersStrokeIsAnsweredPlainlyThreeTimes() throws Exception {
+    public void aFingersStrokeIsAnsweredPlainlyOnce() throws Exception {
         newDrawing("jb-finger-hint");
         step("a pen draws", () -> penHasDrawn("1-pen"));
         step("the first stroke of a finger, a straight one", () -> { straight(.45); told(true, "2-first"); });
-        step("the second, a round one", () -> { round(); told(true, "3-second"); });
-        step("closed and opened again: the third", () -> { leaveAndReopen(); straight(.5); told(true, "4-third"); });
-        step("the fourth", () -> { straight(.55); told(false, "5-fourth"); });
-        step("the fifth, a round one", () -> { round(); told(false, "6-fifth"); });
+        step("the second", () -> { straight(.55); told(false, "3-second"); });
+        step("a round one", () -> { round(); told(false, "4-round"); });
+        step("closed and opened again", () -> { leaveAndReopen(); straight(.5); told(false, "5-reopened"); });
         step("the settings go back", this::drawAsItCame);
         end();
     }
 
     @Test
-    public void itsButtonLetsAFingerDraw() throws Exception {
-        newDrawing("jb-finger-way");
+    public void lettingAFingerDrawIsASetting() throws Exception {
+        newDrawing("jb-finger-setting");
         step("a pen draws", () -> penHasDrawn("1-pen"));
-        step("a finger's stroke, and the way it offers", () -> {
+        step("a round stroke of a finger, the first", () -> {
             Bitmap was = look("2-before");
             round();
-            check(watch("3-offered", true)[1], "\"" + WAY + "\" is offered and pressed");
-            check(until(8_000, () -> seen("=" + BACK) != null), "it says \"" + BACK + "\"");
-            Emu.sleep(600);
-            shot("4-pressed");
-            check(until(15_000, () -> seen(BACK) == null), "the words go");
-            Bitmap now = look("5-after");
-            check(marks(was, now) < 20, "that stroke itself laid no paint (" + marks(was, now) + " places changed)");
+            told(true, "3-round");
+            int n = marks(was, look("4-after"));
+            check(n < 20, "it laid no paint (" + n + " places changed)");
+        });
+        step("Joybot, Fingers and pen, Kids", () -> {
+            joybot("Fingers and pen");
+            shot("5-fingers-and-pen");
+            press("Kids");
+            check(until(15_000, () -> seen("Kids: hold to leave") != null), "Kids is on");
+            Emu.sleep(8000);                                                                // (its own words go)
         });
         step("a finger draws", () -> {
             Bitmap was = look("6-before");
             straight(.45);
             told(false, "7-drawing");
-            Bitmap now = look("8-drawn");
-            check(marks(was, now) > 60, "there is paint where the finger went (" + marks(was, now) + " places changed)");
+            int n = marks(was, look("8-drawn"));
+            check(n > 60, "there is paint where the finger went (" + n + " places changed)");
         });
-        step("the setting put back by hand: it has been told", () -> {
-            drawAsItCame();
-            straight(.55);
-            told(false, "9-put-back");
-        });
+        step("the settings go back", this::drawAsItCame);
         end();
     }
 
@@ -140,39 +137,30 @@ public class JoyBrushFingerHintTest extends JoyBrushHands {
         }
     }
 
-    /** After a finger's stroke: the plain words with their button, or neither; the misleading words never. */
-    private void told(boolean plainly, String shot) throws Exception {
-        boolean[] s = watch(shot, false);
-        check(s[0] == plainly, (plainly ? "it says \"" : "it does not say \"") + TOLD + "\"");
-        check(s[1] == plainly, (plainly ? "with the button \"" : "nor offers \"") + WAY + "\"");
-        check(!s[2], "it does not say \"" + MISLEADS + "\"");
-    }
-
     /**
-     * What is said in the eight seconds after a stroke: {the plain words, their button, the misleading words}. A picture of the first
-     * of them, or of the screen soon after the stroke; with {@code take} the button is pressed as soon as it is there. Then the words are let go.
+     * What is said in the eight seconds after a finger's stroke: the plain line or not, never a button, never the misleading words. A
+     * picture of the first of them, or of the screen soon after the stroke. Then the words are let go.
      */
-    private boolean[] watch(String shot, boolean take) throws Exception {
-        boolean[] s = new boolean[3];
-        boolean pictured = false;
+    private void told(boolean plainly, String shot) throws Exception {
+        boolean line = false, button = false, misleads = false, pictured = false;
         long from = SystemClock.uptimeMillis();
         while (SystemClock.uptimeMillis() < from + 8000) {
-            s[0] |= seen("=" + TOLD) != null;
-            View way = seen("=" + WAY);
-            s[1] |= way != null;
-            s[2] |= seen(MISLEADS) != null;
-            if (!pictured && (s[0] || s[1] || s[2] || SystemClock.uptimeMillis() > from + 2000)) {
+            line |= seen("=" + TOLD) != null;
+            button |= seen(BUTTON) != null;
+            misleads |= seen(MISLEADS) != null;
+            if (!pictured && (line || button || misleads || SystemClock.uptimeMillis() > from + 2000)) {
                 Emu.sleep(600);                                                             // (it slides in)
                 shot(shot);
                 pictured = true;
             }
-            if (take && way != null) { Emu.tap(way); return s; }
             Emu.sleep(150);
         }
         Object sel = get(jb, "selection");
         log.append(shot).append(": the last thing Select said: ").append(sel == null ? null : get(sel, "lastNote")).append('\n');
+        check(line == plainly, (plainly ? "it says \"" : "it does not say \"") + TOLD + "\"");
+        check(!button, "it offers no button");
+        check(!misleads, "it does not say \"" + MISLEADS + "\"");
         until(10_000, () -> seen(TOLD) == null && seen(MISLEADS) == null);
-        return s;
     }
 
     /** How many places of the middle of the page, where the finger went, are not as they were. */

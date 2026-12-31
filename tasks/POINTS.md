@@ -22,8 +22,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 102 |
-| JoyBrush | 86 |
+| Studio | 103 |
+| JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (102)
+## Studio (103)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-paintframe | "Paint on this frame in JoyBrush": what comes back is the whole frozen video frame with the paint on it, which hides the moving film, not just the paint (M8). Android Back in JoyBrush drops the way home without a word, and the real way is Joybot > Files > Export > Back to Studio; nothing on the paint screen says Studio is waiting (M6, M7) | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-imagepick | The strip's "Image" goes straight to Android's "Complete action using" box, and Add image offers no pick from the app's own Library (M1, M2) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The wrong "preview shows the whole image" text (M10) was already taken out in STU-masksmall after this phone's build; the default of a new mask (hole or inside) is the owner's open choice | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
-| STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
+| STU-w-level | MENDED and landed 12-31 (my ruling, the owner did not know the control): Level in the sound editor turns the whole sound up or down, fade and keys scaled along, one Undo; a single key's height is set by dragging its dot or with the Volume tool while keys are on; Joybot's words say the new way. Left: a phone. The 12 translations of the new line are unread by a native speaker | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
@@ -111,7 +111,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-playhead | After a transition is added and undone in a messy film, the timeline stands at 1,990 ms and the preview at 90 ms (`StudioMessyFilmTest.messFourOverlapping`, step 18; the same on joy-creator before the timeline hunt landed, run 52629674553) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-loopstill | A still picture that loops draws in the wrong order among the layers in its repeat (`MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat`; the same on joy-creator before the timeline hunt landed, run 52629707603) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
-| STU-picpip | PINNED 12-30 (StillToLayerWalkTest, red every run, last 52887288945): a still on the film moved up to a layer (Move, up arrow) shows its bar on the layer but the preview shows only the film underneath AND the exported film lacks the picture; one Undo brings it back. Preview cause by reading: the picture is still treated as a video; export cause not traced. Earlier text: Move a still picture from the film up to a layer (the clip's Move drawer): the preview never draws it, it asks the video reader for its picture and gets none (seen in `StudioCutShortTest`'s film on the emulator 12-29, older than that landing; the exported film not looked at) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-picpip | MENDED and landed 12-31: a still on a layer was read as a video in preview and film, so nothing was drawn; it is read as a picture and drawn in its place, in its order over or under a playing video layer (StillToLayerWalkTest, StillLayerStackWalkTest). Left: a phone | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-stillkey | On a still layer a colour key shows in the film but not in the plain preview; motion blur is not applied to a still layer in the film | 2 | Surface, 12-31 (left as is with STU-picpip) | open |
 | STU-w-groupmute | MENDED and landed 12-30 with STU-w-groupvol: a muted group silences a sound with a fade or keys in the preview | 0 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
 | STU-w-groupvol | MENDED and landed 12-30: each sound's preview player asks its group's volume itself (a song at half in a group at half plays 0.25, as the film has it). Left: a phone; group volume over 100 % not tested. Not settled: short gaps in the ordinary preview's sound (hum with echo at 4.5 s read 2.08 for 2.18; SoundWalkPreviewTest stays red on that one check): a phone has to say | 1 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
 | STU-hunt9 | The timeline hunt on the Note 9: StudioClipInFrontTest, StudioCardOnTopTest, StudioInAHurryTest#oneOverAnother, StudioFullFilmTest | 1 | [STU-TIMELINE-HUNT](jobs/STU-TIMELINE-HUNT.md) | worker |
@@ -120,7 +121,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (86)
+## JoyBrush (85)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -129,7 +130,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-wordswide | At Size 100 % placed words can land wider than the page as seen, cut at both ends (JoyBrush > Text > TitleScreen look > Dark Steel, "TEST words", Note 9 upright) | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
 | JB-placeblank | The page stands blank about 2 s between the Text pop-up closing and the words appearing (the pop-up closes first, the words are shaped after); jb-wordsfreeze may mend it | 1 | hands-on on the Note 9, 12-30 (tasks/screens/joybot-popcost-note9-20261230.md) | open |
 | JB-wordsfreeze | Changing stretched, flipped and distorted words can end in "JoyBrush isn't responding": the new words are reshaped on the main thread (TextTool.change > clipOf > PaintClip.moved > Resample.warp, busy over 8.7 s; 1 of 3 runs); placing new words goes the same way. Phone time not measured. Also on the slow emulator the Text pop-up can stop answering keys while its little look pictures are drawn | 3 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
-| JB-cropdone | In "Crop or resize the page" the note with Done goes away by itself after a few seconds while the crop frame stays: no visible way to finish (jb-daily-crop/2-dragged.png) | 2 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
+| JB-cropdone | MENDED and landed 12-31: the note with Done stays as long as the crop frame and goes with it; one Undo gives the old size back. Left: a phone; the note can lie over the page's lower handle on a full-height page (touches pass through it except on Done); once the screen reader's list lacked the note for a moment | 1 | Surface walk 12-30 (JoyBrushDaily*Test, runs 52881821224, 52871908831), emulator only | open |
 | JB-textlost | MENDED and landed 12-30: words placed in a drawing's first sitting are now saved (the walk that was red is green; the lock was never lost). Words saved by the faulty version cannot come back: they stay as paint and must be typed again. Left: on a phone; a reopen with a TitleScreen look and with moved or turned words | 1 | Surface JoyBrush daily walk, 12-30 | open |
 | JB-fingerhint | On a phone that has used a pen a finger draws nothing (meant: fingers control, pen draws) but all a person sees is "The selection has no area": say plainly that fingers move and the pen draws, and offer the way to draw with a finger, once (37) | 2 | walk 12-30, Note 9 (tasks/screens/walk-avatar-20261230/WALK.md) | open |
 | JB-walk | The owner's standard of 12-30 for JoyBrush: every feature STATE claims works by hand from the UI, alone and stacked, export equal to the canvas (tasks/specs/STATE_WALK_JOYBRUSH.md: 162 features, 40 with a whole-task test, none stacked; no test picks a photo in the phone's own picker). Walk each on a phone, pin each with an emulator test; every finding gets its own row | 8 | owner, 12-30 | Surface + walk session |
@@ -1436,3 +1437,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 new BOT-popcost 2 (Joybot's drawing cost under a pop-up). Total 428
 - 2026-12-30 STU-bendmain closed: Bend works on main clips from the UI (a tap on a film clip brings its handles and the Bend pill), film and preview alike; StudioBendMainTest passes on the cloud emulator, failed before; Studio suite, transitions, clipfront and two-taps pass with it: -2
 - 2026-12-31 JB-hintover mended (a phone left); new JB-wordswide 1, JB-placeblank 1; the Note 9 confirms the stale preview after a trim. Total 428
+- 2026-12-31 STU-picpip mended, 1 to 1; new STU-stillkey 2. Total 430
+- 2026-12-31 STU-w-level mended, 2 to 1. Total 429
+- 2026-12-31 JB-cropdone mended, 2 to 1. Total 428

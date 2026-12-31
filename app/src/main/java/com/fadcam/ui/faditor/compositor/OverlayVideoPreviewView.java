@@ -314,6 +314,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
      */
     @NonNull
     private TextureView videoHost() {
+        if (held != null) return held;
         return (keyedRouted && keyedView != null) ? keyedView : textureView;
     }
 
@@ -348,6 +349,46 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * on screen to say why. The keyed tier learned this already; see routedPlayer.
      */
     @Nullable private ExoPlayer fxRoutedPlayer;
+
+    // STU-overlayblink: the film stays seen while the composite takes over.
+    /** The composite, asked when it has drawn the film; null: nobody to ask, so nothing is held. */
+    @Nullable private FxPreviewTextureView fxView;
+    /** The player has drawn the active clip into a view of ours since it was bound. */
+    private boolean ownDrawn;
+    /**
+     * Our view that still shows the film's last picture while {@link #fxRouted}, until the composite has drawn that film.
+     * It ends by that, by another clip, or by the composite letting go; never by time.
+     */
+    @Nullable private TextureView held;
+
+    /** The view that draws the composite this one is routed into. */
+    public void drawnBy(@Nullable FxPreviewTextureView composite) {
+        fxView = composite;
+    }
+
+    private void letGoOfHeld() {
+        if (fxView != null) fxView.whenPipDrawn(null, null);
+        held = null;
+    }
+
+    /** The composite has the player now; what we held goes as soon as it has drawn the film. */
+    private void hideWhenComposited(@NonNull Clip clip) {
+        if (held == null || fxView == null) return;
+        fxView.whenPipDrawn(clip.getId(), () -> {
+            if (held == null || clip != active) return;
+            held = null;
+            applyHostVisibility(topVideoAt(currentTimeMs) != null);
+            applyTransform(clip);
+        });
+    }
+
+    /** Our own view shows this film as the composite will: no key, effect, blend, matte or bend that only it can draw. */
+    private static boolean looksTheSameHere(@NonNull Clip clip) {
+        com.fadcam.ui.faditor.model.CompositingSpec cs = clip.getCompositing();
+        return !com.fadcam.ui.faditor.model.ChromaKey.isActive(cs) && !clip.hasActiveFx()
+                && com.fadcam.ui.faditor.model.BlendModes.modeCode(clip.getOverlayBlendMode()) == 0f
+                && (cs == null || cs.mattePeerId == null) && PipBend.frameSpec(clip) == null;
+    }
 
     // ── The live tier BELOW the top-most PiP ─────────────────────────────────────────────────
 
@@ -434,9 +475,11 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (s == fxSurface) return;
         fxSurface = s;
         if (s == null) releaseExtraLive();   // the tier exists only inside the composite
+        if (s == null) letGoOfHeld();
         if (s == null && fxRouted) {
             removeCallbacks(notifyPausedFxPipReady);
             fxRouted = false;
+            ownDrawn = false;   // what our view still holds is from before the composite had it
             textureView.setAlpha(1f);
             if (keyedView != null) keyedView.setAlpha(1f);
             if (player != null) {
@@ -716,6 +759,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
         Surface s = fxSurface;
         if (s == null || player == null) return;
         if (fxRouted && player == fxRoutedPlayer) return;
+        // A new player (a project opened, Undo and Redo) draws a plain film here first: the composite can take seconds to
+        // draw it. onRenderedFirstFrame comes back here.
+        if (fxView != null && !ownDrawn && active != null && looksTheSameHere(active)) return;
+        held = fxView != null && ownDrawn ? videoHost() : null;
         // A keyed PiP too (12-25): the composite keys it itself (Pip.of). In its own tier it lost its
         // effects, its blend and everything the composite draws over it.
         keyedWanted = false;
@@ -724,7 +771,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         player.setVideoSurface(s);
         fxRouted = true;
         fxRoutedPlayer = player;
-        textureView.setAlpha(0f);
+        if (held != textureView) textureView.setAlpha(0f);
         refreshPausedFxFrame();
         postPausedFxPipReady();
         FLog.i(TAG, "PiP routed into the FX composite");
@@ -961,7 +1008,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
      */
     private void applyHostVisibility(boolean visible) {
         if (keyedView != null) {
-            keyedView.setVisibility(visible && (keyedRouted || keyedWanted) ? VISIBLE : GONE);
+            keyedView.setVisibility(visible && (keyedRouted || keyedWanted || held == keyedView) ? VISIBLE : GONE);
         }
         textureView.setVisibility(visible && !keyedRouted ? VISIBLE : GONE);
     }
@@ -981,6 +1028,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
         active = null;
         videoW = 0;
         videoH = 0;
+        letGoOfHeld();
+        ownDrawn = false;
         keyedRouted = false;
         routedPlayer = null;
         // The FX tier too. Leaving fxRouted set here is what stranded the PiP: the next player
@@ -1682,6 +1731,15 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     }
                 }
 
+                @Override public void onRenderedFirstFrame() {
+                    if (active == null) return;
+                    if (fxRouted) { hideWhenComposited(active); return; }
+                    ownDrawn = true;
+                    if (fxSurface == null) return;
+                    applyTransform(active);
+                    routeToFxIfWanted();
+                }
+
                 @Override public void onPlayerError(@NonNull PlaybackException error) {
                     // Never black the editor over a PiP: drop the live overlay, keep master.
                     FLog.e(TAG, "overlay decoder error — hiding PiP for this session", error);
@@ -1700,6 +1758,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (activeAudio != null) activeAudio.bind(clip);
         activeVolume = Float.NaN;
         applyActiveVolume();
+        letGoOfHeld();   // it showed the clip before this one
+        ownDrawn = false;
         videoW = 0;
         videoH = 0;
         FLog.i(TAG, "overlay decoder bound to clip layer=" + clip.getLayerId()
@@ -1844,7 +1904,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // Zero while the FX composite owns the pixels. This runs EVERY tick, so writing the
         // clip's own opacity here would undo the hide a frame after routing and leave the
         // ungraded PiP sitting on top of the graded one — which is exactly what it did.
-        host.setAlpha(fxRouted ? 0f : alpha);
+        // While the composite has yet to draw the film our view keeps showing it; a view waiting for its own first
+        // picture may still hold another film's last one.
+        host.setAlpha(fxRouted ? (held != null ? alpha : 0f)
+                : fxSurface != null && !ownDrawn && host.isAvailable() ? 0f : alpha);
         host.setTranslationX((x - 0.5f) * r.width());
         host.setTranslationY((y - 0.5f) * r.height());
         // Export clips the PiP at the canvas; the preview must not show pixels

@@ -155,16 +155,17 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         return a;
     }
 
-    /** Where the column of tools, and the layers' when it is open, lie over the page now, in its pixels: {left, top, right, bottom} (a view that is not turned). */
+    /** Where the column of tools, the recent colours beside it when there are some, and the layers when they are open, lie over the page now, in its pixels: {left, top, right, bottom} (a view that is not turned). */
     java.util.List<double[]> tools() throws Exception {
         java.util.List<double[]> all = new java.util.ArrayList<>();
         android.view.View canvas = (android.view.View) get(jb, "canvas");
         Object view = call(canvas, "getView");
-        for (String name : new String[]{"strip", "column"}) {
-            android.view.View v = (android.view.View) get(jb, name);
+        Object strip = get(jb, "strip");
+        for (Object bar : new Object[]{get(strip, "column"), get(strip, "recentBar"), get(jb, "column")}) {
+            android.view.View v = (android.view.View) bar;
             int[] at = new int[2], page = new int[2];
             boolean[] on = {false};
-            Emu.ins().runOnMainSync(() -> { on[0] = v.isShown() && v.getWidth() > 0; v.getLocationOnScreen(at); canvas.getLocationOnScreen(page); });
+            Emu.ins().runOnMainSync(() -> { on[0] = v.isShown() && v.getWidth() > 0 && v.getHeight() > 0; v.getLocationOnScreen(at); canvas.getLocationOnScreen(page); });
             if (!on[0]) continue;
             kotlin.Pair<?, ?> a = (kotlin.Pair<?, ?>) call(view, "screenToDoc", (float) (at[0] - page[0]), (float) (at[1] - page[1]));
             kotlin.Pair<?, ?> b = (kotlin.Pair<?, ?>) call(view, "screenToDoc", (float) (at[0] - page[0] + v.getWidth()), (float) (at[1] - page[1] + v.getHeight()));

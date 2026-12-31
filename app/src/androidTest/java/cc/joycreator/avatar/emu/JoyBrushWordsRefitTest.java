@@ -168,6 +168,19 @@ public class JoyBrushWordsRefitTest extends JoyBrushLooks {
             shot("13-zoomed");
             at[8] = letters();
             seenWhole(at[8], "on a page zoomed in");
+            nothingWritten();
+        });
+        step("recent colours beside the tools", () -> {
+            Emu.ins().runOnMainSync(() -> {
+                for (int i = 0; i < 12; i++) com.fadcam.ui.faditor.tools.ColorRecents.push(jb, 0xFF000000 | i * 0x140A05);
+            });
+            Emu.sleep(2000);
+            check(tools().size() == 2, "the recent colours stand beside the column");
+            again("TEST words");
+            placeOnce("Dark Steel", "Place", "14-place");
+            shot("15-recent-colours");
+            Letters a = letters();
+            seenWhole(a, "beside the recent colours");
         });
         end();
     }

@@ -6064,11 +6064,11 @@ open class JoyBrushActivity : Activity() {
             // drawn left no word at all (P037, owed-checks run 48602538765).
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this, words)
         }, {
-            val board = boardOverlay as cc.joycreator.joybrush.android.board.BoardUnderChrome
-            board.look()
-            val from = IntArray(2).also { board.getLocationOnScreen(it) }
-            val to = IntArray(2).also { canvas.getLocationOnScreen(it) }
-            board.holes.map { android.graphics.Rect(it).apply { offset(from[0] - to[0], from[1] - to[1]) } }
+            val from = IntArray(2).also { canvas.getLocationOnScreen(it) }
+            (strip.bars + column).filter { it.isShown && it.width > 0 && it.height > 0 }.map { v ->
+                val at = IntArray(2).also { v.getLocationOnScreen(it) }
+                android.graphics.Rect(0, 0, v.width, v.height).apply { offset(at[0] - from[0], at[1] - from[1]) }
+            }
         })
 
     /** GOTO-d: [clip] on a NEW text layer called [name] that keeps [recipe], selected, ONE undo press; false = refused (said). */

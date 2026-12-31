@@ -195,6 +195,17 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         return shown(pill) ? seconds(pill) : -1;
     }
 
+    /** Waits for the take's end; the last time its clock showed (a slow emulator films on for seconds after the finger). */
+    int stopped(int seen, HoverRig.Is over) {
+        int[] last = {seen};
+        until("stopped", 30_000, () -> {
+            last[0] = Math.max(last[0], clock());
+            return over.ok();
+        });
+        Log.i(TAG, "the clock: " + seen + " s at the finger, " + last[0] + " s at the last");
+        return last[0];
+    }
+
     void pauseAndGoOn() {
         hit(R.id.capture_pause);
         until("paused: the button says carry on", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));

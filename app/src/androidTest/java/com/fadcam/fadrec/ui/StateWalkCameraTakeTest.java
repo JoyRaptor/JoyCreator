@@ -65,9 +65,9 @@ public final class StateWalkCameraTakeTest extends StateWalkTakeCase {
             until("a while", 30_000, () -> clock() >= 9);
         }
         rig.shot(shot("before_stop"));
-        int clock = clock();
+        int seen = clock();
         hit(R.id.capture_record);
-        until("stopped", 30_000, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        int clock = stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
         int length = finished(only(), clock);
         File film = only();
         library(R.string.library_kind_recordings);

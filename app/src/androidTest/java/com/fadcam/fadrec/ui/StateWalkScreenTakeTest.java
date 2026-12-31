@@ -68,9 +68,9 @@ public final class StateWalkScreenTakeTest extends StateWalkTakeCase {
         homeAndBack(6000);
         until("back from the home screen the clock has gone on", 10_000, () -> clock() >= then + 6);
         rig.shot(shot("before_stop"));
-        int clock = clock();
+        int seen = clock();
         hit(R.id.capture_record);
-        until("stopped", 30_000, () -> !prefs.isScreenRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        int clock = stopped(seen, () -> !prefs.isScreenRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
         File film = only();
         int length = finished(film, clock);
         assertTrue("an upright phone's film is upright", shape(film) < 0);

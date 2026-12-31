@@ -47,7 +47,8 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         picker(true);
         StateWalkFolder.choose(rig.app);
         picker(false);
-        prefs.setCustomStorageUri(null);         // films stay inside the app, as on a phone where nobody chose otherwise
+        prefs.setCustomStorageUri(null);
+        prefs.setStorageMode(com.fadcam.SharedPreferencesManager.STORAGE_MODE_INTERNAL);         // films stay inside the app, as on a phone where nobody chose otherwise
         rig.app.getSharedPreferences("capture_prompter", 0).edit().clear().commit();
         StateWalkFolder.write(rig.app, SCRIPT + ".md", script());
         before = takes();
@@ -112,9 +113,9 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         press(R.id.capture_eye);
         until("the picture is back", 30_000, () -> !shown(byId(R.id.capture_sleep)) && live());
         rig.shot(shot("before_stop"));
-        int clock = clock();
+        int seen = clock();
         press(R.id.capture_record);
-        until("stopped", 30_000, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        int clock = stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
         File film = only();
         int length = finished(film, clock);
         press(R.id.capture_full_leave);

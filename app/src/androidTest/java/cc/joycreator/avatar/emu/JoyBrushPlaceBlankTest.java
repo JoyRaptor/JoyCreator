@@ -64,10 +64,8 @@ public class JoyBrushPlaceBlankTest extends JoyBrushLooks {
             if (seen("Done: let go of the selection") != null) letGo();
         });
         step("other words in it", () -> {
-            press("Text: type words");
+            again("BEST words");
             Emu.sleep(60_000);
-            type("BEST words");
-            Emu.sleep(5000);
             long ms = blank("Change", "Dark Steel");
             shot("2-changed");
             check(ms < 700, "changed words too: " + ms + " ms");

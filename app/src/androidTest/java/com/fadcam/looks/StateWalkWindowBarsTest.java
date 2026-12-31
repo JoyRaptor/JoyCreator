@@ -1,5 +1,6 @@
 package com.fadcam.looks;
 
+import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
 
@@ -41,6 +42,25 @@ public final class StateWalkWindowBarsTest {
                 Look.call(h.a, "showCanvasPicker");
                 window(h, "film-shape-sheet", null);
             });
+            h.look.step("a-finished-export", () -> {
+                h.look.tap(h.a.findViewById(R.id.btn_export));
+                h.press(h.look.want("Export now", 15_000));
+                Look.sleep(2000);
+                List<String> wrong = new ArrayList<>(bars(h, "exporting"));
+                h.look.waitFor("Export complete", v -> Look.says(v, "Export complete", false), 400_000);
+                wrong.addAll(bars(h, "export-complete"));
+                Look.back();   // the export's screen goes; how long do the bars stay?
+                long left = SystemClock.uptimeMillis();
+                for (int at : new int[]{0, 1000, 3000, 8000, 20_000}) {
+                    while (SystemClock.uptimeMillis() - left < at) Look.sleep(50);
+                    wrong.addAll(bars(h, "after-export-" + at + "ms"));
+                }
+                h.look.tap(h.a.findViewById(R.id.btn_export));   // the first tap counts
+                View cancel = h.look.want(Look.app().getString(android.R.string.cancel), 5000);
+                wrong.addAll(bars(h, "after-export-first-tap"));
+                h.look.tap(cancel);
+                if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+            });
             h.end();
         }
     }
@@ -62,17 +82,18 @@ public final class StateWalkWindowBarsTest {
 
     private static List<String> bars(StateWalkMaskHand h, String name) throws Exception {
         List<String> up = new ArrayList<>();
-        int[] windows = {0};
+        int[] windows = {0, 0};
         Look.main(() -> {
             for (View r : Look.roots()) {
                 windows[0]++;
+                if (r.hasWindowFocus()) windows[1]++;
                 WindowInsets in = r.getRootWindowInsets();
                 if (in == null) continue;
                 if (in.isVisible(WindowInsets.Type.statusBars())) up.add(name + ": the clock's bar is up");
                 if (in.isVisible(WindowInsets.Type.navigationBars())) up.add(name + ": the buttons' bar is up");
             }
         });
-        h.look.info(name + ": " + windows[0] + " window(s), " + (up.isEmpty() ? "no bars" : String.valueOf(up)));
+        h.look.info(name + ": " + windows[0] + " window(s), " + windows[1] + " with the focus, " + (up.isEmpty() ? "no bars" : String.valueOf(up)));
         h.look.shot(name);
         return up;
     }

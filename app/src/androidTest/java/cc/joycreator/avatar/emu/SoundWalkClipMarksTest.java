@@ -32,8 +32,8 @@ import java.util.function.Function;
  *
  * <p>"song" is quiet (0.4 of full) to 4 s and loud (0.8) from there. At one and a half its loud half is over the ceiling and its
  * quiet half is not, so red belongs at the very top and bottom of the bar after 4 s and nowhere else. {@link #marks}: with the
- * volume, a fade and keys, undo and redo. {@link #follow}: the tick "Tape follows the volume", off as it comes; on, the bands stand
- * as high as the sound is loud; it is remembered, and the film does not change by it.</p>
+ * volume, a fade and keys, undo and redo. The tick "Tape follows the volume" is walked in {@link SoundWalkTapeFollowsTest} and
+ * {@link SoundWalkTapeFilmTest}: a class has a quarter of an hour on the cloud's emulator, and the three together need more.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkClipMarksTest {
@@ -106,94 +106,9 @@ public final class SoundWalkClipMarksTest {
         w.end();
     }
 
-    @Test public void follow() throws Exception {
-        SoundWalkRig w = open("tape-follows");
-        double[] quiet = new double[1], loud = new double[1];
-        w.step("the tick is off as it comes, and the tape keeps its size", () -> {
-            w.pick(w.sound("song"));
-            Column q = column(w, "song", 2), l = column(w, "song", 6);
-            quiet[0] = q.waveDp;
-            loud[0] = l.waveDp;
-            louder(w, 0.5);
-            Column q2 = column(w, "song", 2), l2 = column(w, "song", 6);
-            w.check(Math.abs(q2.waveDp - q.waveDp) <= 3 && Math.abs(l2.waveDp - l.waveDp) <= 3, "half as loud, the same size: " + q + ", " + l + " / " + q2 + ", " + l2);
-            w.undo();
-            sheet(w, false, false);
-        });
-        SoundWalkRig.Film[] was = new SoundWalkRig.Film[1];
-        w.step("a film at one and a half, the tick off", () -> {
-            louder(w, 1.5);
-            was[0] = w.film("tick-off");
-        });
-        w.step("ticked: over the ceiling it is flat and red", () -> {
-            sheet(w, false, true);
-            w.pick(w.sound("song"));
-            caps(w, "song", 6, "ticked, loud half at 150 %");
-            none(w, "song", 2, "ticked, quiet half at 150 %");
-            w.shot("follows-150");
-        });
-        w.step("ticked: the bands go with the volume", () -> {
-            Column l15 = column(w, "song", 6);
-            double q15 = column(w, "song", 2).waveDp;
-            w.undo();
-            double q1 = column(w, "song", 2).waveDp, l1 = column(w, "song", 6).waveDp;
-            w.shot("follows-100");
-            louder(w, 0.5);
-            double q05 = column(w, "song", 2).waveDp, l05 = column(w, "song", 6).waveDp;
-            w.shot("follows-50");
-            String told = String.format(Locale.US, "quiet half %.0f, %.0f, %.0f dp and loud half %.0f, %.0f, %.0f dp at 50, 100 and 150 %%", q05, q1, q15, l05, l1, l15.waveDp);
-            w.check(q05 < q1 - 4 && q1 < q15 - 2 && l05 < l1 - 4 && l1 < l15.waveDp - 1, "higher when louder: " + told);
-            w.check(q05 < quiet[0] * 0.6 && l05 < loud[0] * 0.6, "far under the size it keeps without the tick (" + quiet[0] + ", " + loud[0] + "): " + told);
-            w.undo();
-            double back = column(w, "song", 6).waveDp;
-            w.redo();
-            double again = column(w, "song", 6).waveDp;
-            w.check(Math.abs(back - l1) <= 2 && Math.abs(again - l05) <= 2, "Undo and Redo take the bands along: " + back + ", " + again);
-        });
-        w.step("ticked: a fade slopes", () -> {
-            w.undo();
-            w.drawer(w.sound("song"));
-            w.set("Fade in", "3");
-            w.closeDrawer();
-            double a = column(w, "song", 0.7).waveDp, b = column(w, "song", 1.7).waveDp, c = column(w, "song", 3.4).waveDp;
-            w.shot("follows-fade");
-            w.check(a < b - 3 && b < c - 3, String.format(Locale.US, "up along the fade: %.0f, %.0f, %.0f dp", a, b, c));
-            w.undo();
-        });
-        w.step("the film is the same with the tick on", () -> {
-            louder(w, 1.5);
-            SoundWalkRig.Film now = w.film("tick-on");
-            StringBuilder s = new StringBuilder();
-            boolean ok = true;
-            for (double at : new double[]{0.5, 2, 3.5, 4.5, 6, 7.5}) for (double hz : new double[]{SoundWalkRig.SONG, SoundWalkRig.HUM}) {
-                double x = was[0].at(at, hz), y = now.at(at, hz);
-                ok &= Math.abs(x - y) < 0.01 && x > 0.05;
-                s.append(String.format(Locale.US, " %.1f s %.0f Hz: %.3f %.3f;", at, hz, x, y));
-            }
-            w.check(ok, "as loud everywhere, tick off and on:" + s);
-            w.samePicture(was[0], now, "the tick on");
-        });
-        w.step("left and opened again: remembered", () -> {
-            w.leaveAndReopen();
-            w.pick(w.sound("song"));
-            louder(w, 0.5);
-            double l = column(w, "song", 6).waveDp;
-            w.shot("reopened-50");
-            w.check(l < loud[0] * 0.6, "the tape still follows the volume: " + l + " dp, " + loud[0] + " without the tick");
-            sheet(w, true, true);
-        });
-        w.step("unticked: its own size again", () -> {
-            sheet(w, true, false);
-            double l = column(w, "song", 6).waveDp;
-            w.check(Math.abs(l - loud[0]) <= 3, "as high as it was at the start: " + l + ", " + loud[0]);
-        });
-        prefs(w).edit().remove("wave_viz_followVolume").commit();
-        w.end();
-    }
-
     // ── by finger ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-    private static SoundWalkRig open(String walk) throws Exception {
+    static SoundWalkRig open(String walk) throws Exception {
         SoundWalkRig w = new SoundWalkRig(walk);
         prefs(w).edit().remove("wave_viz_followVolume").commit();
         FaditorProject p = w.project();
@@ -206,12 +121,12 @@ public final class SoundWalkClipMarksTest {
         return w;
     }
 
-    private static SharedPreferences prefs(SoundWalkRig w) {
+    static SharedPreferences prefs(SoundWalkRig w) {
         return w.app.getSharedPreferences(w.app.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }
 
     /** 440 Hz, 10 s, on both sides: quiet to 4 s, twice as loud after. */
-    private static File song(SoundWalkRig w) throws Exception {
+    static File song(SoundWalkRig w) throws Exception {
         File f = new File(w.app.getFilesDir(), "TEST_song_two_levels.wav");
         int rate = 44100, n = rate * 10;
         ByteBuffer b = ByteBuffer.allocate(44 + n * 4).order(ByteOrder.LITTLE_ENDIAN);
@@ -226,7 +141,7 @@ public final class SoundWalkClipMarksTest {
     }
 
     /** Song's volume by the Volume tool's bar. */
-    private static void louder(SoundWalkRig w, double level) throws Exception {
+    static void louder(SoundWalkRig w, double level) throws Exception {
         w.pick(w.sound("song"));
         w.volumeBar(level);
         w.tap(R.id.volume_drawer_close);
@@ -234,7 +149,7 @@ public final class SoundWalkClipMarksTest {
     }
 
     /** Settings, Waveform visualizer: the tick is as said; touched when it is to change; Back out of the sheet. */
-    private static void sheet(SoundWalkRig w, boolean is, boolean want) throws Exception {
+    static void sheet(SoundWalkRig w, boolean is, boolean want) throws Exception {
         w.tap(R.id.tool_settings);
         w.tap("=Waveform visualizer");
         w.see("the sheet", v -> SoundWalkRig.says(v, "=CROSSOVERS"), 5000);
@@ -258,7 +173,7 @@ public final class SoundWalkClipMarksTest {
     // ── by eye ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
     /** One upright line of a sound's bar as the screen shows it. */
-    private static final class Column {
+    static final class Column {
         boolean top, bottom;       // red just inside the upper and the lower edge
         int topDp, bottomDp;       // how far that red reaches in
         int redInside;             // red between the two, in dp
@@ -270,13 +185,13 @@ public final class SoundWalkClipMarksTest {
         }
     }
 
-    private static boolean red(int c) { return Color.red(c) > 200 && Color.green(c) < 100 && Color.blue(c) < 140; }
+    static boolean red(int c) { return Color.red(c) > 200 && Color.green(c) < 100 && Color.blue(c) < 140; }
 
-    private static boolean dark(int c) { return Color.red(c) + Color.green(c) + Color.blue(c) < 80; }
+    static boolean dark(int c) { return Color.red(c) + Color.green(c) + Color.blue(c) < 80; }
 
     /** The bar at a moment, a little beside the playhead so that its line is not in the way. */
     @SuppressWarnings("unchecked")
-    private static Column column(SoundWalkRig w, String label, double second) throws Exception {
+    static Column column(SoundWalkRig w, String label, double second) throws Exception {
         AudioClip c = w.sound(label);
         w.goTo(second - 0.25);
         w.pick(c);
@@ -319,12 +234,12 @@ public final class SoundWalkClipMarksTest {
         return k;
     }
 
-    private static void none(SoundWalkRig w, String label, double second, String when) throws Exception {
+    static void none(SoundWalkRig w, String label, double second, String when) throws Exception {
         Column c = column(w, label, second);
         w.check(!c.top && !c.bottom, when + ": no red at " + second + " s: " + c);
     }
 
-    private static void caps(SoundWalkRig w, String label, double second, String when) throws Exception {
+    static void caps(SoundWalkRig w, String label, double second, String when) throws Exception {
         Column c = column(w, label, second);
         w.check(c.top && c.bottom && c.topDp <= 5 && c.bottomDp <= 5, when + ": a small red cap at the top and the bottom at " + second + " s: " + c);
     }

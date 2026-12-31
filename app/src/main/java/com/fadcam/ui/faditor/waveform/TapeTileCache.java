@@ -81,6 +81,12 @@ public final class TapeTileCache {
         return this;
     }
 
+    /** Only the red caps of the sound told to {@link #forSound}, over a tape that is drawn already. */
+    public void marks(@NonNull Canvas canvas, @NonNull RectF rect, @NonNull BandedWaveformData raw, long clipInMs, long clipDurMs) {
+        levelSet = false;
+        baker.marks(canvas, rect, raw, level, clipInMs, clipDurMs);
+    }
+
     /** Access-ordered LRU; evicts + recycles the eldest bitmap past the ceiling. */
     private final LinkedHashMap<String, Bitmap> tiles =
             new LinkedHashMap<String, Bitmap>(16, 0.75f, true) {

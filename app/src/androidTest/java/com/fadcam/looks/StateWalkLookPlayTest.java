@@ -31,7 +31,7 @@ public final class StateWalkLookPlayTest {
      * a cut, FaditorEditorActivity.followPlayerPosition ("B1: ... forcing advance") measures the old clip's position against the new
      * clip's length and moves on one clip too many: the playhead jumps to the start of the clip after the next, and the look goes with it.
      * So a look may hardly be seen, or stand on another clip's picture. Three of the four looks are asked for, not all, and
-     * which clip a look stands on is not asked: with the fault this can still pass. When STU-cutskip is mended it asks for all four.</p>
+     * which clip a look stands on is not asked: with the fault this can still pass.</p>
      */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
@@ -57,6 +57,8 @@ public final class StateWalkLookPlayTest {
         Look.main(() -> { if (((com.fadcam.ui.faditor.player.FaditorPlayerManager) Look.get(h.a, "playerManager")).isPlaying()) play.performClick(); });
         Look.sleep(1500);
         h.look.info("looks met while playing: " + met);
+        // Once STU-cutskip's mend is in: all four looks, each judged by the clip the PLAYER is in and not by the one under the playhead,
+        // so that a late picture is no red. The mend brings a getter for that clip (FaditorPlayerManager).
         if (met.size() < 3) wrong.add("only these looks were met while playing: " + met);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }

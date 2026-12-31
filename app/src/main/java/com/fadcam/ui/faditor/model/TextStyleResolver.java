@@ -46,8 +46,11 @@ public final class TextStyleResolver {
     public static final String CASE_ALL_CAPS = "ALL_CAPS";
     public static final String CASE_SMALL_CAPS = "SMALL_CAPS";
 
-    /** The size of a small capital against a full one: what LibreOffice and Firefox take where a font has none of its own. */
-    public static final float SMALL_CAPS_SIZE = 0.8f;
+    /**
+     * The size of a small capital against a full one. The usual share is 0.8; at that, words typed all small come out exactly
+     * as wide as plain ones in the default font, so a little more.
+     */
+    public static final float SMALL_CAPS_SIZE = 0.82f;
 
     /** The span-overridable properties. Everything else on a text overlay stays item-level. */
     public enum Prop {

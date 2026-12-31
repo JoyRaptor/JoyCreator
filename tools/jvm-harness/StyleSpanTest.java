@@ -265,7 +265,7 @@ public class StyleSpanTest {
         base.textCase = TextStyleResolver.CASE_ALL_CAPS;
         check(smallOf(base, "The").equals("---"), "all caps: nothing is small");
         base.textCase = TextStyleResolver.CASE_NONE;
-        check(TextStyleResolver.SMALL_CAPS_SIZE == 0.8f, "small capitals are 0.8 of the letters' size");
+        check(TextStyleResolver.SMALL_CAPS_SIZE == 0.82f, "small capitals are 0.82 of the letters' size");
 
         // ── sparse JSON round-trip ─────────────────────────────────────────────────────────────
         StyleSpan j1 = new StyleSpan(0, 5);

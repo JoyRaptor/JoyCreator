@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Small caps are small capitals: what was typed small is a capital of 0.8 the size on the same line, in every font of the list, fitted
+ * Small caps are small capitals: what was typed small is a capital of 0.82 the size on the same line, in every font of the list, fitted
  * to its box, underlined, and while it moves. And three such titles in a film, outlined, written by letter and rising by word: the
  * film is the paused preview.
  */
@@ -66,7 +66,7 @@ public final class StateWalkSmallCapsTest {
         for (String font : FONTS) {
             RectF full = ink(drawn(title("H", font, TextOverlayItem.CASE_SMALL_CAPS), 0, false)), small = ink(drawn(title("h", font, TextOverlayItem.CASE_SMALL_CAPS), 0, false)),
                     all = ink(drawn(title("h", font, TextOverlayItem.CASE_ALL_CAPS), 0, false));
-            if (Math.abs(small.height() / full.height() - 0.8f) > 0.03f) wrong.add(font + ": a small H is " + small.height() + " high, a full one " + full.height());
+            if (Math.abs(small.height() / full.height() - 0.82f) > 0.03f) wrong.add(font + ": a small H is " + small.height() + " high, a full one " + full.height());
             if (Math.abs(small.bottom - full.bottom) > 2) wrong.add(font + ": they stand at " + small.bottom + " and " + full.bottom);
             if (Math.abs(all.height() - full.height()) > 1) wrong.add(font + ": all caps is " + all.height() + " high, a capital " + full.height());
 
@@ -90,6 +90,19 @@ public final class StateWalkSmallCapsTest {
             float low = ink(b, x, x + 4).bottom;
             if (Math.abs(low - all.bottom) > 1) wrong.add("the underline ends at " + low + " at " + x + ", elsewhere at " + all.bottom);
         }
+
+        // Outlined, the line is one from end to end: the outline of a letter does not cut it where the size changes.
+        o = title("HhHhH", "default", TextOverlayItem.CASE_SMALL_CAPS);
+        o.setUnderline(true);
+        o.setStrokeColorInt(Color.RED);
+        o.setStrokeWidthPx(8);
+        b = drawn(o, 0, false);
+        int row = b.getHeight() - 1, middle = b.getWidth() / 2, first = -1, last = -1, cut = 0;
+        while (row > 0 && b.getPixel(middle, row) != Color.WHITE) row--;
+        row--;
+        for (int x = 0; x < b.getWidth(); x++) if (b.getPixel(x, row) == Color.WHITE) { if (first < 0) first = x; last = x; }
+        for (int x = Math.max(0, first); x < last; x++) if (Color.green(b.getPixel(x, row)) < 230) cut++;
+        if (last - first < b.getWidth() / 2 || cut > 0) wrong.add("the outlined underline goes from " + first + " to " + last + " of " + b.getWidth() + ", cut on " + cut + " points");
 
         // The box behind is as wide as the words.
         o = title("Hhhh", "default", TextOverlayItem.CASE_SMALL_CAPS);
@@ -136,7 +149,8 @@ public final class StateWalkSmallCapsTest {
             StateWalkTitleHand t = new StateWalkTitleHand(h);
             FaditorProject p = StateWalkTitleHand.films("small caps", 0.86f, 0.18f, 500, 5300);
             TextOverlayItem o = in(p, "The Wide River", 0.14f, 0.13f, "default");
-            o.setStrokeColorInt(Color.RED);
+            // Dark blue: a red hair line loses its red in any film's compression (run 52958828640: 3.1% of the picture, all of it such edges).
+            o.setStrokeColorInt(0xFF101040);
             o.setStrokeWidthPx(8);
             o.setUnderline(true);
             o.setWrapEm(9);

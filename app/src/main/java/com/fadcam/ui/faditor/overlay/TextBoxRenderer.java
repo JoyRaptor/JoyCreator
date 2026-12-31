@@ -408,10 +408,13 @@ public final class TextBoxRenderer {
             float unitW = 0f;
             float progress = 1f;
             String unitShown = null;          // substituted text of the CURRENT unit
+            Cell before = null;
             for (int ci = 0; ci < ln.cells.size(); ci++) {
                 Cell cell = ln.cells.get(ci);
                 if (cell.unit < 0) continue;              // whitespace carries no ink
                 float px = alignX + cell.x;
+                boolean joined = before != null && before.unit == cell.unit && ownLine(before.run) && ownLine(cell.run);
+                before = cell;
                 if (cell.unit != currentUnit) {
                     currentUnit = cell.unit;
                     unitX = px;                            // the unit's leftmost cell edge
@@ -436,7 +439,7 @@ public final class TextBoxRenderer {
                         cellGlobalEnd - units[currentUnit][0]), cell.rtl);
                 drawCell(c, cell.run, paintForRun(cell.run, fontPx), o, shown,
                         px, baseY, unitX, unitW, fontPx, preset, progress,
-                        currentUnit, objectAlpha, mediaMs);
+                        currentUnit, objectAlpha, mediaMs, joined);
             }
         }
     }
@@ -675,13 +678,15 @@ public final class TextBoxRenderer {
      *
      * @param unitX unitX the whole unit's laid-out left edge — shared clip windows for every cell
      * @param unitW unitW the whole unit's laid-out width — the distance a reveal sweeps across
+     * @param joined the underline goes on from the cell before it, see {@link #ink}
      */
     private static void drawCell(@NonNull Canvas c, @NonNull TextStyleResolver.Run run,
                                  @NonNull TextPaint p, @NonNull TextOverlayItem o,
                                  @NonNull String shown, float x, float baseY,
                                  float unitX, float unitW,
                                  float fontPx, @NonNull CaptionAnimator.Preset preset,
-                                 float progress, int unitIdx, float objectAlpha, long mediaMs) {
+                                 float progress, int unitIdx, float objectAlpha, long mediaMs,
+                                 boolean joined) {
         CaptionAnimator.Transform t =
                 CaptionAnimator.presetTransform(preset, progress, fontPx, unitIdx);
         if (t.alpha <= 0.004f) return;
@@ -731,14 +736,14 @@ public final class TextBoxRenderer {
             float slotH = rollClip[3] - rollClip[1];
             c.save();
             c.translate(0f, roll.phase * slotH);
-            paintRun(c, run, p, o, roll.incoming, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs);
+            paintRun(c, run, p, o, roll.incoming, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs, joined);
             c.restore();
             c.save();
             c.translate(0f, (roll.phase - 1f) * slotH);
-            paintRun(c, run, p, o, roll.outgoing, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs);
+            paintRun(c, run, p, o, roll.outgoing, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs, joined);
             c.restore();
         } else {
-            paintRun(c, run, p, o, shown, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs);
+            paintRun(c, run, p, o, shown, x, baseY, fontPx, animAlpha, t.glowPx, mediaMs, joined);
         }
         if (blurred) p.setMaskFilter(null);
         c.restore();
@@ -790,10 +795,9 @@ public final class TextBoxRenderer {
     private static void paintRun(@NonNull Canvas c, @NonNull TextStyleResolver.Run run,
                                  @NonNull TextPaint p, @NonNull TextOverlayItem o,
                                  @NonNull String runText, float x, float baseY, float fontPx,
-                                 float animAlpha, float presetGlowPx, long mediaMs) {
-        // Under small capitals the line is drawn by itself, at the full letters' depth, or it would go up and down in a word.
-        boolean ownLine = run.underline && run.small;
-        p.setUnderlineText(run.underline && !run.small);
+                                 float animAlpha, float presetGlowPx, long mediaMs, boolean joined) {
+        boolean ownLine = ownLine(run);
+        p.setUnderlineText(run.underline && !ownLine);
         // The PRESET's own glow (NEON_FLICKER), in the run's own fill colour. Drawn before the
         // object's optional passes so the user's stroke and glow still sit on top of it, and
         // cleared by the applyShadow below, which every path already reaches.
@@ -802,15 +806,16 @@ public final class TextBoxRenderer {
                     CaptionAnimator.applyAlpha(run.fill, animAlpha));
             p.setStyle(Paint.Style.FILL);
             p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-            ink(c, p, runText, x, baseY, fontPx, ownLine);
+            ink(c, p, runText, x, baseY, fontPx, ownLine, 0f);
             p.clearShadowLayer();
         }
-        float strokeWidthPx = o.animatedStrokeWidthPx(mediaMs);
+        float strokeWidthPx = o.animatedStrokeWidthPx(mediaMs), back = 0f;
         if (strokeWidthPx > 0f && run.stroke != Color.TRANSPARENT) {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(com.fadcam.ui.faditor.model.TextOverlayItem.decorRadiusPx(strokeWidthPx, fontPx));
             p.setColor(CaptionAnimator.applyAlpha(run.stroke, animAlpha));
-            ink(c, p, runText, x, baseY, fontPx, ownLine);
+            ink(c, p, runText, x, baseY, fontPx, ownLine, 0f);
+            if (joined) back = p.getStrokeWidth() / 2f;
         }
         float glowRadiusPx = o.animatedGlowRadiusPx(mediaMs);
         if (glowRadiusPx > 0f && run.glow != Color.TRANSPARENT) {
@@ -820,19 +825,31 @@ public final class TextBoxRenderer {
                     CaptionAnimator.applyAlpha(run.glow, animAlpha));
             p.setStyle(Paint.Style.FILL);
             p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-            ink(c, p, runText, x, baseY, fontPx, ownLine);
+            ink(c, p, runText, x, baseY, fontPx, ownLine, back);
         }
         applyShadow(p, run.shadow, fontPx, mediaMs, o, animAlpha);
         p.setStyle(Paint.Style.FILL);
         p.setColor(CaptionAnimator.applyAlpha(run.fill, animAlpha));
-        ink(c, p, runText, x, baseY, fontPx, ownLine);
+        ink(c, p, runText, x, baseY, fontPx, ownLine, back);
         p.clearShadowLayer();
         p.setUnderlineText(false);
     }
 
-    /** One pass of the letters; {@code ownLine}: their underline too, as an underlined space of the full size drawn as wide as they are. */
+    /**
+     * Under small capitals and the full ones among them the line is drawn by itself, at the full letters' depth: the
+     * letters' own would go up and down in a word.
+     */
+    private static boolean ownLine(@NonNull TextStyleResolver.Run run) {
+        return run.underline && TextStyleResolver.CASE_SMALL_CAPS.equals(run.textCase);
+    }
+
+    /**
+     * One pass of the letters; {@code ownLine}: their underline too, as an underlined space of the full size drawn as wide
+     * as they are. It begins {@code back} before them: over the end of these letters' outline, which cut the line in two at
+     * every change of size.
+     */
     private static void ink(@NonNull Canvas c, @NonNull TextPaint p, @NonNull String runText, float x, float baseY,
-                            float fontPx, boolean ownLine) {
+                            float fontPx, boolean ownLine, float back) {
         c.drawText(runText, x, baseY, p);
         if (!ownLine) return;
         float small = p.getTextSize(), wide = p.measureText(runText);
@@ -840,8 +857,8 @@ public final class TextBoxRenderer {
         float space = p.measureText(" ");
         if (space > 0f && wide > 0f) {
             p.setUnderlineText(true);
-            p.setTextScaleX(wide / space);
-            c.drawText(" ", x, baseY, p);
+            p.setTextScaleX((wide + back) / space);
+            c.drawText(" ", x - back, baseY, p);
             p.setTextScaleX(1f);
             p.setUnderlineText(false);
         }

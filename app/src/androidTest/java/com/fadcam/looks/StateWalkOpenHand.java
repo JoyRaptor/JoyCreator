@@ -112,9 +112,10 @@ final class StateWalkOpenHand {
         double last = -1;
         StringBuilder row = new StringBuilder();
         for (long at; (at = SystemClock.uptimeMillis() - from) < WATCH; ) {
-            Bitmap screen = Look.ins().getUiAutomation().takeScreenshot();
+            Bitmap taken = Look.ins().getUiAutomation().takeScreenshot();
             Rect c = canvas();
-            if (screen == null || c == null) { Look.sleep(100); continue; }
+            if (taken == null || c == null) { Look.sleep(100); continue; }
+            Bitmap screen = taken.copy(Bitmap.Config.ARGB_8888, false);
             Bitmap b = Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height());
             double is = lit(b);
             row.append(String.format(Locale.US, " %d:%.2f/%s", at, is, view()));

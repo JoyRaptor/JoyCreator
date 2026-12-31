@@ -186,7 +186,7 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         Emu.sleep(3000);
         for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
             String so = words.substring(0, i);
-            Emu.shell("input text " + words.charAt(i - 1));
+            Emu.shell(words.charAt(i - 1) == ' ' ? "input keyevent 62" : "input text " + words.charAt(i - 1));
             until(20_000, () -> Emu.focusedSays(so));
         }
         check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");

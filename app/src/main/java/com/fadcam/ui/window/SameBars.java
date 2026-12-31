@@ -6,17 +6,25 @@ import android.content.ContextWrapper;
 import android.view.View;
 import android.view.Window;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+
+import com.fadcam.R;
 
 /**
  * A POP-UP LEAVES THE PHONE'S BARS AS THE SCREEN UNDER IT HAS THEM. A pop-up is a window of its own, and Android asks the
  * window in front whether its clock and buttons show; one that says nothing brings them back, and over a room that fills the
  * screen they lay on the room's own top bar and tools. So it hides what the screen under it hides. Over any other screen
  * nothing is asked.
+ *
+ * <p>Such a pop-up also lays itself out as if there were no bars. Android's older way of telling keeps their room free though they
+ * are hidden (a sheet then floats above an empty strip), and a list opened from the pop-up is one more window, which brings them
+ * back for as long as it is open: the card must not move under it.</p>
  */
 public final class SameBars {
 
@@ -41,6 +49,19 @@ public final class SameBars {
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(popup, popup.getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         bars.hide(hide);
+        final int gone = hide;
+        ViewCompat.setOnApplyWindowInsetsListener(popup.getDecorView(), (v, told) -> ViewCompat.onApplyWindowInsets(v,
+                new WindowInsetsCompat.Builder(told).setInsets(gone, Insets.NONE).setInsetsIgnoringVisibility(gone, Insets.NONE).build()));
+        popup.getDecorView().setTag(R.id.window_same_bars, gone);
+        ViewCompat.requestApplyInsets(popup.getDecorView());
+    }
+
+    /** Of {@code px} measured as covered at the bottom of a pop-up: none when that is only the buttons, back for a moment. */
+    public static int covered(@NonNull View in, int px) {
+        Object gone = in.getRootView().getTag(R.id.window_same_bars);
+        if (!(gone instanceof Integer) || ((Integer) gone & WindowInsetsCompat.Type.navigationBars()) == 0) return px;
+        WindowInsetsCompat all = ViewCompat.getRootWindowInsets(in);
+        return all != null && px <= all.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars()).bottom ? 0 : px;
     }
 
     @Nullable

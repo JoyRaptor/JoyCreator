@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- On a pop-up's window: which of the phone's bars it hides because the screen under it does (SameBars). -->
+    <item name="window_same_bars" type="id" />
+</resources>

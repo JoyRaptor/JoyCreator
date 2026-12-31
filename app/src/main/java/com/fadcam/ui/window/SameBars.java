@@ -3,8 +3,10 @@ package com.fadcam.ui.window;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.os.Build;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,7 +26,7 @@ import com.fadcam.R;
  *
  * <p>Such a pop-up also lays itself out as if there were no bars. Android's older way of telling keeps their room free though they
  * are hidden (a sheet then floats above an empty strip), and a list opened from the pop-up is one more window, which brings them
- * back for as long as it is open: the card must not move under it.</p>
+ * back for as long as it is open: the card shrank under it, the list's row slid out of sight, and Android closed the list.</p>
  */
 public final class SameBars {
 
@@ -45,10 +47,15 @@ public final class SameBars {
         if ((asked & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) != 0 || in != null && !in.isVisible(WindowInsetsCompat.Type.navigationBars())) {
             hide |= WindowInsetsCompat.Type.navigationBars();
         }
-        if (hide == 0) return;
+        if (hide == 0) return;                       // (every room hides both or neither)
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(popup, popup.getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         bars.hide(hide);
+        // The window's own size too: Android fits a pop-up between the bars that show, and made it shorter when they came back.
+        WindowManager.LayoutParams size = popup.getAttributes();
+        if (Build.VERSION.SDK_INT >= 30) size.setFitInsetsTypes(size.getFitInsetsTypes() & ~android.view.WindowInsets.Type.systemBars());
+        else size.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR;
+        popup.setAttributes(size);
         final int gone = hide;
         ViewCompat.setOnApplyWindowInsetsListener(popup.getDecorView(), (v, told) -> ViewCompat.onApplyWindowInsets(v,
                 new WindowInsetsCompat.Builder(told).setInsets(gone, Insets.NONE).setInsetsIgnoringVisibility(gone, Insets.NONE).build()));

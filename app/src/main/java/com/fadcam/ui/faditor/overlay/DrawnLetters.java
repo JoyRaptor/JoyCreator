@@ -26,6 +26,9 @@ import java.util.List;
 final class DrawnLetters implements TransformationMethod {
     @Nullable private TextOverlayItem item;
     @NonNull private String was = "";
+    /** The last words and how they are drawn: the layout asks for them letter by letter. */
+    @Nullable private String lastTyped;
+    @NonNull private String lastDrawn = "";
 
     /** The title as it is now: a changed font, case or word is measured anew. Cheap when nothing changed. */
     void follow(@NonNull EditText editor, @NonNull TextOverlayItem now) {
@@ -39,6 +42,7 @@ final class DrawnLetters implements TransformationMethod {
         }
         if (was.contentEquals(key)) return;
         was = key.toString();
+        lastTyped = null;
         for (Look l : words.getSpans(0, words.length(), Look.class)) words.removeSpan(l);
         // Setting a span lays the words out again; that also takes in letters whose case alone changed.
         for (TextStyleResolver.Run r : runs) {
@@ -76,9 +80,12 @@ final class DrawnLetters implements TransformationMethod {
         Letters(@NonNull CharSequence typed) { this.typed = typed; }
 
         private String drawn() {
+            if (lastTyped != null && lastTyped.contentEquals(typed)) return lastDrawn;
             String s = typed.toString();
             String d = item == null || s.isEmpty() ? s : TextBoxRenderer.drawnLetters(item, s);
-            return d.length() == s.length() ? d : s;
+            lastDrawn = d.length() == s.length() ? d : s;
+            lastTyped = s;
+            return lastDrawn;
         }
 
         @Override public int length() { return typed.length(); }

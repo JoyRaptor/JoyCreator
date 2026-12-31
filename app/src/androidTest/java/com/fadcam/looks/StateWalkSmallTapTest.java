@@ -77,23 +77,27 @@ public final class StateWalkSmallTapTest {
 
     /** Chosen by one tap in its middle; that one opens nothing. */
     private void chosen(TextOverlayItem o) {
+        chosen(o, 0.5f);
+    }
+
+    private void chosen(TextOverlayItem o, float y) {
         h.letGo();
         h.playhead(AT);
-        h.choose(o.getId(), 0.5f, 0.5f);
+        h.choose(o.getId(), 0.5f, y);
         Look.sleep(1500);
         if (drawerUp()) throw new AssertionError("the tap that chose it opened its drawer too");
     }
 
     /**
-     * Two quick taps in the middle, by the finger's own clock: the first one keeps the app busy, and the second does not wait for it.
+     * Two quick taps on one spot, half across the film and {@code downFilm} down it, by the finger's own clock: the first one keeps the app busy, and the second does not wait for it.
      * With {@code late} the second touch reaches the app a second later with its own times, the drawer lying where it falls: a quick finger, handled late.
      */
-    private String tapTwice(boolean late) {
+    private String tapTwice(float downFilm, boolean late) {
         Rect layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
         android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
         long[] handled = {0};
         boolean[] covered = {false};
-        float x = layer.left + film.centerX(), y = layer.top + film.centerY();
+        float x = layer.left + film.centerX(), y = layer.top + film.top + downFilm * film.height();
         android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         android.view.Window window = h.a.getWindow();
         android.view.Window.Callback app = window.getCallback();
@@ -168,20 +172,30 @@ public final class StateWalkSmallTapTest {
     /** The drawer opens over the picture: the second touch must not fall on what is in it. A title's words are ready to type in. */
     private void doubleTap(String what, TextOverlayItem o, boolean late) {
         h.look.step(what + "-double-tap", () -> {
-            Look.main(() -> o.setOpacity(1f));   // a slider already moved to where the touch falls would not show it
-            chosen(o);
-            int steps = h.steps();
-            String stood = stands(o);
-            String gap = tapTwice(late);
-            boolean open = opens();
-            for (int i = 0; i < 25 && !o.isImage() && !keyboardUp(); i++) Look.sleep(200);
-            Look.sleep(1000);
-            h.look.shot(what + "-double-tapped");
-            boolean keys = keyboardUp();
-            String line = what + ": a double tap (" + gap + "): drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
-                    + ", steps " + steps + " to " + h.steps() + "; " + stood + " to " + stands(o);
-            h.look.info(line);
-            if (!open || keys == o.isImage() || h.steps() != steps || !stood.equals(stands(o))) throw new AssertionError(line);
+            // A picture stands where its drawer's Opacity slider comes to lie: the finger stays where it is, the picture moves down as
+            // the drawer opens. The slider away from there first, or a touch on it would not show.
+            float y = o.isImage() ? 0.7f : 0.5f, was = o.getCenterY();
+            Look.main(() -> {
+                o.setCenter(0.5f, y);
+                o.setOpacity(1f);
+            });
+            try {
+                chosen(o, y);
+                int steps = h.steps();
+                String stood = stands(o);
+                String gap = tapTwice(y, late);
+                boolean open = opens();
+                for (int i = 0; i < 25 && !o.isImage() && !keyboardUp(); i++) Look.sleep(200);
+                Look.sleep(1000);
+                h.look.shot(what + "-double-tapped");
+                boolean keys = keyboardUp();
+                String line = what + ": a double tap (" + gap + "): drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
+                        + ", steps " + steps + " to " + h.steps() + "; " + stood + " to " + stands(o);
+                h.look.info(line);
+                if (!open || keys == o.isImage() || h.steps() != steps || !stood.equals(stands(o))) throw new AssertionError(line);
+            } finally {
+                Look.main(() -> o.setCenter(0.5f, was));
+            }
         });
     }
 

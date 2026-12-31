@@ -655,7 +655,7 @@ const HandKeys = (() => {
   }
 
   function go(view) {
-    if (document.body.classList.contains('early')) { document.body.classList.remove('early'); root.dispatchEvent(new Event('portal-first')); }
+    if (document.body.classList.contains('early')) root.dispatchEvent(new Event('portal-first'));
     if (view !== state.view) { if (view === 'pen') penOn(); else if (state.view === 'pen') penOff(); }
     state.view = view;
     state.message = '';

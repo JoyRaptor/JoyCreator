@@ -9,6 +9,7 @@
 //!   a permission box, one device at a time, at a human pace, and the computer shows that someone is there.
 //! - [`noise`]: the sealed way between a device and the service, by an established library.
 //! - [`carry`]: the few things the carrier may say to the service, one message in and one out.
+//! - [`frame`]: the picture as bytes: the live screen's own encoded frames, one after the other.
 //! - [`helper`]: the talk between the service and the helper it starts on the lock screen.
 //! - [`probe`]: whether a picture can be taken at the lock screen, as a few yes-or-no answers.
 //! - [`store`]: the service's own key, made at its first start, and the list it reads.
@@ -21,6 +22,7 @@
 #![deny(unsafe_code)]
 
 pub mod carry;
+pub mod frame;
 pub mod guard;
 pub mod helper;
 pub mod noise;

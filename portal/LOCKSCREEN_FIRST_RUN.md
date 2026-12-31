@@ -20,8 +20,8 @@ a program of the system account. The fallback is a plain copy of the desktop's p
 - **One thing it cannot tell:** when the hardware encoder does not start, whether duplication alone would
   work. The screen crate opens the two together; telling them apart needs a small change there, which is
   the lead's crate.
-- **The picture itself is not built.** Only the question is. The picture goes through `crates/screen`, with
-  the slow plain one as the way out, once the line above is known from a real PC.
+- **The picture itself is built the first way only**: through `crates/screen`, never run at a lock screen.
+  The slow plain one, the way out, is built only if the line above asks for it.
 - **What is taken out if the answer is "neither".** Everything in step 5, at once. Without a picture a
   device would be typing blind into a sign-in box, which is not offered. Nothing of the lock screen work then
   stays on the PC; the code stays in the repository, switched to nothing, until another way is found.

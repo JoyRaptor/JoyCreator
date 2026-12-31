@@ -478,6 +478,59 @@ fn the_picture_question_is_answered_only_at_the_lock_screen_and_in_words_that_fi
 }
 
 #[test]
+fn frames_come_back_exactly_or_not_at_all() {
+    use joyportal_lockscreen::frame::{pack, unpack};
+    use joyportal_screen::Frame;
+    let frames = vec![
+        Frame {
+            id: 7,
+            key: true,
+            capture_us: u64::MAX - 3,
+            data: vec![0, 0, 0, 1, 0x67, 9, 9],
+        },
+        Frame {
+            id: 8,
+            key: false,
+            capture_us: 12,
+            data: vec![5; 70_000],
+        },
+    ];
+    let bytes = pack(&frames);
+    assert_eq!(unpack(&bytes), Some(frames.clone()));
+    assert_eq!(unpack(&pack(&frames[..1])), Some(frames[..1].to_vec()));
+    // Nothing, cut short anywhere, one byte too many, a key mark that is none, an empty frame: no frames.
+    assert_eq!(unpack(&[]), None);
+    for cut in [1, 4, 5, 13, 17, 20, bytes.len() - 1] {
+        assert_eq!(unpack(&bytes[..cut]), None, "{cut}");
+    }
+    assert_eq!(unpack(&[&bytes[..], &[0]].concat()), None);
+    let mut marked = bytes.clone();
+    marked[4] = 2;
+    assert_eq!(unpack(&marked), None);
+    let empty = pack(&[Frame {
+        id: 1,
+        key: true,
+        capture_us: 0,
+        data: vec![],
+    }]);
+    assert_eq!(unpack(&empty), None);
+    // Through the carrier whole: packed, cut into sealed pieces, put together, unpacked.
+    let mut w = world();
+    let mut way = sit(&mut w, 0);
+    *w.made.picture.borrow_mut() = Some(bytes.clone());
+    let mut got: Vec<u8> = Vec::new();
+    loop {
+        let answer = w.carry.handle(&[NEXT], 1);
+        let piece = way.open(&answer[1..]).unwrap();
+        got.extend(&piece[1..]);
+        if piece[0] == LAST {
+            break;
+        }
+    }
+    assert_eq!(unpack(&got), Some(frames));
+}
+
+#[test]
 fn the_service_makes_its_key_once_and_keeps_it() {
     let shelf = Shelf::default();
     let key = |shelf: &Shelf| {

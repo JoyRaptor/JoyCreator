@@ -11,14 +11,14 @@ joyportal-contract.workspace = true
 snow = { version = "=0.10.3", default-features = false, features = [
     "default-resolver", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom", "std",
 ] }
+# The picture: the same frames, capture and encoder as Portal's live screen. Its Windows part is used by the helper only.
+joyportal-screen = { path = "../screen" }
 # Random numbers from the system. The same one snow uses.
 getrandom = "0.4.4"
 # Wiping keys from memory. Already used by `trust`.
 zeroize = "1.9.2"
 
 [target.'cfg(windows)'.dependencies]
-# The picture: the same capture and encoder Portal's live screen uses. Only the helper's probe so far.
-joyportal-screen = { path = "../screen" }
 windows-sys = { version = "0.60.2", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",

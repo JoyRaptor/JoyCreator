@@ -129,7 +129,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 49 tests; 44 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 53 tests; 50 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
   built and is taken out again by the owner's ruling.)
@@ -177,7 +177,12 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   Portal's own way through `crates/screen` (chip, hardware encoder, duplication, one encoded picture) and a
   plain copy. Answered by the helper at the lock screen only; the watcher writes it as one line. Tried here
   on this desktop as an ordinary program; what it says at a lock screen is not known.
-- NOT built: the picture itself (through `crates/screen`, by the lead's word), the switch and
+- `frame` and the helper's picture: the lock screen's picture is the live screen's own encoded frames
+  (duplication, fitted to 1280 wide, the graphics chip's encoder, nothing encoded while nothing changes),
+  packed one after the other; the service cuts them into sealed pieces without looking inside. A device
+  that sits down gets a frame decoding can start at. The pointer is not sent yet. Tried here on this desktop
+  as an ordinary program (a first frame of about 190 KB); never at a lock screen.
+- NOT built: the slow plain picture as the way out (built only if a real PC's answer asks for it), the switch and
   installer inside Portal's settings, Portal's carrier end with the swap of keys and its own list as the
   source, the phone's end with its pinning (the same crate through `crates/android`).
 

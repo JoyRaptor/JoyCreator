@@ -118,6 +118,40 @@ fn the_picture_question_can_be_asked_of_this_computer() {
     assert_ne!(words, "an answer that is not one");
 }
 
+#[test]
+fn the_picture_comes_as_frames_a_decoder_can_start_at() {
+    use joyportal_lockscreen::frame::{pack, unpack};
+    use joyportal_lockscreen::win::Picture;
+    // On this desktop, as an ordinary program, as in the test above. The frames are looked at for
+    // their shape only and dropped; nothing is written anywhere.
+    let mut picture = Picture::new();
+    let first = (0..40).find_map(|_| picture.next(false));
+    let Some(first) = first else {
+        println!("no picture can be taken on this computer; nothing to look at");
+        return;
+    };
+    let frames = unpack(&first).expect("not frames");
+    assert!(
+        frames[0].key,
+        "the first picture is not one decoding can start at"
+    );
+    assert!(
+        joyportal_screen::annexb::has(&frames[0].data, 7),
+        "no parameter set in it"
+    );
+    assert_eq!(pack(&frames), first);
+    // A device that sits down later gets one it can start at, also when nothing on the screen changed.
+    let again = (0..40)
+        .find_map(|_| picture.next(true))
+        .expect("no key frame on asking");
+    assert!(unpack(&again).unwrap().iter().any(|f| f.key));
+    println!(
+        "the picture here: first {} bytes, a key frame on asking {} bytes",
+        first.len(),
+        again.len()
+    );
+}
+
 /// A made-up place that is taken away again, also when the test fails.
 struct Scratch(Registry);
 impl Drop for Scratch {

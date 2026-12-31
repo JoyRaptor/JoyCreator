@@ -321,6 +321,9 @@ pub struct RealDesk {
     session: Option<u32>,
     on: Cell<HDESK>,
     sign: RefCell<Option<Sign>>,
+    picture: RefCell<Picture>,
+    /// A device has just sat down: its first picture must be one decoding can start at.
+    fresh: Cell<bool>,
 }
 
 impl RealDesk {
@@ -330,7 +333,24 @@ impl RealDesk {
             session: own_session(),
             on: Cell::new(null_mut()),
             sign: RefCell::new(None),
+            picture: RefCell::new(Picture::new()),
+            fresh: Cell::new(true),
         }
+    }
+
+    /// Puts this thread on the secure desktop if that is the one taking input. Presses, the picture and
+    /// the picture question all go through here.
+    fn onto(&self) -> bool {
+        let Some(desk) = onto_secure() else {
+            return false;
+        };
+        let before = self.on.replace(desk);
+        if !before.is_null() {
+            unsafe {
+                CloseDesktop(before);
+            }
+        }
+        true
     }
 }
 
@@ -349,30 +369,19 @@ impl Desktop for RealDesk {
     }
 
     fn press(&self, press: &Press) -> bool {
-        let Some(desk) = onto_secure() else {
-            return false;
-        };
-        let before = self.on.replace(desk);
-        if !before.is_null() {
-            unsafe {
-                CloseDesktop(before);
-            }
+        self.onto() && send(&to_input(press))
+    }
+
+    fn picture(&self) -> Option<Vec<u8>> {
+        if !self.onto() {
+            return None;
         }
-        send(&to_input(press))
+        self.picture.borrow_mut().next(self.fresh.take())
     }
 
     fn probe(&self) -> u8 {
         // Duplication is given only to a thread on the desktop that takes input.
-        let Some(desk) = onto_secure() else {
-            return 0;
-        };
-        let before = self.on.replace(desk);
-        if !before.is_null() {
-            unsafe {
-                CloseDesktop(before);
-            }
-        }
-        probe()
+        if self.onto() { probe() } else { 0 }
     }
 
     fn sign(&self, device: Option<&str>) -> bool {
@@ -382,6 +391,7 @@ impl Desktop for RealDesk {
         match device {
             None => true,
             Some(device) => {
+                self.fresh.set(true);
                 let sign = Sign::show(device);
                 let shown = sign.is_some();
                 *self.sign.borrow_mut() = sign;
@@ -804,5 +814,75 @@ fn plain_copy() -> bool {
         }
         ReleaseDC(null_mut(), screen);
         copied
+    }
+}
+
+/// The picture of the screen the calling thread's desktop shows, through the screen crate: captured by
+/// duplication, fitted to a width a phone can take, encoded by the graphics chip. Nothing is encoded
+/// while nothing changes.
+pub struct Picture {
+    live: Option<joyportal_screen::win::LiveScreen>,
+    failed: Option<std::time::Instant>,
+}
+
+impl Picture {
+    /// The widest picture sent.
+    pub const WIDTH: u32 = 1280;
+    const FPS: u32 = 15;
+    const BITRATE: u32 = 3_000_000;
+    /// How long before trying again after it could not be opened or broke.
+    const PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
+
+    /// Nothing is opened until the first picture is asked for.
+    pub fn new() -> Picture {
+        Picture {
+            live: None,
+            failed: None,
+        }
+    }
+
+    /// The frames since the last ask, as [`crate::frame::pack`] writes them; nothing when the screen
+    /// did not change or no picture can be taken. With `key`, the next one is a frame decoding can
+    /// start at, also when nothing changed.
+    pub fn next(&mut self, key: bool) -> Option<Vec<u8>> {
+        use joyportal_screen::win as screen;
+        if self.live.is_none() {
+            if self.failed.is_some_and(|at| at.elapsed() < Self::PAUSE) {
+                return None;
+            }
+            self.failed = Some(std::time::Instant::now());
+            screen::start().ok()?;
+            let size =
+                joyportal_screen::source::fit_size(screen::open_screen(0).ok()?.size, Self::WIDTH);
+            let mut live = screen::LiveScreen::new(
+                0,
+                screen::Target::Size(size.0, size.1),
+                Self::FPS,
+                Self::BITRATE,
+            )
+            .ok()?;
+            live.request_key();
+            self.live = Some(live);
+            self.failed = None;
+        }
+        let live = self.live.as_mut()?;
+        if key {
+            live.request_key();
+        }
+        match live.step(30) {
+            Ok(step) if !step.frames.is_empty() => Some(crate::frame::pack(&step.frames)),
+            Ok(_) => None,
+            Err(_) => {
+                self.live = None;
+                self.failed = Some(std::time::Instant::now());
+                None
+            }
+        }
+    }
+}
+
+impl Default for Picture {
+    fn default() -> Picture {
+        Picture::new()
     }
 }

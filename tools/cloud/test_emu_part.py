@@ -2,10 +2,12 @@
 """emu_part.sh with a made-up adb and emulator: what a reader is told when the emulator dies once, twice, does not come back, when
 the part's time is up, and when the app freezes. No network, no Android. Exit 0 = all pass."""
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 bad = 0
@@ -13,7 +15,10 @@ bad = 0
 # The emulator is a process that sleeps; it is alive while its number is. $W/plan says what a class does: "a.Two die" and so on.
 EMULATOR = r'''#!/bin/bash
 echo "boot $*" >> "$W/boots"
-[ "$(wc -l < "$W/boots")" -gt "$(cat "$W/may-boot")" ] && exit 1
+if [ "$(wc -l < "$W/boots")" -gt "$(cat "$W/may-boot")" ]; then
+  [ "${SECOND:-}" = dies ] && exec sleep 5
+  [ "${SECOND:-}" = mute ] || exit 1
+fi
 exec sleep 120
 '''
 ADB = r'''#!/bin/bash
@@ -25,7 +30,9 @@ status() { printf 'INSTRUMENTATION_STATUS: class=%s\nINSTRUMENTATION_STATUS: cur
 LINE='I/WindowManager(  1): Input event dispatching timed out sending to com.fadcam.beta/cc.joycreator.textlab.TextLabActivity.  Reason: ab1 com.fadcam.beta/cc.joycreator.textlab.TextLabActivity (server) is not responding. Waited'
 case "$*" in
   get-state) echo device ;;
-  "shell getprop sys.boot_completed") echo 1 ;;
+  "shell getprop sys.boot_completed")
+    if [ -n "${SECOND:-}" ] && [ "$(wc -l < "$W/boots")" -gt "$(cat "$W/may-boot")" ]; then [ "$SECOND" = mute ] && exec sleep 300; exit 0; fi
+    echo 1 ;;
   "logcat -v time") tail -n +1 -f "$W/log" --pid=$$ 2>/dev/null ;;
   "shell run-as com.fadcam.beta kill -STOP"*) touch "$W/stopped" ;;
   "shell run-as com.fadcam.beta cat"*) echo first_run_door_shown ;;
@@ -124,6 +131,14 @@ check("the same, planted by the workflow's input", part(ABCD, "a.Three busy\n", 
 check("it does not come up again: the rest never ran", part(ABCD[:3], "a.One die\n", boots=1, AGAIN_SECONDS=20),
       ([DIED % "a.One"] + [NEVER % (c, "the emulator died and did not come up again") for c in ABCD[1:3]],
        "fail: 3 classes: 0 passed, 1 failed, 0 known, 2 never ran", ABCD[:1], 2))
+# (12-31: the wait inside the second boot outlived the limit around it, and held this output open for 400 s)
+for second, limit, what in (("mute", 20, "it comes up, but adb hangs: the limit ends the boot and all that waits in it"),
+                            ("dies", 200, "adb lists it, and then it is gone: that is seen, not waited out")):
+    t = time.time()
+    check(what, part(ABCD[:3], "a.One die\n", boots=1, AGAIN_SECONDS=limit, SECOND=second),
+          ([DIED % "a.One"] + [NEVER % (c, "the emulator died and did not come up again") for c in ABCD[1:3]],
+           "fail: 3 classes: 0 passed, 1 failed, 0 known, 2 never ran", ABCD[:1], 2))
+    check("   and nothing holds the part up after it", time.time() - t < 150, True)
 check("it dies after the last class: no second boot for nothing", part(ABCD[:1], fault="kill-once"),
       ([P % "a.One"], "pass: 1 classes: 1 passed, 0 failed, 0 known, 0 never ran", ABCD[:1], 1))
 check("the part's time is up: the class cut off is a FAIL that says so, the rest never ran", part(ABCD[:3], "a.Two long\n", PART_SECONDS=20, LEAST_SECONDS=1),
@@ -138,5 +153,10 @@ check("the same, planted by the workflow's input", part(ABCD[:2], "a.One freeze\
 check("a freeze that was waited out: the pass does not hide it", part(ABCD[:2], "a.One waited\n"),
       ([P % "a.One", "FROZE a.One: TextLabActivity did not answer for 10 s or more, waited out", P % "a.Two"],
        "pass: 2 classes: 2 passed, 0 failed, 0 known, 0 never ran; 1 freeze", ABCD[:2], 1))
+with open(os.path.join(HERE, "emu_part.sh"), encoding="utf-8") as f:
+    code = [w.split(" #")[0] for w in f.read().split("\n") if not w.lstrip().startswith("#")]
+check("no adb without a limit, but the live log", [w for w in code if len(re.findall(r"\badb (?:-e|kill-server)", w)) != len(re.findall(r"\bwithin \S+ adb ", w))],
+      [w for w in code if w.startswith("live_log()")])
+check("one timeout inside another would outlive it: only within() and the second boot have one", len([w for w in code if re.search(r"\btimeout -", w)]), 2)
 print("emulator part: %d failed" % bad)
 sys.exit(1 if bad else 0)

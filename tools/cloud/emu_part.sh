@@ -27,30 +27,37 @@ T="$RUNNER_TEMP"
 PART_SECONDS=${PART_SECONDS:-7800}
 CLASS_SECONDS=${CLASS_SECONDS:-900}
 AGAIN_SECONDS=${AGAIN_SECONDS:-480}   # the second boot with its install (it should take a minute or two)
+INSTALL_SECONDS=${INSTALL_SECONDS:-300}   # each of the two installs
 LEAST_SECONDS=${LEAST_SECONDS:-60}    # with less than this left no further class is begun
 ALIVE_WAIT=${ALIVE_WAIT:-5}
+
+# <seconds> <command...>. Every wait here has an end: an adb that hangs costs its own seconds, never the part.
+# --foreground: a plain timeout makes a process group of its own, so when "again" is cut off by the limit around it, the waits
+# inside lived on and held the step's output open (12-31, 400 s in the test). Like this they end with it.
+within() { timeout --foreground -k 5 "$@"; }
 
 boot() {   # [more of the emulator's options]
   "$ANDROID_HOME/emulator/emulator" -avd avatar -no-window -no-audio -no-boot-anim -no-snapshot \
     -gpu "$GPU" -accel on "$@" > "$T/emulator.log" 2>&1 &
   local pid=$!
   echo "$pid" > "$T/emulator.pid"
-  for _ in $(seq 1 120); do
-    if adb -e get-state 2>/dev/null | grep -qx device; then break; fi
-    if ! kill -0 "$pid" 2>/dev/null; then cat "$T/emulator.log"; return 1; fi
+  # (looked at all the way: it can be gone again after adb has listed it)
+  local end=$((SECONDS + 600))
+  until [ "$(within 30 adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+    if ! kill -0 "$pid" 2>/dev/null; then echo "the emulator ended while it was booting:"; cat "$T/emulator.log"; return 1; fi
+    if [ "$SECONDS" -ge "$end" ]; then echo "the emulator was not up in 10 minutes:"; cat "$T/emulator.log"; return 1; fi
     sleep 2
   done
-  timeout 400 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done' || return 1
   # steadier taps and screenshots: no animations, screen stays on, portrait
-  adb -e shell settings put global window_animation_scale 0 &&
-  adb -e shell settings put global transition_animation_scale 0 &&
-  adb -e shell settings put global animator_duration_scale 0 &&
-  adb -e shell settings put global hide_error_dialogs 1 &&   # (the emulator's own "Pixel Launcher isn't responding" lay over the app for a whole run and took every tap, 12-22)
-  adb -e shell svc power stayon true || return 1
-  adb -e shell input keyevent 82 || true
-  echo "abi: $(adb -e shell getprop ro.product.cpu.abilist | tr -d '\r')"
+  within 30 adb -e shell settings put global window_animation_scale 0 &&
+  within 30 adb -e shell settings put global transition_animation_scale 0 &&
+  within 30 adb -e shell settings put global animator_duration_scale 0 &&
+  within 30 adb -e shell settings put global hide_error_dialogs 1 &&   # (the emulator's own "Pixel Launcher isn't responding" lay over the app for a whole run and took every tap, 12-22)
+  within 30 adb -e shell svc power stayon true || return 1
+  within 30 adb -e shell input keyevent 82 || true
+  echo "abi: $(within 30 adb -e shell getprop ro.product.cpu.abilist | tr -d '\r')"
   # the screen is turned by the tests themselves (Emu.turn, -e orientation): adb user_rotation did not turn API 30
-  adb -e shell wm size; adb -e shell wm density
+  within 30 adb -e shell wm size; within 30 adb -e shell wm density
 }
 
 create() {
@@ -67,8 +74,8 @@ install() {
   [ -n "$apk" ] || apk=$(find app/build/outputs/apk/default/debug -name '*universal*.apk' -print -quit)
   tapk=$(find app/build/outputs/apk/androidTest -name '*.apk' -print -quit)
   echo "app: $apk"; echo "tests: $tapk"
-  adb -e install -r -g "$apk" && adb -e install -r "$tapk" &&
-  adb -e shell mkdir -p /sdcard/JoyTest   # an empty folder for AvatarSendToStudioTest to choose as the Joy Creator folder
+  within "$INSTALL_SECONDS" adb -e install -r -g "$apk" && within "$INSTALL_SECONDS" adb -e install -r "$tapk" &&
+  within 30 adb -e shell mkdir -p /sdcard/JoyTest   # an empty folder for AvatarSendToStudioTest to choose as the Joy Creator folder
 }
 
 kill_emulator() {
@@ -79,7 +86,7 @@ kill_emulator() {
 
 again() {   # (one that hangs still holds its port and its files)
   kill_emulator
-  timeout 20 adb kill-server > /dev/null 2>&1
+  within 20 adb kill-server > /dev/null 2>&1
   sleep 2
   rm -rf "$ANDROID_AVD_HOME"/avatar.avd/*.lock
   cp "$T/emulator.log" "$T/emulator-first.log" 2>/dev/null
@@ -90,7 +97,7 @@ again() {   # (one that hangs still holds its port and its files)
 alive() {
   local n
   for n in 1 2 3; do
-    [ "$(timeout 20 adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0
+    [ "$(within 20 adb -e shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0
     [ "$n" = 3 ] || sleep "$ALIVE_WAIT"
   done
   return 1
@@ -101,15 +108,18 @@ never_ran() {   # why, class...
   for c in "$@"; do echo "NEVER RAN $c: $why"; done | tee -a emu-out/classes.txt
 }
 
-in_a_method() { until grep -q '^INSTRUMENTATION_STATUS_CODE: 1' emu-out/one.txt 2>/dev/null; do sleep 0.2; done; }
+in_a_method() {   # (or its class's time is over)
+  local end=$((SECONDS + CLASS_SECONDS))
+  until grep -q '^INSTRUMENTATION_STATUS_CODE: 1' emu-out/one.txt 2>/dev/null || [ "$SECONDS" -ge "$end" ]; do sleep 0.2; done
+}
 
 plant() {   # the number of the class that begins, from 1; runs beside it
   case "$FAULT:$1" in
     kill-twice:3) in_a_method; echo "PLANTED: the emulator is ended in the middle of a method"; kill_emulator ;;
     freeze:1) in_a_method; sleep 5
       echo "PLANTED: the app is stopped"
-      timeout 20 adb -e shell "run-as $PKG kill -STOP \$(pidof $PKG)"
-      for _ in 1 2 3 4 5 6; do timeout 20 adb -e shell input tap 500 900; sleep 2; done ;;
+      within 20 adb -e shell "run-as $PKG kill -STOP \$(pidof $PKG)"
+      for _ in 1 2 3 4 5 6; do within 20 adb -e shell input tap 500 900; sleep 2; done ;;
   esac
 }
 
@@ -124,13 +134,13 @@ run() {
   READ="$T/class_result.py"
   # The known faults are the tested commit's own list: a branch that mends one takes its line out. An older branch has none.
   KNOWN=(); [ -f tools/cloud/known-red.txt ] && KNOWN=(--known tools/cloud/known-red.txt)
-  timeout 30 adb -e logcat -c
+  within 30 adb -e logcat -c
   printf '%s\n' "${list[@]}" > emu-out/list.txt
   : > emu-out/logcat-live.txt; : > emu-out/instrument.txt; : > emu-out/classes.txt
   live_log
   mkdir -p "$T/pics"
   # the app's permissions, given again after each clean start (as install -g gave them; a grant that is not a runtime one fails, harmlessly)
-  PERMS=$(timeout 30 adb -e shell dumpsys package "$PKG" | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android.permission.[A-Z_]*' | sort -u)
+  PERMS=$(within 30 adb -e shell dumpsys package "$PKG" | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android.permission.[A-Z_]*' | sort -u)
   # each class on its own, from a clean start as when it runs alone (the app's data cleared, an empty JoyTest folder):
   # a crash, a freeze, or what a class leaves behind (characters, scenes, the room's last tab), costs only that class
   while [ "$i" -lt "${#list[@]}" ]; do
@@ -150,16 +160,16 @@ run() {
     if [ "$left" -lt "$LEAST_SECONDS" ]; then never_ran "the part's time was up" "${list[@]:$i}"; break; fi
     secs=$CLASS_SECONDS; [ "$left" -lt "$secs" ] && secs=$left
     if [ "$FIRST" = 0 ]; then
-      timeout 60 adb -e shell pm clear "$PKG" > /dev/null 2>&1   # (this also ends the app, a frozen one too)
-      for P in $PERMS; do timeout 20 adb -e shell pm grant "$PKG" "$P" > /dev/null 2>&1; done
-      timeout 30 adb -e shell "rm -rf /sdcard/JoyTest && mkdir -p /sdcard/JoyTest" > /dev/null 2>&1
+      within 60 adb -e shell pm clear "$PKG" > /dev/null 2>&1   # (this also ends the app, a frozen one too)
+      for P in $PERMS; do within 20 adb -e shell pm grant "$PKG" "$P" > /dev/null 2>&1; done
+      within 30 adb -e shell "rm -rf /sdcard/JoyTest && mkdir -p /sdcard/JoyTest" > /dev/null 2>&1
     fi
     # (12-11) a fresh or cleared app shows the one-time first-run door a few seconds after the room opens, over every card and tap:
     # marked as already shown, as on any phone after its first visit. The door's own test (AvatarFirstRunDoorTest) sets the
     # flag itself before each of its visits.
     echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><boolean name="first_run_door_shown" value="true" /></map>' \
-      | timeout 30 adb -e shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/avatar_room.xml'" > /dev/null 2>&1 || true
-    timeout 20 adb -e shell "run-as $PKG cat shared_prefs/avatar_room.xml" 2>/dev/null | grep -q first_run_door_shown \
+      | within 30 adb -e shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cat > shared_prefs/avatar_room.xml'" > /dev/null 2>&1 || true
+    within 20 adb -e shell "run-as $PKG cat shared_prefs/avatar_room.xml" 2>/dev/null | grep -q first_run_door_shown \
       || echo "NOTE $C: the first-run door's flag could not be set" | tee -a emu-out/flake.txt
     FIRST=0
     echo "=== $C" | tee -a emu-out/instrument.txt
@@ -168,29 +178,29 @@ run() {
     # Android then ended the whole test as "not responding". Marked as being debugged, the app is waited for (12-22); each such
     # freeze is told of in a FROZE line. (JoybotBadgeTest and JoybotUndoRoomsTest open TitleScreen themselves: it ended both on 12-31)
     case "$C" in
-      *TitleScreen*|*MusicScape*|*.Mash*|*.JoybotBadgeTest*|*.JoybotUndoRoomsTest*) timeout 20 adb -e shell am set-debug-app --persistent "$PKG" ;;
-      *) timeout 20 adb -e shell am clear-debug-app ;;
+      *TitleScreen*|*MusicScape*|*.Mash*|*.JoybotBadgeTest*|*.JoybotUndoRoomsTest*) within 20 adb -e shell am set-debug-app --persistent "$PKG" ;;
+      *) within 20 adb -e shell am clear-debug-app ;;
     esac
     : > emu-out/one.txt
     begun=$((begun + 1)); plant "$begun" & PLANT=$!
-    timeout "$secs" adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
-    RC=$?
+    within "$secs" adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
+    RC=$?; [ "$RC" = 137 ] && RC=124   # (its time was up, and it had to be ended the hard way)
     kill "$PLANT" 2>/dev/null
-    echo "instrument exit: $RC; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+    echo "instrument exit: $RC; device: $(within 20 adb -e get-state 2>&1)" >> emu-out/one.txt
     if [ "$RC" = 124 ] && [ "$secs" -lt "$CLASS_SECONDS" ]; then echo "the part's time was up" >> emu-out/one.txt; fi
     if [ "$RC" = 124 ]; then
       # a class that ran out of time: every thread's Java stack at that moment, so a hang shows where it is (AVA-z, 12-11)
-      HPID=$(timeout 20 adb -e shell pidof "$PKG" | tr -d '\r')
+      HPID=$(within 20 adb -e shell pidof "$PKG" | tr -d '\r')
       if [ -n "$HPID" ]; then
         # (su is not on this image and /data/anr is root's: adb root for the read, unroot after so later classes run as before)
-        timeout 30 adb -e root > /dev/null 2>&1 || true
-        timeout 60 adb -e wait-for-device || true
-        timeout 20 adb -e shell kill -3 "$HPID" || true
+        within 30 adb -e root > /dev/null 2>&1 || true
+        within 60 adb -e wait-for-device || true
+        within 20 adb -e shell kill -3 "$HPID" || true
         sleep 6
-        LAST=$(timeout 20 adb -e shell "ls -t /data/anr | head -1" 2>/dev/null | tr -d '\r')
-        [ -n "$LAST" ] && timeout 30 adb -e shell "cat /data/anr/$LAST" > "emu-out/hang-${C##*.}.txt" 2>&1 || true
-        timeout 30 adb -e unroot > /dev/null 2>&1 || true
-        timeout 60 adb -e wait-for-device || true
+        LAST=$(within 20 adb -e shell "ls -t /data/anr | head -1" 2>/dev/null | tr -d '\r')
+        [ -n "$LAST" ] && within 30 adb -e shell "cat /data/anr/$LAST" > "emu-out/hang-${C##*.}.txt" 2>&1 || true
+        within 30 adb -e unroot > /dev/null 2>&1 || true
+        within 60 adb -e wait-for-device || true
         echo "TIMEOUT $C: stacks in hang-${C##*.}.txt ($(wc -l < "emu-out/hang-${C##*.}.txt" 2>/dev/null || echo 0) lines)" | tee -a emu-out/flake.txt
       fi
     fi
@@ -202,8 +212,8 @@ run() {
       echo "FLAKE: emulator translation SIGILL in $C (known, infrastructure): retrying it once" | tee -a emu-out/flake.txt
       echo "### Flake: emulator translation SIGILL in $C, repeated once" >> "$T/flakes.md"
       cat emu-out/one.txt >> emu-out/instrument-first.txt
-      timeout "$secs" adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
-      echo "retry instrument exit: $?; device: $(timeout 20 adb -e get-state 2>&1)" >> emu-out/one.txt
+      within "$secs" adb -e shell am instrument -w -r -e class "$C" "${COMMON[@]}" "$PKG.test/$RUNNER_CLASS" > emu-out/one.txt 2>&1
+      echo "retry instrument exit: $?; device: $(within 20 adb -e get-state 2>&1)" >> emu-out/one.txt
     fi
     cat emu-out/one.txt >> emu-out/instrument.txt
     STATE=device; alive || STATE=gone
@@ -218,9 +228,9 @@ run() {
     tee -a emu-out/classes.txt < emu-out/one-result.txt
     i=$((i + 1))
     if [ "$STATE" = device ]; then
-      timeout 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
+      within 20 adb -e shell input keyevent 3 > /dev/null 2>&1 || true   # (Home between classes)
       # this class's pictures, before the next clean start clears them
-      timeout 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu 2> /dev/null > "$T/one.tar" && tar -xf "$T/one.tar" -C "$T/pics" 2> /dev/null || true
+      within 120 adb -e exec-out run-as "$PKG" tar -cf - files/avatar-emu 2> /dev/null > "$T/one.tar" && tar -xf "$T/one.tar" -C "$T/pics" 2> /dev/null || true
     fi
     case "$FAULT:$begun" in kill-once:1|kill-twice:1) echo "PLANTED: the emulator is ended between two classes"; kill_emulator ;; esac
   done

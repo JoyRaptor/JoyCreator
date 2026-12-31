@@ -35782,9 +35782,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             applyTimerEdit(item, next, item.getTimerSpec(), label);
             if (next == null) offerTitleTyping(item, session, false);
-            rows[0].refresh();
             session.refresh.run();
         });
+        session.refreshers.add(rows[0]::refresh);
         return rows[0];
     }
 

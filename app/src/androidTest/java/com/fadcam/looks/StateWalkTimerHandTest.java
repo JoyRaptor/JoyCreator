@@ -198,6 +198,7 @@ public final class StateWalkTimerHandTest {
             words(digits, "full capitals", TextOverlayItem.CASE_ALL_CAPS, READS.length * 1000L, READS.length * 1000L + 1000);
             h.open(digits);
             for (int i = 0; i < READS.length; i++) plain[i] = t.see(i * 1000L + 500, "0-plain");
+            plain[0] = t.see(500, "0-plain-again");   // the very first picture after opening is a little softer than all later ones
             capitals = t.see(READS.length * 1000L + 500, "0-full-capitals");
             h.look.step("0-the-plain-digits-are-told-apart", () -> {
                 for (int i = 0; i < READS.length; i++) if (!READS[i].equals(read(plain[i]))) throw new AssertionError(READS[i] + " reads " + read(plain[i]));
@@ -211,6 +212,11 @@ public final class StateWalkTimerHandTest {
             h.look.step("1-small-capitals", () -> smallCapitals(words));
 
             open(2500);
+            Look.main(() -> {
+                View rows = Look.firstIn((View) Look.get(h.a, "objectDrawer"), x -> Look.says(x, OFF, true));
+                if (rows != null) rows.requestRectangleOnScreen(new android.graphics.Rect(0, 0, rows.getWidth(), rows.getHeight()), true);
+            });
+            Look.sleep(1000);
             h.look.shot("drawer-words");
             boolean[] can = {true};
             h.look.step("1-the-drawer-makes-it-a-countdown", () -> {
@@ -220,6 +226,15 @@ public final class StateWalkTimerHandTest {
             });
             if (!can[0]) h.end();   // no way in: there is nothing further to walk
             h.look.shot("drawer-countdown");
+            h.look.step("2-its-other-rows-came-into-view", () -> {
+                for (String s : new String[]{"This title", MINUTES}) {
+                    View v = shown(s);
+                    android.graphics.Rect r = new android.graphics.Rect();
+                    boolean[] whole = {false};
+                    Look.main(() -> whole[0] = v != null && v.getGlobalVisibleRect(r) && r.height() == v.getHeight());
+                    if (!whole[0]) throw new AssertionError("\"" + s + "\" is below the drawer's edge");
+                }
+            });
             lit("2-the-drawer-says-countdown", DOWN, "This title", MINUTES, SECONDS);
             h.look.step("2-no-clear-for-a-timer", () -> { if (shown(clear()) != null) throw new AssertionError("Clear is offered for digits"); });
             h.look.step("2-saved-looks-stay", () -> { if (shown(saveLook()) == null) throw new AssertionError("the saved looks are gone"); });

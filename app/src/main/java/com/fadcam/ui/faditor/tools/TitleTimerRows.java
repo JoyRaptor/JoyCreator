@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.tools;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -122,6 +123,8 @@ public final class TitleTimerRows extends LinearLayout {
         TimerSpec next = now == null ? new TimerSpec() : now.copy();
         next.setDirection(way);
         host.change(next, getContext().getString(undoLabel));
+        // Its other rows have just appeared, on a phone below the drawer's edge.
+        if (now == null) post(() -> requestRectangleOnScreen(new Rect(0, 0, getWidth(), getHeight())));
     }
 
     private void over(TimerSpec.Basis basis) {
@@ -147,6 +150,12 @@ public final class TitleTimerRows extends LinearLayout {
             return;
         }
         host.change(next, getContext().getString(R.string.title_timer_undo_shows));
+    }
+
+    /** Built before the drawer has taken its own colour: the lit chips are painted again as they come on screen. */
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        refresh();
     }
 
     /** Show what the title is now. */

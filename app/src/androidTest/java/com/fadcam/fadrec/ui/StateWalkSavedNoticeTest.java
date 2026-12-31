@@ -41,8 +41,9 @@ import java.util.Set;
 public final class StateWalkSavedNoticeTest extends StateWalkTakeCase {
 
     @Test public void aQuickTapAtTheUsualTime() throws Exception {
-        for (int i = 0; i < 3; i++) if (quickTapOnScreen(false)) return;
-        assumeTrue("SKIPPED: this machine is too slow to reach the Library's row within the notice's 8 s, in three takes", false);
+        boolean inTime = false;
+        for (int i = 0; i < 3 && !inTime; i++) inTime = quickTapOnScreen(false);
+        assumeTrue("SKIPPED: this machine is too slow to reach the Library's row within the notice's 8 s, in three takes", inTime);
     }
 
     @Test public void aTapWithMoreTimeToAct() throws Exception {

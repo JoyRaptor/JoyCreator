@@ -157,6 +157,11 @@ function trail(c,kind,x,y,w,h,list,upto,hot=0){const cy=y+h/2,g=gr(c,x,0,x+w*.86
   if(kind=='line'&&live){c.lineWidth=2+av*7;c.lineCap='butt';c.strokeStyle=k>.3?'#fff':g(1);c.beginPath();c.moveTo(a+1,cy);c.lineTo(b-1,cy);c.stroke()}}
  c.restore();return out}
 
+// ---------- words that tell him something: what stands there fades, then the next comes up, as in the omnibar (PortalOmniNames)
+function softly(e,t){if(e.dataset.to===t)return;e.dataset.to=t;
+ const comes=()=>{e.textContent=t;if(t&&e.animate&&!still)e.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:340,easing:'ease-out'})},still=typeof matchMedia=='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(!e.textContent||!e.animate||still||document.hidden)return comes();
+ const a=e.animate([{opacity:getComputedStyle(e).opacity},{opacity:0}],{duration:170,fill:'forwards'});a.onfinish=()=>{a.cancel();if(e.dataset.to===t)comes()}}
 // ---------- circuits: a fixed maze of traces that light can run along
 let LAT=null,LATC=null,WALLC=null;const wallImg=new Image();
 function lattice(W,H){const g=11,nx=Math.ceil(W/g),ny=Math.ceil(H/g),oc=new Uint8Array(nx*ny),L=[],D=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;

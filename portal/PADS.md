@@ -71,6 +71,8 @@ one editor, drawn with the theme editor's own parts. It opens from the drawer (P
   ran once. More than three such parts are said in one sentence, not with a mark on each.
 - What must be allowed is asked at the first press, with the engine's own words for the steps.
 - Every leaving sends `letgo`: another program, another pad, the editor, another screen, the app going away.
+- Held sideways a pad opens like a book: what is above lies under the left thumb, what is below under the right one (`sideways` in `padbook.js`,
+  cut where no part lies across). Nothing of that is saved, and the editor asks for the phone upright.
 - A stick holds its keys with `input` as long as it leans; one that must be allowed first runs through the engine.
 - A slider or dial says no value, because the program's own is not known. It goes back to its middle when let go.
 - A color or style on a slider: `look` is `{color, style, shape}` with `tall`, `wide` or `dial` as the shape.

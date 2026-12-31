@@ -91,6 +91,18 @@ test('a touchpad and a mouse button come back as what they are, and so does ever
   assert.deepStrictEqual(o.map(p => [p.kind, p.look, p.mouse || p.button]), [['stick', 'touch', true], ['turn', 'mouse', 'left'], ['turn', 'mouse', 'middle'], ['turn', 'mouse', 'right']]);
 });
 
+test('sideways a pad opens in two halves, nothing over anything, and one that cannot be cut stays whole', () => {
+  for (const k of ['krita', 'photoshop', 'youtube', 'zbrush', 'blender']) for (const tab of [0, 1, 2]) {
+    const L = B.ready(k).parts.filter(p => p.tab == null || p.tab === tab), lay = B.sideways(L);
+    assert.ok(lay, `${k} ${tab}`);
+    const R = L.map(p => ({ ...lay(p), corner: (p.look || {}).shape === 'corner' }));
+    for (const r of R) assert.ok(r.x >= 0 && r.y >= -.01 && r.x + r.w <= 1.001 && r.y + r.h <= 1.02, `${k} ${tab} inside`);
+    R.forEach((a, i) => R.slice(i + 1).forEach(b => a.corner || b.corner || assert.ok(a.x + a.w <= b.x + .001 || b.x + b.w <= a.x + .001 || a.y + a.h <= b.y + .001 || b.y + b.h <= a.y + .001, `${k} ${tab} apart`)));
+  }
+  assert.strictEqual(B.sideways(B.ready('touchpad').parts), null);
+  assert.strictEqual(B.sideways([]), null);
+});
+
 test('a ready pad he only pressed takes the newest layout; one he changed stays his', () => {
   for (const k of Object.keys(B.READY)) assert.ok(B.MADE[k].split(' ').includes(B.print(B.ready(k))), `add the print of ${k}: ${B.print(B.ready(k))}`);
   const engine = d => ({ ...B.fromPad(clean(B.toPad(d))), id: 'k1', version: 3 }), old = B.ready('blender');

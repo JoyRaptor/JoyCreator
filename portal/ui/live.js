@@ -29,11 +29,11 @@
   bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button>' + [['type', 'keys', 'Type'], ['screen', 'frame', 'Screen']].map(([k, ic, t]) => `<button type="button" data-l="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg>${t}</button>`).join('');
   document.body.appendChild(bar_);
   const banner = bar_.querySelector('p');
-  const problem = t => { banner.textContent = t; bar_.classList.add('bad'); bar_.classList.remove('empty'); };
+  const problem = t => { softly(banner, t); bar_.classList.add('bad'); bar_.classList.remove('empty'); };
   // One short line. A problem comes with one button.
   const calm = () => {
     const trouble = seen.problem || seen.message;
-    banner.textContent = trouble;
+    softly(banner, trouble || '');
     bar_.classList.toggle('bad', !!trouble);
     bar_.classList.toggle('none', !on.id);
     bar_.classList.toggle('empty', !trouble && !on.id);
@@ -42,7 +42,7 @@
   // Something that happened, for a moment, where it can be read.
   let toldT = 0;
   const tell = t => {
-    banner.textContent = t;
+    softly(banner, t || '');
     bar_.classList.remove('bad');
     clearTimeout(toldT);
     toldT = setTimeout(() => { if (on && !bar_.classList.contains('bad')) calm(); }, 4000);
@@ -680,7 +680,8 @@
       draw(c) {
         const p = this.parts[0].p || [];
         pad(c, S.pad, x, py, w - 40, ph, h('pad'), ...p);
-        if (!h('pad')) T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, '#a9a3bc', 'center');
+        const word = 1 - Math.min(1, h('pad') * 1.6);     // it goes as the light comes
+        if (word > .02) { c.save(); c.globalAlpha *= word; T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, '#a9a3bc', 'center'); c.restore(); }
         bar(c, S.bars, (t, n) => [x + w - 15 + n, py + 4 + (ph - 8) * t], ph - 8, 20, .5, h('scr'));
         [['bl', 0, .39, 'Left'], ['bm', .41, .18, ''], ['br', .61, .39, 'Right']].forEach(([id, a, b, t]) =>
           as(id, () => btn(c, S.shape, S.finish, x + w * a, by, w * b, bh, { t, hot: h(id) })));

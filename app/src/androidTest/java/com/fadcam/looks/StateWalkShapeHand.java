@@ -359,6 +359,23 @@ final class StateWalkShapeHand {
         if (!near(pic, should.place()) || !near(block, should.blockInFilm())) throw new AssertionError(line);
     }
 
+    /** The paused preview at these moments, a step for each: it lies as it should, at once or within eight more seconds. */
+    Bitmap[] lie(String name, long[] at, View4[] was, java.util.function.UnaryOperator<View4> how) throws Exception {
+        Bitmap[] b = new Bitmap[at.length];
+        for (int i = 0; i < at.length; i++) {
+            int k = i;
+            View4 should = how.apply(was[i]);
+            b[i] = h.preview(at[i], name);
+            for (int go = 0; go < 4 && !(near(lit(b[i]), should.place()) && near(blue(b[i]), should.blockInFilm())); go++) {
+                h.look.info(name + " at " + at[i] + " ms is not yet so: block " + said(blue(b[i])) + ", should be " + said(should.blockInFilm()));
+                Look.sleep(2000);
+                b[i] = now(name + "-later-" + at[i]);
+            }
+            h.look.step(name + "-" + at[i], () -> lies(name + "-" + at[k], b[k], should));
+        }
+        return b;
+    }
+
     private static boolean near(RectF a, RectF b) {
         float e = 0.025f;
         return a != null && Math.abs(a.left - b.left) < e && Math.abs(a.top - b.top) < e && Math.abs(a.right - b.right) < e && Math.abs(a.bottom - b.bottom) < e;

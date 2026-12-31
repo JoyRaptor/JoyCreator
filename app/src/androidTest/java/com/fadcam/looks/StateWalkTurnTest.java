@@ -39,12 +39,7 @@ public final class StateWalkTurnTest {
     }
 
     private Bitmap[] lie(String name, java.util.function.UnaryOperator<View4> how) throws Exception {
-        Bitmap[] b = h.previews(name, AT);
-        for (int i = 0; i < AT.length; i++) {
-            int k = i;
-            h.look.step(name + "-" + AT[i], () -> s.lies(name + "-" + AT[k], b[k], how.apply(was[k])));
-        }
-        return b;
+        return s.lie(name, AT, was, how);
     }
 
     @Test public void mirroredAndTurned() throws Exception {

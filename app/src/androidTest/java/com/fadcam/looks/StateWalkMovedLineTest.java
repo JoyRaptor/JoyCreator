@@ -145,6 +145,12 @@ public final class StateWalkMovedLineTest {
             if (!left.equals("Left " + LAYERS + " layers at their time \u00b7 " + by)) throw new AssertionError("after the tap the line says \"" + left + "\"");
             all(name + " and left", FROM);
         });
+        h.look.step(name + "-the-picture-is-the-playheads", () -> {
+            View shut = h.a.findViewById(R.id.loop_drawer_close);
+            if (shut.isShown()) { h.look.tap(shut); Look.sleep(1200); }     // it lies over the picture
+            long head = s.head();
+            s.isDue(name + "-picture", s.settled(s.now(name + "-picture"), name + "-picture", head, 2.5), head, 2.5);
+        });
         h.look.step(name + "-one-undo", () -> {
             int after = h.steps();
             if (after != before + 1) throw new AssertionError((after - before) + " steps");
@@ -179,10 +185,6 @@ public final class StateWalkMovedLineTest {
             walk("1-trim", -1000, this::trim);
             walk("2-speed", -1500, () -> s.speed(0, "2x", 2f));
             walk("3-loop", 1000, () -> { s.tool(R.id.tool_loop); h.press(h.a.findViewById(R.id.loop_mode_normal)); });
-            h.look.step("3-drawer-shut", () -> {
-                View shut = h.a.findViewById(R.id.loop_drawer_close);
-                if (shut.isShown()) h.look.tap(shut);
-            });
             walk("4-delete", -3000, () -> h.tool("Delete"));
 
             // Not answered, the layers go along: the same picture a second earlier. Then the same with them left, opened again and in the film.

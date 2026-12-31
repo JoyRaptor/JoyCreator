@@ -46,12 +46,8 @@ public final class StateWalkCropTest {
                 }
             });
             s.cropButton(R.id.crop_btn_done);
-            Bitmap[] cut = h.previews("2-square", AT);
+            Bitmap[] cut = s.lie("2-square", AT, was, v -> v.cut(square));
             h.look.step("2-what-was-in-the-frame", () -> s.lies("2-what-was-in-the-frame", cut[1], under.cut(square)));
-            for (int i = 0; i < AT.length; i++) {
-                int k = i;
-                h.look.step("2-square-" + AT[i], () -> s.lies("2-square-" + AT[k], cut[k], was[k].cut(square)));
-            }
             h.look.step("2-the-next-clip-is-whole", () -> h.same("the next clip", h.preview(NEXT, "2-next"), next));
             h.look.step("3-one-step", () -> {
                 if (h.steps() != before + 1) throw new AssertionError((h.steps() - before) + " steps");
@@ -80,11 +76,7 @@ public final class StateWalkCropTest {
             float[] free = s.kept();
             s.underTheFrame("free-under-the-frame");
             s.cropButton(R.id.crop_btn_done);
-            Bitmap[] low = h.previews("5-free", AT);
-            for (int i = 0; i < AT.length; i++) {
-                int k = i;
-                h.look.step("5-free-" + AT[i], () -> s.lies("5-free-" + AT[k], low[k], was[k].cut(free)));
-            }
+            Bitmap[] low = s.lie("5-free", AT, was, v -> v.cut(free));
 
             s.cutOffTheStart(1000);
             Bitmap[] shorter = h.previews("6-shorter", EARLIER);

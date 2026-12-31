@@ -17,7 +17,7 @@ import java.io.File;
 
 /**
  * STATE walk, two small things of walk 6 (STU-w6small): once the film stands still the pink label on the timeline says the playhead's
- * own time, however it came to stand; and a film clip without a sound is not offered any cleaning of one, a clip with a sound is.
+ * own time, however it came to stand, and a bookmark set there lies there; and a film clip without a sound is not offered any cleaning of one, a clip with a sound is.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkSmallSixTest {
@@ -32,13 +32,40 @@ public final class StateWalkSmallSixTest {
         if (says != head) throw new AssertionError("the label says " + says + ", the playhead stands at " + head);
     }
 
+    /** The label is tapped, as one sets a bookmark: it lies at the playhead's own time, to the millisecond. */
+    private void bookmark(StateWalkMaskHand h, StateWalkEditHand e, String name) {
+        h.look.step(name + "-a-bookmark-lands-on-the-playhead", () -> {
+            long head = e.s.head();
+            java.util.Set<Long> had = marks(h);
+            android.graphics.RectF chip = new android.graphics.RectF();
+            Look.main(() -> chip.set((android.graphics.RectF) Look.get(e.s.strip(), "chipRect")));
+            android.graphics.Rect at = Look.placeNow(e.s.strip());
+            Look.tapAt(at.left + chip.centerX(), at.top + chip.centerY());
+            Look.sleep(1200);
+            h.look.shot(name + "-bookmark");
+            java.util.Set<Long> now = marks(h);
+            now.removeAll(had);
+            h.look.info(name + ": the bookmark is at " + now + ", the playhead stands at " + head);
+            if (!now.equals(java.util.Collections.singleton(head))) throw new AssertionError("the bookmark is at " + now + ", the playhead stands at " + head);
+        });
+    }
+
+    private static java.util.Set<Long> marks(StateWalkMaskHand h) {
+        java.util.Set<Long> m = new java.util.TreeSet<>();
+        Look.main(() -> {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State s = (com.fadcam.ui.faditor.markers.MarkerWorkspace.State) Look.get(h.a, "markerState");
+            if (s != null) for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : s.points) m.add(p.timeMs);
+        });
+        return m;
+    }
+
     @Test public void theLabelSaysThePlayheadsTime() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-label")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
             h.open(StateWalkShapeHand.films("label", "A2500 B2000"));
             h.letGo();
             View play = h.a.findViewById(R.id.btn_play_pause);
-            for (long past : new long[]{1500, 2500, 3200}) h.look.step("paused-past-" + past, () -> {
+            for (long past : new long[]{1500, 2500, 3200}) { h.look.step("paused-past-" + past, () -> {
                 h.playhead(past - 1000);
                 Look.sleep(2000);
                 Look.main(play::performClick);
@@ -46,6 +73,7 @@ public final class StateWalkSmallSixTest {
                 Look.main(play::performClick);
                 label(h, e, "paused-past-" + past);
             });
+            bookmark(h, e, "paused-past-" + past); }
             h.look.step("played-to-the-end", () -> {
                 h.playhead(3300);
                 Look.sleep(2000);
@@ -53,6 +81,7 @@ public final class StateWalkSmallSixTest {
                 for (int k = 0; k < 300 && e.s.head() < 4300; k++) Look.sleep(20);
                 label(h, e, "played-to-the-end");
             });
+            bookmark(h, e, "played-to-the-end");
             h.end();
         }
     }

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 411 points**
+**Total open: 404 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 94 |
+| Studio | 87 |
 | JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **411** |
+| **Total** | **404** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (94)
+## Studio (87)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -51,8 +51,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | With stained_glass, led_board, flag_wave or steamed_glass on a clip, still or layer the film is not written on the emulator (its own encoder errors): a person would see the export fail. Which of the four, and whether a phone does it, unknown: one export of each on a phone decides | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
-| STU-stillblack | IN DOUBT since 12-30 evening (the test's own film may be at fault, not Studio; the Surface is proving it; do not mend before): Still with "Extend to start" on a 2x clip: the exported film is black for that second, only the layers show, and the preview is black too; the clip's first frame should be held (2 of 2 exports; StateWalkStillTest stays red) | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
-| STU-prevblack | After a trim, a speed change or a loop the preview goes black at the playhead and stays black for 8 s and more until the playhead moves (2 of 2 runs; whether the edit or the tap on "Leave them" does it is open). Also seen once: from the next clip back to 0 on a 2x clip, black for 8 s with the layers visible | 5 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
+| STU-prevblack | CORRECTED 12-30 (run 52887047487): not black but the WRONG MOMENT: after a trim or a loop change the preview shows the clip's first frame, after a new speed the frame from before it, until the playhead moves. The edit does it (it puts the player on the clip's start and nothing takes it back to the playhead). The black at the start of a fast clip was the test film's fault | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-stilllayers | During a Still the layers stand still in the preview but move on in the film; a moving picture freezes at the clip's last moment and shows past its own end; with a held start the layers are 1 s behind over the clip. Right after Still is set the preview sticks on the frame under the playhead over the whole clip and hold. Small: the film's Still holds one frame later than the preview | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-croprot | Rotate on a cropped clip shows a different narrow strip, not the kept part turned (4 of 4 runs; StateWalkCropTest stays red) | 2 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-flipturn | On a clip turned a quarter, "Flip horizontal" mirrors top to bottom and "Flip vertical" left to right (3 of 3 runs; StateWalkTurnTest stays red) | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -1406,3 +1406,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-cutframes 3 to 2 (second half mended), STU-cuttap mended (phone left), STU-stillblack in doubt. Total 399
 - 2026-12-30 hands-on Studio walk on the Note 9: a picture's mask holds stacked (under, over, blend, linked and not, split, undo, reopen, film = preview) and a video's own volume and mute reach the film; five new rows from what it met on the way (+13). Total 412
 - 2026-12-30 JB-lookfinds mended, 3 to 1; new JB-hintover 1. Total 411
+- 2026-12-30 STU-stillblack closed (the test film's fault, not Studio's); STU-prevblack 5 to 3, corrected to the wrong moment. Total 404

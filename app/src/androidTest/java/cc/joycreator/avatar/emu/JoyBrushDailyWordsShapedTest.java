@@ -9,7 +9,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Locale;
 
-/** Words stretched by a side, flipped and pulled out of shape over a photo: opened again they stand as they were left, and new words come in the same place and shape. */
+/** Words made narrow by a corner pulled sideways, flipped and pulled out of shape over a photo: opened again they stand as they were left, and new words come in the same place and shape. */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushDailyWordsShapedTest extends JoyBrushExports {
     /** The letters on the screen: {left, top, right, bottom} in pixels, then how far below the top the letters at the left and at the right end begin, and their heights there. */
@@ -42,6 +42,12 @@ public class JoyBrushDailyWordsShapedTest extends JoyBrushExports {
     /** The word's first letter, a capital, is at its right end: mirrored. */
     private static boolean mirrored(double[] a) { return a[5] < a[4] - .1 * (a[3] - a[1]); }
 
+    private double[] lowRight() throws Exception {
+        double[] low = null;
+        for (double[] k : corners()) if (low == null || k[0] + k[1] > low[0] + low[1]) low = k;
+        return low;
+    }
+
     private void sameBox(double[] a, double[] b, String what) {
         double worst = 0;
         for (int i = 0; i < 4; i++) worst = Math.max(worst, Math.abs(a[i] - b[i]) / screenBox().width());
@@ -63,19 +69,17 @@ public class JoyBrushDailyWordsShapedTest extends JoyBrushExports {
             if (!until(20_000, () -> seen("Done: let go of the selection") != null)) throw new AssertionError("the words do not lie selected");
             still();
             double w = screenBox().width(), h = screenBox().height();
-            double[][] c = corners();
             shot("1-placed");
-            double x = (c[1][0] + c[2][0]) / 2 / w, y = (c[1][1] + c[2][1]) / 2 / h;
-            act(() -> drag(x, y, x + .1, y));
+            double[] c = lowRight();
+            act(() -> drag(c[0] / w, c[1] / h, c[0] / w - .25, c[1] / h));
+            if (seen("Done: let go of the selection") == null) throw new AssertionError("the corner was missed: the words were let go");
             shot("2-stretched");
             act(() -> press("Flip horizontal"));
             shot("3-flipped");
             press("More actions");
             press("Distort corners");
             Emu.sleep(3000);
-            double[] low = null;
-            for (double[] k : corners()) if (low == null || k[0] + k[1] > low[0] + low[1]) low = k;
-            double[] k = low;
+            double[] k = lowRight();
             act(() -> drag(k[0] / w, k[1] / h, k[0] / w, k[1] / h + .07));
             shot("4-out-of-shape");
             letGo();
@@ -90,7 +94,7 @@ public class JoyBrushDailyWordsShapedTest extends JoyBrushExports {
             undo();
             at[0] = letters("8-undo-stretch");
             double wide = (at[1][2] - at[1][0]) / (at[0][2] - at[0][0]), tall = (at[1][3] - at[1][1]) / (at[0][3] - at[0][1]);
-            check(wide > 1.12 && Math.abs(tall - 1) < .05, "the side stretched them: " + wide + " times as wide, " + tall + " times as tall");
+            check(wide > .45 && wide < .8 && Math.abs(tall - 1) < .05, "the corner pulled sideways made them narrow, not low: " + wide + " times as wide, " + tall + " times as tall");
             check(!mirrored(at[0]) && !mirrored(at[1]) && mirrored(at[2]), "the flip mirrored them");
             sameBox(at[1], at[2], "in their place");
             check(at[3][7] > at[2][7] * 1.25 && Math.abs(at[3][6] / at[2][6] - 1) < .35, "the corner made the right end taller: " + at[2][7] + ", then " + at[3][7] + " (left " + at[2][6] + ", then " + at[3][6] + ")");

@@ -52,8 +52,8 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         for (int i = 1; i <= 5; i++) {
             press("Text: type words");
             check(Emu.find("Change the words", 15_000) != null, "T offers to change the words");
+            Emu.sleep(i == 1 ? 60_000 : 5000);                                              // (the little pictures first: with them the emulator is too busy to take the keys)
             type(words);
-            Emu.sleep(i == 1 ? 60_000 : 5000);
             shot(shot + "-" + i);
             Emu.clickText("=Change", 10_000);
             check(until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null), "the pop-up closes by itself");

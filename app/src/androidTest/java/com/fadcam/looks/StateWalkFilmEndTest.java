@@ -322,7 +322,7 @@ public final class StateWalkFilmEndTest {
             h.look.step("the-film-is-black-there", () -> {
                 h.playhead(2200);
                 black(e.picture(e.exportFrame("tail-saved", false), "tail-saved"), "tail-saved");
-                String film = h.export();
+                String film = e.exportFilm("tail-film");
                 long is = StateWalkMaskHand.length(film);
                 h.look.info("the film is " + is + " ms long");
                 if (Math.abs(is - total()) > 100) throw new AssertionError("the film is " + is + " long, the project " + total());

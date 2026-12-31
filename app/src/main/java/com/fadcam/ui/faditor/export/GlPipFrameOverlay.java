@@ -89,6 +89,7 @@ final class GlPipFrameOverlay {
         this.clip = clip;
         this.editorTimeOffsetMs = editorTimeOffsetMs;
         this.surfaceReader = new SurfaceFrameReader(this.context, clip.getSourceUri());
+        degraded = clip.isImageClip();   // a still has no video to decode: PipFrameOverlay draws it
         motionStartUs = (pieceStartMs + editorTimeOffsetMs) * 1000L;
         motionEndUs = motionStartUs + motionPieceDurationMs * 1000L;
         shutterBreaks = motionPieceDurationMs > 0 && clip.blurOn()

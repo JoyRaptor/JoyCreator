@@ -12,7 +12,8 @@ package com.fadcam.ui.faditor.compositor;
  * is not applied twice. This is only the gate: shut when the clip is muted or the editor says its
  * effective level is nothing, open otherwise. A level of exactly 0 that is not a mute (the slider
  * at zero, or the curve sitting on a zero key) is silence either way, so the gate cannot change
- * what a listener hears there.</p>
+ * what a listener hears there. The sound group's volume is not in the processors either; the player
+ * asks for it itself and turns its own knob by it.</p>
  */
 public final class PreviewMuteGate {
     private PreviewMuteGate() {}

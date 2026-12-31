@@ -1732,6 +1732,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         selectedClipIndex = index;
         Clip clip = getSelectedClip();
         selectedClipId = clip == null ? null : clip.getId();
+        // The handles are over ONE clip's picture: when the film moves on to another clip, they go.
+        if (transformSpineClipId != null && !transformSpineClipId.equals(selectedClipId)) exitTransformMode();
+    }
+
+    /**
+     * STU-bendmain: the user's own tap on a clip of the film puts the handles on its picture (the owner, 2026-09-04:
+     * "selecting a spine clip puts the eight smart handles on its picture"). The box was built and nothing led to it:
+     * a film clip is chosen by {@link #selectSegment}, never as a row item, and only row items asked for handles.
+     * A tap that lets the clip go takes them down.
+     */
+    private void filmClipHandles(int index) {
+        if (project == null || isPicking()) return;
+        Clip clip = index >= 0 && index < project.getTimeline().getClipCount() ? project.getTimeline().getClip(index) : null;
+        if (clip == null) {
+            if (transformSpineClipId != null) exitTransformMode();
+            return;
+        }
+        // A row item chosen before has let go by now (a film tap clears it); its handles must not stay under these.
+        updatePreviewHandlesForSelection(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                clip, project.getTimeline().clipStarts()[index]));
     }
 
     /** Selects a clip of the film, and shows it where the playhead stands in it; -1 selects none. */
@@ -4167,6 +4187,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
                 final boolean fromCard = letGoOfTransition();   // its card was open: the clip's drawer takes its place
                 selectSegment(index);
+                filmClipHandles(index);
                 if (fromCard && index >= 0 && getSelectedClip() != null) showMasterFxDrawer(getSelectedClip());
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
@@ -13209,7 +13230,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player = new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
                     this, sound, /* projectRate: preview needs no container resample */ -1,
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                    sound.isVoiceFxEnabled());   // as the export asks it, so what is heard is what is written
+                    sound.isVoiceFxEnabled(),   // as the export asks it, so what is heard is what is written
+                    () -> project == null ? 1f : project.getTimeline().getAudioGroups().gainFor(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(sound.getLayerId())));
             player.prepareAsync();
             return player;
         } catch (Exception e) {
@@ -33728,6 +33751,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
     }
 
+    /** STU-bendmain: a main clip's bend, as the shared {@code MeshBendSeam} reads and writes it. Static bends only. */
+    @NonNull
+    private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner spineBendOwner(@NonNull Clip clip) {
+        return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
+                return com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip) ? null : clip.getMesh();
+            }
+            @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                if (com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip)) return;
+                clip.setMesh(m);
+            }
+            @Override public void installMeshCurve() { clip.installMeshCurve(); }
+            @Override public long meshLocalTime(long timelineMs) { return Math.max(0L, spineClipLocalMs(clip)); }
+            @Override public boolean hasMesh() { return clip.hasMesh(); }
+            @Override public boolean isArmed() { return false; }
+        };
+    }
+
     /** What a film clip's transform host needs from the editor. */
     @NonNull
     private com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge spineTransformBridge(@NonNull final Clip fixed) {
@@ -33810,12 +33851,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         previewHandlesOverlay.setPointHandles(null);
         previewHandlesOverlay.setVisibility(View.VISIBLE);
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
-        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(spineTransformBridge(clip)), roles);
-        // AFFINE ONLY — see the block comment above this method.
+        // STU-bendmain: THE BEND, through the seam pictures, sprites and a video on top use. The film draws it in
+        // ClipBendExportEffect and the preview in the same slot of its chain, over the box these handles hug.
+        // SPEC H kept the main clip bend-free while neither side could draw one.
+        final com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge bridge = spineTransformBridge(clip);
+        boolean bends = com.fadcam.ui.faditor.export.ClipBend.canBend(clip);
+        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(bridge,
+                bends ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
+                        spineBendOwner(clip),
+                        () -> overlayClockMs(lastPlayheadAbsoluteMs),
+                        bridge::onSpineTransformChanged)
+                        : null), roles);
+        // No corner pin on a main clip: neither side draws one, so Tilt and Free stay grey.
         v.setAffineOnly(true);
-        // SPEC H — spine stays bend-free: no pin/mesh render path in either surface.
-        v.setBendAvailable(false);
-        v.setBendVisible(false);
+        v.setBendAvailable(bends, bends ? null : getString(R.string.pip_bend_off_pins));
+        v.setBendVisible(bends && clip.hasMesh());
         // Double-tap keeps its meaning: open the selected object's editor.
         v.setOnDoubleTap(this::showClipMenuForSelection);
         v.bringToFront();
@@ -36704,6 +36754,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             // absolute-to-clip-local conversion for the whole editor.
                             return clipSpinePoseFor(
                                     segmentRelativeForAbsolute(Math.max(0L, absoluteMs)), out);
+                        }
+                        @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(
+                                long absoluteMs, @NonNull long[] clipMsOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.export.ClipBend.bends(clip)) return null;
+                            long inSegment = segmentRelativeForAbsolute(Math.max(0L, absoluteMs));
+                            float speed = clip.getSpeedMultiplier();
+                            clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
+                            return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
                         }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {

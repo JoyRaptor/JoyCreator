@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">وتل</string>
     <string name="lane_b_audio_env_flat">هواره ګټه — ◇ لومړی د لفافې ټکی ړنګوي</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">لفافه · %1$d ټکی — سلایډر د ▶︎ لاندې ټکی چلوي</item>
-        <item quantity="other">لفافه · %1$d ټکي — سلایډر د ▶︎ لاندې ټکی چلوي</item>
+        <item quantity="one">لفافه · %1$d ټکی — کچه ټول لوړوي یا ټیټوي</item>
+        <item quantity="other">لفافه · %1$d ټکي — کچه ټول لوړوي یا ټیټوي</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">پروسس کېږي…</string>
     <string name="lane_b_audio_bake_in_use">پروسس شوی غږ کارول کېږي — اصلي ساتل شوی.</string>

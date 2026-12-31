@@ -59,6 +59,14 @@ public final class JoyBrushPopups implements JbPopups.Host {
     }
 
     @Override
+    public void noteWhile(@NonNull Context context, @NonNull CharSequence words, @NonNull JbNoteKind kind, @NonNull CharSequence action,
+                          @NonNull Runnable onAction, float liftDp, @NonNull kotlin.jvm.functions.Function0<Boolean> goesOn) {
+        Activity a = JoyDialog.activity(context);
+        if (a == null || a.isFinishing() || a.getWindow() == null || !a.getWindow().getDecorView().isAttachedToWindow()) return;
+        JoyBanner.showWhile(a, words, bannerKind(kind), action, onAction, liftDp, goesOn::invoke);
+    }
+
+    @Override
     public void cancelNote() { JoyBanner.cancelShowing(); }
 
     @Nullable

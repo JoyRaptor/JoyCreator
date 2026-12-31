@@ -485,7 +485,8 @@ public final class StudioEveryEffectTest {
 
     private void verdict() {
         MotionEmu.log("EVERY looked at " + looked + ", wrong " + wrong.size());
-        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\n" + String.join("\n", wrong),
+        // One FAIL line each: tools/cloud/known-red.txt excuses single lines, and no other beside them.
+        assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\nFAIL  " + String.join("\nFAIL  ", wrong),
                 looked > 0 && wrong.isEmpty());
     }
 
@@ -503,7 +504,7 @@ public final class StudioEveryEffectTest {
 
     private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
         int n = times.length;
-        Bitmap[] film = filmed(sheet, p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
+        Bitmap[] film = filmed(sheet + " " + String.join(" ", names), p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         all.setDensity(Bitmap.DENSITY_NONE);   // or a phone set to another density has its screenshots drawn larger here
         Canvas c = new Canvas(all);
@@ -544,12 +545,12 @@ public final class StudioEveryEffectTest {
 
     private static double two(double v) { return Math.round(v * 100) / 100.0; }
 
-    private static Bitmap quarter(Bitmap b) {
+    static Bitmap quarter(Bitmap b) {
         return Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, CW / 2, CH / 2, true), CW / 4, CH / 4, true);
     }
 
     /** Mean difference of the quarter-size pictures, in levels, over the three colours. */
-    private static double off(Bitmap a, Bitmap b) {
+    static double off(Bitmap a, Bitmap b) {
         Bitmap x = quarter(a), y = quarter(b);
         int w = x.getWidth(), h = x.getHeight(), n = w * h;
         int[] p = new int[n], q = new int[n];
@@ -656,7 +657,7 @@ public final class StudioEveryEffectTest {
     }
 
     /** The picture on the screen, whichever view draws it: the live preview's box, or the still picture's. */
-    private static Bitmap onScreen(FaditorEditorActivity a) {
+    static Bitmap onScreen(FaditorEditorActivity a) {
         int[] at = new int[2], size = new int[2];
         MotionEmu.ins().runOnMainSync(() -> {
             View v = a.findViewById(R.id.fx_preview_view);

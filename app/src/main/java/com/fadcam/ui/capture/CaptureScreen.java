@@ -36,7 +36,7 @@ final class CaptureScreen {
     private static final String TAG = "CaptureScreen";
 
     ScreenRecordingState state = ScreenRecordingState.NONE;
-    /** Times on the elapsed clock; the pause sums are kept here (the service's broadcasts carry only the start). */
+    /** Times on the elapsed clock; the recorder's answer brings them right, between answers pauses are summed here. */
     long startedAt, pauseStartedAt, pausedTotal;
 
     private final CaptureCamera.Listener listener;
@@ -87,6 +87,12 @@ final class CaptureScreen {
                     ScreenRecordingState s = parse(intent.getStringExtra("recordingState"));
                     if (s == ScreenRecordingState.NONE) {
                         startedAt = pauseStartedAt = pausedTotal = 0L;
+                    } else if (intent.getLongExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, 0L) > 0L) {
+                        // The recorder's own clock. This page may have been away while the take was paused or went on.
+                        startedAt = intent.getLongExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, 0L);
+                        pauseStartedAt = intent.getLongExtra(Constants.INTENT_EXTRA_RECORDING_PAUSE_STARTED_AT, 0L);
+                        pausedTotal = 0L;       // already taken out of the start
+                        if (s == ScreenRecordingState.PAUSED && pauseStartedAt <= 0L) pauseStartedAt = now;
                     } else if (startedAt <= 0L) {
                         startedAt = now;      // joined a take already running: count from now (no start time sent)
                         if (s == ScreenRecordingState.PAUSED) pauseStartedAt = now;

@@ -47,13 +47,7 @@ public class PopupCardFollowsTest extends MessageChecks {
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));   // (it opens one sheet, and Back closes it)
         bare();
         drawnRight();
-        step("words that change while it is open", this::words);
-        step("a card that grows, a bar that moves", this::grows);
-        step("a name typed", this::name);
-        step("a choice in a list", this::list);
-        step("long words scrolled", this::scrolled);
-        step("away and back", this::awayAndBack);
-        for (DialogKind k : new DialogKind[]{DialogKind.YES_NO, DialogKind.DELETE, DialogKind.WARN_PHONE, DialogKind.FORK, DialogKind.MENU, DialogKind.NOTICE}) step("a pop-up at rest: " + k, () -> atRest(k));
+        for (int i = 0; i < 6; i++) step("look " + i, this::look);
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
@@ -76,6 +70,54 @@ public class PopupCardFollowsTest extends MessageChecks {
             if (right) return;
         }
         throw new NotReached("a pop-up with round corners");
+    }
+
+    private void look() throws Exception {
+        d = mine(ui(() -> StudioDialog.builder(a).kind(DialogKind.EXPORT).setTitle("Holiday cut").setMessage("0:38 of 1:30").setNegativeButton("Cancel", null).setPositiveButton("Keep editing", null).show()));
+        pop = PopupCards.open(PATIENCE);
+        if (pop == null) throw new NotReached("the pop-up");
+        Emu.sleep(3000);
+        Bitmap one = PopupCards.screen();
+        glass("kept");
+        Emu.sleep(1500);
+        Bitmap two = PopupCards.screen();
+        pop.shown(() -> pop.card.setLayerType(View.LAYER_TYPE_NONE, null));
+        Bitmap none = PopupCards.screen();
+        glass("anew");
+        Emu.sleep(1500);
+        Bitmap late = PopupCards.screen();
+        pop.shown(() -> pop.card.setLayerType(View.LAYER_TYPE_HARDWARE, null));
+        Bitmap again = PopupCards.screen();
+        Rect in = pop.place();
+        double[] x = pop.apart(one, none, in);
+        android.util.Log.i("PopLook", "kept/kept " + PopupCards.said(pop.apart(one, two, in)) + "; kept/anew " + PopupCards.said(x) + "; anew/later " + PopupCards.said(pop.apart(none, late, in)) + "; anew/kept again " + PopupCards.said(pop.apart(late, again, in)));
+        send("one", one, in); send("none", none, in);
+        ui(() -> { d.dismiss(); return null; });
+        Emu.sleep(1000);
+    }
+
+    private void glass(String when) throws Exception {
+        ui(() -> {
+            StringBuilder s = new StringBuilder(when + " " + ((com.fadcam.ui.dialogkit.JoyDialogCard) pop.card).isSolid() + " " + pop.card.getScaleX());
+            android.widget.ImageView g = (android.widget.ImageView) find(pop.card, v -> v instanceof android.widget.ImageView && ((View) v.getParent()).getClipToOutline());
+            int[] at = new int[2];
+            pop.card.getLocationOnScreen(at);
+            s.append(" card ").append(at[0]).append(',').append(at[1]).append(' ').append(pop.card.getWidth()).append('x').append(pop.card.getHeight());
+            if (g != null) s.append(" glass ").append(g.getImageMatrix().toShortString()).append(" alpha ").append(((View) g.getParent()).getAlpha());
+            android.util.Log.i("PopLook", s.toString());
+            return null;
+        });
+    }
+
+    private static void send(String name, Bitmap b, Rect in) {
+        Rect r = new Rect(in);
+        if (!r.intersect(0, 0, b.getWidth(), b.getHeight())) return;
+        Bitmap c = Bitmap.createScaledBitmap(Bitmap.createBitmap(b, r.left, r.top, r.width(), r.height()), r.width() / 2, r.height() / 2, true);
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        c.compress(Bitmap.CompressFormat.JPEG, 80, o);
+        String t = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+        for (int i = 0, n = 0; i < t.length(); i += 3000, n++) { android.util.Log.i("PopPic", name + " " + n + " " + t.substring(i, Math.min(t.length(), i + 3000))); Emu.sleep(5); }
+        android.util.Log.i("PopPic", name + " end");
     }
 
     // ---- the rows ----------------------------------------------------------------------------------

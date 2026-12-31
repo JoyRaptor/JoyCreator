@@ -113,6 +113,11 @@ final class PortalLook {
         return new int[]{t[2], t[1], t[0]};
     }
 
+    /** Another look for this run only, for the test pages. */
+    static void tryOut(JSONObject said) {
+        now = new PortalLook(said);
+    }
+
     private static float level(JSONObject o, String name, float other) {
         double v = o.optDouble(name, other);
         return Double.isNaN(v) ? other : (float) Math.max(0, Math.min(1, v));

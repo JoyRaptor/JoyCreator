@@ -36,6 +36,7 @@ public final class OmnibarLookActivity extends Activity {
         setTheme(com.fadcam.R.style.Theme_FadCam_JoyCreator);      // the live screen's, so that its sheets look as they do there
         super.onCreate(saved);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        wear(extra("look", ""));
         PortalSkin.night(getWindow());
         FrameLayout root = new FrameLayout(this);
         root.setBackground(PortalSkin.wall(this));
@@ -128,7 +129,6 @@ public final class OmnibarLookActivity extends Activity {
         if (!on.equals("busy")) screen.setBackgroundColor(0xFF000000 | Integer.parseInt(on, 16));
         root.addView(screen, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         bar.pinkNames(!extra("pink", "").isEmpty());
-        bar.light(extra("light", "circuit"));
         root.addView(bar, new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
         PortalPhoneBar phone = extra("phone", "").isEmpty() ? null : phone(root);
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -155,13 +155,28 @@ public final class OmnibarLookActivity extends Activity {
         root.post(() -> sheet(extra("sheet", "")));
     }
 
+    /** --es look "shape=slant;finish=outline;horizon=.5;colors=#ffb14a,#ff4f86,#b23cff": a look to try, kept nowhere. */
+    private void wear(String said) {
+        if (said.isEmpty()) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            for (String one : said.split(";")) {
+                String[] w = one.split("=", 2);
+                if (w[0].equals("colors")) o.put(w[0], new org.json.JSONArray(java.util.Arrays.asList(w[1].split(","))));
+                else o.put(w[0], w[1]);
+            }
+            PortalLook.tryOut(o);
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private PortalPhoneBar phone(FrameLayout root) {
         bar.setVisibility(View.GONE);
         boolean[] out = {false};
         PortalPhoneBar[] made = {null};
         made[0] = new PortalPhoneBar(this, () -> Log.i("OmnibarLook", "back"), () -> Log.i("OmnibarLook", "home"),
                 () -> Log.i("OmnibarLook", "recent"), () -> made[0].writing(out[0] = !out[0]));
-        made[0].light(extra("light", "circuit"));
         root.addView(made[0]);
         return made[0];
     }

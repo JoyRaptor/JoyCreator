@@ -984,6 +984,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         });
         PortalOmnibar.Cap mark = new PortalOmnibar.Cap(this);
         mark.set(new PortalKeys.Key(PortalKeys.Do.KEY, "\u2328", "", ""), null);
+        mark.over(true);                            // it lies on the picture
         mark.setContentDescription(getString(R.string.portal_omni_open));
         mark.setOnClickListener(v -> {
             omniOut = true;

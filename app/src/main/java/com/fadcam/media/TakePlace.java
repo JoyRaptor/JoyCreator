@@ -12,7 +12,6 @@ import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.services.EmptyTake;
 import com.fadcam.ui.faditor.export.ExportNames;
 import com.fadcam.utils.RecordingStoragePaths;
 import com.fadcam.utils.StorageProbe;
@@ -163,18 +162,17 @@ public final class TakePlace {
     }
 
     /**
-     * For a take that ran and counted not one picture. The file is read first: it goes only when there is no picture in it
-     * and at most a second of sound, and in any doubt it stays.
+     * For a take that ran and never got one picture into its file: sound alone is no film, so the file goes. Only for the
+     * recorder that counted the pictures itself; whoever calls this has told the person that the take did not start.
      *
      * @return true when the file is gone
      */
     public boolean removeWithoutPictures(@NonNull Context c) {
         close();
         try {
-            if (file != null && !file.exists()) return true;
-            DocumentFile d = file != null || uri == null ? null : DocumentFile.fromSingleUri(c, uri);
-            if (file == null && (d == null || !d.exists())) return true;
-            return EmptyTake.removeIfEmpty(c, file, uri, false);
+            if (file != null) return !file.exists() || file.delete();
+            DocumentFile d = uri == null ? null : DocumentFile.fromSingleUri(c, uri);
+            return d == null || !d.exists() || d.delete();
         } catch (Exception e) {
             FLog.w(TAG, "a file without pictures stays", e);
             return false;

@@ -109,6 +109,52 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         Emu.sleep(3000);
     }
 
+    /** Where the letters of the drawing's last words stand on the page, in its pixels, how big they are (px to the em), and their whole picture. */
+    static final class Letters {
+        double left, top, right, bottom, size, pictureLeft, pictureTop, pictureRight, pictureBottom;
+        /** The look's own room round the letters: left, top, right, bottom, in letter sizes. */
+        double[] room = {.5, .5, .5, .5};                                                   // (plain letters: PlainLetters leaves half a letter)
+
+        @Override public String toString() {
+            return String.format(Locale.ROOT, "letters %.0f,%.0f to %.0f,%.0f, their picture %.0f,%.0f to %.0f,%.0f, %.0f px to the em",
+                    left, top, right, bottom, pictureLeft, pictureTop, pictureRight, pictureBottom, size);
+        }
+    }
+
+    /** By what the drawing keeps of them (upright words only): the picture's place, less the room their look leaves for shadow and sparkles. */
+    Letters letters() throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("look=([^,]*), font=.*?letterPx=([^,]*), w=(\\d+), h=(\\d+), place=\\[([^\\]]*)]").matcher(kept());
+        Letters a = null;
+        while (m.find()) {
+            a = new Letters();
+            if (m.group(1).startsWith("asset:")) {
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                try (java.io.InputStream in = app.getAssets().open(m.group(1).substring(6))) {
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+                }
+                org.json.JSONArray j = new org.json.JSONObject(o.toString("UTF-8")).getJSONArray("margin");
+                for (int i = 0; i < 4; i++) a.room[i] = j.getDouble(i);
+            } else if (!m.group(1).equals("null")) throw new AssertionError("not a built-in look: " + m.group(1));
+            String[] s = m.group(5).split(", ");
+            double[] k = new double[9];
+            for (int i = 0; i < 9; i++) k[i] = Double.parseDouble(s[i]) / Double.parseDouble(s[8]);
+            if (Math.abs(k[1]) + Math.abs(k[3]) + Math.abs(k[6]) + Math.abs(k[7]) > 1e-9) throw new AssertionError("the words are not upright: " + m.group());
+            a.size = Double.parseDouble(m.group(2)) * k[0];
+            a.pictureLeft = k[2];
+            a.pictureTop = k[5];
+            a.pictureRight = k[0] * Double.parseDouble(m.group(3)) + k[2];
+            a.pictureBottom = k[4] * Double.parseDouble(m.group(4)) + k[5];
+            a.left = a.pictureLeft + a.room[0] * a.size;
+            a.top = a.pictureTop + a.room[1] * a.size;
+            a.right = a.pictureRight - a.room[2] * a.size;
+            a.bottom = a.pictureBottom - a.room[3] * a.size;
+        }
+        if (a == null) throw new AssertionError("no words with a place: " + kept());
+        log.append(a).append('\n');
+        return a;
+    }
+
     /** The looks the drawing's words are in, one after the other. */
     String looksKept() {
         StringBuilder s = new StringBuilder();

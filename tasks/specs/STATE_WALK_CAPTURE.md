@@ -26,6 +26,22 @@ on the cloud emulator: from its button to the film found in the Library and play
 | 113 | The film's settings, before and during a take | Settings, Camera and video | the running film keeps its shape, the next has the new one, the choices stay | shape, way up, detail | StateWalkTakeSettingsTest |
 | 111, 218 | A take on the whole screen | Capture, double-tap the picture | every button works without leaving | teleprompter, zoom, photo, other camera, hidden picture | StateWalkFullTakeTest |
 
+### What the walk of the first five found (12-31)
+
+With our recorder all five go through to the end. With the old one the screen and the full-screen take do; the camera take and the
+settings take sometimes stop at the first finding. Nothing was mended.
+
+1. **Old recorder: most of the sound can be missing.** In nine of twelve camera films made by it, the sound held 0.1 to 29 s of films
+   of 10 to 45 s; its log says "The sound encoder takes nothing: 8192 bytes lost". Every film of our recorder had its whole sound on the
+   same emulator, and so had the old one's films of the screen. The emulator is slow, so a phone may not lose any. **No walk goes red for
+   this**: they compare the film's longer track with the clock, and only log the sound.
+2. **Old recorder: the player can say too short a length** (four of ten films played): 0:29 for a film of 44 s, 0:33 for 40, 0:33 for 39, 0:34
+   for 39. Its time runs on past that number. With our recorder the player was never more than 4 s off. Cause not known.
+3. **Old recorder: a second take right after the first held 5 to 12 pictures in 10 to 12 s** (four such takes), where ours held 17 or more. The walk goes red at 5.
+4. **The "Saved" notice lies on the Library's row of kinds.** For a person who has set Android's "time to take action" to 30 s, a tap on
+   Screen in the Library soon after a take pressed the notice's "Show in Library" instead, with both recorders. With Android's own time it is
+   away after 8 s and the walk goes through.
+
 ## Still to be walked
 
 | STATE | Feature | Way in | Works | Stacked with | Test |

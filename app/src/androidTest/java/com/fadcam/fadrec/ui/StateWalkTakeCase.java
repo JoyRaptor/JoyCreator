@@ -326,10 +326,10 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
             sleep(400);
             return last[1] > 8 && film.length() > 0;
         });
-        // the film itself comes away with the pictures: what a player says of it can be read again outside
+        // the film itself comes away with the pictures: what a player says of it can be read again outside; not called .mp4, or it is one more new film
         File films = new File(rig.app.getFilesDir(), "avatar-emu/films");
         films.mkdirs();
-        java.nio.file.Files.copy(film.toPath(), new File(films, getClass().getSimpleName() + "-" + film.getName().replace(' ', '_')).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        java.nio.file.Files.copy(film.toPath(), new File(films, getClass().getSimpleName() + "-" + film.getName().replace(' ', '_') + ".film").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         long ms = 0, picture = 0;
         float sound = 0;
         int pictures = 0;

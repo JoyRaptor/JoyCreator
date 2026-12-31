@@ -605,6 +605,8 @@ pub(crate) fn came(inner: &Arc<Inner>, talk: &Arc<Talk>, what: u8, bytes: &[u8])
                         seat.showing = None;
                         seat.over(None, &mut out);
                     }
+                    // Refused before a number was given: why is kept, so the page can say it (not on the list yet).
+                    (KNOCK, [carry::NO, why]) => seat.over(Some(Err(*why)), &mut out),
                     (KNOCK, number) => match seat.sitting.as_mut().and_then(|s| s.number(number)) {
                         Some(first) => out.push(Out::Say(BEGIN, first)),
                         None => seat.over(Some(Err(0)), &mut out),

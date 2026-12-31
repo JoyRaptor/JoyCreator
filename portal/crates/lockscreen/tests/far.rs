@@ -501,7 +501,10 @@ fn the_keys_and_the_words() {
     let why = |r| Some(Err(carry::why_byte(r)));
     assert_eq!(phone::word(Some(1), Some(Ok(())), false), "open");
     assert_eq!(phone::word(Some(1), why(Refused::Busy), false), "taken");
-    assert_eq!(phone::word(Some(1), why(Refused::NotTicked), false), "off");
+    assert_eq!(
+        phone::word(Some(1), why(Refused::NotTicked), false),
+        "later"
+    );
     assert_eq!(phone::word(Some(1), why(Refused::NoSign), false), "lost");
     assert_eq!(phone::word(Some(1), Some(Err(0)), false), "lost");
     assert_eq!(phone::word(Some(1), None, true), "quiet");

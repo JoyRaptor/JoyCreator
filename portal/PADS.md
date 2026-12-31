@@ -124,9 +124,17 @@ handle scrubs, `iflost` is on: a computer that loses the phone in the middle giv
 - **Old pads:** a pad with the old 3D handle is shown with its outer ring and its two corner keys as parts of their own (`apart()`). They are
   added at the end, so every number a part had stays. The saved form is left alone until the first press or change stores the new one.
 
-- **How a part is made,** kept on the part (`own`) and passed on unharmed: `n` notches, `tk` thickness, `tp` taper, `len` and `turn` (half circles, in
-  radians), `sn` clicks in degrees, `kind` of a ball (globe, xyz, cube, gyro, stars, dots) or of the handle (still, turn). Only `len` and `turn` are drawn so
-  far. A value that makes no sense looks like none.
+- **How a part is made,** kept on the part (`own`) and passed on unharmed; a value that makes no sense looks like none (`made()`). Without them a
+  part is drawn exactly as before (`barO`, `ringO` in `kit.js` hand over to `bar` and `ring`).
+  - `n` notches (0 smooth, 2 to 100; a ring 4 to 120), `tk` thickness (.15 to 3; a ring 3.5), `tp` taper (-1 to 1), `len` and `turn` (half circles, in
+    radians). A bar or half circle with notches stands on one of them. A ring shows its notches only in the style of ticks.
+  - `sn` clicks (1 to 90 degrees) of a ring, a dial or a ball in use: only whole ones count, each is felt, and what is left over waits.
+  - `kind` of a ball: `globe`, `xyz`, `cube`, `gyro`, `stars`, `dots` (`BALLS` in `kit.js`); of the handle: `still` or `turn`, which is the xyz ball. They
+    all turn with one view and drag the mouse there alike; the rings of the gyro and the sides of the cube are looks, with no job of their own.
+- **The letters of an xyz ball:** pulled, a letter moves along that direction, and the ball stays still. Its job is his own keys (`items` of the part: X
+  out, X in, Y out, Y in, Z out, Z in; one step for each 14 px) or, where the program has a plug that moves along it, that (as the arrow of the 3D
+  handle, with the same question first). The letters lie as that program names its directions. One without a job is dim: tapped it offers to
+  set one, dragged the ball turns. Pictures: only what turns is drawn again, at most once a frame (`spin()`).
 
 - **A pad saved without places written down:** one made from a ready pad (`unlaid()`: its round things stand exactly where the ready pad has
   them) is laid out as the ready one, whatever was changed on its keys. A ball is touched inside the circle that is drawn, never on its box.

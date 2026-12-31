@@ -166,5 +166,5 @@
     $('.no', q.el).classList.remove('on');
     $('.amt', q.el).textContent = '';
   }
-  window.PadHandle = { draw, tiny, down, move, up, HUE, HOME, snap: v => v == null ? snap : snap = v };
+  window.PadHandle = { draw, tiny, down, move, up, learned, HUE, HOME, snap: v => v == null ? snap : snap = v };
 })();

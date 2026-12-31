@@ -63,10 +63,15 @@ if (typeof SH !== "undefined") SH.round = SH.round || ((x, y, w, h) => { const P
 // Hollow things are touched on their band only, so whatever stands inside them keeps working.
 const HOL = /^(loop|half)$/, CIRC = /^(ball|giz|stick|cross|dial|loop|half)$/, isC = o => !!o.look && o.look.shape === 'corner', isRound = o => CIRC.test(o.t) || !!o.look && o.look.shape === 'round';
 // measures of a ring (r0 outside, r1 inside) and of a curved slider; `in` is the room left inside each
-const loopG=(R,o)=>{const r1=(o.look||{}).style==='dial'?R*.7:o.thin?R-11:R*.8;return{r0:R,r1,in:r1-Math.min(6,R/14)}};
+const loopG=(R,o)=>{const tk=made(o).tk;let r1=(o.look||{}).style==='dial'?R*.7:o.thin?R-11:R*.8;if(tk)r1=Math.max(R*.12,R-(R-r1)*tk);return{r0:R,r1,in:r1-Math.min(6,R/14)}};
 const halfG=(R,o)=>{const e=Math.min(1,R/80),A=num(o.len)?clamp(o.len,.26,6.03):o.side==='o'?5:o.short?1.36:1.9,th=o.side==='o'?Math.max(9,R*.124):17*e,rr=R-(o.side==='o'?th*.56:9*e);return{A,th,rr,in:rr-th/2-6.5*e}};
 // A half circle may have a length and a turn of its own, in radians. Anything else there counts as none.
-const num=v=>typeof v==='number'&&Number.isFinite(v),midOf=o=>MID[o.side]+(num(o.turn)?o.turn:0);
+const num=v=>typeof v==='number'&&Number.isFinite(v),KINDS=/^(globe|xyz|cube|gyro|stars|dots)$/;
+// How he made a part: notches, thickness, taper, clicks (in degrees), the kind of its ball. Whatever makes no sense counts as none.
+const made=o=>{const m={},in_=(v,a,b)=>num(v)?clamp(v,a,b):null,l=o.t==='loop';if(num(o.n)&&o.n>=0){const n=Math.min(Math.round(o.n),l?120:100);m.n=l?Math.max(4,n):n<2?0:n}m.tk=num(o.tk)&&o.tk>0?clamp(o.tk,.15,l?3.5:3):null;m.tp=in_(o.tp,-1,1);m.sn=num(o.sn)&&o.sn>0?clamp(o.sn,1,90):0;m.kind=o.t==='giz'?o.kind==='turn'?'xyz':'':o.t==='ball'?KINDS.test(o.kind)?o.kind:'globe':'';return m};
+// What is turned under a finger: a ball, and a 3D handle that turns like one.
+const turns=o=>!!made(o).kind,clicksOf=o=>/^(loop|ball|dial|giz)$/.test(o.t)&&made(o).kind!=='dots'?made(o).sn*Math.PI/180:0;
+const midOf=o=>MID[o.side]+(num(o.turn)?o.turn:0);
 const MID={l:Math.PI,r:0,t:-Math.PI/2,b:Math.PI/2,o:-Math.PI/2};
 const halfM=(cx,cy,rr,A,o)=>(t,n)=>{const m=midOf(o),a=/[lto]/.test(o.side)?m-A/2+t*A:m+A/2-t*A;return[cx+Math.cos(a)*(rr+n),cy+Math.sin(a)*(rr+n)]};
 const angOff=(a,b)=>{const d=a-b;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))};
@@ -193,12 +198,16 @@ function edgeOf(z) {
 }
 // How large a ball is drawn: one by itself leaves room for its name.
 const roundR = (nest, w, h) => nest ? Math.min(w, h) / 2 : Math.min(w - 4, h - 24) * .48;
+// Turning or sliding in clicks of `step`: what is left over waits in q[k] for the next move. Whole clicks, or none yet.
+const notch = (q, k, step, d, half) => { if (!step) return d; q[k] = (q[k] || 0) + d; const n = half ? Math.round(q[k] / step) : Math.trunc(q[k] / step + 1e-9 * Math.sign(q[k])); q[k] -= n * step; return n * step; };
+// The letter of an xyz ball under a finger at (x, y), of the tips it was drawn with: the nearest one within reach. null: none, it turns.
+const pick = (tips, x, y, R) => { const near = Math.min(20, R * .42), L = (tips || []).map(z => [Math.hypot(x - z[1], y - z[2]), z]).filter(z => z[0] < near).sort((a, b) => a[0] - b[0]); return L.length ? { ax: L[0][1][0], dir: [L[0][1][3], L[0][1][4]] } : null; };
 // Where a finger touches a round thing, as a line round its middle: [radius, width, from, to], in its own box. null: all of it.
 function bandOf(z) {
   const R = Math.min(z.at[2], z.at[3]) / 2, o = z.o;
-  if (o.t === 'ball') { const r = roundR(z.nest, z.at[2], z.at[3]); return [r / 2, r, 0, TAU]; }
+  if (turns(o)) { const r = roundR(z.nest, z.at[2], z.at[3]); return [r / 2, r, 0, TAU]; }
   if (o.t === 'loop') { const r1 = loopG(R, o).in; return [(R + 5 + r1) / 2, R + 5 - r1, 0, TAU]; }
-  if (o.t === 'half') { const g = halfG(R, { ...o, short: z.short }), a = g.in - 2; return [(R + 9 + a) / 2, R + 9 - a, midOf(o) - g.A / 2 - .14, midOf(o) + g.A / 2 + .14]; }
+  if (o.t === 'half') { const g = halfG(R, { ...o, short: z.short }), wide = Math.max(0, g.th * ((made(o).tk || 1) - 1) / 2), a = Math.max(0, g.in - 2 - wide), b = R + 9 + Math.max(0, wide - 9); return [(b + a) / 2, b - a, midOf(o) - g.A / 2 - .14, midOf(o) + g.A / 2 + .14]; }
   return null;
 }
 
@@ -224,6 +233,7 @@ function pile(c,o,x,y,w,h,C,k){const cx=x+w/2,cy=y+(h-18)/2,st=clamp(h/8.5,13,30
 const GEO=(()=>{const g=(1+Math.sqrt(5))/2,V=[],E=[],un=v=>{const l=Math.hypot(...v);return v.map(n=>n/l)},far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),M=[];for(const a of[-1,1])for(const b of[-g,g])V.push(un([0,a,b]),un([a,b,0]),un([b,0,a]));for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)if(far(V[i],V[j])<1.1){const m=un(V[i].map((n,k)=>n+V[j][k]));M.push(m);E.push([V[i],m],[m,V[j]])}for(let i=0;i<M.length;i++)for(let j=i+1;j<M.length;j++)if(far(M[i],M[j])<.65)E.push([M[i],M[j]]);return{V,E}})();
 let roll = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 // first about the upright of the screen, then about its width
+const turned = v => [0, 3, 6].map(i => roll[i] * v[0] + roll[i + 1] * v[1] + roll[i + 2] * v[2]);
 const rolled = (x, y) => { const a = Math.cos(x), s = Math.sin(x), p = Math.cos(y), q = Math.sin(y), R = roll, A = [0, 1, 2].map(i => a * R[i] + s * R[6 + i]), C = [0, 1, 2].map(i => -s * R[i] + a * R[6 + i]), D = [3, 4, 5].map(i => R[i]); roll = [...A, ...[0, 1, 2].map(i => p * D[i] + q * C[i]), ...[0, 1, 2].map(i => -q * D[i] + p * C[i])]; };
 const spun = t => { const a = Math.cos(t), s = Math.sin(t), R = roll; roll = [...[0, 1, 2].map(i => a * R[i] - s * R[3 + i]), ...[0, 1, 2].map(i => s * R[i] + a * R[3 + i]), R[6], R[7], R[8]]; };
 rolled(.35, .5);
@@ -242,7 +252,7 @@ const say = (c, W_, x, y, ink) => { c.font = (W_.thin ? 'condensed ' : '') + bol
 // A dial whose value nobody knows: its two circles, and a mark on top.
 const plain = (c, x, y, r) => { const E = .2 + LV.edge; c.save(); c.lineWidth = 1.4; c.strokeStyle = W1(.42 * E); for (const q of [r, r * .7]) { c.beginPath(); c.arc(x, y, q, 0, TAU); c.stroke(); } middle(c, (t, n) => [x, y - r * .85 + n], r * .12); c.restore(); };
 function part(c, E, o, x, y, w, h) {
-  const k = E.hot || 0, C = E.C, P_ = E.own, fin = E.fin, was = PAL, lit = E.on || 0;
+  const k = E.hot || 0, C = E.C, P_ = E.own, fin = E.fin, was = PAL, lit = E.on || 0, m_ = made(o), bar_ = (M, len, th, v = o.v) => barO(c, m_, style, M, len, th, v, k);
   c.save(); PAL = C;
   if (E.dim) c.globalAlpha *= .42;
   const ink = (x0 = 3) => P_ && !k ? gr(c, 3, 2, 21, 22, P_)(1) : '#fff', name = E.labels === false ? '' : E.name;
@@ -271,14 +281,14 @@ function part(c, E, o, x, y, w, h) {
     }
     more_();
   }
-  if (o.t === 'hbar') { const low = h >= 42 && name, th = Math.min(22, h * .5), cy = y + (low ? h / 2 - 8 : h / 2); bar(c, style, (t, n) => [x + 6 + t * (w - 12), cy + n], w - 12, style === 'dots' ? Math.min(34, h * .62) : th, o.v, k); if (low) lab(x + w / 2, cy + th / 2 + 14); }
-  if (o.t === 'bar') { const t = name && h > 84, L = h - (t ? 26 : 8); bar(c, style, (t, n) => [x + w / 2 + n, y + 4 + L - t * L], L, Math.min(style === 'dots' ? 34 : 24, w * .62), o.v, k); if (t) lab(x + w / 2, y + h - 7); }
+  if (o.t === 'hbar') { const low = h >= 42 && name, th = Math.min(22, h * .5), cy = y + (low ? h / 2 - 8 : h / 2); bar_((t, n) => [x + 6 + t * (w - 12), cy + n], w - 12, style === 'dots' ? Math.min(34, h * .62) : th); if (low) lab(x + w / 2, cy + th / 2 + 14); }
+  if (o.t === 'bar') { const t = name && h > 84, L = h - (t ? 26 : 8); bar_((t, n) => [x + w / 2 + n, y + 4 + L - t * L], L, Math.min(style === 'dots' ? 34 : 24, w * .62)); if (t) lab(x + w / 2, y + h - 7); }
   if (o.t === 'dial') { const t = name, R = Math.min(w / 2, (h - (t ? 20 : 0)) / 2) - 3, X = x + w / 2, Y = y + (h - (t ? 20 : 0)) / 2; if (o.v == null) plain(c, X, Y, R); else dial(c, style, X, Y, R, o.v, o.a || 0, k, ''); if (t) lab(x + w / 2, y + (h - 20) / 2 + R + 15); }
   if (o.t === 'stick' || o.t === 'cross') { const t = name && h > 90, R = Math.min(w / 2, (h - (t ? 18 : 0)) / 2) - 4; stick(c, style, x + w / 2, y + (h - (t ? 18 : 0)) / 2, R, o.dx || 0, o.dy || 0, k); if (t) lab(x + w / 2, y + h - 7); }
   if (o.t === 'vol') {
     const L = h - 34, H_ = Math.min(13, w * .3), M = (t, n) => [x + w / 2 + n, y + 3 + L - t * L], g = gr(c, x, y + L, x, y, C), v = Math.max(.05, o.v || 0), off = o.off ? .22 : 1;
     c.save(); c.globalAlpha *= off;
-    if (style && style !== 'own') bar(c, style, M, L, Math.min(26, w * .62), o.v, k); else {
+    if (style && style !== 'own' || m_.n != null || m_.tk || m_.tp != null) bar_(M, L, Math.min(26, w * .62)); else {
       c.lineJoin = 'round'; const t = band(M, L, 0, 1, 3.5, H_); c.fillStyle = 'rgba(255,255,255,.035)'; c.fill(t); c.lineWidth = 1.1; c.strokeStyle = W1(.26 * (.2 + LV.edge)); c.stroke(t);
       if (o.v == null) middle(c, M, 9); else { const f = band(M, L, 0, v, 3.5, mix(3.5, H_, v)); if (k) halo(c, f, g, k); inner(c, f, g, .78 + .22 * k); }
     }
@@ -302,9 +312,9 @@ function part(c, E, o, x, y, w, h) {
   if (o.t === 'ribbon') { if (E.many) { const X = x + w / 2 + 42, Y = y + h * .4 + 19; c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); c.moveTo(X, Y - 6); c.lineTo(X, Y); c.lineTo(X - 6, Y); c.closePath(); c.fill(); } ribbon(c, o, x, y, w, h, C, k); }
   if (o.t === 'pile') { pile(c, o, x, y, w, h, C, k); lab(x + w / 2, y + h - 8); }
   if (o.t === 'tips') { const n = 5, cw = w / n; for (let i = 0; i < n; i++) { const X = x + i * cw, R = SH.soft(X + 3, y + 3, cw - 6, h - 6); if (i === o.pick) { const g = gr(c, X, y, X + cw, y + h, C); halo(c, R, g, .9); c.fillStyle = g(.2); c.fill(R); c.lineWidth = 1.8; c.strokeStyle = g(1); c.stroke(R); } c.save(); c.globalAlpha *= i === o.pick ? 1 : .72; c.translate(X + cw / 2, y + h / 2); c.scale(.8, .8); tip(c, i, 4 - cw / 2, 4 - h / 2, cw - 8, h - 8, '#fff'); c.restore(); } }
-  if (o.t === 'loop') { const R = Math.min(w, h) / 2, g = loopG(R - (o.nest ? 0 : 2), o); if (style === 'dial') dial(c, 'outline', x + w / 2, y + h / 2, g.r0, o.v, o.a || 0, k, ''); else ring(c, style, x + w / 2, y + h / 2, g.r0, g.r1, o.a || 0, .5 + .5 * k); if (o.mid && !o.full && R > 40 && name) T(c, name, x + w / 2, y + h / 2, 14, FAINT_, 'center', 1); }
-  if (o.t === 'half') { const R = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2, g = halfG(R, o); bar(c, style, halfM(cx, cy, g.rr, g.A, o), g.rr * g.A, style === 'line' ? g.th * .7 : g.th, o.v, k); if (E.say) T(c, E.say, cx, cy + R - (R > 110 ? 13 : 8), R > 110 ? 15 : 12, '#fff', 'center', 1); }
-  if (o.t === 'ball') { const low = o.nest ? 0 : 20, R = roundR(o.nest, w, h); globe(c, x + w / 2, y + (h - low) / 2, R, C, o.nest === 1 ? 0 : 1, P_); if (low && name) lab(x + w / 2, y + h - 8); }
+  if (o.t === 'loop') { const R = Math.min(w, h) / 2, g = loopG(R - (o.nest ? 0 : 2), o); if (style === 'dial') dial(c, 'outline', x + w / 2, y + h / 2, g.r0, o.v, o.a || 0, k, ''); else ringO(c, m_, style, x + w / 2, y + h / 2, g.r0, g.r1, o.a || 0, .5 + .5 * k); if (o.mid && !o.full && R > 40 && name) T(c, name, x + w / 2, y + h / 2, 14, FAINT_, 'center', 1); }
+  if (o.t === 'half') { const R = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2, g = halfG(R, o); bar_(halfM(cx, cy, g.rr, g.A, o), g.rr * g.A, style === 'line' ? g.th * .7 : g.th); if (E.say) T(c, E.say, cx, cy + R - (R > 110 ? 13 : 8), R > 110 ? 15 : 12, '#fff', 'center', 1); }
+  if (m_.kind) { const low = o.nest ? 0 : 20, R = roundR(o.nest, w, h), X = x + w / 2, Y = y + (h - low) / 2; if (m_.kind === 'globe') globe(c, X, Y, R, C, o.nest === 1 ? 0 : 1, P_); else BALLS[m_.kind](c, X, Y, R - (o.nest ? 1 : 0), C, P_, turned, o); if (low && name) lab(x + w / 2, y + h - 8); }
   PAL = was; c.restore();
 }
 
@@ -350,6 +360,6 @@ function apart(d, ring_) {
   return { ...d, parts: parts.concat(more), stale: 1 };
 }
 
-const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun };
+const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.PadParts = api;
 })(typeof window === 'undefined' ? globalThis : window);

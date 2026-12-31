@@ -82,7 +82,7 @@
   // ---------- a part's look: the theme everywhere, then this pad's, then its own
   const STYLE = { btn: 'finish', shift: 'finish', bar: 'bars', hbar: 'bars', dial: 'dials', stick: 'sticks', touch: 'pad', mb: 'finish', giz: 'finish', loop: 'ring', half: 'bars', vol: 'bars', cross: 'sticks', mod: 'finish', scr: 'finish' };
   // Drawn by padparts.js, words and all. The others keep their faces: a touchpad, a number, a ring of tools, the parts of a controller.
-  const DRAWN = /^(btn|shift|mb|bar|hbar|dial|stick|ball|loop|half|vol|word|mod|scr|ribbon|tips|pile|cross)$/, drawn = p => DRAWN.test(p.t) && !p.code;
+  const DRAWN = /^(btn|shift|mb|bar|hbar|dial|stick|ball|loop|half|vol|word|mod|scr|ribbon|tips|pile|cross)$/, drawn = p => (DRAWN.test(p.t) || PP.turns(p)) && !p.code;
   const lookOf = (d, p) => {
     const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : d && d.programs && !d.controller && hues[hueKey(d)] || THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
     for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] || v[n] === 'round' : k && (CAT[k].o[v[n]] || p.t === 'loop' && v[n] === 'dial'))) o[n] = v[n];
@@ -115,11 +115,12 @@
     const at_ = k === 'same' ? [X + (q % 2 ? -23 : 23), Y + (q > 1 ? -23 : 23)] : corner(k, q, X, Y, O).at;
     f.style.left = (at_[0] + (q % 2 ? -2 : 2)).toFixed(1) + 'px'; f.style.top = at_[1].toFixed(1) + 'px';
   }
-  const canvas = (cv, w, h) => {
+  const canvas = (cv, w, h, PAD_ = PAD) => {
     const dpr = Math.min(3, window.devicePixelRatio || 1), c = cv.getContext('2d');
-    if (cv.width !== Math.round((w + PAD * 2) * dpr) || cv.height !== Math.round((h + PAD * 2) * dpr)) { cv.width = Math.round((w + PAD * 2) * dpr); cv.height = Math.round((h + PAD * 2) * dpr); cv.style.width = w + PAD * 2 + 'px'; cv.style.height = h + PAD * 2 + 'px'; }
-    c.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
-    c.clearRect(-PAD, -PAD, w + PAD * 2, h + PAD * 2);
+    if (cv.width !== Math.round((w + PAD_ * 2) * dpr) || cv.height !== Math.round((h + PAD_ * 2) * dpr)) { cv.width = Math.round((w + PAD_ * 2) * dpr); cv.height = Math.round((h + PAD_ * 2) * dpr); cv.style.width = w + PAD_ * 2 + 'px'; cv.style.height = h + PAD_ * 2 + 'px'; }
+    if ((cv.out || PAD) !== PAD_) { cv.out = PAD_; cv.style.left = cv.style.top = -PAD_ + 'px'; }
+    c.setTransform(dpr, 0, 0, dpr, PAD_ * dpr, PAD_ * dpr);
+    c.clearRect(-PAD_, -PAD_, w + PAD_ * 2, h + PAD_ * 2);
     return c;
   };
   // The handle's own two corners.
@@ -146,16 +147,18 @@
   function ink(el) {
     const cv = $('canvas', el), d = cur(), o = d && d.parts[+el.dataset.i];
     if (!cv || !o) return;
-    if (o.t === 'giz') { inkOwn(el, d, o); band(el, d, o); return; }
+    if (o.t === 'giz' && !PP.turns(o)) { inkOwn(el, d, o); band(el, d, o); return; }
     const p = eff(o), w = el.offsetWidth, h = el.offsetHeight, hot = el.classList.contains('dn') ? 1 : 0;
     if (!w || !h) return;
-    const c = canvas(cv, w, h), l = lookOf(d, o), mini = el.tagName === 'SPAN', z = el.geo;
+    // A thick slider and a letter that is pulled reach out of their box.
+    const m_ = PP.made(p), c = canvas(cv, w, h, PAD + (o.ax != null ? Math.ceil(Math.min(w, h) * .2) : m_.tk > 1 ? Math.ceil((m_.tk - 1) * 17) : 0)), l = lookOf(d, o), mini = el.tagName === 'SPAN', z = el.geo;
     if (p.t === 'touch') { dressed(l, '', () => pad(c, p.look && p.look.style || 'corners', 3, 3, w - 6, h - 6, hot)); return; }      // clear: its corners say where it is
     if (p.code) { if (taught(p)) dressed(l, 'finish', T_ => { btn(c, T_.shape, T_.finish, 3, 3, w - 6, h - 6, { hot, on: p.alt ? .5 : 0 }); el.classList.toggle('dk', T_.finish === 'full' || T_.finish === 'flat' && !!hot); }); return; }
     // A key shines in the pad's color and wears its own on its sign; everything else wears its own.
     const st = stateOf(d), key = PP.KEY.test(p.t), tint = o.look && COLORS[o.look.color] ? colorOf(d, o) : null, body = key ? colorOf(d, { t: p.t }) : colorOf(d, o), corner_ = z && z.corner, sub = p.t === 'mod' ? subOf(d, p) : '', was = small;
     const time = p.t === 'half' && timeOf(d, p), name = named_(d, p, o), slim = tight(d);
-    const now = { ...p, v: p.t === 'word' || p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : o.v == null ? knows(d, p) : o.v, a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot };
+    const now = { ...p, v: p.t === 'word' || p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : o.v == null ? knows(d, p) : o.v, a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot, rx: o.rx, ry: o.ry, ax: o.ax, am: o.am };
+    if (m_.kind === 'xyz') Object.assign(now, lettersOf(d, o));
     if (p.t === 'ribbon') now.list = blends(p).map(i => i.l);
     small = 'archivo';
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
@@ -165,7 +168,11 @@
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
     small = was;
+    if (now.tips) el.tips = now.tips;
   }
+  // Everything that turns with the one view, at most once a picture; the rest of the pad is left as it is.
+  let spinning = 0;
+  const spin = () => { spinning = spinning || requestAnimationFrame(() => { spinning = 0; const d = cur(); if (d) root.querySelectorAll('#pad .p.ball, #pad .p.giz').forEach(el => { const o = d.parts[+el.dataset.i]; if (o && PP.turns(o)) ink(el); }); }); };
   // A number near the middle of a ring stands in its very middle, whatever the shape of the screen.
   function seat(e) {
     const d = cur(), n = d && d.parts[+e.dataset.i], p = n && S.mode === 'use' && counts(d, n), o = p && p.t === 'dial' && root.querySelector(`#pad .p[data-i="${d.parts.indexOf(p)}"]`);
@@ -194,12 +201,12 @@
     (loose(d) ? PP.stand : PP.nest)(L, 0, 0, b.clientWidth, b.clientHeight).forEach((z, i) => {
       const el = els[i], hit = $(':scope > .hit', el);   // its own; the handle has some too
       el.geo = z; el.classList.toggle('crn', !!z.corner);
-      const rnd = !!hit && (PP.HOL.test(z.o.t) || z.on || z.sm || z.nest && PP.isRound(z.o) || z.o.t === 'ball' || !!z.corner);
+      const rnd = !!hit && (PP.HOL.test(z.o.t) || z.on || z.sm || z.nest && PP.isRound(z.o) || PP.turns(z.o) || !!z.corner);
       el.classList.toggle('rnd', rnd);
       ['left', 'top', 'width', 'height'].forEach((k, j) => { el.style[k] = z.at[j].toFixed(1) + 'px'; });
       if (z.o.t === 'ring') { const w = z.at[2] - 4, h = z.at[3] - 24, lb = $('.lb', el); if (lb && h > w) Object.assign(lb.style, { bottom: 'auto', top: (2 + (h + w) / 2 + 2).toFixed(1) + 'px' }); }
       if (z.corner && hit) hit.innerHTML = `<polygon points="${PP.edgeOf(z).map(p => p.map(v => v.toFixed(1)).join()).join(' ')}"/>`;
-      else if (rnd) { const w = z.at[2], h = z.at[3] - (z.o.t === 'ball' && !z.nest ? 20 : 0), R = Math.min(w, h) / 2, g = PP.bandOf(z) || [R / 2, R, 0, 6.2832], at_ = a => `${(w / 2 + Math.cos(a) * g[0]).toFixed(1)} ${(h / 2 + Math.sin(a) * g[0]).toFixed(1)}`, m = (g[2] + g[3]) / 2; hit.innerHTML = `<path d="M${at_(g[2])}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(m)}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(g[3] - .001)}" stroke-width="${g[1].toFixed(1)}"/>`; }
+      else if (rnd) { const w = z.at[2], h = z.at[3] - (PP.turns(z.o) && !z.nest ? 20 : 0), R = Math.min(w, h) / 2, g = PP.bandOf(z) || [R / 2, R, 0, 6.2832], at_ = a => `${(w / 2 + Math.cos(a) * g[0]).toFixed(1)} ${(h / 2 + Math.sin(a) * g[0]).toFixed(1)}`, m = (g[2] + g[3]) / 2; hit.innerHTML = `<path d="M${at_(g[2])}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(m)}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(g[3] - .001)}" stroke-width="${g[1].toFixed(1)}"/>`; }
     });
   }
   const inkAll = () => { settleParts(); root.querySelectorAll('.p').forEach(ink); root.querySelectorAll('#pad .p.num').forEach(seat); };
@@ -242,9 +249,16 @@
   const ownCorners = g => `<span class="gc" data-gc="snap" data-q="0"><canvas></canvas><span class="f" title="Snap">${ic('magnet', 23)}</span></span><span class="gc" data-gc="axes" data-q="1"><canvas></canvas><span class="f" title="Axes">${ic({ fixed: 'axes', world: 'eye', own: 'cube' }[wayOf(g).view], 23)}</span></span>`;
   // The view was turned: the handles turn with it, at most once a picture, and never one that is held.
   let turning = 0;
-  const turnHandles = () => { turning = turning || requestAnimationFrame(() => { turning = 0; const d = cur(), g = d && plugOf(d); if (g) root.querySelectorAll('#pad .p.giz:not(.hold)').forEach(el => { const t = document.createElement('div'); t.innerHTML = window.PadHandle.draw(canOf(g, d.parts[+el.dataset.i]), eyeOf(g), lookGiz(d, d.parts[+el.dataset.i])); $('.gz', el).replaceWith($('.gz', t)); }); }); };
+  const turnHandles = () => { turning = turning || requestAnimationFrame(() => { turning = 0; const d = cur(), g = d && plugOf(d); if (g) root.querySelectorAll('#pad .p.giz:not(.hold)').forEach(el => { if (!$('.gz', el)) return; const t = document.createElement('div'); t.innerHTML = window.PadHandle.draw(canOf(g, d.parts[+el.dataset.i]), eyeOf(g), lookGiz(d, d.parts[+el.dataset.i])); $('.gz', el).replaceWith($('.gz', t)); }); }); };
   // What the handle can do there. Its outer ring is a part of its own now, unless the pad is still an old one.
   const canOf = (g, p) => { const can = window.PadPlugs.told(g, wayOf(g).called); return p.bare ? { ...can, turn: String(can.turn || '').replace('v', '') } : can; };
+  // The letters of an xyz ball: how they lie, as that program names its directions, and which have a job. A job is his own keys, for pulling out
+  // and for pushing in (`more`, two for each letter), or the program's own way to move along that direction (the plug).
+  const lettersOf = (d, p) => {
+    const g = plugOf(d), A = Object.entries(window.PadPlugs.axes(g || { up: 'y' }, g && wayOf(g).called)), V = { right: [1, 0, 0], up: [0, -1, 0], left: [0, 0, 1] };
+    const L = ['x', 'y', 'z'].map((n, i) => { const [k, a] = A.find(e => e[1].name === n), keys = [0, 1].some(j => p.more && p.more[2 * i + j] && p.more[2 * i + j].s.length); return { v: V[k].map(q => q * a.turn), ...a, keys, plug: !keys && !!(g && g.move && g.move[a.send] && g.move[a.send].start.length) }; });
+    return { dirs: L.map(l => l.v), has: L.map(l => l.keys || l.plug), letters: L };
+  };
   const DEEDS = { move: ['Move', 'move along'], scale: ['Scale', 'scale along'], turn: ['Rotate', 'rotate around'] };
   let plugs = {};
   try { plugs = JSON.parse(localStorage.getItem('portalPlugs')) || {}; } catch (e) { /* none allowed yet */ }
@@ -323,7 +337,7 @@
   // ---------- the page
   const sq = (a, i, t, x = '') => `<button type="button" class="sq" data-act="${a}" aria-label="${t}" title="${t}" ${x}>${i}</button>`;
   const head = (t, right, line, orb) => `<header><h1 data-act="up" class="${t.length > 11 ? 'long' : t.length > 7 ? 'mid' : ''}">${X(t)}</h1>${right}${orb ? '<button type="button" class="orb" data-act="orb" aria-label="Joybot"><img src="art/bot.png" alt=""></button>' : ''}</header>${line == null ? '' : `<p class="say" role="status">${X(line)}</p>`}`;
-  const listOf = (p, k) => k.startsWith('giz-') ? gizOf(k).start : /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : /^more\d+$/.test(k) ? p.more[+k.slice(4)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
+  const listOf = (p, k) => k.startsWith('giz-') ? gizOf(k).start : /^(turns|when)\d$/.test(k) ? p[k.slice(0, -1)][+k.slice(-1)].s : /^more\d+$/.test(k) ? p.more[+k.slice(4)].s : /^ax\d$/.test(k) ? (p.more = p.more || PULLS.map(([l]) => ({ l, s: [] })))[+k.slice(2)].s : k === 'item' ? (p.items = p.items || [])[S.wedge] = (p.items[S.wedge] || []) : p[k] = p[k] || [];
   function slot(b, k, words, L, big) {
     if (!L.length) return big ? `${words ? `<p class="way">${words}</p>` : ''}<button type="button" class="press" data-act="rec:${k}">Choose the keys</button>` : `<div class="row slim"><span class="way g">${words}</span><button type="button" class="pk" data-act="rec:${k}">Choose keys</button></div>`;
     return `<div class="row slim"><span class="way g">${words}</span>${L.length < 4 && /^(s|s2|hold|dbl|item|turns\d|when\d)$/.test(k) ? `<button type="button" class="quiet" data-act="rec:${k}">Add a step</button>` : ''}</div>${L.map((s, j) => `<div class="row st">${L.length > 1 ? `<small>${j + 1}</small>` : ''}<b class="g">${X(B.nameOf(b, s))}</b><span class="kb">${X(B.keysOf(s))}</span>${sq(`unstep:${k}:${j}`, ic('close', 17), 'Take this step away')}</div>`).join('')}`;
@@ -363,6 +377,9 @@
   }
   // Several keys in one part: its family, the brushes, the ways to mix.
   const manyHtml = (o, b) => `<p class="way">${o.t === 'btn' ? 'Held, it offers' : 'What it offers'}</p>${o.more.map((i, n) => i.s.length ? `<div class="row st"><b class="g">${X(i.l || B.nameOf(b, i.s[0]))}</b><span class="kb">${X(i.s.map(B.keysOf).join(', '))}</span>${sq(`unstep:more${n}:0`, ic('close', 17), 'Take these keys away')}</div>` : `<div class="row slim"><span class="way g">${X(i.l || '')}</span><button type="button" class="pk" data-act="rec:more${n}">Choose keys</button></div>`).join('')}`;
+  // What the letters of an xyz ball do. Where the program moves along them by itself there is nothing to choose.
+  const PULLS = 'XYZ'.split('').flatMap(l => [[l + ' +', `Pulling ${l} out`], [l + ' \u2212', `Pushing ${l} in`]]);
+  const lettersHtml = (d, o, b) => PP.made(o).kind !== 'xyz' ? '' : lettersOf(d, o).letters.map((l, i) => l.plug ? '' : [0, 1].map(j => slot(b, `ax${2 * i + j}`, PULLS[2 * i + j][1], o.more && o.more[2 * i + j] ? o.more[2 * i + j].s : [])).join('')).join('') || '<p class="way">Pulling X, Y or Z moves what is selected along it.</p>';
   function sheetHtml(d, o) {
     const b = book(d), p = eff(o), L = k => o[k] || [];
     let body = '';
@@ -377,7 +394,7 @@
     else if (o.does) body = '<p class="way">It belongs to the 3D handle.</p>';
     else if (o.t === 'ribbon' || o.t === 'tips' || o.abs) body = manyHtml(o, b);
     else if (/^(loop|half)$/.test(o.t)) body = o.plug ? '<p class="way">It turns what is selected, as you see it.</p>' : o.button ? `<p class="way">It drags the mouse there: ${X(o.job || 'Turn view')}.</p><button type="button" class="quiet" data-act="job:Any shortcut">Use keys instead</button>` : WAYS[o.t].map(([k, w]) => slot(b, k, w, L(k))).join('');
-    else if (o.t === 'ball') body = `<p class="way">Dragging it turns the model, with this mouse button held:</p><div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'right') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
+    else if (o.t === 'ball') body = `<p class="way">Dragging it turns the model, with this mouse button held:</p><div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'right') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${lettersHtml(d, o, b)}`;
     else if (o.t === 'giz') body = teachHtml(d);
     else if (o.t === 'touch') body = '<p class="way">One finger moves the mouse, two scroll. A tap clicks.</p>';
     else if (o.t === 'mb') body = `<div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'left') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`;
@@ -697,6 +714,7 @@
     delete p.needs;
     // Both ways of a slide are asked for, one after the other. It is called what its first key does.
     if (p.t === 'scr' && S.rec.k === 'up' && p.job === 'Any shortcut' && (!p.l || p.l === 'Any')) p.l = B.nameOf(book(S.pad), s);
+    if (/^ax[024]$/.test(S.rec.k) && !p.more[+S.rec.k.slice(2) + 1].s.length) { S.rec = { k: 'ax' + (+S.rec.k.slice(2) + 1) }; S.mods = {}; draw(); return; }
     if (p.t === 'scr' && S.rec.k === 'up' && !(p.down || []).length) { S.rec = { k: 'down' }; S.mods = {}; draw(); return; }
     if (S.rec.k.startsWith('giz-')) { const [, deed, a] = S.rec.k.split('-'), e = S.pad.plug[deed][a]; delete e.tried; delete e.guess; window.PadPlugs.guess(S.pad.plug, deed, a); }
     delete p.guess;
@@ -896,21 +914,76 @@
   }
   // What he set, said once the finger rests: two digits at once would be another number to the program.
   const tenth = q => { const i = Math.round(clamp(q.o.v == null ? 1 : q.o.v, .1, 1) * 10) - 1; if (i !== q.sent && (q.p.more[i] || { s: [] }).s.length) { q.sent = i; does(q, 'item' + i); } };
+  // A ring, a ball or a dial with clicks turns by whole ones, each felt as one step. Without them it turns freely.
+  const clicked = (q, k, d) => { const s = PP.clicksOf(q.p), n = PP.notch(q, k, s, d); if (s && n && navigator.vibrate) navigator.vibrate(10); return n; };
+  // A slider with notches of its own stands on one of them: [where from, how far].
+  const stepped = (q, v, d) => { const n = /^(bar|hbar|half)$/.test(q.p.t) && PP.made(q.p).n; return n > 1 ? [Math.round(v * n) / n, PP.notch(q, 'en', 1 / n, d, 1)] : [v, d]; };
+  // A finger on a letter of an xyz ball: true when it pulls that letter. One without a job is only asked about when it is tapped.
+  function letter(q, e) {
+    const { p, el, b, d, o } = q, z = el.geo;
+    if (PP.made(p).kind !== 'xyz') return false;
+    const R = PP.roundR(z && z.nest, b.width, b.height), got = PP.pick(el.tips, e.clientX - b.left, e.clientY - b.top, R);
+    if (!got) return false;
+    const l = lettersOf(d, p).letters[got.ax], g = plugOf(d), n = 'XYZ'[got.ax];
+    if (!l.keys && !l.plug) { q.dim = n; return false; }
+    if (l.plug && !plugs[plugKey(g)]) { S.ask = { l: '3D handle', say: plugSay(g), note: g.note, plug: plugKey(g) }; S.askOf = d; S.late = 1; q.dead = 1; return true; }
+    o.ax = got.ax; o.am = 0;
+    q.pull = { ...got, l, n, R, sum: 0, all: 0, by: 0, hear: l.plug && window.PadPlugs.carry(g, out, (f, ms) => setTimeout(f, ms)), gain: l.plug && window.PadHandle.learned.start('move', performance.now()), space: wayOf(g || {}).view === 'own' ? { space: 'own' } : {} };
+    spin();
+    return true;
+  }
+  // As the arrow of the 3D handle: the same reach, the same steps while Snap is on, and it is kept when the finger lifts.
+  const toPlug = (u, phase) => u.hear({ handle: 'move', axis: u.l.send, by: +(u.by * u.l.turn * u.l.sign).toFixed(4), phase, ...u.space, ...(u.gain < .5 ? { fine: true } : {}) }), sgn = n => n < 0 ? '\u2212' : '+';
+  function pulls(q, mx, my) {
+    const { o } = q, u = q.pull, [a, b] = u.dir, d = (mx * a + my * b) / Math.max(.35, Math.hypot(a, b));
+    o.am += d;
+    if (u.hear) {
+      if (!u.on) { u.on = 1; toPlug(u, 'start'); }
+      u.way = o.am * 50 / u.R * .9;
+      const v = window.PadPlugs.ramp(u.way) * .03 * u.gain;
+      u.by = window.PadHandle.snap() ? Math.round(v / .25) * .25 : v; toPlug(u, 'go');
+      note(q, `${u.n} ${sgn(u.by)}${Math.abs(u.by).toFixed(u.gain < .5 ? 3 : 2)}`);
+    } else {
+      for (u.sum += d / 14; Math.abs(u.sum) >= 1;) { const s = Math.sign(u.sum); u.sum -= s; u.all += s; if (S.ask) break; does(q, 'item' + (2 * u.ax + (s < 0 ? 1 : 0))); }
+      note(q, `${u.n} ${sgn(u.all)}${Math.abs(u.all)}`);
+    }
+    spin();
+  }
+  function pulled(q, up) {
+    const u = q.pull;
+    if (u.on) { toPlug(u, up ? 'keep' : 'undo'); if (up) window.PadHandle.learned.end('move', Math.abs(u.way), Math.sign(u.way), performance.now()); }
+    note(q, ''); delete q.o.ax; delete q.o.am;
+  }
+  // What a ball holds down on the computer while it turns the view there.
+  function grasp(q) { const { p, d } = q, g = plugOf(d); q.btn = p.button || (p.t === 'giz' && g && g.orbit ? g.orbit.button : 'right'); q.keys = p.keys ? B.engineKeys(p.keys) : []; q.keys.forEach(keyDown); out.button(q.btn, true);
+    // What this ball turns in the far view, the handle may follow. A view upside down turns the other way about, until it is let go.
+    q.eye = g && g.orbit && !q.keys.length && q.btn === g.orbit.button ? eyeAt(g) : null;
+    if (q.eye) { q.per = g.orbit.per * 2 * Math.PI / 180; q.over = Math.cos(q.eye.pitch) < 0 ? -1 : 1; }
+  }
+  // With clicks the view there goes by just as many degrees as the ball here, where that is known (the plug's `orbit`).
+  function rolls(q, mx, my) {
+    const { o, p, b } = q, s = PP.clicksOf(p), x = clicked(q, 'ex', mx * .012), y = clicked(q, 'ey', my * .012), k = q.eye ? q.per : .012, u = s ? x / k : mx, v = s ? y / k : my;
+    if (!x && !y) return;
+    PP.rolled(x, y);
+    if (PP.made(p).kind === 'dots') { const R = Math.min(b.width, b.height) * 1.4; o.rx = (o.rx || 0) + u / R; o.ry = (o.ry || 0) + v / R; }
+    spin(); out.move(u * 2, v * 2);
+    if (q.eye) { q.eye.yaw -= u * q.per * q.over; q.eye.pitch += v * q.per; turnHandles(); }
+  }
   function goes(q, e, mx, my) {
     const { p, o, el } = q, far = Math.hypot(e.clientX - q.x, e.clientY - q.y);
     if (S.fan && S.fan.q === q) { fanAt(e.clientX, e.clientY); return; }
     if (q.dead) return;
     if (!q.moved) { if (far < (p.t === 'scr' || p.t === 'ribbon' || p.t === 'btn' ? 7 : 4)) return; q.moved = 1; if (p.t !== 'btn') clearTimeout(q.hold); mx = e.clientX - q.x; my = e.clientY - q.y; }
-    if (p.t === 'loop') { const a = middle(q, e), t = round_(a - q.a); q.a = a; o.a += t; o.v = clamp(vOf(o) + t / 5, 0, 1); PP.spun(t); drags(q, t * 140, 0, t / 5); all4(k => { if (k.classList.contains('ball')) ink(k); }); }
+    if (p.t === 'loop') { const a = middle(q, e), t = clicked(q, 'er', round_(a - q.a)); q.a = a; if (!t) return; o.a += t; o.v = clamp(vOf(o) + t / 5, 0, 1); PP.spun(t); drags(q, t * 140, 0, t / 5); spin(); }
     if (p.t === 'half') {
       const R = Math.min(q.b.width, q.b.height) / 2, g = PP.halfG(R, { ...p, short: el.geo && el.geo.short }), now = o.v == null ? .5 : o.v;
       let dv;
       if (p.side === 'o' || p.len || p.turn) { const a = middle(q, e); dv = (/[rb]/.test(p.side) ? -1 : 1) * round_(a - (q.a == null ? Math.atan2(q.y - q.b.top - q.b.height / 2, q.x - q.b.left - q.b.width / 2) : q.a)) / g.A; q.a = a; } else dv = (p.side === 'l' || p.side === 'r' ? -my : mx) / (2 * g.rr * Math.sin(g.A / 2));
-      o.v = clamp(now + dv, 0, 1); drags(q, 0, -dv * 260, dv); timed(q);
+      const [from, by] = stepped(q, now, dv); o.v = clamp(from + by, 0, 1); if (by) drags(q, 0, -by * 260, by); timed(q);
     }
     if (p.t === 'vol' && !q.tap) { const v = vOf(o); o.off = 0; o.v = clamp(v - my / (q.b.height - 34), 0, 1); turn(q, (o.v - v) * loud(q)); }
     if (p.t === 'word') { const v = o.v == null ? .3 : o.v; o.v = clamp(v + mx / (q.b.width * 1.4), 0, 1); o.a = (o.a || 0) + mx; turn(q, (o.v - v) * .04 / (p.per || .04)); }
-    if (p.t === 'scr') { o.m = (o.m || 0) + mx; if (/^Turn/.test(p.job) || p.t === 'ball') PP.rolled(mx * .014, my * .014); drags(q, mx * 1.6, my * 1.6, mx * .04 / (p.per || 14)); if (!p.sec && !p.plug) note(q, label(book(q.d), p)); all4(k => { if (k.classList.contains('ball')) ink(k); }); }
+    if (p.t === 'scr') { o.m = (o.m || 0) + mx; if (/^Turn/.test(p.job) || p.t === 'ball') PP.rolled(mx * .014, my * .014); drags(q, mx * 1.6, my * 1.6, mx * .04 / (p.per || 14)); if (!p.sec && !p.plug) note(q, label(book(q.d), p)); if (/^Turn/.test(p.job)) spin(); }
     if (p.t === 'ribbon') o.v = clamp((o.v || 0) - mx / 78, 0, blends(p).length - 1);
     if (p.t === 'pile') { o.v = (o.v || 0) - my / 26; q.m += my / 26; const c = heldOf().includes('Ctrl') && p.right; for (; q.m >= 1; q.m--) does(q, c ? 'right' : 'up'); for (; q.m <= -1; q.m++) does(q, c ? 'left' : 'down'); }
     if (p.t === 'cross') leans(q, e);
@@ -992,8 +1065,9 @@
     const q = at[e.pointerId] = { el, o, p, d, i, b, x: e.clientX, y: e.clientY, use: 1, n: 0 };
     if (p.needs && !able(p)) { delete at[e.pointerId]; fingers--; api.light('up', e); lacks(d, i, p); return; }
     if (p.t === 'mod') { holds(q, e); return; }
-    if (p.t !== 'shift' && p.t !== 'giz') { el.classList.add('dn'); ink(el); }
+    if (p.t !== 'shift' && (p.t !== 'giz' || PP.turns(p))) { el.classList.add('dn'); ink(el); }
     if (p.does) return;
+    if (PP.turns(p)) { if (!letter(q, e) && !q.dim) grasp(q); return; }
     if (plays[p.t] || p.more) { begins(q, e); return; }
     if (p.t === 'touch' && pointer) { q.tp = 1; pointer.down(e.pointerId, e.clientX, e.clientY, Date.now()); return; }
     if (p.t === 'mb') out.button(p.button || 'left', true);
@@ -1007,13 +1081,6 @@
       window.PadHandle.down(q, e, canOf(g, p), window.PadPlugs.carry(g, out, (f, ms) => setTimeout(f, ms)), eyeOf(g), wayOf(g).view === 'own' ? 'own' : '');
       if (q.k === 'o') { el.classList.add('oh'); band(el, d, o); }
     }
-    if (p.t === 'ball') {
-      const g = plugOf(d);
-      // What this ball turns in the far view, the handle may follow. A view upside down turns the other way about, until it is let go.
-      q.eye = g && g.orbit && !(p.keys && p.keys.length) && (p.button || 'right') === g.orbit.button ? eyeAt(g) : null;
-      if (q.eye) { q.per = g.orbit.per * 2 * Math.PI / 180; q.over = Math.cos(q.eye.pitch) < 0 ? -1 : 1; }
-    }
-    if (p.t === 'ball') { for (const k of p.keys ? B.engineKeys(p.keys) : []) keyDown(k); out.button(p.button || 'right', true); }
     if (/^(bar|hbar)$/.test(p.t)) starts(q);
     if (p.mouse) q.t = setInterval(() => roam(q), 30);
     if (p.t === 'dial') q.a = Math.atan2(e.clientY - b.top - (b.height - 20) / 2, e.clientX - b.left - b.width / 2);
@@ -1040,10 +1107,15 @@
     q.lx = e.clientX; q.ly = e.clientY;
     if (p.t === 'mod' || p.does) return;
     if (q.play) { goes(q, e, mx, my); return; }
-    if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, (o.v - v) * loud(q)); if (q.time) { q.sum += (o.v - v) / .04; timed(q); } ink(el); tell(q.d); }
-    if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
+    if (PP.turns(p)) {
+      if (q.dead) return;
+      if (q.pull) { if (q.pull.on || Math.hypot(dx, dy) >= 4) pulls(q, q.pull.on ? mx : dx, q.pull.on ? my : dy); return; }
+      if (!q.btn) { if (Math.hypot(dx, dy) < 4) return; grasp(q); }
+      rolls(q, mx, my); return;
+    }
+    if (p.t === 'bar' || p.t === 'hbar') { const [v, by] = stepped(q, vOf(o), p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)); o.v = clamp(v + by, 0, 1); turn(q, (o.v - v) * loud(q)); if (q.time) { q.sum += (o.v - v) / .04; timed(q); } ink(el); tell(q.d); }
+    if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = clicked(q, 'er', Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a))); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
     if (p.t === 'giz') window.PadHandle.move(q, e);
-    if (p.t === 'ball') { PP.rolled(mx * .012, my * .012); ink(el); out.move(mx * 2, my * 2); if (q.eye) { q.eye.yaw -= mx * q.per * q.over; q.eye.pitch += my * q.per; turnHandles(); } }
     if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }
     if (p.t === 'stick') { const R = q.b.width / 2, m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (!p.mouse) lean(q, q.u, q.v); }
   });
@@ -1067,10 +1139,10 @@
       if (p.t === 'mod') { frees(q); return ends(); }
       if (q.play) { stops(q, up, e); return ends(); }
       if (p.does) { if (up) { if (p.does === 'snap') window.PadHandle.snap(!window.PadHandle.snap()); else { S.sheet = 'axes'; S.late = 1; } } el.classList.remove('dn'); ink(el); return ends(); }
-      if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
+      if (PP.turns(p)) { if (q.pull) pulled(q, up); if (q.btn) { out.button(q.btn, false); q.keys.reverse().forEach(keyUp); } else if (q.dim && up) lacks(q.d, q.i, { l: q.dim }); }
+      else if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
       if (p.t === 'btn') { lifted(q, up); if (up) took_(q); } else clearInterval(q.t);
       if (p.t === 'mb') out.button(p.button || 'left', false);
-      if (p.t === 'ball') { out.button(p.button || 'right', false); for (const k of p.keys ? B.engineKeys(p.keys).reverse() : []) keyUp(k); }
       if (p.t === 'stick' && !p.mouse) lean(q, 0, 0);
       if (p.t === 'shift' && p.stay) { /* it stays as it is */ }
       else if (p.t === 'shift') { if (up && !q.used && !q.was && Date.now() - q.since < 280) shift(1, 1); else shift(0); }

@@ -134,3 +134,43 @@ test('the shapes a finger finds on a pad never hide those of the 3D handle, and 
   assert.ok(!/[},\n]\.hit\b/.test(read('padroom.css')));
   for (const [q] of read('padroom.js').matchAll(/S\.ask = \{ l: '3D handle'[^\n]*/g)) assert.match(q, /S\.askOf = /);
 });
+
+// ---------- how he makes a part himself
+test('notches, thickness, taper, clicks and kinds: limits hold, and what makes no sense counts as none', () => {
+  const m = (t, o) => P.made({ t, ...o }), none = P.made({ t: 'hbar' });
+  assert.deepEqual([none.n, none.tk, none.tp, none.sn], [undefined, null, null, 0]);
+  for (const bad of [NaN, Infinity, 'x', null, {}, true]) assert.deepEqual(m('hbar', { n: bad, tk: bad, tp: bad, sn: bad }), none);
+  assert.deepEqual([m('hbar', { n: 1 }).n, m('hbar', { n: 500 }).n, m('loop', { n: 1 }).n, m('loop', { n: 500 }).n, m('hbar', { n: -3 }).n], [0, 100, 4, 120, undefined]);
+  assert.deepEqual([m('hbar', { tk: 9 }).tk, m('loop', { tk: 9 }).tk, m('hbar', { tk: .01 }).tk, m('hbar', { tk: 0 }).tk, m('hbar', { tp: -4 }).tp], [3, 3.5, .15, null, -1]);
+  assert.deepEqual(['globe', 'xyz', 'cube', 'gyro', 'stars', 'dots', 'melon', 7].map(kind => m('ball', { kind }).kind), ['globe', 'xyz', 'cube', 'gyro', 'stars', 'dots', 'globe', 'globe']);
+  assert.deepEqual([P.turns({ t: 'giz' }), P.turns({ t: 'giz', kind: 'still' }), P.turns({ t: 'giz', kind: 'turn' }), P.turns({ t: 'ball' }), P.turns({ t: 'btn', kind: 'xyz' })], [false, false, true, true, false]);
+});
+test('no ready pad has any of these, so none changes its look', () => {
+  for (const k in B.READY) for (const p of B.ready(k).parts) for (const f of ['n', 'tk', 'tp', 'sn', 'kind']) assert.equal(p[f], undefined, `${k} ${f}`);
+});
+test('they come back from a saved pad as they were', () => {
+  const p = { t: 'ball', x: 0, y: 0, w: .5, h: .5, s: [], kind: 'xyz', sn: 15, more: ['X +', 'X \u2212', 'Y +', 'Y \u2212', 'Z +', 'Z \u2212'].map((l, i) => ({ l, s: i ? [] : ['a'] })) }, q = saved({ name: 'a', programs: ['krita'], sites: [], title: [], parts: [p] }).parts[0];
+  assert.deepEqual([q.kind, q.sn, q.more.length, q.more[0].s, q.more[1].s, q.more[1].l], ['xyz', 15, 6, ['a'], [], 'X \u2212']);
+});
+test('a thicker ring grows inward and never closes; a thick half circle is touched where it is drawn', () => {
+  const a = P.loopG(100, { t: 'loop' }), b = P.loopG(100, { t: 'loop', tk: 2 }), c = P.loopG(100, { t: 'loop', tk: 3.5, look: { style: 'dial' } });
+  assert.deepEqual([a.r1, +b.r1.toFixed(6), c.r1], [80, 60, 12]);
+  const band = tk => { const [m, w] = P.bandOf({ at: [0, 0, 200, 200], o: { t: 'half', side: 'l', tk } }); return [m - w / 2, m + w / 2]; };
+  assert.ok(band(3)[0] < band(undefined)[0] - 16 && band(3)[1] > band(undefined)[1]);
+  assert.deepEqual(band(.5), band(undefined));
+});
+test('clicks: whole ones only, what is left over waits, nothing is lost and there are none without a number', () => {
+  const s = P.clicksOf({ t: 'ball', sn: 15 }), q = {};
+  let sum = 0, clicks = 0;
+  for (let i = 0; i < 100; i++) { const n = P.notch(q, 'a', s, .02); if (n) clicks++; sum += n; }
+  assert.equal(clicks, 7); assert.ok(Math.abs(sum - 7 * s) < 1e-9 && Math.abs(sum + q.a - 2) < 1e-9);
+  assert.equal(P.notch({}, 'a', 0, .0123), .0123);
+  assert.deepEqual([P.clicksOf({ t: 'ball' }), P.clicksOf({ t: 'hbar', sn: 15 }), P.clicksOf({ t: 'ball', kind: 'dots', sn: 15 })], [0, 0, 0]);
+});
+test('a finger near a letter pulls it, anywhere else the ball turns; on a small ball the letters reach less far', () => {
+  const tips = [[0, 180, 100, 1, 0], [1, 100, 20, 0, -1], [2, 100, 110, .1, .1]];
+  assert.deepEqual(P.pick(tips, 170, 104, 100), { ax: 0, dir: [1, 0] });
+  assert.equal(P.pick(tips, 50, 60, 100), null);
+  assert.equal(P.pick(undefined, 50, 60, 100), null);
+  assert.equal(P.pick([[0, 30, 30, 1, 0]], 30, 45, 30), null);
+});

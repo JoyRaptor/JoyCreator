@@ -598,6 +598,12 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 }
             }
         }
+        Message::MachineMark(m) => crate::intro::marked(inner, peer, &m),
+        Message::Standing(m) => {
+            if let Some(s) = crate::intro::standing(inner, talk, &m) {
+                crate::commands::stood(inner, m.who, s);
+            }
+        }
         Message::KeyHeard(m) => crate::listen::answered(inner, talk, &m),
         Message::SoundAsk(m) => crate::sound::asked(inner, talk, &m),
         Message::SoundStop(m) => crate::sound::stopped(inner, talk, &m),

@@ -75,6 +75,8 @@ pub struct Shell {
     pub did: Mutex<Vec<String>>,
     /// The made-up bin; `None`: this device has none, and its file pages only show.
     pub bin: Mutex<Option<PathBuf>>,
+    /// Which app on which machine it says it is; `None`: it cannot say.
+    pub machine: Mutex<Option<Machine>>,
 }
 
 struct Bin(PathBuf);
@@ -223,6 +225,9 @@ impl Shell {
 }
 
 impl Host for Shell {
+    fn machine(&self) -> Option<Machine> {
+        self.machine.lock().unwrap().clone()
+    }
     fn windows(&self) -> Result<OpenWindows, String> {
         self.looks.fetch_add(1, Ordering::SeqCst);
         self.open.lock().unwrap().clone().ok_or_else(|| NOT_HERE.into())
@@ -450,7 +455,13 @@ impl Device {
             };
             match started {
                 Ok(engine) => break engine,
-                Err(why) if tries < 100 && why.to_string().contains("bind") => tries += 1,
+                Err(why) if tries < 100 && why.to_string().contains("bind") => {
+                    tries += 1;
+                    // Another test took the port while this one was away: a new one, and it finds the others itself.
+                    if tries == 30 {
+                        let _ = std::fs::remove_file(self.dir.path().join("data/local-port"));
+                    }
+                }
                 Err(why) => panic!("{why}"),
             }
             std::thread::sleep(std::time::Duration::from_millis(100));

@@ -1045,6 +1045,22 @@ messages! {
         /// Why not, in plain words.
         error: Line<256>,
     };
+    /// Which app on which machine I am, for the device that hears it alone: the same again after a reinstall, when my
+    /// key is a new one. CONTRACT.md, "Installed again". Since 1.22.
+    0x021C MachineMark (Talk, Own, 32) {
+        /// Made for the receiver: no two devices are told the same.
+        mark: [u8; 32],
+    } where |m| m.mark != [0; 32];
+
+    /// What the owner last said of this key: a guest from now on, or their own again. Since 1.22.
+    0x021D Standing (Talk, Own, 41) {
+        /// The key.
+        who: DeviceId,
+        /// Yes: own again. No: a guest.
+        own: bool,
+        /// How long ago, in milliseconds.
+        age_ms: u64,
+    };
 
     // ---- 0x0240-0x027F: omniclip ----
 
@@ -1589,6 +1605,8 @@ impl Kind {
             Kind::Ask | Kind::AnswerPiece | Kind::AnswerEnd | Kind::AskStop | Kind::ThinkWatch | Kind::ThinkNow => 19,
             Kind::Feel | Kind::Felt | Kind::PointerIs => 20,
             Kind::Introduce | Kind::ForgetKey => 16,
+            // 1.21 is the lock screen's.
+            Kind::MachineMark | Kind::Standing => 22,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,

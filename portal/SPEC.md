@@ -35,6 +35,8 @@ The page calls `portal.cmd(name, args)` and gets a promise; the app calls `porta
 | `pair_join` | `{ticket}` | `{}`: then both get event `pair_number` |
 | `pair_answer` | `{yes}` | `{}` |
 | `forget` | `{id, everywhere?}` | `{}` |
+| `demote` | `{id}` | `{removed, also}`: a guest from now on, on all own devices; `set_mine {id, mine: true}` takes it back everywhere |
+| `introduce` | `{on?}` | `{on, demote: true}` (`demote`: this engine has that command; older ones answer `{on}` alone): own devices come to know each other; on unless switched off |
 | `send_files` | `{to, paths[]}` | `{job}` |
 | `cancel` | `{job}` | `{}` |
 | `receive_folder` | `{path?}` | `{path}` |

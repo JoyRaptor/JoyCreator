@@ -5,6 +5,7 @@ mod bell;
 mod clips;
 mod colors;
 mod listen;
+mod machine;
 mod pads;
 mod pictures;
 mod pins;
@@ -54,6 +55,7 @@ pub use joyportal_screen::{
 };
 pub use joyportal_contract::pen::Point as PenPoint;
 pub use keys::key_name;
+pub use machine::Machine;
 pub use pen::PenOut;
 pub use hub::Controller;
 pub use quiet::Speaker;

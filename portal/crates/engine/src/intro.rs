@@ -1,12 +1,13 @@
-//! Own devices come to know each other (contract 1.16). Off unless `introduce` is on, on every device concerned.
-//! A removal the owner asked for "everywhere" (`forget {everywhere: true}`) is told and taken without that setting.
+//! Own devices come to know each other (contract 1.16). On unless the owner switched `introduce` off, on every device
+//! concerned. A removal the owner asked for "everywhere" (`forget {everywhere: true}`), "not mine, a guest from now on"
+//! (`demote`), and the new key of an app that was installed again (contract 1.22) are told and taken without that setting.
 //!
 //! A device that holds two others as its own, paired by hand, and is held as own by them, tells each of the other.
 //! Each statement travels only over the speaker's own authenticated connection, so nobody else can say or replay it.
 //! A device known only through an introduction is never believed: it introduces nobody and removes nobody.
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs,
     path::Path,
     sync::Arc,
@@ -14,9 +15,9 @@ use std::{
 };
 
 use joyportal_contract::{
-    DeviceId, Rights,
+    DeviceId, Door, Kind, Rights,
     door::Peer,
-    messages::{ForgetKey, Introduce},
+    messages::{ForgetKey, Introduce, MachineMark, Ping, Standing},
     wire::{Line, List},
 };
 use joyportal_link::{Talk, lock};
@@ -27,24 +28,101 @@ use sha2::{Digest, Sha256};
 use crate::core::{Inner, hex, unhex};
 
 const FILE: &str = "introduce.json";
-/// Accepted from one device in an hour.
-const PER_HOUR: usize = 5;
+/// Accepted from one device in an hour. One pairing brings all the others at once: room for a person with ten devices,
+/// and for each of them installed again on the same day.
+const PER_HOUR: usize = 20;
 const HOUR: Duration = Duration::from_secs(3600);
-/// Removed keys that are remembered.
+/// Removed keys that are remembered, and as many whose standing was said.
 const FORGOTTEN_MAX: usize = 500;
+
+/// What a device told us of the app and machine it is; see `machine.rs`.
+type Mark = [u8; 32];
+
+/// What the owner last said of a key: a guest, or his own again.
+#[derive(Clone, Copy)]
+struct Said {
+    guest: bool,
+    /// When, ms since 1970.
+    at: u64,
+    /// It was his own here before he said "guest", so that "own again" gives it back here too.
+    was_own: bool,
+}
+
+/// What one conversation has been told of a key.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Word {
+    Here,
+    Gone,
+    Guest,
+    Own,
+    Machine,
+}
 
 #[derive(Default)]
 pub(crate) struct Intro {
-    on: bool,
+    /// What the owner chose; nothing chosen means on.
+    chosen: Option<bool>,
     /// Known only through an introduction, and whose.
     by: BTreeMap<DeviceId, DeviceId>,
     /// Removed here: when (ms since 1970), and whether the other own devices are told.
     forgotten: BTreeMap<DeviceId, (u64, bool)>,
     /// Paired by hand here, when: a removal older than that is not taken.
     paired: BTreeMap<DeviceId, u64>,
-    /// What each conversation has been told: a key, and whether it was a removal.
-    told: Vec<(Arc<Talk>, HashSet<(DeviceId, bool)>)>,
+    /// Called his own by hand here, when: a "guest" older than that is not taken.
+    owned: BTreeMap<DeviceId, u64>,
+    said: BTreeMap<DeviceId, Said>,
+    /// The mark each own device gave, and when it last did.
+    marks: BTreeMap<DeviceId, (Mark, u64)>,
+    /// The marks of removed keys.
+    gone: BTreeMap<DeviceId, Mark>,
+    /// Marks that two living devices share (a copied Windows): they replace nobody, ever.
+    shared: BTreeSet<Mark>,
+    /// A new device with the mark of one that is still connected: how much had come from that one when we first saw it.
+    waits: HashMap<(DeviceId, DeviceId), u64>,
+    /// How much had come from each device that has a mark, and when that last grew.
+    alive: HashMap<DeviceId, (u64, u64)>,
+    looked: Option<Instant>,
+    /// What each conversation has been told.
+    told: Vec<(Arc<Talk>, HashSet<(DeviceId, Word)>)>,
     taken: HashMap<DeviceId, Vec<Instant>>,
+}
+
+impl Intro {
+    fn on(&self) -> bool {
+        self.chosen.unwrap_or(true)
+    }
+
+    /// The owner said it is a guest, and nothing newer.
+    fn guest(&self, id: &DeviceId) -> bool {
+        self.said.get(id).is_some_and(|s| s.guest)
+    }
+
+    /// What was said of this key is said anew, and so is every introduction: what went with it may be brought again by
+    /// another. Removals of other keys are not said twice.
+    fn tell_again(&mut self, id: DeviceId) {
+        for (_, words) in &mut self.told {
+            words.retain(|(k, w)| *k != id && *w != Word::Here);
+        }
+    }
+
+    fn words(&mut self, talk: &Arc<Talk>) -> &mut HashSet<(DeviceId, Word)> {
+        let at = self.told.iter().position(|(t, _)| Arc::ptr_eq(t, talk)).unwrap_or_else(|| {
+            self.told.push((talk.clone(), HashSet::new()));
+            self.told.len() - 1
+        });
+        &mut self.told[at].1
+    }
+
+    fn say(&mut self, id: DeviceId, said: Said) {
+        self.said.insert(id, said);
+        self.tell_again(id);
+        while self.said.len() > FORGOTTEN_MAX {
+            let oldest = self.said.iter().min_by_key(|e| e.1.at).map(|e| *e.0);
+            if let Some(oldest) = oldest {
+                self.said.remove(&oldest);
+            }
+        }
+    }
 }
 
 fn now_ms() -> u64 {
@@ -62,20 +140,41 @@ pub(crate) fn load(dir: &Path) -> Intro {
     let id = |s: &str| unhex::<32>(s).map(DeviceId);
     let each = |name: &str| v[name].as_object().into_iter().flatten().filter_map(move |(k, v)| Some((id(k)?, v)));
     Intro {
-        on: v["on"] == true,
+        // Not `on`, which versions before 1.22 wrote as false though nobody had chosen anything.
+        chosen: v["introduce"].as_bool(),
         by: each("by").filter_map(|(k, v)| Some((k, id(v.as_str()?)?))).collect(),
         forgotten: each("forgotten").map(|(k, v)| (k, (v[0].as_u64().unwrap_or(0), v[1] == true))).collect(),
         paired: each("paired").filter_map(|(k, v)| Some((k, v.as_u64()?))).collect(),
+        owned: each("owned").filter_map(|(k, v)| Some((k, v.as_u64()?))).collect(),
+        said: each("said")
+            .filter_map(|(k, v)| {
+                Some((k, Said { guest: v[0].as_bool()?, at: v[1].as_u64()?, was_own: v[2].as_bool()? }))
+            })
+            .collect(),
+        marks: each("marks").filter_map(|(k, v)| Some((k, (unhex(v[0].as_str()?)?, v[1].as_u64()?)))).collect(),
+        gone: each("gone").filter_map(|(k, v)| Some((k, unhex(v.as_str()?)?))).collect(),
+        shared: v["shared"].as_array().into_iter().flatten().filter_map(|m| unhex(m.as_str()?)).collect(),
         ..Intro::default()
     }
 }
 
 fn keep(inner: &Inner, intro: &Intro) {
-    let by: serde_json::Map<_, _> = intro.by.iter().map(|(k, v)| (hex(&k.0), hex(&v.0).into())).collect();
-    let forgotten: serde_json::Map<_, _> =
-        intro.forgotten.iter().map(|(k, v)| (hex(&k.0), json!([v.0, v.1]))).collect();
-    let paired: serde_json::Map<_, _> = intro.paired.iter().map(|(k, v)| (hex(&k.0), (*v).into())).collect();
-    let all = json!({"on": intro.on, "by": by, "forgotten": forgotten, "paired": paired});
+    fn each<T>(of: &BTreeMap<DeviceId, T>, say: impl Fn(&T) -> Value) -> Value {
+        Value::Object(of.iter().map(|(k, v)| (hex(&k.0), say(v))).collect())
+    }
+    let mut all = json!({
+        "by": each(&intro.by, |v| hex(&v.0).into()),
+        "forgotten": each(&intro.forgotten, |v| json!([v.0, v.1])),
+        "paired": each(&intro.paired, |v| (*v).into()),
+        "owned": each(&intro.owned, |v| (*v).into()),
+        "said": each(&intro.said, |s| json!([s.guest, s.at, s.was_own])),
+        "marks": each(&intro.marks, |(m, at)| json!([hex(m), at])),
+        "gone": each(&intro.gone, |m| hex(m).into()),
+        "shared": intro.shared.iter().map(|m| hex(m)).collect::<Vec<_>>(),
+    });
+    if let Some(on) = intro.chosen {
+        all["introduce"] = on.into();
+    }
     let next = inner.data_dir.join("introduce.new");
     if fs::write(&next, all.to_string()).and_then(|()| fs::rename(&next, inner.data_dir.join(FILE))).is_err() {
         inner.error("What is known about introduced devices could not be saved.");
@@ -86,13 +185,13 @@ fn keep(inner: &Inner, intro: &Intro) {
 pub(crate) fn setting(inner: &Inner, on: Option<bool>) -> Value {
     let (now, began) = {
         let mut intro = lock(&inner.intro);
-        let began = on == Some(true) && !intro.on;
-        if let Some(on) = on {
-            intro.on = on;
+        let began = on == Some(true) && !intro.on();
+        if on.is_some() {
+            intro.chosen = on;
             intro.told.clear();
             keep(inner, &intro);
         }
-        (intro.on, began)
+        (intro.on(), began)
     };
     // What own devices told while it was off was dropped here: a new conversation makes them tell it again.
     if began {
@@ -101,7 +200,8 @@ pub(crate) fn setting(inner: &Inner, on: Option<bool>) -> Value {
             t.link().close();
         }
     }
-    json!({"on": now})
+    // Pages see by `demote` that this engine has that command; older ones answer `on` alone.
+    json!({"on": now, "demote": true})
 }
 
 /// Who introduced this one, when nobody here paired it by hand.
@@ -115,7 +215,31 @@ pub(crate) fn paired(inner: &Inner, id: DeviceId) {
     intro.by.remove(&id);
     intro.forgotten.remove(&id);
     intro.paired.insert(id, now_ms());
-    intro.told.clear();
+    intro.tell_again(id);
+    // The key of an app that was removed never comes back. This one did, so it lives, and so does the other with its mark.
+    if let Some(m) = intro.gone.remove(&id)
+        && intro.marks.iter().any(|(k, (other, _))| *k != id && *other == m)
+    {
+        intro.shared.insert(m);
+    }
+    keep(inner, &intro);
+}
+
+/// The owner said here, by hand, whether it is his own. That wins over any older "guest", also on his other devices.
+pub(crate) fn by_hand(inner: &Inner, id: DeviceId, mine: bool) {
+    let mut intro = lock(&inner.intro);
+    if mine {
+        intro.owned.insert(id, now_ms());
+        if let Some(s) = intro.said.get(&id).copied().filter(|s| s.guest) {
+            intro.say(id, Said { guest: false, at: now_ms(), ..s });
+        }
+    } else {
+        intro.owned.remove(&id);
+        // A word from elsewhere must not give back what he took here.
+        if let Some(s) = intro.said.get_mut(&id) {
+            s.was_own = false;
+        }
+    }
     keep(inner, &intro);
 }
 
@@ -133,6 +257,10 @@ pub(crate) fn removed(inner: &Inner, id: DeviceId, everywhere: bool) -> Vec<(Dev
 fn drop_brought(inner: &Inner, intro: &Intro, id: DeviceId) -> Vec<(DeviceId, String)> {
     let mut door = lock(&inner.door);
     door.remove(&id);
+    brought(&mut door, intro, id)
+}
+
+fn brought(door: &mut Door, intro: &Intro, id: DeviceId) -> Vec<(DeviceId, String)> {
     let (mut from, mut gone) = (vec![id], Vec::new());
     let mut seen = HashSet::from([id]);
     while let Some(adder) = from.pop() {
@@ -163,7 +291,22 @@ pub(crate) fn sweep(inner: &Inner) -> Vec<DeviceId> {
         gone.extend(had.then_some(id));
         gone.extend(brought.into_iter().map(|g| g.0));
     }
+    let guests: Vec<DeviceId> = intro.said.iter().filter(|s| s.1.guest).map(|s| *s.0).collect();
+    for id in guests {
+        let (went, brought) = lower(inner, &intro, id);
+        gone.extend(went.then_some(id));
+        gone.extend(brought.into_iter().map(|g| g.0));
+    }
     gone
+}
+
+/// From now on a guest: what a freshly paired device may, or gone when only an introduction stands behind it. What it
+/// brought was believed because it was the owner's own, and goes. The `by` entries stay, as with a removal.
+fn lower(inner: &Inner, intro: &Intro, id: DeviceId) -> (bool, Vec<(DeviceId, String)>) {
+    let mut door = lock(&inner.door);
+    let went = intro.by.contains_key(&id) && door.remove(&id).is_some();
+    door.allow(&id, Rights::CAREFUL);
+    (went, brought(&mut door, intro, id))
 }
 
 pub(crate) fn names(gone: &[(DeviceId, String)]) -> Value {
@@ -173,12 +316,18 @@ pub(crate) fn names(gone: &[(DeviceId, String)]) -> Value {
 fn forget(intro: &mut Intro, id: DeviceId, at: u64, everywhere: bool) {
     intro.by.remove(&id);
     intro.paired.remove(&id);
+    intro.owned.remove(&id);
+    intro.said.remove(&id);
+    if let Some((m, _)) = intro.marks.remove(&id) {
+        intro.gone.insert(id, m);
+    }
     intro.forgotten.insert(id, (at, everywhere));
-    intro.told.clear();
+    intro.tell_again(id);
     while intro.forgotten.len() > FORGOTTEN_MAX {
         let oldest = intro.forgotten.iter().min_by_key(|e| e.1.0).map(|e| *e.0);
         if let Some(oldest) = oldest {
             intro.forgotten.remove(&oldest);
+            intro.gone.remove(&oldest);
         }
     }
 }
@@ -211,17 +360,18 @@ fn speaker(inner: &Inner, id: DeviceId) -> Speaker {
     let ours = inner.peer(&id).is_some_and(|p| p.rights.is_mine());
     let theirs = inner.state().you_may.get(&id).is_some_and(|r| r.is_mine());
     let intro = lock(&inner.intro);
-    Speaker { on: intro.on, ours, theirs, introduced: intro.by.contains_key(&id) }
+    Speaker { on: intro.on(), ours, theirs, introduced: intro.by.contains_key(&id) }
 }
 
-/// Say what each own device has not heard over its conversation: removals, then introductions.
+/// Say what each own device has not heard over its conversation: removals, who is a guest or own again, which app on
+/// which machine we are, then introductions.
 pub(crate) fn pass(inner: &Inner) {
     let introducing = {
         let intro = lock(&inner.intro);
-        if !intro.on && !intro.forgotten.values().any(|v| v.1) {
+        if !intro.on() && !intro.forgotten.values().any(|v| v.1) && intro.said.is_empty() && inner.machine.is_none() {
             return;
         }
-        intro.on
+        intro.on()
     };
     let talks = inner.state().talks.clone();
     let heard: Vec<(Arc<Talk>, Speaker)> = talks
@@ -237,33 +387,48 @@ pub(crate) fn pass(inner: &Inner) {
         if !(s.ours && s.theirs) {
             continue;
         }
-        let at = match intro.told.iter().position(|(t, _)| Arc::ptr_eq(t, talk)) {
-            Some(i) => i,
-            None => {
-                intro.told.push((talk.clone(), HashSet::new()));
-                intro.told.len() - 1
-            }
-        };
+        let told = intro.words(talk).clone();
         let now = now_ms();
         let removals: Vec<(DeviceId, u64)> = intro
             .forgotten
             .iter()
-            .filter(|(k, v)| v.1 && **k != talk.peer() && !intro.told[at].1.contains(&(**k, true)))
+            .filter(|(k, v)| v.1 && **k != talk.peer() && !told.contains(&(**k, Word::Gone)))
             .map(|(k, v)| (*k, now.saturating_sub(v.0)))
             .collect();
         for (who, age_ms) in removals {
             if talk.send(&ForgetKey { who, age_ms }.into()).is_ok() {
-                intro.told[at].1.insert((who, true));
+                intro.words(talk).insert((who, Word::Gone));
+            }
+        }
+        if talk.knows(Kind::Standing) {
+            let word = |s: &Said| if s.guest { Word::Guest } else { Word::Own };
+            let news: Vec<(DeviceId, Said)> = intro
+                .said
+                .iter()
+                .filter(|(k, s)| **k != talk.peer() && !told.contains(&(**k, word(s))))
+                .map(|(k, s)| (*k, *s))
+                .collect();
+            for (who, s) in news {
+                let m = Standing { who, own: !s.guest, age_ms: now.saturating_sub(s.at) };
+                if talk.send(&m.into()).is_ok() {
+                    intro.words(talk).insert((who, word(&s)));
+                }
+            }
+            if !told.contains(&(inner.me, Word::Machine))
+                && let Some(mark) = inner.machine.as_ref().and_then(|m| m.mark(&talk.peer()))
+                && talk.send(&MachineMark { mark }.into()).is_ok()
+            {
+                intro.words(talk).insert((inner.me, Word::Machine));
             }
         }
         // Only those paired by hand here, and only to one that is: a device we were told of is not passed on.
-        if !introducing || intro.by.contains_key(&talk.peer()) {
+        if !introducing || intro.by.contains_key(&talk.peer()) || !talk.knows(Kind::Introduce) {
             continue;
         }
         for (other, _) in &heard {
             let who = other.peer();
             let good = heard.iter().any(|(t, s)| t.peer() == who && s.ours && s.theirs);
-            if who == talk.peer() || !good || intro.by.contains_key(&who) || intro.told[at].1.contains(&(who, false)) {
+            if who == talk.peer() || !good || intro.by.contains_key(&who) || told.contains(&(who, Word::Here)) {
                 continue;
             }
             let Some((_, peer)) = peers.iter().find(|p| p.0 == who) else {
@@ -277,7 +442,7 @@ pub(crate) fn pass(inner: &Inner) {
             let relay = Line::tidy(there.relay.as_deref().unwrap_or_default());
             let m = Introduce { who, name: peer.name.clone(), device: peer.device, relay, addrs };
             if talk.send(&m.into()).is_ok() {
-                intro.told[at].1.insert((who, false));
+                intro.words(talk).insert((who, Word::Here));
             }
         }
     }
@@ -291,7 +456,7 @@ pub(crate) fn introduced(inner: &Inner, talk: &Arc<Talk>, m: &Introduce) {
     }
     {
         let mut intro = lock(&inner.intro);
-        if intro.forgotten.contains_key(&m.who) {
+        if intro.forgotten.contains_key(&m.who) || intro.guest(&m.who) {
             return;
         }
         let taken = intro.taken.entry(from).or_default();
@@ -349,6 +514,186 @@ pub(crate) fn forget_key(inner: &Inner, talk: &Arc<Talk>, m: &ForgetKey) -> Opti
     let by = inner.peer(&from).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
     let also = drop_brought(inner, &intro, m.who);
     Some(Taken { who: m.who, name, also, by })
+}
+
+// ---------------------------------------------------------------- a guest from now on
+
+/// What "guest" took here: whether the device itself is gone, and what it had brought.
+pub(crate) struct Lowered {
+    pub went: bool,
+    pub also: Vec<(DeviceId, String)>,
+}
+
+/// The owner says here: not mine, a guest from now on. His other own devices are told.
+pub(crate) fn demote(inner: &Inner, id: DeviceId) -> Lowered {
+    let mut intro = lock(&inner.intro);
+    let own = inner.peer(&id).is_some_and(|p| p.rights.is_mine());
+    let was_own = own || intro.said.get(&id).is_some_and(|s| s.was_own);
+    intro.owned.remove(&id);
+    intro.say(id, Said { guest: true, at: now_ms(), was_own });
+    // Written before the list of devices is: after a stop in between, `sweep` finishes it.
+    keep(inner, &intro);
+    let (went, also) = lower(inner, &intro, id);
+    Lowered { went, also }
+}
+
+/// What a word about a key from another own device changed here.
+pub(crate) enum Stood {
+    Guest { name: String, by: String, lowered: Lowered },
+    Own { name: String, by: String },
+}
+
+/// An own device says what the owner last said of a key. The newest word counts, whichever way it came.
+pub(crate) fn standing(inner: &Inner, talk: &Arc<Talk>, m: &Standing) -> Option<Stood> {
+    let from = talk.peer();
+    if !speaker(inner, from).believed_removing() || m.who == from || m.who == inner.me {
+        return None;
+    }
+    let at = now_ms().saturating_sub(m.age_ms);
+    let mut intro = lock(&inner.intro);
+    let before = intro.said.get(&m.who).copied();
+    if intro.forgotten.contains_key(&m.who) || before.is_some_and(|s| s.guest != m.own || s.at >= at) {
+        return None;
+    }
+    if !m.own {
+        // Called his own by hand since then: that is the newer word, and now the others hear it.
+        if let Some(when) = intro.owned.get(&m.who).copied().filter(|w| *w >= at) {
+            intro.say(m.who, Said { guest: false, at: when, was_own: true });
+            keep(inner, &intro);
+            return None;
+        }
+        if intro.paired.get(&m.who).is_some_and(|w| *w >= at) {
+            return None;
+        }
+    }
+    let peer = inner.peer(&m.who);
+    let own = peer.as_ref().is_some_and(|p| p.rights.is_mine());
+    let was_own = own || before.is_some_and(|s| s.was_own);
+    intro.say(m.who, Said { guest: !m.own, at, was_own });
+    // Not back to the one that said it.
+    let word = if m.own { Word::Own } else { Word::Guest };
+    intro.words(talk).insert((m.who, word));
+    keep(inner, &intro);
+    let name = peer.map(|p| p.name.as_str().to_owned());
+    let by = inner.peer(&from).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
+    if m.own {
+        // Given back only what the word "guest" took here: a device that was never his own here stays what it is.
+        let back = before.is_some_and(|s| s.guest && s.was_own) && !own && !intro.by.contains_key(&m.who);
+        let name = name.filter(|_| back)?;
+        lock(&inner.door).allow(&m.who, Rights::MINE);
+        return Some(Stood::Own { name, by });
+    }
+    let (went, also) = lower(inner, &intro, m.who);
+    let changed = own || went || !also.is_empty();
+    changed.then(|| Stood::Guest { name: name.unwrap_or_default(), by, lowered: Lowered { went, also } })
+}
+
+// ---------------------------------------------------------------- installed again
+
+/// An own device said which app on which machine it is. The door has seen that it is one.
+pub(crate) fn marked(inner: &Inner, from: DeviceId, m: &MachineMark) {
+    // Sixty-four times the same letter is no machine.
+    if m.mark.iter().all(|b| *b == m.mark[0]) {
+        return;
+    }
+    let mut intro = lock(&inner.intro);
+    let here: HashSet<DeviceId> = lock(&inner.door).peers().map(|p| *p.0).collect();
+    intro.marks.retain(|k, _| here.contains(k));
+    intro.marks.insert(from, (m.mark, now_ms()));
+    keep(inner, &intro);
+}
+
+/// Whether this device ever said which machine it is: then a new key of the same app is known without asking anybody.
+pub(crate) fn has_mark(inner: &Inner, id: &DeviceId) -> bool {
+    lock(&inner.intro).marks.contains_key(id)
+}
+
+/// A device whose place a new one took.
+pub(crate) struct Replaced {
+    pub old: DeviceId,
+    pub new: DeviceId,
+    pub name: String,
+}
+
+fn heard(talks: &[Arc<Talk>], id: &DeviceId) -> Option<u64> {
+    let theirs = talks.iter().filter(|t| t.peer() == *id);
+    theirs.map(|t| t.counts().iter().map(|c| c.2).sum::<u64>()).reduce(|a, b| a + b)
+}
+
+/// Note which devices still speak. After a pause of our own nobody can say when they did: counted anew.
+fn note_alive(intro: &mut Intro, talks: &[Arc<Talk>]) {
+    let steady = intro.looked.replace(Instant::now()).is_some_and(|t| t.elapsed() < Duration::from_secs(1));
+    let now = now_ms();
+    for id in intro.marks.keys() {
+        let Some(count) = heard(talks, id) else { continue };
+        let a = intro.alive.entry(*id).or_insert((count, 0));
+        if count > a.0 && steady {
+            a.1 = now;
+        }
+        a.0 = count;
+    }
+}
+
+/// The keeper's round: an own device, paired by hand and connected, that has the mark of another own entry which was
+/// there before it and has not been heard of since, is that same app, installed again.
+pub(crate) fn replaced(inner: &Inner) -> Option<Replaced> {
+    let twins = |intro: &Intro| -> Vec<(DeviceId, DeviceId)> {
+        let all = || intro.marks.iter().filter(|(_, (m, _))| !intro.shared.contains(m));
+        all().flat_map(|(new, (m, _))| {
+            all().filter(move |(old, (o, _))| *old != new && o == m).map(move |(old, _)| (*new, *old))
+        })
+        .collect()
+    };
+    let talks = inner.state().talks.clone();
+    {
+        let mut intro = lock(&inner.intro);
+        note_alive(&mut intro, &talks);
+        if twins(&intro).is_empty() {
+            return None;
+        }
+    }
+    let ready: HashSet<DeviceId> = talks.iter().filter(|t| t.is_ready()).map(|t| t.peer()).collect();
+    let good: HashSet<DeviceId> =
+        ready.into_iter().filter(|id| speaker(inner, *id).believed_removing()).collect();
+    let mut intro = lock(&inner.intro);
+    for (new, old) in twins(&intro) {
+        let came = intro.paired.get(&new).copied().unwrap_or(0);
+        let own = inner.peer(&old).is_some_and(|p| p.rights.is_mine());
+        if !own || !good.contains(&new) || intro.paired.get(&old).copied().unwrap_or(0) >= came {
+            continue;
+        }
+        let (mark, last) = intro.marks[&old];
+        // A key that is gone says nothing any more. This one spoke after the new one had been paired: both live.
+        let last = last.max(intro.alive.get(&old).map_or(0, |a| a.1));
+        let connected = heard(&talks, &old);
+        let first = connected.map(|n| {
+            *intro.waits.entry((new, old)).or_insert_with(|| {
+                // Asked at once, before it can go: one that lives answers this. The token is no time of ours.
+                for t in talks.iter().filter(|t| t.peer() == old) {
+                    let _ = t.send(&Ping { token: u64::MAX }.into());
+                }
+                n
+            })
+        });
+        if last >= came || connected > first {
+            intro.shared.insert(mark);
+            keep(inner, &intro);
+            continue;
+        }
+        // Its connection may outlast it by a while: looked at again.
+        if connected.is_some() {
+            continue;
+        }
+        // What the old one had brought hangs on the new one now.
+        intro.by.values_mut().filter(|b| **b == old).for_each(|b| *b = new);
+        intro.waits.clear();
+        forget(&mut intro, old, now_ms(), true);
+        keep(inner, &intro);
+        drop_brought(inner, &intro, old);
+        let name = inner.peer(&new).map(|p| p.name.as_str().to_owned()).unwrap_or_default();
+        return Some(Replaced { old, new, name });
+    }
+    None
 }
 
 #[cfg(test)]

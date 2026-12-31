@@ -260,6 +260,8 @@ pub fn all() -> Vec<Message> {
         BarNow { req, now: good(Private::new("{}")) }.into(),
         BarIcon { req, app: Line::tidy("krita"), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         BarSaid { req, act: BarAct::Switch, error: Line::tidy("That window is closed.") }.into(),
+        MachineMark { mark: [7; 32] }.into(),
+        Standing { who: me, own: false, age_ms: 1500 }.into(),
         ClipOffer {
             clip: req,
             origin: me,

@@ -125,6 +125,8 @@ pub(crate) struct Inner {
     pub bars: Mutex<crate::bar::Bars>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
+    /// Which app on which machine this is. Never logged and never sent as it is.
+    pub machine: Option<crate::Machine>,
     pub plays: Mutex<crate::plays::Plays>,
     pub hops: Mutex<crate::hop::Hops>,
     pub texts: Mutex<crate::texts::Texts>,
@@ -270,6 +272,7 @@ pub(crate) fn start(
     let plays = crate::plays::load(&config.data_dir);
     let bars = crate::bar::load(&config.data_dir);
     let think = crate::think::Think::load(&config.data_dir);
+    let host = config.host.unwrap_or_else(|| Arc::new(NoHost));
     let inner = Arc::new(Inner {
         me,
         speaks,
@@ -280,7 +283,8 @@ pub(crate) fn start(
         door,
         net: Arc::new(net),
         courier,
-        host: config.host.unwrap_or_else(|| Arc::new(NoHost)),
+        machine: host.machine(),
+        host,
         jobs: Mutex::new(Jobs::load(&config.data_dir)),
         data_dir: config.data_dir,
         receive_dir: Mutex::new(receive_dir),
@@ -635,7 +639,7 @@ impl Inner {
     }
 
     /// True when the conversation is over.
-    fn heard(self: &Arc<Self>, talk: &Arc<Talk>, heard: Heard) -> bool {
+    pub(crate) fn heard(self: &Arc<Self>, talk: &Arc<Talk>, heard: Heard) -> bool {
         let peer = talk.peer();
         match heard {
             Heard::Ready => {
@@ -816,6 +820,7 @@ impl Inner {
             }
             self.call_absent();
             crate::intro::pass(self);
+            crate::commands::take_place(self);
             crate::plays::pass(self, self.resting.load(Ordering::SeqCst));
             crate::remote::look_at_field(self);
             crate::power::pass(self);

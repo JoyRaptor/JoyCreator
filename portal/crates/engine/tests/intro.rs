@@ -17,7 +17,9 @@ fn has(n: &Node, name: &str) -> Option<Value> {
 
 /// `a` and `b`, already paired, mark each other as own. `other` helpers assume one device; these go by name.
 fn own(a: &Node, b: &Node, a_name: &str, b_name: &str) {
-    let id = |n: &Node, name: &str| until(name, || has(n, name).filter(|d| d["state"] == "online")).clone()["id"].clone();
+    // Two may have the name: the one that is here.
+    let online = |n: &Node, name: &str| n.devices().into_iter().find(|d| d["name"] == name && d["state"] == "online");
+    let id = |n: &Node, name: &str| until(name, || online(n, name))["id"].clone();
     let (at_b, at_a) = (id(a, b_name), id(b, a_name));
     a.ok("set_mine", json!({"id": at_b, "mine": true}));
     b.ok("set_mine", json!({"id": at_a, "mine": true}));
@@ -41,6 +43,7 @@ fn pair_more(a: &Node, b: &Node, b_name: &str) {
 fn own_devices_are_introduced_only_with_the_setting_on_and_removals_reach_one_that_was_away() {
     let (a, b, c) = (Device::new("Desk"), Device::new("Phone"), Device::new("Laptop"));
     let (na, nb, nc) = (a.start(), b.start(), c.start());
+    all_off(&[&na, &nb, &nc]);
     pair(&na, &nb);
     own(&na, &nb, "Desk", "Phone");
     pair_more(&na, &nc, "Laptop");
@@ -69,6 +72,14 @@ fn own_devices_are_introduced_only_with_the_setting_on_and_removals_reach_one_th
     assert_eq!(nb.event("removed_by", |_| true)["by"], "Desk");
     std::thread::sleep(std::time::Duration::from_secs(1));
     assert!(has(&nb, "Laptop").is_none(), "it does not come back");
+}
+
+/// For those who are more private.
+fn all_off(nodes: &[&Node]) {
+    for n in nodes {
+        assert_eq!(n.ok("introduce", json!({}))["on"], true, "on by itself");
+        assert_eq!(n.ok("introduce", json!({"on": false}))["on"], false);
+    }
 }
 
 fn bytes(id: &str) -> [u8; 32] {
@@ -143,17 +154,20 @@ fn a_device_that_lies_gets_nowhere_and_what_it_brought_goes_with_it() {
     assert_eq!(has(&na, "Laptop").unwrap()["added_by"], "Liar");
     pair_fresh(&na, &nc, "Laptop");
     until("by hand", || has(&na, "Laptop").filter(|d| d["added_by"].is_null() && d["mine"] == false).map(drop));
-    // Five an hour: two are used.
-    for n in 2..=8 {
+    // Twenty an hour: two are used.
+    for n in 12..=40 {
         lie(&nb, "Desk", [n; 32], &format!("Extra {n}"));
     }
     settle();
-    assert_eq!(names_of(&na), ["Extra 2", "Extra 3", "Extra 4", "Friend", "Laptop", "Liar"]);
+    let extras: Vec<String> = (12..30).map(|n| format!("Extra {n}")).collect();
+    let mut now = extras.clone();
+    now.extend(["Friend", "Laptop", "Liar"].map(str::to_owned));
+    assert_eq!(names_of(&na), now);
     // Removing the liar takes what it brought, and says so.
     let answer = na.ok("forget", json!({"id": id_of(&na, "Liar"), "everywhere": true}));
     let mut also: Vec<&str> = answer["also"].as_array().unwrap().iter().map(|g| g["name"].as_str().unwrap()).collect();
     also.sort();
-    assert_eq!(also, ["Extra 2", "Extra 3", "Extra 4"]);
+    assert_eq!(also, extras);
     assert_eq!(names_of(&na), ["Friend", "Laptop"]);
     // A removed one paired by hand again stays, also after a restart.
     na.ok("forget", json!({"id": id_of(&na, "Friend"), "everywhere": true}));
@@ -210,12 +224,14 @@ fn the_door_decides_and_only_what_was_introduced_can_be_taken_back() {
 fn a_device_that_switches_on_late_is_still_told() {
     let (a, b, c) = (Device::new("Desk"), Device::new("Phone"), Device::new("Laptop"));
     let (na, nb, nc) = (a.start(), b.start(), c.start());
+    all_off(&[&na, &nb, &nc]);
     pair(&na, &nb);
     own(&na, &nb, "Desk", "Phone");
     pair_fresh(&na, &nc, "Laptop");
     own(&na, &nc, "Desk", "Laptop");
     na.ok("introduce", json!({"on": true}));
     settle();
+    assert!(has(&nb, "Laptop").is_none() && has(&nc, "Phone").is_none());
     nb.ok("introduce", json!({"on": true}));
     nc.ok("introduce", json!({"on": true}));
     until("told after all", || (has(&nb, "Laptop").is_some() && has(&nc, "Phone").is_some()).then_some(()));
@@ -225,6 +241,7 @@ fn a_device_that_switches_on_late_is_still_told() {
 fn only_here_stays_here_and_everywhere_reaches_the_owners_other_devices_without_any_setting() {
     let (a, b, c, f) = (Device::new("Desk"), Device::new("Phone"), Device::new("Laptop"), Device::new("Friend"));
     let (na, nb, nc, nf) = (a.start(), b.start(), c.start(), f.start());
+    all_off(&[&na, &nb, &nc, &nf]);
     pair(&na, &nb);
     own(&na, &nb, "Desk", "Phone");
     pair_fresh(&na, &nc, "Laptop");

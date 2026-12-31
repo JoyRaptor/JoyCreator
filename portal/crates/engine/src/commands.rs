@@ -151,6 +151,13 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             cleanup(inner, id);
             Ok(json!({"also": crate::intro::names(&also)}))
         }
+        "demote" => {
+            let id = device(inner, args, "id")?;
+            let done = crate::intro::demote(inner, id);
+            let answer = json!({"removed": done.went, "also": crate::intro::names(&done.also)});
+            lowered(inner, id, &done);
+            Ok(answer)
+        }
         "introduce" => Ok(crate::intro::setting(inner, args["on"].as_bool())),
         "background" => {
             let on = args["on"].as_bool().ok_or("\"on\" is missing.")?;
@@ -420,7 +427,56 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     inner.list_changed();
 }
 
+/// What was his own is a guest now, or gone: all that only an own device may have ends at once, both ways.
+fn lowered(inner: &Arc<Inner>, id: DeviceId, done: &crate::intro::Lowered) {
+    done.also.iter().for_each(|g| cleanup(inner, g.0));
+    if done.went {
+        return cleanup(inner, id);
+    }
+    // The door refuses it from its next message on. What runs is ended here, not when a thread next looks, and the
+    // conversation with it: the two meet again as what they are now.
+    for talk in inner.talks(id) {
+        for heard in talk.tick(inner.now_ms()) {
+            inner.heard(&talk, heard);
+        }
+        talk.link().close();
+    }
+    crate::think::revoked(inner, id);
+    crate::folders::forget_device(inner, id);
+    inner.list_changed();
+}
+
+/// Another own device passed on what he said of this one.
+pub(crate) fn stood(inner: &Arc<Inner>, id: DeviceId, s: crate::intro::Stood) {
+    match s {
+        crate::intro::Stood::Guest { name, by, lowered: done } => {
+            lowered(inner, id, &done);
+            inner.emit(
+                "demoted",
+                json!({"id": hex(&id.0), "name": name, "by": by, "removed": done.went,
+                       "also": crate::intro::names(&done.also)}),
+            );
+        }
+        crate::intro::Stood::Own { name, by } => {
+            own_now(inner, id);
+            inner.emit("mine_again", json!({"id": hex(&id.0), "name": name, "by": by}));
+        }
+    }
+}
+
+/// An app that was installed again takes the place of the entry it had before, here and on every own device.
+pub(crate) fn take_place(inner: &Arc<Inner>) {
+    while let Some(r) = crate::intro::replaced(inner) {
+        crate::clips::carry(inner, r.old, r.new);
+        crate::plays::carry(inner, r.old, r.new);
+        crate::colors::carry(inner, r.old, r.new);
+        cleanup(inner, r.old);
+        inner.emit("replaced", json!({"id": hex(&r.new.0), "name": r.name, "old": hex(&r.old.0)}));
+    }
+}
+
 fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, String> {
+    crate::intro::by_hand(inner, id, mine);
     {
         let mut door = lock(&inner.door);
         // "Mine" never turns asking the AI on; said again it does not turn it off either.
@@ -428,24 +484,28 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         door.allow(&id, if mine { Rights::MINE.with(Right::Think, think) } else { Rights::CAREFUL });
     }
     // The conversation tells the device at its next look, and stops what needed a lost right.
-    for talk in inner.talks(id) {
-        if mine {
-            crate::clips::offer_all(inner, &talk);
-        }
-    }
     if mine {
-        crate::walls::listen(inner, id);
-        crate::power::listen(inner, id);
-        crate::whereabouts::pass(inner);
-        crate::pads::pass(inner);
-        crate::folders::meet(inner, id);
-        crate::think::listen(inner, id);
+        own_now(inner, id);
     } else {
         crate::think::revoked(inner, id);
         crate::folders::forget_device(inner, id);
+        inner.list_changed();
     }
-    inner.list_changed();
     Ok(json!({}))
+}
+
+/// It has just become his own.
+fn own_now(inner: &Arc<Inner>, id: DeviceId) {
+    for talk in inner.talks(id) {
+        crate::clips::offer_all(inner, &talk);
+    }
+    crate::walls::listen(inner, id);
+    crate::power::listen(inner, id);
+    crate::whereabouts::pass(inner);
+    crate::pads::pass(inner);
+    crate::folders::meet(inner, id);
+    crate::think::listen(inner, id);
+    inner.list_changed();
 }
 
 fn receive_folder(inner: &Arc<Inner>, path: Option<&str>) -> Result<Value, String> {

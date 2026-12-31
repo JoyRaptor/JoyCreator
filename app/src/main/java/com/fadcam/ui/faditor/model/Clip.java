@@ -1041,6 +1041,22 @@ public class Clip implements AudioParams, MotionBlurItem {
     public void setFlipHorizontal(boolean flip) { flipHorizontal = flip; }
     public void setFlipVertical(boolean flip) { flipVertical = flip; }
 
+    /** Its mirrors are laid on before its turn: on a clip on its side, one left to right is seen top to bottom. */
+    private boolean onItsSide() { return !imageClip && rotationDegrees % 180 != 0; }
+
+    /** Mirrored left to right, as the turned picture is seen. */
+    public boolean isSeenFlippedAcross() { return onItsSide() ? flipVertical : flipHorizontal; }
+
+    /** Mirrored top to bottom, as the turned picture is seen. */
+    public boolean isSeenFlippedDown() { return onItsSide() ? flipHorizontal : flipVertical; }
+
+    /** Sets both mirrors, said of the picture as it is seen. */
+    public void setSeenFlips(boolean across, boolean down) {
+        boolean side = onItsSide();
+        flipHorizontal = side ? down : across;
+        flipVertical = side ? across : down;
+    }
+
     public void setCropPreset(@NonNull String preset) { cropPreset = preset; }
 
     /** Four sides of the person's own, as parts of the picture; that makes the crop "custom". */

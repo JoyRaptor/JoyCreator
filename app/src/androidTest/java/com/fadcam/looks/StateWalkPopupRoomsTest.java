@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
@@ -27,6 +28,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +50,7 @@ public final class StateWalkPopupRoomsTest {
         File film = new File(Look.app().getCacheDir(), "TEST-walk-popup.mp4");
         try {
             app.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+            picker(false);   // else the folder question lies over the main screen
             MotionFootageTransitionTest.film(film, 640, 360, 60);
             look.step("lobby", () -> room("lobby", open(MainActivity.class, new Intent()), true));
             look.step("camera-filling-the-screen", () -> {
@@ -59,6 +62,7 @@ public final class StateWalkPopupRoomsTest {
             look.step("player", () -> room("player", open(PlayerActivity.class, new Intent().setData(Uri.fromFile(film))), false));
             look.step("joybrush", () -> room("joybrush", open(JoyBrushActivity.class, new Intent()), false));
         } finally {
+            picker(true);
             app.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, first).putBoolean(Constants.COMPLETED_ONBOARDING_KEY, done).commit();
             film.delete();
         }
@@ -79,15 +83,15 @@ public final class StateWalkPopupRoomsTest {
     /** {@code bars}: the room shows Android's bars, so its pop-ups must too. Everything is looked at before anything is judged. */
     private void room(String name, Activity a, boolean bars) throws Exception {
         List<String> wrong = new ArrayList<>();
-        see(name + "-alone", bars, wrong);
+        see(name + "-alone", a, bars, wrong);
         AlertDialog[] d = {null};
         Look.main(() -> d[0] = StudioDialog.builder(a).kind(DialogKind.YES_NO).setTitle("TEST pop-up").setMessage("Only a look at the edges.")
                 .setPositiveButton(R.string.studio_ui_close, null).setNegativeButton(R.string.studio_ui_cancel, null).show());
         Look.sleep(2500);
-        see(name + "-popup", bars, wrong);
+        see(name + "-popup", a, bars, wrong);
         Look.main(() -> d[0].dismiss());
         Look.sleep(2500);
-        see(name + "-popup-closed", bars, wrong);
+        see(name + "-popup-closed", a, bars, wrong);
         BottomSheetDialog[] s = {null};
         Look.main(() -> {
             s[0] = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
@@ -100,14 +104,15 @@ public final class StateWalkPopupRoomsTest {
             s[0].show();
         });
         Look.sleep(2500);
-        see(name + "-sheet", bars, wrong);
+        see(name + "-sheet", a, bars, wrong);
         Look.main(() -> s[0].dismiss());
         Look.sleep(2500);
-        see(name + "-sheet-closed", bars, wrong);
+        see(name + "-sheet-closed", a, bars, wrong);
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
     }
 
-    private void see(String name, boolean bars, List<String> wrong) throws Exception {
+    private void see(String name, Activity room, boolean bars, List<String> wrong) throws Exception {
+        if (Look.resumed() != room) { look.shot(name + "-covered"); throw new AssertionError(name + ": another screen lies over the room: " + Look.resumed()); }
         boolean[] is = {false, false};
         Look.main(() -> {
             List<View> all = Look.roots();
@@ -122,5 +127,15 @@ public final class StateWalkPopupRoomsTest {
         look.shot(name);
         if (is[0] != bars) wrong.add(name + ": the clock's bar is " + (is[0] ? "up" : "gone"));
         if (is[1] != bars) wrong.add(name + ": the buttons' bar is " + (is[1] ? "up" : "gone"));
+    }
+
+    private static void picker(boolean on) {
+        for (String p : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) {
+            try (ParcelFileDescriptor out = Look.ins().getUiAutomation().executeShellCommand("pm " + (on ? "enable" : "disable-user") + " --user 0 " + p);
+                 FileInputStream in = new FileInputStream(out.getFileDescriptor())) {
+                byte[] b = new byte[512];
+                while (in.read(b) > 0) { /* until the command is done */ }
+            } catch (Exception ignored) { }
+        }
     }
 }

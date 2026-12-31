@@ -7,7 +7,7 @@ import org.junit.runner.RunWith;
 
 /** "Crop or resize the page": the note with Done is there as long as the frame is, and goes with it. */
 @RunWith(AndroidJUnit4.class)
-public class JoyBrushCropDoneTest extends JoyBrushDaily {
+public class JoyBrushCropDoneTest extends JoyBrushExports {
     private static final String NOTE = "Drag an edge to crop";
 
     private boolean frame() { return seen("Drag to resize") != null; }

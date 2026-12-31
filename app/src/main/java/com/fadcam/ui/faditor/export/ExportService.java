@@ -287,6 +287,26 @@ public class ExportService extends Service {
         }
     }
 
+    /** Written only by the side that asks, read only there: the export's process has the ledger to itself. */
+    private static final String ASKED = "faditor_export_asked";
+
+    /**
+     * Asks for an export. On a very slow device Android can end the export's process before the service has run a line; that it
+     * was asked for is on disk first, so the death is still told ({@link #lastExportVerdict}).
+     *
+     * @throws RuntimeException Android refused the start (the app is behind)
+     */
+    public static void ask(@NonNull Context context, @NonNull Intent start, @Nullable String projectId) {
+        android.content.SharedPreferences asked = context.getSharedPreferences(ASKED, MODE_PRIVATE);
+        asked.edit().putLong("at", System.currentTimeMillis()).putString("project_id", projectId).commit();
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(context, start);
+        } catch (RuntimeException refused) {
+            asked.edit().clear().commit();
+            throw refused;
+        }
+    }
+
     /**
      * STU-1n: is the export process still there to finish an export? Its process must be alive;
      * below Android 14 its ongoing notice must be up too (from 14 on a person may swipe that notice
@@ -294,23 +314,29 @@ public class ExportService extends Service {
      * {@link ExportLiveness#GRACE_MS} of "no" before believing it.
      */
     public static boolean isAlive(@NonNull Context context) {
-        boolean process = false;
+        Boolean there = processThere(context);
+        if (there == null) return true;   // cannot tell: never call an export dead on a guess
+        return there && (Build.VERSION.SDK_INT >= 34 || isRunning(context));
+    }
+
+    /** Whether the export's process exists, still loading or not; null when that cannot be told. */
+    @Nullable
+    private static Boolean processThere(@NonNull Context context) {
         try {
             android.app.ActivityManager am =
                     (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             java.util.List<android.app.ActivityManager.RunningAppProcessInfo> procs =
                     am == null ? null : am.getRunningAppProcesses();
-            if (procs == null) return true;   // cannot tell: never call an export dead on a guess
+            if (procs == null) return null;
             String name = context.getPackageName() + ":export";
             for (android.app.ActivityManager.RunningAppProcessInfo p : procs) {
-                if (name.equals(p.processName)) { process = true; break; }
+                if (name.equals(p.processName)) return true;
             }
+            return false;
         } catch (Exception e) {
             FLog.w(TAG, "isAlive process check failed", e);
-            return true;
+            return null;
         }
-        if (!process) return false;
-        return Build.VERSION.SDK_INT >= 34 || isRunning(context);
     }
 
     /**
@@ -328,8 +354,9 @@ public class ExportService extends Service {
     public static ExportLiveness.Verdict lastExportVerdict(@NonNull Context context) {
         try {
             android.content.SharedPreferences prefs = freshLedger(context);
-            return ExportLiveness.verdict(prefs.getLong("running_started_at", 0L),
-                    prefs.getLong("last_export_time", 0L), isAlive(context));
+            return ExportLiveness.verdict(context.getSharedPreferences(ASKED, MODE_PRIVATE).getLong("at", 0L),
+                    prefs.getLong("running_started_at", 0L), prefs.getLong("last_export_time", 0L),
+                    System.currentTimeMillis(), isAlive(context), !Boolean.FALSE.equals(processThere(context)));
         } catch (Exception e) {
             FLog.w(TAG, "lastExportVerdict failed", e);
             return ExportLiveness.Verdict.ENDED;
@@ -341,7 +368,9 @@ public class ExportService extends Service {
     public static String diedExportProjectId(@NonNull Context context) {
         if (lastExportVerdict(context) != ExportLiveness.Verdict.DIED) return null;
         try {
-            return freshLedger(context).getString("running_project_id", null);
+            android.content.SharedPreferences ledger = freshLedger(context), asked = context.getSharedPreferences(ASKED, MODE_PRIVATE);
+            if (asked.getLong("at", 0L) > ledger.getLong("running_started_at", 0L)) return asked.getString("project_id", null);   // never begun
+            return ledger.getString("running_project_id", null);
         } catch (Exception e) {
             return null;
         }

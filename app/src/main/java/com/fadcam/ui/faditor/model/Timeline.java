@@ -104,6 +104,12 @@ public class Timeline {
      * blend starts (true). The rule is {@link TransitionCaptionFade}.
      */
     private boolean captionsEndAtCut = false;
+    /** This project's own tape settings (cc.joycreator.tape.TapeLook); null = made before a project kept its own. */
+    @Nullable
+    private String tapeLook;
+
+    @Nullable public String getTapeLook() { return tapeLook; }
+    public void setTapeLook(@Nullable String look) { tapeLook = look; }
 
     /**
      * The "before" map of the OUTERMOST open structural bracket — see {@link #beginStructural()}.

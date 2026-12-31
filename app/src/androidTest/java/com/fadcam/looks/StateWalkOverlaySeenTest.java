@@ -113,7 +113,6 @@ public final class StateWalkOverlaySeenTest {
             Bitmap under = h.preview(500, "under");
             @SuppressWarnings("unchecked") java.util.Map<String, Integer> programs =
                     (java.util.Map<String, Integer>) Look.get(h.a.findViewById(R.id.fx_preview_view), "pipPrograms");
-            Look.main(() -> programs.put("o--m1", 0));   // as FxPreviewTextureView.pipProgramFor notes a refused one
             h.tool("Add");
             h.press(h.look.want("Video overlay", 6000));
             h.press(h.look.want("Browse device", 15_000));
@@ -121,10 +120,15 @@ public final class StateWalkOverlaySeenTest {
             h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
             for (int i = 0; i < 300 && (overlays(h) == 0 || Look.resumed() != h.a); i++) Look.sleep(100);
             if (overlays(h) != 1) throw new AssertionError("the film is not on top: " + overlays(h) + " there");
-            Look.sleep(8000);
-            h.playhead(600);   // the hand-over to the composite waits for a tick when nothing plays
+            // Noted as FxPreviewTextureView.pipProgramFor notes a refused program; again and again, for the composite forgets it as it starts.
+            boolean taken = false;
+            for (int i = 0; i < 400 && !taken; i++) {
+                programs.put("o--m1", 0);
+                if (i == 200) h.playhead(600);   // the hand-over may wait for a tick when nothing plays
+                Look.sleep(50);
+                taken = (Boolean) Look.get(Look.get(h.a, "overlayVideoLayer"), "fxRouted");
+            }
             Look.sleep(4000);
-            boolean taken = (Boolean) Look.get(Look.get(h.a, "overlayVideoLayer"), "fxRouted");
             if (!taken || !Integer.valueOf(0).equals(programs.get("o--m1"))) throw new AssertionError("the composite did not take the player, or drew after all: this shows nothing");
             h.look.step("never-drawn", () -> seen(h, "never-drawn", under));
             h.end();

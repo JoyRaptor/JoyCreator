@@ -9,6 +9,8 @@
 //! - [`guard`]: the rules. Only a ticked device, only while Windows says the session is locked, never at
 //!   a permission box, one device at a time, at a human pace, and the computer shows that someone is there.
 //! - [`noise`]: the sealed way between a device and the service, by an established library.
+//! - [`carry`]: the few things the carrier may say to the service, one message in and one out.
+//! - [`store`]: the service's own key, made at its first start, and the list it reads.
 //! - [`win`] (Windows): what is showing by Windows' own word, and a press as Windows' input.
 //! - [`pipe`] (Windows): the local channel and who may open it. A thin fence, said plainly.
 //!
@@ -16,12 +18,14 @@
 
 #![deny(unsafe_code)]
 
+pub mod carry;
 pub mod guard;
 pub mod noise;
 #[cfg(windows)]
 #[allow(unsafe_code)]
 pub mod pipe;
 pub mod press;
+pub mod store;
 pub mod tick;
 pub mod ticked;
 #[cfg(windows)]

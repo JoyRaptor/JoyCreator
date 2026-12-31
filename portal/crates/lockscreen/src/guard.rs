@@ -36,6 +36,11 @@ pub trait Desktop {
     fn press(&self, press: &Press) -> bool;
     /// Shows on the computer's own screen that this device is at the lock screen, or takes the sign away.
     fn sign(&self, device: Option<&str>);
+    /// The screen's picture, if it changed since it was last asked for. The guard asks only for a
+    /// device that is sitting, and only while the lock screen is what shows.
+    fn picture(&self) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 /// The sealed way between one device and this service, after the handshake. The real one is an
@@ -284,6 +289,22 @@ impl<D: Desktop> Guard<D> {
     pub fn may_show(&mut self, now_ms: u64) -> bool {
         self.look(now_ms);
         self.sitting.is_some()
+    }
+
+    /// What is showing right now, for a carrier that asks before any device sits down.
+    pub fn showing(&self) -> Showing {
+        self.desktop.showing()
+    }
+
+    /// The screen's picture, if there is a new one and it may go out. Sealed piece by piece with
+    /// [`Guard::seal`], which looks again each time.
+    pub fn picture(&mut self) -> Option<Vec<u8>> {
+        // Looked at before and after: a picture taken while the screen changed is not the lock screen's.
+        self.locked().ok()?;
+        self.sitting.as_ref()?;
+        let picture = self.desktop.picture()?;
+        self.locked().ok()?;
+        Some(picture)
     }
 
     /// Whatever carried the device's messages hung up: the sitting is over at once.

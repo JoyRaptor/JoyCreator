@@ -17,6 +17,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.CompositingSpec;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.MotionShutter;
+import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 
 import org.junit.Test;
@@ -34,8 +35,9 @@ import java.util.Locale;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPipLookTest {
-    private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H, MS = 2000, AT = 1000;
-    private static final String[] CASES = {"none", "film", "still", "keyed", "keyed-still", "masked", "bent", "half", "blurred", "blurred-keyed", "cards"};
+    private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H, MS = 1000, AT = 500;
+    /** Few to a film: every small video is a pass over the whole film, and the emulator draws them by software. */
+    private static final String[] FIRST = {"none", "film", "still", "keyed"}, SECOND = {"keyed-still", "masked", "bent", "half"}, THIRD = {"blurred", "blurred-keyed", "cards"};
     private static final int ORANGE = 0xF09018, GREEN = 0xFF20C040;
     /** Of 255 on the average point of the small video: how far the film may lie from the preview, unless it lay further without a look. */
     private static final double NEAR = 6;
@@ -43,10 +45,10 @@ public final class StateWalkPipLookTest {
 
     // ── the project ──────────────────────────────────────────────────────
 
-    private static FaditorProject project(boolean look) throws Exception {
-        FaditorProject p = StateWalkMaskHand.film("small looks " + look, (long) MS * CASES.length);
+    private static FaditorProject project(String[] cases, boolean look) throws Exception {
+        FaditorProject p = StateWalkMaskHand.film("small looks " + look, (long) MS * cases.length);
         p.setMotionBlurEnabled(true);
-        for (int i = 0; i < CASES.length; i++) small(p, CASES[i], (long) MS * i, look && i > 0);
+        for (int i = 0; i < cases.length; i++) small(p, cases[i], (long) MS * i, look && !cases[i].equals("none"));
         return p;
     }
 
@@ -58,8 +60,8 @@ public final class StateWalkPipLookTest {
         c.setOverlayStartMs(from);
         KeyframeSet at = new KeyframeSet();
         if (as.startsWith("blurred")) {
-            at.getOrCreate(KeyframeSet.X).put(from + 800, 0.35f, Easing.LINEAR);
-            at.getOrCreate(KeyframeSet.X).put(from + 1200, 0.65f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.X).put(from + 300, 0.35f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.X).put(from + 700, 0.65f, Easing.LINEAR);
             c.setRigidMotionBlurEnabled(true);
             c.setRigidMotionShutter(new MotionShutter.Controls(360, MotionShutter.Timing.TRAILING, 0, 100));
         } else at.getOrCreate(KeyframeSet.X).put(from, 0.5f, Easing.LINEAR);
@@ -252,21 +254,41 @@ public final class StateWalkPipLookTest {
         } finally { r.release(); }
     }
 
+    /** A moving blurred one is shown sharp at first and then as the film has it, once that one frame is made: it is waited for. */
+    private static Bitmap[] sees(StateWalkMaskHand h, StateWalkEditHand e, String name, String[] cases, long[] at) throws Exception {
+        Bitmap[] b = new Bitmap[at.length];
+        for (int i = 0; i < at.length; i++) {
+            b[i] = e.see(at[i], name);
+            if (!cases[i].startsWith("blurred")) continue;
+            Bitmap sharp = b[i];
+            for (int k = 0; k < 25 && StateWalkMaskHand.off(b[i], sharp) < 0.01; k++) { Look.sleep(1000); b[i] = h.glance(); }
+            h.look.info(name + ", " + cases[i] + ": the paused picture became another on " + StateWalkMaskHand.off(b[i], sharp) + " of its points");
+            h.save(b[i], name + "-settled-" + at[i]);
+        }
+        return b;
+    }
+
     // ── the walks ────────────────────────────────────────────────────────
 
-    @Test public void eachSmallVideoShowsItsLook() throws Exception {
-        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-looks")) {
+    @Test public void plainStillAndKeyed() throws Exception { looks("walk-small-looks-1", FIRST); }
+
+    @Test public void maskedBentAndHalfSeen() throws Exception { looks("walk-small-looks-2", SECOND); }
+
+    @Test public void movingWithBlurAndCards() throws Exception { looks("walk-small-looks-3", THIRD); }
+
+    private void looks(String group, String[] cases) throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand(group)) {
             StateWalkEditHand e = new StateWalkEditHand(h);
             e.s.ownFilms();
-            long[] at = new long[CASES.length];
+            long[] at = new long[cases.length];
             for (int i = 0; i < at.length; i++) at[i] = (long) MS * i + AT;
-            h.open(project(false));
-            Bitmap[] plain = e.sees("0-plain", at), plainFilm = frames(h, h.export(), "0-plain", at);
-            h.open(project(true));
-            Bitmap[] seen = e.sees("1-warm", at), film = frames(h, h.export(), "1-warm", at);
+            h.open(project(cases, false));
+            Bitmap[] plain = sees(h, e, "0-plain", cases, at), plainFilm = frames(h, h.export(), "0-plain", at);
+            h.open(project(cases, true));
+            Bitmap[] seen = sees(h, e, "1-warm", cases, at), film = frames(h, h.export(), "1-warm", at);
             for (int i = 0; i < at.length; i++) {
                 int k = i;
-                String as = CASES[i];
+                String as = cases[i];
                 if (as.equals("none")) {
                     h.look.step(as + "-is-as-it-was", () -> {
                         double a = apart(seen[k], plain[k]), b = apart(film[k], plainFilm[k]);
@@ -298,8 +320,8 @@ public final class StateWalkPipLookTest {
             e.s.ownFilms();
             Bitmap[] seen = new Bitmap[2], film = new Bitmap[2];
             for (int i = 0; i < 2; i++) {
-                FaditorProject p = StateWalkMaskHand.film("lifted " + i, 4000);
-                Clip c = StateWalkShapeHand.clip('A', MS);
+                FaditorProject p = StateWalkMaskHand.film("lifted " + i, 3000);
+                Clip c = StateWalkShapeHand.clip('A', 2000);
                 if (i == 1) warm(c);
                 p.getTimeline().addClip(c);
                 h.open(p);
@@ -310,13 +332,13 @@ public final class StateWalkPipLookTest {
                 if (h.project().getTimeline().getOverlayClips().size() != 1) throw new AssertionError("the clip was not lifted");
                 Clip up = h.project().getTimeline().getOverlayClips().get(0);
                 h.look.info("lifted, it starts at " + up.getOverlayStartMs() + " ms, look " + up.getEffectStack().getLutId());
-                Look.main(() -> up.moveOverlayTo(1000));      // over the blue film, where the film cannot end under it
+                Look.main(() -> up.moveOverlayTo(500));      // over the blue film, where the film cannot end under it
                 Look.call(h.a, "refreshOverlayPreview");
                 Look.call(h.a, "scheduleAutoSave");
                 Look.sleep(3000);
-                h.leaveAndReopen();
-                seen[i] = e.see(2000, i == 0 ? "0-plain" : "1-warm");
-                film[i] = frames(h, h.export(), i == 0 ? "0-plain" : "1-warm", new long[]{2000})[0];
+                h.open(new ProjectStorage(Look.app()).load(p.getId()));
+                seen[i] = e.see(1500, i == 0 ? "0-plain" : "1-warm");
+                film[i] = frames(h, h.export(), i == 0 ? "0-plain" : "1-warm", new long[]{1500})[0];
                 Look.sleep(8000);
             }
             h.look.step("in-the-preview", () -> shows(h, "lifted, preview", "lifted", seen[0], seen[1], StateWalkMaskHand.BLUE));

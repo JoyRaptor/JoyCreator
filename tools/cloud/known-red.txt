@@ -20,8 +20,8 @@ com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAStill2 | fx-sti
 # Faults of the app, each with its open row in tasks/POINTS.md: on a phone they are there too. Keys was read in runs 52928294327 and
 # 52948389798, TitleFit in 52928294327 and 52940660631.
 com.fadcam.looks.StateWalkTitleFitTest#caseAndWidth | walk-title-fit 2-each-case-looks-its-own: java.lang.AssertionError: widths 0.33749998, 0.378125, 0.42187503, 0.42187503 | the app: STU-smallcaps, small caps look like all caps | the row's mend
-# Studio walk 7. All three were read in runs 52991974279 and 53001763322, the same words in both.
-com.fadcam.looks.StateWalkRegionTest#madeByHandAndLooped | walk-region 7-a-tap-on-the-time-drops-a-bookmark: java.lang.AssertionError: the film stands at 2500, the playhead's top reads 2456; Region 1 1500-4600; loop on, 1 bookmarks at 2456, 1 steps | the app: STU-w6small, after Play and Pause the playhead's top reads too early and a bookmark lands there | the row's mend
+# Studio walk 7. Both were read in runs 52991974279 and 53001763322, the same words in both. (The region walk's line went out with
+# STU-w6small's mend: it passes on joy-creator 31fa811d87, run 53025194596.)
 com.fadcam.looks.StateWalkTimerTest#theyCount | walk-timer 1-a-title-can-be-made-a-timer: java.lang.AssertionError: a title's drawer and tools have nothing that makes it a timer or counter | the app: STU-timerhand, a title cannot be made a timer or counter by hand | the row's mend
 cc.joycreator.avatar.emu.SoundWalkTransitionTest#underATransition | checks that failed: [the second clip's fade in under the blend: 3.25 s: 0.00 (set 0.25) <--, 3.50 s: 0.00 (set 0.50) <--, 3.75 s: 0.00 (set 0.75) <--] | the app: STU-transfade, the clip after a transition is silent for the whole blend, so its fade in is not heard | the row's mend
 

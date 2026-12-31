@@ -89,11 +89,12 @@ final class GlPipFrameOverlay {
         this.clip = clip;
         this.editorTimeOffsetMs = editorTimeOffsetMs;
         this.surfaceReader = new SurfaceFrameReader(this.context, clip.getSourceUri());
-        degraded = clip.isImageClip();   // a still has no video to decode: PipFrameOverlay draws it
         motionStartUs = (pieceStartMs + editorTimeOffsetMs) * 1000L;
         motionEndUs = motionStartUs + motionPieceDurationMs * 1000L;
         shutterBreaks = motionPieceDurationMs > 0 && clip.blurOn()
                 && RigidPipMotion.supports(clip) ? RigidPipMotion.fences(clip, motionStartUs, motionEndUs) : null;
+        // A still has no video to decode: PipFrameOverlay draws it, and only its moving blurred frames are drawn here.
+        degraded = clip.isImageClip() && shutterBreaks == null;
     }
 
     void configure(@NonNull Size videoSize) {
@@ -134,6 +135,8 @@ final class GlPipFrameOverlay {
 
         float opacity = RigidPipMotion.opacity(clip, timelineMs);
         if (opacity <= 0.001f) return getTransparentTexture();
+
+        if (clip.isImageClip()) return drawMotion(editorUs, periodUs, opacity) ? overlayTexId : 0;
 
         long sourceMs = clip.overlaySourceMsAt(timelineMs);
         // Surface path — update decoder to this source time
@@ -319,8 +322,10 @@ final class GlPipFrameOverlay {
     private boolean drawMotion(long editorUs, long periodUs, float opacity) {
         if (periodUs <= 0 || motionUnavailable || shutterBreaks == null
                 || editorUs < motionStartUs || editorUs >= motionEndUs) return false;
-        int sourceW = surfaceReader.getDisplayWidth();
-        int sourceH = surfaceReader.getDisplayHeight();
+        boolean still = clip.isImageClip();
+        if (still && !loadStill()) return false;
+        int sourceW = still ? sourceTextureW : surfaceReader.getDisplayWidth();
+        int sourceH = still ? sourceTextureH : surfaceReader.getDisplayHeight();
         if (sourceW <= 0 || sourceH <= 0) return false;
         if (motionSampler == null || sourceW != sampledSourceW || sourceH != sampledSourceH) {
             motionSampler = MotionItemAdapters.pip(clip, frameW, frameH, sourceW, sourceH,
@@ -340,7 +345,7 @@ final class GlPipFrameOverlay {
             float scale = Math.min(1f, limit / Math.max(sourceW, sourceH));
             int width = Math.max(1, Math.round(sourceW * scale));
             int height = Math.max(1, Math.round(sourceH * scale));
-            if (sourceFbo == 0 || sourceTextureW != width || sourceTextureH != height) {
+            if (!still && (sourceFbo == 0 || sourceTextureW != width || sourceTextureH != height)) {
                 releaseMotionSource();
                 sourceTex = GlUtil.createTexture(width, height, false);
                 sourceFbo = GlUtil.createFboForTexture(sourceTex);
@@ -352,10 +357,12 @@ final class GlPipFrameOverlay {
             }
             GLES20.glDisable(GLES20.GL_BLEND);
             GLES20.glDisable(GLES20.GL_CULL_FACE);
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sourceFbo);
-            GLES20.glViewport(0, 0, width, height);
-            // Normalize decoder orientation once for the current decoded frame.
-            drawOes(SOURCE_IDENTITY, 1f);
+            if (!still) {
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sourceFbo);
+                GLES20.glViewport(0, 0, width, height);
+                // Normalize decoder orientation once for the current decoded frame.
+                drawOes(SOURCE_IDENTITY, 1f);
+            }
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
             GLES20.glViewport(0, 0, frameW, frameH);
             shutter.draw(sourceTex, frameW, frameH, plan, 0, opacity);
@@ -368,6 +375,36 @@ final class GlPipFrameOverlay {
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
             if (blend) GLES20.glEnable(GLES20.GL_BLEND);
             if (cull) GLES20.glEnable(GLES20.GL_CULL_FACE);
+        }
+    }
+
+    /** The still as the shutter's source, once: bottom row first, as a decoded frame is copied there (STU-stillkey). */
+    private boolean loadStill() {
+        if (sourceTex != 0) return true;
+        android.graphics.Bitmap b = com.fadcam.ui.faditor.compositor.ImageBaseStillCache.decode(context,
+                clip.getSourceUri(), Math.min(2048, 2 * Math.max(frameW, frameH)));
+        if (b == null) {
+            degraded = true;   // PipFrameOverlay tries it its own way, and says so
+            return false;
+        }
+        android.graphics.Bitmap up = null;
+        try {
+            android.graphics.Matrix flip = new android.graphics.Matrix();
+            flip.setScale(1f, -1f);
+            up = android.graphics.Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), flip, false);
+            sourceTex = GlUtil.createTexture(up.getWidth(), up.getHeight(), false);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sourceTex);
+            android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, up, 0);
+            sourceTextureW = up.getWidth();
+            sourceTextureH = up.getHeight();
+            return true;
+        } catch (GlUtil.GlException | RuntimeException | OutOfMemoryError e) {
+            degraded = true;
+            FLog.w(TAG, "a still's shutter picture failed; drawing sharp", e);
+            return false;
+        } finally {
+            if (up != null && up != b) up.recycle();
+            b.recycle();
         }
     }
 

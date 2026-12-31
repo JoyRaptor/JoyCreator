@@ -412,6 +412,12 @@ public final class LibraryTests {
             eq(12_000L, VideoLengthRule.shown(12_000L, unknown, 5000, 77));
             check(!VideoLengthRule.sure(12_000L, unknown, 5000, 77), "shown, and measured again");
         }
+        // FFprobe is asked only where its ARM code is the machine's own, not where a translator would run it
+        check(VideoLengthRule.ffprobeRuns(new String[]{"arm64-v8a", "armeabi-v7a", "armeabi"}), "a phone");
+        check(VideoLengthRule.ffprobeRuns(new String[]{"armeabi-v7a", "armeabi"}), "an old phone");
+        check(!VideoLengthRule.ffprobeRuns(new String[]{"x86_64", "x86", "arm64-v8a", "armeabi-v7a"}), "not a Chromebook that translates ARM");
+        check(!VideoLengthRule.ffprobeRuns(new String[]{"x86"}), "nor an x86 tablet");
+        check(!VideoLengthRule.ffprobeRuns(new String[0]) && !VideoLengthRule.ffprobeRuns(null), "nor one that does not say");
         eq(12480L, VideoLengthRule.millis("12.480000"));
         eq(600000L, VideoLengthRule.millis(" 600 "));
         for (String bad : new String[]{null, "", "abc", "0", "-3.2", "NaN", "Infinity"}) {

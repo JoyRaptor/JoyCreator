@@ -2790,6 +2790,8 @@ public class ProjectStorage {
             json.addProperty("lastModified", src.getLastModified());
             if (src.isMotionBlurEnabled()) json.addProperty("motionBlurEnabled", true);
             if (src.isTrueLayerOrder()) json.addProperty("layerOrder", "true");
+            // How its sounds' tapes look. An older build reads past it and shows its own settings; saved there, it is gone.
+            if (src.getTimeline().getTapeLook() != null) json.add("tapeLook", com.google.gson.JsonParser.parseString(src.getTimeline().getTapeLook()));
 
             // Serialize timeline with clips
             JsonObject timelineJson = new JsonObject();
@@ -3635,6 +3637,8 @@ public class ProjectStorage {
                     && motionBlurEnabled.getAsJsonPrimitive().isBoolean()) {
                 project.setMotionBlurEnabled(motionBlurEnabled.getAsBoolean());
             }
+            JsonElement tapeLook = obj.get("tapeLook");
+            if (tapeLook != null && tapeLook.isJsonObject()) project.getTimeline().setTapeLook(tapeLook.toString());
             JsonElement layerOrder = obj.get("layerOrder");
             if (layerOrder != null && layerOrder.isJsonPrimitive()
                     && layerOrder.getAsJsonPrimitive().isString()) {

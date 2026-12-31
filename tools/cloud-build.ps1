@@ -469,6 +469,8 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
         Get-Content (Join-Path $dest "instrument.txt") -ErrorAction SilentlyContinue | Where-Object { $_ -match '^(OK|FAILURES|Tests run)' } | ForEach-Object { Write-Host "  $_" }
         Write-Host "  pictures: build\cloud\$($a.name)\pictures\ ; logs: instrument.txt, avatar-log.txt, logcat.txt"
     }
+    . (Join-Path $PSScriptRoot "cloud\class-lines.ps1")
+    Get-MachineLine $dest | ForEach-Object { Write-Host "  $_" }   # an emulator run: which kind of machine it got
     $sum = Join-Path $dest "tests-summary.md"
     if (Test-Path $sum) {
         $lines = @(Get-Content $sum -Encoding UTF8)
@@ -651,12 +653,13 @@ switch ($Cmd) {
         }
         $ok = Wait-Build $id
         # "all" runs as eight shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
+        $got = @()   # what this run brought: older runs lie beside it
         try {
             $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
-            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }
+            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a; $got += $a.name } }
         } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         . (Join-Path $PSScriptRoot "cloud\class-lines.ps1")
-        Get-FetchedClassLines $outDir "avatar-emulator-*" | ForEach-Object { Write-Host "  $_" }
+        Get-FetchedClassLines $outDir $got | ForEach-Object { Write-Host "  $_" }
         if (-not $ok) { exit 1 }
     }
     "logs" {
@@ -716,12 +719,13 @@ switch ($Cmd) {
         if ($x.tests -match ",") { throw "one name at a time: a list would run every test" }
         $id = Start-Build $Rest[0] "" "" $x
         $ok = Wait-Build $id
+        $got = @()   # what this run brought: older runs lie beside it
         try {
             $arts = @((Api GET "/actions/runs/$id/artifacts").artifacts)
-            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a } }
+            if ($arts.Count -eq 0) { Get-Build $id } else { foreach ($a in $arts) { Get-Build $id $a; $got += $a.name } }
         } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         . (Join-Path $PSScriptRoot "cloud\class-lines.ps1")
-        Get-FetchedClassLines $outDir "stu7-motion-emulator-*" | ForEach-Object { Write-Host "  $_" }
+        Get-FetchedClassLines $outDir $got | ForEach-Object { Write-Host "  $_" }
         if (-not $ok) { exit 1 }
     }
     default { Get-Content $PSCommandPath -TotalCount 29 | ForEach-Object { $_ -replace '^# ?', '' } }

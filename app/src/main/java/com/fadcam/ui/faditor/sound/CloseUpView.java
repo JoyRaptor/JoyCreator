@@ -111,7 +111,7 @@ public final class CloseUpView extends View {
             c.clipRect(Math.max(0, x0), top, Math.min(w, x1), bottom);
             BandedTimelineWaveformCache.Shaped t = src.tape(a);
             if (t != null) {
-                tiles.draw(c, r, t.raw, t.tape, t.serial, src.style(), a.getInPointMs(), Math.max(1, a.getSourceSpanMs()),
+                tiles.forSound(a, !a.isMuted()).draw(c, r, t.raw, t.tape, t.serial, src.style(), a.getInPointMs(), Math.max(1, a.getSourceSpanMs()),
                         a.getId(), 0, w);
             } else {
                 rough(c, a, x0, x1, top, bottom);

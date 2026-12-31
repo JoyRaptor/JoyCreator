@@ -34,10 +34,49 @@ A noted one is then a missing item like any other: the 10 minutes, the question 
 **What can't be known stays as it was: it is written again.** That is work whose file date is older than the picking of the folder; work
 that another device's app has already taken off the list and that is not in the Trash (deleted there with a file manager); a project whose
 folder form has changed with the version; presets whose file was written by hand or under another name. For these the app has no record
-that tells "deleted" from "not here yet" (a folder picked again while the sync is still filling it looks just the same). What would be
-needed: the sync tool saying what it deleted, by path and time, in a file Joy Creator may read. Nothing of `.joy-portal` is read for it.
+that tells "deleted" from "not here yet" (a folder picked again while the sync is still filling it looks just the same). The sync tool's
+record (next) settles these, where there is one. Nothing of `.joy-portal` is read for it.
 
 A device that already ran the version with notes but without this first look is not looked behind: it has written those back by now.
+
+## The sync tool's record (`SyncRecord`)
+
+The sync tool may write down what it did in the folder. Joy Creator only reads it. **Without the file everything above and below is as it
+is; so it is with one that can't be read, has another `v`, lacks a field, or is about another folder.**
+
+Where: `files/joyportal/synced-<folder id>.json`, written whole and put in place by a rename. It stays on this phone
+(`tools/backup_inventory.txt`).
+
+```
+{ "v": 1, "root": "/sdcard/Joy Creator", "complete_to": <ms>,
+  "removed": [ { "path": "Projects/a.json", "at": <ms>, "size": n, "mtime": <ms> } ],
+  "renamed": [ { "was": "...", "path": "...", "at": <ms> } ] }
+```
+
+Paths are relative to `root`, with `/`, spelled as they lay. Lines are kept for 180 days at most. `complete_to`: all the sync did until
+then is in it. `root` is compared with the folder the person picked, by its path (`StorageIds.sameFolder`; `/sdcard` and
+`/storage/emulated/0` are one). Of two records of one folder, the one that reaches further counts.
+
+Names are compared without regard to capitals. For an item whose copy is not in its place:
+
+| the record | what happens |
+| --- | --- |
+| does not reach **past** the moment the item was first noticed missing (kept in `folder_gone.json`, over restarts) | it waits: no Trash, no writing back, no question |
+| `removed` | the Trash, never written back, also where today's own proof is lacking. The 10 minutes and the question above ten files stay |
+| `renamed`, and the file lies under its new name | it lives there now; also after several renames |
+| `renamed`, and its own file is not to be found there | kept: no Trash, no writing back |
+| `renamed`, then `removed` under the new name | the Trash |
+| `removed`, and a new file of the same size and date (to 2 s) lies in the folder, which nobody has | a rename that came as made and deleted: it is that one. A file with another item's id is not |
+| in neither list | the sync did not do it: today's own proof decides |
+
+A line is old, and is passed over, when a file lies under its name again. That is remembered, so the line says nothing of a later loss
+either. It is old too when the app's copy was made after it. A line younger than 10 minutes is not called old by a file seen there: the
+listing may have seen the file it is about.
+
+Work changed here since its copy was removed is written again, as ever: newer work wins over a deletion of what it was.
+
+The price: while the sync is switched off for good and its last record stays, `complete_to` stands still, and what goes missing after that
+waits: it stays in the app, and the folder has no copy of it until it is next saved or the record moves on.
 
 ## One look (`GonePass`)
 

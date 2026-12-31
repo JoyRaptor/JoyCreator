@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 387 points**
+**Total open: 378 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 60 |
 | JoyBrush | 80 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -30,33 +30,33 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 27 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
-| Library/files/safety | 22 |
+| Library/files/safety | 21 |
 | App-wide UI | 20 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **387** |
+| **Total** | **378** |
 
-**Owner (needs the owner): 175 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 213.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-w-voldrag | Dragging up on the Volume tool opens "All tools" and cuts the drag short (116 % where about 150 % was meant): the tool strip takes any upward move over 28 dp and the Volume tile never claims its drag; the Opacity tile is written the same. SoundWalkVolumeTest stays red until mended. Also: a second sound's row opens folded to a thin line with only a small arrow to open it | 3 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
+| STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-w-level | In the sound editor, Level typed on a faded sound does not turn the sound down: it makes a dip at the playhead only (50 % typed: film at 0.76, 0.74, 0.51, 0.75). The editor says the slider drives the point under the playhead, so it may be meant, but a person hears a dip, not a quieter sound; the Volume tool at 50 % is right. SoundWalkFadeTest stays red until settled | 2 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
 | STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
-| STU-maskfx | Giving a picture a mask takes it out of the effect layer above it: a red picture under an Invert layer jumps back to its own colour once masked; preview and film agree and both are wrong. StateWalkMaskUnderEffectTest stays red until mended. Likely the same cause as STU-fxexport | 3 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
-| STU-fxexport | EXPORT IS NOT THE PREVIEW when an effect layer is in a stack with a blended picture on top: Invert layer over a red picture with a Multiply picture above: the preview shows it inverted, the film shows it red (36 % of the picture differs; with a plain picture on top it is right). StateWalkMaskEffectBlendTest stays red until mended. Likely cause, not proven: one picture with a blend, mask, effect, key or bend sends the whole project back to the old layer order (LANE_FALLBACK; LanePlan.supportsOrderedPicture, wantsGlExport) | 5 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
+| STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too | 2 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-fade | BUILT and landed 12-30: Fade in and Fade out in a sound's Volume panel; a clip with no sound says "No sound". Left: a phone; fades by dragging; a film clip's own sound gets no fades there | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-sndmore | BUILT and landed 12-30: the drawer's tabs take a second line when they do not fit (Effects and Move had no width on a phone), More opens the drawer as tall as its page, notes readable over a picture; it changes every object's drawer header. Left: the Note 9 (its "More opens nothing" was not reproduced on the emulator); the drawers of pictures, text and film clips looked at one by one | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
 | STU-w-ownsound | Not walked yet: a video's own sound (volume, extract, swap) and a sound brought in from the phone; the walk used a generated tone for want of a test film with sound. Put a test film with sound on the Note 9 and walk it | 1 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | walk session |
 | STU-walk | The owner's standard of 12-30: every Studio feature STATE claims works by hand from the UI, alone and stacked, preview equal to export (tasks/specs/STATE_WALK_STUDIO.md: 216 features, 34 with a test through the UI, none with the full stack). Walk each on a phone and pin each with an emulator test; every finding gets its own row. Masks first, then sound | 8 | owner, 12-30 | Surface + walk session |
-| STU-maskwhere | STATE claims masks without limit; the Mask tab exists only for pictures, video overlays and FX layers: no mask on titles, sprites, visualizers, cards, documents or main clips. Also the picture Mask tab itself says a mask alone shows only in the film, not while editing (preview unlike export) | 3 | Surface, 12-30 (read, not run) | open |
+| STU-maskwhere | STATE claims masks without limit; the Mask tab exists only for pictures, video overlays and FX layers: no mask on titles, sprites, visualizers, cards, documents or main clips. What each takes, smallest first, is written in `tasks/specs/STU_MASKWHERE.md` (titles, documents and cards share one cut and store a mask already; sprites and visualizers need the storing first; main clips need the preview's routing file). Nothing built | 3 | Surface, 12-30 (read, not run) | open |
 | STU-bendmain | STATE says Bend works on main-track clips ("PiP + spine"); the button is switched off for main clips | 2 | Surface, 12-30 (read, not run) | open |
 | STU-blurlate | MENDED 12-29 in the harness (blur ready after 0.1 to 0.2 s where it took 4.3 s with storage at 2 s a write; export's pictures the same; at most 8 results wait to be stored). Left: seen on a real phone with slow or busy storage, before and after | 1 | Surface, 12-29 | the Surface |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
@@ -199,7 +199,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT-bgcpu | MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
+| BOT-bgcpu | **Note 9, 12-30: 0.86 s of processor per 60 s in the background, twice, right after Portal was open (was 3.0).** MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -283,11 +283,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (22)
+## Library/files/safety (21)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FOLDER-delete | BUILT and landed 12-30 (tasks/specs/FOLDER_DELETE.md): an item seen in this folder whose copy is gone goes to the Trash once the folder has been still for 10 minutes, never written again; more than 10 files at once: kept, one question; presets get a Trash copy too; the folder backup now leaves .joy-portal alone. Left, on a real phone against the real sync tool (the Portal lead, six cases in the READY); known limits: put_away never cleaned, first start after the update writes back once what was already deleted, looks only in the lobby, characters and fonts not covered, words in English only | 2 | Portal lead, 12-30 | orchestrator |
+| FOLDER-delete | **Note 9, 12-30 (Portal lead, made-up items, changed from outside as a sync tool would): a deleted project in the Trash after 10 min with its message; put back; an update and a rename not trashed; 13 at once: one question, "Put them back" restores all. Not tried: the app killed mid-update, capitals-only rename, permission taken away, presets, a project with media, "Move them to Trash" (running). While the app sits open on the lobby a deletion is noticed only at the next look.** BUILT and landed 12-30 (tasks/specs/FOLDER_DELETE.md): an item seen in this folder whose copy is gone goes to the Trash once the folder has been still for 10 minutes, never written again; more than 10 files at once: kept, one question; presets get a Trash copy too; the folder backup now leaves .joy-portal alone. Left, on a real phone against the real sync tool (the Portal lead, six cases in the READY); known limits: put_away never cleaned, first start after the update writes back once what was already deleted, looks only in the lobby, characters and fonts not covered, words in English only | 1 | Portal lead, 12-30 | orchestrator |
 | FILES-1 | Our own file explorer on phone and PC (owner 12-27, 12-29): the default way to pick a film or any media to import, in place of Android's picker, with real previews; the Library and Joy Portal use it. Back end: session file-explorer; look: the Portal designer | 8 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | PLAY-g4-phone | The player's new look on the owner's phone: whether it feels right in the hand, and the earlier look (Settings, Video player, "Play in the middle of the video") | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | owner |
 | PLAY-wave | The coloured sound wave of a long film comes late in the player: 4 minutes of sound took 57 s to read on a cloud phone, a plain line until then. Show a rough wave first and fill it in, as the old wave does; time it on a phone | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
@@ -1380,3 +1380,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 STU-w-sndmore and STU-w-fade built (-2); JB-lookfinds +3. Total 389
 - 2026-12-30 STU-linkmenu closed: the project menu's Link selected asks what to follow, as the Link button does, and Unlink selected lets the object go in one Undo step (`StudioLinkMenuTest` through the buttons, emulator run 52791159539, 9 of 9; with the fix taken out it fails, run 52791257250): -1
 - 2026-12-30 STU-masksmall: the note is out, 2 to 1 (the owner's default left). Total 387
+- 2026-12-30 STU-maskwhere: written up, not built (`tasks/specs/STU_MASKWHERE.md`); `StudioMaskNoteTest` (key masknote) holds the untrue note out: failed on the old code (it read the note), passes on the main line. No change
+- 2026-12-30 FOLDER-delete shown on the Note 9 in five of six cases, 2 to 1. Total 386
+- 2026-12-30 STU-fxexport 5 to 2 and STU-maskfx 3 to 0: one mend, landed. Total 380
+- 2026-12-30 STU-w-voldrag mended, 3 to 1. Total 378

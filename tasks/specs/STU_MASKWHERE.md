@@ -1,0 +1,84 @@
+# STU-maskwhere: masks on the kinds that have none (2026-12-30)
+
+Read from the code on joy-creator 9c194c652b, not run. Nothing here is built.
+
+## Where masks are today
+
+| Kind | Mask tab | Film | Preview |
+|---|---|---|---|
+| Picture | yes | the shader of `ImageBlendGlEffect` (a masked picture always goes there: `TextOverlayItem.wantsGlExport`) | the same shape maths in `FxPreviewTextureView` |
+| Video overlay | yes | `PipFrameOverlay`, a Canvas clip (`MaskPathBuilder.beginMask` / `endMask`) | `OverlayVideoPreviewView`, the same Canvas clip |
+| FX layer | yes | `AdjustmentLayerGlEffect`, the shader (limits where the effect lands) | `FxPreviewTextureView`, the same |
+
+So two ways of cutting exist, and each is already used on both sides:
+
+- **The Canvas clip** (`MaskPathBuilder`): for anything drawn with Android's Canvas.
+- **The shader shape** (`MaskSdf`): for anything drawn by the GPU chain.
+
+A mask lives in the frame, not in the object (`beginMask(canvas, spec, linkPose, time, frameW, frameH, 0, 0)`), with
+"Move with the object" as an option. That is why one cut around a draw call is enough for any kind.
+
+The mask tab's note on a picture ("applied when you export") was untrue and is out (32a7b19416); `StudioMaskNoteTest`
+(key `masknote`) holds it out.
+
+## What each missing kind takes, smallest first
+
+### 1. Titles, documents and cards: one mechanism, the data is already there
+
+All three are a `TextOverlayItem`, which already stores a mask (`getCompositing()`), saves it and puts it in Undo.
+`hasExportMask()` only counts it for a picture.
+
+- **Film:** all three are drawn by one method, `CompositeExportOverlay.drawTextItem` (it branches to `drawDocItem` and
+  to the card's frame). One Canvas clip around that method cuts all three.
+- **Preview:** all three are child views of one layer, `overlay/TextOverlayLayer` (`TextBoxView`, `DocBoxView`, the
+  card's frame view). One Canvas clip in that layer's `drawChild`, for a child whose object has a mask, cuts all three.
+- **The tab:** the Mask tab of a picture's drawer, offered for these too (the drawer is the same one,
+  `showTextOverlayEditor`).
+- **Two places to watch:** a title that is drawn inside the GPU chain instead of as a view (a title under a blended
+  object: `RigidTitleRaster`, and a title with motion blur) is made into a bitmap first; the clip goes around that
+  drawing too, or such a title loses its mask in the preview. "Move with the object" stays off, as on a picture: a
+  title's keys run on its own clock and a mask's on the film's.
+- **Proof:** one test through the Mask tab for each of the three, alone and with a blend above, preview against film.
+
+This is the smallest piece and gives three kinds at once.
+
+### 2. Sprites and visualizers: the same Canvas clip, but they cannot store a mask yet
+
+`SpriteOverlayItem` and `WaveformOverlayInstance` have no mask field.
+
+- **Data first:** a mask on each (the same `CompositingSpec`), saved and read with the film, copied on duplicate, in
+  the Undo snapshot of each.
+- **Film:** both are drawn on the Canvas pass of `CompositeExportOverlay`; one clip around each draw. A blended sprite
+  or visualizer leaves that pass for `SpriteBlendGlEffect` / `VisualizerBlendGlEffect`. The sprite one draws the
+  sprite into a bitmap with a Canvas before the GPU blends it, so the clip goes around that drawing and no shader
+  changes; the visualizer one is believed to do the same and is to be read before starting.
+- **Preview:** `SpriteOverlayView.onDraw` and `WaveformOverlayView.onDraw`, the same clip; and the same for their
+  blended form inside the GPU chain.
+- **The tab:** a Mask tab in each drawer.
+- **Proof:** as above, plus one saved-and-reopened check each, since the data is new.
+
+About twice piece 1 for two kinds, most of it the storing.
+
+### 3. Main clips: the shader, and the preview half waits for a file
+
+A `Clip` already stores a mask (a video overlay is a `Clip`), so nothing new is saved.
+
+- **Film:** a new step in `ClipPicture.effects`, after the clip's effect cards and before its place on the canvas, that
+  makes the clip see-through outside the shape with `MaskSdf` (the shader text an FX layer already uses). Because
+  `ClipPicture` is one list for the film, for transitions in the film and for transitions in the editor, those follow.
+- **Preview:** the same step in the main-clip part of `FxPreviewTextureView`, and a line in
+  `FxLivePreviewController` so a film with a masked main clip is drawn by the GPU chain at all (as a placed clip is).
+  That file is held by another lane today.
+- **The tab:** a Mask tab in the main clip's drawer.
+- **What the person sees:** nothing lies under the main track, so a masked main clip shows black around the shape.
+  It only pays off with "clip in front" or as a shaped frame. Worth asking the owner before building.
+
+### Not in the list but the same answer
+
+A timer is a `TextOverlayItem` and comes with piece 1. A Wikipedia card's parts are ordinary titles and pictures: the
+pictures have masks today, the titles get them with piece 1.
+
+## Order proposed
+
+1 (titles, documents, cards), then 2 (sprites, visualizers), then ask about 3. Until 1 to 3 are built, STATE's row on
+masks should name the three kinds that have them.

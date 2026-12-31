@@ -2,6 +2,7 @@ package cc.joycreator.foldergone;
 
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -50,28 +52,44 @@ public final class Mirrored {
         }
     }
 
-    private final File store;
+    private final File store, records;
+    /** The date, as the sync tool writes it too. */
+    java.util.function.LongSupplier wall = System::currentTimeMillis;
     private String place, mark;
     private final Map<String, Map<String, Note>> notes = new LinkedHashMap<>();
     /** What the person was asked about and has not answered: kind, a line feed, key. */
     private final Set<String> question = new LinkedHashSet<>();
     /** The kinds whose copies from before there were notes have been looked into ({@link #first}). */
     private final Set<String> first = new LinkedHashSet<>();
+    /** Since when an item (as in {@link #question}) is known not to be in its place, while there is a record of the sync. */
+    private final Map<String, Long> since = new HashMap<>();
+    /** Lines of the sync's record that are over: a file was seen under that name after this time ({@link SyncRecord#fate}). */
+    private final Map<String, Long> old = new HashMap<>();
+    /** By kind, the items without a note that the sync's record may still say something of: not to be written yet. Made anew at each look. */
+    private final Map<String, Set<String>> held = new HashMap<>();
+    /** The folder {@link #held} is about. */
+    private String heldAt;
     /** There is no first look any more: there have been notes, about this folder or another. */
     private boolean begun;
     private boolean dirty;
 
     public Mirrored(File store) {
+        this(store, null);
+    }
+
+    /** @param records where the sync tool leaves its records of what it did ({@link SyncRecord}); null: there are none */
+    public Mirrored(File store, File records) {
         this.store = store;
+        this.records = records;
         load();
     }
 
-    private static final Map<String, Mirrored> OPEN = new java.util.HashMap<>();
+    private static final Map<String, Mirrored> OPEN = new HashMap<>();
 
     /** The one list of this run of the app for {@code store}. */
-    public static Mirrored at(File store) {
+    public static Mirrored at(File store, File records) {
         synchronized (OPEN) {
-            return OPEN.computeIfAbsent(store.getAbsolutePath(), k -> new Mirrored(store));
+            return OPEN.computeIfAbsent(store.getAbsolutePath(), k -> new Mirrored(store, records));
         }
     }
 
@@ -105,6 +123,8 @@ public final class Mirrored {
         this.mark = mark;
         notes.clear();
         question.clear();
+        since.clear();
+        old.clear();
         dirty = true;
     }
 
@@ -118,13 +138,22 @@ public final class Mirrored {
     }
 
     /**
-     * The items of {@code kind} that were in their place in this very folder. One of these that is not there now is
-     * {@link GonePass}'s to judge, and nobody else's to write again.
+     * The items of {@code kind} that were in their place in this very folder, and those the sync's record may still say something of.
+     * One of these that is not there now is {@link GonePass}'s to judge, and nobody else's to write again. Ask after {@link #first}.
      */
     public Set<String> here(JoyFolder jf, String kind) {
+        String at = jf.fs.place();
+        Set<String> out = noted(jf, at, kind);
+        synchronized (this) {
+            if (at != null && at.equals(heldAt)) out.addAll(held.getOrDefault(kind, new HashSet<>()));
+        }
+        return out;
+    }
+
+    private Set<String> noted(JoyFolder jf, String at, String kind) {
         Set<String> out;
         synchronized (this) {
-            if (!isAt(jf.fs.place())) return new HashSet<>();
+            if (!isAt(at)) return new HashSet<>();
             out = new HashSet<>(notes.getOrDefault(kind, new LinkedHashMap<>()).keySet());
         }
         if (out.isEmpty()) return out;
@@ -146,9 +175,15 @@ public final class Mirrored {
     /**
      * Once for each kind, before anything of it is written into the folder again: which of the copies that are not there now were
      * deleted from this very folder before there were notes? Only what is proved gets a note, and then {@link GonePass} judges it as
-     * any other; the rest is written again, as it always was. Folder thread.
+     * any other; the rest is written again, as it always was. And each time: what the sync's record says of those without a note
+     * ({@link #askTheSync}). Folder thread.
      */
     public void first(JoyFolder jf, Shelf shelf) {
+        once(jf, shelf);
+        askTheSync(jf, shelf);
+    }
+
+    private void once(JoyFolder jf, Shelf shelf) {
         String kind = shelf.kind();
         synchronized (this) {
             if (begun || first.contains(kind)) return;
@@ -202,6 +237,116 @@ public final class Mirrored {
         return false;
     }
 
+    // ── the sync's record ────────────────────────────────────────────────
+
+    /** The sync's record of the folder {@code jf}; null when there is none to go by. */
+    SyncRecord record(JoyFolder jf) {
+        return records == null ? null : SyncRecord.read(records, jf.fs.diskPath());
+    }
+
+    /**
+     * Items without a note whose copy is not where the app had it: without a record they are written again. While it does not reach
+     * past the moment that was noticed, they wait. One that the sync removed or renamed was in this folder: it gets a note, and
+     * {@link GonePass} sees to it. When the record says nothing of it, it is written as ever.
+     */
+    private void askTheSync(JoyFolder jf, Shelf shelf) {
+        String kind = shelf.kind(), at = jf.fs.place();
+        SyncRecord record = at == null ? null : record(jf);   // read before the folder is listed
+        Set<String> wait = new HashSet<>();
+        if (record != null) {
+            try {
+                List<Shelf.Thing> things = shelf.things(jf);
+                if (things == null) return;
+                Map<String, Set<String>> names = new HashMap<>();   // a listing for each folder, not one for each item
+                Map<String, String> there = null;
+                for (Shelf.Thing t : things) {
+                    if (get(kind, t.key) != null) continue;
+                    Shelf.Before b = t.place == null ? before(jf, shelf, t) : null;
+                    String place = t.place != null ? t.place : b == null ? null : b.place;
+                    if (place == null) continue;   // it never had a copy
+                    String dir = Placement.parentOf(place);
+                    if (!names.containsKey(dir)) {
+                        Set<String> in = new HashSet<>();
+                        for (JoyFs.Entry e : jf.fs.list(dir)) in.add(e.name);
+                        names.put(dir, in);
+                    }
+                    if (names.get(dir).contains(Placement.nameOf(place))) {
+                        notMissing(kind, t.key);
+                        continue;
+                    }
+                    if (there == null) {
+                        jf.index.scan(jf.fs);
+                        there = SyncRecord.byName(jf.index.items());
+                    }
+                    long noticed = missingSince(kind, t.key);
+                    SyncRecord.Fate fate = fate(record, place, shelf.copiedAt(t), there);
+                    if (fate == null) {
+                        if (record.completeTo <= noticed) wait.add(t.key);
+                        continue;
+                    }
+                    wait.add(t.key);
+                    if (b == null) b = before(jf, shelf, t);
+                    String says = b != null ? b.says : shelf.says(t);
+                    if (says == null) continue;   // it can't be read now
+                    SyncRecord.Line gone = fate.removed;
+                    put(kind, t.key, b != null ? new Note(place, says, b.file, b.size, b.modified, b.uses)
+                            : new Note(place, says, says, gone == null ? -1 : gone.size, gone == null ? -1 : gone.modified, new HashSet<>()));
+                }
+            } catch (IOException | RuntimeException away) {
+                return;   // the folder can't be read now
+            }
+        }
+        synchronized (this) {
+            if (at == null || !at.equals(heldAt)) held.clear();
+            heldAt = at;
+            held.put(kind, wait);
+        }
+    }
+
+    private static Shelf.Before before(JoyFolder jf, Shelf shelf, Shelf.Thing t) {
+        try {
+            return shelf.before(jf, t);
+        } catch (IOException | RuntimeException unread) {
+            return null;
+        }
+    }
+
+    /** Does anything wait for the record that {@link GonePass} has no note of? */
+    synchronized boolean holding() {
+        for (Set<String> k : held.values()) if (!k.isEmpty()) return true;
+        return false;
+    }
+
+    /** When this item was first found not to be in its place. */
+    synchronized long missingSince(String kind, String key) {
+        long now = wall.getAsLong();
+        Long was = since.get(kind + "\n" + key);
+        if (was != null && was <= now) return was;   // a later one was noted by a clock that has been put back
+        since.put(kind + "\n" + key, now);
+        dirty = true;
+        return now;
+    }
+
+    synchronized void notMissing(String kind, String key) {
+        if (since.remove(kind + "\n" + key) != null) dirty = true;
+    }
+
+    synchronized SyncRecord.Fate fate(SyncRecord record, String place, long since, Map<String, String> there) {
+        return record.fate(place, since, there, old);
+    }
+
+    /** What lies in the folder now makes the lines about earlier files under the same names old, for good. */
+    synchronized void overtaken(SyncRecord record, Map<String, String> there) {
+        long before = wall.getAsLong() - GonePass.STILL_MS;   // a line of just now may be about the very file that was listed
+        for (String name : record.names()) {
+            long last = there.containsKey(name) ? record.overtakenAt(name, before) : -1;
+            if (last <= old.getOrDefault(name, -1L)) continue;
+            old.put(name, last);
+            dirty = true;
+        }
+        if (old.keySet().retainAll(record.names())) dirty = true;
+    }
+
     // ── notes ────────────────────────────────────────────────────────────
 
     synchronized Note get(String kind, String key) {
@@ -221,9 +366,11 @@ public final class Mirrored {
         Map<String, Note> m = notes.get(kind);
         if (m != null && m.remove(key) != null) dirty = true;
         if (question.remove(kind + "\n" + key)) dirty = true;
+        notMissing(kind, key);
     }
 
     synchronized void keepOnly(String kind, Set<String> keys) {
+        if (since.keySet().removeIf(k -> k.startsWith(kind + "\n") && !keys.contains(k.substring(kind.length() + 1)))) dirty = true;
         Map<String, Note> m = notes.get(kind);
         if (m == null) return;
         for (String k : new java.util.ArrayList<>(m.keySet())) if (!keys.contains(k)) forget(kind, k);
@@ -277,6 +424,8 @@ public final class Mirrored {
             mark = o.get("mark").getAsString();
             notes.putAll(read);
             question.addAll(open);
+            times(o, "since", since);
+            times(o, "old", old);
             if (o.has("first")) {
                 for (JsonElement e : o.getAsJsonArray("first")) first.add(e.getAsString());
                 begun = false;
@@ -285,7 +434,20 @@ public final class Mirrored {
             place = mark = null;
             notes.clear();
             question.clear();
+            since.clear();
+            old.clear();
         }
+    }
+
+    private static void times(JsonObject o, String name, Map<String, Long> into) {
+        if (o.has(name)) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject(name).entrySet()) into.put(e.getKey(), e.getValue().getAsLong());
+    }
+
+    private static void add(JsonObject o, String name, Map<String, Long> times) {
+        if (times.isEmpty()) return;
+        JsonObject j = new JsonObject();
+        for (Map.Entry<String, Long> e : times.entrySet()) j.addProperty(e.getKey(), e.getValue());
+        o.add(name, j);
     }
 
     synchronized void save() throws IOException {
@@ -317,6 +479,8 @@ public final class Mirrored {
         JsonArray q = new JsonArray();
         for (String s : question) q.add(s);
         o.add("question", q);
+        add(o, "since", since);
+        add(o, "old", old);
         if (!begun) {
             JsonArray done = new JsonArray();
             for (String s : first) done.add(s);

@@ -40,6 +40,8 @@ public final class LaneRouteTest {
         pipPicturesKeepTheirSpeed();
         twoPipsAreOrderedInBoth();
         maskedAndBlendedPipsAreOrderedInBoth();
+        glPicturesAreOrderedInBoth();
+        aTitleUnderABlendIsDrawnOnce();
         letterTitleIsOrderedInBoth();
         presetSpriteIsOrderedInBoth();
         visualizerIsOrderedInBoth();
@@ -196,6 +198,58 @@ public final class LaneRouteTest {
         matte.mattePeerId = matted.timeline.getOverlayClips().get(1).getId();
         matted.timeline.getOverlayClips().get(0).setCompositing(matte);
         agree("a matted PiP", matted, 1);
+    }
+
+    /** STU-fxexport, STU-maskfx (12-30): what a picture can carry that the plain picture path cannot draw. */
+    static final List<String> PICTURE_LOOKS = List.of("mask", "blend", "key", "bend", "effect");
+
+    static Fixture glPicture(String look) {
+        Fixture f = base();
+        TextOverlayItem picture = TextOverlayItem.createImage("content://test/picture.png", 0.5f, 0.5f, 0.5f);
+        picture.setLayerId("text");
+        switch (look) {
+            case "mask" -> picture.getOrCreateCompositing().addShape();
+            case "blend" -> picture.setOverlayBlendMode("MULTIPLY");
+            case "key" -> picture.getOrCreateCompositing().keyEnabled = true;
+            case "bend" -> {
+                var mesh = com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec.lattice(2);
+                mesh.handles()[0] += .1f;
+                picture.setMesh(mesh);
+            }
+            default -> picture.getOrCreateFx().add("invert");
+        }
+        check(picture.wantsGlExport(), "the fixture's picture has a " + look);
+        f.timeline.addTextOverlay(picture);
+        return f;
+    }
+
+    /**
+     * One such picture used to send the whole project back to the old order, where an effect layer reached the
+     * preview's and the film's pictures differently. It draws in its lane in both hosts now. A linked picture still
+     * keeps the old route, and so does a project saved in the old order. Negative control
+     * {@code --refuse-gl-pictures}: the rule before.
+     */
+    static void glPicturesAreOrderedInBoth() {
+        for (String look : PICTURE_LOOKS) {
+            Fixture f = glPicture(look);
+            check(preview(f, 1) == null, "a picture with a " + look + ": preview ordered, got " + preview(f, 1));
+            check(export(f, 1) == null, "a picture with a " + look + ": export ordered, got " + export(f, 1));
+
+            Timeline alone = new Timeline();
+            alone.addTextOverlay(f.timeline.getTextOverlays().get(1));
+            String old = LanePlan.of(alone).projectExportFallback(false);
+            check(old != null, "a picture with a " + look + ": a project in the old order keeps it");
+        }
+        Fixture entering = glPicture("mask");
+        entering.timeline.getTextOverlays().get(1).setTextAnimPreset("FADE");
+        agree("a masked picture with an entrance", entering, 1);
+    }
+
+    /** In true order the title under a blended picture has its own rung; the old order's copy beneath must stay away. */
+    static void aTitleUnderABlendIsDrawnOnce() {
+        String src = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java");
+        int plan = src.indexOf("composite = buildPlan("), below = src.indexOf("if (anyBelowTextSprite && !orderedPreviewActive)");
+        check(plan > 0 && below > plan, "the copy under a blend is made after the plan, in the old order only");
     }
 
     static void previewGateIsTheSharedPlanRule() {
@@ -404,6 +458,10 @@ public final class LaneRouteTest {
                         && ((e.item.getClip().getCompositing() != null && e.item.getClip().getCompositing().hasMasks())
                         || com.fadcam.ui.faditor.model.BlendModes.modeCode(e.item.getClip().getOverlayBlendMode()) != 0f))) {
             return "PiP masked";   // the rule before 12-13
+        }
+        if (mutant.equals("--refuse-gl-pictures") && reason == null && plan.entries().stream()
+                .anyMatch(e -> e.kind == LanePlan.Kind.IMAGE && e.item.getTextOverlay().wantsGlExport())) {
+            return "picture";   // the rule before 12-30
         }
         if (mutant.equals("--refuse-letter-titles") && reason == null && plan.entries().stream()
                 .anyMatch(e -> e.kind == LanePlan.Kind.TEXT && com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(e.item.getTextOverlay().getTextAnimPreset())

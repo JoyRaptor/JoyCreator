@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Lange drücken für Bild als Clip</string>
     <string name="studio_pivot_nine_description">Drehpunkt</string>
     <string name="studio_waveform_settings_title">Wellenform-Visualizer</string>
+    <string name="studio_tape_follows_volume">Tonspur folgt der Lautstärke</string>
+    <string name="studio_tape_follows_volume_hint">Lauter ist höher und flach, wo es übersteuert. Aus: Die Tonspur behält ihre Größe. Rot an den Rändern zeigt Übersteuern in beiden Fällen.</string>
     <string name="studio_addasset_ai_slide">KI-Folie (animiert)</string>
     <string name="studio_addasset_fx_layer">FX-Einstellungsebene</string>
     <string name="studio_addasset_sprite">Sprite</string>

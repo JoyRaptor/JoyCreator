@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">اضغط مطولًا لإضافة الصورة كمقطع</string>
     <string name="studio_pivot_nine_description">محور الدوران</string>
     <string name="studio_waveform_settings_title">مرئي الموجة الصوتية</string>
+    <string name="studio_tape_follows_volume">الشريط يتبع مستوى الصوت</string>
+    <string name="studio_tape_follows_volume_hint">الأعلى صوتًا أطول، ومسطح حيث يحدث القص. عند الإيقاف يحتفظ الشريط بحجمه. اللون الأحمر عند حوافه يدل على القص في الحالتين.</string>
     <string name="studio_addasset_ai_slide">شريحة AI (متحركة)</string>
     <string name="studio_addasset_fx_layer">طبقة ضبط FX</string>
     <string name="studio_addasset_sprite">سبرايت</string>

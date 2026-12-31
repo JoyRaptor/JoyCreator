@@ -45,6 +45,9 @@ public final class TapeWaveformStyle {
     public boolean fxSparks = true;  // glowing dots on local maxima
     public boolean fxTint = false;   // lift overlay where it crosses the solid band
 
+    /** Off: a tape keeps its size whatever the volume. On: its bands stand as high as the sound is loud, up to the ceiling. */
+    public boolean followVolume = false;
+
     // ── Analysis timing ──
     /** false = lazy (analyze the waveform the first time a clip's audio is opened);
      *  true = eager (analyze immediately at import). Persisted, not used by the renderer. */
@@ -80,6 +83,7 @@ public final class TapeWaveformStyle {
         fxSparks = p.getBoolean(K + "fxSparks", fxSparks);
         fxTint = p.getBoolean(K + "fxTint", fxTint);
 
+        followVolume = p.getBoolean(K + "followVolume", followVolume);
         analyzeEager = p.getBoolean(K + "analyzeEager", analyzeEager);
     }
 
@@ -107,6 +111,7 @@ public final class TapeWaveformStyle {
         e.putBoolean(K + "fxSparks", fxSparks);
         e.putBoolean(K + "fxTint", fxTint);
 
+        e.putBoolean(K + "followVolume", followVolume);
         e.putBoolean(K + "analyzeEager", analyzeEager);
         e.apply();
     }

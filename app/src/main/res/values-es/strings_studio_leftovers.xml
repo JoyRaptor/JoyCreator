@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Mantén pulsado para Imagen como clip</string>
     <string name="studio_pivot_nine_description">Pivote de rotación</string>
     <string name="studio_waveform_settings_title">Visualizador de onda</string>
+    <string name="studio_tape_follows_volume">La cinta sigue el volumen</string>
+    <string name="studio_tape_follows_volume_hint">Más fuerte es más alta, y plana donde satura. Desactivado: la cinta conserva su tamaño. El rojo en los bordes marca la saturación en ambos casos.</string>
     <string name="studio_addasset_ai_slide">Diapositiva con AI (animada)</string>
     <string name="studio_addasset_fx_layer">Capa de ajuste de FX</string>
     <string name="studio_addasset_sprite">Sprite</string>

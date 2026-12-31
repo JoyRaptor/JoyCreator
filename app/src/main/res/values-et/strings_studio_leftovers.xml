@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Vajuta pikalt: Pilt klipina</string>
     <string name="studio_pivot_nine_description">Pöörde keskpunkt</string>
     <string name="studio_waveform_settings_title">Lainekuju visualiseerija</string>
+    <string name="studio_tape_follows_volume">Heliriba järgib helitugevust</string>
+    <string name="studio_tape_follows_volume_hint">Valjem on kõrgem ja lame seal, kus heli lõigatakse. Väljas: riba suurus ei muutu. Punane servades näitab lõikumist mõlemal juhul.</string>
     <string name="studio_addasset_ai_slide">AI slaid (animeeritud)</string>
     <string name="studio_addasset_fx_layer">FX korrektsioonikiht</string>
     <string name="studio_addasset_sprite">Sprait</string>

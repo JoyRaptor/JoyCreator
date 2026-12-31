@@ -167,6 +167,14 @@ public class WaveformVisualizerSettingsSheet extends BottomSheetDialogFragment {
         title.setPadding(0, 0, 0, (int) (8 * dp));
         root.addView(title);
 
+        final CheckBox follow = check(root, getString(R.string.studio_tape_follows_volume), style.followVolume);
+        hint(root, dp, getString(R.string.studio_tape_follows_volume_hint));
+        follow.setOnCheckedChangeListener((b, checked) -> {
+            if (style == null) return;
+            style.followVolume = checked;
+            commit(false);
+        });
+
         // ── Analysis timing ──────────────────────────────────────────
         sectionHeader(root, dp, "Analysis");
         final CheckBox eager = check(root, "Analyze waveforms immediately", style.analyzeEager);

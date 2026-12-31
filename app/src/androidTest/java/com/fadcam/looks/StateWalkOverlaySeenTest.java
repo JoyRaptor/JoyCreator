@@ -106,6 +106,30 @@ public final class StateWalkOverlaySeenTest {
         }
     }
 
+    /** A composite that takes the film's player and never draws the film (its drawing program is refused): the film stays seen. */
+    @Test public void andWhenTheCompositeNeverDrawsIt() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-overlay-never-drawn")) {
+            h.open(StateWalkMaskHand.film("overlay never drawn", 4000));
+            Bitmap under = h.preview(500, "under");
+            @SuppressWarnings("unchecked") java.util.Map<String, Integer> programs =
+                    (java.util.Map<String, Integer>) Look.get(h.a.findViewById(R.id.fx_preview_view), "pipPrograms");
+            Look.main(() -> programs.put("o--m1", 0));   // as FxPreviewTextureView.pipProgramFor notes a refused one
+            h.tool("Add");
+            h.press(h.look.want("Video overlay", 6000));
+            h.press(h.look.want("Browse device", 15_000));
+            h.press(h.look.wantPart(FILM, 15_000));
+            h.look.tap(Look.resumed().findViewById(R.id.file_pick_add));
+            for (int i = 0; i < 300 && (overlays(h) == 0 || Look.resumed() != h.a); i++) Look.sleep(100);
+            if (overlays(h) != 1) throw new AssertionError("the film is not on top: " + overlays(h) + " there");
+            Look.sleep(8000);
+            h.playhead(600);   // the hand-over to the composite waits for a tick when nothing plays
+            Look.sleep(4000);
+            boolean taken = (Boolean) Look.get(Look.get(h.a, "overlayVideoLayer"), "fxRouted");
+            if (!taken || !Integer.valueOf(0).equals(programs.get("o--m1"))) throw new AssertionError("the composite did not take the player, or drew after all: this shows nothing");
+            h.look.step("never-drawn", () -> seen(h, "never-drawn", under));
+            h.end();
+        }
+    }
     /** Whether the overlay's player has drawn a picture somewhere: it says ready only then. */
     private static boolean hasPicture(StateWalkMaskHand h) {
         boolean[] has = {false};

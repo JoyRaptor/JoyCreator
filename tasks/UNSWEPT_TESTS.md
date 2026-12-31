@@ -38,6 +38,17 @@ JoyBrush's state walks are not in this list because they are in the sweep alread
 - "own list": it also runs when its code changes, by `take-tests.yml`, `hover-widget.yml`, `hover-widget-fan.yml` or `stu7-motion-emulator.yml`.
 
 
+## New names in the sweep, to read old logs (12-31)
+
+These are in the sweep. Logs up to 12-31 and older notes have the old name. The new one says which room it opens: by that name the cloud run waits for a slow
+picture. All in `cc.joycreator.avatar.emu`; the sweep has 242 classes with the split.
+
+- `ShareInterruptedTest` = `MusicScapeShareInterruptedTest`
+- `MusicShareTest` = `MusicScapeShareTest`
+- `JoybotTitleMusicTest` = `JoybotTitleScreenMusicTest`
+- `FirstWordsAndSongTest` = `TitleScreenFirstWordsAndSongTest`
+- `EveryMusicRoomTest` = `EveryMusicScapeRoomTest` and `EveryMusicScapeRoomOthersTest` (split: every second look each, 22 and 21 of the 43)
+
 ## Studio, state walks (64)
 
 | Class | Room | Guards | Where | Last run | Min |

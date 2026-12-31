@@ -16,7 +16,7 @@ import sys
 PACKAGE = "cc.joycreator.avatar.emu"
 FOLDER = os.path.join("app", "src", "androidTest", "java", *PACKAGE.split("."))
 # They end with a room open that the graphics chip draws, which the emulator does in software; most of them make whole films too.
-HEAVY = ("EveryMusicScapeRoomTest", "JoybotBadgeMusicScapeTest", "MusicScapeFilmTest", "MusicScapeShareTest", "MusicScapeShareInterruptedTest")
+HEAVY = ("EveryMusicScapeRoomTest", "EveryMusicScapeRoomOthersTest", "JoybotBadgeMusicScapeTest", "MusicScapeFilmTest", "MusicScapeShareTest", "MusicScapeShareInterruptedTest")
 
 
 def classes(folder):

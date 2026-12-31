@@ -105,7 +105,8 @@ BannerWritingTest 6.5
 CrashOfferTest 1.2
 EffectsEngineRefusedTest 0.1
 EveryLookTest 9.7
-EveryMusicScapeRoomTest 9.3
+EveryMusicScapeRoomOthersTest 7.7
+EveryMusicScapeRoomTest 8.0
 FilmIndexTest 0.9
 JoyBrushSendOutTest 1.9
 JoybotAvatarMoreTest 2.6

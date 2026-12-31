@@ -30,6 +30,10 @@ import java.io.FileOutputStream;
  * cloud emulator's video encoder gives up on it). The song is ten seconds of quiet with short loud notes at uneven times, so
  * the film can be measured: the picture must jump where the notes are. The film is left in files/avatar-emu/music-film for
  * that. The phone is silent throughout.
+ *
+ * <p>On the emulator it runs at half the screen size, with the look at rest while Joybot asks: at full size, drawn in software,
+ * the room never answered (12-31). So a pass there says nothing of the full size: that is a phone's to prove, and was on the
+ * Note 9 (tasks/jobs/TEXT-1_textlab.md, queue entry 1381: ten seconds, 300 pictures).
  */
 @RunWith(AndroidJUnit4.class)
 public class MusicScapeFilmTest extends EdgeChecks {

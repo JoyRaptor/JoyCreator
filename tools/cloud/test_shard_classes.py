@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """shard_classes.py: nothing lost, nothing twice, the heavy ones last, the parts about as long as each other. Exit 0 = all pass."""
 import os
+import re
 import sys
 import tempfile
 
@@ -21,6 +22,13 @@ def check(what, got, want):
 real = s.classes(os.path.join(HERE, "..", "..", s.FOLDER))
 check("every heavy class is still there under its name", [h for h in s.HEAVY if h not in real], [])
 check("no shop pictures among them", [n for n in real if n.startswith("Store")], [])
+# MusicScape's looks are shared by two classes; one of them gone, or both taking the same half, would leave looks nobody opens
+halves = []
+for n in ("EveryMusicScapeRoomTest", "EveryMusicScapeRoomOthersTest"):
+    if n in real:
+        with open(os.path.join(HERE, "..", "..", s.FOLDER, n + ".java"), encoding="utf-8") as t:
+            halves += re.findall(r"void musicRooms\(\) throws Exception \{ rooms\((\d), ", t.read())
+check("both halves of MusicScape's looks are run", halves, ["0", "1"])
 table = s.minutes(os.path.join(HERE, "class-minutes.txt"))
 check("the table has minutes for most of them", sum(n in table for n in real) * 2 > len(real), True)
 for parts in (1, 2, 8):

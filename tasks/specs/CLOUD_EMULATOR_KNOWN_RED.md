@@ -40,7 +40,7 @@ after the test's ten seconds; it waits sixty now, not yet proven).
 |---|---|---|
 | JoybotBadgeMusicScapeTest | the chat began to open 2 ms after the 15 s limit | waits 60 s, green (run 52705127832) |
 | LobbyPicksTest | the phone's keyboard was still starting after 20 s (likely, not proven) | waits 60 s, green (run 52709126941) |
-| EveryMusicScapeRoomTest, TitlePicksTest | Input dispatching timed out, in software drawing | open; EveryMusicScapeRoomTest goes last, TitlePicksTest in its turn |
+| EveryMusicScapeRoomTest (since 12-31 two classes, with EveryMusicScapeRoomOthersTest), TitlePicksTest | Input dispatching timed out, in software drawing | open; EveryMusicScapeRoomTest goes last, TitlePicksTest in its turn |
 
 ## The emulator died: never a known fault
 

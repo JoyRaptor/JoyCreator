@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.BandedWaveformData;
 
+import cc.joycreator.tape.SightFirst;
 import cc.joycreator.tape.TapeGrowth;
 
 import java.io.DataInputStream;
@@ -271,14 +272,34 @@ public class BandWaveformExtractor {
                 int[] s = growth.next(look.at());
                 if (s == null) return;
                 long a = firstSample + s[0] * (long) HOP, b = firstSample + s[1] * (long) HOP;
-                Range r = extractRange(from, a, b, true, lowHz, presHz, highHz, presenceOn, null);
+                boolean sight = growth.seen(look.at(), s[0], s[1]);
+                Range r;
+                if (sight) SightFirst.begin();
+                try {
+                    r = extractRange(from, a, b, true, lowHz, presHz, highHz, presenceOn, null, n -> !growth.seen(look.at(), s[0], s[1])
+                            && (growth.wants(look.at()) || n >= growth.per && othersWant()));
+                } finally {
+                    if (sight) SightFirst.end();
+                }
                 if (dropped) return;
                 float[][] env = new float[r.env.length][];
                 for (int i = 0; i < env.length; i++) env[i] = r.env[i] == null ? null : r.env[i].a;
                 long late = r.firstSampleUs < 0 ? 0 : Math.round(r.firstSampleUs * (double) rate / 1_000_000) - a;
-                growth.put(s[0], s[1], env, r.peak.a, r.env[0].n, (int) Math.max(0, late / HOP), r.complete);
+                int after = (int) Math.max(0, late / HOP), to = s[1];
+                if (r.stopped) {   // something is wanted sooner: what is whole of this is kept, the rest is for later
+                    to = Math.min(to, s[0] + (after + r.env[0].n) / growth.per * growth.per);
+                    growth.back(to, s[1]);
+                    if (to == s[0]) continue;
+                }
+                growth.put(s[0], to, env, r.peak.a, r.env[0].n, after, r.stopped || r.complete);
                 show(growth.seen(look.at(), s[0], s[1]));
             }
+        }
+
+        /** Whether a sound that waits has something in sight that is not read; one that was only just asked for counts as such. */
+        private boolean othersWant() {
+            for (Runnable w : executor.getQueue()) if (!(w instanceof Growing) || ((Growing) w).growth.wants(((Growing) w).look.at())) return true;
+            return false;
         }
 
         /** What is in sight is shown sooner than what is not: each time costs the screen a drawing. */
@@ -402,7 +423,7 @@ public class BandWaveformExtractor {
         FloatList[] env;
         FloatList peak;
         long firstSampleUs = -1;
-        boolean complete;
+        boolean complete, stopped;
     }
 
     @NonNull
@@ -436,7 +457,7 @@ public class BandWaveformExtractor {
                                 progress.onProgress(f);
                             }
                         }
-                    })));
+                    }, null)));
         }
         List<Range> parts = new ArrayList<>();
         try {
@@ -489,7 +510,8 @@ public class BandWaveformExtractor {
     @NonNull
     private Range extractRange(@NonNull Uri uri, long gateStartSample, long gateEndSample,
                                boolean isLast, int lowHz, int presHz, int highHz,
-                               boolean presenceOn, @Nullable SampleProgress progress)
+                               boolean presenceOn, @Nullable SampleProgress progress,
+                               @Nullable java.util.function.IntPredicate stop)
             throws Exception {
         MediaExtractor extractor = new MediaExtractor();
         MediaCodec codec = null;
@@ -616,6 +638,10 @@ public class BandWaveformExtractor {
                     codec.releaseOutputBuffer(outIdx, false);
                     drainStalls = 0;
                     if (reachedEnd) outputDone = true;
+                    else if (stop != null && stop.test(out.env[0].n)) {
+                        out.stopped = true;
+                        break;
+                    }
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     if (sound.changed(codec.getOutputFormat())) {   // (the pipelined way takes it from here)
                         throw new IllegalStateException("decodes at " + sound.rate + ", not " + sampleRate);

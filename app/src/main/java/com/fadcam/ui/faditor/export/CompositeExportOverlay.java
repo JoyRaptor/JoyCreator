@@ -743,7 +743,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         // STU-maskwhere: THE ONE CUT for a title, a document, a card and a timer. A mask lies in the frame, so one
         // bracket around whatever this method draws is the whole of it; the editor's TextOverlayLayer.drawChild opens
         // the same bracket. A picture is cut elsewhere (ImageOverlayDraw, or the GPU for one that leaves the canvas).
-        if (o.isImage() || !com.fadcam.ui.faditor.model.MaskPathBuilder.any(o.getCompositing())) return drawTextItemWhole(canvas, o, timelineMs);
+        if (o.isImage() || !com.fadcam.ui.faditor.model.CompositingSpec.masked(o.getCompositing())) return drawTextItemWhole(canvas, o, timelineMs);
         com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
                 com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(
                         canvas, o.getCompositing(), o.maskLinkPose(), timelineMs, outW, outH, 0f, 0f);

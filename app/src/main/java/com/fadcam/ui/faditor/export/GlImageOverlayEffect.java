@@ -388,7 +388,7 @@ final class GlImageOverlayEffect implements GlEffect {
                     title.raster.width() / (2f * w), title.raster.height() / (2f * h),
                     -pose[3], 1f, null, timeMs,
                     // STU-maskwhere: the title's mask as it stands now, as the editor's ordered title has it.
-                    com.fadcam.ui.faditor.model.MaskPathBuilder.any(item.getCompositing()) ? item.compositingAt(timeMs, w, h) : null, 0f, w, h,
+                    com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) ? item.compositingAt(timeMs, w, h) : null, 0f, w, h,
                     "ordered-title#" + item.getId(), null, 1f).premultipliedPicture();
             frameVisible.add(pip);
             frameTex.add(title.texture);

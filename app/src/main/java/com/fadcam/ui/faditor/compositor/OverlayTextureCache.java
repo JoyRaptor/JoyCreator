@@ -52,7 +52,7 @@ public final class OverlayTextureCache {
         if (!t.isAnimated()) return false;
         // STU-maskwhere: a mask lies in the frame, this texture in the title's own box: a masked title is drawn on
         // the full-frame path, where the film's cut is made.
-        if (com.fadcam.ui.faditor.model.MaskPathBuilder.any(t.getCompositing())) return false;
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(t.getCompositing())) return false;
         // Per-character / per-word pixel-change animation needs per-frame raster, subject to 17 ms wall.
         // Documented as legitimate limit; keep on Canvas fallback.
         if (t.isTextAnimActive()) return false;

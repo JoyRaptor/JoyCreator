@@ -122,7 +122,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 310 | Bend a main clip | Tap the clip, Bend pill on its box (12-30) | bends the same in the film | placed clip; not yet: crop, transition, true layer order | StudioBendMainTest (emulator, by finger) |
 | 312, 314, 1409 | Corner pin and box on sprites | Ring, hold a corner, Free | the corner follows the finger; film the same | flip, turn | none |
 | 311 | Corner-pinned title with effects | the same on a title; Drawer, Effects | pinned in the film too | animation | none |
-| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | StateWalkKeysTest: red, near a cut of the film Split joins the film and leaves the chosen picture whole |
+| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | StateWalkKeysTest: green (red before STU-splitjoin: near a cut of the film Split joined the film and left the chosen picture whole; StateWalkSplitLayersTest does it with a title, a picture, a video overlay and a sound) |
 | 325 | Motion blur | Strip Motion blur; Drawer, Effects | fast things smear, here and in the film | ping-pong, layers | none (near: Motion...Test classes, by code) |
 | 305 | FX adjustment layer | Add, FX adjustment layer | changes what is under it only | mask, blend, order | none |
 | 328, 646 | Effects by picture; TitleScreen and MusicScape effects | Drawer or Strip Adjust, Add effect | the card's look shows, same in the film | several cards | StateWalkClipEffectTest: green for Invert and Duotone on a clip (TitleScreen and MusicScape effects not walked) |

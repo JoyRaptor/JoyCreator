@@ -32,7 +32,7 @@ public final class SoundWalkReplacedSilentTest {
         w.open(p);
         File silent = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
         MotionFootageTransitionTest.filmBouncing(silent, SoundWalkRig.FPS, 8 * SoundWalkRig.FPS, 1, 240 / SoundWalkRig.FPS);
-        File other = w.heard(silent, "new", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, "TEST_walk_other_heard.mp4");
+        File other = w.heard(silent, w.tone("new", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, 8), "TEST_walk_other_heard.mp4");
         String[] told = {"", ""};
         w.step("switched off in Volume, then replaced", () -> {
             w.pickClip(0);

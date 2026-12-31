@@ -199,21 +199,24 @@ final class SoundWalkRig {
     }
 
     /** The same project, its film with a sound of its own (1900 Hz all through) and "hum" alone on a lane. */
-    FaditorProject projectWithOwnSound() throws Exception {
+    FaditorProject projectWithOwnSound() throws Exception { return projectWithOwnSound(tone("own", OTHER, OTHER_AT, 8)); }
+
+    /** The same with this for the film's sound. */
+    FaditorProject projectWithOwnSound(File own) throws Exception {
         FaditorProject p = project();
-        File to = heard(new File(app.getFilesDir(), "TEST_walk_film.mp4"), "own", OTHER, OTHER_AT, "TEST_walk_film_heard.mp4");
+        File to = heard(new File(app.getFilesDir(), "TEST_walk_film.mp4"), own, "TEST_walk_film_heard.mp4");
         for (int i = 0; i < 2; i++) p.getTimeline().getClip(i).setSourceUri(Uri.fromFile(to));
         for (AudioClip c : new ArrayList<>(p.getTimeline().getAudioClips())) if ("song".equals(c.getLabel())) p.getTimeline().removeAudioClip(c);
         return p;
     }
 
-    /** A silent film of 8 s with a steady tone for a sound of its own. */
-    File heard(File silent, String name, double hz, double level, String called) throws Exception {
+    /** A silent film with this for a sound of its own. */
+    File heard(File silent, File own, String called) throws Exception {
         File to = new File(app.getFilesDir(), called);
         androidx.media3.transformer.EditedMediaItem picture = new androidx.media3.transformer.EditedMediaItem.Builder(
                 androidx.media3.common.MediaItem.fromUri(Uri.fromFile(silent))).build();
         androidx.media3.transformer.EditedMediaItem sound = new androidx.media3.transformer.EditedMediaItem.Builder(
-                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(tone(name, hz, level, 8)))).build();
+                androidx.media3.common.MediaItem.fromUri(Uri.fromFile(own))).build();
         java.util.concurrent.CountDownLatch made = new java.util.concurrent.CountDownLatch(1);
         Exception[] bad = new Exception[1];
         ui(() -> {

@@ -82,6 +82,26 @@ public class ShortTakeTest {
 
     @Test public void noPictureEndsInTimeOurs() throws Exception { noPictureEndsInTime(false); }
 
+    /** The old recorder: no piece of sound goes missing between its encoder and the file, in a short take and a long one. */
+    @Test public void everySoundIsWrittenOrNamed() throws Exception {
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        t.rig.recorder.want(true);
+        for (int s : new int[]{1, 30}) {
+            begin();
+            long from = drawn();
+            SystemClock.sleep(s * 1000L);
+            Object film = TakeTrouble.film(true);
+            stop(from);
+            long out = (long) TakeTrouble.field(film, "soundsOut"), written = (long) TakeTrouble.field(film, "audioSamplesWritten"),
+                    dropped = (long) TakeTrouble.field(film, "soundsDropped");
+            Log.i(TAG, s + " s: sound out " + out + ", written " + written + ", dropped " + dropped);
+            assertTrue("no sound at all", out > 0);
+            assertEquals("sound is missing in a take of " + s + " s", out, written + dropped);
+        }
+        t.kept();       // for the log: how long the sound is beside the picture
+    }
+
     private void byHand(boolean old) throws Exception {
         t.rig.recorder.want(old);
         double filmed = take(1000);

@@ -265,6 +265,39 @@ fn where_no_service_is_nothing_shows_and_nothing_runs() {
 }
 
 #[test]
+fn a_locked_computer_without_the_service_says_off_and_takes_no_key() {
+    let s = set();
+    *s.computer.shell.locked.lock().unwrap() = Some(false);
+    let (desk, phone) = (s.computer.start(), s.phone.start());
+    pair(&desk, &phone);
+    mine(&desk, &phone);
+    let to = phone.other();
+    std::thread::sleep(Duration::from_millis(1200));
+    // Not locked: not one word.
+    assert_eq!(lock_events(&phone), Vec::<Value>::new());
+    // He locks it. The phone hears "off": locked, and this is not turned on there.
+    *s.computer.shell.locked.lock().unwrap() = Some(true);
+    lock_state(&phone, "off");
+    phone.refused("lock_key", json!({"to": to, "key": "1"}));
+    // A live screen that starts hears it again, though nothing changed.
+    let before = lock_events(&phone).len();
+    let sink = Arc::new(Sink::default());
+    phone.engine.set_video_sink(Some(sink.clone()));
+    let watch = phone.ok("watch", json!({"to": to, "screen": 0, "width": 1440, "fps": 30}))["watch"].clone();
+    phone.event("watch", |d| d["watch"] == watch && d["state"] == "started");
+    until("said again", || (lock_events(&phone).len() > before).then_some(()));
+    lock_state(&phone, "off");
+    // The watch's own picture goes on: nothing sits there.
+    let seen = sink.pictures.lock().unwrap().len();
+    until("the watch's picture", || (sink.pictures.lock().unwrap().len() > seen).then_some(()));
+    // Unlocked again.
+    *s.computer.shell.locked.lock().unwrap() = Some(false);
+    lock_state(&phone, "none");
+    assert_eq!(lock_events(&desk), Vec::<Value>::new());
+    assert!(!s.computer.dir.path().join("data").join("lock").exists());
+}
+
+#[test]
 fn a_device_that_is_no_longer_his_own_is_off_the_list_at_once_also_while_locked() {
     let s = set();
     let service = Service_::at(&s.computer);

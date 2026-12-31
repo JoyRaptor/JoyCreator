@@ -129,7 +129,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 61 tests, and 4 between two real Portals in `crates/engine`; 64 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 61 tests, and 5 between two real Portals in `crates/engine`; 67 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
   built and is taken out again by the owner's ruling.)
@@ -201,8 +201,10 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   decoder, said with its size, and the watch's own picture comes back after; events `lock {to, state}` and,
   for a stranger found on the list, `lockscreen {state, unknown: [names]}`; `lockscreen {}` answers
   off / on / none. Tried between two real engines with a made-up service and a made-up desktop.
-- Where no service is: one tiny question when two own devices meet, the answer "none", and nothing else. No
-  event, no thread, no file. (Every device does make its own key for this at its first start and keeps it
+- Where no service is, nothing can be done at the lock screen from afar, and no file is made. A computer that can
+  say whether it is locked (Windows can) still tells its own devices, so the phone's page can say "locked, and this
+  is not turned on there": event state "off"; unlocked again, "none". For that it looks a few times a second while
+  an own device is connected. A device that cannot say hears "none" once, with no event and no thread. (Every device does make its own key for this at its first start and keeps it
   where its device key is; it leaves the device only as its public half, and only to an own computer.)
 - NOT built: the slow plain picture as the way out (built only if a real PC's answer asks for it); the
   switch turning it on from Portal's settings (`lockscreen {on: true}` is refused: putting it in is done by
@@ -210,7 +212,10 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   picture (the key "other" is refused); the pointer's own picture.
 - Two fences no test can reach from outside, because the door's own rule ("own device") stops the message
   first: Portal looking up a device's key only while that device is the person's own, and no worker thread
-  being started where no service is. Both are in the code; breaking them on purpose changed no test.
+  being started on a device that has no service and cannot say whether it is locked. Both are in the code; breaking them on purpose changed no test.
+- The probe tells duplication from the encoder (`joyportal_screen::win::can_duplicate`, through the one
+  duplication all watchers of a screen share; it opens no second one).
+- No press is logged or counted anywhere, on either end.
 - NOT tried anywhere: the phone's real decoder taking the lock screen's picture in the place of the watch's
   (another size in the same stream); Portal's Windows program reaching a real service through the pipe.
 

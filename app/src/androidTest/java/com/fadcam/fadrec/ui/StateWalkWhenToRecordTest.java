@@ -103,22 +103,10 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         stopByFinger();
         rig.shot(shot("stopped"));
         sleep(8000);
-        for (File f : fresh()) Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes, " + inIt(f));
+        for (File f : fresh()) Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes, pictures and sounds: " + inIt(f)[0]);
         library(R.string.library_kind_recordings);
         rig.shot(shot("library"));
         assertTrue("nothing was filmed, and the Library has " + fresh(), fresh().isEmpty());
-    }
-
-    private static String inIt(File f) throws java.io.IOException {
-        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-        try {
-            r.setDataSource(f.getAbsolutePath());
-            return r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION) + " ms";
-        } catch (RuntimeException e) {
-            return "cannot be opened: " + e;
-        } finally {
-            r.release();
-        }
     }
 
     /** The take runs and waits: its clock is there and the pause button says carry on. */

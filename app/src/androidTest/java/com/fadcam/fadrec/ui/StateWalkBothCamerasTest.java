@@ -4,6 +4,7 @@ import static com.fadcam.fadrec.ui.HoverRig.byId;
 import static com.fadcam.fadrec.ui.HoverRig.drag;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.place;
+import static com.fadcam.fadrec.ui.HoverRig.quickTap;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
@@ -93,7 +94,8 @@ public final class StateWalkBothCamerasTest extends StateWalkMoreHands {
         hit(R.id.capture_record);
         until("filming", 40_000, () -> clock() >= 4);
         boolean front = prefs.isDualFrontMain();
-        tap(byId(R.id.capture_both_box));
+        Rect small = place(byId(R.id.capture_both_box));
+        quickTap(small.exactCenterX(), small.exactCenterY());       // a stalled emulator reads a slow tap as a hold
         sleep(800);
         rig.shot(shot("no_swap"));
         assertEquals("the cameras do not swap in a take of two files", front, prefs.isDualFrontMain());

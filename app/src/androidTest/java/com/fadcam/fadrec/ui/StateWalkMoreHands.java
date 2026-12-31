@@ -69,17 +69,28 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     int filmed(File film, int last) throws Exception {
         long[] ms = {0};
         until("the film can be read", 30_000, () -> {
-            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-            try {
-                r.setDataSource(film.getAbsolutePath());
-                ms[0] = Long.parseLong(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
-            } finally {
-                r.release();
-            }
+            ms[0] = inIt(film)[1];
             return ms[0] > 0;
         });
         Log.i(TAG, film.getName() + " lasts " + ms[0] + " ms; the clock: " + atFinger + " s at the finger, " + last + " s at the last");
         return finished(film, Math.max(atFinger, Math.min(last, Math.round(ms[0] / 1000f))));
+    }
+
+    /** How many pictures and sounds a film holds, and its last moment in ms. As recorded it says itself that it lasts 0. */
+    static long[] inIt(File film) throws Exception {
+        android.media.MediaExtractor x = new android.media.MediaExtractor();
+        try {
+            x.setDataSource(film.getAbsolutePath());
+            long n = 0, end = 0;
+            for (int i = 0; i < x.getTrackCount(); i++) x.selectTrack(i);
+            for (long t; (t = x.getSampleTime()) >= 0; n++) {
+                end = Math.max(end, t / 1000);
+                if (!x.advance()) { n++; break; }
+            }
+            return new long[]{n, end};
+        } finally {
+            x.release();
+        }
     }
 
     /** The camera's picture moves: a picture left standing has its colours too. */
@@ -117,8 +128,8 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     /** From Capture by the lobby's Setup to all settings, there to the Labs and into Motion Lab. */
     void motionLab() {
         captureToLobby();
-        until("Setup in the lobby", 8000, () -> says(word(R.string.hover_lobby_floor_setup)) != null);
-        tap(says(word(R.string.hover_lobby_floor_setup)));
+        until("Setup in the lobby", 8000, () -> says(word(R.string.lobby_floor_setup)) != null);
+        tap(says(word(R.string.lobby_floor_setup)));
         String labs = rig.app.getString(R.string.settingshub_jump, word(R.string.settingshub_section_labs));
         until("all settings", 10_000, () -> shown(byId(R.id.settingshub_list)) && says(labs) != null);
         sleep(1500);

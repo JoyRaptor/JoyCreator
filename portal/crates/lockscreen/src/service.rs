@@ -6,13 +6,15 @@
 //! its pipe. No network, no files, no commands.
 
 use crate::carry::Carry;
-use crate::guard::{Desktop, Guard};
-use crate::helper::{self, Remote};
+use crate::guard::{Desktop, Guard, Showing};
+use crate::helper::{self, Remote, WhileLocked};
 use crate::noise::{Secret, Service};
 use crate::pipe::{self, Server};
+use crate::press::Press;
 use crate::store;
-use crate::win::{EventLog, RealDesk, Registry, start_helper};
+use crate::win::{EventLog, RealDesk, Registry, Started, session_locked, start_helper};
 use std::ffi::c_void;
+use std::fs::File;
 use std::io;
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
@@ -68,10 +70,9 @@ unsafe extern "system" fn control(
     _data: *mut c_void,
     _context: *mut c_void,
 ) -> u32 {
-    // The screen being locked (7) or unlocked (8) changes nothing about who is there; the helper reads
-    // that afresh every time it is asked.
+    // The screen being locked (7) changes nothing yet: the helper is started when a carrier asks.
+    // Everything else, also unlocking, ends whatever is going on, the helper with it.
     const LOCKED: u32 = 7;
-    const UNLOCKED: u32 = 8;
     match control {
         SERVICE_CONTROL_STOP => {
             // The helper's pipes close with this program; it takes its sign down and ends.
@@ -79,7 +80,7 @@ unsafe extern "system" fn control(
             std::process::exit(0);
         }
         SERVICE_CONTROL_SESSIONCHANGE => {
-            if event != LOCKED && event != UNLOCKED {
+            if event != LOCKED {
                 CHANGED.store(true, Ordering::SeqCst);
                 // Wakes a wait for a carrier, so that the change is seen.
                 drop(
@@ -121,19 +122,54 @@ fn serve() {
     }
 }
 
+/// A helper that runs, and the service's end of it.
+struct Live {
+    // Before `_process`: closing these two is what lets the helper end by itself.
+    remote: Remote<File, File>,
+    _process: Started,
+}
+
+impl Live {
+    fn start(session: u32) -> Option<Live> {
+        let (from, to, process) = start_helper(session).ok()?;
+        Some(Live {
+            remote: Remote::new(from, to),
+            _process: process,
+        })
+    }
+}
+
+impl Desktop for Live {
+    fn showing(&self) -> Showing {
+        self.remote.showing()
+    }
+    fn press(&self, press: &Press) -> bool {
+        self.remote.press(press)
+    }
+    fn sign(&self, device: Option<&str>) -> bool {
+        self.remote.sign(device)
+    }
+    fn picture(&self) -> Option<Vec<u8>> {
+        self.remote.picture()
+    }
+}
+
 /// Serves whoever is at the computer's own screen, until that changes or something fails. Nothing
 /// when nobody is signed in there.
 fn room(key: &Secret) -> Option<()> {
     let session = pipe::screen_session()?;
     let account = pipe::session_account(session).ok()?;
-    let (from_helper, to_helper, _helper) = start_helper(session).ok()?;
+    let desk = WhileLocked::new(
+        Box::new(move || session_locked(session)),
+        Box::new(move || Live::start(session)),
+        AGAIN,
+    );
     let guard = Guard::new(
-        Remote::new(from_helper, to_helper),
+        desk,
         store::ticked(&Registry::list()),
         Box::new(Service::new(Secret::from_bytes(*key.bytes()))),
         Box::new(EventLog),
     );
-    // Dropped before `_helper`: that closes the helper's pipes, and it ends by itself.
     let mut carry = Carry::new(guard);
     let server = Server::make(PIPE, &account).ok()?;
     let began = Instant::now();
@@ -146,12 +182,14 @@ fn room(key: &Secret) -> Option<()> {
         if heard {
             talk(&server, &mut carry, &now, |carry| {
                 carry.guard().relist(store::ticked(&Registry::list()));
-                !CHANGED.load(Ordering::SeqCst) && carry.guard().desktop().alive()
+                // Asked also when nobody sits, so that the helper goes the moment the screen is his.
+                carry.guard().showing();
+                !CHANGED.load(Ordering::SeqCst)
             });
         }
         carry.gone();
         server.hang_up();
-        if CHANGED.load(Ordering::SeqCst) || !carry.guard().desktop().alive() {
+        if CHANGED.load(Ordering::SeqCst) {
             return Some(());
         }
     }
@@ -210,4 +248,61 @@ pub fn run() -> io::Result<()> {
 /// The helper: answers the service on its own input and output until the service hangs up.
 pub fn helper() -> io::Result<()> {
     helper::run(&RealDesk::new(), io::stdin().lock(), io::stdout().lock())
+}
+
+/// For the first try on a real PC, run by the signed-in person, not as administrator: asks the service
+/// once a second what is showing and writes each change down, for `seconds`. It asks nothing else: no
+/// device, no press, no picture. Lock the screen while it runs and read it after unlocking.
+///
+/// `Ok(false)` when there is no service to ask.
+pub fn watch(pipe: &str, seconds: u64, out: &mut dyn io::Write) -> io::Result<bool> {
+    use std::io::{Read, Write};
+    let began = Instant::now();
+    let mut last = None;
+    let mut reached = false;
+    while began.elapsed() < Duration::from_secs(seconds) {
+        // Opened anew each time: while the screen is locked the service may have hung up in between.
+        // "Busy" (231) for the moment in which the service is not yet waiting again: come again.
+        let mut tries = 0;
+        let opened = loop {
+            let opened = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(pipe::path(pipe));
+            tries += 1;
+            match &opened {
+                Err(why) if why.raw_os_error() == Some(231) && tries < 50 => {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                _ => break opened,
+            }
+        };
+        let heard = opened.and_then(|mut pipe| {
+            pipe.write_all(&[crate::carry::SHOWING])?;
+            let mut answer = [0u8; 4];
+            let got = pipe.read(&mut answer)?;
+            Ok(answer[..got].to_vec())
+        });
+        let now = match heard.as_deref() {
+            Ok([1]) => "the lock screen",
+            Ok([2]) => "a permission box",
+            Ok([3]) => "your own desktop",
+            Ok([0]) => "Windows did not say",
+            Ok(_) => "an answer that is not one",
+            Err(why) if why.kind() == io::ErrorKind::NotFound => "no service",
+            Err(why) if why.kind() == io::ErrorKind::PermissionDenied => "not let in",
+            Err(_) => "no answer",
+        };
+        reached |= heard.is_ok();
+        if !reached && now == "no service" {
+            return Ok(false);
+        }
+        if last != Some(now) {
+            writeln!(out, "{:>3} s: {now}", began.elapsed().as_secs())?;
+            out.flush()?;
+            last = Some(now);
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+    Ok(true)
 }

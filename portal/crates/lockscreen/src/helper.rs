@@ -10,8 +10,9 @@
 use crate::carry::showing_byte;
 use crate::guard::{Desktop, Showing};
 use crate::press::{Ask, Press};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::io::{self, Read, Write};
+use std::time::{Duration, Instant};
 
 const SHOWING: u8 = 1;
 const PRESS: u8 = 2;
@@ -89,6 +90,90 @@ impl<R: Read, W: Write> Desktop for Remote<R, W> {
 
     fn picture(&self) -> Option<Vec<u8>> {
         self.ask(&[PICTURE]).filter(|picture| !picture.is_empty())
+    }
+}
+
+/// A helper that is there only while the screen is locked: started when Windows says the session is
+/// locked, ended the moment it says otherwise. So no program of the system account sits in the person's
+/// session while he works.
+pub struct WhileLocked<D: Desktop> {
+    locked: Box<dyn Fn() -> Option<bool>>,
+    start: Box<dyn Fn() -> Option<D>>,
+    pause: Duration,
+    helper: RefCell<Option<D>>,
+    tried: Cell<Option<Instant>>,
+}
+
+impl<D: Desktop> WhileLocked<D> {
+    /// `locked` is Windows' word on the session; `start` starts a helper; after a helper failed to
+    /// start or stopped answering, the next is not started before `pause` has passed.
+    pub fn new(
+        locked: Box<dyn Fn() -> Option<bool>>,
+        start: Box<dyn Fn() -> Option<D>>,
+        pause: Duration,
+    ) -> WhileLocked<D> {
+        WhileLocked {
+            locked,
+            start,
+            pause,
+            helper: RefCell::new(None),
+            tried: Cell::new(None),
+        }
+    }
+
+    /// Whether a helper is there right now.
+    pub fn running(&self) -> bool {
+        self.helper.borrow().is_some()
+    }
+}
+
+impl<D: Desktop> Desktop for WhileLocked<D> {
+    fn showing(&self) -> Showing {
+        let mut helper = self.helper.borrow_mut();
+        match (self.locked)() {
+            Some(true) => {}
+            Some(false) => {
+                *helper = None;
+                return Showing::Person;
+            }
+            None => {
+                *helper = None;
+                return Showing::Unknown;
+            }
+        }
+        if helper.is_none() {
+            if self.tried.get().is_some_and(|at| at.elapsed() < self.pause) {
+                return Showing::Unknown;
+            }
+            *helper = (self.start)();
+        }
+        let showing = helper.as_ref().map_or(Showing::Unknown, Desktop::showing);
+        if showing == Showing::Unknown {
+            // Did not start, is gone, or does not know where it is: not kept, and the next one waits.
+            *helper = None;
+            self.tried.set(Some(Instant::now()));
+        }
+        showing
+    }
+
+    fn press(&self, press: &Press) -> bool {
+        self.helper
+            .borrow()
+            .as_ref()
+            .is_some_and(|h| h.press(press))
+    }
+
+    fn sign(&self, device: Option<&str>) -> bool {
+        match (self.helper.borrow().as_ref(), device) {
+            (Some(helper), device) => helper.sign(device),
+            // No helper, no sign: nothing to take down, and nothing that could show one.
+            (None, None) => true,
+            (None, Some(_)) => false,
+        }
+    }
+
+    fn picture(&self) -> Option<Vec<u8>> {
+        self.helper.borrow().as_ref().and_then(Desktop::picture)
     }
 }
 

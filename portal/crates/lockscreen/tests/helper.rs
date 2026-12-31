@@ -1,7 +1,7 @@
 //! The service and its helper talking over real pipes, with a made-up desktop on the helper's side.
 
 use joyportal_lockscreen::guard::{Desktop, Showing};
-use joyportal_lockscreen::helper::{Remote, run};
+use joyportal_lockscreen::helper::{Remote, WhileLocked, run};
 use joyportal_lockscreen::press::Press;
 use std::io::{PipeReader, PipeWriter, Read, Write};
 use std::sync::{Arc, Mutex};
@@ -194,4 +194,99 @@ fn a_helper_that_is_gone_reads_as_not_said_and_its_sign_goes_when_the_service_do
     assert_eq!(remote.showing(), Showing::Unknown);
     assert!(!remote.alive());
     liar.join().unwrap();
+}
+
+/// A made-up helper that says when it is ended.
+struct Counted {
+    made: Made,
+    ended: Arc<Mutex<u32>>,
+}
+impl Desktop for Counted {
+    fn showing(&self) -> Showing {
+        self.made.showing()
+    }
+    fn press(&self, press: &Press) -> bool {
+        self.made.press(press)
+    }
+    fn sign(&self, device: Option<&str>) -> bool {
+        self.made.sign(device)
+    }
+}
+impl Drop for Counted {
+    fn drop(&mut self) {
+        *self.ended.lock().unwrap() += 1;
+    }
+}
+
+#[test]
+fn the_helper_is_there_only_while_the_screen_is_locked() {
+    let made = Made::new();
+    let locked = Arc::new(Mutex::new(Some(false)));
+    let (started, ended) = (Arc::new(Mutex::new(0u32)), Arc::new(Mutex::new(0u32)));
+    let can_start = Arc::new(Mutex::new(true));
+    let desk = {
+        let (locked, made, started, ended, can_start) = (
+            locked.clone(),
+            made.clone(),
+            started.clone(),
+            ended.clone(),
+            can_start.clone(),
+        );
+        WhileLocked::new(
+            Box::new(move || *locked.lock().unwrap()),
+            Box::new(move || {
+                *started.lock().unwrap() += 1;
+                can_start.lock().unwrap().then(|| Counted {
+                    made: made.clone(),
+                    ended: ended.clone(),
+                })
+            }),
+            std::time::Duration::from_millis(150),
+        )
+    };
+    let counts = || (*started.lock().unwrap(), *ended.lock().unwrap());
+
+    // He is working: no helper, however often it is asked, and nothing can be pressed or shown.
+    for _ in 0..5 {
+        assert_eq!(desk.showing(), Showing::Person);
+    }
+    assert!(!desk.press(&KEY) && !desk.sign(Some("The phone")) && desk.sign(None));
+    assert_eq!(counts(), (0, 0));
+    assert!(!desk.running());
+
+    // Locked: one helper, started by the first ask and kept.
+    *locked.lock().unwrap() = Some(true);
+    for _ in 0..5 {
+        assert_eq!(desk.showing(), Showing::Lock);
+    }
+    assert_eq!(counts(), (1, 0));
+    assert!(desk.press(&KEY) && desk.sign(Some("The phone")));
+
+    // Unlocked, or Windows does not say: the helper is ended by the very next ask.
+    for (word, reads) in [(Some(false), Showing::Person), (None, Showing::Unknown)] {
+        *locked.lock().unwrap() = word;
+        assert_eq!(desk.showing(), reads);
+        assert!(!desk.running());
+        assert!(!desk.press(&KEY) && !desk.sign(Some("The phone")));
+        *locked.lock().unwrap() = Some(true);
+        assert_eq!(desk.showing(), Showing::Lock);
+    }
+    assert_eq!(counts(), (3, 2));
+    assert_eq!(made.pressed.lock().unwrap().len(), 1);
+
+    // A helper that does not know where it is is not kept, and one that will not start is not
+    // started over and over.
+    *made.showing.lock().unwrap() = Showing::Unknown;
+    assert_eq!(desk.showing(), Showing::Unknown);
+    assert_eq!(counts(), (3, 3));
+    *can_start.lock().unwrap() = false;
+    for _ in 0..20 {
+        assert_eq!(desk.showing(), Showing::Unknown);
+    }
+    assert_eq!(counts(), (3, 3));
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    for _ in 0..20 {
+        assert_eq!(desk.showing(), Showing::Unknown);
+    }
+    assert_eq!(counts(), (4, 3));
 }

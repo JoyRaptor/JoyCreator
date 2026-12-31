@@ -30,6 +30,20 @@ fn run_by_hand_it_does_nothing_and_says_so() {
 }
 
 #[test]
+fn watching_where_no_service_is_says_so_at_once() {
+    let began = Instant::now();
+    let out = Command::new(PROGRAM)
+        .arg("watch")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(3));
+    assert!(out.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not on this computer"));
+    assert!(began.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
 fn the_real_helper_on_a_desktop_in_use_refuses_everything() {
     let mut child = Command::new(PROGRAM)
         .arg("helper")
@@ -190,8 +204,9 @@ mod through_the_pipe {
             let mut carry = Carry::new(guard);
             let began = Instant::now();
             let now = || began.elapsed().as_millis() as u64;
-            // Two carriers, one after the other, as in the service.
-            for _ in 0..2 {
+            // Carriers one after the other, as in the service: the first phone, the watcher's
+            // asks (one each second, each a new carrier), the second phone.
+            for _ in 0..4 {
                 server.wait().unwrap();
                 talk(&server, &mut carry, &now, |_| true);
                 carry.gone();
@@ -238,6 +253,16 @@ mod through_the_pipe {
         }
         assert!(began.elapsed() >= Duration::from_millis(QUIET_MS - 1_000));
         drop(pipe);
+
+        // The first-try watcher in between: it hears what is showing, writes each change once, and
+        // leaves no sitting behind.
+        let mut written = Vec::new();
+        assert!(joyportal_lockscreen::service::watch(&name, 2, &mut written).unwrap());
+        assert_eq!(
+            String::from_utf8(written).unwrap(),
+            "  0 s: the lock screen\n"
+        );
+        assert_eq!(*made.sign.lock().unwrap(), None);
 
         // Second carrier: sits and hangs up; the sign goes with it.
         let mut pipe = open();

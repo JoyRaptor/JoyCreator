@@ -167,11 +167,6 @@ impl<D: Desktop> Guard<D> {
         }
     }
 
-    /// The desktop, for asking whether the helper behind it still answers.
-    pub fn desktop(&self) -> &D {
-        &self.desktop
-    }
-
     /// The list as it is now. A device that sits and is no longer on it is sent away at once.
     pub fn relist(&mut self, ticked: Ticked) {
         if self

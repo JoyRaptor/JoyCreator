@@ -12261,7 +12261,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int oldDeg = clip.getRotationDegrees();
         int newDeg = (oldDeg + 90) % 360;
         undoManager.recordAction(new EditActions.RotateAction(clip, oldDeg, newDeg));
-        clip.setRotationDegrees(newDeg);
+        clip.turnTo(newDeg);
         updateRotateUI(newDeg);
         updatePreviewTransforms();
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));   // the effects chain draws a turned clip

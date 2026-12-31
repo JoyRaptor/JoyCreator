@@ -1038,6 +1038,17 @@ public class Clip implements AudioParams, MotionBlurItem {
         rotationDegrees = Math.round(Math.floorMod(degrees, 360) / 90f) % 4 * 90;
     }
 
+    /** A turn by the person: what the crop kept turns with the picture (a crop is cut from the picture as it lies). */
+    public void turnTo(int degrees) {
+        int was = rotationDegrees;
+        float[] kept = imageClip ? null : effectiveCropFractions();
+        setRotationDegrees(degrees);
+        int quarters = Math.floorMod(rotationDegrees - was, 360) / 90;
+        if (kept == null || quarters == 0) return;
+        for (int i = 0; i < quarters; i++) kept = new float[]{1f - kept[3], kept[0], 1f - kept[1], kept[2]};
+        setCustomCropBounds(kept[0], kept[1], kept[2], kept[3]);
+    }
+
     public void setFlipHorizontal(boolean flip) { flipHorizontal = flip; }
     public void setFlipVertical(boolean flip) { flipVertical = flip; }
 

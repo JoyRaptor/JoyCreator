@@ -337,6 +337,8 @@ jobs:
           READ="$RUNNER_TEMP/class_result.py"
           git cat-file -e "$GITHUB_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$GITHUB_SHA" || true
           git show "$GITHUB_SHA:tools/cloud/class_result.py" > "$READ" && [ -s "$READ" ] || { echo "FAIL tools/cloud/class_result.py is not in $GITHUB_SHA"; exit 1; }
+          # The known faults are the tested commit's own list, as in avatar-emulator.yml. An older branch has none.
+          KNOWN=(); [ -f tools/cloud/known-red.txt ] && KNOWN=(--known tools/cloud/known-red.txt)
           adb -e logcat -c
           # A live copy that survives the emulator dying mid-test (STU-8m: the play case lost its log twice).
           adb -e logcat -v time > emu-out/logcat-live.txt 2>/dev/null &
@@ -365,7 +367,7 @@ jobs:
           [ -d emu-out/files/motion-emu ] && mv emu-out/files/motion-emu emu-out/pictures && rmdir emu-out/files || true
           # PASS, PARTLY RUN (some methods left themselves out: each with its reason), FAIL or NOT RUN for each class;
           # the run fails when a class failed, and when no class ran at all
-          python3 "$READ" each emu-out/instrument.txt "$CLASSES" "$(timeout 20 adb -e get-state 2>/dev/null)" > emu-out/classes.txt || echo "FAIL the run (its output could not be read)" > emu-out/classes.txt
+          python3 "$READ" each emu-out/instrument.txt "$CLASSES" "$(timeout 20 adb -e get-state 2>/dev/null)" "${KNOWN[@]}" > emu-out/classes.txt || echo "FAIL the run (its output could not be read)" > emu-out/classes.txt
           cat emu-out/classes.txt
           TOTAL=$(python3 "$READ" total emu-out/classes.txt) || TOTAL="fail: the classes could not be counted"
           case "$TOTAL" in pass:*) result=pass ;; *) result=fail ;; esac

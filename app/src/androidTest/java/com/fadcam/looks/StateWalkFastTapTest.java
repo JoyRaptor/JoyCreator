@@ -26,19 +26,19 @@ public final class StateWalkFastTapTest {
 
     /** Touched at these shares of its bar; once from before the place and once from after it. */
     private void taps(StateWalkShapeHand s, String name, int clip, double slack, double... shares) {
-        for (double share : shares) for (int from = 1; from >= -1; from -= 2) tap(s, name, clip, slack, share, from);
+        for (double share : shares) for (int from = 1; from >= -1; from -= 2) tap(s, name, clip, slack, share, from * 350);
     }
 
-    private void tap(StateWalkShapeHand s, String name, int clip, double slack, double share, int side) {
-        String what = name + "-" + Math.round(share * 100) + (side > 0 ? "" : "-from-after");
+    private void tap(StateWalkShapeHand s, String name, int clip, double slack, double share, double before) {
+        String what = name + "-" + Math.round(share * 100) + (before > 0 ? "" : "-from-after");
         s.h.look.step(what, () -> {
-            double all = StateWalkShapeHand.length(s.timeline().getClip(clip)), at = s.tapBar(clip, share * all, side * 350);
+            double all = StateWalkShapeHand.length(s.timeline().getClip(clip)), at = s.tapBar(clip, share * all, before);
             long head = s.head();
             s.h.look.info(what + ": touched " + Math.round(at) + " ms, the playhead is at " + head);
             Bitmap b = s.settled(s.now(what), what, head, slack);
             if (Math.abs(head - at) > 40) throw new AssertionError("touched " + Math.round(at) + " ms, the playhead went to " + head);
             s.isDue(what, b, head, slack);
-            if (side > 0) { touched.add(head); shown.add(b); }
+            if (before > 0) { touched.add(head); shown.add(b); }
         });
     }
 
@@ -56,11 +56,10 @@ public final class StateWalkFastTapTest {
             s.speed(0, "2x", 2f);
             Look.sleep(3000);
             taps(s, "2-twice", 0, 2.5, 0.3, 0.5, 0.6, 0.75);
-            // near its ends a chosen clip has its handles, so there it is touched while the other clip is chosen
-            for (double share : new double[]{0.1, 0.2}) {
-                s.choose(1);
-                tap(s, "2-twice-not-chosen", 0, 2.5, share, 1);
-            }
+            // near its ends a chosen clip has its handles, so there it is touched with the playhead on the next clip
+            for (double share : new double[]{0.1, 0.2, 0.8}) tap(s, "2-twice-not-chosen", 0, 2.5, share, share * 2000 - 2350);
+            s.choose(1);
+            s.previews("2-back-to-the-start", 2.5, 0);
             taps(s, "2-the-clip-after", 1, 1.5, 0.3, 0.8);
             s.choose(0);
             s.loop(R.id.loop_mode_normal, R.id.loop_extend_end, R.id.loop_extend_end);

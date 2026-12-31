@@ -15,16 +15,13 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.pick.FilmState;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.IntConsumer;
 
 /**
  * STATE walk, the film clip's own shape and time: what the crop, turn, loop, fast tap and moved line tests do to it, on top of
@@ -44,15 +41,31 @@ final class StateWalkShapeHand {
     // ── the project ──────────────────────────────────────────────────────
 
     static Clip clip(char film, int ms) throws Exception {
-        File f = new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + ".mp4");
+        File f = new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + "2.mp4");
         if (!f.exists()) {
             File part = new File(f.getPath() + ".part");
-            MotionFootageTransitionTest.filmBouncing(part, FPS, LONG * FPS / 1000, film == 'A' ? 0 : 1, 1);
+            StateWalkFilmMaker.make(part, FPS, LONG * FPS / 1000, film != 'A');
             if (!part.renameTo(f)) throw new AssertionError("the test's film " + film + " was not made");
         }
         Clip c = new Clip(Uri.fromFile(f), LONG);
         c.setOutPointMs(ms);
         return c;
+    }
+
+    /** The test's own films from their first picture on: a black one there would be taken for Studio's. */
+    void ownFilms() {
+        for (char film : new char[]{'A', 'B'}) h.look.step("0-own-film-" + film, () -> {
+            clip(film, LONG);
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            try {
+                r.setDataSource(new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + "2.mp4").getPath());
+                for (int i : new int[]{0, 1, 2, 45, LONG * FPS / 1000 - 1}) {
+                    Frame is = read(r.getFrameAtIndex(i));
+                    h.look.info("own film " + film + ", picture " + i + " is " + is);
+                    if (!is.is(new Frame(film, i), 0.6)) throw new AssertionError("picture " + i + " of the test's film " + film + " is " + is);
+                }
+            } finally { r.release(); }
+        });
     }
 
     /** These clips one after the other, as "A2000 B3000"; layers are the test's own. */
@@ -80,21 +93,9 @@ final class StateWalkShapeHand {
         long in = c.getInPointMs(), out = c.getOutPointMs();
         File to = new ReversedSegmentCache(Look.app()).fileFor(c.getSourceUri(), in, out);
         if (to.exists()) return;
-        int first = (int) (in * FPS / 1000), n = (int) ((out - in) * FPS / 1000), variant = isA(c) ? 0 : 1;
-        Method with = null, draw = null;
-        for (Method m : MotionFootageTransitionTest.class.getDeclaredMethods()) {
-            if (m.getName().equals("filmWith")) with = m;
-            if (m.getName().equals("drawBouncing")) draw = m;
-        }
-        if (with == null || draw == null) throw new AssertionError("the maker of the test's films has changed");
-        with.setAccessible(true);
-        draw.setAccessible(true);
-        Method paint = draw;
-        IntConsumer each = i -> {
-            try { paint.invoke(null, first + n - 1 - i, variant); } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
-        };
+        int first = (int) (in * FPS / 1000), n = (int) ((out - in) * FPS / 1000);
         File part = new File(to.getParentFile(), "TEST-part-" + to.getName());
-        with.invoke(null, part, 640, 360, n, FPS, each);
+        StateWalkFilmMaker.make(part, FPS, n, !isA(c), i -> first + n - 1 - i);
         if (!part.renameTo(to)) throw new AssertionError("the backward copy was not put in place");
     }
 

@@ -233,9 +233,10 @@ final class PortalSight {
             again = t - tapAt < AGAIN_MS && Math.hypot(x - tapX, y - tapY) < 40 * density;
             catches = false;
             offU = offV = 0;
-            if (!pad && !finger && inside(x, y)) out.feel(u(x), v(y));
         }
+        boolean first = fingers.isEmpty();
         fingers.put(id, new double[]{x, y});
+        if (first && !pad && !finger && inside(x, y)) out.feel(u(x), v(y));
         if (fingers.size() == 2 && (mode == Mode.ONE || mode == Mode.PAN || mode == Mode.HOVER)) {
             mode = Mode.TWO;
             measure();

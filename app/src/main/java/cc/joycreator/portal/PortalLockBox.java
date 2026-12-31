@@ -137,9 +137,18 @@ final class PortalLockBox extends ViewGroup {
         requestLayout();
     }
 
-    /** The keyboard went away: the number keys come back. */
-    void keyboard(boolean out_) {
-        if (!out_) letters(false);
+    /** From the number keys to the phone's keyboard, or back. */
+    void turn() {
+        if (at == At.OPEN) letters(!letters);
+    }
+
+    /** The number keys again. */
+    void numbers() {
+        letters(false);
+    }
+
+    boolean open() {
+        return at == At.OPEN;
     }
 
     boolean writing() {
@@ -280,7 +289,7 @@ final class PortalLockBox extends ViewGroup {
                 paint.setColor(PortalSkin.DIM);
                 paint.setTextSize(Math.min(15 * getResources().getDisplayMetrics().scaledDensity, 20 * dp));
                 paint.setShadowLayer(3 * dp, 0, 0, 0xFF000000);
-                c.drawText(getContext().getString(R.string.portal_lock_pin), x, y - (paint.ascent() + paint.descent()) / 2, paint);
+                c.drawText(getContext().getString(letters ? R.string.portal_lock_password : R.string.portal_lock_pin), x, y - (paint.ascent() + paint.descent()) / 2, paint);
                 paint.clearShadowLayer();
                 return;
             }

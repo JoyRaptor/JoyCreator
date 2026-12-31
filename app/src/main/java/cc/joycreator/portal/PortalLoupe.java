@@ -48,7 +48,7 @@ final class PortalLoupe extends View {
     private Bitmap seen, next;
     /** Which part of the picture {@link #seen} is, 0 to 1. */
     private final RectF part = new RectF();
-    private boolean copying, shown, right, held;
+    private boolean copying, shown, right, held, aims;
     private int bufferW, bufferH;
     private double u, v, wide = 1, tall = 1;
     private String kind = "";
@@ -150,6 +150,13 @@ final class PortalLoupe extends View {
         invalidate();
     }
 
+    /** The finger rests and the pointer is still elsewhere: a small ring says where a tap would land. */
+    void aim(boolean on) {
+        if (aims == on) return;
+        aims = on;
+        invalidate();
+    }
+
     void away() {
         if (!shown) return;
         shown = false;
@@ -223,6 +230,15 @@ final class PortalLoupe extends View {
             c.drawBitmap(seen, null, into, paint);
         }
         pointer.draw(c, x, y, u, v, wide, tall);
+        if (aims) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4 * dp);
+            paint.setColor(0x99080510);
+            c.drawCircle(x, y, 6 * dp, paint);
+            paint.setStrokeWidth(2 * dp);
+            paint.setColor(0xFFFF4F9A);
+            c.drawCircle(x, y, 6 * dp, paint);
+        }
         c.restore();
 
         paint.setStyle(Paint.Style.STROKE);

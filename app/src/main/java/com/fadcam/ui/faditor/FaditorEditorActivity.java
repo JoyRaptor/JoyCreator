@@ -8746,6 +8746,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (autoAdvance) {
             float startFraction = (float) nextClip.getInPointMs() / nextClip.getSourceDurationMs();
             editorTimeline.setPlayheadFraction(startFraction);
+            // STU-pausecut: played over the cut, but paused before that was told. A paused player draws nothing for it.
+            if (!filmWantsToPlay() && !stillHolds()) restOnPicture();
         }
     }
 
@@ -15905,21 +15907,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * playhead to the millisecond ({@code TimeFormatter.frameTimeFromField}).</p>
      *
      * <p>Not inside a blend (two players and an animator own the picture there) and not in the sound-only tail.</p>
+     *
+     * <p>STU-pausecut: just past a cut the player can still be in the clip before (its clock runs on past that clip's
+     * end while a slow decoder catches up). Its position means nothing for the playhead's clip, so it is brought there;
+     * left alone, the earlier clip's picture stayed up and a single frame was taken from the next one.</p>
      */
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
         Clip clip = clipUnderPlayhead();
-        if (clip == null || clip.isImageClip() || clip.isGeneratedSlide()) return;
-        if (!playerHoldsClip(clip)) return;   // the player's position means nothing for a clip it does not hold
-        long sourceDuration = clip.getSourceDurationMs();
-        if (sourceDuration <= 0) return;
-        if (!playerManager.restOnDrawnFrame()) return;
-        followPlayerPosition(clip, sourceDuration);
+        if (clip == null) return;
+        final boolean drawn;
+        if (!playerHoldsClip(clip)) {
+            Timeline tl = project.getTimeline();
+            long head = editorTimeline.getPlayheadPositionMs();
+            if (!playerManager.bringTo(clip, PreviewClock.seekMediaMs(tl, tl.indexOfClip(clip), head))) return;
+            setPlayheadPositionMsWithLatency(head);
+            drawn = false;
+        } else {
+            if (clip.isImageClip() || clip.isGeneratedSlide()) return;
+            long sourceDuration = clip.getSourceDurationMs();
+            if (sourceDuration <= 0) return;
+            drawn = playerManager.restsOnDrawnFrame();
+            if (!playerManager.restOnDrawnFrame()) return;
+            followPlayerPosition(clip, sourceDuration);
+        }
         if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
             overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, false);
         }
         seekAudioPlayersToPlayhead();
+        if (!drawn) awaitPicture();
     }
 
     /**
@@ -15931,6 +15948,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final boolean rolling = playerManager.isPlaying();
         playerManager.pause();
         if (rolling) restOnPicture();
+    }
+
+    /** STU-pausecut: the playhead's place and the time when a paused film began to wait for its frame. */
+    private long pictureAwaitedAtMs, pictureAwaitedSince;
+    private final Runnable pictureCheck = this::restWhenDrawn;
+
+    /** STU-pausecut: the player was sent to the playhead's frame; once it is drawn, the film rests on it as after any pause. */
+    private void awaitPicture() {
+        pictureAwaitedAtMs = editorTimeline.getPlayheadPositionMs();
+        pictureAwaitedSince = android.os.SystemClock.uptimeMillis();
+        playheadHandler.removeCallbacks(pictureCheck);
+        playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    private void restWhenDrawn() {
+        if (playerManager == null || editorTimeline == null || isFinishing() || isDestroyed()) return;
+        if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
+        if (playerManager.restFrameDrawn()) restOnPicture();
+        else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -58278,6 +58314,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The person pressed play, most likely to look at what they just added: that keeps its place while they stay on it. */
     private void playTapped(long nowMs) {
         playIntent.playTapped(nowMs);
+        playheadHandler.removeCallbacks(pictureCheck);   // STU-pausecut: no rest on a frame once the film is to play
         if (project != null) justAdded().played(project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
     }
 

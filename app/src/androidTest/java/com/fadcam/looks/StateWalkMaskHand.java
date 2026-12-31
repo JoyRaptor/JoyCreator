@@ -405,8 +405,8 @@ final class StateWalkMaskHand implements AutoCloseable {
         Look.main(() -> {
             b[0] = Bitmap.createBitmap(layer.getWidth(), layer.getHeight(), Bitmap.Config.ARGB_8888);
             layer.draw(new android.graphics.Canvas(b[0]));
-            c[0] = (RectF) Look.call(a, "computeCanvasRect");
         });
+        c[0] = (RectF) Look.call(a, "computeCanvasRect");
         try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + "-layer.png"))) { b[0].compress(Bitmap.CompressFormat.PNG, 100, o); }
         float sx = c[0].width() / W, sy = c[0].height() / H;
         int reach = Math.max(4, Math.round(sx * 1.5f));

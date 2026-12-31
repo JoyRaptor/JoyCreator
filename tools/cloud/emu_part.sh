@@ -166,9 +166,9 @@ run() {
     SEEN=$(($(wc -l < emu-out/logcat-live.txt) + 1))
     # MusicScape and TitleScreen are drawn by the graphics chip: in software one picture can hold the screen for over 5 s, and
     # Android then ended the whole test as "not responding". Marked as being debugged, the app is waited for (12-22); each such
-    # freeze is told of in a FROZE line.
+    # freeze is told of in a FROZE line. (JoybotBadgeTest and JoybotUndoRoomsTest open TitleScreen themselves: it ended both on 12-31)
     case "$C" in
-      *TitleScreen*|*MusicScape*|*.Mash*) timeout 20 adb -e shell am set-debug-app --persistent "$PKG" ;;
+      *TitleScreen*|*MusicScape*|*.Mash*|*.JoybotBadgeTest*|*.JoybotUndoRoomsTest*) timeout 20 adb -e shell am set-debug-app --persistent "$PKG" ;;
       *) timeout 20 adb -e shell am clear-debug-app ;;
     esac
     : > emu-out/one.txt

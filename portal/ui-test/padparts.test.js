@@ -98,3 +98,39 @@ test('a part he adds gets a free place in the wide layout too', () => {
   const r = P.room(d, p);
   assert.ok(r.x >= 0 && r.x + r.w <= 1 && r.y >= 0 && r.y + r.h <= 1);
 });
+
+// ---------- what the design review found
+const again = d => B.fromPad(JSON.parse(JSON.stringify(B.toPad(d))));
+test('a ready pad saved with other corner shapes and no places written down is still laid out as the ready one', () => {
+  const d = B.ready('zbrush');
+  d.parts.forEach(p => { if (p.look && p.look.shape === 'corner') p.look = { ...p.look, corner: 'wedge' }; });
+  const saved = again(d);
+  assert.ok(B.unlaid(saved, 'zbrush'));
+  // Once his places are written down it stands as he left it.
+  const baked = again(P.bake(saved, { tall: [387, 590], wide: [387, 186] }));
+  assert.ok(!B.unlaid(baked, 'zbrush'));
+  // One of the older ones, before there were two layouts, is left alone.
+  assert.ok(!B.unlaid({ ...saved, parts: saved.parts.map(({ wide, only, ...p }) => p) }, 'zbrush'));
+});
+test('laid out, the ball is smaller than the ring and the ring smaller than the arcs, and a finger counts inside the ball only', () => {
+  const L = B.ready('zbrush').parts.filter(p => p.tab === 0 && p.only !== 'wide').map((o, i) => ({ o, q: o, i })), Z = P.nest(L, 0, 0, 387, 590), of = t => Z.find(z => z.o.t === t), R = z => z.at[2] / 2;
+  assert.ok(R(of('ball')) < P.loopG(R(of('loop')), of('loop').o).r1 && R(of('loop')) < R(of('half')));
+  const b = P.bandOf(of('ball')), l = P.bandOf(of('loop'));
+  assert.ok(Math.abs(b[0] + b[1] / 2 - R(of('ball'))) < .01);
+  assert.ok(b[0] + b[1] / 2 <= l[0] - l[1] / 2 + .01);
+  // Alone, with its name under it: the circle that is drawn, not its box.
+  const [m, w] = P.bandOf({ at: [0, 0, 200, 220], o: { t: 'ball' }, nest: 0 });
+  assert.ok(Math.abs(m + w / 2 - 94.08) < .01);
+});
+test('a time is shown only when the window in front carries the title that is heard', () => {
+  const d = B.ready('vlc'), front = { app: 'vlc', title: 'A song of rain - VLC media player' }, heard = { title: 'A song of rain', length: 1000, position: 1 };
+  assert.ok(B.playsHere(d, front, heard));
+  assert.ok(!B.playsHere(d, front, { ...heard, title: 'Another' }));
+  assert.ok(!B.playsHere(d, front, { ...heard, length: 0 }) && !B.playsHere(d, front, null) && !B.playsHere(d, undefined, heard));
+  assert.ok(!B.playsHere(d, { app: 'chrome', title: front.title }, heard));
+});
+test('the shapes a finger finds on a pad never hide those of the 3D handle, and its first question says for which pad', () => {
+  const read = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'ui', f), 'utf8');
+  assert.ok(!/[},\n]\.hit\b/.test(read('padroom.css')));
+  for (const [q] of read('padroom.js').matchAll(/S\.ask = \{ l: '3D handle'[^\n]*/g)) assert.match(q, /S\.askOf = /);
+});

@@ -42,6 +42,11 @@ public final class VideoLengths {
     /** Link to what this run measured. Lives as long as the app does. */
     private static final Map<String, Tried> TRIED = new ConcurrentHashMap<>();
 
+    private static final boolean FFPROBE_RUNS = VideoLengthRule.ffprobeRuns(android.os.Build.SUPPORTED_ABIS);
+
+    /** Whether FFprobe may be asked here ({@link VideoLengthRule#ffprobeRuns}); where not, Android's own reader is. */
+    public static boolean ffprobeRuns() { return FFPROBE_RUNS; }
+
     private VideoLengths() {}
 
     /**
@@ -147,8 +152,12 @@ public final class VideoLengths {
         }
     }
 
-    /** FFprobe's length in ms, or -1. A file link by its path; a content link through an open descriptor. */
+    /**
+     * FFprobe's length in ms, or -1. A file link by its path; a content link through an open descriptor. Android's own answer
+     * where FFprobe cannot run.
+     */
     public static long probe(@NonNull Context c, @NonNull Uri u) {
+        if (!FFPROBE_RUNS) return android(c, u);
         try {
             if ("file".equals(u.getScheme())) {
                 return u.getPath() == null ? -1L : ffprobe(u.getPath());
@@ -168,5 +177,20 @@ public final class VideoLengths {
         com.arthenica.ffmpegkit.MediaInformation info =
                 com.arthenica.ffmpegkit.FFprobeKit.getMediaInformation(path).getMediaInformation();
         return info == null ? -1L : VideoLengthRule.millis(info.getDuration());
+    }
+
+    private static long android(@NonNull Context c, @NonNull Uri u) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(c, u);
+            String ms = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long is = ms == null ? -1L : Long.parseLong(ms);
+            return is > 0 ? is : -1L;
+        } catch (Exception e) {
+            FLog.w(TAG, "no length for " + u, e);
+            return -1L;
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
     }
 }

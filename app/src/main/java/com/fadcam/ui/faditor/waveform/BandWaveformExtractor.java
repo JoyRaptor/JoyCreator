@@ -97,7 +97,10 @@ public class BandWaveformExtractor {
     }
 
     private final Context context;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ThreadPoolExecutor executor = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0,
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
+    /** What is being read now is not wanted any more: it stops and nobody is told. */
+    private volatile boolean dropped;
 
     public BandWaveformExtractor(@NonNull Context context) {
         this.context = context.getApplicationContext();
@@ -106,6 +109,17 @@ public class BandWaveformExtractor {
     public void shutdown() {
         executor.shutdownNow();
     }
+
+    /** Nothing asked for up to now is wanted any more (the bands are split elsewhere): what waits goes, what runs stops. */
+    public void forget() {
+        dropped = true;
+        executor.getQueue().clear();
+    }
+
+    private volatile boolean peaksToo;
+
+    /** What was kept before the peaks were read is shown at once, then the sound is read once more for them ({@code onReady} twice). */
+    public void wantPeaks() { peaksToo = true; }
 
     /**
      * Extract (or load from cache) on a background thread; callback fires on that thread.
@@ -117,15 +131,26 @@ public class BandWaveformExtractor {
                              int lowHz, int presHz, int highHz, boolean presenceOn,
                              @NonNull Callback callback) {
         executor.execute(() -> {
+            dropped = false;
             try {
                 BandedWaveformData cached = readCache(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn);
                 if (cached != null) {
                     callback.onReady(cached);
+                    if (cached.peaks != null || !peaksToo) return;
+                    try {
+                        BandedWaveformData again = extract(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, null);
+                        if (dropped || !again.complete) return;   // what is shown stays
+                        callback.onReady(again);
+                        writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, again);
+                    } catch (Exception e) {
+                        FLog.w(TAG, "the peaks cannot be read now; the tape stays without them", e);
+                    }
                     return;
                 }
                 BandedWaveformData data = extract(uri, startMs, endMs, lowHz, presHz, highHz,
                         presenceOn, callback::onProgress);
+                if (dropped) return;
                 callback.onReady(data);   // on screen first: keeping it for next time can wait
                 if (data.complete) {
                     writeCache(uri, startMs, endMs, lowHz, presHz, highHz, presenceOn, data);
@@ -135,6 +160,7 @@ public class BandWaveformExtractor {
                     FLog.w(TAG, "Band waveform extraction incomplete — displayed but NOT cached");
                 }
             } catch (Exception e) {
+                if (dropped) return;
                 FLog.e(TAG, "Band waveform extraction failed", e);
                 callback.onError(e.getMessage() != null ? e.getMessage() : "extraction failed");
             }
@@ -249,6 +275,7 @@ public class BandWaveformExtractor {
     /** One worker's stitched-range result. */
     private static final class Range {
         FloatList[] env;
+        FloatList peak;
         long firstSampleUs = -1;
         boolean complete;
     }
@@ -309,6 +336,13 @@ public class BandWaveformExtractor {
             }
             rms[b] = band;
         }
+        int all = 0, at = 0;
+        for (Range r : parts) all += r.peak.n;
+        float[] peak = new float[all];
+        for (Range r : parts) {
+            System.arraycopy(r.peak.a, 0, peak, at, r.peak.n);
+            at += r.peak.n;
+        }
         float envRate = rate / (float) HOP;
         long firstUs = parts.get(0).firstSampleUs;
         long startOffsetMs = firstUs >= 0 ? firstUs / 1000 : startMs;
@@ -317,7 +351,7 @@ public class BandWaveformExtractor {
         float coveredUs = frames / envRate * 1_000_000f;
         boolean coversSpan = coveredUs >= (spanEndMs - startMs) * 1000f * 0.95f;
         return new BandedWaveformData(rms, envRate, durationMs, startOffsetMs,
-                new int[]{lowHz, presHz, highHz}, presenceOn, complete && coversSpan);
+                new int[]{lowHz, presHz, highHz}, presenceOn, complete && coversSpan, new cc.joycreator.tape.PeakLine(peak));
     }
 
     /**
@@ -366,6 +400,8 @@ public class BandWaveformExtractor {
             for (int b = 0; b < BandedWaveformData.BAND_COUNT; b++) {
                 if (chains[b] != null) out.env[b] = new FloatList(sizeHint);
             }
+            out.peak = new FloatList(sizeHint);
+            int top = 0;
             double[] sumSq = new double[BandedWaveformData.BAND_COUNT];
             int hopFill = 0;
             final double samplesPerUs = sampleRate / 1_000_000.0;
@@ -375,7 +411,7 @@ public class BandWaveformExtractor {
             boolean endedEarly = false, reachedEnd = false, eos = false;
             int drainStalls = 0;
             while (!outputDone) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (dropped || Thread.currentThread().isInterrupted()) {
                     endedEarly = true;
                     break;
                 }
@@ -425,7 +461,11 @@ public class BandWaveformExtractor {
                         }
                         for (int i = accFrom; i < accTo; i++) {
                             float s = 0f;
-                            for (int c = 0; c < ch; c++) s += pcm[idx++];
+                            for (int c = 0; c < ch; c++) {
+                                int q = pcm[idx++];
+                                s += q;
+                                top = Math.max(top, Math.abs(q));
+                            }
                             float mono = s * invCh;
                             for (int b = 0; b < chains.length; b++) {
                                 if (chains[b] == null) continue;
@@ -438,6 +478,8 @@ public class BandWaveformExtractor {
                                     out.env[b].add((float) Math.sqrt(sumSq[b] / HOP));
                                     sumSq[b] = 0;
                                 }
+                                out.peak.add(top / 32768f);
+                                top = 0;
                                 hopFill = 0;
                             }
                         }
@@ -467,6 +509,7 @@ public class BandWaveformExtractor {
                     if (chains[b] == null) continue;
                     out.env[b].add((float) Math.sqrt(sumSq[b] / hopFill));
                 }
+                out.peak.add(top / 32768f);
             }
             out.complete = !endedEarly && (reachedEnd || eos);
             return out;
@@ -532,6 +575,8 @@ public class BandWaveformExtractor {
             float[] filling = new float[BATCH_SAMPLES];
             float[] busy = new float[BATCH_SAMPLES];
             int fillN = 0;
+            FloatList peak = new FloatList(sizeHint);
+            int top = 0, topN = 0;
             List<Future<?>> inflight = new ArrayList<>();
             long firstSampleUs = -1;
             long progSpanUs = (endUs != FULL_END ? endUs : durationUs) - startUs;
@@ -542,7 +587,7 @@ public class BandWaveformExtractor {
             float lastReported = 0f;
             int drainStalls = 0;
             while (!outputDone) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (dropped || Thread.currentThread().isInterrupted()) {
                     endedEarly = true;
                     break;
                 }
@@ -581,7 +626,15 @@ public class BandWaveformExtractor {
                         int idx = 0;
                         for (int i = 0; i < frames; i++) {
                             float s = 0f;
-                            for (int c = 0; c < ch; c++) s += pcm[idx++];
+                            for (int c = 0; c < ch; c++) {
+                                int q = pcm[idx++];
+                                s += q;
+                                top = Math.max(top, Math.abs(q));
+                            }
+                            if (++topN == HOP) {   // the same pieces as the bands have
+                                peak.add(top / 32768f);
+                                top = topN = 0;
+                            }
                             filling[fillN++] = s * invCh;
                             if (fillN == BATCH_SAMPLES) {
                                 for (Future<?> f : inflight) f.get();
@@ -606,6 +659,8 @@ public class BandWaveformExtractor {
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     if (sound.changed(codec.getOutputFormat()) && fillN == 0 && inflight.isEmpty()) {
                         sampleRate = sound.rate;
+                        peak = new FloatList(sizeHint);
+                        top = topN = 0;
                         for (int b = 0; b < ctxs.length; b++) {
                             if (ctxs[b] != null) ctxs[b] = new BandCtx(Biquad.bandChain(b, sampleRate, lowHz, presHz, highHz, midTop), sizeHint);
                         }
@@ -633,6 +688,7 @@ public class BandWaveformExtractor {
             for (BandCtx c : ctxs) {
                 if (c != null) c.flushTail();
             }
+            if (topN > 0) peak.add(top / 32768f);
 
             float[][] rms = new float[BandedWaveformData.BAND_COUNT][];
             for (int b = 0; b < BandedWaveformData.BAND_COUNT; b++) {
@@ -651,7 +707,7 @@ public class BandWaveformExtractor {
             }
             return new BandedWaveformData(rms, envRate, durationMs, startOffsetMs,
                     new int[]{lowHz, presHz, highHz}, presenceOn,
-                    !endedEarly && coversSpan);
+                    !endedEarly && coversSpan, new cc.joycreator.tape.PeakLine(peak.toArray()));
         } finally {
             if (codec != null) {
                 try { codec.stop(); } catch (Exception ignored) { }
@@ -778,8 +834,18 @@ public class BandWaveformExtractor {
                     return null;
                 }
             }
+            // The peaks stand after the bands since 12-30; an older entry ends here and is still good without them.
+            float[] peak = null;
+            try {
+                int n = in.readInt();
+                if (n == frames) {
+                    float[] p = new float[n];
+                    for (int i = 0; i < n; i++) p[i] = in.readFloat();
+                    peak = p;
+                }
+            } catch (java.io.EOFException ignored) { }
             return new BandedWaveformData(rms, envRate, durationMs, startOffsetMs,
-                    new int[]{low, pres, high}, pOn);
+                    new int[]{low, pres, high}, pOn, true, peak == null ? null : new cc.joycreator.tape.PeakLine(peak));
         } catch (Exception e) {
             FLog.w(TAG, "Band cache read failed; will re-extract", e);
             return null;
@@ -805,6 +871,10 @@ public class BandWaveformExtractor {
                 if (band == null) { out.writeInt(-1); continue; }
                 out.writeInt(band.length);
                 for (float v : band) out.writeFloat(v);
+            }
+            if (data.peaks != null) {
+                out.writeInt(data.peaks.pieces().length);
+                for (float v : data.peaks.pieces()) out.writeFloat(v);
             }
         } catch (Exception e) {
             FLog.w(TAG, "Band cache write failed", e);

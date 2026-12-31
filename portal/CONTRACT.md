@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.24
+# Joy Portal: the contract, version 1.25
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.24. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
+A version is major.minor. Now 1.25. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -414,6 +414,7 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x021E | Vouch | Talk | own device | 1800 | by key · who key · at_ms 8 · name text ≤ 64 · device DeviceKind · through up to 8 key · signature 64 bytes · relay text ≤ 256 · addrs up to 12 text ≤ 64. Since 1.22. `by` is not `who`. See "Introducing own devices" |
 | 0x021F | Gone | Talk | own device | 49 | who key · age_ms 8 · seen_ms 8 · again yes/no. Since 1.22. See "Introducing own devices" |
 | 0x0220 | Parted | Talk | own device | 9500 | by key · who key · at_ms 8 · guest yes/no · again yes/no · stays up to 32 Stays · signature 64 bytes · seen_ms 8 · age_ms 8 · told_ms 8. Since 1.23. `by` is not `who`; with an all-zero signature `stays` is empty. See "What stays when one goes" |
+| 0x0221 | PadWhole | Talk | Screen | 64100 | pad id · record private text ≤ 64_000. Since 1.25. A pad too large for `PadIs`; own devices only; see "Pads" |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -1151,6 +1152,28 @@ An own device may ask which programs have a window open (`Apps`, JSON): for each
 no room), `front`, and `site`. No window title is sent. `site` is set only for a browser showing one of the sites the
 computer itself knows, and is that site's name alone. A pad's `for.programs` holds ids, `for.sites` site names.
 
+### Format 3 (since 1.25)
+
+A pad says `"format": 3` only when it uses something below; otherwise it stays format 1 or 2, which older devices take.
+
+| Field | Limit |
+|---|---|
+| `parts` | at most 160 |
+| `parts[].wide` | `{x, y, w, h}`, 0 to 1: the part's second place, for a region that lies wide. `x y w h` are the upright place |
+| `parts[].only` | `wide` or `tall`: the part is in that layout alone |
+| `parts[].form` | at most 24 bytes: what the page draws for that `kind` (`loop`, `half`, `vol`, `word`, `scr`, `mod`, `ribbon`, `tips`, `pile`, `cross`) |
+| `parts[].job` | at most 24 bytes: the name of what a scrub key or ring does. Only a name: what runs are the part's own steps |
+| `parts[].items` | at most 32, each `{steps (≤ 8), label, icon, own (≤ 4)}` |
+| `parts[].look.corner`, `look.corner` | the shape of a key beside a round thing: `hug`, `quarter`, `wedge`, `chop`, `drop`, `bracket` |
+| `parts[].own`, `own` | what only the page reads: at most 20 on a part and 80 on the pad, names ≤ 32 bytes, each a word (≤ 48 bytes), a number or yes or no |
+
+A device keeps and passes on every name in `own`, also one it does not know, and so does the page: a newer version can add one there
+without a new contract. Nothing in `own`, `form` or `job` is ever run, and no step may stand there: `ask` looks at steps only, and those are all in the
+fields that hold steps.
+
+A record may have 60,000 bytes. Up to 16,000 it travels as `PadIs`, above that as `PadWhole`. A device before 1.25 does not get a
+`PadWhole` and keeps the version it has; of a format 3 pad that is small enough it says no, and keeps its own as well.
+
 ## Pads (format 1, since 1.11)
 
 A pad is a JSON object. Only these fields are read; all others are dropped when it arrives.
@@ -1175,7 +1198,7 @@ nothing for such a control until `pad_allow`, on the device that runs it; change
 `tried` turns true at the first run. Nothing runs because a pad arrived.
 
 **Sharing** is between own devices only (`PadIs`, on every new connection all of them, then each change). The record is
-`{version, by, deleted, lineage, pad}`, at most 16,000 bytes; `lineage` are fingerprints (first 8 bytes of SHA-256 of
+`{version, by, deleted, lineage, pad}`, at most 16,000 bytes (60,000 since 1.25); `lineage` are fingerprints (first 8 bytes of SHA-256 of
 `deleted` and the pad) of the versions it came from, newest first, at most 32. A device takes a record that came from its
 own, answers with its own when that came from the other, and otherwise both were made apart: **both are kept.** The one
 with the higher (version, fingerprint) keeps the id; the other gets the name `<name> (from <device>)` and an id made of

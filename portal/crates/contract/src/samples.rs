@@ -242,6 +242,7 @@ pub fn all() -> Vec<Message> {
         }
         .into(),
         PadIs { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
+        PadWhole { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
         AppsAsk { req }.into(),
         Apps { req, list: Private::new("[]").unwrap() }.into(),
         KeyListen { req, label: Line::tidy("Undo") }.into(),

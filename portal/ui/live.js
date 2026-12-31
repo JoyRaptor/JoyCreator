@@ -742,7 +742,7 @@
     const over = (id, hit, up_) => ({ id, cat: 'nest', quiet: 1, hit: (x, y) => theirs() && hit(x, y), tie: () => [], ...up_ });
     L.parts.unshift(over('ctlmenu', () => pads.menu(), pads.finger), over('ctlsign', (x, y) => pads.on(x, y), { up: (x, y, e) => { if (pads.on(x, y) && e && e.type !== 'pointercancel') pads.toggle(1); } }));
     L.tick = dt => (tick ? tick.call(L, dt) : 0) | pads.tick(dt);
-    L.draw = function (c) { padsSeen = false; draw.call(this, c); if (!padsSeen) pads.sign(null); seeBar(padsSeen); };
+    L.draw = function (c) { padsSeen = false; draw.call(this, c); if (padsSeen) pads.over(c); else pads.sign(null); seeBar(padsSeen); };
   }
   // Pulled further than the drawer goes, the grip opens the whole screen. The size he gives the drawer for a pad that runs is that
   // one's, and the home keeps its own.
@@ -839,6 +839,13 @@
     if (s.is !== 'behind') return;
     if (s.window) out.many([{ t: 'bar', do: 'switch', window: s.window }]).catch(room_.bad); else if (asked) room_.toast(`That needs the newest Joy Portal on ${on.name}.`);
   }
+  // A player whose window is behind comes to the front before an ordinary key goes to it, or the key would go to another program.
+  room_.first = async d => {
+    if (!PadBook.unseen(d) || standing(d).is !== 'behind') return;
+    forward(d, true);
+    for (let i = 0; i < 30 && standing(d).is === 'behind'; i++) await new Promise(y => setTimeout(y, 50));
+    if (standing(d).is === 'behind') throw new Error(`${d.name} did not come to the front.`);
+  };
   function openIt(d) {
     opening = d;
     clearTimeout(openT);

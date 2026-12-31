@@ -22,6 +22,6 @@ test('the touchpad, the keys and Enter can each have their own look, and the pho
   assert(page.includes("box('pad','pad'") && page.includes("si:'row'") && page.includes("box('enter','shape'"));
 });
 test('every screen of the look page can be drawn', () => {
-  const src = ['screens.js', 'screens2.js', 'padroom.js', 'pads.js'].map(f => at('portal', 'ui', f)).join('\n');
+  const src = ['screens.js', 'screens2.js', 'padparts.js', 'padroom.js', 'pads.js'].map(f => at('portal', 'ui', f)).join('\n');
   for (const [, k] of app.match(/const SCR=.*/)[0].matchAll(/\['(\w+)','[A-Z]/g)) assert(new RegExp(`SC\\.${k}=`).test(src), k);
 });

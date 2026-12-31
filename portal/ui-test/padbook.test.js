@@ -28,10 +28,15 @@ test('what is sent keeps to the contract: names, places, limits', () => {
   for (const m of B.MODS) assert.ok(ok(B.toStep(m).keys), m);
   for (const key in B.READY) {
     const d = B.toPad(B.ready(key));
-    assert.ok(JSON.stringify(d).length < 16000 && d.parts.length <= 48 && (d.tabs || []).length <= 8);
+    // A pad for older devices keeps to the smaller limits (CONTRACT.md, Pads).
+    const long = d.format === 3;
+    assert.ok(JSON.stringify(d).length < (long ? 60000 : 16000) && d.parts.length <= (long ? 160 : 48) && (d.tabs || []).length <= 8, key);
+    assert.ok(Object.keys(d.own || {}).length <= 80);
     for (const p of d.parts) {
       for (const k of ['x', 'y', 'w', 'h']) assert.ok(p[k] >= 0 && p[k] <= 1);
       assert.ok(p.x + p.w <= 1.001 && p.y + p.h <= 1.001, `${key} ${p.label} is off the pad`);
+      if (p.wide) assert.ok(p.wide.x >= 0 && p.wide.y >= 0 && p.wide.x + p.wide.w <= 1.001 && p.wide.y + p.wide.h <= 1.001, `${key} ${p.label} is off the wide pad`);
+      assert.ok((p.items || []).length <= (long ? 32 : 6) && Object.keys(p.own || {}).length <= 20 && (p.items || []).every(i => !i || (i.steps || []).length <= 8));
       const lists = [p.steps, p.onHold, p.onDouble, p.up, p.down, p.left, p.right, p.shifted && p.shifted.steps, ...(p.items || []).map(i => i && i.steps)].filter(Boolean);
       for (const s of lists.flat()) for (const k of (s.keys || '').split('+').filter(Boolean)) assert.ok(ok(k), `${key}: ${k}`);
       assert.ok([p.onHold, p.repeat, p.stays].filter(Boolean).length <= 1 && !(p.onDouble && (p.repeat || p.stays)));
@@ -92,8 +97,10 @@ test('a touchpad and a mouse button come back as what they are, and so does ever
 });
 
 test('sideways a pad opens in two halves, nothing over anything, and one that cannot be cut stays whole', () => {
-  for (const k of ['krita', 'photoshop', 'youtube', 'zbrush', 'blender']) for (const tab of [0, 1, 2]) {
-    const L = B.ready(k).parts.filter(p => p.tab == null || p.tab === tab), lay = B.sideways(L);
+  // Only pages without a wide layout of their own are cut in two.
+  for (const k of ['krita', 'blender']) for (const tab of [0, 1, 2]) {
+    const L = B.ready(k).parts.filter(p => (p.tab == null || p.tab === tab) && p.only !== 'wide'), lay = B.sideways(L);
+    if (L.every(p => p.wide || p.only === 'tall')) continue;
     assert.ok(lay, `${k} ${tab}`);
     const R = L.map(p => ({ ...lay(p), corner: (p.look || {}).shape === 'corner' }));
     for (const r of R) assert.ok(r.x >= 0 && r.y >= -.01 && r.x + r.w <= 1.001 && r.y + r.h <= 1.02, `${k} ${tab} inside`);

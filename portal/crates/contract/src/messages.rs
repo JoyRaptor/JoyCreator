@@ -984,6 +984,14 @@ messages! {
         record: Private<16_384>,
     };
 
+    /// The same as `PadIs`, for a pad whose record is too large for it. Since 1.25.
+    0x0221 PadWhole (Talk, Does(Right::Screen), 64_100) {
+        /// The pad.
+        pad: Id,
+        /// As in `PadIs`.
+        record: Private<64_000>,
+    };
+
     /// Which programs have a window open there?
     0x0211 AppsAsk (Talk, Does(Right::Screen), 16) {
         /// Names this request.
@@ -1744,6 +1752,7 @@ impl Kind {
             Kind::FoldersHere | Kind::FolderWish => 24,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
+            Kind::PadWhole => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,

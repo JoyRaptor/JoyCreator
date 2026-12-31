@@ -150,6 +150,11 @@
       if (sign) { c.save(); c.globalAlpha = .92; corners(c, sign[0] + sign[2] / 2 - (land && full || sign[2] < 50 ? 0 : 2), sign[1] + sign[3] / 2, 17, !!full); c.restore(); }
       if (full && !run && room.unknown()) T(c, 'Some pads need a newer Joy Portal', W / 2, H - 58, 12.5, FAINT, 'center', 0, W - 30);
     }
+    if (!region) over(c);
+  }
+  // What lies above everything: the pad he drags, and the three things under a held one. In the drawer live.js asks for it last, when
+  // the grip and the sign beside it are drawn.
+  function over(c) {
     if (drag && byKey(drag.k)) { const p = byKey(drag.k); c.save(); c.shadowColor = '#000'; c.shadowBlur = 26; c.shadowOffsetY = 14; put(c, p, drag.x, drag.y, where(p).R * 1.18, 1, 1); c.restore(); }
     if (menu) menuDraw(c);
   }
@@ -332,7 +337,7 @@
     join(e) { env = e; }, draw, tick, finger, up, toggle,
     // In the drawer: where the sign for the whole screen stands. null: the drawer shows something else, and no pad is seen.
     sign(at) { sign = at; if (!at) { title(null); room.away(true); } else room.away(false); },
-    full: () => !!full, running: () => !!(run && rT), menu: () => !!menu, on: (x, y) => !full && inn(sign, x, y),
+    over, full: () => !!full, running: () => !!(run && rT), menu: () => !!menu, on: (x, y) => !full && inn(sign, x, y),
     // The page is left, or another computer is chosen.
     rest() { clearTimeout(q && q.hold); q = held = drag = menu = null; if (naming) unname(); },
     stop() { api.rest(); if (run) gone(); rT = 0; },

@@ -103,6 +103,57 @@ one editor, drawn with the theme editor's own parts.
 The keys can also be pressed on the computer (`key_listen`): the phone says it is waiting, the PC window shows what it hears. While the 3D
 handle scrubs, `iflost` is on: a computer that loses the phone in the middle gives the change up with Escape.
 
+## The parts as pieces (2026-12-31)
+
+`padparts.js` draws every part and says where it stands. It writes nothing on a pad.
+
+- **Pieces:** `loop` (a hollow ring), `half` (a hollow half circle: `side` l, r, t, b, or `o` for all round), `ball`, `giz`, `btn`, `scr` (a
+  scrub key), `mod` (a hold key), `bar`, `hbar`, `vol`, `word`, `ribbon`, `tips`, `pile`, `cross` and the older ones. Each has its own place,
+  size, style, color and job. To the engine each is one of the older kinds with its name in `form` (CONTRACT.md, "Format 3").
+- **Where they stand.** `nest()` lays out ready pads that nobody has changed, and nothing else: what has one middle stands inside one another.
+  When he opens a pad to change it, `bake()` writes each part's place and size down for both layouts, at the size he uses the pad in; it is
+  saved with his first change. From then on, and for every pad he had before, `stand()` draws each part where its own place says: no jumping
+  into a ring, no regrouping at loading, saving or in the other size. `fit` and `fitw` (upright and wide) keep only how a part is drawn: `i`
+  inside a round thing, `k` a ball between corner keys, `s` a short arc, `c<corner>,<x>,<y>,<radius>` the circle a corner key is cut to.
+- **Which one gets the finger:** the one drawn on top. Hollow parts lie lowest, all others in the order of the list. A hollow part is touched
+  on its band only, so its middle is free; of a corner key only what is drawn counts, not the piece cut away.
+- **Corner keys** keep their shape in `look.corner`: `hug`, `quarter`, `wedge`, `chop`, `drop`, `bracket`; without one, the pad's, then the theme's.
+- **Two layouts:** `x y w h` is the upright one, `wide` the other, for the drawer and the phone on its side. A page has the wide layout when
+  each of its parts has a place there; else it is opened like a book, as before. The editor shows the upright one only, so what he moves there
+  does not move in the drawer. A part he adds gets the first free place in the wide layout.
+- **Old pads:** a pad with the old 3D handle is shown with its outer ring and its two corner keys as parts of their own (`apart()`). They are
+  added at the end, so every number a part had stays. The saved form is left alone until the first press or change stores the new one.
+
+- **How a part is made,** kept on the part (`own`) and passed on unharmed: `n` notches, `tk` thickness, `tp` taper, `len` and `turn` (half circles, in
+  radians), `sn` clicks in degrees, `kind` of a ball (globe, xyz, cube, gyro, stars, dots) or of the handle (still, turn). Only `len` and `turn` are drawn so
+  far. A value that makes no sense looks like none.
+
+**What they do.**
+
+- **Hold keys** go down when the finger lands and up when it leaves; a finger between two holds both. They do not stay down after a tap.
+  Every way out (`letgo`: closing, background, another pad, the editor) lets them go, and the engine does it itself when the link is silent.
+  What is written under them follows the page and the tool: `own` of the pad has `<page>.Shift`, `Transform.Shift`, `both.CtrlShift`.
+- **Scrub keys** keep their job each for itself: `job` is its name, and the button, keys or steps it stands for are on the part. Tapped while a pad is
+  changed they offer Turn view, Turn model, Move, Scale, Zoom, Size, Time and Any shortcut; the last, and any job Portal has no keys for in that
+  program, asks for the keys to the right and to the left. ZBrush's Rotate turns the view.
+- **Families** (`more`): held for a quarter of a second a key shows its relatives, the finger slides onto one or taps it after.
+- **`opens`, `role`:** Transform waits for Done or Cancel; until then Undo and Redo give their places to those (`during`).
+- **Players** whose window is behind get media keys there; before any other key the window is brought to the front.
+- Sliders show no number of the program's, only how far the finger went. Opacity goes out in tens when the finger rests.
+- **`needs`:** the program has no key for it. It is shown dim, and a tap says so and offers to set one.
+
+**Keys nobody has checked in the programs.** None of the ready pads was tried in its program yet. Beyond that:
+
+- *Photoshop, no key by default, so dim:* the five brush tips, layer mask, snap, flip, and the modes Darker Color, Lighter Color, Subtract and Divide. A single
+  tool of a family cannot be called either: "Next kind" is Shift and the tool's letter.
+- *Photoshop, not found on Adobe's own current list:* Ctrl+L, Ctrl+U, Ctrl+B, Ctrl+I, Ctrl+Shift+U, Ctrl+Shift+L as auto tone, Ctrl+Alt+L, M and U,
+  Ctrl+Shift+X, Ctrl+Alt+F, Ctrl+Alt+T, Ctrl+A, Shift and a letter for the next tool, Ctrl+Shift+B, I, U and K in text, the arrows for tracking, leading and
+  baseline, F, Tab, Ctrl+Tab, Ctrl+Alt+Shift+S, and R held to turn the view. Ctrl+/ and Ctrl+, are on the list of the web version only. Digits set
+  a layer's opacity only while the Move tool or a selection tool is on.
+- *ZBrush:* turning with the right button needs right-click navigation switched on. Power (intensity) has no key.
+- *VLC:* A–B repeat has no key. *Media Center:* Repeat has none.
+- *After Effects:* Alt+Shift+P, S and R, and P, S and R alone, are from memory. *Krita:* so are Space, Ctrl+Space and Shift+Space with the mouse.
+
 ## Controllers, on the PC
 
 The tab "Controls" of the PC window shows the controllers plugged in and the pads for the phone. It opens the phone's own editor:
@@ -118,7 +169,7 @@ presses put its parts on the canvas and a real keyboard to teach with. `hubbridg
 
 Served by the window's program (`page.rs`): `/pad/hub.html`, `/pad/hub.js`, `/pad/hubbridge.js`, `/pad/hub.css` from `portal/windows/ui`;
 every other `/pad/<name>` from `portal/ui` (`mixer.css home.css padroom.css colour.js icons.js kit.js screens.js screens2.js app.js padbook.js
-padplugs.js padhandle.js padroom.js` and `art/`).
+padplugs.js padhandle.js padparts.js padroom.js` and `art/`).
 
 Wanted from the engine: `apps` without `to` for this very PC, so that a pad can be started here for a program that is open; nothing run for
 a controller while Portal's own window is in front, or a button that is being taught also presses its old keys; sticks (`mouse`, or four

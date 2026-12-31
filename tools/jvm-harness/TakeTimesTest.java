@@ -187,6 +187,51 @@ public final class TakeTimesTest {
         check(System.nanoTime() - t >= 2 * S && System.nanoTime() - t < 20 * S && calls[0] > 5, "an encoder that takes nothing for two seconds is given up on, not waited for for ever");
     }
 
+    // ── an encoder that stalls (CAP-soundhole) ──
+
+    /** A second of sound, then an encoder that is full for so many tries of 2 s, then two more seconds from {@code goesOn} on. */
+    static Stalled stall(int tries, long goesOn, boolean stops) {
+        Stalled s = new Stalled();
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(s, 48000, 1, c);
+        f.onLost(() -> { s.told++; return true; });
+        for (int i = 0; i < 24; i++) f.feed(hum(2000), 4000, S + i * 2000L * S / 48000, () -> true);
+        s.full = true;
+        long since = System.nanoTime();
+        for (int i = 0; i < tries; i++) f.feed(hum(2000), 4000, 2 * S + i * 2 * S, () -> !stops || System.nanoTime() - since < 300 * MS);
+        s.full = false;
+        s.toldInTime = s.told;
+        if (!stops) for (int i = 0; i < 48; i++) f.feed(hum(2000), 4000, S + goesOn + i * 2000L * S / 48000, () -> true);
+        return s;
+    }
+
+    static final class Stalled implements SoundFeed.Into {
+        final List<long[]> pieces = new ArrayList<>();
+        boolean full;
+        int told, toldInTime;
+        ByteBuffer b;
+        @Override public ByteBuffer room() {
+            if (full) try { Thread.sleep(10); } catch (InterruptedException x) { throw new RuntimeException(x); }
+            return b = full ? null : ByteBuffer.allocate(4000);
+        }
+        @Override public void give(int bytes, long at) { pieces.add(new long[]{at, bytes / 2, b.getShort(0)}); }
+        long ms(boolean silent) { long n = 0; for (long[] p : pieces) if ((p[2] == 0) == silent) n += p[1]; return n / 48; }
+        long lastEnds() { long[] p = pieces.get(pieces.size() - 1); return p[0] / 1000 + p[1] / 48; }
+    }
+
+    static void stalls() {
+        Stalled s = stall(1, 3 * S, false);
+        check(Math.abs(s.ms(true) - 2000) < 5 && s.ms(false) == 3000, "a hole of 2 s is filled with silence (" + s.ms(true) + " ms of silence, " + s.ms(false) + " ms of sound), so the film's sound is as long as its picture");
+        check(s.told == 1, "  and that sound was lost is told, once (" + s.told + ")");
+        check(s.toldInTime == 1, "  as soon as it is lost, not when the encoder goes on (" + s.toldInTime + ")");
+        s = stall(3, 7 * S, false);
+        check(s.ms(true) == 0 && s.ms(false) == 3000 && Math.abs(s.lastEnds() - 9000) < 5, "a hole of 6 s is left open: " + s.ms(false) + " ms of sound in a film of " + s.lastEnds() + " ms");
+        check(s.told == 1, "  and that is told, once, however often the encoder was given up on (" + s.told + ")");
+        s = stall(1, 0, true);
+        check(s.told == 0, "a recorder that stops while the encoder is full has lost nothing to tell of (" + s.told + ")");
+    }
+
     // ── one 0 ──
 
     static final class File implements TakeZero.Out {
@@ -289,6 +334,7 @@ public final class TakeTimesTest {
         clock();
         heard();
         feed();
+        stalls();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

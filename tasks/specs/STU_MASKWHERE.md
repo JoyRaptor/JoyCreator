@@ -42,6 +42,18 @@ All three are a `TextOverlayItem`, which already stores a mask (`getCompositing(
 
 This is the smallest piece and gives three kinds at once.
 
+**Built 12-30 (titles walked, documents and cards cut but not yet offered).** The cut is in the film
+(`CompositeExportOverlay.drawTextItem`) and the editor (`TextOverlayLayer.drawChild`) for all three. A title that is
+drawn in its lane as a quad (true layer order: `FxLivePreviewController.addTitleMotion`, the film's
+`GlImageOverlayEffect.drawOrderedTitle`) takes its mask in the frame, as a picture's quad does, so what lies under a
+masked title stays under it; a masked title under a blend in the old order is cut in `buildBelowBlendBitmap`. A masked
+title is drawn sharp (no motion-blur tile). "Move with the object" works (the tab is the picture's own). The Mask tab is
+in the title's drawer; one Undo step a drawer visit. Proof: `com.fadcam.looks.StateWalkMaskTitleTest` (cloud:
+`avatar-emu <ref> com.fadcam.looks.StateWalkMaskTitleTest`), 2 of 2: alone, going along with the title, and in a stack
+(a moving picture under, a Multiply picture over), masked preview as it should be and film against preview under 1%;
+it failed before ("the drawer has no Mask"). **Left of this piece:** the Mask tab in a document's and a card's drawer
+(`overlayMaskTab` is ready; two lines each in `showDocumentDrawer` and `showCardDrawer`) with a walk of their own.
+
 ### 2. Sprites and visualizers: the same Canvas clip, but they cannot store a mask yet
 
 `SpriteOverlayItem` and `WaveformOverlayInstance` have no mask field.

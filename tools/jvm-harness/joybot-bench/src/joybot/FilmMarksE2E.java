@@ -141,9 +141,10 @@ public final class FilmMarksE2E {
         id = he("delete_clip", "clipId", "a");
         MarkerWorkspace.State own = MarkBook.load(dir());
         own.regions.get(0).inMs = 3500;
+        own.regions.get(0).outMs = 7500;
         MarkBook.save(dir(), own);
         check("a region I moved since stops nothing", HisBack.takeBack(ctx, PID, id), String.valueOf(HisBack.row(ctx, PID, id).plan.why));
-        check("and stays where I put it", told().contains("[Verse 3500-"), told());
+        check("and stays where I put it", told().contains("[Verse 3500-7500]"), told());
     }
 
     /** The person keeps layers where they are: the marks keep their places too. */

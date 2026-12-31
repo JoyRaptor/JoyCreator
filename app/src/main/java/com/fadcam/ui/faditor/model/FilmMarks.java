@@ -43,6 +43,9 @@ public final class FilmMarks {
 
     @Nullable public MarkerWorkspace.State state() { return state; }
 
+    /** The marks as they were at {@link #set}. */
+    @Nullable public MarkerWorkspace.State before() { return saved; }
+
     /** An edit moved a mark or took one away since {@link #set}. */
     public boolean changed() {
         if (state == null || saved == null) return false;

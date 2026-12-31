@@ -36,6 +36,8 @@ import java.util.Map;
  *   <li><b>contentWidthPx</b> — the item's pixel width, which is exactly its zoom tier (and also
  *       changes on trim). A zoom/trim change ⇒ new width ⇒ rebake.</li>
  * </ul>
+ * With the tick "Tape follows the volume" the key also carries {@link cc.joycreator.tape.TapeLevel#mark}. The red caps where a sound
+ * is over the ceiling are never in a tile: they are drawn over them each time, and only for a sound that can be too loud.
  * Unreachable tiles are evicted by the LRU. There is no separate style-epoch to forget to bump.
  *
  * <h3>Live customization (JoyRaptor)</h3>
@@ -66,7 +68,18 @@ public final class TapeTileCache {
      * is a full-item vector render clipped to 512px, so baking N visible tiles per frame
      * would cost N× the plain vector draw the pinch gets instead.
      */
-    private final java.util.HashMap<String, Integer> lastWidthByClip = new java.util.HashMap<>();
+    private final java.util.HashMap<String, Long> lastWidthByClip = new java.util.HashMap<>();
+
+    private final cc.joycreator.tape.TapeLevel level = new cc.joycreator.tape.TapeLevel();
+    private boolean levelSet;
+
+    /** The next {@link #draw} is of this sound: its volume says where it is over the ceiling, and how high the bands stand. */
+    @NonNull
+    public TapeTileCache forSound(@NonNull com.fadcam.ui.faditor.model.AudioParams sound, boolean heard) {
+        level.of(sound, heard);
+        levelSet = true;
+        return this;
+    }
 
     /** Access-ordered LRU; evicts + recycles the eldest bitmap past the ceiling. */
     private final LinkedHashMap<String, Bitmap> tiles =
@@ -116,21 +129,34 @@ public final class TapeTileCache {
                      @NonNull ShapedTape shaped, long serial, @NonNull TapeWaveformStyle style,
                      long clipInMs, long clipDurMs, @NonNull String clipKey,
                      float visLeft, float visRight) {
+        final cc.joycreator.tape.TapeLevel l = levelSet ? level : null;
+        levelSet = false;
+        bands(canvas, rect, raw, shaped, serial, style, clipInMs, clipDurMs, clipKey, visLeft, visRight, l != null && style.followVolume ? l : null);
+        if (l != null) baker.marks(canvas, rect, raw, l, clipInMs, clipDurMs);
+    }
+
+    private void bands(@NonNull Canvas canvas, @NonNull RectF rect, @NonNull BandedWaveformData raw,
+                       @NonNull ShapedTape shaped, long serial, @NonNull TapeWaveformStyle style,
+                       long clipInMs, long clipDurMs, @NonNull String clipKey,
+                       float visLeft, float visRight, @androidx.annotation.Nullable cc.joycreator.tape.TapeLevel l) {
         final float wF = rect.width();
         final int H = Math.max(1, Math.round(rect.height()));
         // Direct vector for tiny rects, degenerate sizes, or live drag — WINDOWED to the
         // viewport (F6b): a full-rect vector pass is O(item width) and on a 45-min layer
         // that's a multi-second main-thread render (the double-tap-drawer ANR, 2026-07-18).
         if (directVectorMode || wF < 2f) {
-            drawVectorWindowed(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, visLeft, visRight);
+            drawVectorWindowed(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, visLeft, visRight, l);
             return;
         }
         final int Wpx = Math.max(1, Math.round(wF));
         // Zoom-in-motion: width changed since the last frame → draw vector this frame and
         // bake only once the width settles (see lastWidthByClip doc).
-        Integer lastW = lastWidthByClip.put(clipKey, Wpx);
-        if (lastW == null || lastW != Wpx) {
-            drawVectorWindowed(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, visLeft, visRight);
+        // The same while its volume is being moved. Two clips of one source have a level each.
+        final long mark = l == null ? 0 : l.mark(), now = mark * 31 + Wpx;
+        final Long last = lastWidthByClip.put(l == null ? clipKey : clipKey + "|" + l.id(), now);
+        if (l != null) clipKey = clipKey + "|" + mark;
+        if (last == null || last != now) {
+            drawVectorWindowed(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, visLeft, visRight, l);
             return;
         }
         final int tileCount = (Wpx + TILE_W - 1) / TILE_W;
@@ -148,7 +174,7 @@ public final class TapeTileCache {
             String key = clipKey + "|" + serial + "|" + Wpx + "|" + t;
             Bitmap bmp = tiles.get(key);
             if (bmp == null || bmp.isRecycled()) {
-                bmp = bakeTile(t, tileW, H, Wpx, rect.left, raw, shaped, style, clipInMs, clipDurMs);
+                bmp = bakeTile(t, tileW, H, Wpx, rect.left, raw, shaped, style, clipInMs, clipDurMs, l);
                 tiles.put(key, bmp);
             }
             dst.set(rect.left + contentX, rect.top,
@@ -183,26 +209,28 @@ public final class TapeTileCache {
     private void drawVectorWindowed(@NonNull Canvas canvas, @NonNull RectF rect,
                                     @NonNull BandedWaveformData raw, @NonNull ShapedTape shaped,
                                     @NonNull TapeWaveformStyle style, long clipInMs, long clipDurMs,
-                                    float visLeft, float visRight) {
+                                    float visLeft, float visRight,
+                                    @androidx.annotation.Nullable cc.joycreator.tape.TapeLevel l) {
         final float xL = Math.max(rect.left, visLeft - OVERSCAN_PX);
         final float xR = Math.min(rect.right, visRight + OVERSCAN_PX);
         if (xR <= xL) return;
         if (xL <= rect.left && xR >= rect.right) {
-            baker.draw(canvas, rect, raw, shaped, style, clipInMs, clipDurMs);
+            baker.draw(canvas, rect, raw, shaped, style, clipInMs, clipDurMs, l);
             return;
         }
         final double w = Math.max(1f, rect.width());
         final long msL = clipInMs + (long) ((xL - rect.left) / w * clipDurMs);
         final long msR = clipInMs + (long) Math.ceil((xR - rect.left) / w * clipDurMs);
         winRect.set(xL, rect.top, xR, rect.bottom);
-        baker.draw(canvas, winRect, raw, shaped, style, msL, Math.max(1, msR - msL));
+        baker.draw(canvas, winRect, raw, shaped, style, msL, Math.max(1, msR - msL), l);
     }
 
     /** Bake tile {@code t} by rendering just its time sub-span (see OVERSCAN_PX doc). */
     @NonNull
     private Bitmap bakeTile(int t, int tileW, int H, int Wpx, float rectLeft,
                             @NonNull BandedWaveformData raw, @NonNull ShapedTape shaped,
-                            @NonNull TapeWaveformStyle style, long clipInMs, long clipDurMs) {
+                            @NonNull TapeWaveformStyle style, long clipInMs, long clipDurMs,
+                            @androidx.annotation.Nullable cc.joycreator.tape.TapeLevel l) {
         Bitmap bmp = Bitmap.createBitmap(tileW, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         final int x0 = t * TILE_W;
@@ -211,7 +239,7 @@ public final class TapeTileCache {
         final long msL = clipInMs + (long) ((double) (x0 - padL) / Wpx * clipDurMs);
         final long msR = clipInMs + (long) Math.ceil((double) (x0 + tileW + padR) / Wpx * clipDurMs);
         bakeRect.set(-padL, 0f, tileW + padR, H);
-        baker.draw(c, bakeRect, raw, shaped, style, msL, Math.max(1, msR - msL));
+        baker.draw(c, bakeRect, raw, shaped, style, msL, Math.max(1, msR - msL), l);
         return bmp;
     }
 

@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Appui long pour Image en clip</string>
     <string name="studio_pivot_nine_description">Pivot de rotation</string>
     <string name="studio_waveform_settings_title">Visualiseur de forme d\'onde</string>
+    <string name="studio_tape_follows_volume">La bande suit le volume</string>
+    <string name="studio_tape_follows_volume_hint">Plus fort, plus haut, et plat là où ça sature. Désactivé : la bande garde sa taille. Le rouge sur les bords signale la saturation dans les deux cas.</string>
     <string name="studio_addasset_ai_slide">Diapo IA (animée)</string>
     <string name="studio_addasset_fx_layer">Calque de réglage FX</string>
     <string name="studio_addasset_sprite">Sprite</string>

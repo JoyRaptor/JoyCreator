@@ -4013,6 +4013,7 @@ public class EditorTimelineView extends View {
                 // Muted clip (its own mute; solo also lands here as a clip mute): greyscale.
                 int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                         canvas, body, sd.clip != null && sd.clip.isAudioMuted());
+                if (sd.clip != null) clipDrawerTapeCache.forSound(sd.clip, !sd.clip.isAudioMuted());
                 clipDrawerTapeCache.draw(canvas, body, tape.raw, tape.tape, tape.serial, tapeStyle,
                         sd.inPointMs, Math.max(1, sd.trimmedMs), drawerKey,
                         scrollOffsetPx, scrollOffsetPx + getWidth());

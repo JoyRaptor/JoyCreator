@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Long-press for Image as clip</string>
     <string name="studio_pivot_nine_description">Rotation pivot</string>
     <string name="studio_waveform_settings_title">Waveform visualizer</string>
+    <string name="studio_tape_follows_volume">Tape follows the volume</string>
+    <string name="studio_tape_follows_volume_hint">Louder is taller, and flat where it clips. Off: the tape keeps its size. Red at its edges marks clipping either way.</string>
     <string name="studio_addasset_ai_slide">AI slide (animated)</string>
     <string name="studio_addasset_fx_layer">FX adjustment layer</string>
     <string name="studio_addasset_sprite">Sprite</string>

@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Удерживай, чтобы добавить картинку как клип</string>
     <string name="studio_pivot_nine_description">Точка вращения</string>
     <string name="studio_waveform_settings_title">Визуализатор волны</string>
+    <string name="studio_tape_follows_volume">Дорожка следует за громкостью</string>
+    <string name="studio_tape_follows_volume_hint">Громче — выше, а при перегрузке — плоско. Выключено: дорожка сохраняет размер. Красное по краям отмечает перегрузку в обоих случаях.</string>
     <string name="studio_addasset_ai_slide">AI-слайд (анимированный)</string>
     <string name="studio_addasset_fx_layer">Корректирующий слой эффектов</string>
     <string name="studio_addasset_sprite">Спрайт</string>

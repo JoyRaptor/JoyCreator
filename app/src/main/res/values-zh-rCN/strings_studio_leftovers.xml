@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">长按可将图片作为片段</string>
     <string name="studio_pivot_nine_description">旋转支点</string>
     <string name="studio_waveform_settings_title">波形可视化</string>
+    <string name="studio_tape_follows_volume">波形随音量变化</string>
+    <string name="studio_tape_follows_volume_hint">声音越大波形越高，削波处变平。关闭时波形大小不变。两种情况下，边缘的红色都表示削波。</string>
     <string name="studio_addasset_ai_slide">AI 幻灯片（动画）</string>
     <string name="studio_addasset_fx_layer">特效调整图层</string>
     <string name="studio_addasset_sprite">精灵</string>

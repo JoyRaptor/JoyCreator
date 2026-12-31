@@ -1920,11 +1920,16 @@ public final class LayerRowRenderer {
             int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                     canvas, tapeRect, isSilenced(clip, t));
             canvas.clipRect(x0, top, x1, bottom);
+            tapeLevel.of(clip, !isSilenced(clip, t));
             tapeRenderer.draw(canvas, tapeRect, tape.raw, tape.tape, tapeStyle,
+                    clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()), tapeLevel);
+            tapeRenderer.marks(canvas, tapeRect, tape.raw, tapeLevel,
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()));
             canvas.restoreToCount(tapeSave);
         }
     }
+
+    private final cc.joycreator.tape.TapeLevel tapeLevel = new cc.joycreator.tape.TapeLevel();
 
     /** True if {@code item} is a member of {@code t}'s (ephemeral) item list this frame. */
     private static boolean isItemOnRow(@NonNull TimedItem item, @NonNull Track t) {
@@ -2096,7 +2101,7 @@ public final class LayerRowRenderer {
             // on-screen tiles bake/blit — item bodies are laid out in the god view's
             // scroll-translated content space, so the viewport is [hScroll, hScroll + width].
             if (tapeTileCache != null) {
-                tapeTileCache.draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).draw(canvas, tapeRect, tape.raw, tape.tape, tape.serial, tapeStyle,
                         inMs, durMs, item.getAudioClip().getId(),
                         lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
             } else {

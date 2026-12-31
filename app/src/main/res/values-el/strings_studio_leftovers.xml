@@ -52,6 +52,8 @@
     <string name="studio_tools_sticker_long_press_hint">Παρατεταμένο πάτημα για Εικόνα ως κλιπ</string>
     <string name="studio_pivot_nine_description">Άξονας περιστροφής</string>
     <string name="studio_waveform_settings_title">Οπτικοποιητής κυματομορφής</string>
+    <string name="studio_tape_follows_volume">Η ταινία ακολουθεί την ένταση</string>
+    <string name="studio_tape_follows_volume_hint">Πιο δυνατά σημαίνει ψηλότερα, και επίπεδα όπου ψαλιδίζεται. Ανενεργό: η ταινία κρατά το μέγεθός της. Το κόκκινο στις άκρες δείχνει ψαλίδισμα και στις δύο περιπτώσεις.</string>
     <string name="studio_addasset_ai_slide">Διαφάνεια AI (animation)</string>
     <string name="studio_addasset_fx_layer">Επίπεδο προσαρμογής FX</string>
     <string name="studio_addasset_sprite">Sprite</string>

@@ -26,7 +26,7 @@ import java.util.function.LongFunction;
 
 /**
  * A main-track clip's OWN picture: turned and mirrored, cropped, graded, fitted on the canvas (bent, if it is), with its effects, where it
- * is placed, at its opacity and fades. {@link #effects} is the one list of that, in the film's order. The film runs it on
+ * is placed, masked, at its opacity and fades. {@link #effects} is the one list of that, in the film's order. The film runs it on
  * a clip's own frames ({@code ExportManager.assembleClipVideoEffects}); an instance runs the same effects on any picture,
  * in whatever GL context is current, for a clip that is not the one being decoded: the incoming side of a transition in
  * the film, and both sides of one in the editor.
@@ -40,7 +40,8 @@ public final class ClipPicture {
     public static boolean treated(@NonNull Clip c) {
         return turned(c) || c.getEffectStack().isActive()
                 || c.getFx() != null && !c.getFx().active().isEmpty()
-                || c.hasSpineTransform() || c.hasOpacityKeyframes() || c.hasMasterFade() || ClipBend.bends(c);
+                || c.hasSpineTransform() || c.hasOpacityKeyframes() || c.hasMasterFade() || ClipBend.bends(c)
+                || com.fadcam.ui.faditor.model.CompositingSpec.masked(c.getCompositing());
     }
 
     /** Whether the clip is a film turned by a quarter or more, or mirrored. */
@@ -113,6 +114,10 @@ public final class ClipPicture {
             out.add(new ClipBendExportEffect.Place(clip, originMs, bentBox));
         } else if (clip.hasSpineTransform()) {
             out.add(new SpineTransformExportEffect(clip, originMs, pieceStartMs, shutterMs));
+        }
+        // STU-maskwhere: its mask, in the canvas's frame like every mask: after its place, before its fade.
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(clip.getCompositing())) {
+            out.add(new ClipMaskExportEffect(clip.getCompositing(), editorOffsetMs));
         }
         if (clip.hasOpacityKeyframes() || clip.hasMasterFade()) out.add(new OpacityExportEffect(clip, originMs));
     }

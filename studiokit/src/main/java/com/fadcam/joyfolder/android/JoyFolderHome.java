@@ -19,7 +19,8 @@ import java.util.concurrent.ExecutorService;
  *
  * <p>Holds the folder the user picked (and Android's lasting permission to it), hands out a
  * ready {@link JoyFolder}, and owns the single background thread all folder work runs on, so two
- * wings never write the folder at the same time.</p>
+ * wings never write the folder at the same time. That thread is this process's own: another process
+ * of the app gets the folder as a {@link #guest}.</p>
  */
 public final class JoyFolderHome {
 
@@ -32,6 +33,12 @@ public final class JoyFolderHome {
 
     private static volatile JoyFolder cached;
     private static volatile String cachedFor;
+
+    /**
+     * LIB-indexrace (12-31): true in every process that is not the app's own; set by the application before anything runs. The
+     * folder opens as {@link JoyFolder#openGuest} there: the folder's list, the folders' jobs and the Trash are written by the app alone.
+     */
+    public static volatile boolean guest = false;
 
     private JoyFolderHome() {}
 
@@ -91,14 +98,21 @@ public final class JoyFolderHome {
         String key = tree.toString();
         JoyFolder jf = cached;
         if (jf != null && key.equals(cachedFor)) return jf;
-        try {
-            jf = JoyFolder.open(new SafJoyFs(c, tree));
-            cached = jf;
-            cachedFor = key;
-            return jf;
-        } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Joy Creator folder unavailable", e);
-            return null;
+        synchronized (JoyFolderHome.class) {   // two threads at the first opening: the second's repairs would take the first's half write
+            jf = cached;
+            if (jf != null && key.equals(cachedFor)) return jf;
+            try {
+                JoyFolder.setLog(said -> Log.w(TAG, said));
+                SafJoyFs fs = new SafJoyFs(c, tree);
+                jf = guest ? JoyFolder.openGuest(fs) : JoyFolder.open(fs);
+                if (guest) Log.i(TAG, "opened as a guest: the app writes the folder's own files");
+                cached = jf;
+                cachedFor = key;
+                return jf;
+            } catch (IOException | RuntimeException e) {
+                Log.w(TAG, "Joy Creator folder unavailable", e);
+                return null;
+            }
         }
     }
 

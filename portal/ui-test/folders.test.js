@@ -105,7 +105,8 @@ test('a file with two versions shows at once how they differ', () => {
 test('each kind of file says in its own words what the difference is', () => {
   const g = (main, apart, more) => { const d = { main, other: 'o', from: 'Laptop', times_ms: [1, 2], sizes: [1000, 1000], shown: 'q', ...more }, st = s({ apart: { 'f:o:q': apart }, folders: [f({ doubles: [d] })] }); return [F.gist(d, st.folders[0], st), F.SHEETS.two({ id: 'f', i: 0 }, st)]; };
   const song = g('a.mp3', { sides: [{ long_ms: 183200, kbps: 320, hz: 44100, channels: 2 }, { long_ms: 183900, kbps: 128, hz: 44100, channels: 2 }], alike: { front: 0, back: 0, of: 9 } });
-  assert.match(song[1], /3:03\.200 long.*class="df">320 kbps.*<small>44\.1 kHz, stereo.*3:03\.900 long.*128 kbps/);
+  assert.match(song[1], /3:03\.200 long.*class="df">320 kbps.*3:03\.900 long.*128 kbps/);
+  assert.ok(!/kHz|same size/.test(song[1]), 'what is the same in both does not help him choose');
   assert.match(g('a.mp3', { sides: [{}, {}], core: true })[0], /sound itself is exactly the same/);
   assert.match(g('a.png', { sides: [{ wide: 1920, high: 1080 }, { wide: 1280, high: 720 }], seen: { share: .031, where: [0, 0, .2, .2] } }).join(), /About 3% of the picture.*1,920 × 1,080/s);
   assert.match(g('a.png', { sides: [{}, {}], seen: { share: 0 } })[0], /look the same/);

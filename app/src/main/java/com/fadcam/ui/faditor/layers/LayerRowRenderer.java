@@ -1816,42 +1816,44 @@ public final class LayerRowRenderer {
             float x0 = timeToX.map(item.getTimelineStartMs());
             long dur = item.getDisplayDurationMs(totalMs);
             float x1 = Math.max(x0 + 2f * density, timeToX.map(item.getTimelineStartMs() + dur));
-            canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
-        }
-        // After all the lines: a line that begins under a name must not cross it.
-        for (TimedItem item : t.getItems()) {
-            if (item.getAudioClip() != null) drawFoldedSoundName(canvas, row, item, totalMs, timeToX);
+            float named = item.getAudioClip() == null ? Float.NaN : drawFoldedSoundName(canvas, row, item, x0, x1, timeToX);
+            if (Float.isNaN(named)) {
+                canvas.drawRect(x0, midY - h / 2f, x1, midY + h / 2f, stripPaint);
+                continue;
+            }
+            // The line stops for the name: its first bit marks where the sound begins, the rest runs on after the name.
+            canvas.drawRect(x0, midY - h / 2f, x0 + 2f * density, midY + h / 2f, stripPaint);
+            if (x1 > named) canvas.drawRect(named, midY - h / 2f, x1, midY + h / 2f, stripPaint);
         }
     }
 
     /**
      * A folded sound says which one it is: its name at the head of its line, riding the row's left edge while the head is
      * scrolled away (as the open row's name does), and never over the next sound's.
+     *
+     * @return where the name ends and the line may go on; NaN when no name was drawn
      */
-    private void drawFoldedSoundName(@NonNull Canvas canvas, @NonNull RowLayout row, @NonNull TimedItem item,
-                                      long totalMs, @NonNull TimeToX timeToX) {
+    private float drawFoldedSoundName(@NonNull Canvas canvas, @NonNull RowLayout row, @NonNull TimedItem item,
+                                       float x0, float x1, @NonNull TimeToX timeToX) {
         long start = item.getTimelineStartMs();
         float left = row.bodyRect.left, right = row.bodyRect.right, pad = 3f * density;
-        float x0 = timeToX.map(start), x1 = timeToX.map(start + item.getDisplayDurationMs(totalMs));
-        if (x0 > right || x1 < left) return;
+        if (x0 > right || x1 < left) return Float.NaN;
         String name = labelFor(item);
-        if (name == null || name.trim().isEmpty()) return;
+        if (name == null || name.trim().isEmpty()) return Float.NaN;
         float until = right;
         for (TimedItem other : row.track.getItems()) {
             if (other.getTimelineStartMs() > start) until = Math.min(until, timeToX.map(other.getTimelineStartMs()));
         }
         float x = Math.max(x0, left) + pad;
         float room = until - x - 2f * pad;
-        if (room < 12f * density) return;
+        if (room < 12f * density) return Float.NaN;
         tapeNamePaint.setTextSize(10f * density);
         String shown = android.text.TextUtils.ellipsize(name.trim(), tapeNamePaint, room,
                 android.text.TextUtils.TruncateAt.END).toString();
-        if (shown.isEmpty()) return;
+        if (shown.isEmpty()) return Float.NaN;
         tapeNamePaint.setColor(row.track.isHidden() ? Studio.alpha(Studio.INK, 0x88) : Studio.INK);
-        int ground = rowBodyBgPaint.getColor();   // drawRow has just painted this row with it; an even row paints nothing
-        foldedNameBack.setColor((ground >>> 24) == 0 ? Studio.GROUND : ground);
-        canvas.drawRect(x, row.bodyRect.top, x + tapeNamePaint.measureText(shown) + 2f * pad, row.bodyRect.bottom, foldedNameBack);
         canvas.drawText(shown, x + pad, row.bodyRect.centerY() + 3.5f * density, tapeNamePaint);
+        return x + tapeNamePaint.measureText(shown) + 2f * pad;
     }
 
     /** §4.5: per-OBJECT eye — a hidden object's row item ghosts like a hidden track's. */
@@ -3585,8 +3587,6 @@ public final class LayerRowRenderer {
 
     private final android.text.TextPaint tapeNamePaint = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tapeNameBack = new Paint();
-    /** The row's own ground, so the name of a folded sound stands clear of its line. */
-    private final Paint foldedNameBack = new Paint();
 
     /** SPEC_SEMANTIC_CELLS 5.1: the cell's or animation's name along the foot of its keyframe picture. */
     private void drawTapeName(@NonNull Canvas canvas, @Nullable String name, float x, float room,

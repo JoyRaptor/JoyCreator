@@ -73,3 +73,9 @@ Video overlay mask and FX layer mask; keyed mask; keyed moves on the neighbours;
 - V3. 'Replace' on the extracted sound: our chooser; the demo song took its place. The extracted sound now shows under Your sounds as 'audio_1798690156301': UNCLEAR name. ([v38](v38.jpg))
 - V4. 'Replace' on the film clip itself: tapped twice, waited 8 s, nothing opens and nothing is said. FAULT. ([v45](v45.jpg))
 - V5. 'Extract audio' is still offered on the already-extracted (muted) clip and makes a second, muted copy on a new lane. FAULT (small). The first lane also kept the name 'Extract from video' after its sound was replaced by the demo song. UNCLEAR. ([v47](v47.jpg))
+- L1 (row 77). Add > Video clip opens our own chooser; two films tapped are numbered 1, 2 and land in that order; 'Add 2 films'; one Undo step. OK. They went in BEFORE the film already there although the playhead stood 2 s into it (note). ([f9](f9.jpg))
+- L2 (row 285). Held the first film clip and dragged it after the second: order changed, the exported 24 s film shows the new order, one Undo and Redo. OK. (A hold enters 'picked' mode, the drag moves it.)
+- L3 (row 285). Dragged the first clip's end 2 s in: 6 s, the rest moved up, 22 s in all. OK. But the preview kept showing the first clip's picture with the playhead 0.17 s INTO the second clip, until the timeline was scrubbed (trim-stale-preview.jpg). FAULT (small).
+- L4 (row 302). Speed 2x on the second clip: 8 s became 4 s, the film 22 -> 18 s, the clips after it moved up. OK. Again the preview kept the old picture until scrubbed. FAULT (same as L3).
+- L5 (row 322). Split inside the sped-up clip: 1.8 s + 2.2 s, the film still 18 s. OK.
+- L6 (row 302). Crop 1:1 on one clip: square in the preview, the same square in the film at 10.9 s (difference 1.6 of 255); film stays 18 s. OK. The tool then reads 'Free' although 1:1 was chosen: UNCLEAR. ([i8](i8.jpg))

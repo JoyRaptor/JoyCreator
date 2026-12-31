@@ -24,6 +24,9 @@ import androidx.annotation.Nullable;
  * through it, so it can never silently become the thing that ships. If you edit one, edit both,
  * and the harness will tell you if the two stop agreeing at the sampled points.</p>
  *
+ * <p>One thing does render through it: a still picture on a layer in the plain preview, which is drawn on a Canvas and has no
+ * shader ({@link #keyPixels}, STU-stillkey).</p>
+ *
  * <p><b>Colour space, stated because it is the classic key bug.</b> The distance is measured on
  * STRAIGHT (un-premultiplied) RGB. A premultiplied sample of a semi-transparent green pixel is
  * darker than the green it is, so it lands further from the key colour and survives — keying
@@ -105,6 +108,29 @@ public final class ChromaKey {
         }
         float keep = smoothstep(tolerance, tolerance + fuzziness + EDGE_EPSILON, d);
         return clamp01(keep + offset);
+    }
+
+    /**
+     * The key on a whole picture's straight ARGB pixels, in place: each pixel's alpha as {@link #GLSL_KEY_FN} gives it.
+     * {@code color} and {@code params} are {@link #packColor} and {@link #packParams}.
+     */
+    public static void keyPixels(@NonNull int[] argb, @NonNull float[] color, @NonNull float[] params) {
+        if (params[0] < 0.5f) return;
+        int mode = Math.round(params[0]) - 1;
+        float[] px = new float[3];
+        int last = 0;
+        float keep = 1f;
+        for (int i = 0; i < argb.length; i++) {
+            int c = argb[i], rgb = c & 0xFFFFFF;
+            if (i == 0 || rgb != last) {   // a run of one colour is reckoned once
+                px[0] = (rgb >> 16) / 255f;
+                px[1] = (rgb >> 8 & 0xFF) / 255f;
+                px[2] = (rgb & 0xFF) / 255f;
+                keep = keepFactor(px, mode, color, params[1], params[2], params[3]);
+                last = rgb;
+            }
+            argb[i] = Math.round((c >>> 24) * keep) << 24 | rgb;
+        }
     }
 
     /** GLSL {@code smoothstep}, to the letter — including its clamp and Hermite curve. */

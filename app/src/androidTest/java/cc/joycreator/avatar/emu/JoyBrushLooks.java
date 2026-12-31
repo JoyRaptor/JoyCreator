@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Words in a TitleScreen look, picked and drawn as a person would. */
-abstract class JoyBrushLooks extends JoyBrushDaily {
+abstract class JoyBrushLooks extends JoyBrushExports {
     /** The share of the page the words took, and that it is not one flat colour as plain letters are. */
     double dressed(int[] photo, int[] now, String what) {
         Map<Integer, Integer> of = new HashMap<>();
@@ -44,6 +44,24 @@ abstract class JoyBrushLooks extends JoyBrushDaily {
             if (!not) { still(); return; }
         }
         throw new AssertionError(look + " was not drawn in five tries");
+    }
+
+    /** Other words typed over the ones in the layer in hand and Change pressed, the look left alone, until they are drawn. */
+    void reword(String words, String shot) throws Exception {
+        String was = kept();
+        for (int i = 1; i <= 5; i++) {
+            press("Text: type words");
+            check(Emu.find("Change the words", 15_000) != null, "T offers to change the words");
+            Emu.sleep(i == 1 ? 60_000 : 5000);                                              // (the little pictures first: with them the emulator is too busy to take the keys)
+            type(words);
+            shot(shot + "-" + i);
+            Emu.clickText("=Change", 10_000);
+            check(until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null), "the pop-up closes by itself");
+            boolean drawn = until(8000, () -> !was.equals(kept()));
+            log.append(words).append(", try ").append(i).append(drawn ? ": drawn\n" : ": not drawn\n");
+            if (drawn) { still(); if (seen("Done: let go of the selection") != null) letGo(); return; }
+        }
+        throw new AssertionError(words + " was not drawn in five tries");
     }
 
     /** The same with one press of the button and as soon as the look is picked, the looks' little pictures still being drawn: it must be drawn. */

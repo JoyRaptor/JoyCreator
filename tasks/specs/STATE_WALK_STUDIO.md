@@ -93,9 +93,9 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 300 | Transitions (built-in and shader) | Strip Transitions, a card; More effects | the blend plays the same here and in the film | titles, sound, speed | StateWalkTransitionTest, StateWalkTransitionEffectTest: green |
 | 300 | Slide or squeeze, direction | double-tap the transition, its chips | in place, or squeezed | push, wipe | StateWalkTransitionTest: green |
 | 301 | Own .glsl transitions from a folder | pin button, choose the folder; Strip Transitions, More effects | they stand at the end of the row and work in the film | broken file in the folder | none |
-| 100 | Clips overlap at a transition | Strip Transitions; Settings, Clips overlap at transitions | shorter by the blend, layers keep their footage | older projects | none (near: overlap_switch, seeded) |
-| 321 | Sound, fades and length stay in step after transitions | Export | beep and picture together at the end | nine transitions, music | none (near: sound_sync, seeded) |
-| 1351 | A blend keeps volume curve and fades | Strip Transitions between clips with keys | the curve is heard under the blend | muted clip | none |
+| 100 | Clips overlap at a transition | Strip Transitions; Settings, Clips overlap at transitions | shorter by the blend, layers keep their footage | older projects | SoundWalkTransitionTest: green for one crossfade of 1 s and a sound on a lane (the switch in Settings and older projects not walked; near: overlap_switch, seeded) |
+| 321 | Sound, fades and length stay in step after transitions | Export | beep and picture together at the end | nine transitions, music | SoundWalkTransitionTest: green for one transition, each clip with its own pitch: length, no hole in the sound, the lane in step (nine transitions not walked; near: sound_sync, seeded) |
+| 1351 | A blend keeps volume curve and fades | Strip Transitions between clips with keys | the curve is heard under the blend | muted clip | SoundWalkTransitionTest: red (STU-transfade), the second clip is silent for the whole blend, so its fade in is not heard; the first clip's level and fade out, and a muted clip, are right (volume keys not walked) |
 
 ## Layers, pictures and video overlays
 
@@ -110,10 +110,10 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 291, 1361 | Luma key (Dark, Bright) | the same tab, Dark or Bright | dark or bright parts see-through | mask | none (near: luma_key_pip, no film) |
 | 336 | Blend mode | Drawer, Blend | mixes with what is under it | mask, effects, order | none |
 | 408 | Masked and blended overlays in true order | Drawer, Mask, Blend; Move | they keep their place in the stack | visualizer between | none |
-| 323 | A video overlay exports as the editor shows it | Add, Video overlay; Export | same size, speed, brightness | after a transition, fps mix | StateWalkPipTest: green for place, size and picture (sound, transition and fps mix not walked) |
+| 323 | A video overlay exports as the editor shows it | Add, Video overlay; Export | same size, speed, brightness | after a transition, fps mix | StateWalkPipTest: green for place, size and picture; SoundWalkOverlaySoundTest: green for its sound, also after a transition (fps mix not walked) |
 | 392 | Cutting an overlay or a sound keeps the right part | pick it, Strip Split; drag its ends | both pieces stay | volume keys | none (near: stu8_pip_cut, no film) |
-| 372, 356 | Overlay sound; every overlay heard | Drawer, Include audio; Strip Sound | heard here as in the film | three overlays | none |
-| 355 | Cleaned sound stays lined up; overlay sound follows fades | overlay's fade handles | sound fades with the picture | clean-up | none |
+| 372, 356 | Overlay sound; every overlay heard | Drawer, Include audio; Strip Sound | heard here as in the film | three overlays | SoundWalkOverlaySoundTest: green for one overlay in the film: as it came, half as loud, off by its drawer's button (three overlays and the preview's sound not walked) |
+| 355 | Cleaned sound stays lined up; overlay sound follows fades | overlay's fade handles | sound fades with the picture | clean-up | SoundWalkOverlaySoundTest: green for both fades of its sound, by the drawer's Sound tab (clean-up and the fades of its picture not walked) |
 | 315, 169 | Move, size, turn, pivot | Ring handles; Drawer, Transform | same place in the film | link, keys | StateWalkPipTest: green for a video overlay by hand (pivot not walked) |
 | 334 | A turn by hand does not spin keys | Ring dial with keys on | turns the short way | typed 720 | none |
 | 307 | Bend a picture | Ring, Bend pill | bends the same in the film | mask, effects | none (near: bend_shown, opens only) |
@@ -123,14 +123,14 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 310 | Bend a main clip | Tap the clip, Bend pill on its box (12-30) | bends the same in the film | placed clip; not yet: crop, transition, true layer order | StudioBendMainTest (emulator, by finger) |
 | 312, 314, 1409 | Corner pin and box on sprites | Ring, hold a corner, Free | the corner follows the finger; film the same | flip, turn | none |
 | 311 | Corner-pinned title with effects | the same on a title; Drawer, Effects | pinned in the film too | animation | none |
-| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | StateWalkKeysTest: green (red before STU-splitjoin: near a cut of the film Split joined the film and left the chosen picture whole; StateWalkSplitLayersTest does it with a title, a picture, a video overlay and a sound) |
+| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | StateWalkKeysTest: green (red before STU-splitjoin: near a cut of the film Split joined the film and left the chosen picture whole; StateWalkSplitLayersTest does it with a title, a picture, a video overlay and a sound); StateWalkMotionsTest: green for eleven more curves |
 | 325 | Motion blur | Strip Motion blur; Drawer, Effects | fast things smear, here and in the film | ping-pong, layers | none (near: Motion...Test classes, by code) |
 | 305 | FX adjustment layer | Add, FX adjustment layer | changes what is under it only | mask, blend, order | none |
 | 328, 646 | Effects by picture; TitleScreen and MusicScape effects | Drawer or Strip Adjust, Add effect | the card's look shows, same in the film | several cards | StateWalkClipEffectTest: green for Invert and Duotone on a clip (TitleScreen and MusicScape effects not walked) |
 | 338 | An effect shows while paused | Drawer, Effects, a slider | at once | key, blend | StateWalkClipEffectTest: green |
 | 365 | An effect knob follows an object | effect card, follows, An object | the knob moves with it | keys | none (near: knobfollow_more, seeded, no film) |
 | 648 | An effect slider follows the music | effect card, music row | flashes on the drum | no music there | none |
-| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview; after leaving and reopening, the sliders and Reset all of a clip that had colour do nothing. Sliders in the film: right |
+| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview (STU-lookprev). After leaving and reopening: the sheet, StateWalkFilterAgainTest; the film, StateWalkFilterReopenTest |
 | 406 | Link by name | Link button, tap the parent, or Names | it follows; nothing jumps | groups, loops, cut | none (near: StudioNamesTest, no film) |
 | 333 | Link to a pin of a bent sprite | the same, choose a pin | rides the pin | bend keys | none |
 | 712 | Paint on a picture in JoyBrush | Drawer, Paint, Paint in JoyBrush, Back to Studio | the painting takes its place | mask, turn, blend | none |
@@ -146,8 +146,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest: green; counters and timers none (near: TextEntranceParityTest, by code) |
-| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest: red, Small caps looks the same as All caps; the width is green |
+| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest and StateWalkMotionsTest (eight more motions): green; StateWalkTimerTest: red (STU-timerhand), nothing in a title's drawer or tools makes it a timer or counter; one that is there counts right in the preview, after a cut, reopened and in the film |
+| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest, StateWalkSmallCapsTest |
 | 366, 1003 | Saved looks for text | Drawer, Text, Save look; tap it on another | whole look carried, one Undo | TitleScreen look | none (near: owed_look_apply, studio_saved_looks, no film) |
 | 682, 716 | A title wears a TitleScreen look | Drawer, Text, the Look row | the look shows, same in the film | effects, animation | none |
 | 370 | Look sliders on a title | Look row, Look sliders | redraws as it moves, one Undo a grab | - | none |
@@ -161,6 +161,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 368 | A slide as an object on top | the same, "An object on top" | moves and keys like an object | layers | none (near: owed_slide_assets, no film) |
 | 80 | A card from an HTML file | double-tap a slide, the file icon | the page is the card after Apply | large file | none (near: StudioHtmlFileTest, no film) |
 | 1430 | A card on top, changed by hand | tap, tap again, Card | words, style, picture, font; one Undo each | web pictures | none (near: StudioCardOnTopTest, no film) |
+| 1431 | One tap picks a title or picture, the second opens its drawer | tap it, tap it again | the drawer opens, also on a small one and on its corner; a corner pulled still makes it bigger; a double tap changes nothing, and brings up a title's keyboard | double tap | StateWalkSmallTapTest: green (red before STU-smalltap: the handles took the tap, a slider in the drawer the second touch) |
 | 79 | My online library | Slide code, My online library | picture, style, font on the card | offline film | none (near: StudioOnlineLibraryTest, film by code) |
 | 708 | A document on the video | Add, Document | scrolls by its keys, same in the film | looks, links | none (near: doc_studio, a probe, not the film) |
 
@@ -208,7 +209,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 329, 164, 1401 | Bookmarks and regions; loop a region | tap the playhead's time; hold it for Marks | mark, name, band, loop, kept | cut before it | none (near: marks_full, no verdict) |
+| 329, 164, 1401 | Bookmarks and regions; loop a region | tap the playhead's time; hold it for Marks | mark, name, band, loop, kept | cut before it | StateWalkRegionTest: red (STU-w6small), after Play and Pause the playhead's top reads 44 ms early and a bookmark lands there; a region made by hand, the arrows, loop, Undo and reopening green (after a cut before it a region stays at its old time) |
 | 1402 | Scrubbing catches a bookmark | drag past it | parks on it | zoom | none |
 | 1330, 1332 | Loud moments, moments Detect found | Marks, the two "+" chips | marks on the loud bits | speed | none (near: marks_moments, seeded) |
 | 1331 | Chapters from bookmarks | Marks, Chapters from my bookmarks | regions, one Undo | regions there already | none (near: StateRowsLooksTest) |
@@ -259,9 +260,9 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 318 | Export | top Export, Export now | the film is what the preview showed | every layer kind | none (near: stfirst_pro, film not held against the preview) |
-| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end |
-| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest: red, Custom loses the point of a typed time; the films themselves need a phone, not run |
-| 329 | Regions only | Marks, Export | one film each, named | - | none (near: marks_full) |
+| 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | StateWalkFrameTest: green, also from the second clip and at the film's end; StateWalkTimeBoxesTest: a time typed on the number pad |
+| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest, and StateWalkTimeBoxesTest on the pad's own keys; the films themselves need a phone, not run; StateWalkRegionTest: a region is offered as a range, green |
+| 329 | Regions only | Marks, Export | one film each, named | - | StateWalkRegionTest#itsFilm: written for one region, needs a phone, not run (near: marks_full) |
 | 332 | The typed name is the file's name | Export, the name box | so named in the Library | odd letters | none |
 | 982 | Never over a finished film | export twice, same name | "name 2" | - | none |
 | 381 | Sound only | Export, Export audio only | an .m4a of the whole length | silent video | none |

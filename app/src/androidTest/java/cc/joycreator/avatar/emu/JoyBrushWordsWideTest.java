@@ -9,21 +9,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 /** Words in a TitleScreen look at Size 100 % stand whole on a new page; a bigger size is still the person's to choose. */
 @RunWith(AndroidJUnit4.class)
 public class JoyBrushWordsWideTest extends JoyBrushLooks {
-    /** From where to where the words' picture runs across the page, in the page's pixels, and how high it is. */
-    private double[] across() {
-        Matcher m = Pattern.compile("w=(\\d+), h=(\\d+), place=\\[([^\\]]*)]").matcher(kept());
-        if (!m.find()) throw new AssertionError("no words with a place: " + kept());
-        double w = Double.parseDouble(m.group(1)), h = Double.parseDouble(m.group(2));
-        String[] s = m.group(3).split(", ");
-        double[] k = new double[9];
-        for (int i = 0; i < 9; i++) k[i] = Double.parseDouble(s[i]);
-        return new double[]{k[2] / k[8], (k[0] * w + k[2]) / (k[6] * w + k[8]), k[4] * h / k[8]};
+    /** From where to where the letters run across the page, in the page's pixels, and how high their picture is. */
+    private double[] across() throws Exception {
+        Letters a = letters();
+        return new double[]{a.left, a.right, a.pictureBottom - a.pictureTop};
     }
 
     private static SeekBar slider(View v) {
@@ -48,6 +40,9 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
             at[0] = across();
             check(at[0][0] >= page[0] && at[0][1] <= page[2], "the words stand whole on the page: from " + Math.round(at[0][0]) + " to " + Math.round(at[0][1]) + " of " + page[2]);
             check(at[0][1] - at[0][0] > page[2] * .7, "and use its width");
+            Letters a = letters();
+            double over = Math.max(page[0] - a.pictureLeft - a.room[0] * a.size, a.pictureRight - page[0] - page[2] - a.room[2] * a.size);
+            check(over <= 0, "their whole picture reaches past the page by no more than the look's own room: from " + Math.round(a.pictureLeft) + " to " + Math.round(a.pictureRight));
         });
         step("Size 200 %", () -> {
             undo();

@@ -24,7 +24,7 @@ import org.junit.runner.RunWith;
 
 /**
  * A message on the main screen stands above the row of tabs, in every room that has one, and where no tabs are in sight
- * (the lobby, the Library over a room, the camera's full picture) it stands where it always stood. Every line says where the
+ * (the lobby, the camera's full picture) it stands where it always stood; over the Library it stands above its rows. Every line says where the
  * message ends and where the tabs begin. The messages are raised by the test itself, through the app's own JoyToast.
  * Pictures: files/avatar-emu/banner-above-tabs.
  */
@@ -170,6 +170,9 @@ public class BannerAboveTabsTest extends MessageChecks {
             int top = rect(row).top, gap = top - c.bottom;
             check(gap >= 0, where + "the record row begins at " + top + (inSight ? ", the tabs at " + t.top : ", no tabs in sight") + ": "
                     + (gap >= 0 ? Math.round(gap / dp) + " dp clear of the row" : "it lies " + Math.round(-gap / dp) + " dp over the row"));
+        } else if (ui(() -> { View dock = m.findViewById(R.id.library_dock); return dock != null && dock.isShown() && dock.getHeight() > 0; })) {
+            int top = rect(m.findViewById(R.id.library_dock)).top, gap = top - c.bottom;
+            check(gap >= 0, where + "the Library's rows begin at " + top + ": " + Math.round(gap / dp) + " dp clear of them");
         } else if (inSight) {
             int gap = t.top - c.bottom;
             check(gap >= 0, where + "the tabs begin at " + t.top + ": " + (gap >= 0 ? Math.round(gap / dp) + " dp clear of them"

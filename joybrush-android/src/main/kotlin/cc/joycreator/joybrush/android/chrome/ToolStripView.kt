@@ -120,6 +120,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         setPadding(kit.dpi(2f), kit.dpi(2f), kit.dpi(2f), kit.dpi(6f))
     }
     val recentBar = RecentColorsBar(context).apply { setOrientation(true) }
+    /** What of the strip lies over the drawing: its column, and beside it the recent colours (no height while there are none). */
+    val bars: List<View> get() = listOf(column, recentBar)
     /** The height the strip may take, in px; 0 = as tall as it likes. */
     var room = 0
         set(value) { if (field != value) { field = value; column.room = value; column.requestLayout() } }

@@ -123,6 +123,9 @@ public final class SoundEffectCatalog {
         return !hasCleanUp && !voiceOn && liveCards == 0;
     }
 
+    /** Whether this entry only cleans a sound that is there: nothing for it to do on a film without one. */
+    public static boolean cleans(Entry e) { return e.kind == Kind.BAKE || e.kind == Kind.VOICE; }
+
     /** A clean-up runs on the original sound, so a second one waits until the first is removed. */
     public static boolean canStartCleanUp(boolean hasCleanUp, boolean baking) {
         return !hasCleanUp && !baking;

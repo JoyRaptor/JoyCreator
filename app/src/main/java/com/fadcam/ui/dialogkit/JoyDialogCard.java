@@ -92,6 +92,23 @@ public final class JoyDialogCard extends FrameLayout {
     /** True when the card is drawn solid (older Android, or no picture of what is behind). */
     public boolean isSolid() { return wall.solid(); }
 
+    /**
+     * Keeps the whole card as one ready picture. Joybot beside it asks for a new frame at every screen refresh and may draw outside
+     * his box, so Android draws the window whole each time: the graffiti, the glass, the words and the buttons were painted anew
+     * under him every time he moved. Android paints the picture again by itself, and only where it changed, when something in the
+     * card changes. For a card that stands still: while it pops in it is drawn as ever.
+     */
+    public void keepAsOnePicture() { setLayerType(LAYER_TYPE_HARDWARE, null); }
+
+    /**
+     * Room round the wall in whole pixels, rounded up: one ready picture ends where the view ends, and the tab, 18.4 pixels high on
+     * many phones, lost its topmost row to a room of 18. The wall itself, the tab and Joybot stay where they are on the screen.
+     */
+    void roomForOnePicture() {
+        int edge = (int) Math.ceil(DialogGeometry.EDGE * d), rise = (int) Math.ceil(DialogGeometry.TAB_RISE * d);
+        setPadding(edge, Math.max(edge, rise), edge, edge);
+    }
+
     /** A pill-ish banner wants a rounder card (page: toast radius 24). */
     public void setRadius(float dp) { wall.setRadius(dp * d); invalidate(); }
 

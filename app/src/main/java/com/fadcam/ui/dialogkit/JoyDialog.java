@@ -86,6 +86,7 @@ public final class JoyDialog extends AlertDialog {
         boolean blur = blurAvailable(c);
 
         JoyDialogCard card = new JoyDialogCard(c);
+        card.roomForOnePicture();
         LinearLayout col = card.content();
         boolean hasNo = spec.negative != null || spec.neutral != null;
         boolean showX = (kind.xWhenAlone && !hasNo || spec.closeX && spec.negative == null) && spec.cancelable;   // (closeX: a sheet that closes by its X whatever its kind, with a neutral button beside the go one)
@@ -207,7 +208,8 @@ public final class JoyDialog extends AlertDialog {
         card.setScaleX(.82f);
         card.setScaleY(.82f);
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
-                .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
+                .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f))
+                .withEndAction(card::keepAsOnePicture).start();
         DialogJoybot bot = stage.joybot();
         if (bot != null) {
             stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), null));

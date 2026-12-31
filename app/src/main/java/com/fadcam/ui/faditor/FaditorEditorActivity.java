@@ -32505,10 +32505,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return intent;
     }
 
-    /** Launch the system picker to choose a PNG/image to overlay on the video. */
+    /**
+     * Which picture goes over the film? The person's own first, the phone's files as one choice (STU-w-imagepick). One from
+     * the Library is copied into the project, so the project keeps it when the Library no longer has it.
+     */
     private void pickImageOverlay() {
         cropTool.leave();
-        overlayImagePickerLauncher.launch(openDocumentIntent("image/*"));
+        com.fadcam.ui.library.FilmSheet.aPicture(getString(R.string.studio_addimage_title)).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
+            @Override
+            public void film(@NonNull Uri picture) { onImageAsNewLayerPicked(picture); }
+
+            @Override
+            public void fromThePhone() {
+                imageAsNewLayerPending = false;
+                overlayImagePickerLauncher.launch(openDocumentIntent("image/*"));
+            }
+        }).show(getSupportFragmentManager(), "pictureSource");
     }
 
     // ── SPEC_20260829_QUICK_WINS S1 — long-press affordance + discoverability ──
@@ -58055,6 +58067,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 imageAsNewLayerPending = true;
                 overlayImagePickerLauncher.launch(openDocumentIntent("image/*"));
             }
+
+            @Override
+            public void onLibraryPictureSelected() { pickImageOverlay(); }
 
             @Override
             public void onPastePictureSelected() {

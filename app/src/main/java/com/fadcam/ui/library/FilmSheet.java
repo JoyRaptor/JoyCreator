@@ -44,7 +44,8 @@ import java.util.List;
  *
  * <p>The same sheet asks which sound ({@link #aSound}): the person's own sounds, the song that comes with the app, and the
  * phone's files as one choice. And it is the media browser of a project with no folder of its own ({@link #anything}): all
- * the person's films, pictures and sounds, the phone's films and a folder to keep as two choices.</p>
+ * the person's films, pictures and sounds, the phone's films and a folder to keep as two choices. And it asks which picture
+ * ({@link #aPicture}).</p>
  */
 public final class FilmSheet extends BottomSheetDialogFragment {
     private static final String TAG = "FilmSheet";
@@ -67,7 +68,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
     @Nullable private Chosen chosen;
     @Nullable private String missing, title;
     /** What the sheet asks for. */
-    private enum Of { FILMS, SOUNDS, ANYTHING }
+    private enum Of { FILMS, SOUNDS, PICTURES, ANYTHING }
 
     private Of of = Of.FILMS;
     private boolean wanted;
@@ -90,6 +91,14 @@ public final class FilmSheet extends BottomSheetDialogFragment {
     public static FilmSheet aSound(@NonNull String title) {
         FilmSheet s = toAdd(title);
         s.of = Of.SOUNDS;
+        return s;
+    }
+
+    /** Which picture? {@link Chosen#film} is told the picture's link. @param title what the picture is for */
+    @NonNull
+    public static FilmSheet aPicture(@NonNull String title) {
+        FilmSheet s = toAdd(title);
+        s.of = Of.PICTURES;
         return s;
     }
 
@@ -154,7 +163,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         namesakes = new LibraryAdapter(new TrashSelection(), touch);
         namesakesTitle = new One(SheetKit.sectionLabel(c, getString(R.string.film_sheet_same_name), 0), missing != null ? Studio.ARMED : 0);
         namesakesTitle.show(false);
-        TextView looking = SheetKit.subtitle(c, words(R.string.film_sheet_looking, R.string.sound_sheet_looking, R.string.media_sheet_looking));
+        TextView looking = SheetKit.subtitle(c, words(R.string.film_sheet_looking, R.string.sound_sheet_looking, R.string.picture_sheet_looking, R.string.media_sheet_looking));
         note = new One(looking, 0);
 
         RecyclerView list = new RecyclerView(c);
@@ -202,8 +211,8 @@ public final class FilmSheet extends BottomSheetDialogFragment {
 
     /** The words for what the sheet asks for. */
     @NonNull
-    private String words(int films, int sounds, int anything) {
-        return getString(of == Of.SOUNDS ? sounds : of == Of.ANYTHING ? anything : films);
+    private String words(int films, int sounds, int pictures, int anything) {
+        return getString(of == Of.SOUNDS ? sounds : of == Of.PICTURES ? pictures : of == Of.ANYTHING ? anything : films);
     }
 
     private void choose(@NonNull Runnable then) {
@@ -218,11 +227,12 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         in.setOrientation(LinearLayout.VERTICAL);
         boolean start = missing == null && title == null;
         TextView top = SheetKit.subtitle(c, missing != null ? getString(R.string.faditor_relink_sheet_sub, missing)
-                : start ? getString(R.string.studio_start_from) : words(R.string.faditor_source_chooser_desc, R.string.sound_sheet_sub, R.string.media_sheet_sub));
+                : start ? getString(R.string.studio_start_from) : words(R.string.faditor_source_chooser_desc, R.string.sound_sheet_sub, R.string.picture_sheet_sub, R.string.media_sheet_sub));
         if (missing != null) top.setTextColor(Studio.CAREFUL);
         in.addView(top);
         in.addView(door(c, "folder_open", Studio.VIDEO, R.string.faditor_browse_device,
-                start ? R.string.studio_start_browse : of == Of.SOUNDS ? R.string.sound_sheet_phone_sub : R.string.faditor_browse_device_desc, () -> chosen.fromThePhone()));
+                start ? R.string.studio_start_browse : of == Of.SOUNDS ? R.string.sound_sheet_phone_sub
+                : of == Of.PICTURES ? R.string.picture_sheet_phone_sub : R.string.faditor_browse_device_desc, () -> chosen.fromThePhone()));
         if (of == Of.ANYTHING) in.addView(door(c, "push_pin", Studio.VIDEO, R.string.faditor_asset_browser_pin_dir, R.string.media_sheet_folder_sub, () -> chosen.folder()));
         if (of == Of.SOUNDS) in.addView(door(c, "music_note", Studio.AUDIO, R.string.room_send_demo_song, R.string.sound_sheet_song_sub, () -> chosen.builtInSong()));
         if (start) {
@@ -231,8 +241,8 @@ public final class FilmSheet extends BottomSheetDialogFragment {
                     () -> chosen.template()));
         }
         in.addView(SheetKit.divider(c));
-        in.addView(SheetKit.sectionLabel(c, words(R.string.faditor_your_recordings, R.string.sound_sheet_yours, R.string.media_sheet_yours), 0));
-        in.addView(SheetKit.subtitle(c, words(R.string.film_sheet_how, R.string.sound_sheet_how, R.string.media_sheet_how)));
+        in.addView(SheetKit.sectionLabel(c, words(R.string.faditor_your_recordings, R.string.sound_sheet_yours, R.string.picture_sheet_yours, R.string.media_sheet_yours), 0));
+        in.addView(SheetKit.subtitle(c, words(R.string.film_sheet_how, R.string.sound_sheet_how, R.string.picture_sheet_how, R.string.media_sheet_how)));
         return in;
     }
 
@@ -278,6 +288,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
 
     private boolean asked(LibraryItem it) {
         if (of == Of.SOUNDS) return it.isAudio();
+        if (of == Of.PICTURES) return picture(it);
         return it.isVideo() || of == Of.ANYTHING && (it.isAudio() || picture(it));
     }
 
@@ -304,7 +315,7 @@ public final class FilmSheet extends BottomSheetDialogFragment {
         namesakesTitle.show(!same.isEmpty());
         all.submit(LibrarySections.rows(films, true, LibraryFormat.startOfToday()), false);
         note.show(films.isEmpty());
-        if (complete) ((TextView) note.view).setText(words(R.string.faditor_no_recordings, R.string.sound_sheet_none, R.string.media_sheet_none));
+        if (complete) ((TextView) note.view).setText(words(R.string.faditor_no_recordings, R.string.sound_sheet_none, R.string.picture_sheet_none, R.string.media_sheet_none));
     }
 
     /** The same film as far as a name can say: without its ending, its case, and the "(2)" or "copy" a copy gets. */

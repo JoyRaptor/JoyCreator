@@ -714,19 +714,6 @@ public final class FxLivePreviewController {
         boolean lying = stored % 180 != 0;
         boolean flipH = turned && playheadClip.isFlipHorizontal(), flipV = turned && playheadClip.isFlipVertical();
         view.setVideoMirror(lying ? flipV : flipH, lying ? flipH : flipV);
-        // Text/sprite below-blend raster — two paths:
-        // 1) full-frame bitmap for static (and pixel-changing fallback) content, cached by CONTENT signature (spec §2)
-        // 2) per-item textured quads for pose-animated content via OverlayTextureCache (spec §3)
-        android.graphics.Bitmap belowBlend = null;
-        java.util.List<FxPreviewTextureView.Pip> belowBlendOverlays = null;
-        if (anyBelowTextSprite) {
-            belowBlend = buildBelowBlendBitmap(timeline, belowTexts, belowSprites,
-                    size[0], size[1], playheadMs);
-            belowBlendOverlays = buildBelowBlendOverlays(timeline, belowTexts, belowSprites,
-                    size[0], size[1], playheadMs);
-        }
-        view.setBelowBlendBitmap(belowBlend);
-        view.setBelowBlendOverlays(belowBlendOverlays);
         // Captions — third client of the texture cache (SPEC_20260829_CAPTIONS_GL §3)
         java.util.List<FxPreviewTextureView.Pip> captionPips = buildCaptionOverlays(timeline, size[0], size[1], playheadMs);
         view.setCaptionOverlays(captionPips);
@@ -757,8 +744,23 @@ public final class FxLivePreviewController {
         view.setPreviewPlaying(playing != null && playing.isPlaying());   // edges: setPlaying
         bindMotionClock(timeline, playheadClip, shutterFootage, orderedMesh);
         view.setSpineShutter(spineShutter(playheadClip, size, rotation));
-        view.setCompositePlan(buildPlan(timeline, playheadMs, size, stacked, glImages,
-                shutterOverlays, shutterSprites, orderedLanes));
+        FxPreviewTextureView.CompositePlan composite = buildPlan(timeline, playheadMs, size, stacked, glImages,
+                shutterOverlays, shutterSprites, orderedLanes);
+        // Text/sprite below-blend raster (the old order only: in true order each one is drawn in its own lane, and a
+        // second copy here would show under it) — two paths:
+        // 1) full-frame bitmap for static (and pixel-changing fallback) content, cached by CONTENT signature (spec §2)
+        // 2) per-item textured quads for pose-animated content via OverlayTextureCache (spec §3)
+        android.graphics.Bitmap belowBlend = null;
+        java.util.List<FxPreviewTextureView.Pip> belowBlendOverlays = null;
+        if (anyBelowTextSprite && !orderedPreviewActive) {
+            belowBlend = buildBelowBlendBitmap(timeline, belowTexts, belowSprites,
+                    size[0], size[1], playheadMs);
+            belowBlendOverlays = buildBelowBlendOverlays(timeline, belowTexts, belowSprites,
+                    size[0], size[1], playheadMs);
+        }
+        view.setBelowBlendBitmap(belowBlend);
+        view.setBelowBlendOverlays(belowBlendOverlays);
+        view.setCompositePlan(composite);
         // Routed even while a still is the base: routing is per-PROJECT (see the class note), and
         // dropping it here would make every image→video crossing pay for a surface swap.
         route();
@@ -1289,7 +1291,7 @@ public final class FxLivePreviewController {
                 // hasMesh; the GL thread then stamps via the shared MeshStampGl and composites as
                 // identity, so blend/mask/key/FX/adjustment ride unchanged. Null keeps the flat
                 // path — byte-identical for every project without a bend.
-                FxPreviewTextureView.Pip mp = withMeshInputs(o, p, playheadMs, size, timeline);
+                FxPreviewTextureView.Pip mp = withMeshInputs(o, p, playheadMs, size, timeline.getTotalDurationMs());
                 if (mp != null) p = mp;
                 RigidPictureMotion motion = movingStill
                         ? pictureMotion(o, p, size, motionClock.anchor()) : null;
@@ -1400,7 +1402,8 @@ public final class FxLivePreviewController {
             if (item == null) return null;
             if (!item.isVisibleAt(playheadMs) || item.animatedOpacity(playheadMs) <= 0f) continue;
             // Leave the entire frame on its usual route if any source is still decoding or editing.
-            if (host.isManipulatingOverlay(item)) return null;
+            // A picture the composite draws anyway (blend, mask, key, effects, bend) follows the finger here.
+            if (host.isManipulatingOverlay(item) && !(item.isImage() && item.wantsGlExport())) return null;
             if (entry.kind == LanePlan.Kind.TEXT) {
                 if (!RigidTitleRaster.supportsOrdered(item)
                         || !addTitleMotion(rungs, item, size, playheadMs, projectDurationMs, clock)) return null;
@@ -1409,6 +1412,8 @@ public final class FxLivePreviewController {
             }
             FxPreviewTextureView.Pip p = host.imagePipFor(item, size[0], size[1]);
             if (p == null || p.still == null || p.still.isRecycled()) return null;
+            var bent = withMeshInputs(item, p, playheadMs, size, projectDurationMs);
+            if (bent != null) p = bent;
             RigidPictureMotion motion = clock == null ? null : pictureMotion(item, p, size, clock);
             rungs.add(motion == null ? FxPreviewTextureView.Rung.pip(p)
                     : FxPreviewTextureView.Rung.movingStill(p, new FxPreviewTextureView.StillShutter(
@@ -1837,7 +1842,7 @@ public final class FxLivePreviewController {
     private static FxPreviewTextureView.Pip withMeshInputs(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
             @NonNull FxPreviewTextureView.Pip p,
-            long playheadMs, @NonNull int[] size, @NonNull Timeline timeline) {
+            long playheadMs, @NonNull int[] size, long projectDurationMs) {
         try {
             if (!o.isImage() || !o.hasMesh()) return null;
             android.graphics.Bitmap still = p.still;
@@ -1875,7 +1880,7 @@ public final class FxLivePreviewController {
                             com.fadcam.ui.faditor.transcript.CaptionAnimator.parsePreset(
                                     o.getTextAnimPreset()),
                             playheadMs, o.motionRangeStartMs(),
-                            o.motionSpanMs(timeline.getTotalDurationMs()),
+                            o.motionSpanMs(projectDurationMs),
                             o.getTextAnimInPct(), o.getTextAnimOutPct(),
                             sizeFrac * size[1]);
             float dxNorm = preset.dx / (float) size[0];

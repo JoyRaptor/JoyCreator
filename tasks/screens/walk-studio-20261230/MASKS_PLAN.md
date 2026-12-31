@@ -10,7 +10,7 @@ A plain test video as the film. Three pictures on their own lanes, bottom to top
 1. Build the stack. Note the film's length and each item's start and end.
 2. Key a move on **under** and on **over** (two keys each). Play: both move.
 3. Pick **middle**, open its drawer (tap, tap again), Mask tab, **Add a mask shape**. Note what a first-time person sees: does it cut a hole or show only the inside? Tick **Show only inside the box**.
-4. Set Centre X, Centre Y, Width, Height. Judge the paused preview: is the mask visible while editing? (finding 7: the app says a picture's mask shows only on export.)
+4. Set Centre X, Centre Y, Width, Height. Judge the paused preview: is the mask visible while editing? (It should be: the emulator walk, StateWalkMaskPictureTest, proved that the preview shows a picture's mask as the film does.)
 5. Put a blend mode on **over**. It must still mix with what is under it, inside and outside the mask.
 6. Linked: turn **Move with the object** on; drag **middle**; the mask goes with it.
 7. Not linked: turn it off; drag the picture (mask stays); then move the mask alone (picture stays).

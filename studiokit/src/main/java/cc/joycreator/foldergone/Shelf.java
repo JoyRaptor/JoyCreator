@@ -62,6 +62,11 @@ public interface Shelf {
     /** The two when the app's copy and {@code item} are in step; null when they are not, or that can't be told. */
     Step inStep(JoyFolder jf, Thing t, FolderIndex.Item item);
 
+    /** The date of the copy the app last wrote or read; -1 when that is not known. */
+    default long copiedAt(Thing t) {
+        return -1;
+    }
+
     /** What the app's own copy says now; null when it can't be read. */
     String says(Thing t);
 

@@ -19,6 +19,27 @@ public final class StorageIds {
         return path.isEmpty() ? "primary:Documents" : "primary:Documents/" + path;
     }
 
+    /** Where the folder with this id lies on this device ("primary:A" → "/sdcard/A"); null when the id names no path. For comparing only. */
+    public static String diskPath(String docId) {
+        String id = plain(docId);
+        int colon = id == null ? -1 : id.indexOf(':');
+        if (colon < 0) return null;
+        String volume = id.substring(0, colon), path = id.substring(colon + 1);
+        if (volume.equals("primary")) return path.isEmpty() ? "/sdcard" : "/sdcard/" + path;
+        return volume.matches("[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}|[0-9A-Fa-f]{16}|[0-9a-fA-F-]{36}") ? "/storage/" + volume + (path.isEmpty() ? "" : "/" + path) : null;
+    }
+
+    /** Are these two paths one folder? Phone storage has several names; capitals do not count there. */
+    public static boolean sameFolder(String a, String b) {
+        return a != null && b != null && oneName(a).equals(oneName(b));
+    }
+
+    private static String oneName(String path) {
+        String p = path.replace('\\', '/').replaceAll("/+", "/").replaceAll("/$", "")
+                .replaceFirst("^/(mnt/sdcard|storage/self/primary|storage/emulated/\\d+)(?=/|$)", "/sdcard");
+        return p.toLowerCase(java.util.Locale.ROOT);
+    }
+
     /** Where builds before 12-22 believed the Documents shortcut's files were. Nothing is ever really there. */
     private static final String OLD_HOME = "/storage/home/";
 

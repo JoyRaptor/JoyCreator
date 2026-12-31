@@ -3050,7 +3050,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="faditor_image_inert_key">Aún no se aplica a las imágenes superpuestas — tu clave se guarda, pero no afectará a la vista previa ni a la exportación.</string>
     <string name="faditor_image_inert_fx">Aún no se aplica a las imágenes superpuestas — tus efectos se guardan, pero no afectarán a la vista previa ni a la exportación.</string>
     <string name="faditor_image_fx_export_note">El desenfoque y otros efectos que necesitan su propia pasada se omiten, tanto al exportar como aquí.</string>
-    <string name="faditor_image_mask_export_note">Las máscaras de una imagen se aplican al exportar. La vista previa muestra la imagen entera, salvo que la imagen tenga también un efecto, una clave de croma o un modo de fusión: entonces aquí también se enmascara.</string>
     <string name="faditor_blend_normal">Normal</string>
     <string name="faditor_blend_multiply">Multiplicar</string>
     <string name="faditor_blend_screen">Trama</string>

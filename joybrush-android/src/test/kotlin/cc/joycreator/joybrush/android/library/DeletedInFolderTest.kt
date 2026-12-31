@@ -89,6 +89,50 @@ class DeletedInFolderTest {
         goesToTheTrash()
     }
 
+    /** What the sync tool writes of this folder; made up here. */
+    private fun syncRecord(completeTo: Long, removed: String = "", renamed: String = "") {
+        val f = File(app.filesDir, "joyportal/synced-k3f9.json").apply { parentFile!!.mkdirs() }
+        f.writeText("""{"v":1,"root":${JSONObject.quote(folder.absolutePath)},"complete_to":$completeTo,"removed":[$removed],"renamed":[$renamed]}""")
+    }
+
+    /** The copy is gone, and nothing in the folder proves that it was ever there. */
+    private fun goneWithoutProof() {
+        away("Dino.joybrush")
+        jf.index.scan(jf.fs)
+        jf.saveIndex()
+        withoutNotes()
+    }
+
+    @Test fun whatTheSyncSaysItRemovedIsNotWrittenBackAndGoesToTheTrash() {
+        val now = System.currentTimeMillis()
+        goneWithoutProof()
+        syncRecord(now - 60_000)
+        look(); later()
+        assertTrue("the record does not reach far enough: it waits", listed(dino) && trash().isEmpty())
+        assertFalse("and is not written back", File(folder, "Dino.joybrush").exists())
+        syncRecord(now + 3_600_000, removed = """{"path":"dino.joybrush","at":${now + 1_000},"size":5,"mtime":5}""")
+        goesToTheTrash()
+    }
+
+    @Test fun whatTheSyncRemovedBeforeThisCopyWasMadeSaysNothingOfIt() {
+        goneWithoutProof()
+        syncRecord(System.currentTimeMillis() + 3_600_000, removed = """{"path":"Dino.joybrush","at":1000,"size":5,"mtime":5}""")
+        look()
+        assertTrue("written as ever", File(folder, "Dino.joybrush").isFile && listed(dino) && trash().isEmpty())
+    }
+
+    @Test fun whatTheSyncRenamedIsFoundUnderItsNewName() {
+        val now = System.currentTimeMillis()
+        goneWithoutProof()
+        File(folder, "Trip").mkdirs()
+        File(folder, "Trip/Rex.joybrush").writeBytes(drawing("jb-Dino", "paint of Dino"))
+        syncRecord(now + 3_600_000, renamed = """{"was":"Dino.joybrush","path":"Trip/Rex.joybrush","at":${now + 1_000}}""")
+        look(); later()
+        assertEquals("Trip/Rex.joybrush", placeOf(dino))
+        assertTrue(listed(dino) && trash().isEmpty())
+        assertFalse("not written under its old name", File(folder, "Dino.joybrush").exists())
+    }
+
     private fun drawing(id: String, paint: String): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->

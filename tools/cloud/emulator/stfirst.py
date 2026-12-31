@@ -275,6 +275,8 @@ def music(p):
             p.at(a.cx, a.cy, "Audio", wait=6)
         else:
             say("FAIL", "%s: no Audio row in sight" % p.who)
+    if find("Browse device", seen("the sound chooser")):   # the chooser: the phone's files are one choice in it
+        p.tap("Browse device", wait=6)
     pick(p, ["song"])
     n = seen("after picking the song")
     if find("Analyse audio waveforms", n):
@@ -640,7 +642,8 @@ def walk_picks():
                 check(len(names) == 2 and "dog" in names[0], "one Undo puts it back in front: %s" % names)
     p.goal("a song longer than the film")
     if tool(p, "tool_add_asset", "Add"):
-        p.tap("Music or sound", wait=6)
+        p.tap("Music or sound", wait=3)
+        p.tap("Browse device", wait=6)
         pick(p, ["song"], wait=1)       # the note stays 8 s
         at = note_button("note_song", 20)
         if not check(bool(at), "the song's note has a button"):
@@ -804,7 +807,8 @@ def walk_twomin():
             if now and now.text in ("00:00", "0:00"):
                 break
     if tool(p, "tool_add_asset", "Add"):
-        p.tap("Music or sound", wait=6)
+        p.tap("Music or sound", wait=3)
+        p.tap("Browse device", wait=6)
         pick(p, ["tune"], wait=1)
         at = note_button("note_tune", 20)
         if at:

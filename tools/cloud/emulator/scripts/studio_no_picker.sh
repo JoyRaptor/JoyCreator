@@ -27,7 +27,7 @@ way() {   # <name for the pictures> <row on the Add sheet> [row on the sheet aft
 }
 way picture "Add image" "Files"
 way clip "Image as clip" "Browse files"
-way sound "Music or sound"
+way sound "Music or sound" "Browse device"
 n=$(adb logcat -d | grep -c "nothing on this phone opens"); [ "$n" -ge 3 ] && r=1 || r=0; yes_no "all three really asked for a picker that is not there ($n)" $r
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

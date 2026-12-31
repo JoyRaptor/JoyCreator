@@ -3305,15 +3305,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     /** [syncBoardLayers] against an explicit stack, for a document made before the stack changes. */
-    private fun syncBoardLayersFor(doc: JbDocument, stack: LayerStack): JbDocument {
-        val old = doc.layers.associateBy { it.id }
-        val next = stack.layers.map { state ->
-            val base = old[state.id] ?: error("Layer metadata is missing for ${state.id}")
-            base.copy(name = state.name, opacity = state.opacity, visible = state.visible, blend = state.blend,
-                clip = state.clip, mask = if (state.hasMask) base.mask ?: error("Mask metadata is missing") else null)
-        }
-        return doc.copy(layers = next, activeLayerId = stack.activeId, paper = documentPaperState)
-    }
+    private fun syncBoardLayersFor(doc: JbDocument, stack: LayerStack): JbDocument =
+        CanvasSnapshot.withStack(doc, stack, documentPaperState)
 
     private fun rgbOf(argb: Int) = doubleArrayOf(((argb shr 16) and 0xFF) / 255.0, ((argb shr 8) and 0xFF) / 255.0, (argb and 0xFF) / 255.0)
     private fun argbOf(c: DoubleArray): Int {
@@ -5111,6 +5104,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 mask = if (s.hasMask) Cel(LayerMask.MASK_CEL, maskListed[s.id] ?: emptyList()) else null,
                 clip = s.clip,
                 locked = s.locked,
+                text = s.text,
             )
         }
         val doc = base.copy(
@@ -5121,16 +5115,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         return cc.joycreator.joybrush.androidkit.io.SparseContents(CanvasSnapshot.merge(retainedContents, JbContents(doc = doc, tiles = tiles, strokes = emptyMap(), thumbnailPng = null), documentPaperState))
     }
 
-    private fun syncBoardLayers(doc: JbDocument): JbDocument {
-        val old=doc.layers.associateBy{it.id}
-        val stack=engine.stack(activeLayer)
-        val next=stack.layers.map { state ->
-            val base=old[state.id] ?: error("Layer metadata is missing for ${state.id}")
-            base.copy(name=state.name,opacity=state.opacity,visible=state.visible,blend=state.blend,
-                clip=state.clip,mask=if(state.hasMask)base.mask ?: error("Mask metadata is missing")else null)
-        }
-        return doc.copy(layers=next,activeLayerId=stack.activeId,paper=documentPaperState)
-    }
+    private fun syncBoardLayers(doc: JbDocument): JbDocument = syncBoardLayersFor(doc, engine.stack(activeLayer))
 
     val boardDocument: JbDocument? get() = retainedContents?.doc
     /** Physical/content edits invalidate strip pictures; saved frame navigation does not. */

@@ -35,7 +35,9 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     core::{Inner, hex, random, unhex},
-    facts, pictures,
+    facts,
+    folder_record::Record,
+    pictures,
     watch::base64,
 };
 
@@ -62,6 +64,7 @@ struct Running {
 #[derive(Default)]
 pub(crate) struct Folders {
     hub: Option<Hub>,
+    record: Option<Record>,
     lines: HashMap<DeviceId, Running>,
     over: VecDeque<u64>,
     /// When a line that ended by itself may begin again, and the pause after that.
@@ -111,7 +114,8 @@ fn hub_of(inner: &Inner) -> Result<Hub, String> {
 }
 
 /// `known`: the list of paired devices could be read. Only then does somebody missing from it count as removed.
-pub(crate) fn start(inner: &Arc<Inner>, known: bool) {
+/// `record`: where to write down what was taken away or renamed here, see [`crate::folder_record`].
+pub(crate) fn start(inner: &Arc<Inner>, known: bool, record: Option<PathBuf>) {
     let dir = inner.data_dir.join("folders");
     let (hub, events) = match Hub::start(&dir, number(&inner.me), inner.card.name.as_str()) {
         Ok(started) => started,
@@ -125,23 +129,36 @@ pub(crate) fn start(inner: &Arc<Inner>, known: bool) {
             let _ = hub.drop_device(*gone);
         }
     }
-    lock(&inner.folders).hub = Some(hub);
+    {
+        let mut f = lock(&inner.folders);
+        f.record = record.map(|dir| Record::start(hub.clone(), dir));
+        f.hub = Some(hub);
+    }
     let me = Arc::downgrade(inner);
     thread::spawn(move || tell(&me, &events));
 }
 
 /// Before the threads are waited for.
 pub(crate) fn shut_down(inner: &Inner) {
-    let hub = {
+    let (hub, record) = {
         let mut f = lock(&inner.folders);
         let all: Vec<DeviceId> = f.lines.keys().copied().collect();
         for peer in all {
             f.end(&peer);
         }
-        f.hub.take()
+        (f.hub.take(), f.record.take())
     };
     if let Some(hub) = hub {
         hub.stop();
+    }
+    // Not before: while the service runs, the record may still be waiting for its answer.
+    drop(record);
+}
+
+/// Something changed in a folder, or one is not kept any more.
+fn ring(inner: &Inner) {
+    if let Some(r) = &lock(&inner.folders).record {
+        r.ring();
     }
 }
 
@@ -177,6 +194,7 @@ fn tell(me: &Weak<Inner>, events: &Receiver<Event>) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
         if !changed.is_empty() && since.elapsed() >= TOGETHER {
+            ring(&inner);
             for f in changed.drain(..) {
                 inner.emit("folder", json!({"id": hex(&f)}));
             }
@@ -839,7 +857,9 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "folder_forget" => {
             let id = folder(&hub, args)?.id;
             later(inner, move |inner| {
-                saved(hub.forget(&id))?;
+                let done = saved(hub.forget(&id));
+                ring(inner);
+                done?;
                 inner.emit("folder", json!({"id": hex(&id)}));
                 Ok(json!({}))
             })

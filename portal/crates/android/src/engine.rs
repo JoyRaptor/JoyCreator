@@ -103,8 +103,9 @@ impl Slot {
         name: String,
         vault: Box<dyn Vault>,
         events: EventFn,
+        folder_record: Option<PathBuf>,
     ) -> String {
-        self.start_with(data_dir, receive_dir, name, vault, events, false)
+        self.start_with(data_dir, receive_dir, name, vault, events, folder_record, false)
     }
 
     fn start_with(
@@ -114,6 +115,7 @@ impl Slot {
         name: String,
         vault: Box<dyn Vault>,
         events: EventFn,
+        folder_record: Option<PathBuf>,
         local: bool,
     ) -> String {
         let mut slot = self.lock();
@@ -132,6 +134,7 @@ impl Slot {
                 self.2.lock().unwrap_or_else(PoisonError::into_inner).clone(),
                 self.3.lock().unwrap_or_else(PoisonError::into_inner).clone(),
             ))),
+            folder_record,
         };
         let started = if local {
             Engine::start_local(config, events)
@@ -238,6 +241,7 @@ mod tests {
             "Test".into(),
             Box::new(vault.clone()),
             Arc::new(|_| {}),
+            None,
             true,
         )
     }

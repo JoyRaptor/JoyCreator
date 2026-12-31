@@ -30,6 +30,7 @@ mod explore;
 mod feel;
 mod lockfar;
 mod facts;
+mod folder_record;
 mod folders;
 mod media;
 mod pen;
@@ -111,6 +112,9 @@ pub struct Config {
     pub relay: Relay,
     /// What this computer or phone can do.
     pub host: Option<Arc<dyn Host>>,
+    /// Where to write down what the shared folders took away or renamed here, for another program that keeps copies of their files. Only on
+    /// the phone, for Joy Creator (`tasks/specs/FOLDER_DELETE.md`).
+    pub folder_record: Option<PathBuf>,
 }
 
 /// Receives each event as `{"name":…,"data":…}`.

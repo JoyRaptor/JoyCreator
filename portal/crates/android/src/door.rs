@@ -312,6 +312,14 @@ fn give_context(env: &mut JNIEnv, context: &JObject) -> jni::errors::Result<()> 
     Ok(())
 }
 
+/// The app's own folder for files. Joy Creator, which is the same app, reads what the shared folders did there (`GoneHome.java`); the
+/// engine's own folder lies elsewhere.
+fn app_files(env: &mut JNIEnv, context: &JObject) -> jni::errors::Result<PathBuf> {
+    let dir = env.call_method(context, "getFilesDir", "()Ljava/io/File;", &[])?.l()?;
+    let path = env.call_method(&dir, "getAbsolutePath", "()Ljava/lang/String;", &[])?.l()?;
+    Ok(PathBuf::from(text(env, &JString::from(path))?))
+}
+
 fn text(env: &mut JNIEnv, s: &JString) -> jni::errors::Result<String> {
     Ok(env.get_string(s)?.into())
 }
@@ -336,7 +344,9 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_start<'a>(
     let said = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<String> {
         #[cfg(target_os = "android")]
         give_context(&mut env, &context)?;
-        let _ = &context;
+        // Without it Joy Creator only waits longer, so it is no reason not to start.
+        let record = app_files(&mut env, &context).ok().map(|f| f.join("joyportal"));
+        let _ = env.exception_clear();
         let data = PathBuf::from(text(&mut env, &data_dir)?);
         let receive = PathBuf::from(text(&mut env, &receive_dir)?);
         let name = text(&mut env, &name)?;
@@ -358,7 +368,7 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_start<'a>(
                 Ok(())
             });
         });
-        Ok(ENGINE.start(data, receive, name, Box::new(vault), events))
+        Ok(ENGINE.start(data, receive, name, Box::new(vault), events, record))
     }));
     let said = match said {
         Ok(Ok(s)) => s,

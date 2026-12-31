@@ -456,6 +456,7 @@ impl Device {
                 vault: Box::new(self.vault.clone()),
                 relay: Relay::Off,
                 host: Some(self.shell.clone()),
+                folder_record: Some(self.dir.path().join("joyportal")),
             };
             let sink = sink.clone();
             let said: joyportal_engine::EventFn =

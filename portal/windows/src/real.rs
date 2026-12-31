@@ -109,6 +109,7 @@ impl Real {
             vault: Box::new(WindowsVault),
             relay: setup.relay,
             host: Some(host.clone()),
+            folder_record: None,
         };
         let engine = if setup.loopback {
             joyportal_engine::Engine::start_local(config, on_event)?

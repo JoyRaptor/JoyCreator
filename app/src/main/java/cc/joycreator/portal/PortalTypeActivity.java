@@ -188,7 +188,7 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
             if (watched || desk == null) return;
             String why = reply.optString("error");
             if (why.contains("needs the newest")) plain();
-            else if (!why.contains("be reached")) top.word.setText(why);         // that it is away, the list of devices says
+            else if (!why.contains("be reached")) wrong(why);         // that it is away, the list of devices says
         });
     }
 

@@ -32,8 +32,10 @@ final class PortalTypeRoom extends ViewGroup {
         return MeasureSpec.makeMeasureSpec(Math.max(0, n), MeasureSpec.EXACTLY);
     }
 
+    /** By how the device is held, not by the room that is left: the keyboard must not throw everything about. */
     private boolean lying(int w, int h) {
-        return w >= dp(560) && w > h;
+        android.content.res.Configuration held = getResources().getConfiguration();
+        return w >= dp(560) && held.screenWidthDp > held.screenHeightDp;
     }
 
     private int barWide(int w, int h) {

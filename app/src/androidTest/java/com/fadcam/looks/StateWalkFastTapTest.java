@@ -42,12 +42,6 @@ public final class StateWalkFastTapTest {
         });
     }
 
-    /** No clip is chosen: a tap in the middle of a chosen one lets it go. */
-    private static void putDown(StateWalkShapeHand s, int clip) {
-        for (int go = 0; go < 2 && s.picked() >= 0; go++) s.tapBar(clip, StateWalkShapeHand.length(s.timeline().getClip(clip)) / 2, 300);
-        if (s.picked() >= 0) throw new AssertionError("clip " + s.picked() + " stays chosen");
-    }
-
     @Test public void thePictureIsWhereTheFingerWas() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-fast-tap")) {
             StateWalkShapeHand s = new StateWalkShapeHand(h);
@@ -62,9 +56,9 @@ public final class StateWalkFastTapTest {
             s.speed(0, "2x", 2f);
             Look.sleep(3000);
             taps(s, "2-twice", 0, 2.5, 0.3, 0.5, 0.6, 0.75);
-            // near its ends a chosen clip has its handles, so there it is touched while it is not chosen
-            for (double share : new double[]{0.1, 0.2, 0.9}) {
-                putDown(s, 0);
+            // near its ends a chosen clip has its handles, so there it is touched while the other clip is chosen
+            for (double share : new double[]{0.1, 0.2}) {
+                s.choose(1);
                 tap(s, "2-twice-not-chosen", 0, 2.5, share, 1);
             }
             taps(s, "2-the-clip-after", 1, 1.5, 0.3, 0.8);

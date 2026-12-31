@@ -254,7 +254,7 @@ and says nothing about settings.
 | `group` | `now`, `rows` | words and what it is now; a tap unfolds its rows. One open at a time, starting at its own name | none, it stays in the app |
 | `go` | | words with an arrow. The chat closes first | none |
 | `do` | | words, done in its place | none |
-| `ask` | `sure`, `yes`, `no` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing |
+| `ask` | `sure`, `yes`, `no`; may have `other`, `asks` and `ticks: [[id, name]]` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing; `other` sends `"other"`; with `ticks` also `keep: [ids still ticked]` |
 | `fix` | `yes` | a sentence, and one button if `yes` has words. It leads to a page of Android's, so the chat closes first | none |
 
 A kind the app does not know is left out. The switch waits for `joybot_rows` before it says something else than what was touched: after 3 seconds

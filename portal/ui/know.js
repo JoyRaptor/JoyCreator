@@ -37,10 +37,19 @@
   const list = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
   function words(kind, L) {
     const names = list(L.map(d => d.name)), who = L[0].by, one = L.length < 2;
+    if (kind === 'mine') return `${names} ${one ? 'is' : 'are'} yours again`;
     return kind === 'added' ? `${names} ${one ? 'was' : 'were'} added${who ? ' by ' + who : ''}` : kind === 'again' ? `${names} ${one ? 'was' : 'were'} set up again. The old ${one ? 'one is' : 'ones are'} gone`
       : `${names} ${one ? 'is a friend’s device' : 'are friends’ devices'} now${who ? '. ' + who + ' said so' : ''}`;
   }
   const FRIEND = { ask: d => `Make ${d.name} a friend’s device`, sure: d => `${d.name} can still send you files. It can’t see your folders, your screens or what you copy, on any of your devices. You can turn it back.`, yes: 'Make it a friend’s', now: 'Yes, make it a friend’s', no: 'Keep it mine', back: d => `${d.name} is mine` };
+
+  // Taking a device off everywhere: those that came through it, all ticked. An unknown one loses its tick and goes with it. Nothing is
+  // shown when nobody came, or when the engine does not know the question.
+  const CAME = 'These came with it. Keep them?';
+  const brought = r => r && Array.isArray(r.devices) ? r.devices.filter(d => d && d.id && d.name) : [];
+  const kept = (L, off) => L && L.length ? { keep: L.map(d => d.id).filter(id => !(off && off.has(id))) } : {};
+  // act: id => the attributes of its button; color: id => the device's color.
+  const came = (L, off, act, color) => !L || !L.length ? '' : `<div class="kn-c" role="group" aria-label="${CAME}"><p>${CAME}</p>${L.map(d => `<button type="button" role="checkbox" aria-checked="${!off.has(d.id)}" style="--c:${esc(mid(color(d.id)))}" ${act(d.id)}><i></i><span>${esc(d.name)}</span></button>`).join('')}</div>`;
 
   // What the engine answers to `introduce`: whether they know each other, and whether it can make a device a friend's on all of his at once.
   // `introduce` is older than `demote`, so the answer says so itself. Until it does nothing offers it, and the sentence is never untrue.
@@ -49,6 +58,7 @@
   const STYLE = `.kn{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:6px 0 14px}.kn-b{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 12px 16px;border:0;border-radius:26px;background:none;color:#a49ec2;font:400 14px/1.350 Archivo,system-ui,sans-serif;text-align:center;box-shadow:inset 0 0 0 1px #ffffff42}.kn-b b{font-weight:600;font-size:16px;color:#ddd8f2}.kn-b[aria-checked=true]{box-shadow:inset 0 0 0 2px #ff4f9a,0 0 22px #ff4f9a33}.kn-b[aria-checked=true] b{color:#fff}.kn-b:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .grp .kn{grid-template-columns:1fr 1fr;gap:10px}.grp .kn-b{padding:8px 8px 12px;border-radius:20px;font-size:12.500px}.grp .kn-b b{font-size:14px}.grp .kn-d{stroke-width:3}.grp .kn-l{stroke-width:2.400}
 .kn-p{width:100%;max-width:300px;overflow:visible;transition:opacity .2s}.kn-b[aria-checked=false] .kn-p{opacity:.8}.kn-l{fill:none;stroke-width:1.600}.kn-l.g,.kn-d.g{stroke-dasharray:3 4;opacity:.6}.kn-d{fill:#0b0912;stroke:var(--c);stroke-width:2}.kn-b[aria-checked=true] .kn-d{filter:drop-shadow(0 0 4px var(--c))}
+.kn-c{margin:4px 0 14px}.kn-c p{margin:0 0 2px;color:#f3f0ff;font-size:14px}.kn-c button{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;color:#f3f0ff;font:500 15px/1.250 Archivo,system-ui,sans-serif;text-align:left}.kn-c i{flex:none;box-sizing:border-box;width:22px;height:22px;border-radius:7px;border:2px solid var(--c);display:grid;place-items:center}.kn-c i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #0b0912;border-width:0 2.500px 2.500px 0;transform:rotate(45deg);opacity:0}.kn-c [aria-checked=true] i{background:var(--c)}.kn-c [aria-checked=true] i::after{opacity:1}.kn-c [aria-checked=false]{color:#a49ec2}.kn-c [aria-checked=false] i{opacity:.7}.kn-c button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .kn-n{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,0);display:flex;align-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(460px,calc(100vw - 24px));min-height:52px;padding:4px 8px 4px 16px;border-radius:26px;background:#171322;color:#f3f0ff;font:500 14px/1.300 Archivo,system-ui,sans-serif;box-shadow:inset 0 0 0 1px #ffffff1f,0 10px 30px #000a;animation:kn-in .22s cubic-bezier(.2,.8,.2,1)}.kn-n i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}.kn-n span{flex:1 1 auto;min-width:0;padding:6px 0}.kn-n>svg,.kn-n>img{flex:none;width:20px;height:20px;margin:-3px 0}.kn-n em{flex:none;display:flex;font-style:normal}.kn-n button{flex:none;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:22px;background:none;color:#ff78b8;font:600 14px Archivo,system-ui,sans-serif}.kn-n button.x{color:#a49ec2;font-size:20px;padding:0}.kn-n.go{opacity:0;transition:opacity .3s}@keyframes kn-in{from{opacity:0;transform:translate(-50%,-12px)}}body:has(.grp) .kn-n{left:12px;transform:none;max-width:44vw;animation-name:kn-up}/* On a phone it stays within the height of the title: the tabs below it are never covered. */@media(max-width:699px){.kn-n{top:calc(env(safe-area-inset-top,0px) + 8px);min-height:44px;gap:8px;padding:2px 4px 2px 14px;font-size:13px;line-height:1.200;left:12px;transform:none;max-width:calc(100vw - 82px);animation-name:kn-up}.kn-n:has(em) .x{display:none}.kn-n:has(.do+.do){flex-wrap:wrap;gap:0 8px;padding:8px 8px 0 14px}.kn-n:has(.do+.do) span{padding:0}.kn-n:has(.do+.do) button{min-height:34px}.kn-n:has(.do+.do) em{flex-basis:100%;margin-left:8px}}@keyframes kn-up{from{opacity:0;transform:translateY(-12px)}}@media(prefers-reduced-motion:reduce){.kn-n{animation:none}}`;
   const dress = () => { if (!document.getElementById('kn-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'kn-style', textContent: STYLE })); };
 
@@ -72,12 +82,12 @@
     going = setTimeout(() => { if (box) box.classList.add('go'); going = setTimeout(away, 320); }, 12000);
   }
   // Its buttons say what they do and to what, so that none is taken for the way to be rid of the note; for that there is OK.
-  // kind: 'added' | 'again' | 'friend'; d: {id, name, by, color}; press: [words, do] for one that stands alone, or nothing.
+  // kind: 'added' | 'again' | 'friend' | 'mine'; d: {id, name, by, color}; press: [words, do] for one that stands alone, or nothing.
   function note(kind, d, press) {
     news = news && news.kind === kind && news.by === (d.by || '') ? { ...news, L: [...news.L.filter(x => x.id !== d.id), d] } : { kind, by: d.by || '', L: [d] };
     put(words(kind, news.L), d.color, news.L.length < 2 && press ? [press, ['OK', () => {}]] : []);
   }
 
-  const api = { heard, html, list, picture, pairs, round, words, note, put, dress, FRIEND };
+  const api = { CAME, brought, kept, came, heard, html, list, picture, pairs, round, words, note, put, dress, FRIEND };
   if (typeof module !== 'undefined') module.exports = api; else root.PortalKnow = api;
 })(typeof window !== 'undefined' ? window : globalThis);

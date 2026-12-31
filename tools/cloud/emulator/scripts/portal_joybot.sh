@@ -41,6 +41,7 @@ for s in "412 892" "360 740" "1280 800"; do
     see "${n}_chat"
     tap_text "Stay connected"; see "${n}_stay_touched" 5
     tap_text "Forget"; see "${n}_forget_asked"
+    tap_text "DESKTOP-4F2K"; see "${n}_forget_one_unticked"
     tap_text "Keep it"; see "${n}_kept"
     tap_text "All settings"; see "${n}_all"
     tap_text "My copies go"; see "${n}_all_copies"

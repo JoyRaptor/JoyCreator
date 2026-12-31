@@ -116,9 +116,12 @@ final class PortalJoybot implements RoomCard.Rows {
 
     private void again() { RoomCard.changed(IdeaEngine.Room.PORTAL); }
 
-    private void set(@NonNull String id, @Nullable Object value) {
+    private void set(@NonNull String id, @Nullable Object value) { set(id, value, null); }
+
+    /** @param keep the ticks that were left in a question that had some */
+    private void set(@NonNull String id, @Nullable Object value, @Nullable JSONArray keep) {
         try {
-            page.event("joybot_set", new JSONObject().put("id", id).putOpt("value", value));
+            page.event("joybot_set", new JSONObject().put("id", id).putOpt("value", value).putOpt("keep", keep));
         } catch (JSONException e) {
             com.fadcam.FLog.e("Portal", "Joybot's row", e);
         }
@@ -296,11 +299,17 @@ final class PortalJoybot implements RoomCard.Rows {
         q.setPadding(0, 0, 0, SheetKit.dp(c, 8));
         q.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         box.addView(q);
+        if (!r.ticks.isEmpty()) {
+            TextView asks = text(c, r.asks, 14, Studio.INK);
+            box.addView(asks);
+            for (String[] t : r.ticks) box.addView(tick(c, t));
+            box.addView(new View(c), new LinearLayout.LayoutParams(1, SheetKit.dp(c, 8)));
+        }
         FlowRow row = new FlowRow(c, SheetKit.dp(c, 6));
         TextView yes = button(c, r.yes, false, v -> {
             rows.open.remove(r.id);
             again();
-            set(r.id, "yes");
+            set(r.id, "yes", rows.keeps(r));
         });
         yes.setTextColor(Studio.DANGER);
         // The safe one lies where the finger just was.
@@ -313,13 +322,32 @@ final class PortalJoybot implements RoomCard.Rows {
             TextView other = button(c, r.other, false, v -> {
                 rows.open.remove(r.id);
                 again();
-                set(r.id, "other");
+                set(r.id, "other", rows.keeps(r));
             });
             other.setTextColor(Studio.DANGER);
             row.addView(other);
         }
         box.addView(row);
         return box;
+    }
+
+    /** One of those that came along: ticked, it stays. */
+    private View tick(Context c, String[] t) {
+        android.widget.CheckBox b = new android.widget.CheckBox(c);
+        boolean on = rows.kept(t[0]);
+        b.setText(t[1]);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        b.setTextColor(on ? Studio.INK : Studio.INK_DIM);
+        b.setButtonTintList(ColorStateList.valueOf(on ? Studio.ARMED : Studio.INK_DIM));
+        b.setMinHeight(SheetKit.dp(c, 44));
+        b.setPadding(SheetKit.dp(c, 8), 0, 0, 0);
+        b.setChecked(on);
+        b.setOnCheckedChangeListener((v, is) -> {
+            rows.tick(t[0]);
+            v.setTextColor(is ? Studio.INK : Studio.INK_DIM);
+            v.setButtonTintList(ColorStateList.valueOf(is ? Studio.ARMED : Studio.INK_DIM));
+        });
+        return b;
     }
 
     // ── its parts ────────────────────────────────────────────────────────────

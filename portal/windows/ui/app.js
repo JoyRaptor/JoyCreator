@@ -337,9 +337,10 @@ function watchers() {
 }
 // Which of his devices know each other, as two pictures of them.
 const together = () => S.know == null || !K || !S.devices.some(d => d.mine) ? '' : K.html({ on: S.know, me: { kind: 'computer', color: colorObj('here') }, devices: S.devices }, k => `data-act="know:${k}"`);
+const keeping = id => K && S.came?.of === id && S.sure === id ? K.kept(S.came.L, S.came.off) : {};
 const lk = (says, act) => `<button type="button" class="lk" data-act="${act}">${X(says)}</button>`;
 // One device's lines: its question while one is open, else what can be done with it. Under its name in the list the words are short.
-const forgets = d => more(d) ? `<p>Remove ${X(d.name)}? Your files stay. Everywhere takes it off your other devices too, and Windows asks that it is you.</p><div class="row">${btn('Keep it', 'keep')}${btn('Only here', 'forget:' + d.id)}${btn('Everywhere', 'forgetall:' + d.id)}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>`;
+const forgets = d => more(d) ? `<p>Remove ${X(d.name)}? Your files stay. Everywhere takes it off your other devices too, and Windows asks that it is you.</p>${K && S.came?.of === d.id ? K.came(S.came.L, S.came.off, id => `data-act="keeps:${id}"`, id => byId(id)?.color) : ''}<div class="row">${btn('Keep it', 'keep')}${btn('Only here', 'forget:' + d.id)}${btn('Everywhere', 'forgetall:' + d.id)}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>`;
 const deeds = (d, one) => S.sure === d.id ? forgets(d) : K && S.sure === 'f' + d.id ? `<p>${X(K.FRIEND.sure(d))}</p><div class="row">${btn(K.FRIEND.no, 'keep')}${btn(K.FRIEND.yes, 'friend:' + d.id, { c: 'hot' })}</div>`
   : `<div class="lks">${!K || d.mine && !S.demote ? '' : d.mine ? lk(one ? K.FRIEND.ask(d) : K.FRIEND.yes, 'sure:f' + d.id) : lk(one ? K.FRIEND.back(d) : 'This one is mine', 'mine:' + d.id)}${lk(one ? 'Forget ' + d.name : 'Forget it', 'sure:' + d.id)}</div>`;
 const whose = (L, one) => (one ? '' : together()) + L.map(d => (K ? `${one ? '' : `<h3 class="gt" style="${tint(d.id)}">${X(d.name)}</h3>`}${d.mine ? '' : '<p class="tip">A friend’s device: it can only send files.</p>'}` : sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine)) + deeds(d, one)).join('');
@@ -414,8 +415,9 @@ const act = {
   know(k) { run('introduce', { on: k === 'on' }).then(r => { if (r) { S.know = r.on; draw(); } }); },
   mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { S.twin = null; act.own('0'); },
   sameno() { S.pair = S.twin = null; }, sameyes() { const q = S.twin; S.pair = S.twin = null; if (HandKeys.asks(q, S.devices)) run('forget', { id: q.old, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, ''); refresh(); }); },
-  sure(id) { S.sure = id; }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); },
-  forgetall(id) { const n = nameOf(id); S.sure = ''; run('forget', { id, everywhere: true }).then(r => { if (r) S.gone = [`${n} is gone here. Your other devices take it off when they are next connected.`, wentWith(r, '')].filter(Boolean).join(' '); refresh(); }); }, gone() { S.gone = ''; },
+  sure(id) { S.sure = id; S.came = null; const d = byId(id); if (K && d && more(d)) cmd('brought', { id }).then(r => { const L = K.brought(r); if (S.sure === id && L.length) { S.came = { of: id, L, off: new Set() }; draw(); } }, () => {}); },
+  keeps(id) { const off = S.came?.off; if (off) off.has(id) ? off.delete(id) : off.add(id); }, keep() { S.sure = ''; }, forget(id) { const n = nameOf(id), k = keeping(id); S.sure = ''; run('forget', { id, everywhere: false, ...k }).then(r => { if (r) S.gone = wentWith(r, n); refresh(); }); },
+  forgetall(id) { const n = nameOf(id), k = keeping(id); S.sure = ''; run('forget', { id, everywhere: true, ...k }).then(r => { if (r) S.gone = [`${n} is gone here. Your other devices take it off when they are next connected.`, wentWith(r, '')].filter(Boolean).join(' '); refresh(); }); }, gone() { S.gone = ''; },
   use(id) { const c = S.clips.find(c => c.id === id); if (!(c && clipJob(c))) run('clip_use', { id }); }, pick(id) { S.pick[id] ? delete S.pick[id] : S.pick[id] = 1; }, unpick() { S.pick = {}; },
   pin() { const L = picks(), on = !L.every(c => c.pinned); S.pick = {}; for (const c of L) run('clip_pin', { id: c.id, pinned: on }); },
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
@@ -1051,6 +1053,7 @@ const on = {
   // What another of his devices did for this one: said, never asked.
   async introduced(d) { await refresh(); K?.note('added', { ...d, color: byId(d.id)?.color }, ['Remove ' + d.name, () => act.forget(d.id)]); },
   async replaced(d) { await refresh(); K?.note('again', { ...d, color: byId(d.id)?.color }); },
+  async mine_again(d) { await refresh(); K?.note('mine', { ...d, color: byId(d.id)?.color }); },
   async demoted(d) { await refresh(); K?.note('friend', { ...d, color: byId(d.id)?.color }); },
   plays(l) { if (Array.isArray(l)) { S.plays = l; draw(); } },
   media(m) { (S.now ||= {})[m.to] = { ...m, got: Date.now() }; if (m.volume != null) S.vol[m.to] = m.volume; draw(); },

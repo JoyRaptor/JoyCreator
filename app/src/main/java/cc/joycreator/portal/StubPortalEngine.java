@@ -81,6 +81,13 @@ final class StubPortalEngine implements PortalEngine {
                     else return fail("That device is not paired.");
                     event("devices", devices(), 1);
                     return ok(new JSONObject());
+                case "brought":                           // who came through the desk computer: one he knows, one he does not
+                    JSONArray came = new JSONArray();
+                    if ("stub-desk".equals(a.optString("id"))) {
+                        if (!forgotLaptop) came.put(new JSONObject().put("id", "stub-laptop").put("name", "Laptop").put("kind", "computer").put("online", false));
+                        came.put(new JSONObject().put("id", "stub-unknown").put("name", "DESKTOP-4F2K").put("kind", "computer").put("online", true));
+                    }
+                    return ok(new JSONObject().put("devices", came));
                 case "send_files":
                     JSONArray send = a.optJSONArray("paths");
                     if (a.optString("to").isEmpty() || send == null || send.length() == 0) return fail("Nothing to send.");

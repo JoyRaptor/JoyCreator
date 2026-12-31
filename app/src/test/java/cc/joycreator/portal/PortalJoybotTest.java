@@ -90,4 +90,22 @@ public class PortalJoybotTest {
         assertEquals("A month", numbers.nowWords());
         assertFalse(r.open.contains("n"));
     }
+
+    @Test
+    public void thoseThatCameWithItStayUntilTheirTickIsTakenAway() {
+        PortalJoybotRows r = new PortalJoybotRows();
+        String ask = "{'id':'forget:a','kind':'ask','words':'Forget A','sure':'Remove A?','yes':'Only here','no':'Keep it','other':'Everywhere'";
+        r.begin(page(ask + ",'asks':'Keep them?','ticks':[['t','Tablet'],['x','Unknown'],['half']]}," + ask.replace("forget:a", "forget:b") + "}", "null"));
+        PortalJoybotRows.Row a = r.shown().rows.get(0);
+        assertEquals("Keep them?", a.asks);
+        assertEquals("[\"t\",\"x\"]", String.valueOf(r.keeps(a)));
+        r.fold(a, r.shown().rows);
+        r.tick("x");
+        assertEquals("[\"t\"]", String.valueOf(r.keeps(a)));
+        r.tick("t");
+        assertEquals("[]", String.valueOf(r.keeps(a)));
+        r.fold(a, r.shown().rows);                                               // asked anew: all are ticked again
+        assertTrue(r.kept("x"));
+        assertEquals(null, r.keeps(r.shown().rows.get(1)));                      // nobody came with this one
+    }
 }

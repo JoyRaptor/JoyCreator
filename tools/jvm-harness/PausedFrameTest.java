@@ -124,6 +124,23 @@ public class PausedFrameTest {
                 && exactSeekShows(f30, 0L, PausedFrame.restAt(136L, 166L)) == 5);
         check("CONTROL: left where the pause was, the export takes the frame before the one on screen", exportTakes(f30, 0L, 136L) == 4);
 
+        // STU-pausecut: a frame that still counts on the clock of the clip before (run 52979616550)
+        long[] at0 = {0L, 0L}, len25 = {2_500_000L, 2_000_000L};
+        check("3133 behind a clip of 2500 is 633", PausedFrame.behindTheCutMs(3_133_333L, at0, len25, 1, 946L) == 633L);
+        check("3800 is 1300", PausedFrame.behindTheCutMs(3_800_000L, at0, len25, 1, 1588L) == 1300L);
+        check("CONTROL: as it came, the film rested on the clock", PausedFrame.restAt(946L, 3133L) == 946L);
+        check("sent to 946, its frame 966 is known for the one it shows",
+                PausedFrame.isShownAt(946L, PausedFrame.behindTheCutMs(3_466_667L, at0, len25, 1, 946L)));
+        check("the earlier clip's own frame 2400 is no frame of here",
+                PausedFrame.behindTheCutMs(2_400_000L, at0, len25, 1, 100L) == PausedFrame.UNKNOWN);
+        check("trimmed clips: 7 to 9 s, then from 3 s; the frame 400 ms in",
+                PausedFrame.behindTheCutMs(9_400_000L, new long[]{7_000_000L, 3_000_000L}, new long[]{2_000_000L, 5_000_000L}, 1, 420L) == 400L);
+        check("two cuts behind: 1 s and 2 s, the frame 300 ms in",
+                PausedFrame.behindTheCutMs(3_300_000L, new long[]{0L, 5_000_000L, 0L}, new long[]{1_000_000L, 2_000_000L, 4_000_000L}, 2, 310L) == 300L);
+        check("a clip before of unknown length gives nothing",
+                PausedFrame.behindTheCutMs(3_133_333L, at0, new long[]{-1L, 2_000_000L}, 1, 946L) == PausedFrame.UNKNOWN);
+        check("in the first clip there is none before", PausedFrame.behindTheCutMs(3_133_333L, at0, len25, 0, 946L) == PausedFrame.UNKNOWN);
+
         // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
         check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);
         check("a frame at 4404.6 ms is position 4404 too, not 4405", PausedFrame.positionMs(4_404_600L, 0L) == 4404L);

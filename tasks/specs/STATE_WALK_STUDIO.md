@@ -105,7 +105,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 403 | One Move tab: lane, time, line-up | Drawer, Move | up, down, Start here, End here, Line up; one Undo each | locked clip, several | stu8v_time_lineup, stu8v_line_up_many, p011_move_tabs |
 | 1334 | Slide sprites, sounds and overlays in time | Drawer, Move | they slide, length kept | neighbours | stu8v_time_lineup (title and sound; not sprite or overlay) |
 | 289 | **Masks** | Drawer of a picture, video overlay or FX layer, Mask, "+" | only the masked part shows; below shows through | blend, key, linked and not, keys | none (walked first: `surface/state-walk-masks`) |
-| 290 | Chroma key | Drawer, Chroma key, on; Key colour | the colour is gone, below shows | mask, blend, solid colour | none |
+| 290 | Chroma key | Drawer, Chroma key, on; Key colour | the colour is gone, below shows | mask, blend, solid colour | none (near: StateWalkStillKeyTest, a still on a layer, the key seeded, preview and film: STU-stillkey) |
 | 291, 1361 | Luma key (Dark, Bright) | the same tab, Dark or Bright | dark or bright parts see-through | mask | none (near: luma_key_pip, no film) |
 | 336 | Blend mode | Drawer, Blend | mixes with what is under it | mask, effects, order | none |
 | 408 | Masked and blended overlays in true order | Drawer, Mask, Blend; Move | they keep their place in the stack | visualizer between | none |

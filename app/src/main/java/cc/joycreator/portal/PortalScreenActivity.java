@@ -325,6 +325,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
         });
         setContentView(root);
+        if (!phone) loud = new PortalFarVolume(this, (command, then) -> send(command, then::with, why -> then.with(null)));
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
@@ -496,6 +497,40 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         m.setMargins(0, dp(48), dp(4), dp(8));
         stage.addView(menu, m);
+        barPlace();
+    }
+
+    /** Upright the bar stands at the foot, by the thumb, on whatever is there already. On its side it stays along the top. */
+    private boolean low;
+    private int footNow = -1;
+
+    private int foot() {
+        return low ? (int) Math.round(lift) + underKeys() : 0;
+    }
+
+    private void barPlace() {
+        if (moreSign == null || menu == null || stage.getWidth() == 0) return;
+        low = !wide();
+        int foot = foot();
+        top.setTranslationY(-foot);
+        top.ground(!low ? PortalBarView.Top.Ground.CLOCK
+                : picW > 0 && sight.top() + sight.height() > stage.getHeight() - foot - dp(48) ? PortalBarView.Top.Ground.BAND
+                : PortalBarView.Top.Ground.NONE);
+        int from = low ? foot : -1;
+        if (from == footNow) return;
+        footNow = from;
+        int edge = low ? Gravity.BOTTOM : Gravity.TOP, above = low ? dp(8) : dp(48), under = low ? foot + dp(48) : dp(8);
+        stand(top, edge, 0, 0, 0, 0);
+        stand(jump, edge | Gravity.START, dp(low ? 8 : 40), above, dp(8), under);
+        stand(menu, edge | Gravity.END, 0, above, dp(4), under);
+        stand(hint, edge | Gravity.CENTER_HORIZONTAL, dp(12), dp(12), dp(12), low ? foot + dp(12) : 0);
+    }
+
+    private static void stand(View v, int gravity, int left, int top, int right, int bottom) {
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
+        p.gravity = gravity;
+        p.setMargins(left, top, right, bottom);
+        v.setLayoutParams(p);
     }
 
     /** Which others there are to go to. With none, the name is only a name. */
@@ -514,7 +549,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         naming = true;
         jump.show(others);
         list(true);
-        jump.drop();
+        jump.drop(low);
     }
 
     /** Over to another one's screen. This one is let go of first, and heard on over there when it was heard here. */
@@ -630,6 +665,13 @@ public final class PortalScreenActivity extends AppCompatActivity
         say(getString(words, computer));
     }
 
+    /** The phone's volume buttons turn the computer, unless it is heard here. */
+    private PortalFarVolume loud;
+
+    @Override public boolean dispatchKeyEvent(@NonNull android.view.KeyEvent e) {
+        return loud != null && loud.key(e, soundWanted || watch == null) || super.dispatchKeyEvent(e);
+    }
+
     private void wishes() {
         String id = watch;
         if (id != null) send("{\"cmd\":\"watch_wishes\",\"args\":{\"watch\":" + JSONObject.quote(id)
@@ -656,7 +698,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             p.height = tall;
             map.setLayoutParams(p);
         }
-        map.setTranslationY((float) -lift);
+        map.setTranslationY((float) -lift - (low ? dp(48) : 0));
         map.set(mapWanted && watch != null && picW > 0 && sight.zoom() > 1.05, sight.seen());
     }
 
@@ -855,7 +897,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void lifted(double px) {
         lift = px;
-        sight.cover(px);
+        sight.cover(px + (px > 0 && !wide() ? dp(48) : 0));     // the bar stands on it, and hides as much again
         if (locked()) {
             lockBox.setTranslationY((float) Math.min(0, (wide() ? 0 : lockBox.getHeight()) - px));
             place();
@@ -1186,7 +1228,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         main.post(() -> {
             if (bar.shown()) return;
             hint.setText(PortalBar.Black.room(sight.left(), sight.top(), dp(16))
-                    ? R.string.portal_live_hint_tap : R.string.portal_live_hint);
+                    ? R.string.portal_live_hint_tap : low ? R.string.portal_live_hint_up : R.string.portal_live_hint);
             hint.setVisibility(View.VISIBLE);
             main.postDelayed(hintGone, 2500);
         });
@@ -1214,8 +1256,18 @@ public final class PortalScreenActivity extends AppCompatActivity
         showBar();
     }
 
+    /** It comes from where it stands: down from the top edge, or up from over the omnibar. */
+    private boolean pullUp;
+    private float pullFrom;
+
+    private void pullStart(float x, float y) {
+        pullUp = low;
+        pullFrom = stage.getHeight() - foot();
+        pull.start(x, pullUp ? pullFrom - y : y, dp(32), bar.shown());
+    }
+
     private PortalBar.Pull.Say pulled(float x, float y) {
-        PortalBar.Pull.Say said = pull.move(x, y, dp(8), dp(24));
+        PortalBar.Pull.Say said = pull.move(x, pullUp ? pullFrom - y : y, dp(8), dp(24));
         if (said == PortalBar.Pull.Say.SHOW) {
             bar.show(SystemClock.uptimeMillis());
             showBar();
@@ -1245,8 +1297,11 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private boolean above(MotionEvent e) {
         int action = e.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
-        else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
+        if (!low) {
+            pullUp = false;
+            if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
+            else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
+        }
         blackTouch(action, e.getX() - stage.getLeft(),
                 e.getY() - stage.getTop(), e.getEventTime());
         return true;
@@ -1283,6 +1338,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         surface.setTranslationX((float) sight.left());
         surface.setTranslationY((float) sight.top());
         over.invalidate();
+        barPlace();
         showMap();
     }
 
@@ -1299,6 +1355,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         colour();
         if (ready) watchNow();
         if (soundWanted) hear();
+        if (loud != null) loud.to(to, computer);
     }
 
     /** The computer's name wears its own colour. */
@@ -1339,6 +1396,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     protected void onStop() {
         if (hub != null) {
             started = false;
+            if (loud != null) loud.to("", "");
             typeEnd();
             letGo();
             lock("none");                       // it is said again when he is back
@@ -1609,6 +1667,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
                 field(d.optString("field"));
+            } else if ("media".equals(name)) {
+                if (loud != null) loud.heard(d);
             } else if ("sound".equals(name) && to.equals(d.optString("to"))) {
                 sound(d.optBoolean("on"), d.optString("why"));
             } else if (name.startsWith("bar") && to.equals(d.optString("to"))) {
@@ -1795,11 +1855,15 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean rested;
     private final Runnable resting = () -> {
         rested = true;
+        edge();
         eye();
     };
     /** What the far pointer stands on, in the engine's words; what is under the finger, in the loupe's; which question that answers. */
     private String cursorKind = "", grip = "", keptKind = "";
     private int felt;
+    /** An edge or corner near the finger, and where it catches. Only a finger that rests a moment gets it: see {@link #edge}. */
+    private String edge = "";
+    private double edgeU, edgeV;
     /** This computer, or our engine, does not know the question: it is not asked again. */
     private boolean feels = true;
     /** How near an edge a finger catches it, in dp. */
@@ -1812,7 +1876,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void feel(double u, double v) {
-        grip = "";
+        grip = edge = "";
         if (!feels) return;
         int n = ++felt;
         JSONObject args = new JSONObject();
@@ -1827,18 +1891,35 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void felt(JSONObject d) {
         if (d.optInt("n") != felt || !sight.points()) return;
-        String what = d.optString("what");
-        switch (what) {
-            case "move": grip = "move"; break;
-            case "left": case "right": grip = "ew"; break;
-            case "up": case "down": grip = "ns"; break;
-            case "upleft": case "downright": grip = "nwse"; break;
-            case "upright": case "downleft": grip = "nesw"; break;
+        if (d.optBoolean("full")) return;           // crossing the top must not shrink a maximized window
+        edgeU = d.optDouble("x");
+        edgeV = d.optDouble("y");
+        switch (d.optString("what")) {
+            case "move":                            // a bar is what one means when one touches it
+                grip = "move";
+                sight.grip(edgeU, edgeV, SystemClock.uptimeMillis());
+                eye();
+                return;
+            case "left": case "right": edge = "ew"; break;
+            case "up": case "down": edge = "ns"; break;
+            case "upleft": case "downright": edge = "nwse"; break;
+            case "upright": case "downleft": edge = "nesw"; break;
             default: return;
         }
-        if (d.optBoolean("full")) grip = "";        // crossing the top must not shrink a maximized window
-        else sight.grip(d.optDouble("x"), d.optDouble("y"), SystemClock.uptimeMillis());
-        eye();
+        if (rested) edge();
+    }
+
+    /**
+     * An edge is thin and a finger is not: one that sets off at once near an edge means the pointer, one that rests until the loupe
+     * shows the sign means the edge.
+     */
+    private void edge() {
+        if (!edge.isEmpty() && sight.points() && !sight.underWay()) {
+            grip = edge;
+            sight.grip(edgeU, edgeV, SystemClock.uptimeMillis());
+            eye();
+        }
+        edge = "";
     }
 
     private void eye(MotionEvent e) {
@@ -1966,7 +2047,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (turned(e, action)) return true;
         blackTouch(action, e.getX(), e.getY(), t);
         if (action == MotionEvent.ACTION_DOWN) {
-            pull.start(e.getX(), e.getY(), dp(32), bar.shown());
+            pullStart(e.getX(), e.getY());
             muted = !sight.pad && !sight.inside(e.getX(), e.getY());
             if (!muted) work();
         } else if (pull.taken()) {

@@ -404,7 +404,8 @@ final class PortalSight {
             rests = true;
             return true;
         }
-        if (pad || mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
+        // A bar or edge under it waits for as long as it likes; two fingers click right there.
+        if (pad || catches || mode != Mode.ONE || moved || t - started < HOLD_MS || !inside(x0, y0)) return false;
         mode = Mode.SPENT;
         out.point(u(x0), v(y0));
         click("right");

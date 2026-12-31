@@ -81,8 +81,41 @@ public final class PortalActivity extends AppCompatActivity {
         // his computer asks the AI, which PortalBrain answers.
         if (!PortalClip.isClipboard(json) && !PortalClip.isPicture(json) && !PortalBrain.isPrivate(json)) {
             runOnUiThread(() -> post(json));
+            if (json.contains("\"media\"")) runOnUiThread(() -> played(json));
         }
     };
+
+    /** The phone's volume buttons turn the computer the page is on. */
+    @Nullable private PortalFarVolume loud;
+
+    private void played(String json) {
+        try {
+            JSONObject in = new JSONObject(json), d = in.optJSONObject("data");
+            if (loud != null && d != null && "media".equals(in.optString("name"))) loud.heard(d);
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "an event could not be read");
+        }
+    }
+
+    private void line(String command, PortalFarVolume.Then then) {
+        if (work.isShutdown()) return;
+        work.execute(() -> {
+            JSONObject data = null;
+            try {
+                JSONObject reply = new JSONObject(engine.command(command));
+                if (reply.optBoolean("ok")) data = reply.optJSONObject("data");
+            } catch (JSONException | RuntimeException e) {
+                com.fadcam.FLog.w("Portal", "a command failed");
+            }
+            JSONObject got = data;
+            runOnUiThread(() -> then.with(got));
+        });
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(@NonNull android.view.KeyEvent e) {
+        return loud != null && loud.key(e, !live) || super.dispatchKeyEvent(e);
+    }
 
     /** True while the page controls a computer. UI thread, like the next three. */
     private boolean live;
@@ -146,6 +179,7 @@ public final class PortalActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
         joybot = new PortalJoybot(this, beside, hub, this::event);
+        loud = new PortalFarVolume(this, this::line);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
@@ -270,6 +304,7 @@ public final class PortalActivity extends AppCompatActivity {
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");
+                    if (loud != null) loud.to(live ? args.optString("to") : "", args.optString("name"));
                     watchForCall();
                     break;
                 case "app_touch":             // {style}: the light under a finger he chose for his trackpad, for the omnibar's keys too

@@ -864,10 +864,31 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long rest = PausedFrame.restAt(clock, drawn);
         if (!gapless()) rest = Math.max(rest, Math.min(trimStartMs, trimEndMs));
         active.setSeekParameters(SeekParameters.EXACT);
+        if (rest != drawn) active.seekTo(rest > 0 ? rest - 1 : 1);   // another frame is to be drawn: see moveVideo
         active.seekTo(rest);
         lastSeekRequestMs = SystemClock.elapsedRealtime();
         FLog.d(TAG, "Pause rests on the picture: clock=" + clock + "ms drawn=" + drawn + "ms rest=" + rest + "ms");
         return true;
+    }
+
+    /**
+     * STU-pausecut: a paused film's player goes to this place in another clip than the one it holds, exactly, with the
+     * step aside of {@link #moveVideo}. Only the player that has all clips can.
+     *
+     * @return true when it was sent there; the frame comes when it is decoded ({@link #restFrameDrawn})
+     */
+    public boolean bringTo(@NonNull Clip clip, long positionMs) {
+        if (!gapless()) return false;
+        long pos = Math.max(0L, positionMs);
+        setExactSeek(true);
+        FLog.d(TAG, "Pause past a cut: the player is brought to " + pos + "ms of clip " + clip.getId());
+        return seekInClip(clip, pos > 0 ? pos - 1 : 1) && seekInClip(clip, pos);
+    }
+
+    /** STU-pausecut: the frame an exact seek to where the player stands shows has been drawn. */
+    public boolean restFrameDrawn() {
+        ExoPlayer active = activeVideoPlayer();
+        return active != null && PausedFrame.isShownAt(active.getCurrentPosition(), DrawnFrame.on(active).positionMs(active));
     }
 
     /**

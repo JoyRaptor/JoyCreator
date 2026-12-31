@@ -68,6 +68,14 @@ public final class PausedFrame {
         return drawnMs;
     }
 
+    /**
+     * STU-pausecut: whether the drawn frame is the one an exact seek to {@code clockMs} shows, the first at or after it.
+     * A frame of the clip before, let through while the seek was on its way, is not.
+     */
+    public static boolean isShownAt(long clockMs, long drawnMs) {
+        return drawnMs >= 0L && drawnMs >= clockMs - 1L && drawnMs <= clockMs + AHEAD_MS;
+    }
+
     /** Before 12-15: the playhead stayed on the clock, whatever the picture showed. Kept as the test's control. */
     public static long oldRestAt(long clockMs, long drawnMs) {
         return Math.max(0L, clockMs);

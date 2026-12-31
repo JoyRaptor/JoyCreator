@@ -113,6 +113,17 @@ public class PausedFrameTest {
                 PausedFrame.restAt(10_000L, 10_000L - PausedFrame.BEHIND_MS) == 10_000L - PausedFrame.BEHIND_MS);
         check("a clock below zero rests at zero", PausedFrame.restAt(-5L, PausedFrame.UNKNOWN) == 0L);
 
+        // ── STU-pausecut: sent to the next clip, is its frame there yet (run 52953494272, pause 1: 136 ms into clip 2) ──
+        int shows = exactSeekShows(f30, 0L, 136L);
+        check("the frame an exact seek shows is known for it", shows == 5 && PausedFrame.isShownAt(136L, PausedFrame.positionMs(f30[shows], 0L)));
+        check("on a frame's own time too", PausedFrame.isShownAt(166L, PausedFrame.positionMs(f30[5], 0L)));
+        check("the earlier clip's frame 61 is not it", !PausedFrame.isShownAt(136L, PausedFrame.positionMs(f30[61], 0L)));
+        check("the frame before is not it", !PausedFrame.isShownAt(136L, PausedFrame.positionMs(f30[4], 0L)));
+        check("nothing drawn is not it", !PausedFrame.isShownAt(0L, PausedFrame.UNKNOWN));
+        check("rested on it, export and seek are that frame", exportTakes(f30, 0L, PausedFrame.restAt(136L, 166L)) == 5
+                && exactSeekShows(f30, 0L, PausedFrame.restAt(136L, 166L)) == 5);
+        check("CONTROL: left where the pause was, the export takes the frame before the one on screen", exportTakes(f30, 0L, 136L) == 4);
+
         // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
         check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);
         check("a frame at 4404.6 ms is position 4404 too, not 4405", PausedFrame.positionMs(4_404_600L, 0L) == 4404L);

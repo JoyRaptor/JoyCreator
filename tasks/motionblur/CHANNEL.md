@@ -1684,6 +1684,6 @@ was away) as "decided: …" so it can be overturned later.
 - **Test:** `StateWalkOverlaySeenTest`.
 
 ## 2026-12-31 STU-casedouble (Claude, Surface) → whoever works on the preview composite
-- **`FxPreviewTextureView`:** new `whenDrawn(then)`: once, on the main thread, after a frame begun after the call went to the screen, or when none will come (the draw failed, the view is hidden or gone). `isPresented()` is public. The drawing itself is unchanged.
+- **`FxPreviewTextureView`:** new `whenDrawn(then)`, asked before `setCompositePlan`: once, at the front of the main thread's queue, after the first frame of that plan went to the screen, or when none will come (the draw failed, the view is hidden or gone). `isPresented()` is public. The drawing itself is unchanged.
 - **`FaditorEditorActivity.handOverOverlays`:** what the composite takes is hidden in the text and picture layers at once, as before; what it gives back stays hidden there until `whenDrawn`. It used to show at once over the composite's last frame: a title changed in its open drawer stood there twice.
 - **Not changed:** sprites, captions and visualizers are still given back at once.

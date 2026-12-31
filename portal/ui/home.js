@@ -174,13 +174,15 @@ const HandKeys = (() => {
     const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
     const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'What I copy goes to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
     const go = (id, words) => ({ id, kind: 'go', words });
+    // Quicker with three fingers on the touchpad itself; here for one hand.
+    const pace = q.pace == null || !d || d.kind !== 'computer' ? null : { id: 'pace', kind: 'choice', words: 'Touchpad speed', now: String(q.pace), all: [...new Set([50, 70, 85, 100, 120, 150, 200, 300, q.pace])].sort((a, b) => a - b).map(n => [String(n), n + '%']), note: 'Or slide three fingers sideways on the touchpad.' };
     // Only once a pen was here. No page says that there is none, and nothing comes up when a new one is met.
     const pen = q.pens && q.pens.length ? go('pen', 'What the pen’s buttons do') : null;
     const know = q.know == null || !(q.devices || []).some(x => x.mine) ? null : go('know', 'Which devices know each other');
-    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), know, pen, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
+    const all = has([stay, pace, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), know, pen, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
     const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
       : page === 'device' && d ? [says(d), actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
-        : page === 'room' && d ? [says(d), has([...its, pen, stay])]
+        : page === 'room' && d ? [says(d), has([pace, ...its, pen, stay])]
           : page === 'files' && stay ? ['Files can come in while Joy Portal is closed, if I stay connected.', [stay]] : ['', []];
     return at[0] && at[1].length ? { say: at[0], rows: at[1], all: { say: 'Here is everything.', rows: all } } : { say: 'What would you like to change?', rows: all, all: null };
   }
@@ -337,7 +339,7 @@ const HandKeys = (() => {
   // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
   // always says what is true. `chat` is the page, and empty while the chat is not open.
   let staying = null, chat = '', told = '';
-  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits, ai, pens: state.pen.pens, know: state.know, demote: state.demote, brought: state.brought });
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, pace: root.PortalLivePace && !about ? root.PortalLivePace.now() : null, limits, ai, pens: state.pen.pens, know: state.know, demote: state.demote, brought: state.brought });
   // Who came through whom, asked when he may want to take one off.
   const cameBy = done => Promise.all(state.devices.filter(d => more(state.devices, d)).map(d => ask('brought', { id: d.id }).then(r => [d.id, know_.brought(r)], () => [d.id, []])))
     .then(L => { state.brought = Object.fromEntries(L.filter(x => x[1].length)); done(); });
@@ -352,6 +354,7 @@ const HandKeys = (() => {
   portal.on('joybot_set', ({ id, value, keep }) => {
     const [k, a] = String(id).split(/:(.*)/s), v = String(value), sorry = e => { if (chat) tell(e && e.message || String(e)); else fail(e); }; // once the chat has gone, the page says it
     if (k === 'stay') ask('app_stay', { on: value === true }).then(() => stay(), sorry);
+    else if (k === 'pace') root.PortalLivePace.set(+v).then(() => tell());
     else if (k === 'way') real.way(v);
     else if (k === 'allow') real.allow();
     else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);

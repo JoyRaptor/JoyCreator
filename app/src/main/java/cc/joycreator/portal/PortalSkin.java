@@ -268,6 +268,14 @@ final class PortalSkin {
             setContentDescription(c.getString(R.string.portal_type_pad));
         }
 
+        private String says = "";
+
+        /** Something short in its middle in place of its name, also under a finger; "" when it is over. */
+        void say(String words) {
+            says = words;
+            invalidate();
+        }
+
         void at(float nx, float ny) {
             held = nx >= 0;
             if (held) {
@@ -283,9 +291,10 @@ final class PortalSkin {
             else postInvalidateOnAnimation();
             at.set(dp, dp, getWidth() - dp, getHeight() - dp);
             look.pad(canvas, dp, at, on, x, y);
-            if (on < 1 && !"open".equals(look.pad)) {
-                words.setAlpha(Math.round(200 * (1 - on)));
-                canvas.drawText(getContext().getString(R.string.portal_type_pad), getWidth() / 2f,
+            if (!says.isEmpty() || on < 1 && !"open".equals(look.pad)) {
+                words.setColor(says.isEmpty() ? DIM : INK);
+                words.setAlpha(says.isEmpty() ? Math.round(200 * (1 - on)) : 255);
+                canvas.drawText(says.isEmpty() ? getContext().getString(R.string.portal_type_pad) : says, getWidth() / 2f,
                         getHeight() / 2f - (words.ascent() + words.descent()) / 2, words);
             }
         }

@@ -142,3 +142,18 @@ test('what plays is said only when the computer says it', () => {
   assert.strictEqual(playing({ title: 'Song', artist: '', playing: false, position: 61000, length: 90000 }, 5000, 'L').sub, 'Paused · 1:01 / 1:30');
 });
 
+test('three fingers slid sideways set the speed, and neither move, scroll nor click', () => {
+  const did = [];
+  const out = { move: (x, y) => did.push(['move', x, y]), scroll: () => did.push(['scroll']), button: () => did.push(['button']), click: () => did.push(['click']), pace: d => did.push(['pace', d == null ? null : Math.round(d)]) };
+  const p = Trackpad(out);
+  for (const i of [1, 2, 3]) p.down(i, i * 50, 100, 0);
+  for (const i of [1, 2, 3]) p.move(i, i * 50 + 10, 100);
+  for (const i of [1, 2, 3]) p.move(i, i * 50 + 40, 100);
+  for (const i of [1, 2, 3]) p.up(i, i * 50 + 40, 100, 400);
+  assert.ok(did.length > 2 && did.every(d => d[0] === 'pace'), JSON.stringify(did));
+  assert.deepStrictEqual(did[did.length - 1], ['pace', null]);
+  did.length = 0;
+  p.pace.his = 2; p.pace.start = 1.5;
+  p.down(1, 0, 0, 1000); p.move(1, 20, 0); p.move(1, 30, 0); p.up(1, 30, 0, 1500);
+  assert.deepStrictEqual(did, [['move', 10 * 1.6 * 3, 0]]);
+});

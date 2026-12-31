@@ -241,6 +241,16 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (!down && omniOn) omni.keys.clicked();
             }
 
+            @Override public void pace(@Nullable Double dx) {
+                if (dx == null) {
+                    setPace(paced);
+                    return;
+                }
+                paced = PortalPace.slid(paced, dx);
+                sight.pace = paced * PortalPace.start(farWide(), true);
+                paceSays();
+            }
+
             @Override public void move(double du, double dv) {
                 JSONObject s = screens.optJSONObject(at);
                 double w = s == null ? 0 : s.optDouble("width"), h = s == null ? 0 : s.optDouble("height");
@@ -539,6 +549,16 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void addComputerRows() {
+        paceRow = (TextView) menu.row(getString(R.string.portal_pace), PortalBarView.Menu.onOff(this), v -> {
+            list(false);
+            java.util.List<String> steps = new java.util.ArrayList<>();
+            for (int n : PortalPace.STEPS) steps.add(n + "%");
+            PortalOmniSheet.list(this, getString(R.string.portal_pace_how), steps, i -> {
+                setPace(PortalPace.STEPS[i] / 100.0);
+                paceSays();
+            });
+        }).getChildAt(1);
+        setPace(PortalPace.of(this, to, true));
         toggle(R.string.portal_live_hide, false, on -> {
             hide = on;
             wishes();
@@ -1471,6 +1491,8 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void screens(@Nullable JSONArray list) {
         if (list == null) return;
         screens = list;
+        PortalPace.wide(this, to, farWide());
+        sight.pace = paced * PortalPace.start(farWide(), true);
         screenRow.setVisibility(list.length() > 1 ? View.VISIBLE : View.GONE);
     }
 
@@ -1821,6 +1843,30 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean feels = true;
     /** How near an edge a finger catches it, in dp. */
     private static final int REACH = 14;
+
+    /** How fast the glass pushes the pointer as a trackpad, for this computer: his own, kept. */
+    private double paced = 1;
+    @Nullable private TextView paceRow;
+    private String paceNow = "";
+    private final Runnable paceQuiet = () -> {
+        paceNow = "";
+        over.invalidate();
+    };
+
+    private void setPace(double now) {
+        PortalPace.keep(this, to, true, now);
+        paced = PortalPace.of(this, to, true);
+        sight.pace = paced * PortalPace.start(farWide(), true);
+        if (paceRow != null) paceRow.setText(PortalPace.percent(paced) + "%");
+    }
+
+    /** For a moment, in the middle of the picture. */
+    private void paceSays() {
+        paceNow = getString(R.string.portal_pace_now, PortalPace.percent(paced));
+        over.removeCallbacks(paceQuiet);
+        over.postDelayed(paceQuiet, 1100);
+        over.invalidate();
+    }
 
     private double farWide() {
         JSONObject s = screens.optJSONObject(at);
@@ -2173,6 +2219,16 @@ public final class PortalScreenActivity extends AppCompatActivity
                 float l = (float) sight.left(), t = (float) sight.top();
                 c.drawRect(l, t, l + (float) sight.width(), t + (float) sight.height(), paint);
                 paint.setStyle(Paint.Style.FILL);
+            }
+            if (!paceNow.isEmpty()) {
+                paint.setTypeface(PortalSkin.plex(getContext()));
+                paint.setTextAlign(Paint.Align.CENTER);
+                paint.setTextSize(dp(20));
+                float half = paint.measureText(paceNow) / 2 + dp(16), my = getHeight() / 2f;
+                paint.setColor(0xD6080512);
+                c.drawRoundRect(getWidth() / 2f - half, my - dp(22), getWidth() / 2f + half, my + dp(22), dp(22), dp(22), paint);
+                paint.setColor(PortalSkin.INK);
+                c.drawText(paceNow, getWidth() / 2f, my - (paint.ascent() + paint.descent()) / 2, paint);
             }
             if (!cursorOn || watch == null) return;
             float x = (float) (sight.left() + cursorU * sight.width()), y = (float) (sight.top() + cursorV * sight.height());

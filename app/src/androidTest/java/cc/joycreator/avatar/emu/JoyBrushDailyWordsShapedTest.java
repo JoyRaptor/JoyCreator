@@ -71,7 +71,7 @@ public class JoyBrushDailyWordsShapedTest extends JoyBrushExports {
             double w = screenBox().width(), h = screenBox().height();
             shot("1-placed");
             double[] c = lowRight();
-            act(() -> drag(c[0] / w, c[1] / h, c[0] / w - .25, c[1] / h));
+            act(() -> drag(c[0] / w, c[1] / h, c[0] / w - .12, c[1] / h));                        // (the box is sized about its middle: both sides come in)
             if (seen("Done: let go of the selection") == null) throw new AssertionError("the corner was missed: the words were let go");
             shot("2-stretched");
             act(() -> press("Flip horizontal"));

@@ -56,6 +56,24 @@ public final class StateWalkSmallTapTest {
         return at;
     }
 
+    /** A finger that is on its way at once, not waiting for the app: on a slow emulator a slow start is a hold, and that opens the ring. */
+    private void pull(float x0, float y0, float x1, float y1) {
+        Rect layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
+        long down = android.os.SystemClock.uptimeMillis();
+        for (int i = 0; i <= 11; i++) {
+            float k = Math.min(i, 10) / 10f;
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(),
+                    i == 0 ? android.view.MotionEvent.ACTION_DOWN : i == 11 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE,
+                    layer.left + film.left + (x0 + (x1 - x0) * k) * film.width(), layer.top + film.top + (y0 + (y1 - y0) * k) * film.height(), 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            Look.ins().getUiAutomation().injectInputEvent(e, false);
+            e.recycle();
+            if (i > 2) Look.sleep(30);
+        }
+        Look.sleep(1500);
+    }
+
     /** Chosen by one tap in its middle; that one opens nothing. */
     private void chosen(TextOverlayItem o) {
         h.letGo();
@@ -98,7 +116,7 @@ public final class StateWalkSmallTapTest {
             float[] c = corner();
             int steps = h.steps();
             float size = o.getSizeFraction();
-            h.dragPicture(c[0], c[1], c[0] + 0.1f, c[1] + 0.1f);
+            pull(c[0], c[1], c[0] + 0.1f, c[1] + 0.1f);
             h.look.shot(what + "-pulled");
             String line = what + ": its corner pulled: size " + size + " to " + o.getSizeFraction() + ", steps " + steps + " to " + h.steps() + ", drawer " + (drawerUp() ? "open" : "closed");
             h.look.info(line);

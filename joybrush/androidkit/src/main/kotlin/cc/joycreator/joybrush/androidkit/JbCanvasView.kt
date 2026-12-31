@@ -354,8 +354,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** One waiting [sampleScreen]; [latestWins] ones (the eyedropper's moves) are replaced by a newer one before they are read. */
     private class SampleRequest(val points: FloatArray, val latestWins: Boolean, val answer: (IntArray) -> Unit)
 
-    /** One 4-byte readback buffer, reused (GL thread only). */
-    private var readPixel: java.nio.ByteBuffer? = null
+    /** The readback buffer, reused while it is large enough (GL thread only). */
+    private var readBlock: java.nio.ByteBuffer? = null
 
     /**
      * The colours actually SHOWN at [points] (view px, x,y pairs), read from the screen right after the next frame is drawn
@@ -402,20 +402,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private fun answerOne(req: SampleRequest) {
-        val pts = req.points
-        val out = IntArray(pts.size / 2)
-        val px = readPixel ?: java.nio.ByteBuffer.allocateDirect(4).order(java.nio.ByteOrder.nativeOrder()).also { readPixel = it }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-        for (i in out.indices) {
-            val x = pts[2 * i].toInt()
-            val y = viewH - 1 - pts[2 * i + 1].toInt()
-            if (x < 0 || y < 0 || x >= viewW || y >= viewH) { out[i] = OPAQUE_BLACK; continue }
+        val out = SampleBlocks.colours(req.points, viewW, viewH) { b ->
+            val px = readBlock?.takeIf { it.capacity() >= b.bytes }
+                ?: java.nio.ByteBuffer.allocateDirect(b.bytes).order(java.nio.ByteOrder.nativeOrder()).also { readBlock = it }
             px.clear()
-            GLES30.glReadPixels(x, y, 1, 1, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, px)
-            val r = px.get(0).toInt() and 0xFF
-            val g = px.get(1).toInt() and 0xFF
-            val b = px.get(2).toInt() and 0xFF
-            out[i] = OPAQUE_BLACK or (r shl 16) or (g shl 8) or b
+            GLES30.glReadPixels(b.x0, b.y0, b.w, b.h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, px)
+            px
         }
         val answer = req.answer
         post { answer(out) }

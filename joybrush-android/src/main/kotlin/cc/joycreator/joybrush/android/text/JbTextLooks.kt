@@ -21,6 +21,9 @@ object JbTextLooks {
          */
         fun picker(context: Context, sample: String, inUse: String?, onPick: (String?) -> Unit): View
 
+        /** The words are being drawn and the pop-up closes after: nothing in [picker], one this host made, moves any more. */
+        fun still(picker: View) {}
+
         /**
          * [words] drawn in the look [lookKey], see-through, at [letterPx] px to the em, as the look stands once its
          * letters have arrived. [done] gets the picture (the caller owns it) or null when it could not be drawn, and the

@@ -649,6 +649,7 @@ open class JoyBrushActivity : Activity() {
         canvas.onPageLocked = { fingerModes.lockedPage(it) }
         selection?.onFingerSelects = { on -> fingerModes.change {
             it.with(cc.joycreator.joybrush.core.input.FingerMove.ONE_DRAG, if (on) cc.joycreator.joybrush.core.input.FingerJob.SELECT else cc.joycreator.joybrush.core.input.FingerJob.MOVE_PAGE) } }
+        selection?.onFingerFoundNothing = { fingerModes.fingerFoundNothing() }
         fingerModes.start()
     }
 

@@ -90,6 +90,34 @@ A `Clip` already stores a mask (a video overlay is a `Clip`), so nothing new is 
 A timer is a `TextOverlayItem` and comes with piece 1. A Wikipedia card's parts are ordinary titles and pictures: the
 pictures have masks today, the titles get them with piece 1.
 
+**Built 12-31 (the owner, 12-30: go, black where the clip is cut away).** Film: `export/ClipMaskExportEffect`, one step
+of `ClipPicture.effects` after the clip's place and before its fade. Editor: `FxPreviewTextureView.drawSpineMask` in the
+same slot. The tab: Mask, after Sound, in the clip's drawer (`showMasterFxDrawer`); no "Move with the object" (the clip's
+place keys run on its own clock, a mask's on the film's). Proof: `com.fadcam.looks.StateWalkMaskMainTest`, by the
+drawer's own buttons: cut in the paused preview at three moments 0.0% wrong, one Undo step, film against preview 0.0%.
+Not checked: a masked main clip inside a transition, with a crop, bent, or set in front of layers.
+
+## The owner's rulings of 12-30, for every mask in Studio (built 12-31)
+
+1. **A new mask shows only what is inside it.** The first shape added in the Mask tab ticks "Show only inside the
+   box"; the hole is that one tick away. A saved mask keeps what it is. (Joybot's mask action already did this.)
+2. **Outline** while the Mask tab is open: a white hairline (1 dp) edged in black along the mask's shape, so one of
+   the two shows on anything. The owner's idea was a "difference" line; a Canvas blend cannot see the picture under
+   it here (the GPU view is a surface of its own) and came out as a dim line, so this stands in for it.
+3. **Hidden part, faint** while the Mask tab is open: what the mask hides is seen at a third of its strength.
+4. Both are tick boxes in the tab with hover labels, on from the start, remembered across projects
+   (`faditor_ui`: `mask_outline`, `mask_faint`). Neither is in the film or on screen once the tab is gone: the
+   film never reads `tools/MaskAids`, and the faint floor is a uniform only the editor's own drawing writes.
+5. Masks on main clips: see piece 3.
+
+One class holds the aids, `tools/MaskAids`; the Mask tab switches them on and off as its view comes and goes.
+Proof: `com.fadcam.looks.StateWalkMaskAidsTest` (red before): the default, both ticks, the faint part read from the
+editor's picture, the outline read from the layer it is drawn on (100% of the rim ticked, 0% unticked), remembered,
+gone with the drawer closed and in the film; a saved hole stays a hole and shows its inside faintly.
+**Limits:** an effect layer has the outline only (its mask hides an effect, not an object). The faint part is not yet
+drawn for a video overlay or a picture that the editor draws without the GPU chain (`OverlayVideoPreviewView`), nor for
+a title under a blend in the old layer order; those show the outline alone.
+
 ## Order proposed
 
 1 (titles, documents, cards), then 2 (sprites, visualizers), then ask about 3. Until 1 to 3 are built, STATE's row on

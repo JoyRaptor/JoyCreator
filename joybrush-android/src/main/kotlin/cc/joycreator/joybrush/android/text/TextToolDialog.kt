@@ -81,14 +81,14 @@ internal class TextToolDialog(
         val lookPart = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         // TextLab's picker draws a preview of every look, which is slow GPU work: built only once the person chooses
         // "TextLab look", so plain words never wait for it (on a slow phone the drawing waited behind the previews)
-        var pickerMade = false
+        var picker: View? = null
         fun makePicker() {
-            if (pickerMade || looks == null) return
-            pickerMade = true
+            if (picker != null || looks == null) return
             lookPart.addView(heading(R.string.jb_text_look_label))
             val sample = (editing?.words ?: lastWords).ifBlank { context.getString(R.string.jb_text_sample) }
-            val picker = looks.picker(context, sample, editing?.look) { key -> lookKey = key }
-            lookPart.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val made = looks.picker(context, sample, editing?.look) { key -> lookKey = key }
+            picker = made
+            lookPart.addView(made, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         fun showPart() {
             if (!plain) makePicker()
@@ -128,6 +128,7 @@ internal class TextToolDialog(
                 val px = (baseLetterPx * scale).coerceAtLeast(2.0)
                 fun wait() {
                     drawing = true
+                    picker?.let { looks?.still(it) }
                     shown.button(DialogInterface.BUTTON_POSITIVE)?.apply { isEnabled = false; text = context.getString(R.string.jb_text_drawing) }
                 }
                 // Cancel while they were drawn or shaped: nothing is placed

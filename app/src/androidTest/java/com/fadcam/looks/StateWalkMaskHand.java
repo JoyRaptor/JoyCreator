@@ -476,11 +476,32 @@ final class StateWalkMaskHand implements AutoCloseable {
         if (steps() != steps) throw new AssertionError("Redo came to " + steps() + " steps, not " + steps);
     }
 
+    /** Says where the Mask tab the aids hold on to is, if they still hold one after the drawer closed. */
+    private void aidsState() {
+        Look.main(() -> {
+            try {
+                java.lang.reflect.Field f = com.fadcam.ui.faditor.tools.MaskAids.class.getDeclaredField("tabView");
+                f.setAccessible(true);
+                java.lang.ref.WeakReference<?> r = (java.lang.ref.WeakReference<?>) f.get(null);
+                Object v = r == null ? null : r.get();
+                if (!(v instanceof View)) return;
+                StringBuilder sb = new StringBuilder("aids still hold a tab:");
+                for (Object o = v; o instanceof View; o = ((View) o).getParent()) {
+                    View w = (View) o;
+                    sb.append(' ').append(w.getClass().getSimpleName()).append('[').append(w.getVisibility() == View.VISIBLE ? "vis" : "gone")
+                            .append(' ').append(w.getAlpha()).append(w.isAttachedToWindow() ? "" : " detached").append(']');
+                }
+                look.info(sb.toString());
+            } catch (Throwable t) { look.info("aids state: " + t); }
+        });
+    }
+
     /** Nothing chosen, so nothing but the film stands in the picture. */
     void letGo() {
         closeDrawer();
         Look.main(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) Look.get(a, "editorTimeline")).selectLayerItemById(null));
         Look.sleep(600);
+        aidsState();
     }
 
     // ── the eye ──────────────────────────────────────────────────────────

@@ -3,9 +3,11 @@ package com.fadcam.ui.dialogkit;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Rect;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,12 +20,21 @@ import androidx.core.view.WindowInsetsCompat;
  * (UI-DIALOGS §K "Screen shapes"), keeps both above the system bars and the keyboard, and turns a tap beside the
  * card into "cancel" when the pop-up allows it.
  */
-@SuppressLint("ViewConstructor")
+@SuppressLint({"ViewConstructor", "RtlHardcoded"})
 public final class DialogStage extends ViewGroup {
 
     private final float d;
     private final JoyDialogCard card;
     @Nullable private final DialogJoybot joybot;
+    /**
+     * Joybot's box, two deep because a view is cut to its box by its parent: {@code box} cuts {@code room}, and in there he may
+     * reach out of his own. He asks for a new picture at every screen refresh, and for a view that is not cut Android has the
+     * whole window drawn again; so it is only this box.
+     */
+    @Nullable private final FrameLayout box, room;
+    /** Room round him in it, dp: his sparks fly up to 96 dp from his middle, a roll goes 72 dp aside. */
+    private static final float ROOM = 96f;
+    private int way;
     private final DialogKind.Seat seat;
     private final float botDp;
     @Nullable private Runnable outside;
@@ -41,7 +52,15 @@ public final class DialogStage extends ViewGroup {
         setClipChildren(false);
         setClipToPadding(false);
         addView(card);
-        if (joybot != null) addView(joybot);
+        box = joybot == null ? null : new FrameLayout(c);
+        room = joybot == null ? null : new FrameLayout(c);
+        if (joybot != null) {
+            box.setClipChildren(false);     // until he has landed
+            room.setClipChildren(false);
+            room.addView(joybot, new FrameLayout.LayoutParams(0, 0));
+            box.addView(room);
+            addView(box);
+        }
         ViewCompat.setOnApplyWindowInsetsListener(this, (v, w) -> {
             insets = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
                     | WindowInsetsCompat.Type.displayCutout());
@@ -77,10 +96,6 @@ public final class DialogStage extends ViewGroup {
         int cw = Math.round(p[1] * d) + edgeX;
         int roomH = h - insets.top - bottomInset() - Math.round(bottomGap(p[2]) * d) - Math.round(24 * d);
         card.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.max(0, roomH), MeasureSpec.AT_MOST));
-        if (joybot != null) {
-            int s = Math.round(botDp * d);
-            joybot.measure(MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY));
-        }
     }
 
     /** Distance from the bottom: a yes/no rises to make room for Joybot under the card. */
@@ -103,7 +118,26 @@ public final class DialogStage extends ViewGroup {
         float wallW = (card.getMeasuredWidth() - card.getPaddingLeft() - card.getPaddingRight()) / d;
         float[] cell = seat == DialogKind.Seat.UNDER ? DialogGeometry.underCell(botDp, wallW) : DialogGeometry.cornerCell(botDp);
         int jl = wallL + Math.round(cell[0] * d), jt = wallBottom + Math.round(cell[1] * d);
-        joybot.layout(jl, jt, jl + joybot.getMeasuredWidth(), jt + joybot.getMeasuredHeight());
+        int s = Math.round(botDp * d), out = Math.round(ROOM * d);
+        int bl = Math.max(0, jl - out), bt = Math.max(0, jt - out);
+        int br = Math.max(bl, Math.min(r - l, jl + s + out)), bb = Math.max(bt, Math.min(b - t, jt + s + out));
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) joybot.getLayoutParams();
+        at.width = at.height = s;
+        at.gravity = Gravity.TOP | Gravity.LEFT;
+        at.leftMargin = jl - bl;
+        at.topMargin = jt - bt;
+        box.forceLayout();
+        room.forceLayout();
+        box.measure(MeasureSpec.makeMeasureSpec(br - bl, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(bb - bt, MeasureSpec.EXACTLY));
+        box.layout(bl, bt, br, bb);
+    }
+
+    /** He is on his way in, from anywhere on the screen: nothing of him is cut until what this gives is run, in his seat. */
+    @NonNull
+    Runnable coming() {
+        final int now = ++way;
+        if (box != null) box.setClipChildren(false);
+        return () -> { if (box != null && now == way) box.setClipChildren(true); };
     }
 
     /** His seat in window coordinates, for {@link DialogJoybot#arrive}. */

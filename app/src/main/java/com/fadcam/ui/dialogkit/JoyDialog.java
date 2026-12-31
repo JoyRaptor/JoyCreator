@@ -210,7 +210,7 @@ public final class JoyDialog extends AlertDialog {
                 .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
         DialogJoybot bot = stage.joybot();
         if (bot != null) {
-            stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), null));
+            stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), stage.coming()));
         }
     }
 

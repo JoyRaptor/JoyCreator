@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 453 points**
+**Total open: 457 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 113 |
+| Studio | 114 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 79 |
+| FadCam freedom | 82 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **453** |
+| **Total** | **457** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (113)
+## Studio (114)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -137,6 +137,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-playrim | While a film plays, the player's last frame can show round a cropped, placed or faded clip under the effects chain; paused it is black as in the film. Hiding it while playing made the trail check alone fail 4 readings of 9 on the emulator, none of 23 without | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
 
 ## JoyBrush (83)
 
@@ -291,7 +292,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (79)
+## FadCam freedom (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -335,6 +336,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
+| CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1501,3 +1503,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-maskwhere: the title walk's stacked case is unsteady (1 red of 3 on the landing commit), named in the row: 0
 - 2026-12-31 STU-smalltap mended, 3 to 1. Total 456
 - 2026-12-31 STU-filterreopen mended, 4 to 1. Total 453
+- 2026-12-31 the export buttons and Watch are walked (test only); new CAP-soundkeep +3, STU-watchblack +1. Total 457

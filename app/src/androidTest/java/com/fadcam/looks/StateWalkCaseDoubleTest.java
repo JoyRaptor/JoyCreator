@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * STATE walk, a title changed with its drawer open (row 382): after a touch of the case button the picture shows the old words or the
- * new ones, never both and never none. The title is drawn by the effects chain until the change and by its own view after it, and the chain's next
+ * new ones, never both; none for one frame of the screen at most (the limit accepted for the hand-over). The title is drawn by the effects chain until the change and by its own view after it, and the chain's next
  * picture takes up to some seconds on the emulator, so there the moment between the two can be looked at. A look takes about a second there, so the app's own frames are counted too:
  * in each, whether the title's view is seen and whether the chain's picture has words.
  */
@@ -127,16 +127,20 @@ public final class StateWalkCaseDoubleTest {
                     if (f.own == 0) throw new AssertionError("the title never went from the chain to its own view, nothing was tried");
                     if (f.longestNone > 1 || f.longestBoth > 1) throw new AssertionError(is + ": without a title for " + f.longestNone + " frames running (" + f.noneMs + " ms), with two for " + f.longestBoth);
                 });
-                int all = apart(old, now), worst = 0, at = -1;
+                int all = apart(old, now), worst = 0, at = -1, bare = 0;
                 StringBuilder said = new StringBuilder();
                 for (int i = 0; i < LOOKS; i++) {
                     int a = apart(seen.get(i), old), b = apart(seen.get(i), now);
                     said.append(a).append('/').append(b).append(' ');
+                    // No words at all: this look fell on the one frame each-frame allows (run 53014116257, look 0 of Small caps).
+                    if (StateWalkTitleHand.white(seen.get(i), 0.3f, 0.7f) < 60) { bare++; t.save(seen.get(i), c + "-bare-" + i); continue; }
                     if (Math.min(a, b) > worst) { worst = Math.min(a, b); at = i; }
                 }
                 if (at >= 0) t.save(seen.get(at), c + "-worst-" + at);
                 h.look.info(is + ": old and new are " + all + " points apart; each look from the old/from the new: " + said);
-                int most = worst, look = at;
+                int most = worst, look = at, empty = bare;
+                h.look.info(is + ": looks with no title " + empty + " of " + LOOKS);
+                h.look.step(c + "-one-bare-look-at-most", () -> { if (empty > 1) throw new AssertionError(is + ": " + empty + " looks with no title"); });
                 // All caps and Small caps can stand close together: too little apart says nothing.
                 if (all > 120) {
                     compared[0]++;

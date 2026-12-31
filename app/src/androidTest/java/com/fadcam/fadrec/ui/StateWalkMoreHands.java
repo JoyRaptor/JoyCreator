@@ -10,7 +10,6 @@ import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.tapAt;
 import static com.fadcam.fadrec.ui.HoverRig.ui;
-import static org.junit.Assert.assertTrue;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.graphics.Rect;
@@ -115,38 +114,32 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
 
     // ---- Settings
 
-    /** By the row of rooms at the foot of the screen to Settings, and there one row's page. */
-    void settings(int row, int page) {
-        hit(R.id.navigation_settings);
-        sleep(2500);
-        for (int i = 0; i < 25 && !within(row); i++) {      // the row of rooms lies over the list's last lines
-            drag(rig.w * 0.5f, rig.h * 0.6f, rig.w * 0.5f, rig.h * 0.4f);
-            sleep(400);
-        }
-        assertTrue("the row is on the page", within(row));
-        tap(byId(row));
-        until("the page", 10_000, () -> shown(byId(page)));
+    /** From Capture by the lobby's Setup to all settings, there to the Labs and into Motion Lab. */
+    void motionLab() {
+        captureToLobby();
+        until("Setup in the lobby", 8000, () -> says(word(R.string.hover_lobby_floor_setup)) != null);
+        tap(says(word(R.string.hover_lobby_floor_setup)));
+        String labs = rig.app.getString(R.string.settingshub_jump, word(R.string.settingshub_section_labs));
+        until("all settings", 10_000, () -> shown(byId(R.id.settingshub_list)) && says(labs) != null);
+        sleep(1500);
+        tap(says(labs));
+        until("Motion Lab's row", 8000, () -> startsWith(word(R.string.settingshub_motion_lab)) != null);
+        sleep(1500);
+        tap(startsWith(word(R.string.settingshub_motion_lab)));
+        until("the page", 10_000, () -> shown(byId(R.id.motion_page)));
         sleep(3000);
     }
 
-    private boolean within(int row) {
-        View v = byId(row);
-        if (!shown(v)) return false;
-        int y = place(v).centerY();
-        return y > rig.h * 0.2f && y < rig.h * 0.65f;
-    }
-
-    /** The page's own back arrow, then the phone's Back to the lobby, and in again. */
-    void backToCapture(int row, int page) {
+    /** Each page's own back arrow to the lobby, and into Capture again. */
+    void outOfMotionLab() {
         tap(byId(R.id.livepage_back));
-        until("Settings again", 8000, () -> !shown(byId(page)) && shown(byId(row)));
-        sleep(800);
-        shell("input keyevent 4");
-        until("the lobby", 8000, () -> shown(byId(R.id.lobby_new_row)));
+        until("all settings again", 8000, () -> !shown(byId(R.id.motion_page)) && shown(byId(R.id.settingshub_back)));
+        sleep(1500);
+        tap(byId(R.id.settingshub_back));
+        until("the lobby", 8000, () -> !shown(byId(R.id.settingshub_list)) && shown(byId(R.id.lobby_new_row)));
         sleep(2500);
         lobbyToCapture();
     }
-
     // ---- photos
 
     void countPhotos() { photosBefore = photos(); }

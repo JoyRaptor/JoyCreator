@@ -103,10 +103,22 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         stopByFinger();
         rig.shot(shot("stopped"));
         sleep(8000);
-        for (File f : fresh()) Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes");
+        for (File f : fresh()) Log.i(TAG, "left behind: " + f.getName() + ", " + f.length() + " bytes, " + inIt(f));
         library(R.string.library_kind_recordings);
         rig.shot(shot("library"));
         assertTrue("nothing was filmed, and the Library has " + fresh(), fresh().isEmpty());
+    }
+
+    private static String inIt(File f) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getAbsolutePath());
+            return r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION) + " ms";
+        } catch (RuntimeException e) {
+            return "cannot be opened: " + e;
+        } finally {
+            r.release();
+        }
     }
 
     /** The take runs and waits: its clock is there and the pause button says carry on. */
@@ -126,7 +138,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
 
     /** Settings, Motion Lab: how easily it starts, 0 or 100, and at first how long it films on: 2 seconds. */
     private void lab(int easily, boolean first) {
-        settings(R.id.group_motion_lab, R.id.motion_page);
+        motionLab();
         if (first) {
             PageTouch.open(R.id.motion_page_after);
             PageTouch.chip(rig.app.getString(R.string.motion_page_seconds, "2"));
@@ -147,7 +159,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         until("it is set to " + easily, 5000, () -> prefs.getMotionSensitivity() == easily);
         sleep(1500);
         rig.shot(shot("lab_" + easily));
-        backToCapture(R.id.group_motion_lab, R.id.motion_page);
+        outOfMotionLab();
     }
 
     private static SeekBar bar(android.view.View v) {

@@ -16,26 +16,26 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 
 import java.io.File;
 import java.util.Set;
 
 /**
- * STATE walk, a photo between takes: one before a take and one after it, with the same button. The take is as long as its clock,
- * both photos are in the Library under Photos and open, and the film plays.
+ * STATE walk, a photo between takes: one before a take, and one right after a take, with the same button. The take is as long as
+ * its clock, the photos are in the Library under Photos and open, and the film plays.
  */
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPhotoTest extends StateWalkMoreHands {
 
-    @Test public void onePhotoBeforeATakeAndOneAfter() throws Exception {
+    @Test public void a_aPhotoAndThenATake() throws Exception {
         Log.i(TAG, "SKIPPED: how sharp and how bright a photo is: the emulator's cameras are drawn");
-        prefs.setCustomStorageUri(null);
-        prefs.setStorageMode(SharedPreferencesManager.STORAGE_MODE_INTERNAL);     // as on a phone where nobody chose otherwise
-        countPhotos();
-        cameraRoom();
-        File one = photo(0);
+        begin();
+        File one = photo();
         assertFalse("a photo is not a take", prefs.isRecordingInProgress());
         rig.shot(shot("after_photo"));
         until("the camera's picture stays", 20_000, CameraRoomCase::live);
@@ -51,24 +51,38 @@ public final class StateWalkPhotoTest extends StateWalkMoreHands {
         int length = finished(film, clock);
         assertEquals("the take left no photo of its own", 1, newPhotos().size());
 
-        sleep(4000);
-        until("the camera's picture after the take", 40_000, CameraRoomCase::live);
-        File two = photo(1, one);
-
         library(R.string.library_kind_photos);
         look(one);
-        look(two);
         chip(word(R.string.library_kind_recordings) + ": ");
         open(bare(film));
         plays(length, true);
     }
 
-    private File photo(int had, File... known) {
+    @Test public void b_aPhotoRightAfterATake() throws Exception {
+        begin();
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> clock() >= 6);
+        int clock = stopByFinger();
+        finished(only(), clock);
+        sleep(4000);
+        until("the camera's picture after the take", 40_000, CameraRoomCase::live);
+        File after = photo();
+        library(R.string.library_kind_photos);
+        look(after);
+    }
+
+    private void begin() {
+        prefs.setCustomStorageUri(null);
+        prefs.setStorageMode(SharedPreferencesManager.STORAGE_MODE_INTERNAL);     // as on a phone where nobody chose otherwise
+        countPhotos();
+        cameraRoom();
+    }
+
+    private File photo() {
         hit(R.id.capture_shot);
-        until("one more photo", 25_000, () -> newPhotos().size() == had + 1);
+        until("a photo", 25_000, () -> !newPhotos().isEmpty());
         sleep(2000);
         Set<File> now = newPhotos();
-        for (File f : known) now.remove(f);
         assertEquals("one touch, one photo", 1, now.size());
         File f = now.iterator().next();
         BitmapFactory.Options o = new BitmapFactory.Options();

@@ -322,8 +322,8 @@ public class BandWaveformExtractor {
                     growth.back(to, s[1]);
                     if (to == s[0]) continue;
                 }
+                if (r.stopped || r.complete) half.add(s[0], to, env, r.peak.a, r.env[0].n, after);   // first, or closing now would lose what is shown
                 growth.put(s[0], to, env, r.peak.a, r.env[0].n, after, r.stopped || r.complete);
-                if (r.stopped || r.complete) half.add(s[0], to, env, r.peak.a, r.env[0].n, after);
                 show(growth.seen(look.at(), s[0], s[1]));
             }
         }
@@ -368,9 +368,10 @@ public class BandWaveformExtractor {
 
         /** So much is through the filters, and nothing is at them now. */
         void at(BandCtx[] bands, FloatList peak, long firstUs, int rate, long durationUs) {
-            long start = Math.max(0, firstUs / 1000), end = Math.min(durationUs / 1000, endMs);
-            if (end - start < PARALLEL_MIN_SPAN_MS) return;
-            if (growth == null) growth = new TapeGrowth((int) Math.ceil((end - start) * (double) rate / 1000 / HOP), rate / (float) HOP, start, durationUs / 1000, splits, presenceOn);
+            // A raw recording does not say how long it is; the one who asks for a stretch of it does.
+            long start = Math.max(0, firstUs / 1000), end = durationUs > 0 ? Math.min(durationUs / 1000, endMs) : endMs;
+            if (end >= FULL_END / 2 || end - start < PARALLEL_MIN_SPAN_MS) return;
+            if (growth == null) growth = new TapeGrowth((int) Math.ceil((end - start) * (double) rate / 1000 / HOP), rate / (float) HOP, start, durationUs > 0 ? durationUs / 1000 : end, splits, presenceOn);
             int to = Math.min(growth.frames(), Math.min(bands[0].env.n, peak.n)) / growth.per * growth.per;
             if (to > told) {
                 float[][] env = new float[bands.length][];

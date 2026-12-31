@@ -3,13 +3,14 @@ package cc.joycreator.avatar.emu;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
-import android.net.Uri;
 import android.os.SystemClock;
+import android.text.TextUtils;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-
-import com.fadcam.ui.faditor.model.AudioClip;
-import com.fadcam.ui.faditor.model.FaditorProject;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -18,6 +19,8 @@ import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** For now: where the time goes when a long sound is read behind. The decoder fed in two ways, and what runs with the editor open. */
 @RunWith(AndroidJUnit4.class)
@@ -27,40 +30,65 @@ public final class TapeSpeedProbe {
         List<byte[]> packets = new ArrayList<>();
         MediaFormat made = SoundWalkLongTapeTest.minute(packets);
         File song = SoundWalkLongTapeTest.longSound(w, "song", 5, made, packets);
-        for (int i = 0; i < 2; i++) for (boolean full : new boolean[]{false, true}) w.say("MEASURED  30 s decoded alone, " + (full ? "kept full" : "one in, one out") + ": " + decode(song, full));
-        String cores = Emu.shell("cat /proc/loadavg");
-        w.say("INFO  " + Runtime.getRuntime().availableProcessors() + " cores, load " + cores);
-        FaditorProject p = w.project();
-        for (AudioClip c : p.getTimeline().getAudioClips()) if ("song".equals(c.getLabel())) {
-            c.setSourceUri(Uri.fromFile(song));
-            c.setSourceDurationMs(300_000);
-            c.setInPointMs(0);
-            c.setOutPointMs(300_000);
-        }
-        File[] old = com.fadcam.ui.faditor.util.DurableCache.dir(w.app, "waveform_bands").listFiles();
-        if (old != null) for (File f : old) if (!f.delete()) w.say("INFO  stays: " + f.getName());
-        long t = SystemClock.uptimeMillis();
-        w.open(p);
-        w.say("MEASURED  opened after " + (SystemClock.uptimeMillis() - t) + " ms");
-        String pkg = w.app.getPackageName();
-        for (int i = 0; i < 4; i++) {
-            Emu.shell("dumpsys gfxinfo " + pkg + " reset");
-            float was = SoundWalkLongTapeTest.read(w, "song");
-            t = SystemClock.uptimeMillis();
-            String top = Emu.shell("top -H -b -n 2 -d 8 -m 24 -o PID,TID,S,%CPU,TIME+,THREAD,PROCESS");
-            float now = SoundWalkLongTapeTest.read(w, "song");
-            w.say("MEASURED  round " + i + ": " + was + " to " + now + " read in " + (SystemClock.uptimeMillis() - t) + " ms");
-            for (String l : Emu.shell("dumpsys gfxinfo " + pkg).split("\n")) if (l.contains("Total frames") || l.contains("Janky frames:")) w.say("INFO  " + l.trim());
-            w.say(top.substring(top.length() / 2));
-            for (boolean full : new boolean[]{false, true}) w.say("MEASURED  30 s decoded with the editor open, " + (full ? "kept full" : "one in, one out") + ": " + decode(song, full));
-        }
-        t = SystemClock.uptimeMillis();
-        while (SoundWalkLongTapeTest.reading(w, "song") && SystemClock.uptimeMillis() - t < 300_000) Emu.sleep(250);
-        w.say("MEASURED  the rest " + (SystemClock.uptimeMillis() - t) + " ms after that; quiet now");
-        for (boolean full : new boolean[]{false, true}) w.say("MEASURED  30 s decoded with the editor open and quiet, " + (full ? "kept full" : "one in, one out") + ": " + decode(song, full));
-        w.say(Emu.shell("top -H -b -n 1 -m 24 -o PID,TID,S,%CPU,TIME+,THREAD,PROCESS"));
+        w.say("MEASURED  10 s decoded, no editor: " + decode(song, false));
+        w.open(w.project());
+        Emu.sleep(20_000);
+        quiet(w, song, "the editor open, nobody touches it");
+        String title = SoundWalkRig.ui(() -> {
+            StringBuilder b = new StringBuilder();
+            still(w.a.getWindow().getDecorView(), b);
+            return b.toString();
+        });
+        w.say("INFO  running titles stopped: " + title);
+        Emu.sleep(2000);
+        quiet(w, song, "the same with the running titles stopped");
         w.end();
         if (!song.delete()) w.say("INFO  the song stays");
+    }
+
+    private static void still(View v, StringBuilder b) {
+        if (v instanceof TextView && ((TextView) v).getEllipsize() == TextUtils.TruncateAt.MARQUEE && v.isSelected()) {
+            v.setSelected(false);
+            b.append(name(v)).append(' ');
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) still(((ViewGroup) v).getChildAt(i), b);
+    }
+
+    private static String name(View v) {
+        String id = "";
+        try { if (v.getId() != View.NO_ID) id = "#" + v.getResources().getResourceEntryName(v.getId()); } catch (RuntimeException ignored) { }
+        return v.getClass().getSimpleName() + id;
+    }
+
+    /** The innermost views that are to be drawn anew. */
+    private static boolean dirty(View v, Map<String, Integer> all) {
+        if (v.getVisibility() != View.VISIBLE) return false;
+        boolean below = false;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) below |= dirty(((ViewGroup) v).getChildAt(i), all);
+        if (!below && v.isDirty()) {
+            all.merge(name(v), 1, Integer::sum);
+            return true;
+        }
+        return below;
+    }
+
+    private static void quiet(SoundWalkRig w, File song, String when) throws Exception {
+        Map<String, Integer> all = new TreeMap<>();
+        int[] frames = {0};
+        View root = SoundWalkRig.ui(() -> w.a.getWindow().getDecorView());
+        ViewTreeObserver.OnPreDrawListener l = () -> {
+            frames[0]++;
+            dirty(root, all);
+            return true;
+        };
+        SoundWalkRig.ui(() -> { root.getViewTreeObserver().addOnPreDrawListener(l); return null; });
+        long t = SystemClock.uptimeMillis();
+        String top = Emu.shell("top -H -b -n 2 -d 8 -m 26");
+        long ms = SystemClock.uptimeMillis() - t;
+        SoundWalkRig.ui(() -> { root.getViewTreeObserver().removeOnPreDrawListener(l); return null; });
+        w.say("MEASURED  " + when + ": " + frames[0] + " frames in " + ms + " ms, drawn anew: " + all);
+        w.say(top.substring(top.length() / 2));
+        w.say("MEASURED  10 s decoded, " + when + ": " + decode(song, false));
     }
 
     private static String decode(File f, boolean full) throws Exception {
@@ -76,7 +104,7 @@ public final class TapeSpeedProbe {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         long begun = SystemClock.uptimeMillis(), at = 0;
         int in = 0, out = 0, empty = 0;
-        while (at < 30_000_000) {
+        while (at < 10_000_000) {
             for (int i = c.dequeueInputBuffer(full ? 0 : 10_000); i >= 0; i = full ? c.dequeueInputBuffer(0) : -1) {
                 ByteBuffer b = c.getInputBuffer(i);
                 int n = x.readSampleData(b, 0);

@@ -258,7 +258,7 @@ final class PortalSkin {
         Pad(Context c) {
             super(c);
             dp = c.getResources().getDisplayMetrics().density;
-            look = PortalLook.of(c);
+            look = PortalLook.of(c).part("pad");
             still = PortalOmniNames.still(c);
             look.letters(c, words);
             words.setTextSize(look.letters() * TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,

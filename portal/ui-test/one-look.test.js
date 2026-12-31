@@ -12,3 +12,16 @@ test('all levels that matter there are sent', () => {
   const sent = app.match(/const lookOut=.*/)[0];
   for (const [, id] of look.matchAll(/level\(o, "(\w+)"/g)) assert(sent.includes(`'${id}'`), id);
 });
+test('the touchpad, the keys and Enter can each have their own look, and the phone wears it', () => {
+  const omni = at(...java, 'PortalOmnibar.java'), skin = at(...java, 'PortalSkin.java');
+  const names = [...app.match(/own=\[([^\]]*)\]\.filter/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.deepEqual(names, ['pad', 'row', 'enter']);
+  for (const n of names) assert(look.match(/new String\[\]\{("pad"[^}]*)\}/)[1].includes(`"${n}"`), n);
+  assert(skin.includes('part("pad")') && omni.includes('this(c, "row")') && omni.includes('new Cap(c, "enter")'));
+  const page = at('portal', 'ui', 'screens2.js').match(/SC\.keys=[\s\S]*?\}\)\}\}\};/)[0];
+  assert(page.includes("box('pad','pad'") && page.includes("si:'row'") && page.includes("box('enter','shape'"));
+});
+test('every screen of the look page can be drawn', () => {
+  const src = ['screens.js', 'screens2.js', 'padroom.js', 'pads.js'].map(f => at('portal', 'ui', f)).join('\n');
+  for (const [, k] of app.match(/const SCR=.*/)[0].matchAll(/\['(\w+)','[A-Z]/g)) assert(new RegExp(`SC\\.${k}=`).test(src), k);
+});

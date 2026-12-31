@@ -46,6 +46,8 @@ final class PortalLook {
     final float strength, reach, speed, edge, glow, under, round, wall, padRound, horizon, fog, sun, circuit, floor, stars;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** What he made different on one part alone: "pad", "row" (the keys), "enter". */
+    private final java.util.Map<String, PortalLook> parts = new java.util.HashMap<>();
 
     private PortalLook(JSONObject o) {
         touch = o.optString("touch", "circuit");
@@ -77,6 +79,20 @@ final class PortalLook {
         floor = level(o, "floor", 0);
         stars = level(o, "stars", 0);
         paint.setStrokeJoin(Paint.Join.ROUND);
+        JSONObject own = o.optJSONObject("parts");
+        if (own == null) return;
+        for (String name : new String[]{"pad", "row", "enter"}) {
+            JSONObject part = own.optJSONObject(name);
+            if (part == null) continue;
+            part.remove("parts");
+            parts.put(name, new PortalLook(part));
+        }
+    }
+
+    /** The look of one part: its own where he gave it one, or else this. */
+    PortalLook part(String name) {
+        PortalLook own = parts.get(name);
+        return own == null ? this : own;
     }
 
     static PortalLook of(Context c) {

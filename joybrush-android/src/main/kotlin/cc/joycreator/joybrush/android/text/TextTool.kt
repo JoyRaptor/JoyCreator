@@ -74,7 +74,7 @@ class TextTool(
             val was = stand.recipe.words
             // a layer the person named keeps its name
             val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
-            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name) { canvas.whenShown(close) }
+            canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name, close)
             say(context.getString(R.string.jb_text_changed))
         }
 
@@ -127,7 +127,7 @@ class TextTool(
             // No "placed" note for the old way: the paste answers at once but may still be refused on the drawing's thread.
             if (!editable) placePaint(PaintClip(placed.tiles, placed.cover))
             else if (placeEditable(placed, layerName(recipe.words), placed.words!!)) say(context.getString(R.string.jb_text_placed_editable))
-            canvas.whenShown(close)
+            canvas.whenDone(close)
         }
     }
 

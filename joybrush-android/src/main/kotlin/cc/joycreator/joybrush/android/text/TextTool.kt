@@ -129,11 +129,13 @@ class TextTool(
     private fun clipOf(picture: Bitmap, recipe: TextRecipe, at: Homography, ready: (put: () -> Unit) -> Unit, put: (PaintClip) -> Unit) {
         SHAPING.execute {
             var why = R.string.jb_text_not_drawn
+            val t0 = android.os.SystemClock.uptimeMillis(); val c0 = android.os.SystemClock.currentThreadTimeMillis()
             val clip = try {
                 shaped(picture, recipe) { why = R.string.jb_text_too_big; it.moved(at) }
             } catch (e: OutOfMemoryError) { why = R.string.jb_text_too_big; null }
             catch (e: Exception) { android.util.Log.w("JoyBrushText", "words not shaped", e); why = R.string.jb_text_not_drawn; null }
-            UI.post { ready { if (clip != null) put(clip) else say(context.getString(why)) } }
+            val t1 = android.os.SystemClock.uptimeMillis(); val c1 = android.os.SystemClock.currentThreadTimeMillis()
+            UI.post { val t2 = android.os.SystemClock.uptimeMillis(); android.util.Log.i("WordsTime", "shaped in ${t1 - t0} ms, ${c1 - c0} ms of work, picked up after ${t2 - t1} ms; ${picture.width} x ${picture.height}, priority ${android.os.Process.getThreadPriority(android.os.Process.myTid())}"); ready { if (clip != null) put(clip) else say(context.getString(why)) } }
         }
     }
 

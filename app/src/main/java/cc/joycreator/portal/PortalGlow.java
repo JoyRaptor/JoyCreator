@@ -25,7 +25,7 @@ final class PortalGlow {
         }
 
         private void again(Canvas c, View v) {
-            if (v.getVisibility() != View.VISIBLE) return;
+            if (v.getVisibility() != View.VISIBLE || v.getAlpha() < .5f) return;      // the box one types into lies there unseen
             if (v instanceof PortalOmnibar.Cap) {
                 // One half hidden at the end of its row fades there; its letters stay as they are.
                 if (v != held && !(v.getGlobalVisibleRect(seen) && seen.width() >= v.getWidth())) return;

@@ -1367,14 +1367,17 @@ final class PortalOmnibar extends LinearLayout {
             }
         }
 
-        /** Smaller where it must be to fit, and cut with dots only when that would be too small to read. */
+        /** Smaller where it must be to fit, then narrower, and cut with dots only when that would be too small to read. */
         private void text(Canvas c, String words, float x, float middle, float size, int colour) {
             float room = room(getWidth(), middle - getHeight() / 2f, size);
             paint.setColor(colour);
             paint.setTextSize(size);
             float wide = paint.measureText(words);
             if (wide > room) paint.setTextSize(Math.max(Math.min(size, 9 * dp), size * room / wide));
+            wide = paint.measureText(words);
+            if (wide > room) paint.setTextScaleX(Math.max(.78f, room / wide * .99f));      // narrower letters before a word is cut
             c.drawText(short_(words, room), x, middle - (paint.ascent() + paint.descent()) / 2, paint);
+            paint.setTextScaleX(1);
         }
     }
 

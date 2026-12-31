@@ -25,7 +25,8 @@ public class JoyBrushWordsTimeTest extends JoyBrushDaily {
     public void whereTheTimeGoes() throws Exception {
         newDrawing("jb-words-time");
         int[] order = {0, 0, 1, 2, 3, 4, 4, 3, 2, 1, 0};                                 // (the first places new words and warms up)
-        for (int k = 0; k < order.length; k++) {
+        for (int at = 0; at < order.length; at++) {
+            int k = at;
             int way = order[k];
             String words = k % 2 == 0 ? "Creator" : "Reactor", button = k == 0 ? "=Place" : "=Change";
             step("round " + k, () -> {

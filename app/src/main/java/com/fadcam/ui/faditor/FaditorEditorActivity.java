@@ -2508,7 +2508,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         baselineRefreshAfterTouch = null;
     }
 
+    /** Where and when a finger last lifted; {@link #tapOpenedDrawerOf} is set while that lift is the tap that opened its drawer. */
+    private float lastLiftX, lastLiftY;
+    private long lastLiftAt;
+    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem tapOpenedDrawerOf;
+    /** Whose double tap the touch being swallowed is. */
+    @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem swallowingTapOn;
+
+    /**
+     * The drawer opens on the first tap of a double tap and lies over the picture, so the second touch landed on a slider in it.
+     * That one touch reaches nothing; its lift does what a double tap on the object does: a title's keyboard comes up.
+     */
+    private boolean swallowSecondTap(@NonNull MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            boolean second = ev.getEventTime() - lastLiftAt <= android.view.ViewConfiguration.getDoubleTapTimeout()
+                    && Math.hypot(ev.getRawX() - lastLiftX, ev.getRawY() - lastLiftY)
+                            <= android.view.ViewConfiguration.get(this).getScaledDoubleTapSlop();
+            swallowingTapOn = second ? tapOpenedDrawerOf : null;
+            tapOpenedDrawerOf = null;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem on = swallowingTapOn;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            swallowingTapOn = null;
+            lastLiftX = ev.getRawX();
+            lastLiftY = ev.getRawY();
+            lastLiftAt = ev.getEventTime();
+            if (on != null && action == MotionEvent.ACTION_UP) {
+                // A picture's drawer is up already; noted all the same, so that the next double tap closes it.
+                doubleTapDrawer("text:" + on.getId(), () -> { if (!on.isImage()) showTextOverlayEditor(on, true); });
+            }
+        }
+        return on != null;
+    }
+
     private boolean dispatchEditorTouchEvent(@NonNull MotionEvent ev) {
+        if (swallowSecondTap(ev)) return true;
         // §3a eyedropper — one-shot, and it must be taken HERE. Five sibling overlay layers
         // sit above the PiP view in the layout and the text layer swallows preview taps, so a
         // dropper armed inside that view is never called at all. Disarms whatever the outcome:
@@ -4025,6 +4060,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Override
     protected void onDestroy() {
+        com.fadcam.ui.faditor.tools.MaskAids.unlisten(maskAidsRedraw);
         com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);   // not on pause: drawing a card pauses this screen, and that is when it asks
         cc.joycreator.textlab.LookQuiet.exportingGone(exportRunning);
         dropChatHere();
@@ -4170,6 +4206,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         transitionPreviewOverlay = findViewById(R.id.transition_preview_overlay);
         glTransitionPreviewView = findViewById(R.id.gl_transition_preview_view);
         overlayLayer = findViewById(R.id.overlay_layer);
+        // The mask's editing aids (outline, hidden part faint) come and go with the Mask tab: draw the picture again.
+        com.fadcam.ui.faditor.tools.MaskAids.listen(maskAidsRedraw);
         layerImageOverlay = findViewById(R.id.layer_image_overlay);
         if (layerImageOverlay != null) {
             layerImageOverlay.setRectProvider(this::computeCanvasRect);
@@ -12100,11 +12138,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Tint the Filter tool green when the selected clip has any active color/grade effect. */
     private void updateFilterUI(@Nullable Clip clip) {
-        int color = clip != null && clip.getEffectStack().isActive() ? Studio.GO : Studio.INK_FAINT;
+        int color = clip != null && com.fadcam.ui.faditor.fx.ClipGrade.shows(clip) ? Studio.GO : Studio.INK_FAINT;
         View icon = findViewById(R.id.tool_filter_icon);
         View label = findViewById(R.id.tool_filter_label);
         tintToolTile("filter", color, icon instanceof TextView ? (TextView) icon : null,
                 label instanceof TextView ? (TextView) label : null);
+    }
+
+    /** Undo and Redo of the Filter sheet. This clip's open drawer lists the effect cards as they were: it is shown again. */
+    private void putColoursBack(@NonNull Clip clip, @NonNull com.fadcam.ui.faditor.fx.ClipGrade.State colours) {
+        colours.putBack(clip);
+        final com.fadcam.ui.faditor.tools.DrawerOwner owner = drawerOwner();
+        if (owner == null || owner.object != clip || !objectDrawer.isShowing()) return;
+        if (clip.isOverlayClip()) showObjectMenuSheetForPipClip(clip);
+        else showMasterFxDrawer(clip);
     }
 
     /**
@@ -26490,15 +26537,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        // Snapshot the color grade BEFORE editing so the whole grading session
-        // becomes ONE undo entry (recorded on sheet dismiss), rather than nothing.
-        final com.fadcam.ui.faditor.effects.EffectStack filterBefore =
-                new com.fadcam.ui.faditor.effects.EffectStack(clip.getEffectStack());
+        // One visit to the sheet: it shows what the picture shows and writes where the picture reads,
+        // and becomes ONE undo entry (recorded on sheet dismiss).
+        final com.fadcam.ui.faditor.fx.ClipGrade grade =
+                new com.fadcam.ui.faditor.fx.ClipGrade(clip, Math.max(0, lastPlayheadAbsoluteMs));
         FilterBottomSheet sheet = new FilterBottomSheet();
         sheet.setTarget(clip.getEffectStack(), new FilterBottomSheet.Callback() {
             @Override
             public void onEffectsChanged() {
-                // RenderEffect is a cheap GPU View property — apply directly each change (no decode).
+                grade.changed(Math.max(0, lastPlayheadAbsoluteMs));
+                show();
+            }
+
+            @Override
+            public void onLookChosen() {
+                grade.chosen();
+                show();
+            }
+
+            private void show() {
                 applyPreviewColorGrade(clip);
                 updateFilterUI(clip);
                 scheduleAutoSave();
@@ -26506,21 +26563,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onCopyToAll() {
-                com.fadcam.ui.faditor.effects.EffectStack src = clip.getEffectStack();
                 int count = 0;
-                final java.util.Map<Clip, com.fadcam.ui.faditor.effects.EffectStack> was = new java.util.LinkedHashMap<>();
-                final com.fadcam.ui.faditor.effects.EffectStack look = new com.fadcam.ui.faditor.effects.EffectStack(src);
+                final java.util.Map<Clip, com.fadcam.ui.faditor.fx.ClipGrade.State> was = new java.util.LinkedHashMap<>(), now = new java.util.LinkedHashMap<>();
                 for (Clip c : project.getTimeline().getClips()) {
                     if (c != clip) {
                         count++;
-                        if (c.getEffectStack().equals(look)) continue;   // it looks like that already
-                        was.put(c, new com.fadcam.ui.faditor.effects.EffectStack(c.getEffectStack()));
-                        c.getEffectStack().copyFrom(src);
+                        com.fadcam.ui.faditor.fx.ClipGrade.State before =
+                                com.fadcam.ui.faditor.fx.ClipGrade.copy(clip, c, Math.max(0, lastPlayheadAbsoluteMs));
+                        if (before == null) continue;   // it looks like that already
+                        was.put(c, before);
+                        now.put(c, new com.fadcam.ui.faditor.fx.ClipGrade.State(c));
                     }
                 }
                 if (!was.isEmpty()) undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_undo_copy_look),
-                        () -> { for (Clip c : was.keySet()) c.getEffectStack().copyFrom(look); },
-                        () -> { for (java.util.Map.Entry<Clip, com.fadcam.ui.faditor.effects.EffectStack> e : was.entrySet()) e.getKey().getEffectStack().copyFrom(e.getValue()); }));
+                        () -> now.forEach(FaditorEditorActivity.this::putColoursBack),
+                        () -> was.forEach(FaditorEditorActivity.this::putColoursBack)));
                 scheduleAutoSave();
                 JoyToast.done(FaditorEditorActivity.this,
                         "Look applied to " + count + " clip(s)", Toast.LENGTH_SHORT).show();
@@ -26529,10 +26586,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onClosed() {
                 // Record one undo entry for the grading session if anything changed.
-                com.fadcam.ui.faditor.effects.EffectStack after = clip.getEffectStack();
-                if (!filterBefore.equals(after)) {
-                    undoManager.recordAction(new EditActions.EffectStackAction(
-                            clip, filterBefore, after));
+                com.fadcam.ui.faditor.fx.ClipGrade.State before = grade.step();
+                if (before != null) {
+                    undoManager.recordAction(new EditActions.EffectStackAction(clip, before,
+                            new com.fadcam.ui.faditor.fx.ClipGrade.State(clip), FaditorEditorActivity.this::putColoursBack));
                     saveProjectNow();
                 }
             }
@@ -33324,7 +33381,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Hold opens it too, as it does for a visualiser. Set after setHost, which clears the hook.
         v.setOnBodyHold(() -> showTextOverlayEditor(o));
         // And a tap on the selected picture brings its drawer back once it was closed.
-        v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
+        v.setOnBodyTap(() -> previewTapOpensDrawer(o));
         v.bringToFront();
         v.refresh();
     }
@@ -33496,7 +33553,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         v.setBendVisible(o.hasMesh());
         v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true)));
         v.setOnBodyHold(() -> showTextOverlayEditor(o, true));
-        v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
+        v.setOnBodyTap(() -> previewTapOpensDrawer(o));
         v.bringToFront();
         v.refresh();
     }
@@ -36768,6 +36825,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * covered no device the GL path does not, and keeping it meant maintaining a second
      * translation of every effect body that no one would notice going stale.</p>
      */
+    private final Runnable maskAidsRedraw = () -> {
+        if (overlayLayer != null) overlayLayer.invalidate();
+        // The layer under the film's effects draws the aids too: left alone it kept the outline after Close (12-31).
+        if (overlayLayerBelow != null) overlayLayerBelow.invalidate();
+        if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+        if (fxLivePreview != null) fxLivePreview.drawAgain();
+    };
+
     private void syncAdjustmentPreview(long absoluteMs) {
         if (project == null) return;
         // SPEC J — the CORRECTED overlay clock, once at the door. Every caller passes the
@@ -36979,6 +37044,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             float speed = clip.getSpeedMultiplier();
                             clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
                             return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
+                        }
+                        @Override public com.fadcam.ui.faditor.model.CompositingSpec spineMaskAt(
+                                long absoluteMs, @NonNull String[] idOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.model.CompositingSpec.masked(clip.getCompositing())) return null;
+                            idOut[0] = clip.getId();
+                            return com.fadcam.ui.faditor.model.MaskPathBuilder.resolve(clip.getCompositing(), null,
+                                    Math.max(0L, absoluteMs), 1f, 1f);
                         }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
@@ -37230,6 +37303,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * The Effects panel for a MASTER (spine) clip — one tab, and only the one that is real.
+     * (Since 12-30 a Mask tab too: a main clip's mask is real now, see STU-maskwhere in {@link #showMasterFxDrawer(Clip, boolean)}.)
      *
      * <p><b>Why not {@link #showPipDrawerForObject}.</b> That drawer offers Video overlay, Mask,
      * Key and Blend plus mute/hide/pass-through toggles, every one of which writes a field only
@@ -37268,11 +37342,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> withSoundCards(ctx, sound, masterPictureFx(ctx, c))));
+        // STU-maskwhere (the owner, 12-30: go): a mask on a main clip. The film cuts it in ClipPicture
+        // (ClipMaskExportEffect), the editor in FxPreviewTextureView.drawSpineMask; black where the clip is cut away.
+        // No "Move with the object": the clip's place keys run on its own clock, a mask's on the film's.
+        final com.fadcam.ui.faditor.model.CompositingSpec maskSpec = c.getCompositing() != null
+                ? c.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final Runnable applyMask = () -> {
+            c.setCompositing(maskSpec.isEmpty() ? null : maskSpec);
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            requestGlPreviewResync();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            scheduleAutoSave();
+        };
+        compSession = compositingSession(maskSpec, applyMask);
         if (sound != null) tabs.add(sound.tab());
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         if (openSound && sound != null) ensureObjectDrawer().openOnTab(tabs.size() - 1);
+        // After Sound, so the tabs that were here keep their places.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, null, maskSpec, applyMask, () -> Math.max(0, lastPlayheadAbsoluteMs), true), c.getId())));
         // ONE volume icon here: green speaker when audible, red/struck when muted; tap = mute, one undo step.
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> masterToggles = new java.util.ArrayList<>();
         if (sound != null) {
@@ -37291,6 +37383,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }, true, getString(R.string.desc_volume_mute)));
         }
         ensureObjectDrawer().show(tabs, masterToggles, true);
+        ensureObjectDrawer().setAlsoOnClose(endOf(compSession));
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.FILM, c.getId(), c);
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
@@ -39058,9 +39151,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         ctx, c, tabHost::onChanged)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, c, spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), c.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.chromaTab(
@@ -43510,10 +43603,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // a PiP does, so BOTH export paths honour them), and the preview shows them too: no caveat.
                 // "Move with the object" is offered now: the image supplies its pose on the
                 // timeline clock (TextOverlayItem.timelinePose), which is what was missing.
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
                         spec, applyComp,
-                        () -> Math.max(0, lastPlayheadAbsoluteMs))));
+                        () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId())));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 getString(R.string.faditor_key_section), R.drawable.ic_pip_chroma_24,
                 // Chroma key reaches the export shader (ImageBlendGlEffect, the same shared
@@ -45985,6 +46078,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         showTextOverlayEditor(o);
     }
 
+    /** The same for a tap on the picture, where the drawer may come up under the finger. */
+    private void previewTapOpensDrawer(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        boolean wasShowing = objectDrawerPanel.isShowing();
+        reopenOverlayDrawerOnTap(o);
+        if (!wasShowing && objectDrawerPanel.isShowing()) tapOpenedDrawerOf = o;
+    }
+
     /**
      * The Text tab is for selecting words; every other tab is for moving the box. On the Text
      * tab the transform surface stands down so touches reach the in-picture editor; off it, the
@@ -46426,9 +46526,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         compSession = compositingSession(spec, apply);
         return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
-                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
                         ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
-                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)));
+                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId()));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */

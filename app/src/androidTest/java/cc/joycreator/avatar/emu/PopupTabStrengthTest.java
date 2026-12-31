@@ -27,7 +27,7 @@ import java.util.Locale;
 
 /**
  * The slanted tab on a pop-up's top edge is the full magenta to violet every time it is on the screen: as the pop-up opened, after
- * the card has grown, and after the pop-up was away and came back. On frosted glass (Android 12 and newer) it was now and then drawn
+ * it was away and came back, and after the card has grown. On frosted glass (Android 12 and newer) it was now and then drawn
  * at half strength. Where Android has no blur the card is solid; the tab is measured there just the same.
  */
 @RunWith(AndroidJUnit4.class)
@@ -54,7 +54,7 @@ public class PopupTabStrengthTest extends MessageChecks {
                 step(name, () -> look(name, k));
             }
         }
-        int all = ROUNDS * KINDS.length * 3;
+        int all = ROUNDS * KINDS.length * 4;
         check(pictures == all, pictures + " of " + all + " pictures were taken");
         check(half == 0, half + " of " + pictures + " pictures have the tab at half strength");
         Assert.assertEquals(log.toString(), 0, fails);
@@ -72,17 +72,22 @@ public class PopupTabStrengthTest extends MessageChecks {
         still();
         tab(name + "-1-open", "as it opened");
 
+        // Away and back, as when the app itself was away: Android then draws the whole card anew in one go. The words stay one line:
+        // a card that is laid out anew is drawn a second time by itself, and that hides the fault.
+        for (int i = 1; i <= 2; i++) {
+            String words = i == 1 ? "It was changed while it was away." : "And changed once more.";
+            ui(() -> { d.hide(); return null; });
+            Emu.sleep(1000);
+            ui(() -> { d.setMessage(words); d.show(); return null; });
+            still();
+            tab(name + "-2-back-" + i, "away and back, time " + i);
+        }
+
         int was = ui(() -> card.getHeight());
         ui(() -> { d.setMessage("One undo puts it back.\nThe clip becomes two at 0:12.4.\nNothing else in the film moves."); return null; });
         reach("a card that has grown", () -> card.getHeight() > was);
         still();
-        tab(name + "-2-grown", "after the card has grown");
-
-        ui(() -> { d.hide(); return null; });
-        Emu.sleep(700);
-        ui(() -> { d.setMessage("It was changed while it was away."); d.show(); return null; });
-        still();
-        tab(name + "-3-back", "away and back");
+        tab(name + "-3-grown", "after the card has grown");
     }
 
     /** Until the card has popped in and, where Android has blur, stands on its glass. */

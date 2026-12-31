@@ -5,13 +5,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** SCRATCH, not to land: words in a look, two of the ways ({@link PopSlow}). */
+/** SCRATCH, not to land: words in a look ({@link PopSlow}). */
 @RunWith(AndroidJUnit4.class)
 public class PopSlowLook3Test extends PopSlow {
     @Test
     public void timed() throws Exception {
-        both("bot+back", "Dark Steel", "TEST words", "BEST words");
-        both("back", "Dark Steel", "TEST words", "BEST words");
+        both("bot", "Dark Steel", "TEST words", "BEST words");
+        both("quiet", "Dark Steel", "TEST words", "BEST words");
         sum();
     }
 }

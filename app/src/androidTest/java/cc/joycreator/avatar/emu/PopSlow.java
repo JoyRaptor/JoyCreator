@@ -212,7 +212,7 @@ abstract class PopSlow extends JoyBrushLooks {
         n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
         boolean drew = false;
         while (phase < 4 && SystemClock.uptimeMillis() - from < 240_000) {
-            boolean draws1 = held.contains("joybrush"), shaped = !cancel.isEnabled(), there = !was.equals(kept()), gone = windows() < open;
+            boolean draws1 = held.contains("joybrush"), shaped = !cancel.isEnabled(), there = shaped && !was.equals(kept()), gone = windows() < open;
             drew |= draws1;
             int now = gone ? 4 : there ? 3 : shaped ? 2 : look ? (drew && !draws1 ? 1 : 0) : 1;
             if (now > phase) {
@@ -222,7 +222,7 @@ abstract class PopSlow extends JoyBrushLooks {
                 while (cpu.size() <= now) cpu.add(c);
                 phase = now;
             }
-            SystemClock.sleep(10);
+            SystemClock.sleep(40);                                                         // (looked at every 10 ms this took half a core for itself)
         }
         if (phase < 4) throw new AssertionError(what + ": the words did not come, at " + PHASE[phase]);
         boolean came = until(5000, () -> !was.equals(kept()));
@@ -261,13 +261,15 @@ abstract class PopSlow extends JoyBrushLooks {
     /** The app's own graphics threads rest: the page and the looks' little pictures are drawn. */
     private void rest() {
         long from = SystemClock.uptimeMillis();
-        while (SystemClock.uptimeMillis() - from < 90_000) {
+        int idle = 0;
+        while (SystemClock.uptimeMillis() - from < 120_000) {
             Map<String, Long> a = cpu();
             Emu.sleep(3000);
             Map<String, Long> b = cpu();
             long n = 0;
-            for (Map.Entry<String, Long> e : b.entrySet()) if (e.getKey().startsWith("GLThread") || e.getKey().toLowerCase(Locale.ROOT).contains("textlab")) n += e.getValue() - a.getOrDefault(e.getKey(), 0L);
-            if (n < 10) break;
+            for (Map.Entry<String, Long> e : b.entrySet()) if (e.getKey().startsWith("GLThread") || e.getKey().startsWith("vislab")) n += e.getValue() - a.getOrDefault(e.getKey(), 0L);
+            idle = n < 10 ? idle + 1 : 0;
+            if (idle == 2) break;
         }
         say("  rested after " + (SystemClock.uptimeMillis() - from) + " ms");
     }

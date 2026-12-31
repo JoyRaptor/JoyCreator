@@ -39,6 +39,7 @@ final class PlainTrim {
                 && c.getRotationDegrees() == 0 && !c.isFlipHorizontal() && !c.isFlipVertical()
                 && "none".equals(c.getCropPreset())
                 && !c.hasSpineTransform()
+                && !c.hasMesh()
                 && !c.hasOpacityKeyframes() && !c.hasMasterFade()
                 && !(blurOn && c.blurOn())
                 && !ExportManager.hasAnyVisibleCaptionBinding(c);

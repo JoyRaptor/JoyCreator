@@ -44,15 +44,13 @@ final class PortalLockBox extends ViewGroup {
         void backspace();
 
         void enter();
-
-        /** Windows' own "Sign-in options". */
-        void other();
     }
 
-    /** Keys to press / someone else sits there / a permission box shows / "Works at the lock screen" is off on that PC. */
-    enum At {OPEN, TAKEN, ASKING, OFF}
+    /** Keys to press / someone else sits there / a permission box shows / "Works at the lock screen" is off on that PC / this
+     * phone came to it while it was locked, and is let in once it was unlocked there. */
+    enum At {OPEN, TAKEN, ASKING, OFF, LATER}
 
-    private static final String[] FACES = {"1", "2", "3", "back", "4", "5", "6", "abc", "7", "8", "9", "other", "0", "enter"};
+    private static final String[] FACES = {"1", "2", "3", "back", "4", "5", "6", "abc", "7", "8", "9", "0", "enter"};
     private static final int KEY = 52, GAP = 6, LINE = 44, MOST = 440;
     private final Out out;
     private final String computer;
@@ -91,7 +89,8 @@ final class PortalLockBox extends ViewGroup {
         at = now;
         if (now != At.OPEN) letters(false);
         dots.count(0);
-        int say = now == At.TAKEN ? R.string.portal_lock_taken : now == At.ASKING ? R.string.portal_lock_asking : R.string.portal_lock_off;
+        int say = now == At.TAKEN ? R.string.portal_lock_taken : now == At.ASKING ? R.string.portal_lock_asking
+                : now == At.LATER ? R.string.portal_lock_later : R.string.portal_lock_off;
         words.setText(now == At.OPEN ? "" : getContext().getString(say, computer));
         words.setVisibility(now == At.OPEN ? GONE : VISIBLE);
         requestLayout();
@@ -106,10 +105,6 @@ final class PortalLockBox extends ViewGroup {
             case "enter":
                 dots.count(0);
                 out.enter();
-                break;
-            case "other":
-                dots.count(0);
-                out.other();
                 break;
             case "abc":
                 letters(!letters);
@@ -189,9 +184,9 @@ final class PortalLockBox extends ViewGroup {
         }
         put(dots, x, 0, w, LINE * dp);
         float y = LINE * dp;
-        for (int i = 0; i < 12; i++) put(key(FACES[i]), x + i % 4 * (each + gap), y + i / 4 * (high + gap), each, high);
+        for (int i = 0; i < 11; i++) put(key(FACES[i]), x + i % 4 * (each + gap), y + i / 4 * (high + gap), each, high);
         put(key("0"), x, y + 3 * (high + gap), 3 * each + 2 * gap, high);
-        put(key("enter"), x + 3 * (each + gap), y + 3 * (high + gap), each, high);
+        put(key("enter"), x + 3 * (each + gap), y + 2 * (high + gap), each, 2 * high + gap);        // two rows, as on a number pad
     }
 
     /** How many were pressed, as lights. It is also what the phone's keyboard writes to; it holds no text. */
@@ -321,7 +316,7 @@ final class PortalLockBox extends ViewGroup {
             paint.setTypeface(PortalSkin.plex(c));
             paint.setTextAlign(Paint.Align.CENTER);
             setContentDescription(face.equals("back") ? "Backspace" : face.equals("enter") ? "Enter"
-                    : face.equals("abc") ? c.getString(R.string.portal_lock_letters) : face.equals("other") ? c.getString(R.string.portal_lock_other) : face);
+                    : face.equals("abc") ? c.getString(R.string.portal_lock_letters) : face);
         }
 
         /** Its name is on it. */
@@ -368,19 +363,8 @@ final class PortalLockBox extends ViewGroup {
             float sp = getResources().getDisplayMetrics().scaledDensity;
             paint.setTextSize(digit ? Math.min(24 * sp, 30 * dp) : Math.min(14 * sp, 17 * dp));
             paint.setColor(digit ? PortalSkin.INK : PortalSkin.DIM);
-            if (!face.equals("other")) {
-                String says = face.equals("abc") ? letters ? "123" : "ABC" : face;
-                c.drawText(says, x, y - (paint.ascent() + paint.descent()) / 2, paint);
-                return;
-            }
-            String[] two = getContext().getString(R.string.portal_lock_other_short).split("\n");
-            paint.setTextSize(Math.min(12 * sp, 14 * dp));
-            for (int i = 0; i < two.length; i++) {
-                float wide = paint.measureText(two[i]), room = getWidth() - 8 * dp;
-                if (wide > room) paint.setTextSize(paint.getTextSize() * room / wide);
-            }
-            float line = paint.getTextSize() * 1.15f, first = y - line * (two.length - 1) / 2 - (paint.ascent() + paint.descent()) / 2;
-            for (int i = 0; i < two.length; i++) c.drawText(two[i], x, first + i * line, paint);
+            String says = face.equals("abc") ? letters ? "123" : "ABC" : face;
+            c.drawText(says, x, y - (paint.ascent() + paint.descent()) / 2, paint);
         }
     }
 }

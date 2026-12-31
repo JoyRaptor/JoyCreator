@@ -59,7 +59,11 @@ public final class StateWalkFilmCutTest {
             // The bare ones first: whatever they lose, Studio's export has no part in.
             h.look.step("bare-whole-B", () -> reads("bare-whole-B", bare("bare-whole-B", ImmutableList.of(MediaItem.fromUri(Uri.fromFile(own('B'))))), 0, StateWalkShapeHand.LONG * 30 / 1000));
             h.look.step("bare-cut", () -> reads("bare-cut", bare("bare-cut", ImmutableList.of(piece('A', 2500), piece('B', 2000))), CUT, ALL));
-            for (int i = 1; i <= 2; i++) {
+            for (String d : decoders()) {
+                h.look.step("android-" + d, () -> { decoded(d, 1); decoded(d, 5); });
+                h.look.step("bare-" + d, () -> reads("bare-" + d, bare("bare-" + d, ImmutableList.of(piece('A', 2500), piece('B', 2000)), d), CUT, ALL));
+            }
+            for (int i = 1; i <= 1; i++) {
                 String name = "studio-" + i;
                 h.look.step(name, () -> reads(name, keep(Uri.parse(e.exportFilm(name)), name), CUT, ALL));
             }
@@ -74,6 +78,77 @@ public final class StateWalkFilmCutTest {
                 new MediaItem.ClippingConfiguration.Builder().setStartPositionMs(0).setEndPositionMs(ms).build()).build();
     }
 
+    private static List<String> decoders() {
+        List<String> is = new ArrayList<>();
+        for (android.media.MediaCodecInfo c : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (!c.isEncoder() && java.util.Arrays.asList(c.getSupportedTypes()).contains("video/avc")) is.add(c.getName());
+        }
+        return is;
+    }
+
+    /**
+     * B through Android's own decoder onto a surface, no Media3 at all: which pictures the decoder gave, and which came out at the
+     * surface. {@code ahead} pictures are let go before the first of them is waited for (Media3 lets several go).
+     */
+    private void decoded(String decoder, int ahead) throws Exception {
+        android.os.HandlerThread thread = new android.os.HandlerThread("frames");
+        thread.start();
+        java.util.concurrent.Semaphore came = new java.util.concurrent.Semaphore(0);
+        android.graphics.SurfaceTexture texture = new android.graphics.SurfaceTexture(false);
+        texture.setDefaultBufferSize(StateWalkFilmMaker.W, StateWalkFilmMaker.H);
+        texture.setOnFrameAvailableListener(s -> came.release(), new android.os.Handler(thread.getLooper()));
+        android.view.Surface surface = new android.view.Surface(texture);
+        android.opengl.EGLDisplay display = androidx.media3.common.util.GlUtil.getDefaultEglDisplay();
+        android.opengl.EGLContext context = androidx.media3.common.util.GlUtil.createEglContext(display);
+        androidx.media3.common.util.GlUtil.createFocusedPlaceholderEglSurface(context, display);
+        texture.attachToGLContext(androidx.media3.common.util.GlUtil.createExternalTexture());
+        MediaExtractor x = new MediaExtractor();
+        android.media.MediaCodec codec = android.media.MediaCodec.createByCodecName(decoder);
+        List<Integer> given = new ArrayList<>(), shown = new ArrayList<>();
+        try {
+            x.setDataSource(own('B').getPath());
+            x.selectTrack(0);
+            android.media.MediaFormat format = x.getTrackFormat(0);
+            if (android.os.Build.VERSION.SDK_INT >= 29) format.setInteger("allow-frame-drop", 0);
+            codec.configure(format, surface, null, 0);
+            codec.start();
+            android.media.MediaCodec.BufferInfo info = new android.media.MediaCodec.BufferInfo();
+            boolean fed = false;
+            int out = 0;
+            for (long until = System.currentTimeMillis() + 60_000; ; ) {
+                if (System.currentTimeMillis() > until) throw new AssertionError(decoder + " was not done in a minute");
+                int in = fed ? -1 : codec.dequeueInputBuffer(5000);
+                if (in >= 0) {
+                    int n = x.readSampleData(codec.getInputBuffer(in), 0);
+                    fed = n < 0;
+                    codec.queueInputBuffer(in, 0, Math.max(n, 0), fed ? 0 : x.getSampleTime(), fed ? android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
+                    x.advance();
+                }
+                int o = codec.dequeueOutputBuffer(info, 5000);
+                boolean last = o >= 0 && (info.flags & android.media.MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
+                if (o >= 0) {
+                    if (info.size > 0) { given.add((int) Math.round(info.presentationTimeUs * 30 / 1e6)); out++; }
+                    codec.releaseOutputBuffer(o, info.size > 0);
+                }
+                while (out >= ahead || last && out > 0) {
+                    if (came.tryAcquire(500, TimeUnit.MILLISECONDS)) { texture.updateTexImage(); shown.add((int) Math.round(texture.getTimestamp() * 30 / 1e9)); }
+                    out--;
+                }
+                if (last) break;
+            }
+        } finally {
+            codec.release();
+            x.release();
+            surface.release();
+            texture.release();
+            androidx.media3.common.util.GlUtil.destroyEglContext(display, context);
+            thread.quitSafely();
+        }
+        List<Integer> lost = new ArrayList<>();
+        for (int i = 0; i < StateWalkShapeHand.LONG * 30 / 1000; i++) if (!shown.contains(i)) lost.add(i);
+        h.look.info("android alone, " + decoder + ", " + ahead + " ahead: the decoder gave " + given.size() + ", at the surface " + shown.size() + ", lost " + lost);
+    }
+
     /** The film, copied beside the pictures. */
     private File keep(Uri film, String name) throws Exception {
         File out = new File(h.look.dir, name + ".mp4");
@@ -85,7 +160,10 @@ public final class StateWalkFilmCutTest {
         return out;
     }
 
-    private File bare(String name, List<MediaItem> pieces) throws Exception {
+    private File bare(String name, List<MediaItem> pieces) throws Exception { return bare(name, pieces, null); }
+
+    /** With only the decoder of this name, or with the one Media3 takes. */
+    private File bare(String name, List<MediaItem> pieces, String decoder) throws Exception {
         File out = new File(h.look.dir, name + ".mp4");
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Exception> trouble = new AtomicReference<>();
@@ -93,7 +171,14 @@ public final class StateWalkFilmCutTest {
             EditedMediaItemSequence.Builder film = new EditedMediaItemSequence.Builder();
             for (MediaItem m : pieces) film.addItem(new EditedMediaItem.Builder(m).setRemoveAudio(true).setEffects(new Effects(ImmutableList.of(),
                     ImmutableList.<Effect>of(new RgbFilterNone()))).build());
-            new Transformer.Builder(Look.app()).addListener(new Transformer.Listener() {
+            Transformer.Builder made = new Transformer.Builder(Look.app());
+            if (decoder != null) made.setAssetLoaderFactory(new androidx.media3.transformer.DefaultAssetLoaderFactory(Look.app(),
+                    new androidx.media3.transformer.DefaultDecoderFactory.Builder(Look.app()).setMediaCodecSelector((mime, secure, tunnel) -> {
+                        List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> is = new ArrayList<>();
+                        for (androidx.media3.exoplayer.mediacodec.MediaCodecInfo c : androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunnel)) if (c.name.equals(decoder)) is.add(c);
+                        return is;
+                    }).build(), androidx.media3.common.util.Clock.DEFAULT, null));
+            made.addListener(new Transformer.Listener() {
                 @Override public void onCompleted(Composition c, ExportResult r) { done.countDown(); }
 
                 @Override public void onError(Composition c, ExportResult r, ExportException x) { trouble.set(x); done.countDown(); }

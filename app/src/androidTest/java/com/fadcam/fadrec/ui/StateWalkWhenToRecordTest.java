@@ -36,23 +36,23 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
     @Test public void a_onMotionWaitsFilmsAndWaitsAgain() throws Exception {
         Log.i(TAG, "SKIPPED: a person walking into a still room: the emulator's square never stops, so the choice \"How easily\" stands in for it");
         cameraRoom();
-        lab(0, true);
+        lab(0, 2);
         when(R.string.capture_trigger_motion_hint, R.string.capture_trigger_motion);
         hit(R.id.capture_record);
         waits();
         stands("nothing moves enough", 10_000);
         rig.shot(shot("waiting"));
 
-        lab(100, false);
+        lab(100, 0);
         until("something moves: it films", 40_000, () -> clock() >= 8);
         rig.shot(shot("filming"));
-        lab(0, false);
+        lab(0, 0);
         waits();
         sleep(2000);
         stands("it waits again", 10_000);
         rig.shot(shot("waiting_again"));
         int then = clock();
-        lab(100, false);
+        lab(100, 0);
         until("and films again", 40_000, () -> clock() >= then + 5);
         int clock = stopByFinger();
         File film = only();
@@ -64,7 +64,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
 
     @Test public void b_onMotionPausedByHandStaysPaused() throws Exception {
         cameraRoom();
-        lab(100, true);
+        lab(100, 10);
         when(R.string.capture_trigger_motion_hint, R.string.capture_trigger_motion);
         hit(R.id.capture_record);
         until("something moves: it films", 40_000, () -> clock() >= 5);
@@ -72,7 +72,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         until("paused: the button says carry on", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
         sleep(1000);
         rig.shot(shot("paused"));
-        stands("paused by hand while the square moves on", 15_000);
+        stands("paused by hand while the square moves on", 40_000);
     }
 
     @Test public void c_onSoundWaitsAndIsCarriedOnByHand() throws Exception {
@@ -109,6 +109,24 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         assertTrue("nothing was filmed, and the Library has " + fresh(), fresh().isEmpty());
     }
 
+    /** With no hand on it: it films what moves, waits when the picture has grown quiet, and the film has only what was filmed. */
+    @Test public void e_onMotionFilmsAndWaitsByItself() throws Exception {
+        cameraRoom();
+        lab(100, 2);
+        when(R.string.capture_trigger_motion_hint, R.string.capture_trigger_motion);
+        hit(R.id.capture_record);
+        until("something moves: it films", 40_000, () -> clock() >= 2);
+        rig.shot(shot("filming"));
+        until("it waits again by itself", 60_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
+        rig.shot(shot("waiting_again"));
+        int clock = stopByFinger();
+        File film = only();
+        int length = finished(film, clock);
+        library(R.string.library_kind_recordings);
+        open(bare(film));
+        plays(length, true);
+    }
+
     /** The take runs and waits: its clock is there and the pause button says carry on. */
     private void waits() {
         until("the take waits", 40_000, () -> clock() >= 0 && said(R.id.capture_pause, R.string.capture_ui_resume));
@@ -124,13 +142,13 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         sleep(1000);
     }
 
-    /** Settings, Motion Lab: how easily it starts, 0 or 100, and at first how long it films on: 2 seconds. */
-    private void lab(int easily, boolean first) {
+    /** Settings, Motion Lab: how easily it starts, 0 or 100, and how many seconds it films on (0: left as it is). */
+    private void lab(int easily, int on) {
         motionLab();
-        if (first) {
+        if (on > 0) {
             PageTouch.open(R.id.motion_page_after);
-            PageTouch.chip(rig.app.getString(R.string.motion_page_seconds, "2"));
-            until("2 s are chosen", 5000, () -> prefs.getMotionPostRollMs() == 2000);
+            PageTouch.chip(rig.app.getString(R.string.motion_page_seconds, String.valueOf(on)));
+            until(on + " s are chosen", 5000, () -> prefs.getMotionPostRollMs() == on * 1000);
         }
         PageTouch.open(R.id.motion_page_easy);
         SeekBar bar = main(() -> {

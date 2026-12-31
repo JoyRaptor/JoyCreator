@@ -24,6 +24,8 @@ import com.fadcam.R;
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.rules.TestName;
+import org.junit.rules.TestRule;
+import org.junit.runners.model.Statement;
 
 import java.io.File;
 import java.util.HashSet;
@@ -33,6 +35,20 @@ import java.util.Set;
 abstract class StateWalkMoreHands extends StateWalkTakeCase {
     private static final String SYSTEM = "com.android.systemui";
     @Rule public final TestName walk = new TestName();
+    /** Every walk here is one with films: a film short of sound is told at its end, beside whatever else stopped it. */
+    @Rule public final TestRule sound = (walked, what) -> new Statement() {
+        @Override public void evaluate() throws Throwable {
+            withFilms(() -> {
+                try {
+                    walked.evaluate();
+                } catch (Exception | Error e) {
+                    throw e;
+                } catch (Throwable t) {
+                    throw new Exception(t);
+                }
+            });
+        }
+    };
     private Set<File> photosBefore;
     private int atFinger;
 
@@ -199,6 +215,8 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
         how.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         ui().setServiceInfo(how);
         for (int i = 0; i < 3 && button(title) == null; i++) {
+            shell("cmd statusbar collapse");           // a second drag on an open shade would open Android's quick settings
+            sleep(1000);
             drag(rig.w * 0.4f, 3, rig.w * 0.4f, rig.h * 0.7f);
             sleep(2500);
         }

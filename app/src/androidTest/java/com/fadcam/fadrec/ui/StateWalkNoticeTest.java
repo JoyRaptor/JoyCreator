@@ -69,7 +69,7 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         sleep(6000);
         press(word(R.string.button_resume));
         long rested = SystemClock.elapsedRealtime() - paused;
-        until("the notification says it films", 15_000, () -> inShade(word(R.string.notification_video_recording_progress_description)) != null);
+        until("the notification offers Pause again", 15_000, () -> inShade(word(R.string.button_pause)) != null);
         sleep(8000);
         press(word(R.string.notification_action_stop));
         int clock = Math.round((SystemClock.elapsedRealtime() - began - rested) / 1000f);
@@ -93,7 +93,7 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
         home();
         shade();
         press(word(R.string.button_pause));
-        until("the notification says it is paused", 15_000, () -> inShade(word(R.string.notification_video_recording_paused_description)) != null);
+        until("the notification offers to carry on", 15_000, () -> inShade(word(R.string.button_resume)) != null);      // each recorder has its own words
         return began;
     }
 

@@ -34,6 +34,7 @@ abstract class CutSkipStage {
         double at;              // film ms in that clip, a loop's passes added up
         float speed = 1f;       // the speed it runs at
         String loaded;          // the clip the editor last told the manager of
+        boolean frameKnown = true;   // false: nothing drawn since the last jump, as when a picture stood there and a film clip is still to come
         long skippedTo = -1, brought = -1;
         String broughtTo;
 
@@ -79,15 +80,15 @@ abstract class CutSkipStage {
             return true;
         }
         boolean restsOnDrawnFrame() { return true; }
-        boolean restOnDrawnFrame() { return true; }
+        boolean restOnDrawnFrame() { if (frameKnown) at = Math.min(at, lengthOf(clip()) - 33); return true; }
     }
 
     /** EditorTimelineView's playhead, by its own rules (setPlayheadFraction, getSegmentAtPlayhead). */
     final class View {
-        long head;
+        long head, lowest = Long.MAX_VALUE;   // lowest: also where it stood between two ticks
         int selected;
         long getPlayheadPositionMs() { return head; }
-        void setPlayheadPositionMs(long ms) { head = ms; }
+        void setPlayheadPositionMs(long ms) { head = ms; lowest = Math.min(lowest, ms); }
         void setPlayheadDrawOffsetMs(int ms) {}
         void setSelectedIndex(int i) { selected = i; }
         void setTimeline(Timeline t, int i) { selected = i; }
@@ -101,6 +102,7 @@ abstract class CutSkipStage {
             long into = Math.max(c.getInPointMs(), Math.min(file, c.getOutPointMs())) - c.getInPointMs();
             head = Math.min(project.getTimeline().getVideoTrackDurationMs(), project.getTimeline().getClipStartMs(selected)
                     + PreviewClock.editorSpan(c.getSpeedMultiplier(), into) + glide);
+            lowest = Math.min(lowest, head);
         }
     }
 
@@ -110,7 +112,7 @@ abstract class CutSkipStage {
     final Player playerManager = new Player();
     final View editorTimeline = new View();
     int selectedClipIndex;
-    String selectedClipId, transformSpineClipId;
+    String selectedClipId, transformSpineClipId, seamBroughtOn;
     long pendingSkipSeekTarget = -1, loopVisualOffsetMs, lastPlayheadAbsoluteMs;
     float lastUserPlayheadFraction;
     boolean transitionPlaybackActive, audioTailActive, userDragging;

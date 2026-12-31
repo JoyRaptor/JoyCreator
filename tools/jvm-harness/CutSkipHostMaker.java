@@ -10,11 +10,11 @@ import java.nio.file.Paths;
 public class CutSkipHostMaker {
     /** What the tick is made of. A name with "?" is taken when the screen has it. */
     private static final String[] METHODS = {
-            "private void followPlayerPosition(", "private boolean syncSelectedIndexToSegment(", "private void onTimelineSegmentCrossed(",
+            "private void followPlayerPosition(", "private boolean syncSelectedIndexToSegment(", "?private void onTimelineSegmentCrossed(",
             "private void onGaplessSeam(", "private void nowSelected(", "private Clip getSelectedClip(", "private Clip clipUnderPlayhead(",
             "private boolean playerHoldsClip(", "private long getAbsolutePlayheadMs(", "private long segmentRelativeForAbsolute(",
             "private long totalEffectiveMs(", "private boolean jumpOverCutIfInside(", "private void restOnPicture(",
-            "?private Clip clipThePlayerIsIn(",
+            "?private Clip clipThePlayerIsIn(", "private Clip findClipById(",
     };
 
     public static void main(String[] args) throws Exception {

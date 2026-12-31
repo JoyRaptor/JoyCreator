@@ -63,11 +63,15 @@ public class CutSkipTest {
         long end = t.getVideoTrackDurationMs();
         String wrong = null;
         int ticks = 0, bad = 0;
+        long was = 0;
+        boolean back = false;
         for (long wall = 0; wall < end - 1; wall += every) {
             h.playerManager.run(every);
             tick(h);
             ticks++;
             long film = Math.min(h.playerManager.film(), end), head = h.editorTimeline.head;
+            back |= head < was || h.editorTimeline.lowest < was;
+            was = h.editorTimeline.lowest = head;
             int due = PreviewClock.clipAt(t, film);
             // A loop's playhead is counted in whole ms twice over: 2 ms of slack
             if (Math.abs(head - film) <= 2 && (h.selectedClipIndex == due || near(t, film)) && Math.abs(h.shownMs - film) <= 3) continue;
@@ -75,6 +79,7 @@ public class CutSkipTest {
             if (wrong == null) wrong = "at film time " + film + " (the player in clip " + (h.playerManager.in + 1) + ") the playhead stands at "
                     + head + ", clip " + (h.selectedClipIndex + 1) + " for " + (due + 1) + ", layers and captions at " + h.shownMs;
         }
+        if (wrong == null && back) return "the playhead stepped back";
         return wrong == null ? null : wrong + "; " + bad + " of " + ticks + " ticks";
     }
 
@@ -151,12 +156,13 @@ public class CutSkipTest {
         check("a struck word further on in the next clip is not jumped to: " + word.playerManager.skippedTo, word.playerManager.skippedTo == -1);
 
         // Paused while late: the player is brought to the clip under the playhead (STU-pausecut), also after the seam was brought on
-        for (long at : new long[]{2100, 2400}) {
+        for (long at : new long[]{2100, 2400}) for (boolean known : new boolean[]{true, false}) {
             CutSkipHost p = host(1555, clip(0, 2000, 1), clip(0, 2000, 1), clip(0, 2000, 1));
+            p.playerManager.frameKnown = known;
             while (p.playerManager.film() < at) { p.playerManager.run(16); tick(p); }
             p.playerManager.playing = false;
-            try { p.restOnPicture(); } catch (StackOverflowError round) { check("paused at film time " + at + ": the screen's code goes round for ever", false); continue; }
-            check("paused at film time " + at + " the player goes to clip 2, " + (at - 2000) + ": clip " + (p.playerManager.in + 1) + ", "
+            try { p.restOnPicture(); } catch (StackOverflowError round) { check("paused at film time " + at + ", a drawn frame " + (known ? "known" : "not known") + ": the screen's code goes round for ever", false); continue; }
+            check("paused at film time " + at + ", a drawn frame " + (known ? "known" : "not known") + ", the player goes to clip 2, " + (at - 2000) + ": clip " + (p.playerManager.in + 1) + ", "
                     + p.playerManager.brought, p.playerManager.in == 1 && Math.abs(p.playerManager.brought - (at - 2000)) < 20
                     && Math.abs(p.editorTimeline.head - at) < 20);
         }

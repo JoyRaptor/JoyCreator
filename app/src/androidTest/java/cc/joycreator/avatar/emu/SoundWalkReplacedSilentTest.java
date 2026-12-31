@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.model.Clip;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
@@ -31,7 +30,7 @@ public final class SoundWalkReplacedSilentTest {
         p.getTimeline().getClip(0).addTranscript(new NamedTranscript("TEST", "test", words));
         w.open(p);
         File silent = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
-        MotionFootageTransitionTest.filmBouncing(silent, SoundWalkRig.FPS, 8 * SoundWalkRig.FPS, 1, 240 / SoundWalkRig.FPS);
+        SoundWalkRig.film(silent, true);
         File other = w.heard(silent, w.tone("new", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, 8), "TEST_walk_other_heard.mp4");
         String[] told = {"", ""};
         w.step("switched off in Volume, then replaced", () -> {

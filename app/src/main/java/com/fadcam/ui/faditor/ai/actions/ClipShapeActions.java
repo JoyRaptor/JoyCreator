@@ -115,14 +115,14 @@ final class ClipShapeActions {
             c.turnTo((int) deg);
             said.add("turned " + c.getRotationDegrees() + "°");
         }
-        // Flip: the flip picker's callback writes both flags (showFlipPicker).
+        // Flip: as the flip picker (showFlipPicker), said of the picture as it lies.
         if (a.has("flipH")) {
-            c.setFlipHorizontal(Boolean.TRUE.equals(a.bool("flipH")));
-            said.add(c.isFlipHorizontal() ? "mirrored left to right" : "unmirrored left to right");
+            c.setSeenFlips(Boolean.TRUE.equals(a.bool("flipH")), c.isSeenFlippedDown());
+            said.add(c.isSeenFlippedAcross() ? "mirrored left to right" : "unmirrored left to right");
         }
         if (a.has("flipV")) {
-            c.setFlipVertical(Boolean.TRUE.equals(a.bool("flipV")));
-            said.add(c.isFlipVertical() ? "mirrored top to bottom" : "unmirrored top to bottom");
+            c.setSeenFlips(c.isSeenFlippedAcross(), Boolean.TRUE.equals(a.bool("flipV")));
+            said.add(c.isSeenFlippedDown() ? "mirrored top to bottom" : "unmirrored top to bottom");
         }
         // Uncrop: the crop tool's reset writes full bounds (crop_btn_reset). setCustomCropBounds also
         // sets the preset to "custom", which is also where the editor's full-frame Done path ends up.

@@ -19647,6 +19647,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // the caption overlays for the current playhead.
         syncTimelineOverlays();
         readWordsAgain();
+        filmHandlesAgain();
         // Rebuild the on-canvas text/image overlay layer from the (possibly
         // restored) model so overlay add/delete/move/keyframe undo is reflected
         // in the preview, then re-position it for the current playhead.
@@ -25591,6 +25592,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playerView.post(() -> {
             updatePreviewTransforms();
             if (overlayLayer != null) overlayLayer.rebuild();
+            if (transformOverlay != null) transformOverlay.refresh();   // its handles stood round the picture as it was
             if (spriteOverlayView != null) spriteOverlayView.invalidate();
             if (waveformOverlayView != null) waveformOverlayView.invalidate();
             if (captionOverlay != null) captionOverlay.invalidate();
@@ -33855,8 +33857,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         };
     }
 
+    /** The very clip the handles change: a replaced film (or an Undo) puts another one with the same id in its place. */
+    @Nullable private Clip transformSpineOf;
+
+    /** The handles over a film clip are those of the clip that is in the film now. */
+    private void filmHandlesAgain() {
+        Clip now = findClipById(transformSpineClipId);
+        if (now != null && now != transformSpineOf) enterSpineTransformMode(now);
+    }
+
     private void enterSpineTransformMode(@NonNull Clip clip) {
-        if (transformSpineClipId != null && transformSpineClipId.equals(clip.getId())
+        if (transformSpineOf == clip && clip.getId().equals(transformSpineClipId)
                 && transformOverlay != null && transformOverlay.host() != null) {
             transformOverlay.refresh();
             return;
@@ -33869,6 +33880,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         transformItemId = null;
         transformSpineClipId = clip.getId();
+        transformSpineOf = clip;
         transformPipClipId = null;
         transformSpriteId = null;
         transformVizId = null;
@@ -57002,11 +57014,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         refreshToolRow();
         readWordsAgain();
+        filmHandlesAgain();
+        rebindDrawerToModel();
         captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
                 R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
     }
+
+    /** The tab that opens the words went with them; it comes back with them. */
+    private boolean wordsTabWent;
 
     /** Words went with a replaced film or sound, or came back with an Undo: the timeline and the open words follow. */
     private void readWordsAgain() {
@@ -57024,7 +57041,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         else updateModelChoiceReadyLabels();
         transcriptView.setVisibility(now != null ? View.VISIBLE : View.GONE);
         transcriptModelChoice.setVisibility(now != null ? View.GONE : View.VISIBLE);
-        if (!transcriptPanelOpen) transcriptReopenTab.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        if (now == null) {
+            wordsTabWent = transcriptReopenTab.getVisibility() == View.VISIBLE;
+            transcriptReopenTab.setVisibility(View.GONE);
+        } else if (wordsTabWent) {
+            wordsTabWent = false;
+            if (!transcriptPanelOpen) transcriptReopenTab.setVisibility(View.VISIBLE);
+        }
         refreshTranscriptVersionBar();
     }
 

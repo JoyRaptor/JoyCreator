@@ -123,6 +123,7 @@ public final class SoundWalkVideoTest {
             Clip c = clip(w, 0);
             w.check(c.getTranscripts().isEmpty() && c.getCaptionBindings().isEmpty(), "and they are");
             w.check("none".equals(filmWordsDrawn(w)), "on the screen too: " + filmWordsDrawn(w));
+            w.check(handlesOnTheClip(w), "the handles over the picture change the clip that is in the film");
             w.check(w.timeline().getClipCount() == 2 && c.getInPointMs() == 0 && c.getOutPointMs() == 4000 && keys(w, 0) == 4,
                     "it keeps its place, its length and its fades: " + c.getInPointMs() + " to " + c.getOutPointMs() + ", " + keys(w, 0) + " keys");
             w.undo();
@@ -130,6 +131,7 @@ public final class SoundWalkVideoTest {
             w.check(before.equals(clip(w, 0).getSourceUri()) && clip(w, 0).getTranscripts().size() == 1 && clip(w, 0).getCaptionBindings().size() == 1,
                     "one Undo brings the old film and its words back");
             w.check("on the clip, over the film".equals(filmWordsDrawn(w)), "on the screen too: " + filmWordsDrawn(w));
+            w.check(handlesOnTheClip(w), "and the handles are the old film's again");
             w.redo();
             Emu.sleep(1500);
             w.shot("film-redone");
@@ -156,6 +158,15 @@ public final class SoundWalkVideoTest {
             boolean strip = ((java.util.Map<?, ?>) SoundWalkRig.get(w.strip(), "segmentTranscripts")).containsKey(id);
             boolean film = ((android.view.View) SoundWalkRig.get(w.a, "captionOverlay")).isShown();
             return strip && film ? "on the clip, over the film" : strip ? "on the clip" : film ? "over the film" : "none";
+        });
+    }
+
+    /** The film's handles hold on to one clip; a replaced one has the same id and is another. */
+    private static boolean handlesOnTheClip(SoundWalkRig w) throws Exception {
+        Clip in = clip(w, 0);
+        return SoundWalkRig.ui(() -> {
+            Object host = SoundWalkRig.get(SoundWalkRig.get(w.a, "transformOverlay"), "host");
+            return ((com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge) SoundWalkRig.get(host, "bridge")).clip() == in;
         });
     }
 

@@ -36903,6 +36903,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** STU-lookprev: the GL preview, which this tick tells the playhead clip's look (its colour table). */
+    @Nullable private com.fadcam.ui.faditor.compositor.FxPreviewTextureView glPreview;
+
     /** The texts and pictures the composite says it draws, and those whose own views are hidden for it. */
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
@@ -36935,12 +36938,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Lazily build the GL preview controller and hand it this tick. */
-
     private void syncGlAdjustmentPreview(long absoluteMs) {
         if (fxLivePreview == null) {
             com.fadcam.ui.faditor.compositor.FxPreviewTextureView v =
                     findViewById(R.id.fx_preview_view);
             if (v == null) return;
+            glPreview = v;
             if (com.fadcam.BuildConfig.DEBUG) {
                 if (getIntent().getBooleanExtra("studio_debug_motion_preview_timing", false)) {
                     v.enableMotionPreviewTiming();
@@ -37205,6 +37208,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
+        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
+        glPreview.setLook(under == null ? null
+                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 

@@ -94,7 +94,8 @@ final class SoundWalkRig {
     final File out;
     final ProjectStorage st = new ProjectStorage(app);
     FaditorEditorActivity a;
-    private String id;
+    /** The project {@link #again} opens. */
+    String id;
     private int fails, shots;
     private final List<String> red = new ArrayList<>();
     private final List<String> reported = new ArrayList<>();
@@ -468,7 +469,7 @@ final class SoundWalkRig {
         Assert.assertTrue("the playhead went to " + second + " s: " + at, Math.abs(at - second * 1000) <= 60);
     }
 
-    /** A second sound's row opens folded to a thin line: its little arrow is tapped, as a person has to. */
+    /** A row left folded shows only the sound's name on a thin line: its little arrow is tapped, as a person has to. */
     private void unfold(AudioClip c) throws Exception {
         for (int go = 0; go < 3; go++) if (!unfoldOnce(c)) return;
     }

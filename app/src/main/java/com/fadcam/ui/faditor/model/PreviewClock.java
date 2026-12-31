@@ -78,7 +78,7 @@ public final class PreviewClock {
      */
     /** STU-8ab: how far before a clip's end a still loop's after-hold seeks: one frame at 30 fps, so an exact seek lands
      *  on the last frame (or, at 60 fps, the one before it). */
-    static final long STILL_HOLD_BACK_MS = 34L;
+    public static final long STILL_HOLD_BACK_MS = 34L;
 
     public static long seekMediaMs(@NonNull Timeline tl, int idx, long editorMs) {
         if (idx < 0 || idx >= tl.getClipCount()) return Math.max(0L, editorMs);
@@ -91,8 +91,8 @@ public final class PreviewClock {
             // STU-8ab: a still loop holds the clip's first frame before it and its last frame after it, and the player
             // holds only the clip's own pass (the engine adds no windows for the holds). The seek was measured along the
             // whole held length: inside the after-hold it ran past the clip's end and the paused preview showed the
-            // clip's FIRST frame, and the before-hold shifted the pass. The export holds the frame closest to
-            // outPoint - 1 ms (its still frame). The player seeks exactly, to the first frame AT OR AFTER the time, and
+            // clip's FIRST frame, and the before-hold shifted the pass. The export's still frame is taken at
+            // this same moment (STU-stilllayers). The player seeks exactly, to the first frame AT OR AFTER the time, and
             // there is none at outPoint - 1 (the last frame starts a frame earlier): nothing was drawn and the opening
             // frame stayed up (emulator run of d7b389a48). So the hold aims one frame (at 30 fps) before the end.
             long pass = local - c.getLoopBeforeMs();

@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Usc.</string>
     <string name="lane_b_audio_env_flat">Guadagno fisso — ◇ toglie il primo punto dell\'inviluppo</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Inviluppo · %1$d punto — il cursore guida il punto sotto ▶︎</item>
-        <item quantity="other">Inviluppo · %1$d punti — il cursore guida il punto sotto ▶︎</item>
+        <item quantity="one">Inviluppo · %1$d punto — Livello alza o abbassa tutto</item>
+        <item quantity="other">Inviluppo · %1$d punti — Livello alza o abbassa tutto</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Elaborazione…</string>
     <string name="lane_b_audio_bake_in_use">Audio elaborato in uso — originale conservato.</string>

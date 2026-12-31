@@ -68,10 +68,10 @@
     <string name="lane_b_audio_fade_out_short">Выход</string>
     <string name="lane_b_audio_env_flat">Ровная громкость — ◇ ставит первую точку огибающей</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Огибающая · %1$d точка — ползунок двигает точку под ▶︎</item>
-        <item quantity="few">Огибающая · %1$d точки — ползунок двигает точку под ▶︎</item>
-        <item quantity="many">Огибающая · %1$d точек — ползунок двигает точку под ▶︎</item>
-        <item quantity="other">Огибающая · %1$d точки — ползунок двигает точку под ▶︎</item>
+        <item quantity="one">Огибающая · %1$d точка — Уровень делает громче или тише всё сразу</item>
+        <item quantity="few">Огибающая · %1$d точки — Уровень делает громче или тише всё сразу</item>
+        <item quantity="many">Огибающая · %1$d точек — Уровень делает громче или тише всё сразу</item>
+        <item quantity="other">Огибающая · %1$d точки — Уровень делает громче или тише всё сразу</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Обработка…</string>
     <string name="lane_b_audio_bake_in_use">Используется обработанный звук — оригинал сохранён.</string>

@@ -1039,6 +1039,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         && (playerManager.isPlaying() || playerManager.getPlayWhenReady()))
                     || audioTailActive
                     || transitionPlaybackActive || imagePlaybackActive) {
+                playheadHandler.removeCallbacks(this);   // a timer started within this tick has posted it already: one clock, not two
                 playheadHandler.postDelayed(this, PLAYHEAD_UPDATE_INTERVAL_MS);
             }
         }
@@ -1732,6 +1733,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         selectedClipIndex = index;
         Clip clip = getSelectedClip();
         selectedClipId = clip == null ? null : clip.getId();
+        // The handles are over ONE clip's picture: when the film moves on to another clip, they go.
+        if (transformSpineClipId != null && !transformSpineClipId.equals(selectedClipId)) exitTransformMode();
+    }
+
+    /**
+     * STU-bendmain: the user's own tap on a clip of the film puts the handles on its picture (the owner, 2026-09-04:
+     * "selecting a spine clip puts the eight smart handles on its picture"). The box was built and nothing led to it:
+     * a film clip is chosen by {@link #selectSegment}, never as a row item, and only row items asked for handles.
+     * A tap that lets the clip go takes them down.
+     */
+    private void filmClipHandles(int index) {
+        if (project == null || isPicking()) return;
+        Clip clip = index >= 0 && index < project.getTimeline().getClipCount() ? project.getTimeline().getClip(index) : null;
+        if (clip == null) {
+            if (transformSpineClipId != null) exitTransformMode();
+            return;
+        }
+        // A row item chosen before has let go by now (a film tap clears it); its handles must not stay under these.
+        updatePreviewHandlesForSelection(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                clip, project.getTimeline().clipStarts()[index]));
     }
 
     /** Selects a clip of the film, and shows it where the playhead stands in it; -1 selects none. */
@@ -3283,6 +3304,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /**
+     * After a clip's length changed where it stands (trim, loop): the picture is the playhead's again. The player was left
+     * on the edited clip's first frame ({@link FaditorPlayerManager#updateTrimBounds}), whatever the playhead stood on.
+     * The selected clip stays selected, so its handles stay under the finger.
+     *
+     * @param onePlayer whether one player held the whole film before the edit
+     */
+    private void filmBackAtPlayhead(boolean onePlayer) {
+        Timeline tl = project.getTimeline();
+        long head = editorTimeline.getPlayheadPositionMs();
+        int at = PreviewClock.clipAt(tl, head);
+        if (at < 0) return;
+        Clip home = tl.getClip(at);
+        long local = PreviewClock.seekMediaMs(tl, at, head);
+        if (playerManager.isGapless() && !home.isImageClip() && !home.isGeneratedSlide()) {
+            playerManager.setExactSeek(true);
+            playerManager.loadClip(home, local);
+            playerManager.setExactSeek(false);
+            updatePreviewTransforms();
+            return;
+        }
+        // The edit took the one player away (a Still): the single-clip player holds nothing yet.
+        if (onePlayer && !playerManager.isGapless() && at == selectedClipIndex && !home.isImageClip()
+                && !home.isGeneratedSlide()) {
+            loadClipForPlayback(home, local);
+            playerManager.setPlaybackSpeed(home.getSpeedMultiplier(), home.isPitchCompensationEnabled());
+        }
+        seekForTheEditor(head);
+    }
+
     /** A film that was down to one clip has more again (Redo, a delete undone): one player for all of it, where it can. */
     private boolean backToOnePlayer(@NonNull String homeClipId, long local, boolean playOn) {
         if (playerManager == null || playerManager.isGapless()) return false;
@@ -3906,6 +3957,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (markerPopup != null) markerPopup.dismiss();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
         playheadHandler.removeCallbacks(playheadUpdater);
+        if (stillHolds()) {   // its timer runs on the wall's clock: coming back later it would play on by itself
+            stopImagePlayback();
+            loopStillExtensionStartMs = -1;
+        }
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -4167,6 +4222,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
                 final boolean fromCard = letGoOfTransition();   // its card was open: the clip's drawer takes its place
                 selectSegment(index);
+                filmClipHandles(index);
                 if (fromCard && index >= 0 && getSelectedClip() != null) showMasterFxDrawer(getSelectedClip());
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
@@ -4436,7 +4492,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // bake kicked before this resize discards its stale auto-promote (the old
                     // resize-revert race the parking commit called out).
                     rebuildGeneration++;
+                    boolean onePlayer = playerManager.isGapless();
                     playerManager.updateTrimBounds(clip);
+                    filmBackAtPlayhead(onePlayer);
                     playerManager.setExactSeek(false);
                 }
                 // PARKED: kickReverseBakeIfNeeded is a no-op while Clip.PING_PONG_PARKED (no bake is
@@ -4452,6 +4510,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // not the editor's own seek, nor the seek back when a held clip is put down where it was
                 if (!editorSeeking && !editorTimeline.isReorderMode()) justAdded().playheadMoved();
                 loopVisualOffsetMs = 0;
+                if (stillHolds()) stopImagePlayback();   // the hold was playing on the editor's timer: it stops as the film does
                 loopStillExtensionStartMs = -1;
                 // Only a real DRAG latches. A discrete seek (isDragging=false — a tap, a
                 // tap-a-word jump) has no matching drag-finished edge to clear it, so latching
@@ -8062,9 +8121,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else {
                 if (clip != null && clip.isGeneratedSlide()) { hideSlidePreview(); loadClipForPlayback(clip); }
                 if (playerManager == null) { markerPlaybackRequested = false; return; }
-                if (clip != null) playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
+                final long held = intoStillHold(clip, target);
+                if (clip != null) playerManager.seekInClip(clip, held >= 0 ? PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, target)
+                        : PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
                 resume = () -> {
                     if (!markerPlaybackRequested || isFinishing() || isDestroyed()) return;
+                    if (held >= 0) { startStillHold(held); return; }
                     playerManager.play(); updatePlayPauseButton(true);
                     playheadHandler.removeCallbacks(playheadUpdater); playheadHandler.post(playheadUpdater);
                 };
@@ -8477,8 +8539,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     playheadHandler.removeCallbacks(playheadUpdater);
                     playheadHandler.post(playheadUpdater);
                 }
-                // Don't override button state during audio-tail (video paused, audio playing)
-                if (!audioTailActive) {
+                // Don't override button state during audio-tail (video paused, audio playing), nor while a Still holds
+                if (!audioTailActive && !stillHolds()) {
                     updatePlayPauseButton(isPlaying);
                 }
                 // M-COMP-2: the overlay decoder must see every master play/pause EDGE —
@@ -8494,7 +8556,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Sync audio player with ExoPlayer state
                 if (isPlaying) {
                     syncAndPlayAudioPlayer();
-                } else if (!audioTailActive) {
+                } else if (!audioTailActive && !stillHolds()) {
                     pauseAudioPlayer();
                 }
             }
@@ -9796,7 +9858,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // except mid-blend, where the outgoing clip may have ended under a running blend.
                 boolean transportRolling = playerManager.isPlaying()
                         || (playerManager.getPlayWhenReady()
-                                && (!playerManager.isEnded() || transitionPlaybackActive));
+                                && (!playerManager.isEnded() || transitionPlaybackActive))
+                        || stillHolds();   // the player rests while a Still holds, and the film goes on
                 // STU-8 B-1: a tap while play is still STARTING is a pause too. Play waits up to 400 ms for the
                 // sound lanes; in that window no player is rolling yet, so the tap used to take the play branch
                 // again and the film started anyway (owner: "pause does not pause"). pauseAudioPlayer() below is
@@ -9806,6 +9869,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (!transportRolling && !audioTailActive) FLog.d(TAG, "Pause tap while play was still starting: the start is called off");
                     final boolean pausedInSoundTail = audioTailActive;   // past the last picture: the clock is not the player's
                     final boolean pausedInsideBlend = transitionPlaybackActive;
+                    final boolean pausedInHold = stillHolds();   // the playhead is where the timer took it
                     audioTailActive = false;
                     playIntent.pauseTapped();
                     playerManager.pause();
@@ -9816,8 +9880,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // the playhead — which is what "stop doesn't stop" looked like on device.
                     stopImagePlayback();
                     updatePlayPauseButton(false);
+                    if (pausedInHold) { loopStillExtensionStartMs = -1; loopVisualOffsetMs = 0; }
                     if (pausedInsideBlend) restInsideBlend();   // STU-8d: the blend stops with the film
-                    else if (!pausedInSoundTail) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
+                    else if (!pausedInSoundTail && !pausedInHold) restOnPicture();   // STU-8c: the playhead goes to the frame that is on screen
                 } else {
                     playTapped(tapAt);
                     lookAtPreviewWay();
@@ -9893,6 +9958,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (playClip != null && playClip.isImageClip() && playerManager.isGapless()) {
                             playerManager.loadClip(playClip);
                         }
+                        final long held = intoStillHold(playClip, playheadMs);
+                        if (held >= 0) relativePlayheadMs = PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, playheadMs);
                         if (playClip != null) {
                             playerManager.seekInClip(playClip, relativePlayheadMs);
                         } else {
@@ -9904,7 +9971,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         audioLayerSync.armForPlay(armPh, () -> {
                             final boolean go = playIntent.mayStartByItself();
                             playIntent.startRan();
-                            if (go) playerManager.play();
+                            if (go && held >= 0) startStillHold(held);
+                            else if (go) playerManager.play();
                         });
                     }
                 }
@@ -11331,7 +11399,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // RANK-1c: a user loop edit rebuilds the playlist — advance the generation so any
             // in-flight bake kicked before this edit discards its stale auto-promote.
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
         }
         // L2: if this made the clip PING_PONG, kick the off-main reverse bake now; when it lands it
         // rebuilds the gapless playlist for a TRUE reverse leg (until then, forward-tail fallback).
@@ -11368,7 +11438,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!clip.isImageClip()) {
             // RANK-1c: user loop edit → advance the rebuild generation (see applyLoopMode).
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
         }
         // L2: extendLoop doesn't change the trim range (only before/after ms), so the reverse-bake
         // key is unchanged — but if this clip is PING_PONG and not yet baked, ensure a bake is in
@@ -11950,32 +12022,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * NEVER per slider tick, which would thrash the engine), re-bake the snapshot through the SAME
      * funnel structural edits use ({@link #resyncGaplessAfterStructuralEdit} → {@code
      * rebuildGaplessResumingAt}): it no-ops off the gapless path, bumps {@code rebuildGeneration},
-     * and homes the playhead to the edited clip preserving play/pause.</p>
-     *
-     * <p>Homes at the still-current SOURCE position, the unit the engine's seekInClip takes, so
-     * the same source frame stays on screen instead of jumping.</p>
+     * and homes the player to the playhead's own frame, preserving play/pause.</p>
      *
      * <p>No-op on the legacy single-clip path: there {@code setPlaybackSpeed} applies live via
      * {@code player.setPlaybackParameters} and needs no rebuild — leaving that path untouched.</p>
      */
     private void commitClipSpeedToGaplessEngine(@Nullable Clip clip) {
         if (clip == null || playerManager == null || !playerManager.isGapless()) return;
-        // Home to the clip the PLAYHEAD is actually in, which is not necessarily the clip
-        // whose speed was edited: the sheet stays open across a scrub (the other drawers
-        // deliberately track it), so the user can move the playhead into another segment
-        // before dismissing. lastSourcePositionInSegmentMs then belongs to THAT segment, and
-        // homing it against the edited clip would land at an unrelated offset — a visible
-        // jump. In the ordinary case the two are the same clip and this is unchanged.
-        Clip home = getSelectedClip();
-        if (home == null) home = clip;
-        // lastSourcePositionInSegmentMs is a SOURCE-domain offset from the clip's in-point
-        // (see updateCurrentTimeDisplay), and the engine's seekInClip takes SOURCE ms too (see
-        // GaplessSeekMap: "timeline ms x speed"). It used to be divided by the speed first, so
-        // committing 1.5x mid-clip re-homed the video a third of the way back and yanked the
-        // playhead (and every audio lane following it) backwards. Passed as is, the same frame
-        // stays on screen.
+        // Home to the PLAYHEAD's own clip and moment (STU-prevblack). It was the selected clip at the source time shown
+        // before the edit: a clip made faster can end before the playhead, which is in the next clip by then, and the
+        // preview stayed on the old clip's frame while the film has the next one there. While it plays the two agree: the
+        // clock already reads the player at the new speed. The unit is film ms, as the engine's seekInClip takes.
+        Timeline tl = project.getTimeline();
+        long head = editorTimeline.getPlayheadPositionMs();
+        int at = PreviewClock.clipAt(tl, head);
+        if (at < 0) return;
         boolean wasPlaying = playerManager.getPlayWhenReady();
-        resyncGaplessAfterStructuralEdit(home.getId(), lastSourcePositionInSegmentMs, wasPlaying);
+        resyncGaplessAfterStructuralEdit(tl.getClip(at).getId(), PreviewClock.seekMediaMs(tl, at, head), wasPlaying);
+        playerManager.syncGaplessCurrentClip(tl.getClip(at));
+        updatePreviewTransforms();
     }
 
     /**
@@ -13044,7 +13109,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * AV4: open the "Waveform visualizer" settings sheet, bound to the timeline's LIVE
      * {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} so every control edits (and the
-     * sheet persists) the same instance the renderer draws from. The sheet's listener routes back
+     * project keeps) the same instance the renderer draws from. The sheet's listener routes back
      * into the timeline: crossover changes re-extract, cheap knobs re-shape/redraw.
      */
     private void openWaveformVisualizerSheet() {
@@ -13052,10 +13117,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.waveform.TapeWaveformStyle style = editorTimeline.getTapeStyle();
         com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet sheet =
                 com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet.newInstance(style);
-        sheet.setListener(crossoversChanged -> {
-            if (editorTimeline != null) editorTimeline.onTapeStyleChanged(crossoversChanged);
+        sheet.setListener(new com.fadcam.ui.faditor.waveform.WaveformVisualizerSettingsSheet.Listener() {
+            @Override public void onStyleChanged(boolean crossoversChanged) { editorTimeline.onTapeStyleChanged(crossoversChanged); }
+
+            @Override public void onKept(@NonNull String look) {
+                String was = project == null ? null : project.getTimeline().getTapeLook();
+                if (project == null || look.equals(was)) return;
+                keepTapeLook(look);
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tape_look_undo),
+                        () -> keepTapeLook(look), () -> keepTapeLook(was)));
+            }
         });
         sheet.show(getSupportFragmentManager(), "waveformVisualizer");
+    }
+
+    private void keepTapeLook(@Nullable String look) {
+        // The undo step is recorded by the caller, the sheet's onKept; Undo and Redo come through here themselves.
+        if (project == null) return;
+        project.getTimeline().setTapeLook(look);
+        editorTimeline.takeTapeLook();
+        scheduleAutoSave();
     }
 
     // ── Audio ─────────────────────────────────────────────────────────
@@ -13209,7 +13290,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player = new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
                     this, sound, /* projectRate: preview needs no container resample */ -1,
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                    sound.isVoiceFxEnabled());   // as the export asks it, so what is heard is what is written
+                    sound.isVoiceFxEnabled(),   // as the export asks it, so what is heard is what is written
+                    () -> project == null ? 1f : project.getTimeline().getAudioGroups().gainFor(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(sound.getLayerId())));
             player.prepareAsync();
             return player;
         } catch (Exception e) {
@@ -14989,6 +15072,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.post(playheadUpdater);
     }
 
+    /** A Still holds its last frame and the film goes on: the editor's timer plays it, as it plays a picture clip. */
+    private boolean stillHolds() { return imagePlaybackActive && loopStillExtensionStartMs >= 0; }
+
+    /** How far {@code ms} of the timeline is into this clip's held last frame; -1 when it is not in one. */
+    private long intoStillHold(@Nullable Clip clip, long ms) {
+        if (clip == null || clip.isImageClip() || clip.getLoopMode() != Clip.LOOP_MODE_STILL || clip.getLoopAfterMs() <= 0
+                || playerManager == null || playerManager.isGapless()) return -1L;
+        int at = project.getTimeline().getClips().indexOf(clip);
+        if (at < 0) return -1L;
+        long into = ms - project.getTimeline().getClipStartMs(at) - clip.getLoopBeforeMs() - clip.getTrimmedDurationMs();
+        return into < clip.getLoopAfterMs() ? Math.max(-1L, into) : -1L;
+    }
+
+    /**
+     * The held last frame plays from {@code intoMs} on; below 0 when the clip's last moments are still to go. The player
+     * rests, so nothing it reports keeps the clock going: without the timer the film stood still here for good.
+     */
+    private void startStillHold(long intoMs) {
+        loopStillExtensionStartMs = android.os.SystemClock.elapsedRealtime() - intoMs;
+        startImagePlayback(0L);   // before the player rests: its pause must find the hold playing
+    }
+
     /**
      * Stop image clip playback timer.
      */
@@ -15156,7 +15261,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // At STATE_ENDED, isPlaying() returns false, so the loop-restart
         // code must live OUTSIDE the isPlaying check or the clip freezes
         // on its last frame.
-        if (isAtEnd && clip.hasLoopExtension()) {
+        if ((isAtEnd || stillHolds()) && clip.hasLoopExtension()) {
             long currentPos = playerManager.getCurrentPosition();
             long trimmedDur = clip.getTrimmedDurationMs();
             long visualDuration = clip.getVisualDurationMs();
@@ -15276,42 +15381,46 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Still mode: player stays frozen on the last frame, but the
             // timeline playhead should advance through the after-extension
             // at real-time speed, then advance to the next clip.
-            if (loopStillExtensionStartMs < 0) {
-                loopStillExtensionStartMs = android.os.SystemClock.elapsedRealtime();
+            if (!stillHolds()) {
+                if (!playerManager.getPlayWhenReady()) return;   // paused at the clip's end: nothing plays on
+                // The end is told up to 150 ms early: the hold begins that much later, and shows the clip's last frame.
+                startStillHold(PreviewClock.editorSpan(clip.getSpeedMultiplier(), currentPos) - trimmedDur);
                 playerManager.pause();
+                playerManager.setExactSeek(true);
+                playerManager.seekInClip(clip, Math.max(0L, clip.getOutPointMs() - clip.getInPointMs() - PreviewClock.STILL_HOLD_BACK_MS));
+                playerManager.setExactSeek(false);
             }
             long elapsed = android.os.SystemClock.elapsedRealtime() - loopStillExtensionStartMs;
             long afterMs = clip.getLoopAfterMs();
             if (elapsed >= afterMs) {
                 loopStillExtensionStartMs = -1;
                 loopVisualOffsetMs = 0;
+                imagePlaybackActive = false;
                 Timeline timeline = project.getTimeline();
                 int nextIndex = selectedClipIndex + 1;
                 if (nextIndex < timeline.getClipCount()) {
                     advanceToSegment(nextIndex, true);
+                } else if (editorTimeline.getTimelineEndMs() > totalEffectiveMs()) {
+                    soundsGoOn();
                 } else {
+                    editorTimeline.setPlayheadPositionMs(totalEffectiveMs());
                     pauseAudioPlayer();
                     updatePlayPauseButton(false);
                     long totalMs = timeline.getTotalDurationMs();
                     timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
                 }
             } else {
-                loopVisualOffsetMs = elapsed;
+                loopVisualOffsetMs = Math.max(0L, elapsed);   // below 0 while the clip's last moments run out
                 long visualPosMs = clip.getLoopBeforeMs() + clip.getTrimmedDurationMs()
                         + Math.min(elapsed, afterMs);
                 Timeline tl = project.getTimeline();
                 // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
                 long cumul = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
                         ? tl.getClipStartMs(selectedClipIndex) : 0L;
-                long totalTimelineMs = editorTimeline.getTimelineEndMs();
-                float fraction = totalTimelineMs > 0
-                        ? (float) (cumul + Math.min(visualPosMs, visualDuration)) / totalTimelineMs
-                        : 0f;
-                fraction = Math.max(0f, Math.min(fraction, 1f));
-                lastUserPlayheadFraction = fraction;
-                editorTimeline.setPlayheadFraction(fraction);
-                updateCurrentTimeDisplay(clip.getTrimmedDurationMs()
-                        + Math.min(elapsed, afterMs));
+                // As a moment of the timeline: it went in as a part of the timeline where a part of the clip's file is
+                // asked for, so the playhead stood somewhere else while the frame was held (STU-stilllayers).
+                editorTimeline.setPlayheadPositionMs(cumul + Math.min(visualPosMs, visualDuration));
+                updateCurrentTimeDisplay(clip.getOutPointMs() - clip.getInPointMs());
             }
             return;
         }
@@ -15561,7 +15670,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // PING_PONG both advance the playhead as loopBefore + accumulated-rep-offset +
             // the current forward position within the trimmed pass. (The old ping-pong
             // decoupled-wall-clock / backward-pass mapping was removed with the -1f reverse.)
-            long visualPosMs = clip.getLoopBeforeMs() + loopVisualOffsetMs + position;
+            // position is film ms and the rest timeline ms: at 2x the playhead ran twice as fast (STU-stilllayers)
+            long visualPosMs = clip.getLoopBeforeMs() + loopVisualOffsetMs
+                    + PreviewClock.editorSpan(clip.getSpeedMultiplier(), position);
             long visDur = clip.getVisualDurationMs();
             if (visualPosMs > visDur) visualPosMs = visDur;
             // Find this clip's cumulative start on the timeline
@@ -15574,7 +15685,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     + " vPos=" + visualPosMs + " clipStart=" + clipStartMs
                     + " tlMs=" + timelineMs);
             editorTimeline.setPlayheadPositionMs(timelineMs);
-            displayTimeMs = visualPosMs;
+            displayTimeMs = PreviewClock.mediaSpan(clip.getSpeedMultiplier(), visualPosMs);
         } else if (playerManager.isGapless()) {
             // B1 — gapless timelineMs is the authoritative clock. Deriving the playhead
             // fraction from the stale selectedClipIndex's inPoint pins the head at the
@@ -19791,30 +19902,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * overlay views repositioned as the preview lays out.
      */
     /** Push the current overlays to the timeline so their layer bars show. */
-    /** AV3 one-time seed: guards {@link #applyDefaultAudioCollapseOnce} so it runs once per open. */
-    private boolean audioCollapseDefaultsApplied = false;
-
-    /**
-     * AV3 discovery default: the FIRST audio track loads expanded (full quad-band tape), the rest
-     * as thin collapsed bars the user taps to expand. Applied ONCE, only to audio tracks that have
-     * no persisted {@link com.fadcam.ui.faditor.layers.TrackFlags} yet — so a saved project's
-     * explicit collapse states and any later user toggle always win (and flag-pruning can't cause a
-     * re-collapse loop, since collapsed=true is non-default and survives pruning).
-     */
-    private void applyDefaultAudioCollapseOnce(@NonNull Timeline tl) {
-        if (audioCollapseDefaultsApplied) return;
-        java.util.List<com.fadcam.ui.faditor.layers.Track> audio = tl.getAudioTracks();
-        if (audio.isEmpty()) return; // nothing to seed yet — try again next sync
-        audioCollapseDefaultsApplied = true;
-        for (int i = 1; i < audio.size(); i++) {
-            String id = audio.get(i).getId();
-            if (tl.getTrackFlags(id) == null) {
-                tl.getOrCreateTrackFlags(id).collapsed = true;
-            }
-        }
-        tl.pruneDefaultTrackFlags();
-    }
-
     /** Guard for {@link #syncTrailingBlankForOverhang()}, which re-enters through this method. */
     private boolean syncingTrailingBlank = false;
 
@@ -19841,7 +19928,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 resolvingOpenEnds = true;
                 try { resolveSequenceOpenEnds(); } finally { resolvingOpenEnds = false; }
             }
-            applyDefaultAudioCollapseOnce(tl);
             // G5: attached visualizers re-derive their windows from their hosts' CURRENT
             // spans. Every edit path funnels through this sync, so time-riding is one call.
             tl.resyncAttachedVisualizers();
@@ -20311,7 +20397,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // RANK-1c: trim-edge drag rebuilds the playlist — advance the generation so a
             // bake kicked before this drag discards its stale auto-promote.
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
             // Restore fast keyframe seeking for normal scrubbing (we forced
             // EXACT during the trim-edge preview) and land on the new in-frame.
             playerManager.setExactSeek(false);
@@ -33716,6 +33804,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
     }
 
+    /** STU-bendmain: a main clip's bend, as the shared {@code MeshBendSeam} reads and writes it. Static bends only. */
+    @NonNull
+    private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner spineBendOwner(@NonNull Clip clip) {
+        return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
+                return com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip) ? null : clip.getMesh();
+            }
+            @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                if (com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip)) return;
+                clip.setMesh(m);
+            }
+            @Override public void installMeshCurve() { clip.installMeshCurve(); }
+            @Override public long meshLocalTime(long timelineMs) { return Math.max(0L, spineClipLocalMs(clip)); }
+            @Override public boolean hasMesh() { return clip.hasMesh(); }
+            @Override public boolean isArmed() { return false; }
+        };
+    }
+
     /** What a film clip's transform host needs from the editor. */
     @NonNull
     private com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge spineTransformBridge(@NonNull final Clip fixed) {
@@ -33798,12 +33904,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         previewHandlesOverlay.setPointHandles(null);
         previewHandlesOverlay.setVisibility(View.VISIBLE);
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
-        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(spineTransformBridge(clip)), roles);
-        // AFFINE ONLY — see the block comment above this method.
+        // STU-bendmain: THE BEND, through the seam pictures, sprites and a video on top use. The film draws it in
+        // ClipBendExportEffect and the preview in the same slot of its chain, over the box these handles hug.
+        // SPEC H kept the main clip bend-free while neither side could draw one.
+        final com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge bridge = spineTransformBridge(clip);
+        boolean bends = com.fadcam.ui.faditor.export.ClipBend.canBend(clip);
+        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(bridge,
+                bends ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
+                        spineBendOwner(clip),
+                        () -> overlayClockMs(lastPlayheadAbsoluteMs),
+                        bridge::onSpineTransformChanged)
+                        : null), roles);
+        // No corner pin on a main clip: neither side draws one, so Tilt and Free stay grey.
         v.setAffineOnly(true);
-        // SPEC H — spine stays bend-free: no pin/mesh render path in either surface.
-        v.setBendAvailable(false);
-        v.setBendVisible(false);
+        v.setBendAvailable(bends, bends ? null : getString(R.string.pip_bend_off_pins));
+        v.setBendVisible(bends && clip.hasMesh());
         // Double-tap keeps its meaning: open the selected object's editor.
         v.setOnDoubleTap(this::showClipMenuForSelection);
         v.bringToFront();
@@ -34967,7 +35082,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Same rule Timeline#getTotalDurationMs uses for the video half, loop extensions included.
         long masterEndMs = project.getTimeline().getVideoTrackDurationMs();
         long absoluteMs = editorTimeline.getPlayheadPositionMs();
-        return absoluteMs > masterEndMs ? absoluteMs : segmentDerivedMs;
+        if (absoluteMs > masterEndMs) return absoluteMs;
+        // A Still holds one frame, so the player's position stands still with it: a clamp here too, and every layer
+        // stopped while the film's went on (STU-stilllayers).
+        Clip held = clipUnderPlayhead();
+        if (held != null && held.getLoopMode() == Clip.LOOP_MODE_STILL && held.hasLoopExtension()) return absoluteMs;
+        return segmentDerivedMs;
     }
 
     /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */
@@ -36692,6 +36812,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             // absolute-to-clip-local conversion for the whole editor.
                             return clipSpinePoseFor(
                                     segmentRelativeForAbsolute(Math.max(0L, absoluteMs)), out);
+                        }
+                        @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(
+                                long absoluteMs, @NonNull long[] clipMsOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.export.ClipBend.bends(clip)) return null;
+                            long inSegment = segmentRelativeForAbsolute(Math.max(0L, absoluteMs));
+                            float speed = clip.getSpeedMultiplier();
+                            clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
+                            return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
                         }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
@@ -57666,7 +57795,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long end = editorTimeline.getTimelineEndMs();
         int last = project.getTimeline().getClipCount() - 1;
         boolean atTrimEndOfLast = end <= totalEffectiveMs() && playerManager != null && playerManager.isAtTrimEnd()
-                && last >= 0 && editorTimeline.getSegmentAtPlayhead() == last;
+                && last >= 0 && editorTimeline.getSegmentAtPlayhead() == last
+                && intoStillHold(project.getTimeline().getClip(last), playheadMs) < 0;   // held: the film goes on yet
         return atTrimEndOfLast || (playerManager != null && playerManager.isEnded())
                 || (end > 0 && playheadMs >= end - END_REPLAY_EPSILON_MS);
     }

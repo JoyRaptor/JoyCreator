@@ -22,7 +22,7 @@ import java.util.List;
 
 /**
  * STATE walk (STU-botmarks): Joybot throws the first film away. The region and the bookmark in the second go with it as its layers do, and
- * one Undo puts clip, layer and marks back: with Studio open (Studio's own Undo button), with Studio shut (his Undo), and with the
+ * one Undo puts clip, layer and marks back (the black film Studio adds under a layer that lasts longer is not counted): with Studio open (Studio's own Undo button), with Studio shut (his Undo), and with the
  * layers left in their places, where the marks stay too. No AI is asked: his real tool is run as his chat runs it.
  */
 @RunWith(AndroidJUnit4.class)
@@ -40,7 +40,7 @@ public final class StateWalkBotMarksTest {
         for (TextOverlayItem o : p.getTimeline().getTextOverlays()) {
             if ("later".equals(o.getName())) b.append("later ").append(o.getStartMs()).append('-').append(o.getEndMs()).append("; ");
         }
-        return b.append(p.getTimeline().getClipCount()).append(" clips").toString();
+        return b.append(com.fadcam.ui.faditor.pick.FilmState.realCount(p.getTimeline())).append(" clips").toString();
     }
 
     private String inStudio() {

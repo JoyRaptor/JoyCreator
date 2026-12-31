@@ -133,7 +133,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     private static final int START_STICKY = Service.START_STICKY, START_NOT_STICKY = Service.START_NOT_STICKY;
 
-    private void stopSelf(int id) { host.stopSelf(id); }
+    /** Never while a film is being closed: the end of that looks itself whether the service is still needed. */
+    private void stopSelf(int id) {
+        if (!puttingAway) host.stopSelf(id);
+    }
 
     private void startForeground(int id, android.app.Notification n) { host.startForeground(id, n); }
 
@@ -158,6 +161,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private volatile EmptyTake emptyTake = new EmptyTake();   // one for each take
     /** The last take is being finished and closed. A new one begun now would be closed with it. */
     private volatile boolean puttingAway;
+    /** The picture between takes, asked for while the last film was being closed: it is begun when that is done. */
+    @Nullable private Intent pictureAsk;
+    /** A film that is not closed by then is left to its own thread, and the camera is free again. */
+    private static final long PUT_AWAY_AT_MOST_MS = 60_000L;
     /**
      * The newest thing asked of this service. It is always ended with this number, so that Android keeps it when a Start is
      * already on its way: ending it with that Start unanswered makes Android end the whole app. -1 = nothing asked yet.
@@ -1069,41 +1076,17 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             return START_STICKY;
         }
         if (Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(action)) {
-            if (isWorkingInProgress()) {
-                FLog.d(TAG, "Ignoring preview-only start: recording already active");
+            if (puttingAway) {
+                FLog.d(TAG, "The picture is asked for; it comes when the last film is closed");
+                pictureAsk = new Intent(intent);
                 return START_STICKY;
             }
-            if (previewOnlyActive) {
-                FLog.d(TAG, "Preview already active — handling surface change only (fullscreen transition)");
-                setupSurfaceTexture(intent);
-                if (previewSurface != null && previewSurface.isValid()) {
-                    ensurePreviewOnlyGlPipeline();
-                }
-                return START_STICKY;
-            }
-            setupSurfaceTexture(intent);
-            if (previewSurface == null || !previewSurface.isValid()) {
-                pendingPreviewOnlyStart = true;
-                previewOnlyActive = false;
-                pendingStartRecording = false;
-                recordingState = RecordingState.NONE;
-                FLog.d(TAG, "Preview-only start deferred: preview surface not ready yet");
-                return START_STICKY;
-            }
-            pendingPreviewOnlyStart = false;
-            previewOnlyActive = true;
-            pendingStartRecording = false;
-            recordingState = RecordingState.NONE;
-            sensesForPicture = intent.getBooleanExtra(EXTRA_STAMP_SENSES, false);
-            if (sensesForPicture) stamp.wake();
-            allForPicture = intent.getBooleanExtra(EXTRA_SHOW_ALL, false);
-            ensurePreviewOnlyGlPipeline();
-            openCamera();
-            broadcastOnPreviewOnlyStarted();
+            showPicture(intent);
             return START_STICKY;
         } else if (Constants.INTENT_ACTION_STOP_PREVIEW_ONLY.equals(action)) {
             boolean wasPreviewOnlyActive = previewOnlyActive;
             pendingPreviewOnlyStart = false;
+            pictureAsk = null;
             stopPreviewOnlyMode();
             if (!wasPreviewOnlyActive) {
                 // Idempotent stop: still notify UI to reconcile any stale local state.
@@ -1313,7 +1296,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         } else if (Constants.INTENT_ACTION_CHANGE_SURFACE.equals(action)) {
             // Handle surface changes for preview
             setupSurfaceTexture(intent);
-            if (pendingPreviewOnlyStart && previewSurface != null && previewSurface.isValid() && !isWorkingInProgress()) {
+            if (pictureAsk != null) pictureAsk.putExtras(intent);
+            if (!puttingAway && pendingPreviewOnlyStart && previewSurface != null && previewSurface.isValid() && !isWorkingInProgress()) {
                 FLog.d(TAG, "Starting deferred preview-only mode after valid surface arrived");
                 pendingPreviewOnlyStart = false;
                 previewOnlyActive = true;
@@ -1521,7 +1505,46 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         }
     }
 
+    /** The camera's picture between takes. */
+    private void showPicture(@NonNull Intent intent) {
+        if (isWorkingInProgress()) {
+            FLog.d(TAG, "Ignoring preview-only start: recording already active");
+            return;
+        }
+        if (previewOnlyActive) {
+            FLog.d(TAG, "Preview already active — handling surface change only (fullscreen transition)");
+            setupSurfaceTexture(intent);
+            if (previewSurface != null && previewSurface.isValid()) {
+                ensurePreviewOnlyGlPipeline();
+            }
+            return;
+        }
+        setupSurfaceTexture(intent);
+        if (previewSurface == null || !previewSurface.isValid()) {
+            pendingPreviewOnlyStart = true;
+            previewOnlyActive = false;
+            pendingStartRecording = false;
+            recordingState = RecordingState.NONE;
+            FLog.d(TAG, "Preview-only start deferred: preview surface not ready yet");
+            return;
+        }
+        pendingPreviewOnlyStart = false;
+        previewOnlyActive = true;
+        pendingStartRecording = false;
+        recordingState = RecordingState.NONE;
+        sensesForPicture = intent.getBooleanExtra(EXTRA_STAMP_SENSES, false);
+        if (sensesForPicture) stamp.wake();
+        allForPicture = intent.getBooleanExtra(EXTRA_SHOW_ALL, false);
+        ensurePreviewOnlyGlPipeline();
+        openCamera();
+        broadcastOnPreviewOnlyStarted();
+    }
+
     private void capturePhotoFromRecording() {
+        if (puttingAway) {                  // pressed in the moment before the page knew that the take is over
+            mainHandler.post(() -> JoyToast.warn(getApplicationContext(), R.string.capture_ui_photo_dropped, Toast.LENGTH_LONG).show());
+            return;
+        }
         boolean canCaptureFromSession =
                 recordingState == RecordingState.IN_PROGRESS
                         || recordingState == RecordingState.PAUSED
@@ -1692,6 +1715,12 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
         stamp.stop();
 
+        pictureAsk = null;
+        if (previewOnlyActive) {                // whoever shows that picture must not believe that it goes on
+            previewOnlyActive = false;
+            broadcastOnPreviewOnlyStopped();
+        }
+
         // Force recording to stop if somehow it's still active
         if (recordingState != RecordingState.NONE) {
             FLog.w(TAG, "Service being destroyed while recording is active. Forcing stop.");
@@ -1838,6 +1867,28 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         stopForeground(true);
         cancelNotification();
 
+        // What this take opened, and nothing that comes after it.
+        final CameraCaptureSession session = captureSession;
+        final CameraFilm film = glRecordingPipeline;
+        final java.util.concurrent.atomic.AtomicBoolean away = new java.util.concurrent.atomic.AtomicBoolean();
+        final ParcelFileDescriptor[] left = new ParcelFileDescriptor[2];     // still written to by a film that will not close
+        final Runnable closeLeft = () -> {
+            closeQuietly(left[0]);
+            closeQuietly(left[1]);
+        };
+        final Runnable tooLong = () -> {
+            if (away.getAndSet(true)) return;
+            FLog.e(TAG, "The film is not closed yet; its thread is left to it, and the camera is free again");
+            left[0] = safRecordingPfd;
+            left[1] = currentSegmentParcelFileDescriptor;
+            safRecordingPfd = currentSegmentParcelFileDescriptor = null;
+            captureSession = null;
+            glRecordingPipeline = null;
+            closeTheCamera();
+            putAway(false);
+        };
+        mainHandler.postDelayed(tooLong, PUT_AWAY_AT_MOST_MS);
+
         // Use a background thread for resource cleanup to avoid blocking the main
         // thread
         new Thread(() -> {
@@ -1847,15 +1898,15 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 broadcastOnRecordingStopped(began);
 
                 // First stop the capture session
-                if (captureSession != null) {
+                if (session != null) {
                     try {
                         FLog.d(TAG, "Stopping repeating request and closing capture session");
-                        captureSession.stopRepeating();
-                        captureSession.close();
+                        session.stopRepeating();
+                        session.close();
                     } catch (Exception e) {
                         FLog.e(TAG, "Error closing capture session", e);
                     } finally {
-                        captureSession = null;
+                        if (captureSession == session) captureSession = null;
                     }
                 }
 
@@ -1868,22 +1919,26 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 
                 // Stop and release the GL pipeline
                 long pictures = -1;      // -1: nobody knows, and then the file is judged by what is in it
-                if (glRecordingPipeline != null) {
+                if (film != null) {
                     try {
                         FLog.d(TAG, "Stopping the take's recorder");
-                        pictures = glRecordingPipeline.picturesWritten();
-                        glRecordingPipeline.stopRecording();
-                        pictures = Math.max(pictures, glRecordingPipeline.picturesWritten());
+                        pictures = film.picturesWritten();
+                        film.stopRecording();
+                        pictures = Math.max(pictures, film.picturesWritten());
                     } catch (Exception e) {
                         pictures = -1;
                         FLog.e(TAG, "Error stopping the take's recorder", e);
                     } finally {
-                        glRecordingPipeline = null;
+                        if (glRecordingPipeline == film) glRecordingPipeline = null;
                     }
                 }
 
                 // A file that got sound and not one picture is no take: it goes, and the person has been told.
                 final boolean kept = !ending.removeIfEmpty(this, pictures != 0) && began;
+                if (away.get()) {               // closed after all, long after: the rest belongs to whoever came since
+                    mainHandler.post(closeLeft);
+                    return;
+                }
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
                 if (fullMessage != 0) {
@@ -1948,101 +2003,111 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // REMUX: Removed as per user request (writing directly to .mp4 now)
                 // com.fadcam.media.VideoFileProcessor.CRASH_SAFE_EXTENSION cleanup check removed.
 
-                // Close the camera device last
-                if (cameraDevice != null) {
-                    try {
-                        FLog.d(TAG, "Closing camera device");
-                        cameraDevice.close();
-                    } catch (Exception e) {
-                        FLog.e(TAG, "Error closing camera device", e);
-                    } finally {
-                        cameraDevice = null;
-                        isCameraOpen = false;
-                    }
-                }
-
+                closeTheCamera();       // last
                 stamp.rest();
 
                 // Final cleanup on the main thread
                 mainHandler.post(() -> {
-                    // Release wake lock if held
-                    if (recordingWakeLock != null && recordingWakeLock.isHeld()) {
-                        try {
-                            recordingWakeLock.release();
-                            FLog.d(TAG, "Recording wake lock released");
-                        } catch (Exception e) {
-                            FLog.e(TAG, "Error releasing wake lock", e);
-                        }
-                    }
-
-                    // -----
-                    if (safRecordingPfd != null) {
-                        try {
-                            safRecordingPfd.close();
-                            FLog.d(TAG, "Closed SAF ParcelFileDescriptor after recording (background thread)");
-                        } catch (Exception e) {
-                            FLog.e(TAG, "Error closing SAF ParcelFileDescriptor (background thread)", e);
-                        }
-                        safRecordingPfd = null;
-                    }
-                    
-                    // ⚠️ CRITICAL: Close current segment PFD for video splitting (SAF mode)
-                    // This keeps the PFD alive during segment rollover to prevent EBADF errors
-                    if (currentSegmentParcelFileDescriptor != null) {
-                        try {
-                            currentSegmentParcelFileDescriptor.close();
-                            FLog.d(TAG, "Closed current segment ParcelFileDescriptor after recording");
-                        } catch (Exception e) {
-                            FLog.e(TAG, "Error closing current segment PFD", e);
-                        }
-                        currentSegmentParcelFileDescriptor = null;
-                    }
-                    // -----
-                    // Check if service can stop
-                    checkIfServiceCanStop();
-
-                    // Reset stopping flag
-                    isStopping = false;
-                    puttingAway = false;
-
-                    // Clear any pending recording start flag
-                    pendingStartRecording = false;
-
-                    // Send broadcast to notify that recording is complete so RecordsFragment can
-                    // refresh
-                    try {
-                        Intent recordingCompleteIntent = new Intent(Constants.ACTION_RECORDING_COMPLETE);
-                        recordingCompleteIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, kept);
-                        // Note: We don't have the specific URI here, but RecordsFragment will do a full
-                        // refresh
-                        sendBroadcast(recordingCompleteIntent.setPackage(getPackageName()));
-                        FLog.d(TAG, "Broadcasted ACTION_RECORDING_COMPLETE for list refresh");
-                    } catch (Exception e) {
-                        FLog.e(TAG, "Error broadcasting recording complete", e);
-                    }
-
+                    if (away.getAndSet(true)) return;
+                    mainHandler.removeCallbacks(tooLong);
+                    putAway(kept);
                     FLog.d(TAG, "stopRecording sequence completed successfully");
                 });
             } catch (Exception e) {
                 FLog.e(TAG, "Error in stopRecording cleanup thread", e);
+                if (away.get()) {
+                    mainHandler.post(closeLeft);
+                    return;
+                }
+                closeTheCamera();
                 mainHandler.post(() -> {
-                    isStopping = false;
-                    puttingAway = false;
-                    pendingStartRecording = false;
-
-                    // Send broadcast even on error so RecordsFragment can refresh and clear any
-                    // temp states
-                    try {
-                        Intent recordingCompleteIntent = new Intent(Constants.ACTION_RECORDING_COMPLETE);
-                        recordingCompleteIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, false);
-                        sendBroadcast(recordingCompleteIntent.setPackage(getPackageName()));
-                        FLog.d(TAG, "Broadcasted ACTION_RECORDING_COMPLETE (error case) for list refresh");
-                    } catch (Exception broadcastError) {
-                        FLog.e(TAG, "Error broadcasting recording complete on error", broadcastError);
-                    }
+                    if (away.getAndSet(true)) return;
+                    mainHandler.removeCallbacks(tooLong);
+                    putAway(false);
                 });
             }
         }, "RecordingStopThread").start();
+    }
+
+    private void closeTheCamera() {
+        final CameraDevice camera = cameraDevice;
+        cameraDevice = null;
+        isCameraOpen = false;
+        if (camera == null) return;
+        try {
+            FLog.d(TAG, "Closing camera device");
+            camera.close();
+        } catch (Exception e) {
+            FLog.e(TAG, "Error closing camera device", e);
+        }
+    }
+
+    private static void closeQuietly(@Nullable ParcelFileDescriptor file) {
+        if (file == null) return;
+        try {
+            file.close();
+        } catch (Exception e) {
+            FLog.e(TAG, "Error closing a film's file", e);
+        }
+    }
+
+    /** The last take is closed: the camera is free, and the picture between takes comes if it was asked for. Main thread. */
+    private void putAway(boolean kept) {
+        // Release wake lock if held
+        if (recordingWakeLock != null && recordingWakeLock.isHeld()) {
+            try {
+                recordingWakeLock.release();
+                FLog.d(TAG, "Recording wake lock released");
+            } catch (Exception e) {
+                FLog.e(TAG, "Error releasing wake lock", e);
+            }
+        }
+
+        // -----
+        if (safRecordingPfd != null) {
+            try {
+                safRecordingPfd.close();
+                FLog.d(TAG, "Closed SAF ParcelFileDescriptor after recording (background thread)");
+            } catch (Exception e) {
+                FLog.e(TAG, "Error closing SAF ParcelFileDescriptor (background thread)", e);
+            }
+            safRecordingPfd = null;
+        }
+
+        // ⚠️ CRITICAL: Close current segment PFD for video splitting (SAF mode)
+        // This keeps the PFD alive during segment rollover to prevent EBADF errors
+        if (currentSegmentParcelFileDescriptor != null) {
+            try {
+                currentSegmentParcelFileDescriptor.close();
+                FLog.d(TAG, "Closed current segment ParcelFileDescriptor after recording");
+            } catch (Exception e) {
+                FLog.e(TAG, "Error closing current segment PFD", e);
+            }
+            currentSegmentParcelFileDescriptor = null;
+        }
+        isStopping = false;
+        puttingAway = false;
+        pendingStartRecording = false;
+
+        final Intent ask = pictureAsk;
+        pictureAsk = null;
+        if (ask != null && recordingState == RecordingState.NONE) {
+            stopForeground(true);
+            showPicture(ask);
+        } else {
+            checkIfServiceCanStop();
+        }
+
+        // So that the Library looks again, and Capture knows that the camera is free
+        try {
+            Intent complete = new Intent(Constants.ACTION_RECORDING_COMPLETE);
+            complete.putExtra(Constants.EXTRA_RECORDING_SUCCESS, kept);
+            complete.putExtra(RecordingService.EXTRA_CLOSING, false);
+            sendBroadcast(complete.setPackage(getPackageName()));
+            FLog.d(TAG, "Broadcasted ACTION_RECORDING_COMPLETE for list refresh");
+        } catch (Exception e) {
+            FLog.e(TAG, "Error broadcasting recording complete", e);
+        }
     }
 
     private void pauseRecording() {
@@ -4697,6 +4762,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private void broadcastOnRecordingStopped(boolean began) {
         Intent broadcastIntent = new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED);
         broadcastIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, began);
+        broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
         sendBroadcast(broadcastIntent.setPackage(getPackageName()));
         FLog.d(TAG, "Broadcasted: BROADCAST_ON_RECORDING_STOPPED");
     }
@@ -4719,6 +4785,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         Intent broadcastIntent = new Intent(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK);
         broadcastIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_STATE, recordingState);
         broadcastIntent.putExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, previewOnlyActive);
+        broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
         // Include start time so late joiners (e.g., fragment after orientation change) can restore elapsed timer
         if (recordingState == RecordingState.IN_PROGRESS || recordingState == RecordingState.PAUSED) {
             broadcastIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, recordingStartTime);

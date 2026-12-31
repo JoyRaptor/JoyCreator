@@ -23,6 +23,8 @@ public class RecordingService extends Service {
     public static final String EXTRA_STAMP_SENSES = "STAMP_SENSES";
     /** The picture before a take shows all the camera sees, with the film in the middle of it. */
     public static final String EXTRA_SHOW_ALL = "SHOW_ALL";
+    /** In "stopped", in the answer to "how do you stand" and in "complete": whether the last film is still being closed. */
+    public static final String EXTRA_CLOSING = "CLOSING";
 
     @Nullable private CameraWork work;
 

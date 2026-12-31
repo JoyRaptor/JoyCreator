@@ -70,6 +70,32 @@ public final class CaptureRule {
         return !recorderRunning ? sinceCheckMs > ALIVE_CHECK_MS : !hasStartTime && sinceCheckMs > START_CHECK_MS;
     }
 
+    /** A film that is closed sooner than this is closed without a word. */
+    static final long SAVING_WORDS_MS = 500L;
+    /** A photo pressed while the last film is being closed waits this long for it, and no longer. */
+    static final long PHOTO_WAITS_MS = 5000L;
+
+    /** True while the picture says that the last film is being saved. */
+    public static boolean saysSaving(boolean closing, long closingForMs) {
+        return closing && closingForMs >= SAVING_WORDS_MS;
+    }
+
+    /** What becomes of a photo that was pressed while the last film was being closed. */
+    public enum Kept { WAIT, TAKE, FILM_TOO_LONG, NO_PICTURE }
+
+    /**
+     * It is taken as soon as the film is closed and the camera's picture is there; it never goes off long after the press.
+     *
+     * @param closing   the film is still being closed
+     * @param picture   the camera's own new picture is on screen
+     * @param pressedMs since the press
+     */
+    public static Kept kept(boolean closing, boolean picture, long pressedMs) {
+        if (closing) return pressedMs >= PHOTO_WAITS_MS ? Kept.FILM_TOO_LONG : Kept.WAIT;
+        if (pressedMs >= 2 * PHOTO_WAITS_MS) return Kept.NO_PICTURE;
+        return picture ? Kept.TAKE : Kept.WAIT;
+    }
+
     /**
      * D2 lights magenta while a take that started "on motion" or "on sound" is waiting: the recorder holds such a
      * take paused until something moves or is heard.

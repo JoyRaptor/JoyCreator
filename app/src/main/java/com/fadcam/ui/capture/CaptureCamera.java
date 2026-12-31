@@ -59,6 +59,10 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
+    /** The last take is over and its film is still being closed: the recorder has the camera, and shows nothing with it. */
+    boolean closing;
+    long closingSince;
+
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
 
@@ -164,6 +168,11 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
+                    closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
+                    break;
+                case Constants.ACTION_RECORDING_COMPLETE:
+                    if (!intent.hasExtra(RecordingService.EXTRA_CLOSING)) return;       // a photo was kept, or another recorder's
+                    closing(false);
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -171,6 +180,7 @@ final class CaptureCamera {
                     previewOnly = intent.getBooleanExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, false);
                     if (live()) times(intent);
                     else startedAt = pauseStartedAt = pausedTotal = 0L;
+                    closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -203,6 +213,16 @@ final class CaptureCamera {
         both = false;
         waitingToStart = null;
         startedAt = pauseStartedAt = pausedTotal = 0L;
+    }
+
+    private void closing(boolean is) {
+        if (is && !closing) closingSince = android.os.SystemClock.elapsedRealtime();
+        closing = is;
+    }
+
+    /** A recorder that went without a word has closed its film, or never will: nobody waits for it. */
+    void lookAtClosing(@NonNull Context c) {
+        if (closing && !serviceRunning(c)) closing(false);
     }
 
     /** A phone that runs one camera at a time has just said so (the recorder told the person): film with the big one. */
@@ -253,6 +273,7 @@ final class CaptureCamera {
         f.addAction(Constants.BROADCAST_ON_RECORDING_PAUSED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STOPPED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK);
+        f.addAction(Constants.ACTION_RECORDING_COMPLETE);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED);
         f.addAction(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);
@@ -302,6 +323,7 @@ final class CaptureCamera {
         if (!serviceRunning(c)) {
             previewOnly = false;
             ended();
+            closing(false);
             listener.onCameraChanged();
             return;
         }

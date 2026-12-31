@@ -69,7 +69,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private static final String PREF_BOTH_HINTS = "capture_ui_both_hints_shown";
     private static final long TICK_MS = 1000L;
     private static final long HINT_MS = 5000L;
-    private static final long PREVIEW_AFTER_TAKE_MS = 700L;
+    private static final long PREVIEW_AFTER_LENS_MS = 700L;
     private static final String TAG = "CaptureFragment";
     private static final long PREVIEW_RETRY_MS = 6000L;
     private static final long PREVIEW_MIN_GAP_MS = 1500L;
@@ -87,7 +87,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private FrameLayout picture, voiceSlot;
     private View cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
     private TextureView texture;
-    private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
+    private TextView eye, hint, fullHint, timePill, saving, torch, flip, pause, photo;
     private TextView[] modeButtons;
     private RecordButton record;
     private LensRow lensRow;
@@ -112,6 +112,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     /** A preview start was sent and not yet answered (keeps the ticker from sending it again). */
     private boolean previewAsked;
     private long previewAskedAt;
+    /** When a photo was pressed while the last film was being closed (0: none waits), and the pictures seen since it is. */
+    private long photoAskedAt;
+    private int photoPictures;
     private long aliveCheckedAt;   // when a take on screen was last checked against the recorder
     /** What the torch's place last showed (null: not yet): the torch, or in a take of the screen its sound. */
     @Nullable private String torchPainted;
@@ -164,6 +167,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private final Runnable previewAgain = this::syncPreview;
 
+    /** Twice a second, only while the last film is being closed or a photo waits for that, and only while this page shows. */
+    private final Runnable closingLook = this::lookAtClosing;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -198,6 +204,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         hint = v.findViewById(R.id.capture_hint);
         fullHint = v.findViewById(R.id.capture_full_hint);
         timePill = v.findViewById(R.id.capture_time_pill);
+        saving = v.findViewById(R.id.capture_saving);
         row = v.findViewById(R.id.capture_row);
         // Opened on Audio the row has no size yet: its buttons get their places when it first shows, or they lie on Record.
         row.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
@@ -305,6 +312,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
         recLine.setBackground(round(ContextCompat.getColor(c, R.color.s_live), dp(2)));
         timePill.setBackground(round(0x8C111114, dp(99)));
+        saving.setBackground(round(0x8C111114, dp(99)));
         eye.setBackground(oval(0x8C111114));
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
@@ -547,11 +555,13 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         main.removeCallbacks(ticker);
         main.removeCallbacks(previewAgain);
         main.removeCallbacks(hideHints);
+        main.removeCallbacks(closingLook);
+        photoAskedAt = 0L;                           // whoever left does not want it any more
         if (voice != null && mode == Mode.AUDIO) voice.onHidden();
         if (prompter != null) prompter.onLeave();
         if (c == null) return;
-        // Leaving lets the idle preview go.
-        if (!camera.live() && (camera.previewOnly || previewAsked)) {
+        // Leaving lets the idle preview go, and one that only waits for the last film to be closed.
+        if (!camera.live() && (camera.previewOnly || previewAsked || camera.closing)) {
             camera.stopPreview(c);
             previewAsked = false;
             CaptureCamera.torchOn = false;           // the light goes out with it
@@ -679,6 +689,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             main.removeCallbacks(previewAgain);
             return;
         }
+        if (camera.closing) {                      // it is asked for when the film is closed
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            return;
+        }
         boolean want = shown() && mode == Mode.CAMERA && previewOn() && cameraAllowed(c);
         if (want) {
             long now = SystemClock.elapsedRealtime();
@@ -780,7 +795,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             return true;
         }
 
-        @Override public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {}
+        @Override public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {
+            if (photoAskedAt > 0L && camera.previewOnly && !camera.closing && ++photoPictures == 3) lookAtClosing();
+        }
     };
 
     // ── the record row (F2, G3) ───────────────────────────────────────────────
@@ -800,6 +817,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             camera.stop(c);
             return;
         }
+        if (camera.closing) {
+            JoyToast.warn(c, R.string.camera_resources_cooldown, Toast.LENGTH_LONG).show();
+            return;
+        }
+        photoAskedAt = 0L;                         // the take comes first
         if (getActivity() instanceof MainActivity && !((MainActivity) getActivity()).captureReady()) {
             ((MainActivity) getActivity()).askForCapture(this::onRecordTapped);
             return;
@@ -825,6 +847,18 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void takePhoto() {
         Context c = requireContext();
         if (full != null) full.poke();
+        if (photoAskedAt > 0L) return;             // one is on its way already
+        if (camera.closing) {
+            photoAskedAt = SystemClock.elapsedRealtime();
+            photoPictures = 0;
+            JoyToast.makeText(c, R.string.capture_ui_photo_after, Toast.LENGTH_LONG).show();
+            lookAtClosing();
+            return;
+        }
+        photoNow(c);
+    }
+
+    private void photoNow(@NonNull Context c) {
         if (camera.photoFromRecorder(c)) return;
         try {
             Intent i = new Intent(c, com.fadcam.PhotoCaptureActivity.class);
@@ -832,6 +866,51 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             startActivity(i);
         } catch (Exception e) {
             JoyToast.error(c, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** What the last film's closing has come to: the words over the picture, and the photo that waits for it. */
+    private void lookAtClosing() {
+        main.removeCallbacks(closingLook);
+        Context c = getContext();
+        if (c == null || root == null) return;
+        boolean was = camera.closing;
+        camera.lookAtClosing(c);
+        if (was && !camera.closing) syncPreview();
+        paintSaving();
+        keptPhoto(c);
+        if (camera.closing || photoAskedAt > 0L) main.postDelayed(closingLook, CaptureRule.SAVING_WORDS_MS);
+    }
+
+    private void paintSaving() {
+        boolean says = mode == Mode.CAMERA
+                && CaptureRule.saysSaving(camera.closing, SystemClock.elapsedRealtime() - camera.closingSince);
+        saving.setVisibility(says ? View.VISIBLE : View.GONE);
+    }
+
+    /** The photo pressed while the film was being closed: taken with what is chosen now, or given up with a word. */
+    private void keptPhoto(@NonNull Context c) {
+        if (photoAskedAt <= 0L) return;
+        if (mode != Mode.CAMERA || camera.live() || !shown() || FilmLook.open()) {
+            photoAskedAt = 0L;                     // something else is wanted now
+            return;
+        }
+        // With the picture hidden the photo page opens the camera itself, as for any photo then.
+        boolean ready = !previewOn() || camera.previewOnly && photoPictures >= 3;      // the first may still be the old picture
+        switch (CaptureRule.kept(camera.closing, ready, SystemClock.elapsedRealtime() - photoAskedAt)) {
+            case TAKE:
+                photoAskedAt = 0L;
+                photoNow(c);
+                break;
+            case FILM_TOO_LONG:
+                photoAskedAt = 0L;
+                JoyToast.warn(c, R.string.capture_ui_photo_dropped, Toast.LENGTH_LONG).show();
+                break;
+            case NO_PICTURE:
+                photoAskedAt = 0L;
+                JoyToast.error(c, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                break;
+            default:
         }
     }
 
@@ -930,7 +1009,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         FLog.i(TAG, "lens pick " + row.get(at) + ": preview " + camera.previewOnly + ", restart " + restart);
         onCameraChanged();
         if (restart) {
-            startAgain();          // the preview was stopped to let go of the old lens: as after a take
+            startAgain();          // the preview was stopped to let go of the old lens
         }
         ranges();
         tick();
@@ -975,8 +1054,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         // syncPreview also answers the recorder's "preview stopped"; these are the backstops past its minimum gap.
         previewAsked = false;
         main.removeCallbacks(previewAgain);
-        main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
-        main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_TAKE_MS);
+        main.postDelayed(previewAgain, PREVIEW_AFTER_LENS_MS);
+        main.postDelayed(previewAgain, PREVIEW_MIN_GAP_MS + PREVIEW_AFTER_LENS_MS);
     }
 
     private void chosen() {
@@ -1038,12 +1117,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (wasLive && !live) {
             triggeredTake = false;
             previewAsked = false;
-            main.removeCallbacks(previewAgain);
-            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);   // let the recorder let go of the camera first
-        } else {
-            syncPreview();
         }
+        syncPreview();                             // after a take: once the recorder has closed the film and let the camera go
         wasLive = live;
+        lookAtClosing();
         tick();
     }
 
@@ -1126,6 +1203,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
 
         paintBoth();
+        paintSaving();
 
         // D2 and I3.
         whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away

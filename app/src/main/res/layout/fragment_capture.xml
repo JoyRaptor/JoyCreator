@@ -275,6 +275,26 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+            <!-- After Stop, in the clock's place: the film is still being closed. It only says so; it is no button. -->
+            <TextView
+                android:id="@+id/capture_saving"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="26dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginStart="56dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="56dp"
+                android:accessibilityLiveRegion="polite"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/capture_ui_saving"
+                android:textColor="@color/s_ink"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- H3 eye -->
             <TextView
                 android:id="@+id/capture_eye"

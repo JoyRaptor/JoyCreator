@@ -8,7 +8,6 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -95,7 +94,7 @@ public final class StateWalkPopupRoomsTest {
         Look.main(() -> d[0].dismiss());
         Look.sleep(2500);
         see(name + "-popup-closed", a, bars, wrong);
-        if (!bars) list(name + "-list", a, wrong);
+        list(name + "-list", a, wrong);
         BottomSheetDialog[] s = {null};
         Look.main(() -> {
             s[0] = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
@@ -147,9 +146,7 @@ public final class StateWalkPopupRoomsTest {
                 t.setTextColor(0xFFFFFFFF);
                 col.addView(t);
             }
-            pick[0] = new Spinner(a, Spinner.MODE_DROPDOWN);
-            pick[0].setAdapter(new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, new String[]{"TEST first", "TEST second"}));
-            col.addView(pick[0]);
+            pick[0] = com.fadcam.ui.faditor.export.ExportSheetParts.spinner(a, col, "TEST choice", new String[]{"TEST first", "TEST second"}, 0, 20);
             d[0] = StudioDialog.builder(a).kind(DialogKind.YES_NO).setTitle("TEST list").setView(col)
                     .setPositiveButton(R.string.studio_ui_close, null).setNegativeButton(R.string.studio_ui_cancel, null).show();
         });
@@ -157,8 +154,23 @@ public final class StateWalkPopupRoomsTest {
         Look.main(() -> pick[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, pick[0].getWidth(), pick[0].getHeight()), true));
         Look.sleep(800);
         int before = Look.placeNow(pick[0]).top;
-        look.tap(pick[0]);
-        Look.sleep(2000);
+        android.graphics.Rect at = Look.placeNow(pick[0]);
+        Look.tapAt(at.exactCenterX(), at.exactCenterY());
+        String[] was = {""}, is = {""};
+        long from = SystemClock.uptimeMillis();
+        while (SystemClock.uptimeMillis() < from + 2700) {
+            Look.main(() -> {
+                WindowInsets in = pick[0].getRootWindowInsets();
+                android.graphics.Rect seen = new android.graphics.Rect();
+                boolean any = pick[0].getGlobalVisibleRect(seen);
+                is[0] = "list " + (Look.first(v -> Look.says(v, "TEST second", true)) != null ? "OPEN" : "closed") + ", windows " + Look.roots().size()
+                        + ", pop-up in front " + pick[0].hasWindowFocus() + ", row at " + Look.place(pick[0]) + ", seen " + (any ? seen.toShortString() : "none")
+                        + ", clock " + in.isVisible(WindowInsets.Type.statusBars()) + ", buttons " + in.isVisible(WindowInsets.Type.navigationBars());
+            });
+            if (!is[0].equals(was[0])) look.info(name + " +" + (SystemClock.uptimeMillis() - from) + " ms: " + is[0]);
+            was[0] = is[0];
+            Look.sleep(20);
+        }
         int after = Look.placeNow(pick[0]).top;
         View[] second = {null};
         Look.main(() -> second[0] = Look.first(v -> Look.says(v, "TEST second", true)));

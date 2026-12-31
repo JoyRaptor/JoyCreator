@@ -358,6 +358,7 @@ public final class StateWalkFilmEndTest {
                 Look.sleep(3000);
                 String name = "past-" + past;
                 long at = e.s.head();
+                for (int k = 0; k < 10; k++) { Look.sleep(1000); long now = e.s.head(); if (now == at && k > 5) break; at = now; }   // it rests on its frame once that is decoded
                 h.look.info(name + ": paused when the playhead was seen at " + seen + ", it rests at " + at);
                 Bitmap b = e.s.settled(e.s.now(name), name, at + 2, 0.6);
                 h.look.shot(name);

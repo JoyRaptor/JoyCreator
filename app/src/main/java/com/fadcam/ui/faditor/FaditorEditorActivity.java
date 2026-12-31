@@ -19809,7 +19809,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean staysPast = playheadPastFilm && lastPlayheadAbsoluteMs > undoEndMs
                 && lastPlayheadAbsoluteMs <= Math.max(markerDurationMs(), editorTimeline.getTimelineEndMs());
         if (!staysPast && undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
-            lastPlayheadAbsoluteMs = undoEndMs - 1;
+            lastPlayheadAbsoluteMs = undoEndMs;
             seekForTheEditor(lastPlayheadAbsoluteMs);
         }
         if (staysPast) goPastFilm(lastPlayheadAbsoluteMs);

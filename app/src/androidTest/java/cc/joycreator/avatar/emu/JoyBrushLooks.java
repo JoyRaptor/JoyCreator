@@ -85,6 +85,30 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         if (seen("Done: let go of the selection") != null) letGo();
     }
 
+    private static android.widget.EditText field(android.view.View v) {
+        if (v instanceof android.widget.EditText && v.isShown()) return (android.widget.EditText) v;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+            android.widget.EditText f = field(((android.view.ViewGroup) v).getChildAt(i));
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    /** The pop-up once more with these words put in its field at once: over the looks' little pictures the emulator takes keys so slowly that Android ends the app. */
+    void again(String words) {
+        press("Text: type words");
+        check(Emu.find("The words to place on the drawing", 15_000) != null, "the pop-up is open again");
+        boolean[] in = {false};
+        Emu.ins().runOnMainSync(() -> {
+            for (android.view.View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                android.widget.EditText f = field(w);
+                if (f != null) { f.setText(words); in[0] = true; }
+            }
+        });
+        check(in[0], "\"" + words + "\" is in its field");
+        Emu.sleep(3000);
+    }
+
     /** The looks the drawing's words are in, one after the other. */
     String looksKept() {
         StringBuilder s = new StringBuilder();

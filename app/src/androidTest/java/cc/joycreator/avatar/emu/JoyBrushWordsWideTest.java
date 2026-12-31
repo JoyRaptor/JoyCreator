@@ -35,13 +35,6 @@ public class JoyBrushWordsWideTest extends JoyBrushLooks {
         return null;
     }
 
-    /** The pop-up once more, and its little pictures drawn first: with them the emulator is too busy to take the keys, and Android ended the app. */
-    private void again(String words) throws Exception {
-        press("Text: type words");
-        Emu.sleep(60_000);
-        type(words);
-    }
-
     @Test
     public void aLookIsNoWiderThanThePage() throws Exception {
         newDrawing("jb-words-wide");

@@ -197,6 +197,7 @@
   };
   // A file: its shape says what it is, its colour which device it is from.
   const sorts = {};
+  window.addEventListener('kn-note', () => touch());
   function sort(c, it, color, x, y, s) {
     const svg = PortalColour.fileIcon(PortalColour.kindOf(it.name, it.dir), color, s * 2);
     if (!sorts[svg]) { const img = sorts[svg] = new Image(); img.onload = touch; img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }
@@ -402,7 +403,8 @@
       oneScreen(c, d, ...now, i === at, 1);
       const cx = now[0] + now[2] / 2, room_ = i === at ? (crowd || all.length < 2 ? w * .7 : slots[i] + 14) : slots[i] + 12, size__ = i === at ? 15 : 12;
       const names = i === at || !crowd;
-      if (i === at && d.id === on.id) {
+      // Its name is the page's title. While a note lies over that, it stands here, for the pad below goes on moving this one.
+      if (i === at && d.id === on.id && !document.querySelector('.kn-n')) {
         if (d.power) { const probe = d.power.plugged ? 10 : d.power.charge <= 20 ? 36 : 19; power(c, d, cx - probe / 2, base + 24); }
       } else if (names) {
         c.font = SMALL[small](size__);

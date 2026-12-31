@@ -165,9 +165,11 @@ test('a removed device says by name who went with it', () => {
 
 test('what Joybot offers belongs to the page he is called on, and everything is one step further', () => {
   const d = { id: 'pc', name: 'Laptop', kind: 'computer', mine: true, state: 'online', path: 'direct' }, limits = { pins: 50, megabytes: 200, days: 0, list: 100, used: { pins: 12, megabytes: 33.6 } };
-  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits }, ids = o => o.rows.map(r => r.id);
+  const ways = { now: 'open', need: '', press: '', all: [['hand', 'When I add it'], ['open', 'When I open Joy Portal']] }, q = { d, ways, stay: false, limits, demote: true }, ids = o => o.rows.map(r => r.id);
   assert.deepStrictEqual(ids(H.options('omni', q)), ['way', 'pins']);
   assert.deepStrictEqual(ids(H.options('room', q)), ['friend:pc', 'forget:pc', 'stay']);
+  // An engine that cannot do it on all his devices is not offered it.
+  assert.deepStrictEqual(ids(H.options('room', { ...q, demote: false })), ['forget:pc', 'stay']);
   assert.deepStrictEqual(ids(H.options('files', q)), ['stay']);
   assert.deepStrictEqual(ids(H.options('device', q)), ['screen:pc', 'type:pc', 'send:pc', 'friend:pc', 'forget:pc']);
   assert.deepStrictEqual(ids(H.options('omni', { ...q, ways: { ...ways, need: 'One thing is missing.', press: 'Allow it' } })), ['way', 'allow', 'pins']);

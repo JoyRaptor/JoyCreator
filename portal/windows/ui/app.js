@@ -327,19 +327,21 @@ const P = {
 const OWN = '<p class="tip">Say so on both devices, and they share what you copy and can control each other. Off, it can only send files.</p>';
 const more = d => d.mine && S.devices.some(x => x.mine && x.id !== d.id); // "everywhere" means more than "only here"
 const K = window.PortalKnow;
-// Who sees this screen now: one line for all of them, and a Stop for each.
+// Who sees this screen now: one line for all of them, and an end for each: with several their names with a cross, for
+// "Stop Laptop" could mean the laptop.
 function watchers() {
   const L = S.watched || [], names = L.map(w => w.name || 'A device'), n = L.length;
   if (!n) return '';
-  return `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${X(n > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] : names[0])} ${n > 1 ? 'are' : 'is'} using this screen${L.some(w => w.hidden) ? ', and it is hidden from the room' : ''}. <span class="ends">${L.map((w, i) => btn(n > 1 ? 'Stop ' + names[i] : 'Stop', 'stopwatch:' + w.from, { c: 'hot' })).join('')}</span></p>`;
+  const hid = L.some(w => w.hidden) ? 'It is hidden from the room.' : '';
+  return `<p class="err seen" role="status" data-key="seen">${ic('frame', 18)} ${n > 1 ? `${hid} Using this screen:` : `${X(names[0])} is using this screen. ${hid}`} <span class="ends">${L.map((w, i) => btn(n > 1 ? names[i] : 'Stop', 'stopwatch:' + w.from, { c: 'hot', i: n > 1 ? 'close' : '', l: n > 1 ? names[i] + ': stop using this screen' : '' })).join('')}</span></p>`;
 }
 // Which of his devices know each other, as two pictures of them.
 const together = () => S.know == null || !K || !S.devices.some(d => d.mine) ? '' : K.html({ on: S.know, me: { kind: 'computer', color: colorObj('here') }, devices: S.devices }, k => `data-act="know:${k}"`);
 const lk = (says, act) => `<button type="button" class="lk" data-act="${act}">${X(says)}</button>`;
 // One device's lines: its question while one is open, else what can be done with it. Under its name in the list the words are short.
 const forgets = d => more(d) ? `<p>Remove ${X(d.name)}? Your files stay. Everywhere takes it off your other devices too, and Windows asks that it is you.</p><div class="row">${btn('Keep it', 'keep')}${btn('Only here', 'forget:' + d.id)}${btn('Everywhere', 'forgetall:' + d.id)}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>`;
-const deeds = (d, one) => S.sure === d.id ? forgets(d) : K && S.sure === 'f' + d.id ? `<p>${X(K.FRIEND.sure(d))}</p><div class="row">${btn(K.FRIEND.yes, 'friend:' + d.id, { c: 'hot' })}${btn(K.FRIEND.no, 'keep')}</div>`
-  : `<div class="lks">${!K ? '' : d.mine ? lk(one ? K.FRIEND.ask(d) : K.FRIEND.yes, 'sure:f' + d.id) : lk(one ? K.FRIEND.back(d) : 'This one is mine', 'mine:' + d.id)}${lk(one ? 'Forget ' + d.name : 'Forget it', 'sure:' + d.id)}</div>`;
+const deeds = (d, one) => S.sure === d.id ? forgets(d) : K && S.sure === 'f' + d.id ? `<p>${X(K.FRIEND.sure(d))}</p><div class="row">${btn(K.FRIEND.no, 'keep')}${btn(K.FRIEND.yes, 'friend:' + d.id, { c: 'hot' })}</div>`
+  : `<div class="lks">${!K || d.mine && !S.demote ? '' : d.mine ? lk(one ? K.FRIEND.ask(d) : K.FRIEND.yes, 'sure:f' + d.id) : lk(one ? K.FRIEND.back(d) : 'This one is mine', 'mine:' + d.id)}${lk(one ? 'Forget ' + d.name : 'Forget it', 'sure:' + d.id)}</div>`;
 const whose = (L, one) => (one ? '' : together()) + L.map(d => (K ? `${one ? '' : `<h3 class="gt" style="${tint(d.id)}">${X(d.name)}</h3>`}${d.mine ? '' : '<p class="tip">A friend’s device: it can only send files.</p>'}` : sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine)) + deeds(d, one)).join('');
 const groups = () => {
     const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to);
@@ -407,8 +409,8 @@ const act = {
   folder(j) { const v = [...S.jobs.values()].find(v => String(v.job) === j); if (v) run('open_folder', { name: v.name }); },
   landed: () => run('open_folder', { name: '' }),
   where: () => run('pick_folder').then(d => { if (d?.path) { S.folder = d.path; draw(); run('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }); } }),
-  // On all his devices at once; a program that cannot yet does it here.
-  friend(id) { S.sure = ''; cmd('demote', { id }).catch(() => cmd('set_mine', { id, mine: false })).then(refresh, e => showError(e.message)); },
+  // On all his devices at once.
+  friend(id) { S.sure = ''; cmd('demote', { id }).then(refresh, e => showError(e.message)); },
   know(k) { run('introduce', { on: k === 'on' }).then(r => { if (r) { S.know = r.on; draw(); } }); },
   mine(id) { const d = byId(id); if (d.mine) { run('set_mine', { id, mine: false }).then(refresh); return; } if (S.joy) Joy.close(); S.pair = { id, name: d.name, step: 'done', later: 1 }; }, notmine() { S.twin = null; act.own('0'); },
   sameno() { S.pair = S.twin = null; }, sameyes() { const q = S.twin; S.pair = S.twin = null; if (HandKeys.asks(q, S.devices)) run('forget', { id: q.old, everywhere: false }).then(r => { if (r) S.gone = wentWith(r, ''); refresh(); }); },
@@ -511,7 +513,7 @@ const Joy = {
     try { r = await cmd('joybot', { page: S.panel }); } catch { /* not there yet */ }
     Object.assign(this, { on: true, deaf: !r?.lines, lines: r?.lines || [], ideas: r?.ideas || [], busy: r?.busy || '', model: r?.model || '' });
     S.joy = true; S.group = S.sure = '';
-    askLimits(); K?.dress(); cmd('introduce').then(r => { S.know = typeof r?.on === 'boolean' ? r.on : null; draw(); }, () => {}); cmd('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }, () => {});
+    askLimits(); K?.dress(); cmd('introduce').then(r => { if (K) ({ on: S.know, demote: S.demote } = K.heard(r)); draw(); }, () => {}); cmd('shared').then(l => { if (Array.isArray(l)) { S.shared = l; draw(); } }, () => {});
     this.offer(at);
     // Asked for by name ("Is it yours?"), the card is what he came to see.
     if (!asked && this.lines.length > 1) this.lines = above(this.lines);
@@ -1047,7 +1049,7 @@ const on = {
   wallpaper({ to, jpeg }) { walls[to] = jpeg; draw(); },
   removed_by(m) { S.gone = wentWith(m); draw(); },
   // What another of his devices did for this one: said, never asked.
-  async introduced(d) { await refresh(); K?.note('added', { ...d, color: byId(d.id)?.color }, ['Remove', () => act.forget(d.id)]); },
+  async introduced(d) { await refresh(); K?.note('added', { ...d, color: byId(d.id)?.color }, ['Remove ' + d.name, () => act.forget(d.id)]); },
   async replaced(d) { await refresh(); K?.note('again', { ...d, color: byId(d.id)?.color }); },
   async demoted(d) { await refresh(); K?.note('friend', { ...d, color: byId(d.id)?.color }); },
   plays(l) { if (Array.isArray(l)) { S.plays = l; draw(); } },

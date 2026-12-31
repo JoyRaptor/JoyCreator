@@ -29,7 +29,9 @@ test('the last line of a folder stays', () => {
 test('a line is as full as the folder is there', () => {
   const { html } = M.draw(S(), 360, 500);
   assert.match(html, /stroke-dasharray="0.400 2"/);
-  assert.equal((html.match(/class="one"/g) || []).length, 1);
+  // At rest there are only lines. The arrow of a safe copy shows with the folder or device that is picked.
+  const arrows = s => (M.draw(s, 360, 500).html.match(/class="one"/g) || []).length, copy = S().lines.find(l => l.mode === 'copy');
+  assert.deepEqual([arrows(S()), arrows({ ...S(), pick: { folder: copy.folder } })], [0, copy.is === 'room' ? 0 : 1]);
   assert.ok(html.includes('&lt;Old&gt;') && !html.includes('<Old>'));
 });
 test('what is said of a line', () => {

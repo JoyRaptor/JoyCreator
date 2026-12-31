@@ -734,13 +734,13 @@
       clearTimeout(landT);
       landT = setTimeout(() => {                                  // several at once are one note
         const L = landed.splice(0), n = L.length, one = L[0];
-        K.put(n > 1 ? `${n > 3 ? `${n} folders` : K.list(L.map(x => x.name))} are now here too` : `${one.name} is now here too`, colorOf(one.from), n > 1 ? [] : [['Move it', () => ACT.move(one.id)], ['Not on this one', () => off(one.id, one.name)]]);
+        K.put(n > 1 ? `${n > 3 ? `${n} folders` : K.list(L.map(x => x.name))} are now here too` : `${one.name} is now here too`, colorOf(one.from), n > 1 ? [['OK', () => {}]] : [['Move it', () => ACT.move(one.id)], ['Not on this one', () => off(one.id, one.name)]], true);
       }, 600);
     });
-    o.on('folder_set_by', m => { load(); const f = m.device === 'here' && m.want === 'off' && data.folders.find(x => x.id === m.id); if (f && K) K.put(`${f.name} is no longer kept here. Its files stay`, colorOf(m.by), []); });
+    o.on('folder_set_by', m => { load(); const f = m.device === 'here' && m.want === 'off' && data.folders.find(x => x.id === m.id); if (f && K) K.put(`${f.name} is no longer kept here. Its files stay`, colorOf(m.by), [], true); });
     o.on('folder_map', askMap);
     const colorOf = id => (o.look().devices.find(d => d.id === id) || {}).color || null;
-    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here. What has arrived stays${r && r.path ? ' in ' + r.path : ''}.`); return load(); }, oops);
+    const off = (id, name) => cmd('folder_set', { id, device: 'here', want: 'off' }).then(r => { say(`${name} is not kept here. What has arrived stays${r && r.path ? ' in ' + r.path : ''}.`, () => cmd('folder_set', { id, device: 'here', want: 'on' }).then(load, oops)); return load(); }, oops);
     o.on('folder', load);
     o.on('folder_offer', load);
     o.on('folder_version', load);

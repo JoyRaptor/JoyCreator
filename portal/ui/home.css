@@ -93,7 +93,7 @@ ul.clips>li{position:relative;padding:0 0 7px calc(var(--n)*10px + 6px)}ul.clips
 .joybot{position:relative;background:#0f0b1c;border-radius:24px;padding:20px 22px 14px}.joybot h2{outline:0;margin:0 48px 8px 0}.joybot>.ib{position:absolute;right:12px;top:10px}
 .joybot .dl2{display:block}.joybot .dl2 button{display:flex;align-items:center;width:100%;min-height:50px;padding:0;border:0;border-top:1px solid #ffffff14;border-radius:0;background:none;text-align:left;font:600 15px Archivo,system-ui,sans-serif;font-stretch:112%}
 .joybot .dl2 .stay{border-top:0}.stay span{flex:1}.stay b{padding:4px 12px;border-radius:12px;background:#3a3749}.stay[aria-checked=true] b{background:#f2f0fb;color:#14111f}
-.joybot .stayw{margin:0 60px 14px 0;font-size:12.5px;color:#a8a3c0}
+.joybot [data-m=friendyes]{color:#ff78b8}.joybot .stayw{margin:0 60px 14px 0;font-size:12.5px;color:#a8a3c0}
 /* A sign alone: gray until it is lit. */
 .ib{display:grid;place-items:center;flex:none;width:44px;height:44px;background:none;border:0;color:#8d88a6}.ib.lit{color:#fff}
 .ic{width:20px;height:20px;fill:currentColor}.ic .s{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.ic .k{fill:#0b0a12}.ic .ks{fill:none;stroke:#0b0a12;stroke-width:1.8}

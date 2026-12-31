@@ -2546,6 +2546,8 @@ public class FxPreviewTextureView extends TextureView
             //       identity pose, and null skips the whole block — no pass, no ping-pong flip,
             //       no clear.
             if (!degraded) cur = drawSpineWithShutter(cur, vw, vh);
+            // 2b' — the main clip's MASK, after its place and before its fade: the film's slot (ClipPicture).
+            if (!degraded) cur = drawSpineMask(cur, vw, vh);
 
             // 2c — THE CLIP FADE / OPACITY, on the base picture and nothing else. After the
             //      crop, the grade and the spine FxStack; before the below-blend raster, the
@@ -3930,6 +3932,116 @@ public class FxPreviewTextureView extends TextureView
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[0][1]);
             GLES20.glViewport(0, 0, width, height);
         }
+    }
+
+    // ── STU-maskwhere: the main clip's mask, drawn as the film draws it (ClipMaskExportEffect) ──
+
+    /**
+     * The frame times the mask's cover. Nothing lies under the main track, so where the clip is cut away the frame is
+     * black (the owner, 12-30: "if I'm masking on a main track clip, I'm probably just trying to black something out").
+     * {@code uFaint} is MaskAids' floor, written by the editor only.
+     */
+    private static final String SPINE_MASK_FRAGMENT =
+            "#version 100\n"
+            + "precision mediump float;\n"
+            + "varying vec2 vFxUv;\n"
+            + "uniform sampler2D uTexSampler;\n"
+            + "uniform vec4 uGeo[__MASKN__];\n"
+            + "uniform vec2 uRot[__MASKN__];\n"
+            + "uniform float uCorner[__MASKN__];\n"
+            + "uniform float uFeather[__MASKN__];\n"
+            + "uniform float uOp[__MASKN__];\n"
+            + "uniform float uInvert;\n"
+            + "uniform float uFaint;\n"
+            + "uniform vec2 uTexel;\n"
+            + MaskSdf.GLSL_MASK_FN
+            + "void main() {\n"
+            + "  vec2 frame = vec2(1.0) / uTexel;\n"
+            + "  float inside = 0.0;\n"
+            + "  for (int i = 0; i < __MASKN__; i++) {\n"
+            + "    float sd = fxShapeSd(vFxUv, frame, uGeo[i], uRot[i], uCorner[i]);\n"
+            + "    float c = fxCoverageOf(sd, uFeather[i]);\n"
+            + "    if (i == 0) inside = c;\n"
+            + "    else if (uOp[i] > 1.5) inside = min(inside, c);\n"
+            + "    else if (uOp[i] > 0.5) inside = min(inside, 1.0 - c);\n"
+            + "    else inside = max(inside, c);\n"
+            + "  }\n"
+            + "  gl_FragColor = texture2D(uTexSampler, vFxUv) * max(fxMaskCover(inside, uInvert), uFaint);\n"
+            + "}\n";
+
+    /** The playhead clip's mask as it stands at the playhead (keys resolved), and whose it is. */
+    private static final class SpineMask {
+        final com.fadcam.ui.faditor.model.CompositingSpec spec;
+        @Nullable final String clipId;
+        SpineMask(com.fadcam.ui.faditor.model.CompositingSpec spec, @Nullable String clipId) {
+            this.spec = spec;
+            this.clipId = clipId;
+        }
+    }
+
+    @Nullable private volatile SpineMask spineMask;
+    /** One program per count of shapes, as a Pip's. */
+    private final android.util.SparseIntArray spineMaskPrograms = new android.util.SparseIntArray();
+    private boolean spineMaskFailed;
+
+    /** The playhead clip's mask, resolved at the playhead, or null for none. */
+    public void setSpineMask(@Nullable com.fadcam.ui.faditor.model.CompositingSpec resolved, @Nullable String clipId) {
+        if (resolved == null || !resolved.hasMasks()) {
+            if (spineMask == null) return;
+            spineMask = null;
+            requestFrame();
+            return;
+        }
+        spineMask = new SpineMask(resolved.copy(), clipId);
+        requestFrame();
+    }
+
+    /** The masked frame: {@code src} to the other slot, or {@code src} itself when there is no mask. */
+    private int drawSpineMask(int src, int vw, int vh) {
+        SpineMask m = spineMask;
+        if (m == null || spineMaskFailed) return src;
+        int fw = Math.max(1, Math.round(vw / texelScale)), fh = Math.max(1, Math.round(vh / texelScale));
+        float[] geo = MaskSdf.packShapes(m.spec, fw, fh);
+        int[] ops = MaskSdf.packOps(m.spec);
+        int n = Math.max(1, Math.min(MaskSdf.MAX_SHAPES, geo.length / MaskSdf.FLOATS_PER_SHAPE));
+        int program = spineMaskPrograms.get(n);
+        if (program == 0) {
+            program = buildProgram(FxGlSource.VERTEX_SHADER, SPINE_MASK_FRAGMENT.replace("__MASKN__", Integer.toString(n)));
+            if (program == 0) {
+                spineMaskFailed = true;
+                FLog.w(TAG, "The main clip's mask did not compile; the clip is drawn whole");
+                return src;
+            }
+            spineMaskPrograms.put(n, program);
+        }
+        float[] g4 = new float[n * 4], r2 = new float[n * 2], co = new float[n], fe = new float[n], op = new float[n];
+        for (int i = 0; i < n; i++) {
+            int o = i * MaskSdf.FLOATS_PER_SHAPE;
+            System.arraycopy(geo, o, g4, i * 4, 4);
+            r2[i * 2] = geo[o + 4];
+            r2[i * 2 + 1] = geo[o + 5];
+            co[i] = geo[o + 6];
+            fe[i] = geo[o + 7];
+            op[i] = i < ops.length ? ops[i] : 0f;
+        }
+        int dst = src == 0 ? 1 : 0;
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+        GLES20.glViewport(0, 0, vw, vh);
+        GLES20.glClearColor(0f, 0f, 0f, 0f);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        GLES20.glUseProgram(program);
+        bindQuad(program);
+        setSampler(program, "uTexSampler", targets[src][0], 0, true);
+        PipGl.setF4v(program, "uGeo", g4, n);
+        PipGl.setF2v(program, "uRot", r2, n);
+        PipGl.setF1v(program, "uCorner", co, n);
+        PipGl.setF1v(program, "uFeather", fe, n);
+        PipGl.setF1v(program, "uOp", op, n);
+        setF(program, "uInvert", m.spec.invertMasks ? 1f : 0f);
+        setF(program, "uFaint", com.fadcam.ui.faditor.tools.MaskAids.faintOf(m.clipId));
+        setF2(program, "uTexel", 1f / fw, 1f / fh);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        return dst;
     }
 
     // ── STU-bendmain: the main clip's bend, drawn as the film draws it (ClipBendExportEffect.Place) ──

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 424 points**
+**Total open: 422 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 99 |
+| Studio | 97 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **424** |
+| **Total** | **422** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (99)
+## Studio (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-tapeheard | The tape shows what sound cards did (the owner agreed the plan 12-30): at most two tapes per sound, the source and "what you hear" through the cards on now; never one per card or combination; the last few chains in a small capped cache; visible stretch first with a lead-in, the rest behind, stopped when a card changes; group and mix cards not shown; clip caps go by the processed tape. Step one: measure a 60 minute file through echo, compressor and EQ before any drawing code; fallback: processed tape for the visible stretch only | 5 | owner, 12-30 night | open |
 | STU-w-rowsopen | MENDED and landed 12-31: every sound's row is open with its waveform after adding and after reopening; a folded row shows the sound's name and stays as the person left it; from the fourth open row on they share the height of three (down to 24 dp each). Old projects' rows saved folded stay folded (the old automatic folds cannot be told from a person's); one tap opens a row for good. Left: a phone, a tablet, sideways; more than six sounds | 1 | owner, 12-30 night | open |
 | STU-flipturn | MENDED and landed 12-30: on a clip turned a quarter, Flip horizontal mirrors left to right and Flip vertical top to bottom, as seen; saved projects keep their look. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
-| STU-w-overlayadd | Add > Video overlay opens Android's folder access screen for the whole phone, so no video can be put on top without granting it, while "Video clip" and New project use the app's own list (M4). The top pin "Media browser" opens the same screen (M3). Both should use our own chooser | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-overlayadd | MENDED and landed 12-31: Add > Video overlay > "Browse device" opens our own "Add a film"; the chosen film lands at the playhead, on the timeline and in the preview, Undo and Redo work; the "Media browser" pin opens the person's own things. "Choose folder" and "Use Android's picker instead" still lead to Android's screens, by choice. Left: a phone; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-newunder | MENDED and landed 12-31 (owner's ruling 12-30): a new text, effect layer, video overlay or sprite lands on the top row; a copy lies directly under its original and is drawn under it, the original stays selected; a copy is named "X copy", then "X copy 2" (this replaces the 10-14 ruling that copies keep the name); Joybot's copy the same; film clips and sounds as before. One switch for the Photoshop way: OnTop.COPY_ABOVE. Left: a phone; only text and one picture are walked; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-smalldrawers | MENDED and landed 12-31: with "Reorder all clips" open, the Move drawer's up arrow or Undo of a cut closed the app, and after Redo of a cut the new clip was missing; the window now redraws with the film's clips, closes when one is left; tiles moved but not confirmed are forgotten when the film changes. Left: a phone, a tablet; unwalked: Redo of a delete, Joybot changing the film, the drawer's left and right arrows, a film change while a tile is held | 1 | Surface, 12-31 | open |
 | STU-reorderstrip | Seen, not touched: the tool strip under the timeline stays visible while the Reorder window is open (onReorderModeChanged, FaditorEditorActivity about 5044, probably hides the wrong view); after Undo leaves one clip the Move drawer's "Send to start" and "Move one left" still look usable | 2 | Surface, 12-31 | open |
@@ -1459,3 +1459,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 JB-wordsfreeze mended, 3 to 1. Total 420
 - 2026-12-31 JB-wordswide mended, 1 to 1; new JB-wordsrefit 2. Total 422
 - 2026-12-31 STU-stillkey mended, 2 to 1; new STU-exportkilled 3. Total 424
+- 2026-12-31 STU-w-overlayadd mended, 3 to 1. Total 422

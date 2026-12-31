@@ -33,7 +33,7 @@ import java.util.List;
 public final class StateWalkTimerHandTest {
     private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H, YELLOW = 0xFFFFE000;
     private static final float Y = 0.75f, SIZE = 0.2f, HALF = 0.16f;
-    private static final String WORDS = "the wide river", LOOK = "TEST walk yellow";
+    private static final String WORDS = "A Wide Sea", LOOK = "TEST walk yellow";
     private static final String OFF = "Show the words you typed", DOWN = "Turn the title into a countdown",
             UP = "Turn the title into a counter that goes up", MINUTES = "Show or hide: Minutes", SECONDS = "Show or hide: Seconds";
     /** Every string the walk may meet; each is a plain title of its own second. */
@@ -43,6 +43,8 @@ public final class StateWalkTimerHandTest {
     private StateWalkMaskHand h;
     private StateWalkTitleHand t;
     private final Bitmap[] plain = new Bitmap[READS.length];
+    /** The same words all in full capitals. */
+    private Bitmap capitals;
 
     /** One font and one place for all, so only the letters differ. */
     private static TextOverlayItem title(FaditorProject p, String name, String words, int colour, long from, long to) {
@@ -57,7 +59,18 @@ public final class StateWalkTimerHandTest {
         return o;
     }
 
-    private static StyleSpan part(int from, int to) { return new StyleSpan(from, to); }
+    /** The words, one part yellow and slanted, one in another font and underlined. */
+    private static TextOverlayItem words(FaditorProject p, String name, String letterCase, long from, long to) {
+        TextOverlayItem o = title(p, name, WORDS, 0xFFFFFFFF, from, to);
+        o.setTextCase(letterCase);
+        StyleSpan wide = new StyleSpan(2, 6), sea = new StyleSpan(7, 10);
+        wide.fillColor = YELLOW;
+        wide.italic = true;
+        sea.underline = true;
+        sea.fontFamily = "mono";
+        o.setStyleSpans(new ArrayList<>(Arrays.asList(wide, sea)));
+        return o;
+    }
 
     // ── the eye ──────────────────────────────────────────────────────────
 
@@ -180,25 +193,22 @@ public final class StateWalkTimerHandTest {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-timer-hand")) {
             h = hand;
             t = new StateWalkTitleHand(h);
-            FaditorProject digits = StateWalkMaskHand.film("plain digits", READS.length * 1000);
+            FaditorProject digits = StateWalkMaskHand.film("plain digits", READS.length * 1000 + 1000);
             for (int i = 0; i < READS.length; i++) title(digits, "plain " + i, READS[i], 0xFFFFFFFF, i * 1000L, i * 1000L + 1000);
+            words(digits, "full capitals", TextOverlayItem.CASE_ALL_CAPS, READS.length * 1000L, READS.length * 1000L + 1000);
             h.open(digits);
             for (int i = 0; i < READS.length; i++) plain[i] = t.see(i * 1000L + 500, "0-plain");
+            capitals = t.see(READS.length * 1000L + 500, "0-full-capitals");
             h.look.step("0-the-plain-digits-are-told-apart", () -> {
                 for (int i = 0; i < READS.length; i++) if (!READS[i].equals(read(plain[i]))) throw new AssertionError(READS[i] + " reads " + read(plain[i]));
             });
 
             FaditorProject p = StateWalkMaskHand.film("timer by hand", 13_000);
-            TextOverlayItem made = title(p, "title", WORDS, 0xFFFFFFFF, 1000, 6000);
-            StyleSpan wide = part(4, 8), river = part(9, 14);
-            wide.fillColor = YELLOW;
-            wide.italic = true;
-            river.underline = true;
-            river.fontFamily = "mono";
-            made.setStyleSpans(new ArrayList<>(Arrays.asList(wide, river)));
+            words(p, "title", TextOverlayItem.CASE_SMALL_CAPS, 1000, 6000);
             h.open(p);
             Bitmap words = t.see(2500, "1-words");
             String before = said();
+            h.look.step("1-small-capitals", () -> smallCapitals(words));
 
             open(2500);
             h.look.shot("drawer-words");
@@ -342,7 +352,16 @@ public final class StateWalkTimerHandTest {
             double off = StateWalkMaskHand.off(b, words);
             h.look.info(step + ": the picture differs on " + StateWalkTitleHand.pct(off));
             if (off > 0.004) throw new AssertionError("the picture differs on " + StateWalkTitleHand.pct(off));
+            smallCapitals(b);
         });
+    }
+
+    /** Not the same words in full capitals. */
+    private void smallCapitals(Bitmap b) {
+        if (!TextOverlayItem.CASE_SMALL_CAPS.equals(h.item("title").getTextCase())) throw new AssertionError("the case is " + h.item("title").getTextCase());
+        double off = StateWalkMaskHand.off(b, capitals);
+        h.look.info("beside full capitals the picture differs on " + StateWalkTitleHand.pct(off));
+        if (off < 0.01) throw new AssertionError("they are full capitals: differs on " + StateWalkTitleHand.pct(off));
     }
 
     private static String clear() { return Look.app().getString(R.string.faditor_text_selection_clear); }

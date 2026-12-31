@@ -57104,16 +57104,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final Uri file = at;
             final long lasts = ms;
             final String called = shownFileName(picked);
+            final boolean heard = ms > 0 && cc.joycreator.sound.SoundCopy.hasSound(this, file);
             runOnUiThread(() -> {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (lasts <= 0) JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
-                else putFilmInPlaceOf(id, file, called, lasts);
+                else putFilmInPlaceOf(id, file, called, lasts, heard);
             });
         });
     }
 
-    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs) {
+    /** @param heard whether the other film has a sound of its own */
+    private void putFilmInPlaceOf(@NonNull String id, @NonNull Uri file, @Nullable String called, long lastsMs, boolean heard) {
         final Timeline tl = project.getTimeline();
         Clip found = findClipById(id);
         if (found == null) for (Clip c : tl.getOverlayClips()) if (id.equals(c.getId())) found = c;
@@ -57131,6 +57133,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         now.setCleanSoundFile(null);
         now.setParkedCleanSound(null);
         now.setCleanSoundKind(null);
+        // "Extract audio" leaves a clip off AND at level 0: turned on in Volume, the new film would still be silent.
+        if (now.isAudioMuted() && now.getVolumeLevel() == 0f) now.setVolumeLevel(1f);
         resolvableCache.clear();
         final int at = tl.indexOfClip(was);
         if (at < 0) {   // a film on a layer
@@ -57159,7 +57163,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
-                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
+                R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced,
+                // It stays off: an extracted sound still lies on its lane and would be doubled. A film on a layer comes without sound anyway.
+                at >= 0 && heard && now.isAudioMuted() ? getString(R.string.film_sound_off) : null);
     }
 
     /** The tab that opens the words went with them; it comes back with them. */
@@ -57205,15 +57211,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * before onResume, which may say that a film was saved, and one message takes the other's place: this one waits its turn.
      *
      * @param still whether the new file is still there; an Undo meanwhile leaves nothing to say
+     * @param more  one thing more to say of the new file, or null (STU-replsilent)
      */
-    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
+    private void sayReplaced(@NonNull java.util.function.BooleanSupplier still, boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced, @Nullable String more) {
+        final String gone = words || cuts ? getString(words ? wordsGone : cutsGone) : null;
+        final String warn = gone == null ? more : more == null ? gone : gone + " " + more;
         new Runnable() {
             @Override
             public void run() {
                 if (isFinishing() || isDestroyed() || !still.getAsBoolean()) return;
                 if (!editorOnScreen) noteWhenInFront = this;
                 else if (com.fadcam.ui.dialogkit.JoyBanner.showing() != null) editorTimeline.postDelayed(this, 250L);
-                else if (words || cuts) JoyToast.warn(FaditorEditorActivity.this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+                else if (warn != null) JoyToast.warn(FaditorEditorActivity.this, warn, Toast.LENGTH_LONG).show();
                 else JoyToast.done(FaditorEditorActivity.this, replaced, Toast.LENGTH_SHORT).show();
             }
         }.run();
@@ -57294,7 +57303,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         readWordsAgain();
         captionsAtPlayhead();
         saveProjectNow();
-        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
+        sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced, null);
     }
 
     /** The wave on the sound's bar, read in the background; dropped when the sound has another file by then. */

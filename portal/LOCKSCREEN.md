@@ -136,7 +136,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 62 tests, and 5 between two real Portals in `crates/engine`; 69 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 62 tests, and 5 between two real Portals in `crates/engine`; 68 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
   built and is taken out again by the owner's ruling.)
@@ -223,7 +223,10 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 - The probe tells duplication from the encoder (`joyportal_screen::win::can_duplicate`, through the one
   duplication all watchers of a screen share; it opens no second one).
 - A device made his own while the computer was locked is not on the list yet: the phone hears "later"
-  (unlock it there once, then it works from here), and "open" by itself the next time it locks.
+  (unlock it there once, then it works from here), and "open" by itself the next time it locks. The live
+  screen ends when "mine" is taken away, so "later" is heard when it is opened again. (The refusal comes at
+  the second step of sitting down. The reason of a refusal at the first step is kept too, but no test
+  reaches that line: taking it out on purpose changed none.)
 - No press is logged or counted anywhere, on either end.
 - A service that hangs cannot hang Portal: one ask waits two seconds at most, then lets the connection go
   and is not repeated; the first ask is made outside the lock that taps to any computer wait for.

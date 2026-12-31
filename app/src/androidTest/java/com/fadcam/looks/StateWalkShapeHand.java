@@ -44,15 +44,31 @@ final class StateWalkShapeHand {
     // ── the project ──────────────────────────────────────────────────────
 
     static Clip clip(char film, int ms) throws Exception {
-        File f = new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + ".mp4");
+        File f = new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + "2.mp4");
         if (!f.exists()) {
             File part = new File(f.getPath() + ".part");
-            MotionFootageTransitionTest.filmBouncing(part, FPS, LONG * FPS / 1000, film == 'A' ? 0 : 1, 1);
+            StateWalkFilmMaker.make(part, FPS, LONG * FPS / 1000, film != 'A');
             if (!part.renameTo(f)) throw new AssertionError("the test's film " + film + " was not made");
         }
         Clip c = new Clip(Uri.fromFile(f), LONG);
         c.setOutPointMs(ms);
         return c;
+    }
+
+    /** The test's own films from their first picture on: a black one there would be taken for Studio's. */
+    void ownFilms() {
+        for (char film : new char[]{'A', 'B'}) h.look.step("0-own-film-" + film, () -> {
+            clip(film, LONG);
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            try {
+                r.setDataSource(new File(Look.app().getFilesDir(), "TEST_walk_shape_" + film + "2.mp4").getPath());
+                for (int i : new int[]{0, 1, 2, 45, LONG * FPS / 1000 - 1}) {
+                    Frame is = read(r.getFrameAtIndex(i));
+                    h.look.info("own film " + film + ", picture " + i + " is " + is);
+                    if (!is.is(new Frame(film, i), 0.6)) throw new AssertionError("picture " + i + " of the test's film " + film + " is " + is);
+                }
+            } finally { r.release(); }
+        });
     }
 
     /** These clips one after the other, as "A2000 B3000"; layers are the test's own. */

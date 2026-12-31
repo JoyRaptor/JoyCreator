@@ -68,6 +68,7 @@ public final class StateWalkPreviewAfterEditTest {
             s = new StateWalkShapeHand(h);
             give("h", h);
             give("s", s);
+            s.ownFilms();
             h.open((FaditorProject) own(null, "project"));
             after("1-trim-left-alone", false, false);
             after("2-trim-leave-them", false, true);

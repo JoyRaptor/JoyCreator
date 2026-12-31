@@ -36,7 +36,9 @@ public final class MaskAids {
     private static final String PREFS = "faditor_ui", KEY_OUTLINE = "mask_outline", KEY_FAINT = "mask_faint";
 
     private static final WeakHashMap<View, String> OWNERS = new WeakHashMap<>();
+    /** Read through {@link #spec()} only: a tab built into a closed drawer is attached too, and is not on screen. */
     @Nullable private static volatile CompositingSpec spec;
+    @Nullable private static volatile java.lang.ref.WeakReference<View> tabView;
     @Nullable private static volatile String owner;
     @Nullable private static volatile PipDrawerTabs.LinkSource link;
     private static volatile boolean outline = true, faint = true;
@@ -67,14 +69,17 @@ public final class MaskAids {
                 outline = p.getBoolean(KEY_OUTLINE, true);
                 faint = p.getBoolean(KEY_FAINT, true);
                 spec = s;
+                tabView = new java.lang.ref.WeakReference<>(v);
                 link = from;
                 owner = OWNERS.get(v);
                 changed();
             }
 
             @Override public void onViewDetachedFromWindow(@NonNull View v) {
-                if (spec != s) return;
+                java.lang.ref.WeakReference<View> t = tabView;
+                if (t == null || t.get() != v) return;      // a newer tab took over before this one left
                 spec = null;
+                tabView = null;
                 link = null;
                 owner = null;
                 changed();
@@ -102,23 +107,36 @@ public final class MaskAids {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    /**
+     * The mask whose tab is ON SCREEN, or null. Attached is not enough: closing a drawer runs its "on close" work
+     * after its views are gone, and that work may build the tab again into the drawer that is no longer shown
+     * (a title's drawer did, 12-31: its outline stayed on the picture after Close).
+     */
+    @Nullable
+    private static CompositingSpec spec() {
+        CompositingSpec s = spec;
+        java.lang.ref.WeakReference<View> t = tabView;
+        View v = t == null ? null : t.get();
+        return s != null && v != null && v.isAttachedToWindow() && v.isShown() ? s : null;
+    }
+
     private static void changed() {
         Runnable r = listener;
         if (r != null) r.run();
     }
 
     /** Whether any aid is showing now: the editor redraws the aids as the playhead moves only then. */
-    public static boolean showing() { return spec != null && (outline || faint); }
+    public static boolean showing() { return (outline || faint) && spec() != null; }
 
     /** For the GPU side: the least this object's mask may hide it to, 0 when its Mask tab is not open. */
     public static float faintOf(@Nullable String objectId) {
         String o = owner;
-        return faint && spec != null && o != null && o.equals(objectId) ? FAINT : 0f;
+        return faint && o != null && o.equals(objectId) && spec() != null ? FAINT : 0f;
     }
 
     /** For a Canvas drawing: whether this mask's hidden part is to be drawn faintly first. */
     public static boolean faint(@Nullable CompositingSpec s) {
-        return faint && s != null && s == spec && s.hasMasks();
+        return faint && s != null && s == spec() && s.hasMasks();
     }
 
     /**
@@ -126,7 +144,7 @@ public final class MaskAids {
      * screen: {@code left, top} its corner, {@code w, h} its size; {@code px} is the line's width.
      */
     public static void drawOutline(@NonNull Canvas canvas, long timelineMs, float left, float top, float w, float h, float px) {
-        CompositingSpec s = spec;
+        CompositingSpec s = spec();
         if (!outline || s == null || !s.hasMasks() || w <= 0 || h <= 0) return;
         PipDrawerTabs.LinkSource from = link;
         CompositingSpec now = MaskPathBuilder.resolve(s, from == null ? null : from.transform(), timelineMs, w, h);

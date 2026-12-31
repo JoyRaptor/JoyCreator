@@ -153,6 +153,7 @@ final class CardWall {
         tab.lineTo(l, t + h);
         tab.close();
         paint.setStyle(Paint.Style.FILL);
+        paint.setAlpha(255);   // its own: the glass tint leaves this paint at half
         paint.setShader(new LinearGradient(l, t, l + w, t + h, tabA, tabB, Shader.TileMode.CLAMP));
         c.drawPath(tab, paint);
         paint.setShader(null);

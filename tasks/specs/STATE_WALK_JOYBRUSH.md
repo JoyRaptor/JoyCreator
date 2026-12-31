@@ -56,8 +56,8 @@ Likely faults seen while reading (not run, so each needs a walk first):
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 16 | Draw, colour, erase, close, reopen | lobby, New drawing; Strip Brush, swatch, Eraser; Home | the drawing is as it was left | bucket, two layers | jbout_job_sketch |
-| 3, 1187, 1192 to 1194 | Autosave, and a crash or kill loses nothing | draw, then end the app | everything up to the last stroke is there | wet paint, a layer menu open | jbout_edges, jbmess_select |
+| 16 | Draw, colour, erase, close, reopen | lobby, New drawing; Strip Brush, swatch, Eraser; Home | the drawing is as it was left | bucket, two layers | jbout_job_sketch; on three layers JoyBrushWalkPaintTest |
+| 3, 1187, 1192 to 1194 | Autosave, and a crash or kill loses nothing | draw, then end the app | everything up to the last stroke is there | wet paint, a layer menu open | jbout_edges, jbmess_select; left right after a stroke JoyBrushWalkKeptTest |
 | 383 | Saves big drawings without holding them in memory | many layers, Home | saved, reopened, same | 40 layers, lines | none (near: jb_bigline_big, bench) |
 | 778 | Large drawings open in small steps | drawings list, a big one | paper first, then the picture; no freeze | photo page, many layers | none (near: jbout_huge, opens and paints, no wait measured) |
 | 985 | A drawing that will not open is never lost | open a damaged one | Try again, New drawing, Close | a good drawing open before | none |
@@ -122,7 +122,7 @@ Likely faults seen while reading (not run, so each needs a walk first):
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 16 | The colour picked is the colour painted | recent colours; drag the swatch for the eyedropper | same number on the page and in the export | dark, light, see-through layer | jbout_colour |
+| 16 | The colour picked is the colour painted | recent colours; drag the swatch for the eyedropper | same number on the page and in the export | dark, light, see-through layer | jbout_colour (recent colours, eyedropper); JoyBrushWalkColourTest (full picker, Cancel, wheel, eyedropper) |
 | 701 | Colour sets | swatch, New colour set, +, hold a colour | made, filled, renamed, deleted, Undo | a set shared in | jbout_palette |
 | 700 | Palettes from a folder or a pack | swatch, More colours… | the row is there and picks | pack removed | none (near: pack_paper_palette, no verdict) |
 | 1366 | Paint bucket | Strip Bucket, tap in a shape | only the shape fills | gaps, soft edges, lines | jbout_job_sketch |
@@ -153,7 +153,7 @@ Likely faults seen while reading (not run, so each needs a walk first):
 | 181 | Fill pen makes lines | Drawer, Fill | tap inside picks it, recolours | holes | none |
 | 191, 744, 1196 to 1198 | Watercolour lines | Drawer, Watercolour, lines on | edited line keeps its wash | move, recolour | none (near: jb_hunt_erase, bench) |
 | 136, 745 | Pencil and oil among lines | lines, then pencil, on one layer | order kept, lines editable | erase, reopen | none |
-| 173, 1425 | Select paint, move, delete, over several layers | Select, loop, Every layer | moves together, one Undo | hidden layer | jb_day8 |
+| 173, 1425 | Select paint, move, delete, over several layers | Select, loop, Every layer | moves together, one Undo | hidden layer | jb_day8 (two photos); JoyBrushWalkSelectTest (painted marks moved and turned) |
 | 173, 1425 | Add to, cut from, turn round a paint selection | Add +, Cut −; More, Select the rest | exactly those pieces | Delete, Fill | jb_day3 |
 | 1425 | Select by colour | Select settings, A tap selects by colour | that colour, as close as set | photo, every layer | jb_day3 |
 | 173, 174 | Cut, Copy, Paste paint, to layer or drawing | More; Paste paint | lands to the pixel where it was | hidden, locked, clipped layer | none (near: jb_moves_bench, bench) |
@@ -172,8 +172,9 @@ Likely faults seen while reading (not run, so each needs a walk first):
 | 736 | Duplicate, Delete, Freeze, Flatten Lower | Layer menu | picture unchanged but for Delete | mask, clip | none (near: jbmess_layers, no Freeze or Flatten Lower verdict) |
 | 736 | Flatten, asking about hidden layers | Layer menu, Flatten | keep or throw away as picked; Undo | Remember my choice (finding 11) | none |
 | 736 | Clip to layer below | Layer menu | shows only on the paint below | reorder, merge | jbout_collage |
-| 736 | Reorder layers | Column, hold and drag | new order, Undo, reopen | clip, mask, while playing | jbout_reorder |
-| 127 | Merging keeps the picture | Layer menu, Merge down | same picture, or it asks first | all 27 blend modes | none (near: jbmess_clips, one blend; merge_look does all, no UI) |
+| 736 | A layer's Opacity | Layer menu, the Opacity slider | that layer is so faint, the rest as it was; one Undo | another order, merge, export | JoyBrushWalkStackTest |
+| 736 | Reorder layers | Column, hold and drag | new order, Undo, reopen | clip, mask, while playing | jbout_reorder (the order); JoyBrushWalkStackTest (what covers what, export) |
+| 127 | Merging keeps the picture | Layer menu, Merge down | same picture, or it asks first | all 27 blend modes | JoyBrushDailyMergeTest (whole layers); JoyBrushWalkStackTest (a see-through one). All 27 blend modes: merge_look, no UI |
 | 126, 1410 | Bring in pictures | Joybot, Files; hold + in the Column | each on its layer, sharp | many, huge, sideways | none (near: jb_import_pictures, picker skipped) |
 | 1410 | Paste a picture | Joybot, Files; hold + | on a new layer | empty clipboard | none (near: jb_import_pictures, by the debug door) |
 | 1425 | From photos, or the camera | hold + | the photo on its layer | sideways photo | none (near: jb_day2, opens the picker and leaves) |
@@ -212,7 +213,7 @@ Likely faults seen while reading (not run, so each needs a walk first):
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 18, 788 | Flat picture as PNG | Export, Whole drawing, Flat picture | the file is the canvas | paper in or out | none (near: jbout_colour, through Send to Studio) |
+| 18, 788 | Flat picture as PNG | Export, Whole drawing, Flat picture | the file is the canvas | paper in or out | JoyBrushDailyExportTest (photo, words); JoyBrushWalkKeptTest (paint, rubbed, see-through, hidden; every kind of file) |
 | 105, 788 | JPEG and WebP | Export, Export as JPEG or WebP | right kind, clear parts white | photo-size page | jb_jpeg_webp |
 | 788, 1386 | Photoshop file | Export, Export as Photoshop (PSD) | layers, names, blends open elsewhere | masks, clip, words | none (near: jb_exp_plain, only that a file is there) |
 | 788 | SVG of the lines | Export, Export as SVG | lines as drawn; what is left out is said | Webs, blends | none (near: jb_exports, bench) |

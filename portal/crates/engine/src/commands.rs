@@ -427,6 +427,16 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     inner.list_changed();
 }
 
+/// Another own device said that one is gone.
+pub(crate) fn taken(inner: &Arc<Inner>, t: &crate::intro::Taken) {
+    t.also.iter().for_each(|g| cleanup(inner, g.0));
+    if t.name.is_some() || !t.also.is_empty() {
+        cleanup(inner, t.who);
+        let data = json!({"id": hex(&t.who.0), "name": t.name, "by": t.by, "also": crate::intro::names(&t.also)});
+        inner.emit("removed_by", data);
+    }
+}
+
 /// What was his own is a guest now, or gone: all that only an own device may have ends at once, both ways.
 fn lowered(inner: &Arc<Inner>, id: DeviceId, done: &crate::intro::Lowered) {
     done.also.iter().for_each(|g| cleanup(inner, g.0));
@@ -471,7 +481,11 @@ pub(crate) fn take_place(inner: &Arc<Inner>) {
         crate::plays::carry(inner, r.old, r.new);
         crate::colors::carry(inner, r.old, r.new);
         cleanup(inner, r.old);
+        r.also.iter().for_each(|g| cleanup(inner, g.0));
         inner.emit("replaced", json!({"id": hex(&r.new.0), "name": r.name, "old": hex(&r.old.0)}));
+    }
+    while let Some(t) = crate::intro::let_go(inner) {
+        taken(inner, &t);
     }
 }
 

@@ -146,6 +146,20 @@ impl Engine {
         talk.is_some_and(|t| t.send(m).is_ok())
     }
 
+    /// For tests only: a statement signed by this device, whatever it says.
+    #[doc(hidden)]
+    pub fn vouch_as_is(
+        &self,
+        who: [u8; 32],
+        name: &str,
+        at_ms: u64,
+        through: &[[u8; 32]],
+    ) -> Option<joyportal_contract::messages::Vouch> {
+        let id = joyportal_contract::DeviceId;
+        let through: Vec<_> = through.iter().map(|t| id(*t)).collect();
+        intro::as_is(&self.inner, id(who), name, at_ms, &through)
+    }
+
     /// The shell calls this when he chose or took away a shared folder: nothing kept of it stays.
     pub fn folders_changed(&self) {
         explore::changed(&self.inner);

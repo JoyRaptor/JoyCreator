@@ -125,6 +125,8 @@ pub(crate) struct Inner {
     pub bars: Mutex<crate::bar::Bars>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
+    /// Signs what this device says of another, so that others can pass it on.
+    pub signer: joyportal_trust::Signer,
     /// Which app on which machine this is. Never logged and never sent as it is.
     pub machine: Option<crate::Machine>,
     pub plays: Mutex<crate::plays::Plays>,
@@ -283,6 +285,7 @@ pub(crate) fn start(
         door,
         net: Arc::new(net),
         courier,
+        signer: trust.key().signer(),
         machine: host.machine(),
         host,
         jobs: Mutex::new(Jobs::load(&config.data_dir)),

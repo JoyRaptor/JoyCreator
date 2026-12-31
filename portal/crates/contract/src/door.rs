@@ -272,6 +272,11 @@ impl Door {
         }
     }
 
+    /// An introduced device took the place of one that was paired by hand (its app, installed again): it stands by itself.
+    pub fn stands(&mut self, id: &DeviceId) {
+        self.brought.remove(id);
+    }
+
     /// Remove a device only if no pairing by hand stands behind it.
     pub fn remove_introduced(&mut self, id: &DeviceId) -> Option<Peer> {
         if !self.brought.contains(id) {

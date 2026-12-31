@@ -59,10 +59,6 @@ fn own_devices_are_introduced_only_with_the_setting_on_and_removals_reach_one_th
     assert_eq!((&there["added_by"], &there["mine"]), (&json!("Desk"), &json!(true)));
     assert_eq!(nb.event("introduced", |_| true)["mark"], there["mark"]);
     until("they connect by themselves", || (has(&nb, "Laptop")?["state"] == "online").then_some(()));
-    // The phone knows the laptop only by introduction: it does not believe it about removing anybody.
-    nc.ok("forget", json!({"id": has(&nc, "Desk").unwrap()["id"], "everywhere": true}));
-    std::thread::sleep(std::time::Duration::from_secs(2));
-    assert!(has(&nb, "Desk").is_some(), "the phone kept the desk");
     // The desk removes the laptop while the phone is away.
     let laptop = has(&na, "Laptop").unwrap()["id"].clone();
     drop(nb);

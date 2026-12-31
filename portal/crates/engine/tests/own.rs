@@ -275,7 +275,7 @@ fn one_wrongly_taken_for_gone_comes_back_by_hand_and_it_never_happens_again() {
 }
 
 #[test]
-fn a_guest_an_introduced_one_and_one_without_a_mark_take_nobodys_place() {
+fn a_guest_and_one_that_repeats_a_mark_take_nobodys_place_but_the_app_itself_does_however_it_came() {
     let of = |name| on_machine(name, GUID, "x");
     let (t, old, a) = (Device::new("Tablet"), of("Old"), Device::new("Desk"));
     let (nt, no, na) = (t.start(), old.start(), a.start());
@@ -294,19 +294,17 @@ fn a_guest_an_introduced_one_and_one_without_a_mark_take_nobodys_place() {
     // An own device that says the mark another one had told it.
     let to_desk = MachineMark { mark: machine.mark_for_tests(bytes(&here(&nt, "Desk"))) };
     say(&na, "Tablet", to_desk);
-    // One the desk brings.
+    settle();
+    assert_eq!((names_of(&nt), count(&nt, "replaced")), (["Desk", "Guest", "Old"].map(str::to_owned).to_vec(), 0));
+    // The app itself, that the desk brings: the mark was made for the tablet.
     let i = of("Brought");
     let ni = i.start();
     join(&na, "Desk", &ni, "Brought");
     until("brought", || is_own(&nt, "Brought").then_some(()));
-    let brought = here(&nt, "Brought");
-    until("its mark", || {
-        let all = nt.ok("traffic", json!({}));
-        let all = all.as_array().unwrap().iter();
-        all.into_iter().any(|t| t["device"] == brought.as_str() && t["kinds"]["MachineMark"][1] == 1).then_some(())
-    });
+    nt.event("replaced", |_| true);
     settle();
-    assert_eq!((names_of(&nt), count(&nt, "replaced")), (["Brought", "Desk", "Guest", "Old"].map(str::to_owned).to_vec(), 0));
+    assert_eq!((names_of(&nt), count(&nt, "replaced")), (["Brought", "Desk", "Guest"].map(str::to_owned).to_vec(), 1));
+    assert_eq!(has(&nt, "Brought").unwrap()["added_by"], Value::Null, "it stands where the old one stood");
 }
 
 #[test]
@@ -457,7 +455,7 @@ fn a_word_that_a_stop_interrupted_is_finished_at_the_next_start() {
 }
 
 #[test]
-fn only_an_own_device_paired_by_hand_is_believed_about_who_is_a_guest() {
+fn only_an_own_device_is_believed_about_who_is_a_guest() {
     let (a, f, l, t) = (Device::new("Desk"), Device::new("Friend"), Device::new("Laptop"), Device::new("Tablet"));
     let (na, nf, nl, nt) = (a.start(), f.start(), l.start(), t.start());
     join(&na, "Desk", &nl, "Laptop");
@@ -472,8 +470,6 @@ fn only_an_own_device_paired_by_hand_is_believed_about_who_is_a_guest() {
     // An own one raises a guest that never was his own; it is not raised. Nor does it speak of the desk itself.
     say(&nl, "Desk", Standing { who: key(&friend), own: true, age_ms: 0 });
     say(&nl, "Desk", Standing { who: key(&here(&nl, "Desk")), own: false, age_ms: 0 });
-    // One that the tablet knows only through the desk.
-    say(&nl, "Tablet", Standing { who: key(&here(&nt, "Desk")), own: false, age_ms: 0 });
     settle();
     assert!(is_own(&na, "Laptop") && is_own(&nt, "Desk") && !is_own(&na, "Friend"));
     assert_eq!([&na, &nt].map(|n| (count(n, "demoted"), count(n, "mine_again"))), [(0, 0); 2]);
@@ -494,4 +490,287 @@ fn an_older_version_among_them_goes_on_as_before_and_hears_it_after_its_update()
     let no = o.start();
     no.event("demoted", |e| e["name"] == "Laptop" && e["removed"] == true);
     assert_eq!(names_of(&no), ["Desk"]);
+}
+
+// ---------------------------------------------------------------- it does not matter which two are paired
+
+const DAY: u64 = 24 * 3600 * 1000;
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64
+}
+
+fn all_know_all(nodes: &[(&Node, &str)]) {
+    until("all know all", || {
+        nodes
+            .iter()
+            .all(|(n, me)| {
+                let mut others: Vec<&str> = nodes.iter().map(|o| o.1).filter(|o| o != me).collect();
+                others.sort();
+                names_of(n) == others && n.devices().iter().all(|d| d["mine"] == true)
+            })
+            .then_some(())
+    });
+}
+
+/// How many introductions went over each conversation of `n`: never more than there are devices.
+fn told_at_most(n: &Node, most: u64) {
+    for t in n.ok("traffic", json!({})).as_array().unwrap() {
+        let went = t["kinds"]["Vouch"][0].as_u64().unwrap_or(0);
+        assert!(went <= most, "{went} of {most}: {t}");
+    }
+}
+
+#[test]
+fn a_chain_of_four_each_paired_only_with_the_next_ends_as_all_know_all() {
+    let all = ["One", "Two", "Three", "Four"].map(Device::new);
+    let n = [0, 1, 2, 3].map(|i| all[i].start());
+    // The last pairing joins two halves that did not know each other.
+    join(&n[0], "One", &n[1], "Two");
+    join(&n[2], "Three", &n[3], "Four");
+    join(&n[1], "Two", &n[2], "Three");
+    all_know_all(&[(&n[0], "One"), (&n[1], "Two"), (&n[2], "Three"), (&n[3], "Four")]);
+    until("the ends meet", || (has(&n[0], "Four")?["state"] == "online").then_some(()));
+    settle();
+    for x in &n {
+        assert_eq!(count(x, "introduced"), x.devices().iter().filter(|d| !d["added_by"].is_null()).count());
+        assert_eq!(count(x, "removed_by"), 0);
+        // The two in the middle may have said one again that was paired again.
+        told_at_most(x, 4);
+    }
+}
+
+#[test]
+fn six_at_once_know_each_other_without_a_storm_and_a_restart_says_nothing_to_him() {
+    const NAMES: [&str; 6] = ["Desk", "P1", "P2", "P3", "P4", "P5"];
+    let all = NAMES.map(Device::new);
+    let nodes: Vec<Node> = all.iter().map(|d| d.start()).collect();
+    for n in &nodes[1..] {
+        n.ok("introduce", json!({"on": false}));
+    }
+    for i in 1..6 {
+        join(&nodes[0], "Desk", &nodes[i], NAMES[i]);
+    }
+    for n in &nodes[1..] {
+        n.ok("introduce", json!({"on": true}));
+    }
+    let named: Vec<(&Node, &str)> = nodes.iter().zip(NAMES).collect();
+    all_know_all(&named);
+    settle();
+    assert!(nodes[1..].iter().all(|n| count(n, "introduced") == 4));
+    drop(named);
+    drop(nodes);
+    let nodes: Vec<Node> = all.iter().map(|d| d.start()).collect();
+    for n in &nodes {
+        until("all are here", || {
+            let list = n.devices();
+            (list.len() == 5 && list.iter().all(|d| d["state"] == "online")).then_some(())
+        });
+    }
+    settle();
+    for n in &nodes {
+        assert_eq!((n.devices().len(), count(n, "introduced"), count(n, "removed_by")), (5, 0, 0));
+        told_at_most(n, 5);
+    }
+}
+
+#[test]
+fn the_one_all_were_paired_with_is_installed_again_and_paired_with_any_one_of_them() {
+    let hub = || on_machine("Hub", GUID, "x");
+    let (h, a, b, c) = (hub(), Device::new("Aa"), Device::new("Bb"), Device::new("Cc"));
+    let (nh, na, nb, nc) = (h.start(), a.start(), b.start(), c.start());
+    for (n, name) in [(&na, "Aa"), (&nb, "Bb"), (&nc, "Cc")] {
+        join(&nh, "Hub", n, name);
+    }
+    all_know_all(&[(&nh, "Hub"), (&na, "Aa"), (&nb, "Bb"), (&nc, "Cc")]);
+    for n in [&na, &nb, &nc] {
+        until("its mark", || (count_in(n, "MachineMark") > 0).then_some(()));
+    }
+    let old = here(&na, "Hub");
+    drop((nh, nc, h));
+    let h = hub();
+    let nh = h.start();
+    join(&nb, "Bb", &nh, "Hub");
+    let new = here(&nb, "Hub");
+    let one = |n: &Node| {
+        until("one hub, the new one", || {
+            let hubs: Vec<Value> = n.devices().into_iter().filter(|d| d["name"] == "Hub").collect();
+            (hubs.len() == 1 && hubs[0]["id"] == new.as_str() && hubs[0]["mine"] == true).then_some(())
+        });
+    };
+    one(&na);
+    one(&nb);
+    // This one was away.
+    let nc = c.start();
+    one(&nc);
+    all_know_all(&[(&nh, "Hub"), (&na, "Aa"), (&nb, "Bb"), (&nc, "Cc")]);
+    settle();
+    all_know_all(&[(&nh, "Hub"), (&na, "Aa"), (&nb, "Bb"), (&nc, "Cc")]);
+    for n in [&na, &nb, &nc] {
+        assert_eq!(n.event("replaced", |_| true)["old"], old.as_str());
+        assert_eq!(count(n, "removed_by"), 0, "nobody was lost on the way");
+    }
+    // A second time, with another of them, and one that joins only then hears of no old ones.
+    drop((nh, h));
+    let h = hub();
+    let nh = h.start();
+    join(&nc, "Cc", &nh, "Hub");
+    let d = Device::new("Dd");
+    let nd = d.start();
+    join(&na, "Aa", &nd, "Dd");
+    let all = [(&nh, "Hub"), (&na, "Aa"), (&nb, "Bb"), (&nc, "Cc"), (&nd, "Dd")];
+    all_know_all(&all);
+    settle();
+    all_know_all(&all);
+    // It is all kept.
+    drop((na, nh));
+    let (na, nh) = (a.start(), h.start());
+    settle();
+    all_know_all(&[(&nh, "Hub"), (&na, "Aa"), (&nb, "Bb"), (&nc, "Cc"), (&nd, "Dd")]);
+}
+
+#[test]
+fn a_removed_device_does_not_come_back_through_a_third_that_had_not_heard_of_it() {
+    let (a, b, c, x) = (Device::new("Desk"), Device::new("Phone"), Device::new("Late"), Device::new("Gone"));
+    let (na, nb, nc, nx) = (a.start(), b.start(), c.start(), x.start());
+    join(&na, "Desk", &nb, "Phone");
+    join(&na, "Desk", &nc, "Late");
+    // The late one has it by hand: it says so itself, to everybody.
+    join(&nc, "Late", &nx, "Gone");
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nx, "Gone")]);
+    let gone = here(&na, "Gone");
+    drop(nc);
+    na.ok("forget", json!({"id": gone, "everywhere": true}));
+    until("the phone heard", || has(&nb, "Gone").is_none().then_some(()));
+    for n in [&na, &nb] {
+        n.events.lock().unwrap().clear();
+    }
+    let nc = c.start();
+    // The one that was removed goes on saying who is whose.
+    until("the late one hears it", || has(&nc, "Gone").is_none().then_some(()));
+    settle();
+    for n in [&na, &nb, &nc] {
+        assert!(has(n, "Gone").is_none() && count(n, "introduced") == 0);
+    }
+    // Nor to one that joins later, nor with the word the late one had given before.
+    let old = nc.engine.vouch_as_is(bytes(&gone), "Gone", now_ms() - 60_000, &[]).unwrap();
+    say(&nc, "Desk", old);
+    // Nor by what it says of itself, or one that hangs on it.
+    settle();
+    let d = Device::new("New");
+    let nd = d.start();
+    join(&nb, "Phone", &nd, "New");
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nd, "New")]);
+    settle();
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nd, "New")]);
+    // By hand, on one of them: then all have it again.
+    join(&nb, "Phone", &nx, "Gone");
+    let all = [(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nd, "New"), (&nx, "Gone")];
+    all_know_all(&all);
+    settle();
+    all_know_all(&all);
+}
+
+#[test]
+fn a_guest_does_not_come_back_as_his_own_through_a_third_that_had_not_heard_of_it() {
+    let (a, b, c, x) = (Device::new("Desk"), Device::new("Phone"), Device::new("Late"), Device::new("Friend"));
+    let (na, nb, nc, nx) = (a.start(), b.start(), c.start(), x.start());
+    join(&na, "Desk", &nb, "Phone");
+    join(&na, "Desk", &nc, "Late");
+    join(&nc, "Late", &nx, "Friend");
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nx, "Friend")]);
+    let friend = here(&na, "Friend");
+    drop(nc);
+    assert_eq!(na.ok("demote", json!({"id": friend}))["removed"], true);
+    until("the phone heard", || has(&nb, "Friend").is_none().then_some(()));
+    let nc = c.start();
+    until("the late one hears it", || (!is_own(&nc, "Friend")).then_some(()));
+    settle();
+    assert!(has(&na, "Friend").is_none() && has(&nb, "Friend").is_none());
+    assert_eq!(has(&nc, "Friend").unwrap()["mine"], false, "paired by hand there, so it stays as a guest");
+    // His own again where it still is: all have it again.
+    nc.ok("set_mine", json!({"id": friend, "mine": true}));
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&nx, "Friend")]);
+}
+
+#[test]
+fn a_statement_counts_only_as_it_was_signed_by_one_of_his_own() {
+    let (a, b, l, f) = (Device::new("Desk"), Device::new("Phone"), Device::new("Liar"), Device::new("Friend"));
+    let (na, nb, nl, nf) = (a.start(), b.start(), l.start(), f.start());
+    join(&na, "Desk", &nb, "Phone");
+    join(&na, "Desk", &nl, "Liar");
+    guest(&na, &nf, "Friend");
+    until("the liar", || is_own(&nb, "Liar").then_some(()));
+    here(&nl, "Phone");
+    let base = names_of(&na);
+    let desk = bytes(&here(&nl, "Desk"));
+    // In the phone's name, with the liar's own signature.
+    let mut m = nl.engine.vouch_as_is([1; 32], "Forged", now_ms(), &[]).unwrap();
+    m.by = key(&here(&nl, "Phone"));
+    say(&nl, "Desk", m);
+    // Changed on the way, from the day after tomorrow, or hanging on a stranger or a friend.
+    let mut m = nb.engine.vouch_as_is([2; 32], "Changed", now_ms(), &[]).unwrap();
+    m.who = DeviceId([3; 32]);
+    say(&nl, "Desk", m);
+    say(&nl, "Desk", nl.engine.vouch_as_is([4; 32], "Later", now_ms() + 2 * DAY, &[]).unwrap());
+    say(&nl, "Desk", nl.engine.vouch_as_is([5; 32], "Hanging", now_ms(), &[[6; 32]]).unwrap());
+    // Signed by a friend, who is nobody's own.
+    say(&nl, "Desk", nf.engine.vouch_as_is([7; 32], "Befriended", now_ms(), &[]).unwrap());
+    // Of the friend: it is not raised, and not passed on.
+    let friend = bytes(&here(&na, "Friend"));
+    say(&nl, "Desk", nl.engine.vouch_as_is(friend, "Friend", now_ms(), &[]).unwrap());
+    settle();
+    assert_eq!(names_of(&na), base);
+    assert!(!is_own(&na, "Friend"));
+    // A good one, passed on by another: it hangs on who signed it, not on who said it.
+    say(&nl, "Desk", nb.engine.vouch_as_is([8; 32], "Good", now_ms(), &[]).unwrap());
+    until("it is taken", || has(&na, "Good").filter(|d| d["added_by"] == "Phone").map(drop));
+    // Twenty an hour of one origin, whoever passes them on: one of the phone's is used.
+    for n in 20..45 {
+        let m = nb.engine.vouch_as_is([n; 32], &format!("Many {n}"), now_ms(), &[]).unwrap();
+        let from = if n % 2 == 0 { &nb } else { &nl };
+        assert!(from.engine.send_as_is(desk, &m.into()));
+    }
+    settle();
+    assert_eq!(names_of(&na).iter().filter(|n| n.starts_with("Many")).count(), 19);
+}
+
+#[test]
+fn what_a_stolen_device_brought_goes_with_it_whatever_the_thief_says() {
+    let stolen = || on_machine("Stolen", GUID, "x");
+    let (a, b, c, s, t) =
+        (Device::new("Desk"), Device::new("Phone"), Device::new("Late"), stolen(), Device::new("Thief"));
+    let (na, nb, nc, ns, nt) = (a.start(), b.start(), c.start(), s.start(), t.start());
+    join(&na, "Desk", &nb, "Phone");
+    join(&na, "Desk", &nc, "Late");
+    join(&na, "Desk", &ns, "Stolen");
+    until("known", || is_own(&nc, "Stolen").then_some(()));
+    join(&ns, "Stolen", &nt, "Thief");
+    all_know_all(&[(&na, "Desk"), (&nb, "Phone"), (&nc, "Late"), (&ns, "Stolen"), (&nt, "Thief")]);
+    // Installed again and brought by the thief's own: it takes its old place, and the thief's still hangs on it.
+    for n in [&na, &nb, &nc] {
+        until("its mark", || (count_in(n, "MachineMark") > 0).then_some(()));
+    }
+    drop((ns, s));
+    let s = stolen();
+    let ns = s.start();
+    join(&nt, "Thief", &ns, "Stolen");
+    for n in [&na, &nb, &nc] {
+        n.event("replaced", |_| true);
+    }
+    settle();
+    let id = here(&na, "Stolen");
+    // The thief's device says of the stolen one that it is his, tomorrow.
+    let late = nt.engine.vouch_as_is(bytes(&id), "Stolen", now_ms() + DAY / 2, &[]).unwrap();
+    say(&nt, "Late", late.clone());
+    drop(nc);
+    let also = na.ok("forget", json!({"id": id, "everywhere": true}))["also"].clone();
+    assert_eq!((also.as_array().unwrap().len(), &also[0]["name"]), (1, &json!("Thief")));
+    until("the phone too", || (names_of(&nb) == ["Desk", "Late"]).then_some(()));
+    let nc = c.start();
+    until("and the late one", || (names_of(&nc) == ["Desk", "Phone"]).then_some(()));
+    settle();
+    for (n, others) in [(&na, ["Late", "Phone"]), (&nb, ["Desk", "Late"]), (&nc, ["Desk", "Phone"])] {
+        assert_eq!(names_of(n), others);
+    }
 }

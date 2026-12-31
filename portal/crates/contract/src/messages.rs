@@ -1052,6 +1052,42 @@ messages! {
         mark: [u8; 32],
     } where |m| m.mark != [0; 32];
 
+    /// `by` was paired with `who` by hand and holds it as the owner's own. Signed by `by`, so that anyone may pass it on
+    /// and nobody can change it. CONTRACT.md, "Introducing". Since 1.22.
+    0x021E Vouch (Talk, Own, 1800) {
+        /// Who says it.
+        by: DeviceId,
+        /// Of whom.
+        who: DeviceId,
+        /// When, on the clock of `by`, in milliseconds since 1970. Of two, the later counts.
+        at_ms: u64,
+        /// What it calls itself.
+        name: Line<64>,
+        /// What it is. Not signed: a later version may know kinds that this one reads as `Other`.
+        device: DeviceKind,
+        /// It counts only while all of these are the owner's own too.
+        through: List<DeviceId, 8>,
+        /// Ed25519, by the key `by`.
+        signature: Box<[u8; 64]>,
+        /// Its relay's address as the sender knows it; empty when none. Not signed.
+        relay: Line<256>,
+        /// Where the sender last saw it. Not signed.
+        addrs: List<Line<64>, 12>,
+    } where |m| m.by != m.who;
+
+    /// This key is gone everywhere: removed by the owner, or its app was installed again. Since 1.22, instead of
+    /// `ForgetKey`.
+    0x021F Gone (Talk, Own, 49) {
+        /// The key.
+        who: DeviceId,
+        /// How long ago, in milliseconds.
+        age_ms: u64,
+        /// The latest `at_ms` said of it that whoever removed it knew: only a later one brings it back.
+        seen_ms: u64,
+        /// Its app was installed again. What it brought stays.
+        again: bool,
+    };
+
     /// What the owner last said of this key: a guest from now on, or their own again. Since 1.22.
     0x021D Standing (Talk, Own, 41) {
         /// The key.
@@ -1606,7 +1642,7 @@ impl Kind {
             Kind::Feel | Kind::Felt | Kind::PointerIs => 20,
             Kind::Introduce | Kind::ForgetKey => 16,
             // 1.21 is the lock screen's.
-            Kind::MachineMark | Kind::Standing => 22,
+            Kind::MachineMark | Kind::Standing | Kind::Vouch | Kind::Gone => 22,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,

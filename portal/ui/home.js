@@ -793,6 +793,11 @@ const HandKeys = (() => {
   const again = () => { if (!document.hidden && menu.open && here) real.alone(); };
   addEventListener('focus', again);
   document.addEventListener('visibilitychange', again);
+  // A tap on the drawn page can change it before the browser sends its click, which would then press what lies under the finger on
+  // the new page: such a click began elsewhere and is nobody's.
+  let began = null;
+  addEventListener('pointerdown', e => { began = e.target; }, true);
+  addEventListener('click', e => { if (e.detail && began && began.id === 'fx' && e.target !== began) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   home.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     const was = held;

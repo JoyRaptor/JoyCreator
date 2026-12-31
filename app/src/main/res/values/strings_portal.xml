@@ -37,6 +37,9 @@
     <string name="portal_type_hidden_on">Hidden: on</string>
     <string name="portal_type_hidden_long">Hidden, for passwords. Goes when you press Send.</string>
     <string name="portal_type_pad">Touchpad</string>
+    <string name="portal_pace">Touchpad speed</string>
+    <string name="portal_pace_how">Touchpad speed. Or slide three fingers sideways.</string>
+    <string name="portal_pace_now">Speed %1$d%%</string>
     <string name="portal_type_pad_failed">%1$s did not get that: %2$s</string>
     <string name="portal_type_send">Send</string>
     <string name="portal_type_enter">Enter</string>

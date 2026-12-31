@@ -258,7 +258,7 @@ final class PortalSkin {
         Pad(Context c) {
             super(c);
             dp = c.getResources().getDisplayMetrics().density;
-            look = PortalLook.of(c);
+            look = PortalLook.of(c).part("pad");
             still = PortalOmniNames.still(c);
             look.letters(c, words);
             words.setTextSize(look.letters() * TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
@@ -266,6 +266,14 @@ final class PortalSkin {
             words.setTextAlign(Paint.Align.CENTER);
             words.setColor(DIM);
             setContentDescription(c.getString(R.string.portal_type_pad));
+        }
+
+        private String says = "";
+
+        /** Something short in its middle in place of its name, also under a finger; "" when it is over. */
+        void say(String words) {
+            says = words;
+            invalidate();
         }
 
         void at(float nx, float ny) {
@@ -283,9 +291,10 @@ final class PortalSkin {
             else postInvalidateOnAnimation();
             at.set(dp, dp, getWidth() - dp, getHeight() - dp);
             look.pad(canvas, dp, at, on, x, y);
-            if (on < 1 && !"open".equals(look.pad)) {
-                words.setAlpha(Math.round(200 * (1 - on)));
-                canvas.drawText(getContext().getString(R.string.portal_type_pad), getWidth() / 2f,
+            if (!says.isEmpty() || on < 1 && !"open".equals(look.pad)) {
+                words.setColor(says.isEmpty() ? DIM : INK);
+                words.setAlpha(says.isEmpty() ? Math.round(200 * (1 - on)) : 255);
+                canvas.drawText(says.isEmpty() ? getContext().getString(R.string.portal_type_pad) : says, getWidth() / 2f,
                         getHeight() / 2f - (words.ascent() + words.descent()) / 2, words);
             }
         }

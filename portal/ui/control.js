@@ -93,16 +93,20 @@
   // tap, then press and move, drags.
   function Trackpad(out) {
     const f = new Map();
+    // his: how fast he set it; start: what that computer's screen asks for. Three fingers slid sideways set the first.
+    const pace = { his: 1, start: 1 };
     let most = 0, moved = false, started = 0, lastTap = -1e9, lastAt = null, drag = 'no';
 
     function end() {
       if (drag === 'yes') out.button('left', false);
+      if (moved && most === 3 && f.size) out.pace && out.pace(null);
       drag = 'no';
       f.clear();
       most = 0;
     }
 
     return {
+      pace,
       down(id, x, y, t) {
         if (!f.size) {
           started = t;
@@ -126,9 +130,10 @@
           if (drag === 'ready') { out.button('left', true); drag = 'yes'; }
           return;                                  // the slop itself does not move anything
         }
-        if (most === 1) out.move(dx * SPEED, dy * SPEED);
+        if (most === 1) out.move(dx * SPEED * pace.his * pace.start, dy * SPEED * pace.his * pace.start);
         // Fingers up shows what is further down, as on the phone.
         else if (most === 2) out.scroll(Math.round(-dx * NOTCH / f.size), Math.round(dy * NOTCH / f.size));
+        else if (most === 3 && out.pace) out.pace(dx / 3);
       },
       up(id, x, y, t) {
         if (!f.delete(id) || f.size) return;
@@ -136,6 +141,7 @@
         if (drag === 'yes') out.button('left', false);
         else if (quick && most === 1) { out.click('left'); lastTap = t; lastAt = [x, y]; }
         else if (quick && most === 2) out.click('right');
+        else if (moved && most === 3 && out.pace) out.pace(null);
         drag = 'no';
         most = 0;
       },

@@ -16,18 +16,30 @@ final class PortalGlow {
     private final View bar;
     private final PortalTouchLight light;
     @Nullable private ViewGroup page;
-    /** The key under the finger: its letters are drawn once more over the light, so that they stay clear, as on the pages. */
+    /** The key under the finger. The letters of all keys are drawn once more over the light, so that every name stays clear. */
     @Nullable private View held;
 
     private final Drawable letters = new Drawable() {
         @Override public void draw(@NonNull Canvas c) {
-            if (page == null || !(held instanceof PortalOmnibar.Cap) || !held.isShown()) return;
-            int[] at = on(held);
-            c.save();
-            c.translate(at[0], at[1]);
-            ((PortalOmnibar.Cap) held).letters(c);
-            c.restore();
+            if (page != null && light.busy()) again(c, bar);
         }
+
+        private void again(Canvas c, View v) {
+            if (v.getVisibility() != View.VISIBLE || v.getAlpha() < .5f) return;      // the box one types into lies there unseen
+            if (v instanceof PortalOmnibar.Cap) {
+                // One half hidden at the end of its row fades there; its letters stay as they are.
+                if (v != held && !(v.getGlobalVisibleRect(seen) && seen.width() >= v.getWidth())) return;
+                int[] at = on(v);
+                c.save();
+                c.translate(at[0], at[1]);
+                ((PortalOmnibar.Cap) v).letters(c);
+                c.restore();
+            } else if (v instanceof ViewGroup) {
+                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) again(c, ((ViewGroup) v).getChildAt(i));
+            }
+        }
+
+        private final android.graphics.Rect seen = new android.graphics.Rect();
 
         @Override public void setAlpha(int alpha) { }
 
@@ -101,6 +113,8 @@ final class PortalGlow {
     private void shine() {
         if (page == null) return;
         light.setBounds(0, 0, page.getWidth(), page.getHeight());
+        light.keys.rewind();
+        outlines(bar);
         letters.setBounds(0, 0, page.getWidth(), page.getHeight());
         light.invalidateSelf();
         letters.invalidateSelf();
@@ -109,6 +123,16 @@ final class PortalGlow {
     }
 
     private final Runnable shine = this::shine;
+
+    private void outlines(View v) {
+        if (v.getVisibility() != View.VISIBLE || v.getAlpha() < .5f) return;
+        if (v instanceof PortalOmnibar.Cap) {
+            int[] at = on(v);
+            light.keys.addPath(((PortalOmnibar.Cap) v).edge(), at[0], at[1]);
+        } else if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) outlines(((ViewGroup) v).getChildAt(i));
+        }
+    }
 
     private boolean over(View key, MotionEvent e) {
         int[] at = on(key), from = on(bar);

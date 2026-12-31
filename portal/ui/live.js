@@ -24,6 +24,35 @@
     e => problem(e.message));
   const fingers = PortalControl.Trackpad(sender);
 
+  // How fast the touchpad is, for each computer by itself. While it changes the touchpad says so in place of its name.
+  let said = '', saidT = 0, raw = 1;
+  const pct = n => Math.round(n * 20) * 5;
+  window.padSays = () => said;
+  const shows = () => { said = 'Speed ' + pct(raw) + '%'; clearTimeout(saidT); saidT = setTimeout(() => { said = ''; touch(); }, 1100); touch(); };
+  const setPace = n => { raw = fingers.pace.his = n; const id = on && on.id; if (id) return portal.cmd('app_pace', { to: id, pace: n }).then(() => {}, () => {}); return Promise.resolve(); };
+  sender.pace = dx => {
+    if (dx == null) { setPace(pct(raw) / 100); return; }
+    raw = Math.max(.3, Math.min(4, raw * Math.exp(dx / 170)));
+    fingers.pace.his = raw;
+    shows();
+  };
+  window.PortalLivePace = { now: () => on && on.id ? pct(fingers.pace.his) : null, set: n => setPace(n / 100).then(shows) };
+  let askAgain = 0;
+  function askPace(again = 0) {
+    clearTimeout(askAgain);
+    if (!again) raw = fingers.pace.his = fingers.pace.start = 1;
+    const id = on && on.id;
+    if (!id) return;
+    const take = r => { if (r && on && on.id === id && !said) { raw = fingers.pace.his = r.pace; fingers.pace.start = r.start; } };
+    portal.cmd('app_pace', { to: id }).then(take, () => {});
+    // The first answer can be empty: what is known so far. The computer's own comes later.
+    portal.cmd('screens', { to: id }).then(r => {
+      const wide = Math.max(0, ...((r && r.screens) || []).map(s => s.width || 0));
+      if (!wide) throw new Error('not known yet');
+      return portal.cmd('app_pace', { to: id, wide }).then(take);
+    }).catch(() => { if (again < 6 && on && on.id === id) askAgain = setTimeout(() => askPace(again + 1), 5000); });   // not reached yet
+  }
+
   const bar_ = document.createElement('div');
   bar_.id = 'livebar';
   bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button>' + [['type', 'keys', 'Type'], ['play', 'pause', ''], ['screen', 'frame', 'Screen']].map(([k, ic, t]) => `<button type="button" data-l="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg>${t}</button>`).join('');
@@ -698,7 +727,8 @@
         const p = this.parts[0].p || [];
         pad(c, S.pad, x, py, w - 40, ph, h('pad'), ...p);
         const word = 1 - Math.min(1, h('pad') * 1.6);     // it goes as the light comes
-        if (word > .02) { c.save(); c.globalAlpha *= word; T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, '#a9a3bc', 'center'); c.restore(); }
+        if (said) T(c, said, x + (w - 40) / 2, py + ph / 2, 15, '#ffffff', 'center');
+        else if (word > .02) { c.save(); c.globalAlpha *= word; T(c, 'Touchpad', x + (w - 40) / 2, py + ph / 2, 13.5, '#a9a3bc', 'center'); c.restore(); }
         bar(c, S.bars, (t, n) => [x + w - 15 + n, py + 4 + (ph - 8) * t], ph - 8, 20, .5, h('scr'));
         [['bl', 0, .39, 'Left'], ['bm', .41, .18, ''], ['br', .61, .39, 'Right']].forEach(([id, a, b, t]) =>
           as(id, () => btn(c, S.shape, S.finish, x + w * a, by, w * b, bh, { t, hot: h(id) })));
@@ -888,7 +918,7 @@
     inUse();
   }
   // The phone's volume buttons turn the one in use.
-  const inUse = () => { portal.cmd('app_live', { on: !!on.id, to: on.id, name: on.name }).catch(() => {}); };
+  const inUse = () => { askPace(); portal.cmd('app_live', { on: !!on.id, to: on.id, name: on.name }).catch(() => {}); };
 
   const usable = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
   const preferred = () => {

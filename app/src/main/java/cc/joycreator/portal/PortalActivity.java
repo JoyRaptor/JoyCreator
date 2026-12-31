@@ -366,6 +366,14 @@ public final class PortalActivity extends AppCompatActivity {
                     if (args.has("on")) PortalStayService.set(this, args.getBoolean("on"));
                     answer(r.id, new JSONObject().put("on", PortalStayService.on(this)));
                     return;
+                case "app_pace": {            // {to, wide?, pace?} -> {pace, start}: how fast the touchpad pushes that computer's pointer
+                    String whose = args.getString("to");
+                    if (args.has("wide")) PortalPace.wide(this, whose, args.getDouble("wide"));
+                    if (args.has("pace")) PortalPace.keep(this, whose, false, args.getDouble("pace"));
+                    answer(r.id, new JSONObject().put("pace", PortalPace.of(this, whose, false))
+                            .put("start", PortalPace.start(PortalPace.wide(this, whose), false)));
+                    return;
+                }
                 case "app_pick_wallpaper":
                     wallPicker.launch(new String[]{"image/*"});
                     break;
@@ -671,9 +679,21 @@ public final class PortalActivity extends AppCompatActivity {
         });
     }
 
+    private static boolean dress;
+
+    /** From a key of the typing or live screen to where its look is chosen. */
+    static void dress(@NonNull Activity from) {
+        dress = true;
+        from.startActivity(new Intent(from, PortalActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (dress && engine != null) {
+            dress = false;
+            event("app_design", new JSONObject(java.util.Collections.singletonMap("screen", "keys")));
+        }
         if (joybot != null) joybot.onResume();
         watchForCall();
         if (engine != null) pictureAgain();           // the wallpaper may have changed meanwhile

@@ -29,6 +29,7 @@
     <string name="portal_omni_armed">%1$s, on</string>
     <string name="portal_omni_add">Add a key for %1$s</string>
     <string name="portal_omni_change">Change this key</string>
+    <string name="portal_omni_look">How the keys look</string>
     <string name="portal_omni_name">Name on the key</string>
     <string name="portal_omni_save">Save</string>
     <string name="portal_omni_cancel">Cancel</string>

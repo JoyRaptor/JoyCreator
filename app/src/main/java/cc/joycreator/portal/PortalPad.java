@@ -7,7 +7,8 @@ import java.util.concurrent.Executor;
 
 /**
  * The typing screen's touchpad, without Android (the same rules as portal/ui/control.js): one finger moves, a tap
- * clicks, two fingers scroll, a two-finger tap right-clicks, tap then press and move drags. Places are in dp.
+ * clicks, two fingers scroll, a two-finger tap right-clicks, tap then press and move drags, three fingers slid sideways
+ * set how fast it is. Places are in dp.
  */
 final class PortalPad {
 
@@ -21,7 +22,13 @@ final class PortalPad {
         void scroll(int dx, int dy);
 
         void button(String name, boolean down);
+
+        /** Three fingers slide sideways: faster to the right. Null when they are gone. */
+        default void pace(@androidx.annotation.Nullable Double dx) { }
     }
+
+    /** How fast, times the usual. */
+    double pace = 1;
 
     private static final class Finger {
         double x, y;
@@ -75,11 +82,13 @@ final class PortalPad {
             return;                                  // the slop itself moves nothing
         }
         if (most == 1) {
-            out.move(dx * SPEED, dy * SPEED);
+            out.move(dx * SPEED * pace, dy * SPEED * pace);
         } else if (most == 2) {
             // Fingers up shows what is further down, as on the phone.
             int sx = (int) Math.round(-dx * NOTCH / fingers.size()), sy = (int) Math.round(dy * NOTCH / fingers.size());
             if (sx != 0 || sy != 0) out.scroll(sx, sy);
+        } else if (most == 3) {
+            out.pace(dx / 3);
         }
     }
 
@@ -96,6 +105,7 @@ final class PortalPad {
         } else if (quick && most == 2) {
             click("right");
         }
+        if (moved && most == 3) out.pace(null);
         drag = Drag.NO;
         most = 0;
     }
@@ -108,6 +118,7 @@ final class PortalPad {
     /** Leaving the screen or a gesture taken away: whatever is held comes up. */
     void cancel() {
         if (drag == Drag.YES) out.button("left", false);
+        if (moved && most == 3 && !fingers.isEmpty()) out.pace(null);
         drag = Drag.NO;
         fingers.clear();
         most = 0;

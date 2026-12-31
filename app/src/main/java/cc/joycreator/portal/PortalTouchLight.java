@@ -128,7 +128,30 @@ final class PortalTouchLight extends Drawable {
         return !gone.isEmpty() || !pulses.isEmpty() || finger != null && (!still || SystemClock.uptimeMillis() - finger.from < 120);
     }
 
+    /** The keys' outlines on the page, in pixels: over them the light is faint, so that it does not hide what they say. */
+    final android.graphics.Path keys = new android.graphics.Path();
+    private final android.graphics.RectF over = new android.graphics.RectF();
+
+    @SuppressWarnings("deprecation")
     @Override public void draw(@NonNull Canvas c) {
+        if (keys.isEmpty()) {
+            shine(c);
+            return;
+        }
+        c.save();
+        if (android.os.Build.VERSION.SDK_INT >= 26) c.clipOutPath(keys);
+        else c.clipPath(keys, android.graphics.Region.Op.DIFFERENCE);
+        shine(c);
+        c.restore();
+        keys.computeBounds(over, false);
+        int all = c.save();
+        c.clipPath(keys);
+        c.saveLayerAlpha(over, 80);
+        shine(c);
+        c.restoreToCount(all);
+    }
+
+    private void shine(Canvas c) {
         long now = SystemClock.uptimeMillis();
         c.save();
         c.scale(dp, dp);

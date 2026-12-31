@@ -33,9 +33,9 @@ import org.json.JSONObject;
  */
 final class PortalLook {
     private static final String KEPT = "portal_omnibar", LOOK = "look";
-    /** Before the page has said anything: the look the app comes with (portal/ui/default-look.json), as its trackpad has it. */
-    private static final String FIRST = "{\"touch\":\"circuit\",\"letgo\":\"fade\",\"shape\":\"squircle\",\"flip\":\"off\",\"finish\":\"double\","
-            + "\"small\":\"wide\",\"pad\":\"outline\",\"padr\":0.35,\"behind\":\"#000000\",\"colors\":[\"#ff4f9a\",\"#b14dff\",\"#38c8ff\"],\"strength\":0.3,\"reach\":0.37,"
+    /** Before the page has said anything: the look the app comes with (portal/ui/default-look.json), as its room has it. */
+    private static final String FIRST = "{\"touch\":\"circuit\",\"letgo\":\"fade\",\"shape\":\"pill\",\"flip\":\"off\",\"finish\":\"double\","
+            + "\"small\":\"wide\",\"pad\":\"outline\",\"padr\":1,\"behind\":\"#000000\",\"colors\":[\"#ff4f9a\",\"#b14dff\",\"#38c8ff\"],\"strength\":0.3,\"reach\":0.37,"
             + "\"speed\":0,\"edge\":0.68,\"glow\":0.59,\"under\":0,\"round\":0.35,\"wall\":0.22}";
     private static volatile PortalLook now;
 
@@ -46,6 +46,8 @@ final class PortalLook {
     final float strength, reach, speed, edge, glow, under, round, wall, padRound, horizon, fog, sun, circuit, floor, stars;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** What he made different on one part alone: "pad", "row" (the keys), "enter". */
+    private final java.util.Map<String, PortalLook> parts = new java.util.HashMap<>();
 
     private PortalLook(JSONObject o) {
         touch = o.optString("touch", "circuit");
@@ -77,6 +79,20 @@ final class PortalLook {
         floor = level(o, "floor", 0);
         stars = level(o, "stars", 0);
         paint.setStrokeJoin(Paint.Join.ROUND);
+        JSONObject own = o.optJSONObject("parts");
+        if (own == null) return;
+        for (String name : new String[]{"pad", "row", "enter"}) {
+            JSONObject part = own.optJSONObject(name);
+            if (part == null) continue;
+            part.remove("parts");
+            parts.put(name, new PortalLook(part));
+        }
+    }
+
+    /** The look of one part: its own where he gave it one, or else this. */
+    PortalLook part(String name) {
+        PortalLook own = parts.get(name);
+        return own == null ? this : own;
     }
 
     static PortalLook of(Context c) {
@@ -101,6 +117,55 @@ final class PortalLook {
         now = new PortalLook(said);
     }
 
+    /** His first colour as letters: as light as it must be on a dark ground, as dark as it must be on a light one. */
+    static int voice(boolean onLight) {
+        int c = tones()[0] | 0xFF000000;
+        for (int i = 0; i < 20; i++) {
+            double l = androidx.core.graphics.ColorUtils.calculateLuminance(c);
+            if (onLight ? l <= .16 : l >= .36) break;
+            c = PortalInk.mix(c, onLight ? 0xFF000000 : 0xFFFFFFFF, .08f);
+        }
+        return c;
+    }
+
+    /** Keys whose sides run together towards top and bottom: words above and below the middle have less room there. */
+    boolean narrows() {
+        return shape.equals("pill") || shape.equals("hex");
+    }
+
+    private final android.util.LongSparseArray<Float> rooms = new android.util.LongSparseArray<>();
+
+    /** How wide words may be in a key of this size at this height of it, clear of its innermost outline. All in dp. */
+    float room(float w, float h, float middle, float tall) {
+        long key = (long) (w * 4) << 40 | (long) (h * 4) << 28 | (long) (Math.max(0, middle) * 4) << 14 | (long) (tall * 4);
+        Float known = rooms.get(key);
+        if (known != null) return known;
+        float in = finish.equals("double") ? 4.5f : 0, top = middle - tall / 2, foot = middle + tall / 2;
+        float left = 0, right = w, half = w / 2;
+        android.graphics.PathMeasure m = new android.graphics.PathMeasure(outline(in, in, w - 2 * in, h - 2 * in), true);
+        float[] p = new float[2];
+        for (int i = 0; i < 240; i++) {
+            if (!m.getPosTan(m.getLength() * i / 240, p, null) || p[1] < top || p[1] > foot) continue;
+            if (p[0] < half) left = Math.max(left, p[0]);
+            else right = Math.min(right, p[0]);
+        }
+        float room = Math.max(8, 2 * Math.min(half - left, right - half) - 6);
+        if (rooms.size() > 300) rooms.clear();
+        rooms.put(key, room);
+        return room;
+    }
+
+    /** A key that stands out by itself: its innermost outline in his colors, its middle as clear as every other's. */
+    void rim(@NonNull Canvas c, float dp, RectF at, float a) {
+        if (finish.equals("full")) return;
+        float in = finish.equals("double") ? 4.5f : 0, x = at.left / dp + in, y = at.top / dp + in, w = at.width() / dp - 2 * in, h = at.height() / dp - 2 * in;
+        if (w < 2 || h < 2) return;
+        c.save();
+        c.scale(dp, dp);
+        lit(c, outline(x, y, w, h), new LinearGradient(x, y, x + w, y + h, colors, null, Shader.TileMode.CLAMP), Paint.Style.STROKE, 1.5f, a);
+        c.restore();
+    }
+
     /** His three colors, for what has no context at hand; the ones the app comes with before a screen has asked for the look. */
     static int[] tones() {
         PortalLook l = now;
@@ -113,9 +178,9 @@ final class PortalLook {
         return new int[]{t[2], t[1], t[0]};
     }
 
-    /** Another look for this run only, for the test pages. */
-    static void tryOut(JSONObject said) {
-        now = new PortalLook(said);
+    /** Another look for the test pages; null when they close, and his own is read again. */
+    static void tryOut(@Nullable JSONObject said) {
+        now = said == null ? null : new PortalLook(said);
     }
 
     private static float level(JSONObject o, String name, float other) {
@@ -264,12 +329,12 @@ final class PortalLook {
         return color & 0xFFFFFF | byte_(a) << 24;
     }
 
-    /** `backdrop` of kit.js, layer for layer, with the horizon where the trackpad has it. w and h are in dp. */
+    /** `backdrop` of kit.js, layer for layer, with the horizon where the room has it. w and h are in dp. */
     void backdrop(@NonNull Canvas c, float dp, float w, float h, @Nullable Bitmap lines) {
         c.drawColor(0xFF040309);
         c.save();
         c.scale(dp, dp);
-        float y = h * .34f;
+        float y = h * .36f;
         int violet = colors[1];
         paint.setStyle(Paint.Style.FILL);
         if (horizon > 0) {

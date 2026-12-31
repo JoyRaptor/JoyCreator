@@ -222,7 +222,7 @@ final class PortalOmniNames extends View {
         boolean more = t.ease(quiet ? 1 : .2f);
         int plain = mine ? PortalInk.mix(0xFFFFFFFF, 0xFF121214, t.dark)
                 : PortalInk.mix(PortalInk.mix(0xFFBEB8DA, 0xFFECE9F8, t.rim), 0xFF4A4560, t.dark);
-        int color = mine || !pink ? plain : PortalInk.mix(0xFFFF5FA3, 0xFFD61668, t.dark);
+        int color = mine || !pink ? plain : PortalInk.mix(PortalLook.voice(false), PortalLook.voice(true), t.dark);
         if (seen > 0) {
             c.save();
             c.translate(x, word + (dot - word) * e);
@@ -282,7 +282,7 @@ final class PortalOmniNames extends View {
         boolean more = one.ease(quiet ? 1 : .2f);
         c.save();
         c.translate(x, y);
-        words(c, s, now, PortalInk.mix(0xFFFF7FB6, 0xFFD61668, one.dark), one, shows);
+        words(c, s, now, PortalInk.mix(PortalLook.voice(false), PortalLook.voice(true), one.dark), one, shows);
         c.restore();
         return more;
     }

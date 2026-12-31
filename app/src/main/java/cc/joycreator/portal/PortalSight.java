@@ -56,6 +56,9 @@ final class PortalSight {
         /** As a trackpad: move the far pointer by this much of the picture's width and height. */
         default void move(double du, double dv) { }
 
+        /** As a trackpad: three fingers slide sideways, in dp, to set how fast it is. Null when they are gone. */
+        default void pace(@androidx.annotation.Nullable Double dx) { }
+
         /** A finger went down here: what is there to take hold of? Answered with {@link #grip}. */
         default void feel(double u, double v) { }
 
@@ -66,6 +69,8 @@ final class PortalSight {
     private final Out out;
     /** The glass is a trackpad: one finger pushes the pointer from where it is, and clicks where that stands. */
     boolean pad;
+    /** How fast that pushes, times the usual. */
+    double pace = 1;
     /**
      * The far screen is a phone's: the finger goes down there where it is here, moves with it and comes up with it, so
      * a tap, a drag and a long press are what they are there. Two fingers only change what is seen here.
@@ -207,7 +212,7 @@ final class PortalSight {
 
     // ---------------------------------------------------------------- fingers
 
-    private enum Mode { NONE, ONE, PAN, HOVER, DRAG, TWO, PINCH, SCROLL, SPENT }
+    private enum Mode { NONE, ONE, PAN, HOVER, DRAG, TWO, PINCH, SCROLL, PACE, SPENT }
 
     private final Map<Integer, double[]> fingers = new HashMap<>();
     private Mode mode = Mode.NONE;
@@ -244,6 +249,9 @@ final class PortalSight {
             x0 = midX;
             y0 = midY;
             scrollX = scrollY = 0;
+        } else if (pad && fingers.size() == 3 && mode == Mode.TWO) {
+            mode = Mode.PACE;
+            moved = true;                           // whatever comes of it, no click
         }
     }
 
@@ -346,7 +354,9 @@ final class PortalSight {
             if (id != lead || rests && Math.hypot(x - x0, y - y0) <= 8 * density) return;
             rests = false;
         }
-        if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
+        if (mode == Mode.PACE) {
+            out.pace(dx / 3 / density);
+        } else if (mode == Mode.ONE && Math.hypot(x - x0, y - y0) > 8 * density) {
             moved = true;
             if (pad) {
                 mode = again ? Mode.DRAG : Mode.HOVER;
@@ -390,7 +400,7 @@ final class PortalSight {
     }
 
     private void push(double dx, double dy) {
-        out.move(dx * PUSH / width(), dy * PUSH / height());
+        out.move(dx * PUSH * pace / width(), dy * PUSH * pace / height());
     }
 
     /**
@@ -434,6 +444,8 @@ final class PortalSight {
         } else if (quick && mode == Mode.TWO && !finger) {
             if (!pad) out.point(u(x0), v(y0));
             click("right");
+        } else if (mode == Mode.PACE) {
+            out.pace(null);
         }
         mode = Mode.NONE;
     }
@@ -446,6 +458,7 @@ final class PortalSight {
     /** The gesture was taken away (a pen came near, a call, the screen left): nothing stays held. */
     void cancel() {
         if (mode == Mode.DRAG) out.button("left", false);
+        if (mode == Mode.PACE) out.pace(null);
         mode = Mode.NONE;
         rests = false;
         fingers.clear();

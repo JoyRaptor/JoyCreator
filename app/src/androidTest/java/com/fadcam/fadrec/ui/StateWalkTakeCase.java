@@ -1,0 +1,380 @@
+package com.fadcam.fadrec.ui;
+
+import static com.fadcam.fadrec.ui.HoverRig.byId;
+import static com.fadcam.fadrec.ui.HoverRig.main;
+import static com.fadcam.fadrec.ui.HoverRig.place;
+import static com.fadcam.fadrec.ui.HoverRig.quickTap;
+import static com.fadcam.fadrec.ui.HoverRig.shell;
+import static com.fadcam.fadrec.ui.HoverRig.shown;
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
+import static com.fadcam.fadrec.ui.HoverRig.until;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.net.Uri;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import com.fadcam.R;
+import com.fadcam.data.VideoIndexRepository;
+
+import org.junit.After;
+import org.junit.Before;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * STATE walk of Capture (tasks/specs/STATE_WALK_CAPTURE.md): the hands every walk needs. In by the lobby's own buttons, the
+ * take by Capture's, and the result found in the Library and played in the player, all by touch.
+ *
+ * <p>What stands in for something on the emulator is told in the log, each line beginning "SKIPPED: ".</p>
+ */
+abstract class StateWalkTakeCase extends CameraRoomCase {
+    static final String TAG = "CaptureWalk";
+    /** The clock on the picture, the film and the player may differ by this many seconds. */
+    static final int NEAR = 4;
+    private static final Pattern CLOCK = Pattern.compile("(\\d+):(\\d\\d)");
+
+    private Map<String, ?> was;
+
+    @Before public void asFound() {
+        was = new HashMap<>(prefs.sharedPreferences.getAll());
+        calm(true);
+    }
+
+    @After public void asItWas() {
+        if (was == null) return;
+        SharedPreferences.Editor e = prefs.sharedPreferences.edit();
+        for (String k : new HashSet<>(prefs.sharedPreferences.getAll().keySet())) if (!was.containsKey(k)) e.remove(k);
+        for (Map.Entry<String, ?> x : was.entrySet()) put(e, x.getKey(), x.getValue());
+        e.commit();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void put(SharedPreferences.Editor e, String k, Object v) {
+        if (v instanceof Boolean) e.putBoolean(k, (Boolean) v);
+        else if (v instanceof Integer) e.putInt(k, (Integer) v);
+        else if (v instanceof Long) e.putLong(k, (Long) v);
+        else if (v instanceof Float) e.putFloat(k, (Float) v);
+        else if (v instanceof String) e.putString(k, (String) v);
+        else if (v instanceof Set) e.putStringSet(k, (Set<String>) v);
+    }
+
+    // ---- by touch
+
+    /** The app as its icon opens it: new, or as it was left. */
+    void icon() {
+        Intent i = rig.app.getPackageManager().getLaunchIntentForPackage(rig.app.getPackageName());
+        assertNotNull(i);
+        rig.app.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    /** The app opened new, and from the lobby into Capture by "Recording" in its New row. */
+    void walkIn() {
+        rig.app.startActivity(rig.app.getPackageManager().getLaunchIntentForPackage(rig.app.getPackageName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        until("the lobby", 40_000, () -> shown(byId(R.id.lobby_new_row)));
+        sleep(4000);
+        lobbyToCapture();
+    }
+
+    void lobbyToCapture() {
+        until("Recording in the lobby's New row", 10_000, () -> says(word(R.string.lobby_a11y_new_recording)) != null);
+        tap(says(word(R.string.lobby_a11y_new_recording)));
+        until("Capture", 15_000, () -> shown(byId(R.id.capture_modes)));
+        sleep(2500);
+    }
+
+    void captureToLobby() {
+        tap(byId(R.id.capture_back));
+        until("the lobby", 10_000, () -> shown(byId(R.id.lobby_new_row)));
+        sleep(2500);
+    }
+
+    /** Out of the app by the phone's Home button, away a while, and back by the icon. */
+    void homeAndBack(long away) {
+        shell("input keyevent 3");
+        until("the app is away", 8000, () -> !main(() -> activity().hasWindowFocus()));
+        sleep(away);
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        sleep(3000);
+    }
+
+    /** Camera, Screen or Audio on the switch at the top. */
+    void mode(int hint) {
+        View v = says(word(hint));
+        assertNotNull("no such mode", v);
+        tap(v);
+        until("the mode is chosen", 6000, v::isSelected);
+        sleep(1500);
+    }
+
+    /** A button that may be there only in a moment. */
+    void hit(int id) {
+        until("the button " + HoverRig.ins().getTargetContext().getResources().getResourceEntryName(id), 10_000, () -> shown(byId(id)));
+        tap(byId(id));
+    }
+
+    String word(int id) { return rig.app.getString(id); }
+
+    /** What shows and says exactly this, in its words or its label; the last window's first. */
+    static View says(String words) { return find(words, false); }
+
+    static View startsWith(String words) { return find(words, true); }
+
+    private static View find(String words, boolean start) {
+        return main(() -> {
+            java.util.List<View> all = HoverRig.windows();
+            for (int i = all.size() - 1; i >= 0; i--) {
+                View v = find(all.get(i), words, start);
+                if (v != null) return v;
+            }
+            return null;
+        });
+    }
+
+    private static View find(View v, String words, boolean start) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (fits(v.getContentDescription(), words, start) || v instanceof TextView && fits(((TextView) v).getText(), words, start)) {
+            if (shown(v)) return v;
+        }
+        if (v instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View k = find(((ViewGroup) v).getChildAt(i), words, start);
+                if (k != null) return k;
+            }
+        }
+        return null;
+    }
+
+    private static boolean fits(CharSequence s, String words, boolean start) {
+        return s != null && (start ? s.toString().startsWith(words) : words.contentEquals(s));
+    }
+
+    // ---- the take's clock
+
+    /** Seconds in a "0:12", -1 without one. */
+    static int seconds(View v) {
+        if (!(v instanceof TextView)) return -1;
+        Matcher m = CLOCK.matcher(main(() -> ((TextView) v).getText().toString()));
+        return m.find() ? Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2)) : -1;
+    }
+
+    /** What the pill on Capture's picture says. */
+    int clock() {
+        View pill = byId(R.id.capture_time_pill);
+        return shown(pill) ? seconds(pill) : -1;
+    }
+
+    void pauseAndGoOn() {
+        hit(R.id.capture_pause);
+        until("paused: the button says carry on", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_resume));
+        sleep(1500);
+        int at = clock();
+        sleep(6000);
+        assertEquals("the clock stands while paused", at, clock());
+        hit(R.id.capture_pause);
+        until("going again: the button says pause", 10_000, () -> said(R.id.capture_pause, R.string.capture_ui_pause));
+        until("the clock goes on", 10_000, () -> clock() >= at + 2);
+        assertTrue("the pause was added to the clock: " + at + " s, then " + clock() + " s", clock() <= at + 5);
+    }
+
+    // ---- the film
+
+    File only() {
+        assertEquals("one new film", 1, fresh().size());
+        return fresh().iterator().next();
+    }
+
+    /**
+     * The film once nothing writes to it any more, its length measured.
+     * The Library measures a film with FFprobe; that ARM library ends the app on the Intel emulator. So the length is told to
+     * the Library beforehand, as if it had measured it: a card's running time proves nothing here.
+     */
+    int finished(File film, int clock) throws Exception {
+        long[] last = {-1, 0};
+        until("the film is finished", 40_000, () -> {
+            boolean same = film.length() == last[0];
+            last[1] = same ? last[1] + 1 : 0;
+            last[0] = film.length();
+            sleep(400);
+            return last[1] > 8 && film.length() > 0;
+        });
+        long ms = 0;
+        int pictures = 0;
+        MediaExtractor x = new MediaExtractor();
+        x.setDataSource(film.getAbsolutePath());
+        StringBuilder in = new StringBuilder();
+        for (int i = 0; i < x.getTrackCount(); i++) {
+            MediaFormat f = x.getTrackFormat(i);
+            String kind = String.valueOf(f.getString(MediaFormat.KEY_MIME));
+            x.selectTrack(i);
+            long end = 0;
+            int n = 0;
+            for (long t; (t = x.getSampleTime()) >= 0; n++) {
+                end = Math.max(end, t / 1000);
+                if (!x.advance()) { n++; break; }
+            }
+            x.unselectTrack(i);
+            x.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
+            in.append(kind).append(' ').append(n).append(" to ").append(end).append(" ms; ");
+            if (kind.startsWith("video")) pictures = n;
+            ms = Math.max(ms, end);
+        }
+        x.release();
+        Log.i(TAG, film.getName() + " (" + film.length() + " bytes): " + in + "the clock said " + clock + " s");
+        assertTrue("pictures in the film: " + pictures, pictures > 5);
+        measured(film, ms);
+        assertTrue("the film lasts " + ms + " ms and the clock said " + clock + " s", Math.abs(ms / 1000f - clock) <= NEAR);
+        return Math.round(ms / 1000f);
+    }
+
+    private void measured(File film, long ms) throws Exception {
+        Log.i(TAG, "SKIPPED: the Library's own measuring of the film's length: FFprobe is an ARM library and does not run on the emulator");
+        String uri = Uri.fromFile(film).toString();
+        VideoIndexRepository.getInstance(rig.app).persistDurationToDb(uri, ms, film.length(), film.lastModified());
+        Class<?> tried = Class.forName("com.fadcam.ui.library.VideoLengths$Tried");
+        java.lang.reflect.Constructor<?> c = tried.getDeclaredConstructor(long.class, long.class);
+        c.setAccessible(true);
+        java.lang.reflect.Field all = Class.forName("com.fadcam.ui.library.VideoLengths").getDeclaredField("TRIED");
+        all.setAccessible(true);
+        @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) all.get(null);
+        m.put(uri, c.newInstance(film.length(), ms));
+    }
+
+    /** Wide or upright as a person sees it, and its shape: the longer side over the shorter, less than 0 when upright. */
+    static float shape(File film) throws Exception {
+        MediaExtractor x = new MediaExtractor();
+        x.setDataSource(film.getAbsolutePath());
+        try {
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                MediaFormat f = x.getTrackFormat(i);
+                if (!String.valueOf(f.getString(MediaFormat.KEY_MIME)).startsWith("video")) continue;
+                float w = f.getInteger(MediaFormat.KEY_WIDTH), h = f.getInteger(MediaFormat.KEY_HEIGHT);
+                boolean turned = f.containsKey(MediaFormat.KEY_ROTATION) && f.getInteger(MediaFormat.KEY_ROTATION) % 180 != 0;
+                if (turned) { float t = w; w = h; h = t; }
+                Log.i(TAG, film.getName() + " is seen " + w + "x" + h);
+                return w >= h ? w / h : -h / w;
+            }
+        } finally {
+            x.release();
+        }
+        throw new AssertionError("no picture in " + film);
+    }
+
+    // ---- where a person looks for it
+
+    /** From Capture to the lobby, by its Library button to the Library, and there to one kind of thing. */
+    void library(int kind) {
+        captureToLobby();
+        tap(byId(R.id.lobby_library_door));
+        until("the Library", 15_000, () -> shown(byId(R.id.library_root)));
+        sleep(3000);
+        chip(word(kind) + ": ");
+    }
+
+    /** A chip of the Library's two rows, by what it says before its number. */
+    void chip(String label) {
+        until("the Library's chip " + label, 10_000, () -> startsWith(label) != null);
+        View v = startsWith(label);
+        tap(v);
+        until(label + " is chosen", 6000, () -> { View now = startsWith(label); return now != null && now.isSelected(); });
+        sleep(1500);
+    }
+
+    /** Its card in the Library, opened. */
+    void open(String name) {
+        until("a card for " + name, 25_000, () -> startsWith(name + ". ") != null);
+        sleep(1500);
+        rig.shot(shot("library"));
+        tap(startsWith(name + ". "));
+    }
+
+    static String bare(File f) {
+        int dot = f.getName().lastIndexOf('.');
+        return dot < 0 ? f.getName() : f.getName().substring(0, dot);
+    }
+
+    /** The player on what was opened: it starts, says how long it is, shows a picture, pauses, and runs to its end. */
+    void plays(int length, boolean picture) {
+        until("the player", 15_000, () -> shown(byId(R.id.player_root)));
+        until("it plays", 30_000, () -> seconds(byId(R.id.player_time)) >= 1);
+        controls();
+        tap(byId(R.id.player_play));
+        until("it pauses", 6000, () -> says(word(R.string.player_play)) != null);
+        int at = seconds(byId(R.id.player_time));
+        sleep(2500);
+        rig.shot(shot("player"));
+        assertEquals("paused, its time stands", at, seconds(byId(R.id.player_time)));
+        int said = seconds(byId(R.id.player_length));
+        assertTrue("the player says it lasts " + said + " s, and it lasts " + length + " s", Math.abs(said - length) <= NEAR);
+        if (picture) assertTrue("the player shows one flat colour", colours() > 4);
+        controls();
+        tap(byId(R.id.player_play));
+        until("it runs to its end", length * 3000L + 30_000L, () -> seconds(byId(R.id.player_time)) >= said - 1);
+        sleep(2500);
+        rig.shot(shot("player_end"));
+        controls();
+        tap(byId(R.id.player_back));
+        until("the Library again", 10_000, () -> !shown(byId(R.id.player_root)) && shown(byId(R.id.library_root)));
+        sleep(1000);
+    }
+
+    private static void controls() {
+        for (int i = 0; i < 4 && !steady(); i++) {
+            Rect r = place(byId(R.id.player_touch));
+            quickTap(r.exactCenterX(), r.top + r.height() * 0.4f);
+            sleep(900);
+        }
+        until("a tap brings the player's buttons", 4000, StateWalkTakeCase::steady);
+    }
+
+    private static boolean steady() {
+        View c = byId(R.id.player_controls);
+        return shown(c) && c.getAlpha() > 0.9f;
+    }
+
+    /** Different colours in the middle of the screen, coarsely. */
+    private static int colours() {
+        Bitmap b = HoverRig.screen();
+        Set<Integer> seen = new HashSet<>();
+        for (int i = 0; i < 1600; i++) {
+            int x = (int) (b.getWidth() * (0.2f + 0.6f * (i % 40) / 40f)), y = (int) (b.getHeight() * (0.38f + 0.24f * (i / 40) / 40f));
+            seen.add(b.getPixel(x, y) & 0xF0F0F0);
+        }
+        Log.i(TAG, "colours in the player's picture: " + seen.size());
+        return seen.size();
+    }
+
+    /** The Library closed by its own button. */
+    void outOfTheLibrary() {
+        tap(byId(R.id.library_back));
+        until("the lobby again", 10_000, () -> !shown(byId(R.id.library_root)) && shown(byId(R.id.lobby_new_row)));
+        sleep(1500);
+    }
+
+    private int pictures;
+
+    /** walk_StateWalkCameraTakeTest_ours_3_player */
+    String shot(String what) {
+        return "walk_" + getClass().getSimpleName().replace("StateWalk", "").replace("Test", "") + "_"
+                + (com.fadcam.media.OldRecorder.on(rig.app) ? "old" : "ours") + "_" + (++pictures) + "_" + what;
+    }
+}

@@ -67,6 +67,14 @@ public final class VideoLengthRule {
         return of == null || !of.startsWith(OF) || sure(ms, of, size, modified) ? ms : -1L;
     }
 
+    /**
+     * Whether FFprobe can run on a phone or computer with these processors, the one it is built for first. The app brings FFmpeg
+     * for ARM only. An x86 tablet or a Chromebook loads it through a translator, and it ended the app there (12-31): it is not asked.
+     */
+    public static boolean ffprobeRuns(String[] abis) {
+        return abis != null && abis.length > 0 && abis[0] != null && abis[0].startsWith("arm");
+    }
+
     /** FFprobe's duration ("12.480000", seconds) in milliseconds; -1 when missing, unreadable or not positive. */
     public static long millis(String seconds) {
         if (seconds == null) return -1L;

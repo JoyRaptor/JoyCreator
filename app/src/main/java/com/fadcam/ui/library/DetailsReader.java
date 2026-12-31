@@ -95,6 +95,7 @@ final class DetailsReader {
 
     @Nullable
     private static DetailsFacts probe(Context c, Uri u) {
+        if (!VideoLengths.ffprobeRuns()) return null;
         String in = isPlain(u) ? u.getPath() : FFmpegKitConfig.getSafParameterForRead(c, u);
         MediaInformationSession s = FFprobeKit.getMediaInformation(in);
         MediaInformation info = s == null ? null : s.getMediaInformation();

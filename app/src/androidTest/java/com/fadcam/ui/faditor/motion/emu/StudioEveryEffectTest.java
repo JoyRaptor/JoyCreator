@@ -388,10 +388,11 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
-    @Test public void effectPairs1() throws Exception { part(1, 4); effectPairs(); }
-    @Test public void effectPairs2() throws Exception { part(2, 4); effectPairs(); }
-    @Test public void effectPairs3() throws Exception { part(3, 4); effectPairs(); }
-    @Test public void effectPairs4() throws Exception { part(4, 4); effectPairs(); }
+    @Test public void effectPairs1() throws Exception { part(1, 5); effectPairs(); }
+    @Test public void effectPairs2() throws Exception { part(2, 5); effectPairs(); }
+    @Test public void effectPairs3() throws Exception { part(3, 5); effectPairs(); }
+    @Test public void effectPairs4() throws Exception { part(4, 5); effectPairs(); }
+    @Test public void effectPairs5() throws Exception { part(5, 5); effectPairs(); }
 
     /** Effects under a mask, a key and a blend; and those two at a time. */
     private void mixedPairs() throws Exception {

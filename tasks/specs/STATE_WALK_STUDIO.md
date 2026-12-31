@@ -20,7 +20,8 @@ for this page.
 
 ## Findings: claimed, but no way in, or a way in that does nothing
 
-1. **Bend on a main-track clip** (STATE 310, 313). No way in: the main clip's box is made with `setBendAvailable(false)`
+1. **Bend on a main-track clip** (STATE 310, 313). MENDED 12-30 (STU-bendmain: a tap on a film clip now puts the handles on
+   its picture, with the Bend pill; film and preview bend alike, `StudioBendMainTest`). As found: No way in: the main clip's box is made with `setBendAvailable(false)`
    (`enterSpineTransformMode`). STATE's title says "PiP + spine"; only the picture-in-picture half is there.
 2. **Masks on sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
    tab is built only for a picture layer, a title (12-30, walked: StateWalkMaskTitleTest), a video overlay and an FX adjustment layer.
@@ -118,7 +119,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 308, 489 | Bend a sprite | Ring, Bend pill | the same | frame changes, flip | none |
 | 309, 1365 | Bend a title | Ring, Bend pill | the same | effects, corner pin | none (near: StateRowsLooksTest, bent by code) |
 | 313 | Bend a video overlay | Ring, Bend pill | the same | mask; key says why not | none (near: PipBendGlTest, bench) |
-| 310 | Bend a main clip | **no way in** (finding 1) | - | - | none |
+| 310 | Bend a main clip | Tap the clip, Bend pill on its box (12-30) | bends the same in the film | placed clip; not yet: crop, transition, true layer order | StudioBendMainTest (emulator, by finger) |
 | 312, 314, 1409 | Corner pin and box on sprites | Ring, hold a corner, Free | the corner follows the finger; film the same | flip, turn | none |
 | 311 | Corner-pinned title with effects | the same on a title; Drawer, Effects | pinned in the film too | animation | none |
 | 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | none |

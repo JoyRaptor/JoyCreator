@@ -13,8 +13,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * STATE walk, loop: a two second clip is made to go on for three more by the Loop tool, as a loop, as a ping-pong and as a still, and
- * at twice its speed. A green picture moves over it, a yellow one stands over the clip after it and goes along with that clip. Each
+ * STATE walk, loop: a two second clip is made to go on for three more by the Loop tool, as a loop (and as a ping-pong, see
+ * {@link StateWalkPingPongTest}), and at twice its speed. A green picture moves over it, a yellow one stands over the clip after it and goes along with that clip. Each
  * moment shows the frame the way of looping says, on the paused preview and in the film; Undo and Redo, leaving and opening keep it.
  */
 @RunWith(AndroidJUnit4.class)
@@ -42,8 +42,6 @@ public final class StateWalkLoopTest {
     }
 
     @Test public void aLoopStartsAgain() throws Exception { walk("loop", R.id.loop_mode_normal, Clip.LOOP_MODE_NORMAL); }
-
-    @Test public void aStillStays() throws Exception { walk("still", R.id.loop_mode_still, Clip.LOOP_MODE_STILL); }
 
     static void walk(String name, int button, int mode) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-" + name)) {

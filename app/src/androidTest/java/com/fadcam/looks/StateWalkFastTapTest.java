@@ -26,19 +26,26 @@ public final class StateWalkFastTapTest {
 
     /** Touched at these shares of its bar; once from before the place and once from after it. */
     private void taps(StateWalkShapeHand s, String name, int clip, double slack, double... shares) {
-        for (double share : shares) for (int from = 1; from >= -1; from -= 2) {
-            int side = from;
-            String what = name + "-" + Math.round(share * 100) + (from > 0 ? "" : "-from-after");
-            s.h.look.step(what, () -> {
-                double all = StateWalkShapeHand.length(s.timeline().getClip(clip)), at = s.tapBar(clip, share * all, side * 350);
-                long head = s.head();
-                s.h.look.info(what + ": touched " + Math.round(at) + " ms, the playhead is at " + head);
-                Bitmap b = s.settled(s.now(what), what, head, slack);
-                if (Math.abs(head - at) > 40) throw new AssertionError("touched " + Math.round(at) + " ms, the playhead went to " + head);
-                s.isDue(what, b, head, slack);
-                if (side > 0) { touched.add(head); shown.add(b); }
-            });
-        }
+        for (double share : shares) for (int from = 1; from >= -1; from -= 2) tap(s, name, clip, slack, share, from);
+    }
+
+    private void tap(StateWalkShapeHand s, String name, int clip, double slack, double share, int side) {
+        String what = name + "-" + Math.round(share * 100) + (side > 0 ? "" : "-from-after");
+        s.h.look.step(what, () -> {
+            double all = StateWalkShapeHand.length(s.timeline().getClip(clip)), at = s.tapBar(clip, share * all, side * 350);
+            long head = s.head();
+            s.h.look.info(what + ": touched " + Math.round(at) + " ms, the playhead is at " + head);
+            Bitmap b = s.settled(s.now(what), what, head, slack);
+            if (Math.abs(head - at) > 40) throw new AssertionError("touched " + Math.round(at) + " ms, the playhead went to " + head);
+            s.isDue(what, b, head, slack);
+            if (side > 0) { touched.add(head); shown.add(b); }
+        });
+    }
+
+    /** No clip is chosen: a tap in the middle of a chosen one lets it go. */
+    private static void putDown(StateWalkShapeHand s, int clip) {
+        for (int go = 0; go < 2 && s.picked() >= 0; go++) s.tapBar(clip, StateWalkShapeHand.length(s.timeline().getClip(clip)) / 2, 300);
+        if (s.picked() >= 0) throw new AssertionError("clip " + s.picked() + " stays chosen");
     }
 
     @Test public void thePictureIsWhereTheFingerWas() throws Exception {
@@ -54,7 +61,12 @@ public final class StateWalkFastTapTest {
             s.choose(0);
             s.speed(0, "2x", 2f);
             Look.sleep(3000);
-            taps(s, "2-twice", 0, 2.5, 0.2, 0.5, 0.6, 0.75, 0.9);
+            taps(s, "2-twice", 0, 2.5, 0.3, 0.5, 0.6, 0.75);
+            // near its ends a chosen clip has its handles, so there it is touched while it is not chosen
+            for (double share : new double[]{0.1, 0.2, 0.9}) {
+                putDown(s, 0);
+                tap(s, "2-twice-not-chosen", 0, 2.5, share, 1);
+            }
             taps(s, "2-the-clip-after", 1, 1.5, 0.3, 0.8);
             s.choose(0);
             s.loop(R.id.loop_mode_normal, R.id.loop_extend_end, R.id.loop_extend_end);

@@ -36,7 +36,7 @@ class InkLook(private val context: Context, private val say: (String) -> Unit) {
             textSize = 13f
             setPadding(0, 0, 0, (8 * dp).toInt())
         }
-        val picker = looks.picker(context, context.getString(R.string.jb_ink_sample)) { key -> lookKey = key }
+        val picker = looks.picker(context, context.getString(R.string.jb_ink_sample), null) { key -> lookKey = key }
         val column = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val side = (4 * dp).toInt()
@@ -57,9 +57,10 @@ class InkLook(private val context: Context, private val say: (String) -> Unit) {
                 button?.isEnabled = false
                 button?.text = context.getString(R.string.jb_text_drawing)
                 val ink = Bitmap.createBitmap(px, box.w, box.h, Bitmap.Config.ARGB_8888)
-                looks.dressInk(context, key, ink) { dressed ->
+                looks.dressInk(context, key, ink, { shown.isShowing }) { dressed ->
                     drawing = false
-                    if (shown.isShowing) shown.dismiss()
+                    if (!shown.isShowing) { dressed?.picture?.recycle(); return@dressInk }   // Cancel while it was drawn: nothing changes
+                    shown.dismiss()
                     val clip = dressed?.let { toClip(it, box.x, box.y) }
                     if (clip == null) say(context.getString(R.string.jb_ink_not_drawn)) else swap(clip)
                 }

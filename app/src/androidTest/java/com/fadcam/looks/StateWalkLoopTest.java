@@ -46,6 +46,7 @@ public final class StateWalkLoopTest {
     static void walk(String name, int button, int mode) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-" + name)) {
             StateWalkShapeHand s = new StateWalkShapeHand(h);
+            s.ownFilms();
             h.open(project(name));
             if (mode == Clip.LOOP_MODE_PING_PONG) s.backwardCopy(0);
             s.previews("0-once", 1.5, 500, 2500);

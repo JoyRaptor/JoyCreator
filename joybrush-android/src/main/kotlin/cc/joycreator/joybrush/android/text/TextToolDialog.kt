@@ -86,10 +86,7 @@ internal class TextToolDialog(
             pickerMade = true
             lookPart.addView(heading(R.string.jb_text_look_label))
             val sample = (editing?.words ?: lastWords).ifBlank { context.getString(R.string.jb_text_sample) }
-            // The picker names its first look when the list arrives; on a text layer drawn in a look, that first answer
-            // must not replace the layer's own look (a tap on a chip after it does).
-            var first = editing?.look != null
-            val picker = looks.picker(context, sample) { key -> if (first) first = false else lookKey = key }
+            val picker = looks.picker(context, sample, editing?.look) { key -> lookKey = key }
             lookPart.addView(picker, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         fun showPart() {
@@ -146,9 +143,10 @@ internal class TextToolDialog(
                 val button = shown.button(DialogInterface.BUTTON_POSITIVE)
                 button?.isEnabled = false
                 button?.text = context.getString(R.string.jb_text_drawing)
-                host.render(context, key, words, px.coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX)) { picture, drawnPx ->
+                host.render(context, key, words, px.coerceIn(TextRecipe.MIN_PX, TextRecipe.MAX_PX), { shown.isShowing }) { picture, drawnPx ->
                     drawing = false
-                    if (shown.isShowing) shown.dismiss()
+                    if (!shown.isShowing) { picture?.recycle(); return@render }   // Cancel while it was drawn: nothing is placed
+                    shown.dismiss()
                     if (picture == null) say(context.getString(R.string.jb_text_not_drawn))
                     else done(picture, TextRecipe(words, look = key, letterPx = drawnPx, w = picture.width, h = picture.height), px, editable)
                 }

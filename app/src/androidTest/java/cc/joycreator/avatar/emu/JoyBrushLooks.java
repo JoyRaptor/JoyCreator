@@ -1,0 +1,95 @@
+package cc.joycreator.avatar.emu;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/** Words in a TitleScreen look, picked and drawn as a person would. */
+abstract class JoyBrushLooks extends JoyBrushExports {
+    /** The share of the page the words took, and that it is not one flat colour as plain letters are. */
+    double dressed(int[] photo, int[] now, String what) {
+        Map<Integer, Integer> of = new HashMap<>();
+        int n = 0, most = 0;
+        for (int i = 0; i < now.length; i++) {
+            if (apart(photo[i], now[i]) <= 24) continue;
+            n++;
+            int k = (now[i] >> 21 & 7) << 6 | (now[i] >> 13 & 7) << 3 | now[i] >> 5 & 7;
+            of.put(k, of.getOrDefault(k, 0) + 1);
+            most = Math.max(most, of.get(k));
+        }
+        double share = n / (double) now.length;
+        check(share > .004 && of.size() >= 6 && most < n * .7, String.format(Locale.ROOT, "%s: dressed letters are on the photo (%.1f%% of it, %d kinds of colour, the commonest %.0f%% of them)", what, share * 100, of.size(), most * 100.0 / Math.max(1, n)));
+        return share;
+    }
+
+    /**
+     * The look picked and the pop-up's button pressed, until the words are drawn. A phone with no graphics chip can take longer over a look
+     * than JoyBrush waits (30 s, StudioTextLab's TIMED_OUT in the phone's log): it then says so, and the look is tried again as a person would.
+     */
+    void place(String look, String button, String shot) throws Exception {
+        String was = kept();
+        for (int i = 1; i <= 5; i++) {
+            if (Emu.find("The words to place on the drawing", 2000) == null) press("Text: type words");
+            Emu.clickText("TitleScreen look", 15_000);
+            Emu.clickText("=" + look, 60_000);
+            Emu.sleep(i == 1 ? 60_000 : 5000);                                              // (the looks' own little pictures are drawn first)
+            shot(shot + "-" + i);
+            Emu.clickText("=" + button, 10_000);
+            long t = android.os.SystemClock.uptimeMillis();
+            boolean gone = until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null);
+            boolean not = !until(8000, () -> !was.equals(kept()));                             // (what it says goes by itself, often before the pop-up is seen gone)
+            log.append(look).append(", try ").append(i).append(": ").append(not ? "not drawn" : "drawn").append(" after ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
+            shot(shot + "-" + i + "-gone");
+            check(gone, "the pop-up closes by itself");
+            if (!not) { still(); return; }
+        }
+        throw new AssertionError(look + " was not drawn in five tries");
+    }
+
+    /** Other words typed over the ones in the layer in hand and Change pressed, the look left alone, until they are drawn. */
+    void reword(String words, String shot) throws Exception {
+        String was = kept();
+        for (int i = 1; i <= 5; i++) {
+            press("Text: type words");
+            check(Emu.find("Change the words", 15_000) != null, "T offers to change the words");
+            Emu.sleep(i == 1 ? 60_000 : 5000);                                              // (the little pictures first: with them the emulator is too busy to take the keys)
+            type(words);
+            shot(shot + "-" + i);
+            Emu.clickText("=Change", 10_000);
+            check(until(120_000, () -> Emu.find("The words to place on the drawing", 0) == null), "the pop-up closes by itself");
+            boolean drawn = until(8000, () -> !was.equals(kept()));
+            log.append(words).append(", try ").append(i).append(drawn ? ": drawn\n" : ": not drawn\n");
+            if (drawn) { still(); if (seen("Done: let go of the selection") != null) letGo(); return; }
+        }
+        throw new AssertionError(words + " was not drawn in five tries");
+    }
+
+    /** The same with one press of the button and as soon as the look is picked, the looks' little pictures still being drawn: it must be drawn. */
+    void placeOnce(String look, String button, String shot) throws Exception {
+        String was = kept();
+        if (Emu.find("The words to place on the drawing", 2000) == null) press("Text: type words");
+        Emu.clickText("TitleScreen look", 15_000);
+        Emu.clickText("=" + look, 60_000);
+        Emu.sleep(1500);
+        long t = android.os.SystemClock.uptimeMillis();
+        Emu.clickText("=" + button, 10_000);
+        Emu.sleep(3000);
+        shot(shot);
+        boolean gone = until(200_000, () -> Emu.find("The words to place on the drawing", 0) == null);
+        long took = android.os.SystemClock.uptimeMillis() - t;
+        boolean drawn = until(8000, () -> !was.equals(kept()));
+        shot(shot + "-gone");
+        check(gone && drawn, look + ": one press of " + button + (drawn ? " drew it, in " : " did not draw it; it gave up after ") + took + " ms");
+        if (!drawn) throw new AssertionError(look + " was not drawn");
+        still();
+        if (seen("Done: let go of the selection") != null) letGo();
+    }
+
+    /** The looks the drawing's words are in, one after the other. */
+    String looksKept() {
+        StringBuilder s = new StringBuilder();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("look=([^,)]*)").matcher(kept());
+        while (m.find()) s.append(m.group(1)).append(' ');
+        return s.toString().trim();
+    }
+}

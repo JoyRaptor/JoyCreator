@@ -111,6 +111,43 @@ public final class SoundWalkHeardTapeTest {
         w.end();
     }
 
+    /** Another kind of card: an EQ that takes a very high tone away, by finger, and what is left of it in the tape. */
+    @Test public void eq() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("heard-tape-eq");
+        SoundWalkClipMarksTest.prefs(w).edit().remove("wave_viz_followVolume").commit();
+        FaditorProject p = w.project();
+        for (AudioClip c : p.getTimeline().getAudioClips()) if ("song".equals(c.getLabel())) c.setSourceUri(Uri.fromFile(beats(w, "TEST_song_high.wav", 10, 9000)));
+        w.open(p);
+        w.pick(w.sound("song"));
+        Emu.sleep(4000);
+        w.step("the very high tone stands", () -> {
+            sounds(w, 5.25, "without a card");
+            w.shot("dry");
+        });
+        w.step("EQ, Phone call: it is gone from the tape", () -> {
+            w.effects(w.sound("song"));
+            w.addEffect("EQ");
+            w.tap("Phone call");
+            w.say("INFO  " + w.cardsTold("song"));
+            w.leaveEffects();
+            silent(w, 5.25, "with Phone call");
+            silent(w, 2.25, "with Phone call");
+            w.shot("phone-call");
+        });
+        w.step("off it is back, on it is gone", () -> {
+            w.effects(w.sound("song"));
+            w.tap("EQ on or off");
+            w.check(!w.cards("song").get(0).enabled, "the card is off");
+            w.leaveEffects();
+            sounds(w, 5.25, "EQ off");
+            w.effects(w.sound("song"));
+            w.tap("EQ on or off");
+            w.leaveEffects();
+            silent(w, 5.25, "EQ on again");
+        });
+        w.end();
+    }
+
     /** The film's own sound, in the shelf under its clip. The card is put on without a finger: this looks at the tape alone. */
     @Test public void film() throws Exception {
         SoundWalkRig w = new SoundWalkRig("heard-tape-film");
@@ -199,8 +236,10 @@ public final class SoundWalkHeardTapeTest {
         w.check(dp > RESTS + 3, when + ": a wave at " + second + " s: " + dp + " dp");
     }
 
-    /** 440 Hz for half a second at 2 s and at 5 s, silence else, on both sides. */
-    private static File beats(SoundWalkRig w, String name, int seconds) throws Exception {
+    private static File beats(SoundWalkRig w, String name, int seconds) throws Exception { return beats(w, name, seconds, 440); }
+
+    /** A tone for half a second at 2 s and at 5 s, silence else, on both sides. */
+    private static File beats(SoundWalkRig w, String name, int seconds, double hz) throws Exception {
         File f = new File(w.app.getFilesDir(), name);
         int rate = 44100, n = rate * seconds;
         ByteBuffer b = ByteBuffer.allocate(44 + n * 4).order(ByteOrder.LITTLE_ENDIAN);
@@ -209,7 +248,7 @@ public final class SoundWalkHeardTapeTest {
         for (int i = 0; i < n; i++) {
             double t = i / (double) rate;
             boolean on = t >= 2 && t < 2.5 || t >= 5 && t < 5.5;
-            short s = (short) Math.round(on ? 32767 * LEVEL * Math.sin(2 * Math.PI * 440 * t) : 0);
+            short s = (short) Math.round(on ? 32767 * LEVEL * Math.sin(2 * Math.PI * hz * t) : 0);
             b.putShort(s).putShort(s);
         }
         try (FileOutputStream o = new FileOutputStream(f)) { o.write(b.array()); }

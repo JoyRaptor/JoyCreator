@@ -274,6 +274,7 @@ public class BandWaveformExtractor {
                 long a = firstSample + s[0] * (long) HOP, b = firstSample + s[1] * (long) HOP;
                 boolean sight = growth.seen(look.at(), s[0], s[1]);
                 Range r;
+                long t0 = System.nanoTime(), cpu = android.os.Debug.threadCpuTimeNanos();
                 if (sight) SightFirst.begin();
                 try {
                     r = extractRange(from, a, b, true, lowHz, presHz, highHz, presenceOn, null, n -> !growth.seen(look.at(), s[0], s[1])
@@ -281,6 +282,8 @@ public class BandWaveformExtractor {
                 } finally {
                     if (sight) SightFirst.end();
                 }
+                FLog.d(TAG, "TIMED stretch " + (s[1] - s[0]) * 1000L / Math.round(growth.raw.envRate) + " ms at " + s[0] * 1000L / Math.round(growth.raw.envRate) + (sight ? " in sight" : " behind")
+                        + ": " + (System.nanoTime() - t0) / 1_000_000 + " ms, this thread busy " + (android.os.Debug.threadCpuTimeNanos() - cpu) / 1_000_000 + " ms" + (r.stopped ? ", stopped at " + r.env[0].n : ""));
                 if (dropped) return;
                 float[][] env = new float[r.env.length][];
                 for (int i = 0; i < env.length; i++) env[i] = r.env[i] == null ? null : r.env[i].a;
@@ -309,7 +312,9 @@ public class BandWaveformExtractor {
                 if (shownAt != 0 && now - shownAt < (inSight ? 250 : 700)) return;
                 shownAt = now;
             }
+            long t0 = System.nanoTime();
             if (growth.shape(style.smooth, style.contrast, style.perBandNormalize)) callback.onGrown(growth);
+            FLog.d(TAG, "TIMED shaping " + (System.nanoTime() - t0) / 1_000_000 + " ms");
         }
     }
 

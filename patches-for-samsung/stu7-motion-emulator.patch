@@ -1,0 +1,45 @@
+diff --git a/.github/workflows/stu7-motion-emulator.yml b/.github/workflows/stu7-motion-emulator.yml
+index 57fbc6f17c..61de5d2f8e 100644
+--- a/.github/workflows/stu7-motion-emulator.yml
++++ b/.github/workflows/stu7-motion-emulator.yml
+@@ -246,7 +246,7 @@ jobs:
+             character) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest ;;
+             footage) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest ;;
+             layer) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest ;;
+-            order) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest ;;
++            order) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest,com.fadcam.ui.faditor.motion.emu.MotionOrderLoopsTest,com.fadcam.ui.faditor.motion.emu.MotionOrderTransitionsTest,com.fadcam.ui.faditor.motion.emu.MotionOrderTitlesTest ;;
+             foottrail) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
+             entrance) CLASSES=com.fadcam.ui.faditor.motion.emu.TextEntranceParityTest ;;
+             undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
+@@ -315,18 +315,22 @@ jobs:
+             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+             every-*)   # one method, or several joined by dots: every-masksAndKeys.blendsOfLayers
+               CLASSES=""
+-              for m in $(echo "${TESTS#every-}" | tr '.' ' '); do
+-                CLASSES="$CLASSES${CLASSES:+,}com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#$m"
+-              done ;;
+-            orderpip) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#twoPipsDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aMaskedAndABlendedPipDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aStillLoopDrawsTrueOrderInItsRepeat ;;
+-            captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
++              S=app/src/androidTest/java/com/fadcam/ui/faditor/motion/emu/StudioEveryEffectTest.java
++              for m in $(echo "${TESTS#every-}" | tr '.' ' '); do   # a sweep dealt to numbered methods: its name alone asks for all of them
++                for one in $(grep -oE "@Test public void $m[0-9]*\(" "$S" | sed -E 's/.* (\w+)\(/\1/'); do
++                  CLASSES="$CLASSES${CLASSES:+,}com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#$one"
++                done
++              done
++              [ -n "$CLASSES" ] || { echo "no such method: $TESTS"; exit 1; } ;;
++            orderpip) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest#twoPipsDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest#aMaskedAndABlendedPipDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderLoopsTest#aStillLoopDrawsTrueOrderInItsRepeat ;;
++            captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderLoopsTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
+             snapfail) CLASSES=com.fadcam.ui.faditor.motion.emu.ExportSnapshotFailTest ;;
+-            pushslide) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aSlidingPushShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#otherTransitionsUnderALayerDrawTheExportsBlend ;;
+-            textlabtitle) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aTextLabTitleShowsAsInItsExport ;;
++            pushslide) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderTransitionsTest#aSlidingPushShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderTransitionsTest#otherTransitionsUnderALayerDrawTheExportsBlend ;;
++            textlabtitle) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderTitlesTest#aTextLabTitleShowsAsInItsExport ;;
+             lyricseek) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookJumpedToHasTheStarsOfThePlayedOne,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aPausedLookHearsItsSongOnceTheSoundIsReady ;;
+             vislookplay) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
+-            vislook) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerOverTwoClipsDrawsInTheSecond,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aVisualizerUnderAPipDrawsInTheExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
+-            *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
++            vislook) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest#aVisualizerOverTwoClipsDrawsInTheSecond,com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest#aVisualizerUnderAPipDrawsInTheExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterASeekShowsAsInItsExport,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aLyricLookAfterPlayingShowsAsInItsExport ;;
++            *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionOrderLayersTest,com.fadcam.ui.faditor.motion.emu.MotionOrderLoopsTest,com.fadcam.ui.faditor.motion.emu.MotionOrderTransitionsTest,com.fadcam.ui.faditor.motion.emu.MotionOrderTitlesTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
+           esac
+           ARGS=(-e class "$CLASSES")
+           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")

@@ -50,13 +50,15 @@ public final class LiveBarLookActivity extends Activity {
         return super.dispatchTouchEvent(e);
     }
 
-    /** A right thumb, from below and from the right. */
+    /** A thumb, from below and from the right; "hand" left: from the left. */
     private static final class Thumb extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int side;
         private float x = -1, y;
 
-        Thumb(Context c) {
+        Thumb(Context c, boolean left) {
             super(c);
+            side = left ? -1 : 1;
             paint.setColor(0xF2B98068);
             paint.setStrokeCap(Paint.Cap.ROUND);
         }
@@ -70,7 +72,7 @@ public final class LiveBarLookActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             float dp = getResources().getDisplayMetrics().density;
             paint.setStrokeWidth(62 * dp);
-            if (x >= 0) c.drawLine(x + 4 * dp, y + 6 * dp, x + 130 * dp, y + 240 * dp, paint);
+            if (x >= 0) c.drawLine(x + side * 4 * dp, y + 6 * dp, x + side * 130 * dp, y + 240 * dp, paint);
         }
     }
 
@@ -97,8 +99,12 @@ public final class LiveBarLookActivity extends Activity {
         top.name.setText("Studio");
         top.name.setTextColor(Color.parseColor("#ff4f9a"));
         ImageButton[] ear = {null};
-        ear[0] = top.sign(R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> hear(ear[0], !hears));
-        PortalVolume volume = new PortalVolume(this, new PortalVolume.Ear() {
+        PortalVolume[] volume = {null};
+        ear[0] = top.sign(R.drawable.ic_portal_ear_off, R.string.portal_live_sound_off, v -> {
+            hear(ear[0], !hears);
+            if (hears) volume[0].heard(ear[0]);
+        });
+        volume[0] = new PortalVolume(this, new PortalVolume.Ear() {
             @Override public boolean hears() {
                 return hears;
             }
@@ -106,14 +112,18 @@ public final class LiveBarLookActivity extends Activity {
             @Override public void hear() {
                 LiveBarLookActivity.this.hear(ear[0], true);
             }
+
+            @Override public void hush() {
+                LiveBarLookActivity.this.hear(ear[0], false);
+            }
         });
-        volume.on(ear[0]);
+        volume[0].on(ear[0]);
         top.sign(R.drawable.ic_portal_touch, R.string.portal_omni_touch, v -> { });
         top.sign(R.drawable.ic_portal_keys, R.string.portal_live_type, v -> { });
         top.sign(R.drawable.ic_portal_frame, R.string.portal_live_full, v -> { });
         top.sign(R.drawable.ic_portal_more, R.string.portal_live_more, v -> { });
         stage.addView(top, new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, 48), Gravity.TOP));
-        stage.addView(volume, new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, PortalVolume.TALL), Gravity.TOP));
+        stage.addView(volume[0], new FrameLayout.LayoutParams(-1, PortalSkin.dp(this, PortalVolume.TALL), Gravity.TOP));
         loud = new PortalFarVolume(this, (command, then) -> {
             Log.i("LiveBarLook", command);
             try {
@@ -141,11 +151,11 @@ public final class LiveBarLookActivity extends Activity {
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
-        thumb = new Thumb(this);
+        thumb = new Thumb(this, getIntent().hasExtra("hand"));
         addContentView(thumb, new FrameLayout.LayoutParams(-1, -1));
         if (getIntent().hasExtra("hint")) stage.postDelayed(() -> {
             hear(ear[0], true);
-            volume.hint(ear[0]);
+            volume[0].hint(ear[0]);
         }, 2500);
     }
 

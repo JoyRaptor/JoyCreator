@@ -104,7 +104,7 @@ The picture is the whole screen; the bar lies over it and is not there most of t
   the bar" where there is no black. There is no floating Menu button.
 - Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.
 - The bar stays along the top, upright too (owner, 2026-12-30: moved down it "floats" between the picture and the omnibar).
-- Volume lies across, through the ear: the end of the light is exactly under the finger and shows how loud it is before it moves, then follows one to one. Right is louder, left quieter; a slide begun upward or downward counts too. The number stands below the finger. A tap on the ear stays on and off.
+- Volume lies across, through the ear: the end of the light is exactly under the finger and shows how loud it is before it moves, then follows one to one. Right is louder, left quieter; a slide begun upward or downward counts too. The number stands inside the line, at the end the finger is farther from, so neither hand hides it. The bar's other signs fade away meanwhile: a slim tube, no slab. What is seen is what is held: until it has faded, the ear at the end of the light can be taken again. A tap on the ear stays on and off; holding it only shows how loud it is. Slid to silent is off, and the ear is crossed out wherever nothing is heard.
 
 ## Handing over the keys
 

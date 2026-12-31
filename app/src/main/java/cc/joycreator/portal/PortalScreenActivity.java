@@ -411,6 +411,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             ear(!soundWanted);
             if (soundWanted) hear();
             else unhear();
+            if (soundWanted) volume.heard(ear);
             if (soundWanted && !getPreferences(MODE_PRIVATE).getBoolean("volume_told", false)) {
                 getPreferences(MODE_PRIVATE).edit().putBoolean("volume_told", true).apply();
                 volume.hint(ear);
@@ -424,6 +425,10 @@ public final class PortalScreenActivity extends AppCompatActivity
             @Override public void hear() {
                 ear(true);
                 PortalScreenActivity.this.hear();
+            }
+
+            @Override public void hush() {
+                soundOff();
             }
         });
         volume.on(ear);

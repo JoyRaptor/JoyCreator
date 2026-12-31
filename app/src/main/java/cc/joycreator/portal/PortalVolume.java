@@ -13,6 +13,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -22,8 +23,8 @@ import com.fadcam.R;
 /**
  * How loud the computer is on this phone, set from the ear. A line of light lies across, through the ear, and its end is
  * exactly under the finger: to the right is louder, to the left quieter, and the light follows the finger one to one. A slide
- * that begins upward or downward counts too, up is louder. A tap stays what it was. It is the phone's own volume, the one its
- * side keys turn.
+ * that begins upward or downward counts too, up is louder. While it is up the bar's signs make way, and the ear at the end of
+ * the light can be taken again. A tap stays what it was. It is the phone's own volume, the one its side keys turn.
  */
 final class PortalVolume extends View {
 
@@ -32,16 +33,19 @@ final class PortalVolume extends View {
 
         /** It is to be heard from now on. */
         void hear();
+
+        /** No longer: it was slid to silent. */
+        void hush();
     }
 
-    /** The line with its ground, and room for the number or the words under it. */
-    static final int TALL = 112;
+    /** The line, and room for the words under it. */
+    static final int TALL = 100;
     /** The middle of the line, from the top of this view. */
     private static final int LINE = 24;
     /** From silent to as loud as can be, where there is room; and how near the edges of the glass it goes. */
-    private static final int LONG = 200, EDGE = 26;
-    /** A finger that rests this long is no quick tap: it is shown how loud it is before it moves. */
-    private static final int REST = 150;
+    private static final int LONG = 200, EDGE = 22;
+    /** A finger that rests this long is shown how loud it is before it moves; and one that rested this long only looked. */
+    private static final int REST = 150, LOOK = 300;
     private final AudioManager manager;
     private final Ear ear;
     private final float dp;
@@ -50,8 +54,16 @@ final class PortalVolume extends View {
     private final Drawable on, off;
     /** The silent end of the line, and its length. */
     private float start, span = 1, level;
-    private final Runnable leave = () -> animate().alpha(0).setDuration(260).withEndAction(() -> setVisibility(INVISIBLE));
-    /** In place of the number, the first time only. */
+    /** The number stands at the end the finger is farther from. */
+    private boolean first;
+    private Grip grip;
+    /** How loud it was before it was slid to silent. */
+    private int before;
+    private final Runnable leave = () -> {
+        signs(true);
+        animate().alpha(0).setDuration(200).withEndAction(() -> setVisibility(INVISIBLE));
+    };
+    /** Under the line, the first time only. */
     private String words = "";
 
     PortalVolume(Context c, Ear ear) {
@@ -85,12 +97,26 @@ final class PortalVolume extends View {
         return within(down > 0 ? from - from * down / Math.max(1, below) : from + (1 - from) * -down / Math.max(1, above));
     }
 
+    /** How far down silence is: as quick as up, where the way up is `above`, but far enough to aim. In dp. */
+    static float below(float from, float above) {
+        return Math.max(60, Math.min(150, from >= 1 ? 150 : above * from / (1 - from)));
+    }
+
+    /** Whether the number stands at the silent end. It changes ends only well past the middle, so that it never flickers. */
+    static boolean first(boolean now, float level) {
+        return now ? level > .42f : level > .58f;
+    }
+
     private static float within(float to) {
         return Math.max(0, Math.min(1, to));
     }
 
     private int most() {
         return Math.max(1, manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+    }
+
+    private int step() {
+        return Math.round(level * most());
     }
 
     private float now() {
@@ -100,98 +126,187 @@ final class PortalVolume extends View {
     @SuppressLint("ClickableViewAccessibility")
     void on(View sign) {
         if (manager == null || manager.isVolumeFixed()) return;
-        int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
-        sign.setOnTouchListener(new OnTouchListener() {
-            private float x0, y0, from, above, below;
-            private boolean seen, slides, upright;
-            private final Runnable rests = () -> {
-                sign.cancelLongPress();                 // its name would stand where the number does
-                see();
-            };
+        grip = new Grip(sign);
+        sign.setOnTouchListener((v, e) -> grip.touch(v, e, false));
+    }
 
-            private void see() {
-                seen = true;
-                words = "";
-                show(sign, x0, from);
-            }
+    /** What is seen is what is held: the ear at the end of the light, and the line, take the finger as the ear itself does. */
+    @SuppressLint("ClickableViewAccessibility")
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (grip == null) return false;
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            float over = 24 * dp;
+            if (getVisibility() != VISIBLE || Math.abs(e.getY() - LINE * dp) > over || e.getX() < start - over || e.getX() > start + span + over) return false;
+        }
+        return grip.touch(this, e, true);
+    }
 
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        x0 = e.getRawX();
-                        y0 = e.getRawY();
-                        from = now();
-                        seen = slides = false;
-                        v.postDelayed(rests, REST);
-                        return false;
-                    case MotionEvent.ACTION_MOVE:
-                        float over = e.getRawX() - x0, down = e.getRawY() - y0;
-                        if (!slides) {
-                            if (Math.hypot(over, down) < slop) {
-                                if (seen) follow(from + over / span);
-                                return false;
-                            }
-                            slides = true;
-                            upright = Math.abs(down) > Math.abs(over);
-                            v.removeCallbacks(rests);
-                            MotionEvent no = MotionEvent.obtain(e);
-                            no.setAction(MotionEvent.ACTION_CANCEL);
-                            v.onTouchEvent(no);         // no longer a tap or a long press
-                            no.recycle();
-                            if (!seen) see();
-                            if (upright) {
-                                y0 = e.getRawY();       // from here: no jump of what it took to know
-                                down = 0;
-                                above = Math.max(24 * dp, y0 - 6 * dp);
-                                below = Math.max(24 * dp, Math.min(150 * dp, v.getRootView().getHeight() - y0 - 6 * dp));
-                            }
+    private final class Grip {
+        private final View sign;
+        private final int slop;
+        private float x0, y0, from, above, below;
+        private boolean seen, slides, upright, ear, over;
+
+        Grip(View sign) {
+            this.sign = sign;
+            slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        }
+
+        private final Runnable rests = () -> {
+            sign().cancelLongPress();                   // its name would come over the line
+            see();
+        };
+
+        private View sign() {
+            return sign;
+        }
+
+        private void see() {
+            seen = true;
+            words = "";
+            show(sign, x0, from);
+        }
+
+        /** @param mine on the line, which is up already */
+        boolean touch(View v, MotionEvent e, boolean mine) {
+            boolean looked = e.getEventTime() - e.getDownTime() >= LOOK;
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    ear = mine && Math.abs(e.getX() - start - span * level) < 26 * dp;
+                    x0 = e.getRawX();
+                    y0 = e.getRawY();
+                    from = now();
+                    seen = slides = over = false;
+                    if (mine) see();
+                    else sign.postDelayed(rests, REST);
+                    return mine;
+                case MotionEvent.ACTION_MOVE:
+                    if (over) return true;
+                    float across = e.getRawX() - x0, down = e.getRawY() - y0;
+                    if (!slides) {
+                        if (Math.hypot(across, down) < (seen && looked ? 4 * dp : slop)) return mine;
+                        slides = true;
+                        upright = Math.abs(down) > Math.abs(across);
+                        sign.removeCallbacks(rests);
+                        if (!mine) noTap(v, e);
+                        if (!seen) see();
+                        if (upright) {
+                            int[] w = new int[2];
+                            v.getLocationInWindow(w);
+                            float y = w[1] + e.getY();
+                            above = Math.max(24 * dp, y - 6 * dp);
+                            below = Math.max(24 * dp, Math.min(below(from, above / dp) * dp, v.getRootView().getHeight() - y - 6 * dp));
+                            y0 = e.getRawY();           // from here: no jump of what it took to know
+                            down = 0;
                         }
-                        follow(upright ? loud(from, down, above, below) : from + over / span);
-                        set(v);
+                    } else if (upright && Math.abs(across) > Math.abs(down) + 20 * dp) {
+                        upright = false;                // it only rolled down first: the line lies across, and so does he
+                        from = level;
+                        x0 = e.getRawX();
+                        across = 0;
+                        show(sign, x0, from);
+                    }
+                    follow(upright ? loud(from, down, above, below) : from + across / span);
+                    set();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    sign.removeCallbacks(rests);
+                    if (seen) goes(slides ? 600 : 250);
+                    if (slides) {
+                        if (step() == 0 && PortalVolume.this.ear.hears()) {
+                            before = Math.round(from * most());
+                            PortalVolume.this.ear.hush();
+                        }
                         return true;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        v.removeCallbacks(rests);
-                        if (seen) goes(slides ? 700 : 150);
-                        return slides;
-                    default:
-                        return slides;
-                }
+                    }
+                    boolean tap = e.getActionMasked() == MotionEvent.ACTION_UP && !looked;
+                    if (mine) {
+                        if (tap && ear) sign.performClick();
+                        return true;
+                    }
+                    if (!looked) return false;
+                    noTap(v, e);                        // he only looked how loud it is
+                    return true;
+                default:
+                    return slides || mine;
             }
-        });
+        }
+
+        private void noTap(View v, MotionEvent e) {
+            MotionEvent no = MotionEvent.obtain(e);
+            no.setAction(MotionEvent.ACTION_CANCEL);
+            v.onTouchEvent(no);
+            no.recycle();
+        }
     }
 
     private void follow(float to) {
         level = within(to);
+        first = first(first, level);
         invalidate();
     }
 
-    private void set(View sign) {
-        int step = Math.round(level * most());
+    private void set() {
+        int step = step();
         if (step != manager.getStreamVolume(AudioManager.STREAM_MUSIC)) {
-            try {
-                manager.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0);
-            } catch (SecurityException e) {         // "Do not disturb" keeps it
-                return;
-            }
-            sign.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (!turn(step)) return;
+            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
         }
         if (step > 0 && !ear.hears()) ear.hear();
+    }
+
+    private boolean turn(int step) {
+        try {
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, step, 0);
+            return true;
+        } catch (SecurityException e) {                 // "Do not disturb" keeps it
+            return false;
+        }
+    }
+
+    /** A tap turned it on. Where the phone is silent that would be heard as nothing: it is as loud again as it was. */
+    void heard(View sign) {
+        if (manager == null || manager.isVolumeFixed() || now() > 0) return;
+        if (!turn(before > 0 ? before : Math.max(1, Math.round(.4f * most())))) return;
+        words = "";
+        middle(sign);
+        goes(900);
     }
 
     /** The first time it is heard: the line comes by itself for a moment, and says what it is for. */
     void hint(View sign) {
         if (manager == null || manager.isVolumeFixed()) return;
         words = getContext().getString(R.string.portal_volume_hint);
+        middle(sign);
+        goes(2800);
+    }
+
+    private void middle(View sign) {
         int[] its = new int[2];
         sign.getLocationOnScreen(its);
         show(sign, its[0] + sign.getWidth() / 2f, now());
-        goes(3200);
     }
 
     private void goes(long after) {
         removeCallbacks(leave);
         postDelayed(leave, after);
+    }
+
+    /** The bar's signs and its name make way for the line. */
+    private void signs(boolean back) {
+        ViewGroup bar = grip == null ? null : (ViewGroup) grip.sign.getParent();
+        for (int i = 0; bar != null && i < bar.getChildCount(); i++) {
+            bar.getChildAt(i).animate().alpha(back ? 1 : 0).setDuration(back ? 200 : 90);
+        }
+    }
+
+    /** Another size of the glass: the line would be somewhere else. */
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        if (oldW == 0 || w == oldW || getVisibility() != VISIBLE) return;
+        removeCallbacks(leave);
+        if (grip != null) grip.over = true;
+        post(leave);
     }
 
     /** The end of the light is at `x` of the glass, and it is this loud there. */
@@ -204,52 +319,61 @@ final class PortalVolume extends View {
         span = span(here, loud, EDGE * dp, getWidth() - EDGE * dp, LONG * dp);
         start = here - loud * span;
         setTranslationY(its[1] - mine[1] + sign.getHeight() / 2f - LINE * dp);
+        first = loud > .5f;
         follow(loud);
+        signs(false);
         animate().cancel();
         if (getVisibility() != VISIBLE) setAlpha(0);
         setVisibility(VISIBLE);
         animate().alpha(1).setDuration(90).withEndAction(null);
     }
 
-    /** Light along a line, from its silent end to its loud one: all colours are there from the start, more of them is seen the louder it is. */
-    static void light(Canvas c, Paint paint, float x0, float y0, float x1, float y1, float level, float dp) {
+    /**
+     * Light along a line, from its silent end to its loud one: all colours are there from the start, more of them is seen the
+     * louder it is. Only what lies between `lo` and `hi` of the line is drawn.
+     */
+    static void light(Canvas c, Paint paint, float x0, float y0, float x1, float y1, float lo, float hi, float level, float dp) {
+        float w = x1 - x0, h = y1 - y0;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeWidth(7 * dp);
-        paint.setColor(0x26FFFFFF);
-        c.drawLine(x0, y0, x1, y1, paint);
-        if (level > 0) {
-            float x = x0 + (x1 - x0) * level, y = y0 + (y1 - y0) * level;
+        paint.setColor(0x33FFFFFF);
+        if (hi > lo) c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * hi, y0 + h * hi, paint);
+        float to = Math.min(hi, level);
+        if (to > lo) {
             paint.setColor(0xFF000000);
             paint.setShader(new LinearGradient(x0, y0, x1, y1, new int[]{PortalSkin.BLUE, PortalSkin.VIOLET, PortalSkin.PINK}, null, Shader.TileMode.CLAMP));
             paint.setAlpha(70);
             paint.setStrokeWidth(15 * dp);
-            c.drawLine(x0, y0, x, y, paint);
+            c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * to, y0 + h * to, paint);
             paint.setAlpha(255);
             paint.setStrokeWidth(7 * dp);
-            c.drawLine(x0, y0, x, y, paint);
+            c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * to, y0 + h * to, paint);
             paint.setShader(null);
         }
         paint.setStyle(Paint.Style.FILL);
     }
 
-    private void ground(Canvas c, float left, float top, float right, float bottom) {
-        float round = (bottom - top) / 2;
-        at.set(left, top, right, bottom);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0xFF120F22);
-        c.drawRoundRect(at, round, round, paint);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp);
-        paint.setColor(0x40FFFFFF);
-        c.drawRoundRect(at, round, round, paint);
-        paint.setStyle(Paint.Style.FILL);
-    }
-
     @Override protected void onDraw(@NonNull Canvas c) {
         float y = LINE * dp, end = start + span, x = start + span * level;
-        ground(c, start - 22 * dp, y - 22 * dp, end + 22 * dp, y + 22 * dp);
-        light(c, paint, start, y, end, y, level, dp);
+        int step = step();
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(28 * dp);
+        paint.setColor(0xF20C0918);                     // no slab: a tube as slim as its light
+        c.drawLine(start, y, end, y, paint);
+
+        float sp = getResources().getDisplayMetrics().scaledDensity;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setTextSize(Math.min(16 * sp, 19 * dp));
+        String number = String.valueOf(Math.round(100f * step / most()));
+        float wide = paint.measureText(number), takes = (wide + 8 * dp) / span;
+        light(c, paint, start, y, end, y, first ? takes : 0, first ? 1 : 1 - takes, level, dp);
+        paint.setColor(PortalSkin.INK);
+        paint.setTextAlign(Paint.Align.CENTER);
+        c.drawText(number, first ? start - 5 * dp + wide / 2 : end + 5 * dp - wide / 2, y - (paint.ascent() + paint.descent()) / 2, paint);
+
         // The ear is what is held: it goes along at the end of the light.
         paint.setColor(0xFF120F22);
         c.drawCircle(x, y, 17 * dp, paint);
@@ -260,31 +384,23 @@ final class PortalVolume extends View {
         c.drawCircle(x, y, 17 * dp, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        Drawable sign = level > 0 ? on : off;
+        Drawable sign = step > 0 && ear.hears() ? on : off;
         int half = Math.round(10 * dp);
         sign.setBounds(Math.round(x) - half, Math.round(y) - half, Math.round(x) + half, Math.round(y) + half);
         sign.draw(c);
-
-        paint.setTextAlign(Paint.Align.CENTER);
-        float sp = getResources().getDisplayMetrics().scaledDensity;
-        if (!words.isEmpty()) {
-            paint.setTextSize(Math.min(14 * sp, 20 * dp));
-            float room = getWidth() - 40 * dp, asked = paint.measureText(words);
-            if (asked > room) paint.setTextSize(paint.getTextSize() * room / asked);     // large letters on a narrow phone
-            under(c, words, (start + end) / 2);
-            return;
-        }
-        // Below the finger, and a little to the left: the finger comes from below, and for most from the right.
-        paint.setTextSize(Math.min(20 * sp, 26 * dp));
-        under(c, String.valueOf(Math.round(100f * Math.round(level * most()) / most())), x - 46 * dp);
+        if (!words.isEmpty()) under(c, sp);
     }
 
-    private void under(Canvas c, String text, float x) {
-        Paint.FontMetrics m = paint.getFontMetrics();
-        float half = Math.max(26 * dp, paint.measureText(text) / 2 + 14 * dp), tall = (m.descent - m.ascent) + 10 * dp;
-        float mid = Math.max(half + 4 * dp, Math.min(getWidth() - half - 4 * dp, x)), top = (LINE + 32) * dp;
-        ground(c, mid - half, top, mid + half, top + tall);
+    private void under(Canvas c, float sp) {
+        paint.setTextSize(Math.min(14 * sp, 20 * dp));
+        float room = getWidth() - 40 * dp, asked = paint.measureText(words);
+        if (asked > room) paint.setTextSize(paint.getTextSize() * room / asked);     // large letters on a narrow phone
+        float half = paint.measureText(words) / 2 + 14 * dp, tall = paint.descent() - paint.ascent() + 10 * dp, top = (LINE + 26) * dp;
+        float mid = Math.max(half + 4 * dp, Math.min(getWidth() - half - 4 * dp, start + span / 2));
+        at.set(mid - half, top, mid + half, top + tall);
+        paint.setColor(0xF20C0918);
+        c.drawRoundRect(at, tall / 2, tall / 2, paint);
         paint.setColor(PortalSkin.INK);
-        c.drawText(text, mid, top + tall / 2 - (m.ascent + m.descent) / 2, paint);
+        c.drawText(words, mid, top + tall / 2 - (paint.ascent() + paint.descent()) / 2, paint);
     }
 }

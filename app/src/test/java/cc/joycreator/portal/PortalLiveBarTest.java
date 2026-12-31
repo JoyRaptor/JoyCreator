@@ -45,6 +45,16 @@ public class PortalLiveBarTest {
         }
     }
 
+    @Test public void downIsAsQuickAsUpAndTheNumberDoesNotFlicker() {
+        assertEquals("half way: the same both ways", 80, PortalVolume.below(.5f, 80), .01);
+        assertEquals("far enough to aim", 60, PortalVolume.below(.1f, 40), .01);
+        assertEquals(150, PortalVolume.below(1, 40), .01);
+        assertFalse(PortalVolume.first(false, .5f));
+        assertTrue(PortalVolume.first(true, .5f));
+        assertTrue(PortalVolume.first(false, .6f));
+        assertFalse(PortalVolume.first(true, .4f));
+    }
+
     @Test public void theButtonsTurnItWithinItsRange() {
         assertEquals(50, PortalFarVolume.turned(46, true, PortalFarVolume.PRESS));
         assertEquals(100, PortalFarVolume.turned(98, true, PortalFarVolume.PRESS));

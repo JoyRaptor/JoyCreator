@@ -69,6 +69,7 @@ final class PortalFarVolume {
 
     private void learn(@Nullable JSONObject d) {
         if (d != null && wish < 0 && !d.isNull("volume")) level = d.optInt("volume", level);
+        tell();
     }
 
     /** @param ear the computer is heard on this phone */
@@ -103,6 +104,13 @@ final class PortalFarVolume {
         light.show(name, level);
     }
 
+    /** What it says while the light is still there. */
+    private void tell() {
+        if (light == null || light.level == level) return;
+        light.level = level;
+        light.invalidate();
+    }
+
     private void say() {
         if (asking || wish < 0) return;
         asking = true;
@@ -111,8 +119,10 @@ final class PortalFarVolume {
         line.ask(command("media", "volume", sent), d -> {
             asking = false;
             if (!at.equals(to)) return;
-            if (d == null) level = wish = -1;
-            else if (wish != sent) say();
+            if (d == null) {
+                level = wish = -1;
+                tell();
+            } else if (wish != sent) say();
             else wish = -1;
         });
     }
@@ -172,18 +182,22 @@ final class PortalFarVolume {
             float right = getWidth() - dp, left = right - WIDE * dp, bottom = getHeight() - dp, x = (left + right) / 2;
             ground(c, left, dp, right, bottom, (right - left) / 2);
             boolean known = level >= 0;
-            PortalVolume.light(c, paint, x, bottom - 15 * dp, x, (known ? 40 : 15) * dp, Math.max(0, level) / 100f, dp);
+            PortalVolume.light(c, paint, x, bottom - 15 * dp, x, 40 * dp, 0, 1, Math.max(0, level) / 100f, dp);
             paint.setColor(PortalSkin.INK);
             paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(13 * dp);
-            if (known) c.drawText(String.valueOf(level), x, 25 * dp, paint);
-            paint.setTextSize(14 * dp);
+            float sp = getResources().getDisplayMetrics().scaledDensity;
+            paint.setTextSize(Math.min(13 * sp, 16 * dp));
+            if (!known) paint.setColor(PortalSkin.DIM);     // it has not said, which is not silence
+            c.drawText(known ? String.valueOf(level) : "…", x, 26 * dp, paint);
+            paint.setColor(PortalSkin.INK);
+            paint.setTextSize(Math.min(14 * sp, 19 * dp));
             String words = android.text.TextUtils.ellipsize(name, new android.text.TextPaint(paint), left - 40 * dp,
                     android.text.TextUtils.TruncateAt.END).toString();
             float wide = paint.measureText(words), end = left - 8 * dp;
-            ground(c, end - wide - 24 * dp, 4 * dp, end, 34 * dp, 15 * dp);
+            float tall = paint.descent() - paint.ascent() + 12 * dp;
+            ground(c, end - wide - 24 * dp, 4 * dp, end, 4 * dp + tall, tall / 2);
             paint.setColor(PortalSkin.INK);
-            c.drawText(words, end - 12 * dp - wide / 2, 24 * dp, paint);
+            c.drawText(words, end - 12 * dp - wide / 2, 4 * dp + tall / 2 - (paint.ascent() + paint.descent()) / 2, paint);
         }
     }
 }

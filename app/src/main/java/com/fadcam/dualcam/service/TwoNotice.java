@@ -41,13 +41,13 @@ final class TwoNotice {
     /** Android lets the take run on without the app in front only with this. False when it will not have it. */
     boolean begin() {
         channel();
-        return show(false);
+        return show(false, false);
     }
 
     /** Always the same road, as the take's own notification: a plain change can be overtaken by an older one. */
-    private boolean show(boolean rests) {
+    private boolean show(boolean films, boolean rests) {
         try {
-            Notification n = make(rests);
+            Notification n = make(films, rests);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                 service.startForeground(ID, n);
                 return true;
@@ -64,11 +64,12 @@ final class TwoNotice {
         }
     }
 
+    /** It films ({@code rests} false) or is paused. Before the first of these the cameras are still opening: nothing to pause yet. */
     void resting(boolean rests) {
-        if (show(rests)) return;
+        if (show(!rests, rests)) return;
         try {
             NotificationManager m = service.getSystemService(NotificationManager.class);
-            if (m != null) m.notify(ID, make(rests));
+            if (m != null) m.notify(ID, make(!rests, rests));
         } catch (RuntimeException e) {
             FLog.w(TAG, "it keeps its old words", e);
         }
@@ -90,7 +91,7 @@ final class TwoNotice {
         m.createNotificationChannel(c);
     }
 
-    private Notification make(boolean rests) {
+    private Notification make(boolean films, boolean rests) {
         String dress = prefs.getNotificationPreset();
         boolean plain = SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(dress);
         // In another dress it must not lead here.
@@ -105,7 +106,7 @@ final class TwoNotice {
                 .setOngoing(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW);
         if (rests) button(b, R.drawable.play_button_rounded, R.string.button_resume, 2021, Constants.INTENT_ACTION_RESUME_DUAL_RECORDING);
         if (!prefs.isNotificationStopButtonHidden()) {      // hidden: no Pause either, by the same choice
-            if (!rests) button(b, R.drawable.ic_notification_pause, R.string.button_pause, 2022, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING);
+            if (films) button(b, R.drawable.ic_notification_pause, R.string.button_pause, 2022, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING);
             button(b, R.drawable.stop_rounded, R.string.button_stop, 2020, Constants.INTENT_ACTION_STOP_DUAL_RECORDING);
         }
         return b.build();

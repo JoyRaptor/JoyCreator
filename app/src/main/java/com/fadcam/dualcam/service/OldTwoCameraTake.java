@@ -1394,6 +1394,7 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
 
             persistRecordingTimelineState();
             broadcastActionWithTiming(Constants.BROADCAST_ON_DUAL_RECORDING_STARTED);
+            updateNotification();
             FLog.i(TAG, "✅ Dual camera recording started");
         } catch (Exception e) {
             FLog.e(TAG, "Failed to start pipeline encoding", e);
@@ -1745,7 +1746,7 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
                     asks(2021, Constants.INTENT_ACTION_RESUME_DUAL_RECORDING));
         }
         if (!prefs.isNotificationStopButtonHidden()) {      // hidden: no Pause either, by the same choice
-            if (!rests) {
+            if (state == DualCameraState.RECORDING) {      // while the cameras open there is nothing to pause yet
                 builder.addAction(R.drawable.ic_notification_pause, getString(R.string.button_pause),
                         asks(2022, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING));
             }

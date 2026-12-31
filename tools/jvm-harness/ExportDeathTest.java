@@ -58,6 +58,28 @@ public class ExportDeathTest {
         check(ExportLiveness.verdict(2000L, 0L, false) == ExportLiveness.Verdict.DIED,
                 "the first export ever, gone with no ending, is a death");
 
+        // STU-exportkilled: asked for, and killed before the service had run a line (cloud run 52926319382)
+        long wait = ExportLiveness.START_GRACE_MS;
+        check(ExportLiveness.verdict(3000L, 1000L, 2000L, 3000L + wait, false, false) == ExportLiveness.Verdict.DIED,
+                "asked for, never begun and its process gone is a death");
+        check(ExportLiveness.verdict(3000L, 0L, 0L, 3000L + wait, false, false) == ExportLiveness.Verdict.DIED,
+                "the first export ever, killed before it began, is a death");
+        check(ExportLiveness.verdict(3000L, 1000L, 2000L, 3000L + wait - 1L, false, false) == ExportLiveness.Verdict.RUNNING,
+                "a process Android has not made yet is given its time");
+        check(ExportLiveness.verdict(3000L, 1000L, 2000L, 3000L + 20L * wait, false, true) == ExportLiveness.Verdict.RUNNING,
+                "a slow start whose process is still loading is never called dead, however long it takes");
+        check(ExportLiveness.verdict(3000L, 1000L, 2000L, 3000L + 20L * wait, true, true) == ExportLiveness.Verdict.RUNNING,
+                "one waiting behind a running export is not dead");
+        check(ExportLiveness.verdict(3000L, 3100L, 9000L, 99_000L, false, false) == ExportLiveness.Verdict.ENDED,
+                "asked for, begun and ended is an ending");
+        check(ExportLiveness.verdict(3000L, 3100L, 2000L, 99_000L, false, true) == ExportLiveness.Verdict.DIED,
+                "once begun, the old rule holds");
+        check(ExportLiveness.verdict(3000L, 1000L, 3500L, 99_000L, false, false) == ExportLiveness.Verdict.ENDED,
+                "cancelled or told before it began is an ending");
+        check(ExportLiveness.verdict(0L, 0L, 0L, 99_000L, false, false) == ExportLiveness.Verdict.ENDED,
+                "nothing ever asked for is not a death");
+        check(wait >= 30_000L, "the wait is no shorter than Android's own longest limit for coming to the front");
+
         ExportLiveness l = new ExportLiveness();
         check(!l.goneFor(true, 0L), "alive is never gone");
         check(!l.goneFor(false, 1000L), "the first silent look is not a death");
@@ -89,6 +111,20 @@ public class ExportDeathTest {
         check(isAlive.contains(":export") && isAlive.contains("return true"),
                 "alive asks for the :export process and never calls an export dead when it cannot tell");
 
+        // STU-exportkilled: to the front first, and the asking side leaves the mark the killed service never could
+        int front = onStart.indexOf("ensureForeground()");
+        for (String slow : new String[]{"recordExportStarted(", "ExportSpace.hold(", "ExportCarryOn.add(", "getSharedPreferences(", "startExportInternal("}) {
+            check(front >= 0 && front < onStart.indexOf(slow), "the service comes to the front before " + slow + ")");
+        }
+        check(!body(svc, "public void onCreate(").contains("fromJson") && !body(svc, "private void ensureForeground(").contains("fromJson"),
+                "and nothing before that reads the project");
+        String ask = body(svc, "public static void ask(");
+        check(ask.contains(".commit()") && ask.indexOf(".commit()") < ask.indexOf("startForegroundService("),
+                "asking for an export is written down before Android is asked");
+        check(ask.contains("catch (RuntimeException") && ask.contains("throw "), "a refusal takes the mark back and is passed on");
+        check(!body(svc, "private void recordExportStarted(").contains("ASKED") && !body(svc, "private void recordTerminalResult(").contains("ASKED"),
+                "the export's own process never writes the asking side's file");
+
         String cause = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportFailureCause.java");
         int pd = cause.indexOf("PROCESS_DIED(");
         String pdDecl = pd < 0 ? "" : cause.substring(pd, cause.indexOf("),", pd) + 2);
@@ -111,6 +147,16 @@ public class ExportDeathTest {
         check(died.contains("recordDiedExportSeen("), "and is written down so no other screen tells it again");
         check(body(ed, "private void checkRunningExportState(").contains("diedExportProjectId("),
                 "an editor opened after the death still says the export did not finish");
+
+        for (String how : new String[]{"private void doStartOutOfProcessExport(", "private void doStartNamedRegionExports(", "private void doStartStemExports("}) {
+            String start = body(ed, how);
+            check(start.contains("ExportService.ask(") && !start.contains("startForegroundService("), how + ") asks through the mark");
+        }
+        check(body(ed, "private void doStartOutOfProcessExport(").contains("faditor_export_needs_app_open"),
+                "a start Android refuses is told, and does not close the editor");
+        check(hidden.contains("Verdict.RUNNING"), "a start still loading keeps its progress up");
+        check(body(read("app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java"), "private void startExportFromCard(").contains("ExportService.ask("),
+                "Joybot's Export now asks through the mark too");
 
         String strip = read("app/src/main/java/com/fadcam/ui/livestrip/LiveStrip.java");
         check(body(strip, "public void run(").contains("watchExport()"), "the Library's pill watches on its tick");

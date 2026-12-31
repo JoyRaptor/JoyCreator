@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Host, Input, Kind, Power, Relay, Vault, VideoSink};
+use joyportal_engine::{Config, Engine, EventFn, Host, Input, Kind, Machine, Power, Relay, Vault, VideoSink};
 use joyportal_screen::ScreenSource;
 use serde_json::json;
 
@@ -27,9 +27,13 @@ pub static SHELF: Shelf = Shelf::new();
 
 /// What the phone's engine can do here: put text on the clipboard (it goes to the app as an event that the app keeps to
 /// itself, never shown to the page, never logged), and, where Java offers it, show its screen and be touched.
-struct Phone(EventFn, Option<Arc<dyn show::Phone>>);
+struct Phone(EventFn, Option<Arc<dyn show::Phone>>, Option<Machine>);
 
 impl Host for Phone {
+    fn machine(&self) -> Option<Machine> {
+        self.2.clone()
+    }
+
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
         (self.0)(json!({"name": "app_clipboard", "data": {"text": text}}).to_string());
         Ok(())
@@ -54,22 +58,29 @@ impl Host for Phone {
     }
 }
 
-/// Where the running engine is kept, who gets the pictures of a watched screen, and who shows this phone's own.
+/// Where the running engine is kept, who gets the pictures of a watched screen, who shows this phone's own, and which
+/// app on which phone this is.
 pub struct Slot(
     Mutex<Option<Arc<Engine>>>,
     Mutex<Option<Arc<dyn VideoSink>>>,
     Mutex<Option<Arc<dyn show::Phone>>>,
+    Mutex<Option<Machine>>,
 );
 
 impl Slot {
     /// Empty.
     pub const fn new() -> Slot {
-        Slot(Mutex::new(None), Mutex::new(None), Mutex::new(None))
+        Slot(Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None))
     }
 
     /// Who shows this phone's screen, from the next start on.
     pub fn set_phone(&self, phone: Arc<dyn show::Phone>) {
         *self.2.lock().unwrap_or_else(PoisonError::into_inner) = Some(phone);
+    }
+
+    /// Which app on which phone this is, from the next start on.
+    pub fn set_machine(&self, id: String, install: String) {
+        *self.3.lock().unwrap_or_else(PoisonError::into_inner) = Some(Machine { id, install });
     }
 
     /// Give the pictures to `sink`, now and after every new start.
@@ -119,6 +130,7 @@ impl Slot {
             host: Some(Arc::new(Phone(
                 events.clone(),
                 self.2.lock().unwrap_or_else(PoisonError::into_inner).clone(),
+                self.3.lock().unwrap_or_else(PoisonError::into_inner).clone(),
             ))),
         };
         let started = if local {
@@ -271,7 +283,7 @@ mod tests {
     fn the_clipboard_goes_to_the_app_as_an_event() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let keep = seen.clone();
-        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None);
+        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None, None);
         assert!(phone.screens().is_none() && phone.pointer_to(1, 1).is_err());
         assert_eq!(phone.set_clipboard("say \"hi\"\n"), Ok(()));
         let sent: serde_json::Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();

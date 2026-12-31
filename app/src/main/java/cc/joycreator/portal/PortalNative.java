@@ -37,6 +37,9 @@ final class PortalNative {
     /** Who shows this phone's screen to a computer that watches it: its methods are called on engine threads. */
     static native void show(PortalShow show);
 
+    /** Which app on which phone this is, before {@link #start}: own devices know it again after a reinstall by a hash. */
+    static native void machine(String id, String install);
+
     /** One picture of this phone's screen, H.264 with start codes; a key picture carries its headers. */
     static native void shown(int watch, byte[] data, byte[] headers, long timeUs, boolean key, int width, int height);
 

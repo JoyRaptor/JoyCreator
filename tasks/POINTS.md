@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 457 points**
+**Total open: 460 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 114 |
+| Studio | 117 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **457** |
+| **Total** | **460** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (114)
+## Studio (117)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -138,6 +138,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
+| STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole | 3 | Surface, 12-31 | Note 9 sitting |
 
 ## JoyBrush (83)
 
@@ -1504,3 +1505,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-smalltap mended, 3 to 1. Total 456
 - 2026-12-31 STU-filterreopen mended, 4 to 1. Total 453
 - 2026-12-31 the export buttons and Watch are walked (test only); new CAP-soundkeep +3, STU-watchblack +1. Total 457
+- 2026-12-31 new STU-framewrong +3 (owed to a phone; the emulator's decoder is the cause found). Total 460

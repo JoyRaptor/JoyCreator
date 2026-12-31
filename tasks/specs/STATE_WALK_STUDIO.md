@@ -89,8 +89,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 300 | Transitions (built-in and shader) | Strip Transitions, a card; More effects | the blend plays the same here and in the film | titles, sound, speed | none (near: stu5q_picture_blend, seeded) |
-| 300 | Slide or squeeze, direction | double-tap the transition, its chips | in place, or squeezed | push, wipe | none |
+| 300 | Transitions (built-in and shader) | Strip Transitions, a card; More effects | the blend plays the same here and in the film | titles, sound, speed | StateWalkTransitionTest, StateWalkTransitionEffectTest: green |
+| 300 | Slide or squeeze, direction | double-tap the transition, its chips | in place, or squeezed | push, wipe | StateWalkTransitionTest: green |
 | 301 | Own .glsl transitions from a folder | pin button, choose the folder; Strip Transitions, More effects | they stand at the end of the row and work in the film | broken file in the folder | none |
 | 100 | Clips overlap at a transition | Strip Transitions; Settings, Clips overlap at transitions | shorter by the blend, layers keep their footage | older projects | none (near: overlap_switch, seeded) |
 | 321 | Sound, fades and length stay in step after transitions | Export | beep and picture together at the end | nine transitions, music | none (near: sound_sync, seeded) |
@@ -122,7 +122,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 310 | Bend a main clip | Tap the clip, Bend pill on its box (12-30) | bends the same in the film | placed clip; not yet: crop, transition, true layer order | StudioBendMainTest (emulator, by finger) |
 | 312, 314, 1409 | Corner pin and box on sprites | Ring, hold a corner, Free | the corner follows the finger; film the same | flip, turn | none |
 | 311 | Corner-pinned title with effects | the same on a title; Drawer, Effects | pinned in the film too | animation | none |
-| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | none |
+| 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | StateWalkKeysTest: red, near a cut of the film Split joins the film and leaves the chosen picture whole |
 | 325 | Motion blur | Strip Motion blur; Drawer, Effects | fast things smear, here and in the film | ping-pong, layers | none (near: Motion...Test classes, by code) |
 | 305 | FX adjustment layer | Add, FX adjustment layer | changes what is under it only | mask, blend, order | none |
 | 328, 646 | Effects by picture; TitleScreen and MusicScape effects | Drawer or Strip Adjust, Add effect | the card's look shows, same in the film | several cards | none |
@@ -145,8 +145,8 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
-| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | none (near: TextEntranceParityTest, by code) |
-| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | none |
+| 303, 167 | Titles and their animation, counters, timers | Strip Text; its motion button | moves the same in the film | links, keys, cut | StateWalkTitleMotionTest: green; counters and timers none (near: TextEntranceParityTest, by code) |
+| 382 | Fit to width, letter case | Drawer, Text, the width and case chips | follows the box | long words | StateWalkTitleFitTest: red, Small caps looks the same as All caps; the width is green |
 | 366, 1003 | Saved looks for text | Drawer, Text, Save look; tap it on another | whole look carried, one Undo | TitleScreen look | none (near: owed_look_apply, studio_saved_looks, no film) |
 | 682, 716 | A title wears a TitleScreen look | Drawer, Text, the Look row | the look shows, same in the film | effects, animation | none |
 | 370 | Look sliders on a title | Look row, Look sliders | redraws as it moves, one Undo a grab | - | none |
@@ -259,7 +259,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 |---|---|---|---|---|---|
 | 318 | Export | top Export, Export now | the film is what the preview showed | every layer kind | none (near: stfirst_pro, film not held against the preview) |
 | 324 | Single frame | Export, Export single frame | the playhead's picture | second clip | none (near: stu4_fixes, size only) |
-| 103 | Part of the film | Export, Range chips | that part, that long | regions | none |
+| 103 | Part of the film | Export, Range chips | that part, that long | regions | StateWalkRangeTest: red, Custom loses the point of a typed time; the films themselves need a phone, not run |
 | 329 | Regions only | Marks, Export | one film each, named | - | none (near: marks_full) |
 | 332 | The typed name is the file's name | Export, the name box | so named in the Library | odd letters | none |
 | 982 | Never over a finished film | export twice, same name | "name 2" | - | none |

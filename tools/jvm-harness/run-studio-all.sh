@@ -108,6 +108,7 @@ STUDIO_SUITES="$STUDIO_SUITES oldreports" # usage reports an older version left 
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES stretchcard" # W1-P014 E1: Quiet, Bleep and Clean on only a stretch (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceturns" # W1-P014 F3: two voices, the quiet one brought up, names that stay on their words (own line)
+STUDIO_SUITES="$STUDIO_SUITES cardkeys" # STU-cardkeys: a sound card with many keys: light to read, every sample as it was (own line)
 STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)
 STUDIO_SUITES="$STUDIO_SUITES previewtape" # VOX-3c/d: a clean-up preview's tapes share one scale; run-time maths (own line)
 STUDIO_SUITES="$STUDIO_SUITES stepcosts" # VOX-3d: how long a clean-up takes and what is left, by this phone's own step times (own line)

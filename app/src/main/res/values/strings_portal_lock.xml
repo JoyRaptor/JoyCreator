@@ -2,6 +2,7 @@
 <!-- A computer's lock screen on the phone (portal/LOCKSCREEN.md). -->
 <resources>
     <string name="portal_lock_pin">Type your PIN</string>
+    <string name="portal_lock_password">Type your password</string>
     <string name="portal_lock_letters">Letters</string>
     <string name="portal_lock_other">Other ways to sign in</string>
     <string name="portal_lock_other_short">Other\nsign-in</string>

@@ -46,6 +46,10 @@ One app, two sizes. A person who knows one side should recognise the other witho
     ticked ("Put the 12 deleted back"); a file opens large, a note shows its changed lines. Nothing newer is ever overwritten and it says so.
     No room is a normal event: said on the device it is about, in calm words, without a button and without a yellow number.
 
+14. **A thing with buttons is drawn, and its buttons answer** (the pen, `ui/penpage.js`, 2026-12-30). A line goes from each real button to what it does;
+    a tap on either changes it, and pressing the button itself chooses it here. Only what this one was seen to have is there. The way in is
+    with Joybot, and only once a pen was used.
+
 ## Both sides share
 
 | Thing | How |

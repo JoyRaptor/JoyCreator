@@ -289,7 +289,7 @@ final class PortalLockBox extends ViewGroup {
                 paint.setColor(PortalSkin.DIM);
                 paint.setTextSize(Math.min(15 * getResources().getDisplayMetrics().scaledDensity, 20 * dp));
                 paint.setShadowLayer(3 * dp, 0, 0, 0xFF000000);
-                c.drawText(getContext().getString(R.string.portal_lock_pin), x, y - (paint.ascent() + paint.descent()) / 2, paint);
+                c.drawText(getContext().getString(letters ? R.string.portal_lock_password : R.string.portal_lock_pin), x, y - (paint.ascent() + paint.descent()) / 2, paint);
                 paint.clearShadowLayer();
                 return;
             }

@@ -169,10 +169,12 @@ const HandKeys = (() => {
     const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
     const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'What I copy goes to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
     const go = (id, words) => ({ id, kind: 'go', words });
-    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
+    // Only once a pen was here. No page says that there is none, and nothing comes up when a new one is met.
+    const pen = q.pens && q.pens.length ? go('pen', 'What the pen’s buttons do') : null;
+    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), pen, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
     const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
       : page === 'device' && d ? [says(d), actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
-        : page === 'room' && d ? [says(d), has([...its, stay])]
+        : page === 'room' && d ? [says(d), has([...its, pen, stay])]
           : page === 'files' && stay ? ['Files can come in while Joy Portal is closed, if I stay connected.', [stay]] : ['', []];
     return at[0] && at[1].length ? { say: at[0], rows: at[1], all: { say: 'Here is everything.', rows: all } } : { say: 'What would you like to change?', rows: all, all: null };
   }
@@ -267,17 +269,20 @@ const HandKeys = (() => {
       return `<div class="omni${wires.length ? ' wired' : ''}"><div class="clipbar">${root.PortalReal.strip(Object.assign({}, s.real, seen_(s)), { can: [''].concat(root.PortalReal.computers(s.devices).map(d => d.id)), chosen: '', act: 'from', says: 'Files of', having: on })}</div>${s.keeps(lanes)}</div>` + transfers(s);
     },
     files(s) { if (s.keeps && s.kept) return VIEWS.kept(s); return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s), { keeps: !!s.keeps }), Date.now()) + transfers(s); },
+    pen(s) { return root.PortalPen.html(s.pen, (root.innerHeight || 740) < 480); },
     fresh(s) { return root.PortalReal.filesView(Object.assign({}, s.real, seen_(s), { items: s.real.fresh }), Date.now(), true) + transfers(s); }
   };
 
   // How many columns of squares fit, and how wide one is.
   const tiles = () => { const w = Math.min(root.innerWidth || 412, 900), n = Math.max(2, Math.min(6, Math.floor(w / 114))); return { columns: n, column: (w - 24 - (n - 1) * 8) / n }; };
-  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'The keys', same: 'Added', omni: 'Omniclip', files: 'Files', fresh: 'Just now' };
+  const TITLES = { add: 'Add a device', number: 'Same number?', own: 'The keys', same: 'Added', omni: 'Omniclip', files: 'Files', fresh: 'Just now', pen: 'Pen' };
 
   // Where a tap on the big title, or Android's back, goes. 'room' is home; 'leave' is out of Joy Portal.
   function parent(s) {
     if (s.view === 'omni' && s.real.reading) return 'closeread';
     if (s.view === 'omni' && Object.keys(s.real.chosen || {}).length) return 'choosenone';
+    if (s.view === 'pen' && s.pen.keys) return 'penback';
+    if (s.view === 'pen' && s.pen.open) return 'penshut';
     if (s.view === 'files' && s.real.path && !(s.keeps && s.kept)) return 'folderup';
     if (s.view === 'add' && s.back) return 'room';
     if (s.view === 'add' && (s.typing || s.ticket)) return 'connect';
@@ -292,7 +297,7 @@ const HandKeys = (() => {
       + `<div class="body">${notes(s)}${VIEWS[s.view](s)}</div>`;
   }
 
-  const fresh = () => ({ keeps: null, kept: true, folders: [], view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
+  const fresh = () => ({ keeps: null, kept: true, folders: [], view: 'room', auto: false, typing: false, walls: {}, about: null, devices: [], jobs: [], ticket: '', qr: '', theirs: '', joining: false, peer: '', number: '', answered: false, ownId: '', message: '', pen: { pens: [], at: '', open: '', keys: null, wrong: '' }, real: { clips: null, said: '', useOn: '', from: '', path: '', items: null, fresh: null, error: '', slow: false, squares: false, reading: '', full: null, undo: '' } });
 
   // Who went with a removed device: what it had brought here goes too, and he is told by name. `m` is the answer of `forget`, or the
   // event `removed_by`, which also says who removed it.
@@ -325,7 +330,7 @@ const HandKeys = (() => {
   // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
   // always says what is true. `chat` is the page, and empty while the chat is not open.
   let staying = null, chat = '', told = '';
-  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits, ai });
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits, ai, pens: state.pen.pens });
   const tell = say => {
     if (!chat) return;
     const o = offer(), s = JSON.stringify(o);
@@ -345,6 +350,7 @@ const HandKeys = (() => {
     else if (k === 'forget') { if (value === 'yes') ACT.forgetyes(a); else if (value === 'other') ACT.forgetall(a); }
     else if (k === 'screen' || k === 'type' || k === 'send') ACT[k](a);
     else if (k === 'design') design(true);
+    else if (k === 'pen') go('pen');
     else if (k === 'texts' || k === 'wall' || k === 'ownwall') ask({ texts: 'app_texts', wall: 'app_pick_wallpaper', ownwall: 'app_own_wallpaper' }[k]).catch(sorry);
   });
   // "Stay connected", as the phone has it.
@@ -588,12 +594,49 @@ const HandKeys = (() => {
     }, fail);
   }
 
+  // The pen's page: the engine listens for as long as it is open. A listening of its own ends after a minute, so it is asked again.
+  let penT = 0;
+  const pen_ = () => state.pen.pens.find(p => p.id === state.pen.at) || state.pen.pens[0];
+  const pens = r => { state.pen.pens = r && r.pens || []; if (state.view === 'pen') draw(); tell(); };
+  const penHear = () => { if (!document.hidden) ask('pen_learn').catch(() => {}); };
+  function penOn() {
+    Object.assign(state.pen, { open: '', keys: null, wrong: '' });
+    ask('pens').then(pens, fail);
+    ask('app_pen_feel', { on: true }).catch(() => {});
+    penHear();
+    clearInterval(penT);
+    penT = setInterval(penHear, 55000);
+  }
+  function penOff() {
+    clearInterval(penT);
+    ask('pen_learn', { stop: true }).catch(() => {});
+    ask('app_pen_feel', { on: false }).catch(() => {});
+  }
+  function penSet(what) {
+    ask('pen_set', { id: pen_().id, ...what }).then(r => { Object.assign(state.pen, { open: '', keys: null, wrong: '' }); pens(r); }, e => { state.pen.wrong = e.message; draw(); });
+  }
+  portal.on('pens', pens);
+  portal.on('pen_heard', h => {
+    if (state.view !== 'pen') return;
+    const p = state.pen.pens.find(x => x.id === h.id);
+    if (p && h.invert && !(p.invert || []).includes(h.what)) ask('pen_set', { id: h.id, invert: [...(p.invert || []), h.what] }).then(pens, () => {});
+    if (!state.pen.keys) Object.assign(state.pen, { at: h.id, open: h.what, wrong: '' });
+    draw();
+    penHear();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (state.view !== 'pen') return;
+    if (document.hidden) penOff(); else { ask('app_pen_feel', { on: true }).catch(() => {}); penHear(); penT = setInterval(penHear, 55000); }
+  });
+  ask('pens').then(pens, () => {});              // an engine without pens: no way to the page
+
   function leaveAdd() {
     if (state.view === 'add' || state.view === 'number') ask('pair_close').catch(() => {});
     Object.assign(state, { ticket: '', qr: '', theirs: '', joining: false, answered: false, typing: false, back: '' });
   }
 
   function go(view) {
+    if (view !== state.view) { if (view === 'pen') penOn(); else if (state.view === 'pen') penOff(); }
     state.view = view;
     state.message = '';
     if (view === 'room') {
@@ -629,6 +672,8 @@ const HandKeys = (() => {
     if (to === 'closeread') real.closeRead();
     else if (to === 'choosenone') real.unpick();
     else if (to === 'folderup') ACT.up_folder();
+    else if (to === 'penback') { state.pen.keys = null; draw(); }
+    else if (to === 'penshut') { state.pen.open = ''; draw(); }
     else if (to === 'connect') { leaveAdd(); state.auto = !state.devices.length; go('add'); }
     else if (to === 'room') { leaveAdd(); go('room'); }
     else return false;
@@ -668,6 +713,13 @@ const HandKeys = (() => {
     again() { lookAgain(); },
     get(path) { real.get(path); },
     joybot,
+    penuse(id) { Object.assign(state.pen, { at: id, open: '', keys: null }); draw(); },
+    penpart(id) { Object.assign(state.pen, { open: state.pen.open === id ? '' : id, keys: null, wrong: '' }); draw(); },
+    penset(i) { const c = root.PortalPen.choices(pen_(), state.pen.open)[+i]; if (c) penSet(c[0]); },
+    penown() { state.pen.keys = { mods: [], key: '' }; draw(); },
+    penmod(m) { const k = state.pen.keys, L = k.mods; k.key = $('penkey').value; k.mods = L.includes(m) ? L.filter(x => x !== m) : [...L, m]; draw(); },
+    penkeys() { const k = root.PortalPen.own(state.pen.keys.mods, $('penkey').value); if (k) penSet({ [state.pen.open]: 'keys:' + k, ...(state.pen.open === 'side' ? { swap: false } : {}) }); },
+    penglass() { ask('app_pen').catch(fail); },
     add() { leaveAdd(); state.auto = !state.devices.length; go('add'); },
     look,
     screen(id) { const d = state.devices.find(x => x.id === id); if (d) ask('app_screen', { to: id, name: d.name, kind: d.kind, from: window.PortalLive.from(id) || undefined }).catch(fail); },

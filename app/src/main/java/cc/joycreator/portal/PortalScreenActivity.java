@@ -254,6 +254,15 @@ public final class PortalScreenActivity extends AppCompatActivity
             @Override public void moved() {
                 place();
             }
+
+            @Override public void feel(double u, double v) {
+                PortalScreenActivity.this.feel(u, v);
+            }
+
+            @Override public void took() {
+                over.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                eye();
+            }
         }, density);
         sight.finger = phone;
 
@@ -266,6 +275,13 @@ public final class PortalScreenActivity extends AppCompatActivity
         stage.addView(surface, new FrameLayout.LayoutParams(1, 1));
         over = new Over(this);
         stage.addView(over);
+        loupe = new PortalLoupe(this, surface, (c, x, y, u, v, wide, tall) -> {
+            if (cursorOn) over.pointer(c, (float) (x + (cursorU - u) * wide), (float) (y + (cursorV - v) * tall), (float) (wide / farWide()));
+        });
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        corner.topMargin = dp(6);
+        stage.addView(loupe, corner);
 
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -1563,6 +1579,9 @@ public final class PortalScreenActivity extends AppCompatActivity
                 cursorOn = d.optBoolean("visible");
                 follow();
                 over.invalidate();
+                if (sight.points()) eye();
+            } else if ("feel".equals(name) && to.equals(d.optString("to"))) {
+                felt(d);
             } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
@@ -1605,6 +1624,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         shape = made;
         hotX = d.optInt("hot_x");
         hotY = d.optInt("hot_y");
+        cursorKind = d.optString("kind");
+        if (sight.points()) eye();
         over.invalidate();
     }
 
@@ -1659,7 +1680,100 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void pointer(double u, double v) {
         clickV = v;
+        sentU = u;
+        sentV = v;
         waiting.point(screen(), u, v);
+    }
+
+    // ---------------------------------------------------------------- the loupe, and what a finger can take hold of
+
+    private PortalLoupe loupe;
+    private double sentU, sentV;
+    private float fingerX, fingerY;
+    /** The finger has rested long enough: it is no quick tap. */
+    private boolean rested;
+    private final Runnable resting = () -> {
+        rested = true;
+        eye();
+    };
+    /** What the far pointer stands on, in the engine's words; what is under the finger, in the loupe's; which question that answers. */
+    private String cursorKind = "", grip = "", keptKind = "";
+    private int felt;
+    /** This computer, or our engine, does not know the question: it is not asked again. */
+    private boolean feels = true;
+    /** How near an edge a finger catches it, in dp. */
+    private static final int REACH = 14;
+
+    private double farWide() {
+        JSONObject s = screens.optJSONObject(at);
+        double w = s == null ? 0 : s.optDouble("width");
+        return w > 0 ? w : picW > 0 ? picW : 1920;
+    }
+
+    private void feel(double u, double v) {
+        grip = "";
+        if (!feels) return;
+        int n = ++felt;
+        JSONObject args = new JSONObject();
+        try {
+            args.put("to", to).put("screen", screen()).put("x", u).put("y", v).put("rx", dp(REACH) / sight.width())
+                    .put("ry", dp(REACH) / sight.height()).put("n", n);
+            send(new JSONObject().put("cmd", "screen_feel").put("args", args).toString(), data -> { }, why -> feels = why.contains("be reached"));
+        } catch (JSONException e) {
+            feels = false;
+        }
+    }
+
+    private void felt(JSONObject d) {
+        if (d.optInt("n") != felt || !sight.points()) return;
+        String what = d.optString("what");
+        switch (what) {
+            case "move": grip = "move"; break;
+            case "left": case "right": grip = "ew"; break;
+            case "up": case "down": grip = "ns"; break;
+            case "upleft": case "downright": grip = "nwse"; break;
+            case "upright": case "downleft": grip = "nesw"; break;
+            default: return;
+        }
+        if (d.optBoolean("full")) grip = "";        // crossing the top must not shrink a maximized window
+        else sight.grip(d.optDouble("x"), d.optDouble("y"), SystemClock.uptimeMillis());
+        eye();
+    }
+
+    private void eye(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            rested = false;
+            keptKind = "";
+            main.removeCallbacks(resting);
+            main.postDelayed(resting, 150);
+        }
+        fingerX = e.getX();
+        fingerY = e.getY();
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) main.removeCallbacks(resting);
+        eye();
+    }
+
+    /** Show the loupe, or not, as things are now. */
+    private void eye() {
+        if (phone || watch == null || picW <= 0 || turning || muted || fingersSpoilt || !sight.points() || !rested && !sight.underWay()) {
+            loupe.away();
+            return;
+        }
+        boolean on = sight.underWay();
+        double u = sight.pad ? cursorU : on ? sentU : sight.u(fingerX), v = sight.pad ? cursorV : on ? sentV : sight.v(fingerY);
+        // While it is held the pointer may change its looks: the sign stays what was taken.
+        if (!sight.holds()) keptKind = !sight.pad && !on || !grip.isEmpty() ? grip : signed(cursorKind);
+        else if (keptKind.isEmpty()) keptKind = grip;
+        loupe.sign(keptKind, sight.holds());
+        loupe.picture(picW, picH);
+        double wide = loupe.enlarged(sight.width(), farWide());
+        loupe.look(u, v, wide, wide * sight.height() / sight.width(), fingerX, fingerY);
+    }
+
+    /** An arrow says nothing that is not seen. */
+    private static String signed(String kind) {
+        return "arrow".equals(kind) || "cross".equals(kind) ? "" : kind;
     }
 
     // ---------------------------------------------------------------- fingers and pen
@@ -1674,6 +1788,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private final Runnable holding = () -> {
         if (!sight.held(SystemClock.uptimeMillis())) return;
         pull.free();
+        eye();
         if (!phone) over.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
     };
 
@@ -1685,7 +1800,9 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** Lifting everything: nothing stays held over there. */
     private void letGo() {
         main.removeCallbacks(holding);
+        main.removeCallbacks(resting);
         sight.cancel();
+        loupe.away();
         turn(false);
         if (penDown && penIsMouse) waiting.button("left", false);
         if (penDown || penHover) penLeft.run();
@@ -1875,7 +1992,9 @@ public final class PortalScreenActivity extends AppCompatActivity
 
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouchEvent(MotionEvent e) {
-            return touch(e);
+            boolean taken = touch(e);
+            eye(e);
+            return taken;
         }
 
         @Override public boolean onHoverEvent(MotionEvent e) {
@@ -1893,8 +2012,11 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
             if (!cursorOn || watch == null) return;
             float x = (float) (sight.left() + cursorU * sight.width()), y = (float) (sight.top() + cursorV * sight.height());
-            JSONObject s = screens.optJSONObject(at);
-            float scale = s != null && s.optDouble("width") > 0 ? (float) (sight.width() / s.optDouble("width")) : 1;
+            pointer(c, x, y, (float) (sight.width() / farWide()));
+        }
+
+        /** The far pointer with its tip here. */
+        void pointer(Canvas c, float x, float y, float scale) {
             if (shape != null) {
                 float size = Math.max(scale, dp(14) / (float) shape.getHeight());
                 c.save();

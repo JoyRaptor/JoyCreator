@@ -99,7 +99,9 @@ public class PopupCardCostTest extends JoyBrushLooks {
                 pop.drawn(View.LAYER_TYPE_NONE);
                 anew.looks.add(look());
             }
-            log.append("ONE LOOK'S PICTURE, ms: in the app ").append(app.looks).append(", with the card painted anew ").append(anew.looks).append('\n');
+            String said = "ONE LOOK'S PICTURE, ms: in the app " + app.looks + ", with the card painted anew " + anew.looks;
+            log.append(said).append('\n');
+            android.util.Log.i(Emu.TAG, said);
         });
         pop.drawn(pop.own);
         shot("2-end");

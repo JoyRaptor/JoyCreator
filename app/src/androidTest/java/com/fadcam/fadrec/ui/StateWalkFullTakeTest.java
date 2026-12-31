@@ -43,6 +43,16 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
     }
 
     @Test public void everythingOnInOneTake() throws Exception {
+        filmsWith(false);
+        withFilms(this::walk);
+    }
+
+    @Test public void everythingOnInOneTakeOldRecorder() throws Exception {
+        filmsWith(true);
+        withFilms(this::walk);
+    }
+
+    private void walk() throws Exception {
         Log.i(TAG, "SKIPPED: the light: the emulator has no lamp, so its button is not pressed");
         picker(true);
         StateWalkFolder.choose(rig.app);

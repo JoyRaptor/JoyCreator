@@ -14033,7 +14033,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // "Your project is safe".
                         String rawForDialog = errorMessage != null ? errorMessage : "";
                         String userMsg;
-                        if (rawForDialog.contains("Your project is safe")) {
+                        if (rawForDialog.toLowerCase(java.util.Locale.ROOT).contains("your project is safe")) {
                             userMsg = rawForDialog;
                         } else {
                             userMsg = cause.userMessage;
@@ -18564,10 +18564,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         serviceIntent.putExtra("extra_loudness_target", loudName);
 
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
+        try {
+            ExportService.ask(this, serviceIntent, project.getId());
+        } catch (RuntimeException refused) {   // the app went behind while the film was made ready
+            //noinspection ResultOfMethodCallIgnored
+            new java.io.File(snapshotPath).delete();
+            if (!queued) exportStartedLocallyAtMs = 0L;
+            exportUiOnError(getString(R.string.faditor_export_needs_app_open), refused.getClass().getName());
+            return;
         }
         if (queued) return;   // the running export keeps the screen and its state
         lastExportWasAudioOnly = audioOnly;
@@ -18615,11 +18619,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             for (android.content.Intent intent : intents) {
                 attempted++;
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    startForegroundService(intent);
-                } else {
-                    startService(intent);
-                }
+                ExportService.ask(this, intent, project.getId());
                 dispatched++;
             }
             if (!queued) {
@@ -18688,11 +18688,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             for (android.content.Intent intent : intents) {
                 attempted++;
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    startForegroundService(intent);
-                } else {
-                    startService(intent);
-                }
+                ExportService.ask(this, intent, project.getId());
                 dispatched++;
             }
             if (!queued) {
@@ -18904,8 +18900,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return;
             }
             exportLiveness.reset();
-            if (ExportService.lastExportVerdict(FaditorEditorActivity.this)
-                    == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
+            com.fadcam.ui.faditor.export.ExportLiveness.Verdict verdict = ExportService.lastExportVerdict(FaditorEditorActivity.this);
+            if (verdict == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.RUNNING) {   // its process is still loading
+                exportProgressStripe.postDelayed(this, EXPORT_DEATH_WATCH_MS);
+            } else if (verdict == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
                 // Behind Home nobody sees the window, and telling it counts as told and ends the carrying on: left for
                 // the return (checkRunningExportState).
                 if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) onExportProcessDied();

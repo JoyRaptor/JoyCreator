@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 469 points**
+**Total open: 477 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 80 |
+| FadCam freedom | 88 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **469** |
+| **Total** | **477** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -303,7 +303,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (80)
+## FadCam freedom (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -346,6 +346,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savednotice | MENDED and landed 12-31: after a screen take "Screen recording saved." stands above the Library's rows (it lay on Recordings, Screen and Search, and a tap on Screen pressed its "Show in Library"). Left: a phone; with many films the notice lies over film cards for its 8 s; the take walks with the new clock limits (pill 3 s, the app's own time 1 s) and the screen walk not run yet; once a Stop tap became a long press and was swallowed | 1 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
+| CAP-stillafter | OUR recorder, emulator, every run that walked it (older head af4a7c6bb0): after a take Capture's picture stands still, another lens is refused and the photo button does nothing. See it again on the newest head first. Before our recorder becomes the default | 3 | Surface, Capture walk 2 | Surface |
+| CAP-pauseclock | OUR recorder: a screen take paused from the notification, and Capture's own clock runs on. See it again on the newest head first | 1 | Surface, Capture walk 2 | Surface |
+| CAP-motionmark | Motion Lab at "How easily" 100 draws its mark at 0.08 while filming needs 0.12 (MotionPolicy): "Something moves" shows and nothing films. The mark and the filming use one number | 1 | Surface, Capture walk 2 | Surface |
+| CAP-dualchip | Films made with two cameras never stand under the Library's Dual chip | 1 | Surface, Capture walk 2 | Surface |
+| CAP-notifpause | OUR recorder: a camera take's notification has no Pause (the screen take's has) | 1 | Surface, Capture walk 2 | Surface |
+| CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
 
@@ -1529,3 +1535,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-smallcaps mended, 2 to 1. Total 462
 - 2026-12-31 new STU-botmarks +2, STU-startdrag +2, STU-titleedge +1; STU-pipfilter 2 to 3. Total 468
 - 2026-12-31 CAP-soundhole told, 2 to 1; new STU-endadd +2. Total 469
+- 2026-12-31 Capture walk 2: six finds, +8. Total 477

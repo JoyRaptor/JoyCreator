@@ -243,6 +243,7 @@ fn a_page_can_look_into_a_folder_and_never_out_of_it() {
     assert_eq!(sea["files"].as_array().unwrap().len(), 2);
 
     assert_eq!(done(&na, "folder_text", json!({"id": id, "path": "Note.md"}))["text"], "waves \u{1F98B}");
+    assert_eq!(done(&na, "folder_sound", json!({"id": id, "path": "long.txt", "from": 1_u64 << 40}))["data"], "");
     let two = done(&na, "folder_apart", json!({"id": id, "path": "Note.md", "other": "long.txt"}));
     assert_eq!((&two["same"], two["alike"]["of"].as_u64() > Some(1000)), (&json!(false), true));
     let long = done(&na, "folder_text", json!({"id": id, "path": "long.txt"}));
@@ -258,7 +259,7 @@ fn a_page_can_look_into_a_folder_and_never_out_of_it() {
 
     let outside = a.dir.path().join("secret.txt");
     for path in ["../secret.txt", "Sea/../../secret.txt", outside.to_str().unwrap()] {
-        for cmd in ["folder_text", "folder_apart", "folder_files", "folder_show", "folder_picture"] {
+        for cmd in ["folder_text", "folder_apart", "folder_sound", "folder_files", "folder_show", "folder_picture"] {
             na.refused(cmd, json!({"id": id, "path": path, "side": 64}));
         }
     }

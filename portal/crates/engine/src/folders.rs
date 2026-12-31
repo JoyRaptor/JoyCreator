@@ -8,7 +8,7 @@
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     fs::File,
-    io::Read,
+    io::{Read, Seek},
     path::{Path, PathBuf},
     sync::{
         Arc, Weak,
@@ -569,6 +569,17 @@ fn note(path: &Path) -> Result<Value, String> {
     Ok(json!({"text": text, "cut": size > TEXT_MAX}))
 }
 
+/// A piece of a song, for the page to play it. In pieces, because one long answer stops a phone's page.
+fn piece(path: &Path, from: u64) -> Result<Value, String> {
+    let gone = |_| "It is not there.".to_owned();
+    let mut file = File::open(path).map_err(gone)?;
+    file.seek(std::io::SeekFrom::Start(from)).map_err(gone)?;
+    let mut bytes = Vec::new();
+    // Whole groups of three, so that the pieces fit together in base64 too.
+    file.take(786_432).read_to_end(&mut bytes).map_err(gone)?;
+    Ok(json!({"data": base64(&bytes)}))
+}
+
 fn time_ms(m: &std::fs::Metadata) -> u64 {
     let since = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
     since.map_or(0, |d| d.as_millis() as u64)
@@ -842,6 +853,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "folder_text" => {
             let path = inside(&hub, &folder(&hub, args)?, args)?;
             later(inner, move |_| note(&path))
+        }
+        "folder_sound" => {
+            let path = inside(&hub, &folder(&hub, args)?, args)?;
+            let from = args["from"].as_u64().unwrap_or_default();
+            later(inner, move |_| piece(&path, from))
         }
         "folder_apart" => {
             let f = folder(&hub, args)?;

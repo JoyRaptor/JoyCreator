@@ -250,6 +250,7 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 | `folder_old_file`, `folder_bring_back` | `{id, n}` | `{path}`; `{}` |
 | `folder_picture` * | `{id, path, side}` or `{id, n, side}` (an older version) | `{jpeg}` in base64, side 16 to 2048. PNG and JPEG everywhere, on the PC also what Explorer shows |
 | `folder_text` * | `{id, path}` or `{id, n}` | `{text, cut}`, at most 256 KB; an error when it is not text |
+| `folder_sound` * | `{id, path, from}` | `{data}`: a piece of a song in base64, at most 768 KB; empty at the end |
 | `folder_apart` * | `{id, path, other}` | what tells two files apart, for the choice between two versions: `{sides:[{long_ms,kbps,hz,channels,wide,high,fps}…], same, alike:{front,back,of}, core, seen:{share,where}, changes:{all,saved,list:[{at,is}]}, inside:{all,same,list:[{name,is}]}, texts}`. Only what could be read is there. `core`: the sound or picture itself is the same, only its labels differ. `same` in `doubles`: by now both hold the same |
 | `folder_files` * | `{id, path?, after?}` | `{files:[{name,folder,size,time_ms}], more}`, folders first, 500 at a time; `after` is the last name shown |
 | `folder_pile` * | `{id}` | `{paths}`: the newest pictures, at most 8 |

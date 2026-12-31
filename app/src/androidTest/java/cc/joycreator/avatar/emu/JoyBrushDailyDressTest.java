@@ -33,7 +33,7 @@ public class JoyBrushDailyDressTest extends JoyBrushLooks {
             Emu.clickText("=Dress", 10_000);
             Emu.sleep(3000);
             shot("2-dress");
-            boolean gone = until(400_000, () -> Emu.find("Pick a look", 0) == null);         // (it may be drawn twice, the second time at the letters' own size)
+            boolean gone = until(400_000, () -> Emu.find("Your selected drawing becomes the letters", 0) == null);         // (it may be drawn twice, the second time at the letters' own size)
             log.append("Dress took ").append(android.os.SystemClock.uptimeMillis() - t).append(" ms\n");
             check(gone, "the pop-up closes by itself");
             still();

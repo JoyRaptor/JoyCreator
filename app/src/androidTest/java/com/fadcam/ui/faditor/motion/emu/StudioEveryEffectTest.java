@@ -141,11 +141,13 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
-    @Test public void blendsOfObjects1() throws Exception { part(1, 5); blendsOfObjects(); }
-    @Test public void blendsOfObjects2() throws Exception { part(2, 5); blendsOfObjects(); }
-    @Test public void blendsOfObjects3() throws Exception { part(3, 5); blendsOfObjects(); }
-    @Test public void blendsOfObjects4() throws Exception { part(4, 5); blendsOfObjects(); }
-    @Test public void blendsOfObjects5() throws Exception { part(5, 5); blendsOfObjects(); }
+    @Test public void blendsOfObjects1() throws Exception { part(1, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects2() throws Exception { part(2, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects3() throws Exception { part(3, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects4() throws Exception { part(4, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects5() throws Exception { part(5, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects6() throws Exception { part(6, 7); blendsOfObjects(); }
+    @Test public void blendsOfObjects7() throws Exception { part(7, 7); blendsOfObjects(); }
 
     /** Blends of a whole effect layer, and of one card inside it. */
     private void blendsOfLayers() throws Exception {
@@ -179,9 +181,11 @@ public final class StudioEveryEffectTest {
     @Test public void transitionsPictureToPicture1() throws Exception { part(1, 3); seams("picture-picture", false, false); }
     @Test public void transitionsPictureToPicture2() throws Exception { part(2, 3); seams("picture-picture", false, false); }
     @Test public void transitionsPictureToPicture3() throws Exception { part(3, 3); seams("picture-picture", false, false); }
-    @Test public void transitionsFilmToFilm1() throws Exception { part(1, 3); seams("film-film", true, true); }
-    @Test public void transitionsFilmToFilm2() throws Exception { part(2, 3); seams("film-film", true, true); }
-    @Test public void transitionsFilmToFilm3() throws Exception { part(3, 3); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm1() throws Exception { part(1, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm2() throws Exception { part(2, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm3() throws Exception { part(3, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm4() throws Exception { part(4, 5); seams("film-film", true, true); }
+    @Test public void transitionsFilmToFilm5() throws Exception { part(5, 5); seams("film-film", true, true); }
 
     /**
      * Blends between clips that carry something of their own: an effect, a turn, a mirror, a place on the canvas, an

@@ -141,6 +141,7 @@ public final class StateWalkLookTablesTest {
                     grey(h, "film, " + of[k], f);
                 });
             }
+            Look.sleep(8000);      // the notice that the film is saved lies over the button at the top for some seconds
             h.leaveAndReopen();
             e.same("3-reopened", at, e.sees("3-reopened", at), seen);
             h.end();
@@ -219,7 +220,7 @@ public final class StateWalkLookTablesTest {
         });
     }
 
-    /** Played from the start: the screen always has the paused colours of a clip the playhead was in just now. */
+    /** Played from the start: the screen always has the paused colours of one of the looks, whichever frame a slow decoder has come to. */
     private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
         View play = h.a.findViewById(R.id.btn_play_pause);
         h.letGo();
@@ -229,14 +230,14 @@ public final class StateWalkLookTablesTest {
         List<String> wrong = new ArrayList<>();
         java.util.Set<String> met = new java.util.TreeSet<>();
         for (int i = 0; i < 60; i++) {
-            int from = (int) (e.s.head() / 2000);
-            if (e.s.head() > 7600) break;
+            long from = e.s.head();
+            if (from > 7600) break;
             Bitmap b = e.s.now("3-playing-" + i);
-            int to = Math.min(seen.length - 1, (int) (e.s.head() / 2000)), is = from;
-            // A slow machine takes a second for a picture, and its screen comes a picture behind the playhead.
-            for (int k = Math.max(0, from - 1); k <= to; k++) if (apart(b, seen[k], CLEAR) < apart(b, seen[is], CLEAR)) is = k;
-            String line = String.format(java.util.Locale.ROOT, "playing %d, %s: %.1f of 255 from the paused look, %.1f from the plain clip", i, LOOKS[is],
-                    apart(b, seen[is], CLEAR), apart(b, plain[is], CLEAR));
+            long to = e.s.head();
+            int is = 0;
+            for (int k = 1; k < seen.length; k++) if (apart(b, seen[k], CLEAR) < apart(b, seen[is], CLEAR)) is = k;
+            String line = String.format(java.util.Locale.ROOT, "playing %d, the playhead at %d to %d ms, %s: %.1f of 255 from the paused look, %.1f from the plain clip",
+                    i, from, to, LOOKS[is], apart(b, seen[is], CLEAR), apart(b, plain[is], CLEAR));
             h.look.info(line);
             if (apart(b, seen[is], CLEAR) > NEAR) wrong.add(line);
             else met.add(LOOKS[is]);

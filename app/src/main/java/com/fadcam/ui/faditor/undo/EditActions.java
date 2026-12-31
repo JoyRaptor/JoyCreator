@@ -206,15 +206,27 @@ public final class EditActions {
         }
     }
 
+    /** A turn, made before the clip is turned. */
     public static final class RotateAction extends Change<Integer> {
         private final Clip clip;
+        private final int was;
+        private final String crop;
+        private final float[] sides;
 
         public RotateAction(@NonNull Clip clip, int was, int now) {
             super(was, now, "Rotate " + was + "° → " + now + "°");
             this.clip = clip;
+            this.was = was;
+            crop = clip.getCropPreset();
+            sides = new float[]{clip.getCropLeft(), clip.getCropTop(), clip.getCropRight(), clip.getCropBottom()};
         }
 
-        @Override void put(Integer degrees) { clip.setRotationDegrees(degrees); }
+        @Override void put(Integer degrees) {
+            clip.turnTo(degrees);
+            if (degrees != was) return;
+            clip.setCustomCropBounds(sides[0], sides[1], sides[2], sides[3]);   // to the last digit as it was
+            clip.setCropPreset(crop);
+        }
     }
 
     /**

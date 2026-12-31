@@ -538,11 +538,11 @@
     const say_ = f => api.say(f, [])[1];
     const seen = () => Object.assign({ now: Date.now(), here: o.here, canOpen: o.canOpen }, data, o.look());
     const folder = () => top && data.folders.find(f => f.id === top.id);
-    function say(t, back) {
+    function say(t, back, word) {
       clearTimeout(sayT);
       undo = back || null;
       toast.dataset.of = t;
-      toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">Undo</button>' : ''}`;
+      toast.innerHTML = `<span>${esc(t)}</span>${back ? '<button type="button" data-fo="undo">' + (word || 'Undo') + '</button>' : ''}`;
       (box.open ? box : document.body).append(toast);      // a dialog covers everything that is not in it
       toast.hidden = false;
       sayT = setTimeout(() => { toast.hidden = true; undo = null; }, Math.max(back ? 9000 : 5000, t.length * 90));   // a long sentence stays long enough to be read
@@ -910,7 +910,8 @@
           while (list.k !== 'diary') list = list.up;
           if (top === q) open(list);
           const t = wentBack(r, f, !!e.undoes);
-          say(t);
+          // Very rarely the engine finds nothing although the old version is kept: so the way there is beside it.
+          if (r.back || r.since) say(t); else say(t + ' It may be among the older versions.', () => { open({ k: 'earlier', id: q.id, list: null, back: {}, up: list }); history(); }, 'Show them');
           if (r.back) fresh = { id: q.id, n: e.n, only: names, t };
           await diary(false, list);
           offerUndo();

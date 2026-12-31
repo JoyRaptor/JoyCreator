@@ -576,7 +576,7 @@ public class TextOverlayLayer extends FrameLayout {
         Object tag = child.getTag();
         if (tag instanceof TextOverlayItem && callback != null) {
             TextOverlayItem o = (TextOverlayItem) tag;
-            RectF r = o.isImage() || !o.hasMask() ? null : callback.getVideoContentRect();
+            RectF r = o.isImage() || !com.fadcam.ui.faditor.model.MaskPathBuilder.any(o.getCompositing()) ? null : callback.getVideoContentRect();
             if (r != null && r.width() > 0 && r.height() > 0) {
                 com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut =
                         com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, o.getCompositing(),
@@ -1090,7 +1090,7 @@ public class TextOverlayLayer extends FrameLayout {
         currentTimeMs = timelineMs;
         refreshPositions();
         // A mask with keys, or one that moves with its object, is cut anew in drawChild.
-        for (TextOverlayItem o : overlays) if (!o.isImage() && o.hasMask()) { invalidate(); break; }
+        for (TextOverlayItem o : overlays) if (!o.isImage() && com.fadcam.ui.faditor.model.MaskPathBuilder.any(o.getCompositing())) { invalidate(); break; }
     }
 
     /**

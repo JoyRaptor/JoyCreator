@@ -121,48 +121,36 @@ public class ClipGradeTest {
         g.chosen();
         check("a look takes the keys with it", !c.getFx().keys.hasProperty(track) && near(drawn(c), -0.2f));
 
-        // with a table
+        // with a look's table: the values are on the cards all the same, so they come after it in every film
         c = clip();
         g = new ClipGrade(c, 0);
         c.getEffectStack().setExposure(0.3f);
         table(c, "warm");
         g.chosen();
-        check("a look: the values run before the table", !c.getEffectStack().isFxMigrated() && near(drawn(c), 0.3f) && card(c, "color_grade") == null);
+        check("a look: its values on a card", c.getEffectStack().isFxMigrated() && near(on(c, "color_grade", "exposure"), 0.3f) && near(drawn(c), 0.3f));
         before = film(c);
         reopen(c);
         check("reopening does not change its film", film(c).equals(before));
         g = new ClipGrade(c, 0);
+        check("opening the sheet does not either", film(c).equals(before) && g.step() == null);
         c.getEffectStack().setExposure(-0.4f);
         g.changed(0);
-        check("its slider works after reopening", near(drawn(c), -0.4f) && card(c, "color_grade") == null);
+        check("its slider works after reopening", near(on(c, "color_grade", "exposure"), -0.4f) && near(drawn(c), -0.4f));
         table(c, null);
         g.changed(0);
-        check("the table taken off: the values on cards", near(on(c, "color_grade", "exposure"), -0.4f) && near(drawn(c), -0.4f));
-        table(c, "cool");
-        g.changed(0);
-        check("a table put under cards: the values before it", card(c, "color_grade") == null && near(drawn(c), -0.4f) && !c.getEffectStack().isFxMigrated());
-        c.getEffectStack().setLutIntensity(0);
-        before = film(c);
-        reopen(c);
-        check("a table at strength 0 is still a table", film(c).equals(before));
-
-        // moved to cards by an older version although it has a table
-        c = clip();
-        f = c.getOrCreateFx().add("color_grade");
-        f.set(f.def().param("exposure"), 0.3f);
-        c.getEffectStack().setExposure(0.3f);
-        c.getEffectStack().setFxMigrated(true);
-        table(c, "warm");
-        before = film(c);
-        reopen(c);
-        g = new ClipGrade(c, 0);
-        check("an older version's clip keeps its film", g.step() == null && film(c).equals(before));
-        c.getEffectStack().setExposure(-0.4f);
-        g.changed(0);
-        check("its slider writes the card", c.getEffectStack().isFxMigrated() && near(on(c, "color_grade", "exposure"), -0.4f) && near(drawn(c), -0.4f));
+        check("the table taken off: the values stay", near(on(c, "color_grade", "exposure"), -0.4f) && near(drawn(c), -0.4f));
+        c.getEffectStack().setExposure(0);
         g.chosen();
-        check("a look brings it to the one order", !c.getEffectStack().isFxMigrated() && card(c, "color_grade") == null && near(drawn(c), -0.4f));
+        check("Reset all: nothing left", film(c).equals("stackfalsenull0.00"));
 
+        // saved and never reopened: what the export of the old version made of it, and the sheet opened on it
+        c = clip();
+        c.getEffectStack().setExposure(0.3f);
+        table(c, "warm");
+        Clip exported = new Clip(c);
+        reopen(exported);
+        new ClipGrade(c, 0);
+        check("the sheet lays the values where the export does", film(c).equals(film(exported)) && c.getFx().toJson().equals(exported.getFx().toJson()));
         // copy
         for (int k = 0; k < 2; k++) {
             String kind = k == 0 ? "sliders" : "a look";
@@ -189,9 +177,9 @@ public class ClipGradeTest {
         g.chosen();
         check("a floating clip's colours are on cards", near(on(c, "color_grade", "exposure"), 0.3f) && c.getEffectStack().isFxMigrated());
 
-        Clip film = clip();
-        ClipGrade.copy(c, film, 0);
-        check("its look on a clip of the film: the values before the table", !film.getEffectStack().isFxMigrated() && card(film, "color_grade") == null && near(drawn(film), 0.3f));
+        Clip other = clip();
+        ClipGrade.copy(c, other, 0);
+        check("its look on a clip of the film", near(on(other, "color_grade", "exposure"), 0.3f) && near(drawn(other), 0.3f));
 
         System.out.println(n + " checks, " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);

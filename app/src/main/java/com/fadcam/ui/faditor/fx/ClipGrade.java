@@ -12,20 +12,15 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.google.gson.JsonObject;
 
 /**
- * Where a clip's ten colour values are, for the Filter sheet: it reads and writes them where the picture reads them
- * (STU-filterreopen: after reopening they were on effect cards and the sheet still wrote the {@link EffectStack}).
+ * A clip's ten colour values for the Filter sheet: it reads and writes them where the picture reads them, on the clip's
+ * effect cards (STU-filterreopen: after reopening they were there and the sheet still wrote the {@link EffectStack}).
  *
  * <p>The sheet itself only knows the {@link EffectStack}. This class fills it before the sheet opens and carries every
- * change to the picture:</p>
- * <ul>
- *   <li>No look's table on the clip: the values are on the clip's lowest Color Grade and Film Look cards, from the first
- *       touch on, so a fresh clip and a reopened one go the same way. The stack is then only a mirror for the sheet.</li>
- *   <li>A table on the clip: the values stay in the stack. There they run before the table, and cards run after it: one
- *       order, so leaving and reopening does not change the film ({@link FxGradeMigration} leaves such a clip alone too).</li>
- *   <li>A clip an older version already moved to cards although it has a table: its film is made in that order, so its
- *       sliders write the cards until the person chooses a look or resets it.</li>
- *   <li>A floating clip: only its cards are ever drawn, so its values are always there.</li>
- * </ul>
+ * change to the clip's lowest Color Grade and Film Look cards, from the first touch on: a fresh clip and a reopened one go
+ * the same way. The stack's ten values are then only a mirror; the look's table (LUT) stays in the stack.</p>
+ *
+ * <p>ONE ORDER: the table, then the ten values. Every film has it, one of a fresh clip too: the export reads the project
+ * from a saved copy, and reading it runs {@link FxGradeMigration}.</p>
  *
  * <p>One object for one visit to the sheet. {@link #step} is that visit's Undo step.</p>
  */
@@ -66,39 +61,19 @@ public final class ClipGrade {
 
     @NonNull private final Clip clip;
     @NonNull private final State before;
-    /** Whether the clip has a table, and whether its values are in the stack, as of the last change. */
-    private boolean table, inStack;
 
     /** Fills the clip's stack with what the picture shows at {@code ms} of the film. */
     public ClipGrade(@NonNull Clip clip, long ms) {
         this.clip = clip;
         read(clip, ms);
         before = new State(clip);
-        note();
     }
 
-    private void note() {
-        table = FxGradeMigration.hasTable(clip.getEffectStack());
-        inStack = inStack(clip);
-    }
-
-    /** One control of the sheet was moved, or a table chosen or taken away: the stack holds the new values. */
-    public void changed(long ms) {
-        if (FxGradeMigration.hasTable(clip.getEffectStack()) != table && !clip.isOverlayClip()) crossTable(clip);
-        if (!inStack(clip)) toCards(clip, ms);
-        note();
-    }
+    /** One control of the sheet was moved: the stack holds the new values. */
+    public void changed(long ms) { toCards(clip, ms); }
 
     /** A whole look was chosen, or everything reset: it replaces the colours the clip had, their keys too. */
-    public void chosen() {
-        if (FxGradeMigration.hasTable(clip.getEffectStack()) && !clip.isOverlayClip()) {
-            if (!inStack) for (String id : CARDS) removeCard(clip, id);
-            clip.getEffectStack().setFxMigrated(false);
-        } else {
-            writeCards(clip);
-        }
-        note();
-    }
+    public void chosen() { writeCards(clip); }
 
     /** At the end of the visit: what it was before, when anything is different now; else null. */
     @Nullable
@@ -115,15 +90,10 @@ public final class ClipGrade {
     @Nullable
     public static State copy(@NonNull Clip from, @NonNull Clip to, long ms) {
         read(to, ms);
-        EffectStack look = from.getEffectStack();
-        // A clip of the film gives its own order on; a floating clip draws no table, so its look goes on as a new one.
-        boolean stack = !to.isOverlayClip() && (inStack(from) || from.isOverlayClip() && FxGradeMigration.hasTable(look)), was = inStack(to);
-        if (to.getEffectStack().equals(look) && plain(to) && (was == stack || !look.hasGrade())) return null;
+        if (to.getEffectStack().equals(from.getEffectStack()) && plain(to)) return null;
         State before = new State(to);
-        if (!was) for (String id : CARDS) removeCard(to, id);
-        to.getEffectStack().copyFrom(look);
-        if (stack) to.getEffectStack().setFxMigrated(false);
-        else writeCards(to);
+        to.getEffectStack().copyFrom(from.getEffectStack());
+        writeCards(to);
         return before;
     }
 
@@ -137,17 +107,10 @@ public final class ClipGrade {
         return false;
     }
 
-    // ── the two places ────────────────────────────────────────────────────
-
-    /** Whether the picture reads the values from the stack: see the class note. */
-    private static boolean inStack(@NonNull Clip clip) {
-        EffectStack s = clip.getEffectStack();
-        return !clip.isOverlayClip() && !s.isFxMigrated() && FxGradeMigration.hasTable(s);
-    }
+    // ── to and from the cards ─────────────────────────────────────────────
 
     private static void read(@NonNull Clip clip, long ms) {
         EffectStack s = clip.getEffectStack();
-        if (inStack(clip)) return;
         if (!s.isFxMigrated() && s.hasGrade()) {
             // A floating clip's old values were never drawn. They stay on the sliders, and the first pull brings them into the picture.
             if (clip.isOverlayClip()) return;
@@ -158,19 +121,6 @@ public final class ClipGrade {
             for (String name : names(id)) put(s, name, c == null || !c.enabled ? neutral(name) : shown(clip.getFx(), c, name, ms));
         }
         s.setFxMigrated(hasCards(clip));   // the stack is a mirror now: reopening must not lay its values over the cards once more
-    }
-
-    /** The table came or went: the values change places with it, so that they keep running before it. */
-    private static void crossTable(@NonNull Clip clip) {
-        EffectStack s = clip.getEffectStack();
-        if (!FxGradeMigration.hasTable(s)) {
-            if (!s.isFxMigrated() && s.hasGrade()) FxGradeMigration.migrate(s, clip.getOrCreateFx());
-        } else if (atTheBottom(clip.getFx()) && plain(clip)) {
-            for (String id : CARDS) removeCard(clip, id);
-            s.setFxMigrated(false);
-        } else {
-            s.setFxMigrated(true);   // keys, or an effect under them, cannot go into the stack: they stay cards
-        }
     }
 
     /** Every value onto its card, and nothing else left on the two cards. A card with nothing to do goes. */
@@ -213,7 +163,7 @@ public final class ClipGrade {
     /** A card this visit made and that ended with nothing to do. One that was there before is the person's own. */
     private void dropIdle(@NonNull String id) {
         FxInstance c = card(clip.getFx(), id);
-        if (inStack(clip) || c == null || !idle(clip.getFx(), c)) return;
+        if (c == null || !idle(clip.getFx(), c)) return;
         if (before.fx != null) for (FxInstance b : before.fx.cards()) if (b.slot == c.slot) return;
         removeCard(clip, id);
         if (!hasCards(clip)) clip.getEffectStack().setFxMigrated(false);
@@ -282,21 +232,11 @@ public final class ClipGrade {
         return true;
     }
 
-    /** Whether the two cards hold plain values and nothing a stack could not hold. */
+    /** Whether the two cards hold plain values and nothing else, as {@link #writeCards} leaves them. */
     private static boolean plain(@NonNull Clip clip) {
         for (String id : CARDS) {
             FxInstance c = card(clip.getFx(), id);
             if (c != null && (keyed(clip.getFx(), c) || !c.enabled || c.opacity != 1f || !BlendModes.NORMAL.equals(c.blendMode))) return false;
-        }
-        return true;
-    }
-
-    /** Whether they lie as the migration lays them, with no other effect under them. */
-    private static boolean atTheBottom(@Nullable FxStack fx) {
-        int at = 0;
-        for (String id : CARDS) {
-            FxInstance c = card(fx, id);
-            if (c != null && fx.cards().indexOf(c) != at++) return false;
         }
         return true;
     }

@@ -86,6 +86,7 @@ STUDIO_SUITES="$STUDIO_SUITES doorfreshtask" # Debug door: a Studio door opens a
 STUDIO_SUITES="$STUDIO_SUITES itemops" # STU-8f: one cut-and-trim rule for lane objects; the old PiP cut, front trim and sound trim are its controls (own line)
 STUDIO_SUITES="$STUDIO_SUITES itemopsbind" # STU-8f: the same rule on the real Clip and AudioClip: both pieces kept, curves follow, undo exact (own line)
 STUDIO_SUITES="$STUDIO_SUITES clipgrade" # STU-filterreopen: the Filter sheet writes where the picture reads (own line)
+STUDIO_SUITES="$STUDIO_SUITES filterupdate" # STU-filterreopen: a saved clip with a look keeps its film through the update (own line)
 STUDIO_SUITES="$STUDIO_SUITES thumbpick" # STU-8r reorder pictures (own line)
 STUDIO_SUITES="$STUDIO_SUITES slicetarget" # STU-8q the cut line marks the object that will be cut (own line)
 STUDIO_SUITES="$STUDIO_SUITES lookstandin" # STU-8l TextLab stand-in picture (own line)

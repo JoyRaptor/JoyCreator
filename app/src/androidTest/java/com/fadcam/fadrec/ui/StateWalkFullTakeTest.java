@@ -6,7 +6,6 @@ import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
-import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -50,7 +49,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         picker(false);
         prefs.setCustomStorageUri(null);         // films stay inside the app, as on a phone where nobody chose otherwise
         rig.app.getSharedPreferences("capture_prompter", 0).edit().clear().commit();
-        write();
+        StateWalkFolder.write(rig.app, SCRIPT + ".md", script());
         before = takes();
         photosBefore = photos();
 
@@ -70,6 +69,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         sleep(2000);
         rig.shot(shot("prompter"));
 
+        calm(true);
         Rect p = place(byId(R.id.capture_picture));
         for (int i = 0; i < 3 && !shown(byId(R.id.capture_full_bar)); i++) {        // below the words, which keep their taps
             doubleTap(p.exactCenterX(), p.top + p.height() * 0.8f);
@@ -119,6 +119,7 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         int length = finished(film, clock);
         press(R.id.capture_full_leave);
         until("the room", 5000, () -> shown(byId(R.id.capture_top)));
+        calm(false);
 
         library(R.string.library_kind_recordings);
         open(bare(film));
@@ -130,13 +131,10 @@ public final class StateWalkFullTakeTest extends StateWalkTakeCase {
         rig.shot(shot("photo"));
     }
 
-    private static void write() throws Exception {
+    private static String script() {
         StringBuilder s = new StringBuilder("# Walk\n\nGood morning. These words are for the person in front of the camera only.\n\n");
         for (int i = 1; i <= 30; i++) s.append("Line ").append(i).append(" rolls up past the reading line.\n\n");
-        File f = new File(HoverRig.ins().getTargetContext().getExternalFilesDir(null), SCRIPT + ".md");
-        java.nio.file.Files.write(f.toPath(), s.toString().getBytes("UTF-8"));
-        shell("cp " + f.getAbsolutePath() + " " + StateWalkFolder.PLACE + "/" + SCRIPT + ".md");
-        assertTrue(f.delete());
+        return s.toString();
     }
 
     private File photo() {

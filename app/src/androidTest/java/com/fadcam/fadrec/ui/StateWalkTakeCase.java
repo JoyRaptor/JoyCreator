@@ -8,7 +8,6 @@ import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
-import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -55,7 +54,8 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
 
     @Before public void asFound() {
         was = new HashMap<>(prefs.sharedPreferences.getAll());
-        calm(true);
+        calm(false);     // the phone's own times: with more, the "saved" notice lies on the Library's chips for 30 s
+        now = this;
     }
 
     @After public void asItWas() {
@@ -74,6 +74,18 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         else if (v instanceof Float) e.putFloat(k, (Float) v);
         else if (v instanceof String) e.putString(k, (String) v);
         else if (v instanceof Set) e.putStringSet(k, (Set<String>) v);
+    }
+
+    private static StateWalkTakeCase now;
+
+    /** Waits, and when it does not come keeps a picture of the screen as it stands then. */
+    static void until(String what, long ms, HoverRig.Is is) {
+        try {
+            HoverRig.until(what, ms, is);
+        } catch (AssertionError lost) {
+            if (now != null) now.rig.shot(now.shot("lost"));
+            throw lost;
+        }
     }
 
     // ---- by touch
@@ -315,6 +327,7 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
     /** The player on what was opened: it starts, says how long it is, shows a picture, pauses, and runs to its end. */
     void plays(int length, boolean picture) {
         until("the player", 15_000, () -> shown(byId(R.id.player_root)));
+        calm(true);
         until("it plays", 30_000, () -> seconds(byId(R.id.player_time)) >= 1);
         controls();
         tap(byId(R.id.player_play));
@@ -324,17 +337,19 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         rig.shot(shot("player"));
         assertEquals("paused, its time stands", at, seconds(byId(R.id.player_time)));
         int said = seconds(byId(R.id.player_length));
-        assertTrue("the player says it lasts " + said + " s, and it lasts " + length + " s", Math.abs(said - length) <= NEAR);
         if (picture) assertTrue("the player shows one flat colour", colours() > 4);
         controls();
         tap(byId(R.id.player_play));
-        until("it runs to its end", length * 3000L + 30_000L, () -> seconds(byId(R.id.player_time)) >= said - 1);
+        until("it runs to its end", length * 3000L + 30_000L, () -> seconds(byId(R.id.player_time)) >= length - NEAR);
         sleep(2500);
         rig.shot(shot("player_end"));
+        Log.i(TAG, "the player's length: " + said + " s when paused, " + seconds(byId(R.id.player_length)) + " s at the end; the film's " + length + " s");
+        assertTrue("the player says it lasts " + said + " s, and it lasts " + length + " s", Math.abs(said - length) <= NEAR);
         controls();
         tap(byId(R.id.player_back));
         until("the Library again", 10_000, () -> !shown(byId(R.id.player_root)) && shown(byId(R.id.library_root)));
         sleep(1000);
+        calm(false);
     }
 
     private static void controls() {

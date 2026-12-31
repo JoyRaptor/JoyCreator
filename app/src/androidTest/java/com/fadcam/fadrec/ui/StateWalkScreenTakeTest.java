@@ -5,7 +5,6 @@ import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
-import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertTrue;
 
 import android.util.Log;

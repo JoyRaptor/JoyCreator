@@ -34,7 +34,12 @@ public class JoyBrushDailyCropTest extends JoyBrushExports {
         double w = screenBox().width(), h = screenBox().height();
         act(() -> drag(p[0] / w, p[1] / h, p[0] / w, p[1] / h + by));
         shot(shot + "-dragged");
-        press("=Done");
+        if (Emu.find("=Done", 1000) == null) {                                              // (the note with Done goes by itself; asked for again, it comes back)
+            log.append("the note with Done had gone by itself\n");
+            joybot("Files");
+            press("Crop or resize the page");
+        }
+        Emu.clickText("=Done", 10_000);
         still();
     }
 

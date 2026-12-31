@@ -91,6 +91,15 @@ abstract class JoyBrushExports extends JoyBrushDaily {
         openIt();
     }
 
+    /** The file's picture on white paper: a PNG carries the paper only when Paper says so, and is see-through where nothing is painted. */
+    private static Bitmap onPaper(Bitmap b) {
+        if (b == null) return null;
+        Bitmap p = Bitmap.createBitmap(b.getWidth(), b.getHeight(), Bitmap.Config.ARGB_8888);
+        p.eraseColor(0xFFFFFFFF);
+        new Canvas(p).drawBitmap(b, 0, 0, null);
+        return p;
+    }
+
     /** Exported as a PNG, the page is what the canvas shows. */
     void exported(String shot) throws Exception {
         canvasShows = page(shot);
@@ -102,7 +111,7 @@ abstract class JoyBrushExports extends JoyBrushDaily {
         menu();
         press("Choose a format");
         Emu.sleep(1500);
-        against("png", decode(file("PNG", ".png", () -> Emu.clickText("Export ", 10_000))), WHOLE);
+        against("png", onPaper(decode(file("PNG", ".png", () -> Emu.clickText("Export ", 10_000)))), WHOLE);
     }
 
     /** A new drawing, in a Joy Creator folder of the test's own: a photo, a layer in Multiply over it, words on top. */

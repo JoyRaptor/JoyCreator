@@ -31,13 +31,13 @@ public class JoyBrushDailyFocusTest extends JoyBrushExports {
         return sum / n;
     }
 
-    /** How many pixels it takes from the paper to the photo's red, over its lower left edge: the middle of nine rows. */
+    /** How many pixels it takes from the paper to the photo's red, over its lower right edge (the strip lies over the left one): the middle of nine rows. */
     private int edge(Bitmap b) {
         int[] w = new int[9];
-        int paper = b.getPixel((int) (photo[0] * b.getWidth()) - 12, (int) ((photo[1] + photo[3]) / 2 * b.getHeight()));
+        int paper = b.getPixel((int) (photo[2] * b.getWidth()) + 12, (int) ((photo[1] + photo[3]) / 2 * b.getHeight()));
         for (int i = 0; i < 9; i++) {
             int v = (int) ((photo[1] + (photo[3] - photo[1]) * (.65 + .02 * i)) * b.getHeight());
-            for (int u = (int) (photo[0] * b.getWidth()) - 12; u < (photo[0] + photo[2]) / 2 * b.getWidth(); u++)
+            for (int u = (int) (photo[2] * b.getWidth()) + 12; u > (photo[0] + photo[2]) / 2 * b.getWidth(); u--)
                 if (apart(b.getPixel(u, v), RED) > 24 && apart(b.getPixel(u, v), paper) > 24) w[i]++;
         }
         java.util.Arrays.sort(w);

@@ -15,8 +15,9 @@ public class JoyBrushDailyDressTest extends JoyBrushLooks {
         step("painted letters, dressed by one press", () -> {
             press("Text: type words");
             type("Joy");
-            Emu.clickText("=Plain", 5000);
-            Emu.clickText("Keep the words editable", 5000);                                 // (off: they are paint like any other)
+            Emu.shell("input keyevent 4");                                                   // (the keyboard lies over the tick box)
+            Emu.sleep(3000);
+            Emu.clickText("On: the words go on a text layer", 10_000);                      // (off: they are paint like any other)
             Emu.clickText("=Place", 10_000);
             until(60_000, () -> seen("More actions") != null);
             still();

@@ -177,7 +177,7 @@ final class StateWalkMaskHand implements AutoCloseable {
         Look.sleep(1200);
     }
 
-    Rect canvas() {
+    private Rect canvas() {
         Rect at = Look.placeNow((View) Look.get(a, "overlayLayer"));
         RectF r = (RectF) Look.call(a, "computeCanvasRect");
         return new Rect(at.left + Math.round(r.left), at.top + Math.round(r.top), at.left + Math.round(r.right), at.top + Math.round(r.bottom));

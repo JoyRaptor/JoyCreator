@@ -23,7 +23,7 @@ public final class SoundWalkCardsTest {
         SoundWalkRig w = new SoundWalkRig("cards");
         w.open(w.project());
         SoundWalkRig.Film was = w.base();
-        double[] hz = {0};
+        double[] hz = {0}, set = {0}, alone = {0};
         w.step("Echo, then a tone", () -> {
             w.goTo(4);
             w.effects(w.sound("hum"));
@@ -31,23 +31,26 @@ public final class SoundWalkCardsTest {
             w.addEffect("Echo");
             w.addEffect("Tone or noise");
             w.slide("Pitch", 0.8);
+            w.slide("Volume", 0.1);   // low enough that all three together stay under what a film can hold
             w.shot("two-cards");
             w.say("INFO  " + w.cardsTold("hum"));
             List<AudioFxCard> c = w.cards("hum");
             Assert.assertEquals("two cards", 2, c.size());
             hz[0] = c.get(1).get("hz");
+            set[0] = c.get(1).get("level");
             w.check("echo".equals(c.get(0).id) && "tone".equals(c.get(1).id) && Math.abs(hz[0] / 5024 - 1) < 0.15, "Echo above, a tone of about 5000 Hz below: " + hz[0]);
-            for (int i = 0; i < 3; i++) w.undo();
-            w.check(w.cards("hum").isEmpty(), "three Undos take the pitch, the tone and the echo away: " + w.cardsTold("hum"));
-            for (int i = 0; i < 3; i++) w.redo();
-            w.check(w.cards("hum").size() == 2 && Math.abs(w.cards("hum").get(1).get("hz") - hz[0]) < 1, "three Redos bring them back: " + w.cardsTold("hum"));
+            for (int i = 0; i < 4; i++) w.undo();
+            w.check(w.cards("hum").isEmpty(), "four Undos take the volume, the pitch, the tone and the echo away: " + w.cardsTold("hum"));
+            for (int i = 0; i < 4; i++) w.redo();
+            w.check(w.cards("hum").size() == 2 && Math.abs(w.cards("hum").get(1).get("hz") - hz[0]) < 1, "four Redos bring them back: " + w.cardsTold("hum"));
             w.leaveEffects();
         });
         double heard = SoundWalkRig.echoed(SoundWalkRig.HUM);
         w.step("in the film", () -> {
             SoundWalkRig.Film f = w.film("echo-then-tone");
             w.level(f, "hum with its repeats building up", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, new double[]{0.15, 0.45, 3, 5, 7.5}, new double[]{1, 1.35, heard, heard, heard});
-            w.level(f, "the tone all through, not repeated", hz[0], 0.3, 1, 0.5, 3, 5, 7.5);
+            w.level(f, "the tone all through, not repeated", hz[0], set[0], 1, 0.5, 3, 5, 7.5);
+            alone[0] = f.at(4, hz[0]);
             w.level(f, "song as before", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, 1, 0.5, 3, 5, 7.5);
             w.samePicture(was, f, "two cards on a sound");
         });
@@ -73,7 +76,7 @@ public final class SoundWalkCardsTest {
             w.check(kept.equals(w.cardsTold("hum")), "the same cards opened again: " + w.cardsTold("hum"));
             SoundWalkRig.Film f = w.film("tone-then-echo");
             w.level(f, "hum with its repeats", SoundWalkRig.HUM, SoundWalkRig.HUM_AT, heard, 3, 5, 7.5);
-            w.level(f, "the tone repeated too", hz[0], 0.3, SoundWalkRig.echoed(hz[0]), 3, 5, 7.5);
+            w.level(f, "the tone repeated too, against the film before", hz[0], alone[0], SoundWalkRig.echoed(hz[0]), 3, 5, 7.5);
             w.level(f, "song as before", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, 1, 0.5, 3, 5, 7.5);
             w.samePicture(was, f, "two cards in the other order");
         });

@@ -59,6 +59,16 @@ public final class SoundWalkPreviewTest {
                 double g = w.timeline().getAudioGroups().groups().get(0).getVolume();
                 w.playedLevel("song", "song at its own half and the group's", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, false, new double[]{3.5, 5, 6.5}, new double[]{0.5 * g, 0.5 * g, 0.5 * g});
             });
+            w.step("the group muted", () -> {
+                w.goTo(3);
+                w.drawer(w.sound("song"));
+                w.tap("Silence everything in Group 1");
+                w.closeDrawer();
+                w.play(3, 5);
+                w.playedLevel("song", "song silent with its group", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, false, new double[]{3.5, 4.5}, new double[]{0, 0});
+                w.undo();
+                w.check(!w.timeline().getAudioGroups().groups().get(0).isMuted(), "one Undo opens the group again");
+            });
             w.step("in the film", () -> {
                 double g = w.timeline().getAudioGroups().groups().get(0).getVolume();
                 SoundWalkRig.Film f = w.film("stacked");

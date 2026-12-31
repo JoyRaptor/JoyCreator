@@ -12,13 +12,15 @@ open() {
 drag() {
     local x=${AT[$(($2 * 2))]} y=${AT[$(($2 * 2 + 1))]} s="input motionevent DOWN" i
     s="$s $x $y"
+    [ -n "$5" ] || s="$s; sleep 0.3"                # an edge wants a finger that rests; "quick" does not
     for i in 1 2 3 4 5; do s="$s; input motionevent MOVE $((x + $3 * i / 5)) $((y + $4 * i / 5))"; done
     adb shell "$s"; settle 1; shot "$1"; adb shell input motionevent UP $((x + $3)) $((y + $4)); settle 1
 }
 through_intro
 size 360 740; open; shot "screen"
 adb shell input motionevent DOWN ${AT[0]} ${AT[1]}; settle 0.4; shot "rest_on_bar"; adb shell input motionevent UP ${AT[0]} ${AT[1]}
-drag "bar_taken" 0 -60 40
+drag "bar_taken" 0 -60 40 quick
+open; drag "edge_passed_by" 1 60 6 quick
 open; drag "edge_taken" 1 60 6
 open; drag "corner_taken" 2 50 40
 open; drag "over_text" 3 -80 10

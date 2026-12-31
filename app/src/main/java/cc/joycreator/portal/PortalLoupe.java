@@ -246,8 +246,8 @@ final class PortalLoupe extends View {
         paint.setStrokeWidth(5 * dp);
         c.drawCircle(x, y, r, paint);
         paint.setStrokeWidth((held ? 3 : 2) * dp);
+        paint.setColor(0xFFE9E4FF);                 // whole, else the light is a dull one
         if (held) paint.setShader(lit(x, y, r));
-        else paint.setColor(0xFFE9E4FF);
         c.drawCircle(x, y, r, paint);
         paint.setShader(null);
         if (!kind.isEmpty()) badge(c, x, y + r - 2 * dp, 15 * dp * pop);
@@ -261,8 +261,8 @@ final class PortalLoupe extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xB3080510);
         c.drawCircle(x, y, r + 2 * dp, paint);
+        paint.setColor(0xFF2A2440);
         if (held) paint.setShader(lit(x, y, r));
-        else paint.setColor(0xFF2A2440);
         c.drawCircle(x, y, r, paint);
         paint.setShader(null);
         paint.setColor(0xFFFFFFFF);

@@ -1795,11 +1795,15 @@ public final class PortalScreenActivity extends AppCompatActivity
     private boolean rested;
     private final Runnable resting = () -> {
         rested = true;
+        edge();
         eye();
     };
     /** What the far pointer stands on, in the engine's words; what is under the finger, in the loupe's; which question that answers. */
     private String cursorKind = "", grip = "", keptKind = "";
     private int felt;
+    /** An edge or corner near the finger, and where it catches. Only a finger that rests a moment gets it: see {@link #edge}. */
+    private String edge = "";
+    private double edgeU, edgeV;
     /** This computer, or our engine, does not know the question: it is not asked again. */
     private boolean feels = true;
     /** How near an edge a finger catches it, in dp. */
@@ -1812,7 +1816,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void feel(double u, double v) {
-        grip = "";
+        grip = edge = "";
         if (!feels) return;
         int n = ++felt;
         JSONObject args = new JSONObject();
@@ -1827,18 +1831,35 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void felt(JSONObject d) {
         if (d.optInt("n") != felt || !sight.points()) return;
-        String what = d.optString("what");
-        switch (what) {
-            case "move": grip = "move"; break;
-            case "left": case "right": grip = "ew"; break;
-            case "up": case "down": grip = "ns"; break;
-            case "upleft": case "downright": grip = "nwse"; break;
-            case "upright": case "downleft": grip = "nesw"; break;
+        if (d.optBoolean("full")) return;           // crossing the top must not shrink a maximized window
+        edgeU = d.optDouble("x");
+        edgeV = d.optDouble("y");
+        switch (d.optString("what")) {
+            case "move":                            // a bar is what one means when one touches it
+                grip = "move";
+                sight.grip(edgeU, edgeV, SystemClock.uptimeMillis());
+                eye();
+                return;
+            case "left": case "right": edge = "ew"; break;
+            case "up": case "down": edge = "ns"; break;
+            case "upleft": case "downright": edge = "nwse"; break;
+            case "upright": case "downleft": edge = "nesw"; break;
             default: return;
         }
-        if (d.optBoolean("full")) grip = "";        // crossing the top must not shrink a maximized window
-        else sight.grip(d.optDouble("x"), d.optDouble("y"), SystemClock.uptimeMillis());
-        eye();
+        if (rested) edge();
+    }
+
+    /**
+     * An edge is thin and a finger is not: one that sets off at once near an edge means the pointer, one that rests until the loupe
+     * shows the sign means the edge.
+     */
+    private void edge() {
+        if (!edge.isEmpty() && sight.points() && !sight.underWay()) {
+            grip = edge;
+            sight.grip(edgeU, edgeV, SystemClock.uptimeMillis());
+            eye();
+        }
+        edge = "";
     }
 
     private void eye(MotionEvent e) {

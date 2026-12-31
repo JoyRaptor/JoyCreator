@@ -22,12 +22,17 @@ public class TitleCaseTest {
 
     public static void main(String[] a) {
         String[] cases = {TextOverlayItem.CASE_NONE, TextOverlayItem.CASE_ALL_CAPS, TextOverlayItem.CASE_SMALL_CAPS, TextOverlayItem.CASE_CAPITALIZE_FIRST};
-        // sharp s; the "ffi" sign; an n with its apostrophe; plain words, accents, Greek with a last sigma, and a face (two places)
-        String[] words = {"Stra\u00dfe", "\u00df", "o\ufb03ce", "\u0149 x", "Hello there", "caf\u00e9", "\u03bb\u03cc\u03b3\u03bf\u03c2", "hi \ud83d\ude00 you", "a\u0301b"};
-        for (String how : cases) for (String w : words) {
-            String d = drawn(w, how);
-            check(how + " of " + w.length() + " letters stays as long", d.length() == w.length(), "\"" + d + "\" has " + d.length());
+        // sharp s; the ffi, fl and fi signs; an n with its apostrophe; plain words, accents, Greek with a last sigma, a face (two places), j with a caron, a Greek i with two marks, i with and without its dot
+        String[] words = {"Stra\u00dfe", "\u00df", "o\ufb03ce", "\ufb02y", "\ufb01n", "\u0149 x", "\u01f0", "\u0390", "istanbul", "\u0130\u0131", "Hello there", "caf\u00e9", "\u03bb\u03cc\u03b3\u03bf\u03c2", "hi \ud83d\ude00 you", "a\u0301b"};
+        // The capitals are made in the phone's language: in Turkish an i gets its dot, one letter for one. Lithuanian has its own dots.
+        for (String phone : new String[]{"en", "tr", "lt", "de"}) {
+            java.util.Locale.setDefault(new java.util.Locale(phone));
+            for (String how : cases) for (int i = 0; i < words.length; i++) {
+                String d = drawn(words[i], how);
+                check(phone + ": " + how + " of word " + i + " stays as long", d.length() == words[i].length(), words[i].length() + " letters became " + d.length());
+            }
         }
+        java.util.Locale.setDefault(java.util.Locale.ENGLISH);
         check("the last letter of Stra\u00dfe is still an E", drawn("Stra\u00dfe", TextOverlayItem.CASE_ALL_CAPS).endsWith("E"), drawn("Stra\u00dfe", TextOverlayItem.CASE_ALL_CAPS));
         check("all caps is the capitals", drawn("caf\u00e9 one", TextOverlayItem.CASE_ALL_CAPS).equals("CAF\u00c9 ONE"), drawn("caf\u00e9 one", TextOverlayItem.CASE_ALL_CAPS));
         // Letters of two places (Deseret) have capitals too: whole words that keep their length are made capitals as before.

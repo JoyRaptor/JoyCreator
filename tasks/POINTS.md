@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 468 points**
+**Total open: 465 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 124 |
+| Studio | 121 |
 | JoyBrush | 85 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **468** |
+| **Total** | **465** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (124)
+## Studio (121)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-tapeproj | BUILT and landed 12-31 (owner's ask): each project keeps its own crossovers and tape look (optional project field "tapeLook"); "Use for this project", "Use for this and new projects" (other projects are not rewritten), "Copy tape settings" and "Paste tape settings" as text, a bad paste changes nothing and says so; one Undo per change; a crossover drag reads each sound once. Left: a phone and the owner's eye; a tablet; an older app opening such a project is by reading only (it would ignore the field and drop it on saving) | 1 | owner, 12-30 night | open |
 | STU-tapefirst | BUILT and landed 12-31 (owner's ask): on a 60 minute sound the tape in sight comes first, unread parts are hatched and fill in outwards from where the person looks, a jump is read next; a sound read to its end is there at once next time. Emulator: first tape with the editor opening about 8 s, after a jump about 1 s. Left: a phone with the owner's 54 and 60 minute projects | 1 | owner, 12-30 night | open |
 | STU-tapebehind | Reading the rest behind is much slower with the editor open than alone (5 minutes took 64 s; an hour alone 75 s); a half-read tape is not kept if the app closes; raw recordings that cannot be entered in the middle are read in one go; Contrast or Smooth on an hour works on the screen's own thread | 3 | Surface, 12-31 | open |
-| STU-tapeheard | The tape shows what sound cards did (the owner agreed the plan 12-30): at most two tapes per sound, the source and "what you hear" through the cards on now; never one per card or combination; the last few chains in a small capped cache; visible stretch first with a lead-in, the rest behind, stopped when a card changes; group and mix cards not shown; clip caps go by the processed tape. Step one: measure a 60 minute file through echo, compressor and EQ before any drawing code; fallback: processed tape for the visible stretch only | 5 | owner, 12-30 night | open |
+| STU-tapeheard | BUILT and landed 12-31 (owner's ask): a sound's tape shows what one hears through its cards, on sound rows and on the film's shelf; a card off and on compares at once; while a knob is dragged the tape follows in steps and once more when the finger lifts; Undo brings the old tape back; the red caps come from the sound after its cards. Left: a phone and the owner's eye; only Echo was walked; a whole hour through the finished reader is not timed; while the film plays the heard tape is not read; group and whole-mix cards are not shown; the film strip's small blue bars still show the recording | 2 | owner, 12-30 night | open |
 | STU-w-rowsopen | MENDED and landed 12-31: every sound's row is open with its waveform after adding and after reopening; a folded row shows the sound's name and stays as the person left it; from the fourth open row on they share the height of three (down to 24 dp each). Old projects' rows saved folded stay folded (the old automatic folds cannot be told from a person's); one tap opens a row for good. Left: a phone, a tablet, sideways; more than six sounds | 1 | owner, 12-30 night | open |
 | STU-flipturn | MENDED and landed 12-30: on a clip turned a quarter, Flip horizontal mirrors left to right and Flip vertical top to bottom, as seen; saved projects keep their look. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-w-overlayadd | MENDED and landed 12-31: Add > Video overlay > "Browse device" opens our own "Add a film"; the chosen film lands at the playhead, on the timeline and in the preview, Undo and Redo work; the "Media browser" pin opens the person's own things. "Choose folder" and "Use Android's picker instead" still lead to Android's screens, by choice. Left: a phone; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
@@ -1489,3 +1489,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new LIB-indexrace 4. Total 466
 - 2026-12-31 LIB-indexrace 4 to 8: the folder's list can be lost. Total 470
 - 2026-12-31 STU-splitjoin mended, 3 to 1. Total 468
+- 2026-12-31 STU-tapeheard built, 5 to 2. Total 465

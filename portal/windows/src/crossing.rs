@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use joy_portal::cross::{Act, Catch, Config, BACK};
 use joy_portal::engine::Engine;
@@ -31,6 +31,8 @@ pub struct Crossing {
     pub notice: Option<(WebView, Window)>,
     /// When to take the notice away; `None`: it stays.
     pub hide_at: Option<Instant>,
+    /// The notice on screen stays until it is taken away.
+    stays: bool,
 }
 
 fn ask(engine: &dyn Engine, cmd: &str, args: Value) -> bool {
@@ -92,6 +94,7 @@ impl Crossing {
             hooked: false,
             notice: None,
             hide_at: None,
+            stays: false,
         }
     }
 
@@ -185,9 +188,18 @@ impl Crossing {
         let _ = view.evaluate_script(&script);
         shell::place(window.hwnd(), Some(rect));
         self.hide_at = hide_at;
+        self.stays = hide_at.is_none();
+    }
+
+    /// A line for a few seconds, unless one that has to stay is there.
+    pub fn mention(&mut self, text: &str, of: &str) {
+        if !self.stays {
+            self.show("top", 0.5, text, "seen", Some(of), Some(Instant::now() + Duration::from_secs(4)));
+        }
     }
 
     pub fn hide(&mut self) {
+        self.stays = false;
         if let Some((_, window)) = &self.notice {
             shell::place(window.hwnd(), None);
         }

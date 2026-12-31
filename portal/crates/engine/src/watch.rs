@@ -195,10 +195,12 @@ pub(crate) fn asked(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &WatchAsk) {
 }
 
 fn watched_event(inner: &Inner, peer: DeviceId, on: bool, hidden: bool) {
-    let name = inner.peer(&peer).map(|p| p.name.as_str().to_owned());
+    let peer_ = inner.peer(&peer);
+    let own = peer_.as_ref().is_some_and(|p| p.rights.is_mine());
+    let name = peer_.map(|p| p.name.as_str().to_owned());
     inner.emit(
         "watched",
-        json!({"from": hex(&peer.0), "name": name, "on": on, "hidden": hidden}),
+        json!({"from": hex(&peer.0), "name": name, "own": own, "on": on, "hidden": hidden}),
     );
 }
 

@@ -11,6 +11,7 @@ pub mod host;
 pub mod presence;
 #[cfg(windows)]
 pub mod screens;
+pub mod seen;
 pub mod smooth;
 pub mod strip;
 pub mod page;

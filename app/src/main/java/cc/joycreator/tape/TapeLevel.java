@@ -16,7 +16,8 @@ import java.util.List;
 
 /**
  * How loud a sound is set, moment by moment, for the tape that is drawn of it: its level, its fades and keys, and the cross-fade
- * pills over its lane, put together as the film does it ({@code VolumeAudioProcessor}). Pan and the effect cards are not counted.
+ * pills over its lane, put together as the film does it ({@code VolumeAudioProcessor}). Pan is not counted; what
+ * the sound's own cards do to it is in the tape that is drawn ({@link HeardTapes}).
  * Made to be set anew for every sound that is drawn, without new memory each time.
  */
 public final class TapeLevel {

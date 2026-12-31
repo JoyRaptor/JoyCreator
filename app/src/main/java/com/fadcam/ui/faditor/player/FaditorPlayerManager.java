@@ -885,6 +885,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         return seekInClip(clip, pos > 0 ? pos - 1 : 1) && seekInClip(clip, pos);
     }
 
+    /** STU-pausecut: the frame on screen is one of here and now, so a pause rests on it; false while the last clip's still stands. */
+    public boolean restsOnDrawnFrame() {
+        ExoPlayer active = activeVideoPlayer();
+        if (active == null) return true;
+        long drawn = DrawnFrame.on(active).positionMs(active);
+        return drawn != PausedFrame.UNKNOWN && PausedFrame.restAt(active.getCurrentPosition(), drawn) == drawn;
+    }
+
     /** STU-pausecut: the frame an exact seek to where the player stands shows has been drawn. */
     public boolean restFrameDrawn() {
         ExoPlayer active = activeVideoPlayer();

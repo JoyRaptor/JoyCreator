@@ -27,6 +27,7 @@ mod remote;
 mod dropping;
 mod explore;
 mod feel;
+mod lockfar;
 mod facts;
 mod folders;
 mod media;

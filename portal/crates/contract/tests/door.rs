@@ -181,7 +181,8 @@ fn folders_are_kept_only_with_own_devices() {
             assert!(!did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_err());
         }
     }
-    assert_eq!(kinds, 2);
+    // The folder service's two and the lock screen's two.
+    assert_eq!(kinds, 4);
 }
 
 #[test]

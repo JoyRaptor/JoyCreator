@@ -239,6 +239,13 @@ pub trait Host: Send + Sync {
         let _ = (at, reach);
         None
     }
+    /// One message to this computer's lock screen service and its answer (`portal/LOCKSCREEN.md`). `None`: no such
+    /// service is here, which is so on every device but a Windows computer where the person had it put in. Then
+    /// nothing of the lock screen from afar shows or runs. One connection is kept: hanging up ends a sitting.
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        let _ = message;
+        None
+    }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the
     /// person at this computer makes (not the ones [`Host::input`] makes). Never what is in the field. Asked about ten
     /// times a second while a device watches: answer from what is at hand.

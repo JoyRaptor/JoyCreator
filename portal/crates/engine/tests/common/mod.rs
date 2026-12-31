@@ -75,6 +75,9 @@ pub struct Shell {
     pub did: Mutex<Vec<String>>,
     /// The made-up bin; `None`: this device has none, and its file pages only show.
     pub bin: Mutex<Option<PathBuf>>,
+    /// A made-up lock screen service; `None`: this device has none, as every device has until the person puts one in.
+    #[allow(clippy::type_complexity)]
+    pub lock_service: Mutex<Option<Box<dyn Fn(&[u8]) -> Option<Vec<u8>> + Send>>>,
 }
 
 struct Bin(PathBuf);
@@ -223,6 +226,9 @@ impl Shell {
 }
 
 impl Host for Shell {
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        self.lock_service.lock().unwrap().as_ref()?(message)
+    }
     fn windows(&self) -> Result<OpenWindows, String> {
         self.looks.fetch_add(1, Ordering::SeqCst);
         self.open.lock().unwrap().clone().ok_or_else(|| NOT_HERE.into())

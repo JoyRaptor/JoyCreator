@@ -1,0 +1,43 @@
+[package]
+name = "joyportal-lockscreen"
+description = "The lock screen from afar: who may press there, when, and how fast. Nothing here is installed by building it."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+joyportal-contract.workspace = true
+# The sealed way between a device and the service. Exactly this version; see LICENCES.md before changing it.
+snow = { version = "=0.10.3", default-features = false, features = [
+    "default-resolver", "use-curve25519", "use-aes-gcm", "use-sha2", "use-getrandom", "std",
+] }
+# The picture: the same frames, capture and encoder as Portal's live screen. Its Windows part is used by the helper only.
+joyportal-screen = { path = "../screen" }
+# Random numbers from the system. The same one snow uses.
+getrandom = "0.4.4"
+# Wiping keys from memory. Already used by `trust`.
+zeroize = "1.9.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_EventLog",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Services",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Windows is only reachable through unsafe calls. `src/pipe.rs`, `src/win.rs` and `src/service.rs` alone are allowed them; `lib.rs`
+# denies the rest.
+[lints.rust]
+missing_docs = "warn"

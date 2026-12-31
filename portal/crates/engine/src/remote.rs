@@ -508,7 +508,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::ScreensAsk(m) => crate::watch::screens_asked(inner, talk, &m),
         Message::Screens(m) => crate::watch::screens_came(inner, talk, &m),
         Message::WatchAsk(m) => crate::watch::asked(inner, talk, &m),
-        Message::Watching(m) => crate::watch::watching(inner, &m),
+        Message::Watching(m) => {
+            crate::watch::watching(inner, &m);
+            crate::lockfar::watching(inner, talk.peer());
+        }
         Message::Picture(m) => crate::watch::picture(inner, talk, &m),
         Message::PictureGot(m) => crate::watch::got(inner, &m),
         Message::KeyAsk(m) => crate::watch::key_asked(inner, &m),
@@ -653,6 +656,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 failed(inner, talk, m.req, m.why);
             }
         }
+        Message::LockTalk(m) => crate::lockfar::came(inner, talk, m.what, m.bytes.as_slice()),
+        Message::LockPiece(m) => crate::lockfar::piece_came(inner, talk, m.bytes.as_slice()),
         Message::SyncTalk(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), true),
         Message::SyncData(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), false),
         Message::Refused(_) | Message::NotUnderstood(_) => {

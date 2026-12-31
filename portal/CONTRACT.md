@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.20
+# Joy Portal: the contract, version 1.21
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.20. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
+A version is major.minor. Now 1.21. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -506,6 +506,18 @@ connection, with a number at random; the other follows the first `SyncTalk` whos
 that very connection with that number. All other frames are ignored. When the connection ends, the line ends with it.
 When one side ends only the line, it says so with an empty `SyncTalk`, and the first device begins a new one after 2 s,
 then after twice as long each time, at most 5 minutes.
+
+### The lock screen from afar (0x0900 to 0x0901)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0900 | LockTalk | Talk | own device | 1205 | what 1 · bytes bytes ≤ 1200. Since 1.21. One step of the lock screen from afar |
+| 0x0901 | LockPiece | Screen | own device | 65556 | bytes bytes ≤ 65552. Since 1.21. A sealed piece of the lock screen's picture; no bytes: the ask for the next one |
+
+Between an own device and a computer whose lock screen service is put in (`LOCKSCREEN.md`). What is in a step is that
+service's own affair (`crates/lockscreen`): the two keys swapped, a fresh number, a handshake, sealed presses, what
+shows. Portal only carries: whatever is typed is sealed between the device and the service, and neither Portal nor
+anyone on the way can read it. A computer with no such service answers every step with "none" and nothing else happens.
 
 ### Kept free
 

@@ -28,7 +28,8 @@ import java.lang.reflect.Field;
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkBothNoticeTest extends StateWalkMoreHands {
-    private static final int BOTH = 12;
+    /** The old recorder shows a take of two cameras under 2, ours under 12. */
+    private String shownNow() { return notice(com.fadcam.media.OldRecorder.on(rig.app) ? 2 : 12); }
 
     @After public void camerasAsBefore() throws Exception {
         secondRefuses(false);
@@ -48,11 +49,11 @@ public final class StateWalkBothNoticeTest extends StateWalkMoreHands {
         both();
         shell("appops set --uid " + rig.app.getPackageName() + " CAMERA ignore");
         hit(R.id.capture_record);
-        until("the take is given up", 40_000, () -> !prefs.isRecordingInProgress() && notice(BOTH).equals("none")
+        until("the take is given up", 40_000, () -> !prefs.isRecordingInProgress() && shownNow().equals("none")
                 && !shown(byId(R.id.capture_time_pill)));
         sleep(5000);
         rig.shot(shot("given_up"));
-        assertEquals("no notification of a take that never began", "none", notice(BOTH));
+        assertEquals("no notification of a take that never began", "none", shownNow());
         assertTrue("a file is left: " + fresh(), fresh().isEmpty());
     }
 
@@ -61,26 +62,26 @@ public final class StateWalkBothNoticeTest extends StateWalkMoreHands {
         both();
         hit(R.id.capture_record);
         until("filming", 40_000, () -> clock() >= 4);
-        String films = notice(BOTH);
+        String films = shownNow();
         Log.i(TAG, "while it films: " + films);
         assertTrue("while it films: " + films, films.contains(pause) && !films.contains(on) && hasStop(films));
         home();
         shade();
         press(word(R.string.button_pause));
-        until("paused, it offers to carry on", 15_000, () -> notice(BOTH).contains(on));
-        String rests = notice(BOTH);
+        until("paused, it offers to carry on", 15_000, () -> shownNow().contains(on));
+        String rests = shownNow();
         Log.i(TAG, "paused: " + rests);
         assertTrue("paused: " + rests, !rests.contains(pause) && hasStop(rests));
         sleep(3000);
         press(word(R.string.button_resume));
-        until("carried on, it offers Pause again", 15_000, () -> notice(BOTH).contains(pause));
-        assertTrue("carried on: " + notice(BOTH), !notice(BOTH).contains(on) && hasStop(notice(BOTH)));
+        until("carried on, it offers Pause again", 15_000, () -> shownNow().contains(pause));
+        assertTrue("carried on: " + shownNow(), !shownNow().contains(on) && hasStop(shownNow()));
         closeShade();
         comeBack();
         int at = clock();
         until("the clock goes on", 10_000, () -> clock() >= at + 2);
         stopByFinger();
-        until("and with the take it goes", 15_000, () -> notice(BOTH).equals("none"));
+        until("and with the take it goes", 15_000, () -> shownNow().equals("none"));
     }
 
     /** The two recorders have their own word for it. */

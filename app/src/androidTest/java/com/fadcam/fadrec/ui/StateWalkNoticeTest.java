@@ -172,6 +172,7 @@ public final class StateWalkNoticeTest extends StateWalkMoreHands {
     @Test public void g_screenPausedTwiceAndTheClockInCapture() {
         shell("appops set " + rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         prefs.setMenuAutoPauseEnabled(false);           // opening the widget's menu is no pause here
+        rig.fan = com.fadcam.fadrec.ui.fan.FanLook.fan(rig.app);        // the menu a person gets who chose nothing
         screenTake();
         sleep(8000);
         press(word(R.string.button_resume));

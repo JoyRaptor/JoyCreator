@@ -323,7 +323,7 @@ abstract class StateWalkMoreHands extends StateWalkTakeCase {
     /** The camera take's notification as Android has it now: its words, then its buttons. */
     String notice() { return notice(1); }
 
-    /** 1 is one camera's, 12 the one of two cameras. */
+    /** 1 is one camera's; two cameras' is 2 with the old recorder and 12 with ours. */
     String notice(int id) {
         for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
             if (n.getId() != id) continue;

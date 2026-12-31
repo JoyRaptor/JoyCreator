@@ -337,29 +337,41 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     boolean ticked(String says) { return ((CheckBox) inDrawer(says)).isChecked(); }
 
-    /** What the picture shows right now, the drawer left open, at the screen's own sharpness. */
-    Bitmap sharpNow(String name) throws Exception {
+    /**
+     * The picture as the editor's GPU view draws it right now, the drawer left open. Upright a drawer lies over the picture, so the screen
+     * cannot be read: this is the view's own picture, without what lies over it.
+     */
+    Bitmap pictureNow(String name) throws Exception {
         Bitmap last = null;
         for (int i = 0; i < 10; i++) {
             Look.sleep(1000);
-            Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+            Bitmap[] b = {null};
+            Rect[] at = {null};
+            Look.main(() -> {
+                View v = Look.firstIn(a.getWindow().getDecorView(), x -> x instanceof com.fadcam.ui.faditor.compositor.FxPreviewTextureView && x.isShown());
+                if (v == null) return;
+                b[0] = ((android.view.TextureView) v).getBitmap();
+                at[0] = Look.place(v);
+            });
+            if (b[0] == null) throw new AssertionError("the picture is not drawn by the GPU view");
             Rect c = canvas();
-            Bitmap now = Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height());
-            if (last != null && now.sameAs(last)) { last = now; break; }
+            float sx = b[0].getWidth() / (float) at[0].width(), sy = b[0].getHeight() / (float) at[0].height();
+            int l = Math.max(0, Math.round((c.left - at[0].left) * sx)), t = Math.max(0, Math.round((c.top - at[0].top) * sy));
+            int w = Math.min(b[0].getWidth() - l, Math.round(c.width() * sx)), h = Math.min(b[0].getHeight() - t, Math.round(c.height() * sy));
+            Bitmap now = Bitmap.createScaledBitmap(Bitmap.createBitmap(b[0], l, t, w, h), W, H, true);
+            if (last != null && off(now, last) < 0.002) { last = now; break; }
             last = now;
         }
-        try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + ".png"))) { last.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        save(last, name);
         return last;
     }
 
-    static Bitmap small(Bitmap sharp) { return Bitmap.createScaledBitmap(sharp, W, H, true); }
-
     /**
      * The picture while its Mask tab is open: inside the mask the object, outside it the object at {@code faint} of its strength over
-     * what lies under it (0: gone, as in the film); {@code hole}: the other way round. The mask's rim is left out: the outline is looked at by {@link #rim}.
+     * what lies under it (0: gone, as in the film); {@code hole}: the other way round. The mask's rim is left out.
      */
-    void aided(String name, Bitmap sharp, Bitmap with, Bitmap without, RectF mask, float faint, boolean hole) throws Exception {
-        int[] s = px(small(sharp)), w = px(with), o = px(without), e = new int[W * H];
+    void aided(String name, Bitmap seen, Bitmap with, Bitmap without, RectF mask, float faint, boolean hole) throws Exception {
+        int[] s = px(seen), w = px(with), o = px(without), e = new int[W * H];
         int out = 0, outOff = 0, in = 0, inOff = 0;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
             int k = y * W + x;
@@ -383,29 +395,36 @@ final class StateWalkMaskHand implements AutoCloseable {
     }
 
     /**
-     * The share of the mask's rim that carries a line: crossing the rim at many places, a point within a few screen points of it that is
-     * unlike the picture on both sides of it and unlike any mix of the two.
+     * The share of the mask's rim that carries the outline: the layer over the picture drawn by itself, and crossing the rim at many
+     * places a drawn point within a few screen points of it. The outline is drawn there and nowhere else in these films.
      */
-    double rim(String name, Bitmap sharp, RectF mask) {
-        float sx = sharp.getWidth() / (float) W, sy = sharp.getHeight() / (float) H;
-        int reach = Math.max(4, Math.round(sx * 1.5f)), far = reach + Math.max(4, Math.round(sx * 2));
+    double rim(String name, RectF mask) throws Exception {
+        View layer = (View) Look.get(a, "overlayLayer");
+        Bitmap[] b = {null};
+        RectF[] c = {null};
+        Look.main(() -> {
+            b[0] = Bitmap.createBitmap(layer.getWidth(), layer.getHeight(), Bitmap.Config.ARGB_8888);
+            layer.draw(new android.graphics.Canvas(b[0]));
+            c[0] = (RectF) Look.call(a, "computeCanvasRect");
+        });
+        try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + "-layer.png"))) { b[0].compress(Bitmap.CompressFormat.PNG, 100, o); }
+        float sx = c[0].width() / W, sy = c[0].height() / H;
+        int reach = Math.max(4, Math.round(sx * 1.5f));
         int crossings = 0, lines = 0;
         for (int side = 0; side < 4; side++) for (int i = 1; i < 20; i++) {
             boolean flat = side < 2;                                  // top and bottom: walk along x, cross in y
             float along = flat ? mask.left + mask.width() * i / 20f : mask.top + mask.height() * i / 20f;
             float at = side == 0 ? mask.top : side == 1 ? mask.bottom : side == 2 ? mask.left : mask.right;
-            int ax = Math.round((flat ? along : at) * sx), ay = Math.round((flat ? at : along) * sy);
+            int ax = Math.round(c[0].left + (flat ? along : at) * sx), ay = Math.round(c[0].top + (flat ? at : along) * sy);
             int dx = flat ? 0 : 1, dy = flat ? 1 : 0;
-            if (ax - far < 0 || ay - far < 0 || ax + far >= sharp.getWidth() || ay + far >= sharp.getHeight()) continue;
-            int before = sharp.getPixel(ax - dx * far, ay - dy * far), after = sharp.getPixel(ax + dx * far, ay + dy * far);
+            if (ax - reach < 0 || ay - reach < 0 || ax + reach >= b[0].getWidth() || ay + reach >= b[0].getHeight()) continue;
             crossings++;
             for (int d = -reach; d <= reach; d++) {
-                int c = sharp.getPixel(ax + dx * d, ay + dy * d);
-                if (apart(c, before, after)) { lines++; break; }
+                if (Color.alpha(b[0].getPixel(ax + dx * d, ay + dy * d)) > 60) { lines++; break; }
             }
         }
         double share = lines / (double) Math.max(1, crossings);
-        look.info(name + ": a line on " + pct(share) + " of " + crossings + " crossings of the mask's rim");
+        look.info(name + ": the outline on " + pct(share) + " of " + crossings + " crossings of the mask's rim");
         return share;
     }
 
@@ -596,17 +615,6 @@ final class StateWalkMaskHand implements AutoCloseable {
         if (is == null || Math.abs(is.left - l) > e || Math.abs(is.top - t) > e || Math.abs(is.right - r) > e || Math.abs(is.bottom - b) > e) {
             throw new AssertionError(line);
         }
-    }
-
-    /** Unlike both colours and unlike every mix of the two: a soft edge between them is a mix, a drawn line is not. */
-    private static boolean apart(int c, int a, int b) {
-        float[] d = {Color.red(b) - Color.red(a), Color.green(b) - Color.green(a), Color.blue(b) - Color.blue(a)};
-        float[] v = {Color.red(c) - Color.red(a), Color.green(c) - Color.green(a), Color.blue(c) - Color.blue(a)};
-        float dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-        float t = dd < 1 ? 0 : Math.max(0, Math.min(1, (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / dd));
-        float worst = 0;
-        for (int i = 0; i < 3; i++) worst = Math.max(worst, Math.abs(v[i] - t * d[i]));
-        return worst > 60;
     }
 
     private static boolean near(int a, int b) {

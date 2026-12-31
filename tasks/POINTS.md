@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 457 points**
+**Total open: 456 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 119 |
+| Studio | 118 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **457** |
+| **Total** | **456** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 252.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (119)
+## Studio (118)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -51,7 +51,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-w-smalls | Small, from the hands-on walk on the Note 9 (group 2): within 20 to 30 px of a cut the chosen clip's end handle swallows the tap; after an Opacity drag a white line lies across the film row; a film clip's Volume panel has no fades Also (group 4): added films go before the clip under the playhead; after choosing 1:1 the Crop tool reads "Free". | 1 | hands-on walk 12-30 | open |
 | STU-w-vidsound | MENDED and landed 12-31: Replace on a film clip asks for a film and changes it, the clip keeps place, length and fades, one Undo brings back the old film with its words; Extract audio on a clip whose sound is out adds nothing and says why; the extracted sound and its file are named after the film; a film clip's Volume panel has Fade in and Fade out, heard in the film; a note when a replaced film's or sound's words go, shown once the editor is in front. Left: a phone | 1 | hands-on walk 12-30 (1398f4291b) | open |
-| STU-replsilent | If a film's sound had been taken out, the film that replaces it is silent too until its sound is turned on in Volume | 1 | Surface, 12-31 | open |
 | STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | Export > Range > Custom loses the decimal point: "0:01.2" leaves "0:012", "1.2" leaves "12", though the label offers "0:12.500, or seconds"; likely the boxes' input type refuses ".". StateWalkRangeTest is red on it; the exported part of a film needs a phone (FFmpeg does not run on the emulator) | 2 | Surface walk 5, 12-31 | open |
@@ -1495,3 +1494,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 LIB-indexrace mended, 8 to 3. Total 456
 - 2026-12-31 STU-casedouble mended for titles, row stays at 1 for sprites, captions and visualizers. Total 456
 - 2026-12-31 the pink tab keeps its strength on glass (landed, had no row); new APP-glasswall +1. Total 457
+- 2026-12-31 STU-replsilent done (-1): the replacing film stays silent and says so, one tap on the speaker brings its sound. Not walked: Undo of such a replace, the cuts note joined with the sound note; no phone. Total 456

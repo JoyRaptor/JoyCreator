@@ -260,6 +260,21 @@ pub fn all() -> Vec<Message> {
         BarNow { req, now: good(Private::new("{}")) }.into(),
         BarIcon { req, app: Line::tidy("krita"), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         BarSaid { req, act: BarAct::Switch, error: Line::tidy("That window is closed.") }.into(),
+        MachineMark { mark: [7; 32] }.into(),
+        Standing { who: me, own: false, age_ms: 1500 }.into(),
+        Vouch {
+            by: me,
+            who: DeviceId([9; 32]),
+            at_ms: 1_700_000_000_000,
+            name: Line::tidy("Laptop"),
+            device: DeviceKind::Windows,
+            through: List::new(vec![DeviceId([8; 32])]).expect("short"),
+            signature: Box::new([7; 64]),
+            relay: Line::tidy(""),
+            addrs: List::new(vec![Line::tidy("192.0.2.1:4000")]).expect("short"),
+        }
+        .into(),
+        Gone { who: me, age_ms: 1500, seen_ms: 1_700_000_000_000, again: true }.into(),
         ClipOffer {
             clip: req,
             origin: me,

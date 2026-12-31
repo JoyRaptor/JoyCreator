@@ -96,8 +96,10 @@ fn same_again(inner: &Inner, id: DeviceId) {
         .filter(|(other, p)| **other != id && p.rights.is_mine() && p.name == new.name && p.device == new.device)
         .map(|(other, _)| *other)
         .collect();
+    // One that said which machine it is needs no question: `intro::replaced` knows it again by itself, or it is another.
     if let [old] = alike[..]
         && inner.talks(old).is_empty()
+        && !crate::intro::has_mark(inner, &old)
     {
         inner.emit("same_again", json!({"id": hex(&id.0), "old": hex(&old.0), "name": new.name.as_str()}));
     }

@@ -34,6 +34,10 @@ fn say(code: &str) -> Option<String> {
     if let Some(x) = inside("Option") {
         return Some(format!("maybe {}", say(x)?));
     }
+    // Only how it lies in memory.
+    if let Some(x) = inside("Box") {
+        return say(x);
+    }
     if let Some(x) = inside("List") {
         let (what, n) = x.rsplit_once(',')?;
         return Some(format!("up to {n} {}", say(what)?));
@@ -55,6 +59,7 @@ fn say(code: &str) -> Option<String> {
             "Rights" => "rights",
             "[u8;4]" => "4 bytes",
             "[u8;32]" => "32 bytes",
+            "[u8;64]" => "64 bytes",
             other => other,
         }
         .to_owned(),

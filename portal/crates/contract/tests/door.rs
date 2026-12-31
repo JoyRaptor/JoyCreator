@@ -160,7 +160,7 @@ fn each_action_needs_exactly_its_own_right() {
 }
 
 #[test]
-fn folders_are_kept_only_with_own_devices() {
+fn what_is_for_own_devices_alone_passes_only_between_them() {
     let mut kinds = 0;
     for m in samples::all() {
         if m.kind().class() != Class::Own {
@@ -181,8 +181,8 @@ fn folders_are_kept_only_with_own_devices() {
             assert!(!did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_err());
         }
     }
-    // The folder service's two and the lock screen's two.
-    assert_eq!(kinds, 4);
+    // The folder service's two, the lock screen's two, and four about who is his own.
+    assert_eq!(kinds, 8);
 }
 
 #[test]

@@ -243,6 +243,20 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_show<'a>(
     }));
 }
 
+/// `void machine(String id, String install)`: which app on which phone this is. Before `start`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_machine<'a>(
+    mut env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    id: JString<'a>,
+    install: JString<'a>,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        ENGINE.set_machine(text(&mut env, &id)?, text(&mut env, &install)?);
+        Ok(())
+    }));
+}
+
 /// `void shown(int watch, byte[] data, byte[] headers, long timeUs, boolean key, int width, int height)`: one picture.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_cc_joycreator_portal_PortalNative_shown<'a>(

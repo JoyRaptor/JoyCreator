@@ -57,7 +57,10 @@ const hot={},hotT={},flash={},h=i=>Math.max(hot[i]||0,flash[i]||0);
 const bg=$('bg'),pc=$('pc'),fx=$('fx'),fc=$('fc'),BC=bg.getContext('2d'),PC=pc.getContext('2d'),FC=fc.getContext('2d');let dB=1,dP=1,raf=0,was=0;
 const ptr=new Map(),ghosts=[],pulses=[];
 const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)},touch=()=>{dP=1;kick()};
-function frame(now){raf=0;/* controlling a real computer: draw every other frame, the moves matter more */if(window.portalLive&&now>was&&now-was<24){kick();return}const dt=Math.min(50,now-was||16);was=now;if(!L)return;let busy=0;
+// On the phone nothing is drawn before the first page is chosen: it would only hold that page up.
+// Then it shows only once it is drawn, wallpaper and all, so that nothing black comes in between.
+let first=0;const early=()=>document.body.classList.contains('early')&&!(first&&(wallImg.complete||first==2));addEventListener('portal-first',()=>{first=first||1;touch();setTimeout(()=>{first=2;kick()},1200)});addEventListener('portal-design',()=>show(cat));
+function frame(now){raf=0;if(early())return;/* controlling a real computer: draw every other frame, the moves matter more */if(window.portalLive&&now>was&&now-was<24){kick();return}const dt=Math.min(50,now-was||16);was=now;if(!L)return;let busy=0;
  for(const i in hotT){const v=hot[i]||0,t=hotT[i],n=mix(v,t,1-Math.exp(-dt/(t>v?45:150)));hot[i]=Math.abs(n-t)<.004?t:n;if(hot[i]!=t)busy=1;else if(!t){delete hotT[i];delete hot[i]}dP=1}
  for(const i in flash){flash[i]*=Math.exp(-dt/300);if(flash[i]<.01)delete flash[i];else busy=1;dP=1}
  if(L.tick&&L.tick(dt)){busy=1;dP=1}
@@ -66,7 +69,7 @@ function frame(now){raf=0;/* controlling a real computer: draw every other frame
  FC.clearRect(0,0,W,H);const go=(p,k)=>{p.ties=ties(p);as(p.as||pid(p.part),()=>TOUCH[S.touch](FC,p,k,still?0:now))};
  for(const p of ptr.values())go(p,Math.min(1,(now-p.t0)/110+.25));for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i],k=1-(now-g.end)/420;if(k<=0){ghosts.splice(i,1);continue}go(g,k*k)}
  for(let i=pulses.length-1;i>=0;i--){const p=pulses[i],u=(now-p.t0)/p.d;if(u>=1){pulses.splice(i,1);const g=as(p.as,()=>S.letgo);if(g!='fade'&&p.id)flash[p.id]=g=='pop'?.5:1;busy=1;continue}if(u>0)as(p.as,()=>{if(p.via&&/drop|run/.test(S.letgo)){popR(FC,p.a,Math.min(1,u*1.6),.5);comet1(FC,p.via,u*u*(3-2*u),1)}else LETGO[S.letgo](FC,p.a,p.b,S.letgo=='pop'?u:u*u*(1.6-.6*u))})}
- L.over&&L.over(FC);const lit=ptr.size||ghosts.length||pulses.length;fc.style.visibility=lit?'visible':'hidden';if(busy||ptr.size||ghosts.length||pulses.length)kick()}
+ L.over&&L.over(FC);const lit=ptr.size||ghosts.length||pulses.length;fc.style.visibility=lit?'visible':'hidden';document.body.classList.remove('early');if(busy||ptr.size||ghosts.length||pulses.length)kick()}
 
 // what a finger holds: the part it started on, wherever it goes since, plus whatever that part changes
 const ties=p=>{const q=p.part||p.demo;return!q?[]:q.tie?q.tie(p):[q.mid&&q.mid[2]<170?{x:q.mid[0],y:q.mid[1]}:{x:p.sx,y:p.sy}]};
@@ -132,7 +135,7 @@ function opts(){const C=CAT[cat],at=get('s',cat);who();$('opts').innerHTML=Objec
  const two=(t,q,o,m)=>`<div class="two"><span>${t}</span>${o.map(([a,n])=>`<button type="button" data-at="${a}" data-q="${q}" aria-pressed="${get('s',q)==a}">${n}</button>`).join('')}${m||''}</div>`,mirror=q=>{const on=get('s',q)=='on';return`<button type="button" class="mi" data-at="${on?'off':'on'}" data-q="${q}" aria-pressed="${on}">Mirror</button>`};
  $('lvs').innerHTML=(cat=='nest'&&/rail|fan/.test(at)?two('Made for','hand',[['left','Left hand'],['right','Right hand']]):cat=='shape'&&ASYM.test(at)?`<div class="two solo">${mirror('flip')}</div>`:C.at?two('Sits at the','tabsAt',[['top','Top'],['bottom','Bottom']],TASYM.test(at)&&mirror('flipT')):'')+(C.lv||[]).map(k=>`<label for="lv-${k}"><span>${LN[k]}</span><input type="range" id="lv-${k}" data-l="${k}" min="0" max="100" value="${Math.round(get('l',k)*100)}" style="--v:${get('l',k)*100}%">${k=='under'?`<input type="color" id="behind" aria-label="Its color" value="${get('s','behind')}">`:''}</label>`).join('');$('lvs').classList.toggle('many',(C.lv||[]).length>3);$('lvs').classList.toggle('tri',(C.lv||[]).length==3)}
 function thumbs(){if(scopeNow()=='one')as(sel.id,thumbs1);else thumbs1()}
-function thumbs1(){for(const b of $('opts').children){const i=b.dataset.o,c=b.querySelector('canvas');if(c)drawThumb(c,cat,i);const w=b.querySelector('.wd');if(w)putWord(w,i,i=='roll'?.5:.72,i=='roll'?'64.300':'64')}const o=$('opts');['--p0','--p1','--p2'].forEach((k,i)=>o.style.setProperty(k,PAL[i]))}
+function thumbs1(){if(early())return;for(const b of $('opts').children){const i=b.dataset.o,c=b.querySelector('canvas');if(c)drawThumb(c,cat,i);const w=b.querySelector('.wd');if(w)putWord(w,i,i=='roll'?.5:.72,i=='roll'?'64.300':'64')}const o=$('opts');['--p0','--p1','--p2'].forEach((k,i)=>o.style.setProperty(k,PAL[i]))}
 function show(k,scroll=1){cat=k;chips();opts();if(scroll){const b=$('cats').querySelector(`[data-c="${k}"]`);b&&b.scrollIntoView({inline:'center',block:'nearest'});const s=$('opts').querySelector('[aria-pressed=true]');s&&s.scrollIntoView({inline:'center',block:'nearest'})}}
 let hinted='';function hint(k){if(!k||k==cat||k==hinted||!catsOf(scr).includes(k))return;hinted=k;for(const b of $('cats').children)b.classList.toggle('hint',b.dataset.c==k);const b=$('cats').querySelector(`[data-c="${k}"]`);b&&b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
 function screens(){$('scr').innerHTML=SCR.map(([k,n])=>`<button type="button" data-s="${k}" aria-pressed="${k==scr}">${n}</button>`).join('')}
@@ -183,7 +186,7 @@ let moved=0;addEventListener('pointerdown',()=>{moved=1},{once:true});
 function start(d){let m=d&&d.s?d:null;if(!m)try{m=JSON.parse(localStorage.getItem('portalmix'))}catch(e){}if(m&&m.s)unpack(m);else house();tellTouch();cat=catsOf(scr)[2];home();try{kept=JSON.parse(localStorage.getItem('portalkept'))||[]}catch(e){}
  if(!catsOf(scr).includes(cat))cat='touch';screens();setPal(S.color,LV.vivid);seedStrokes(380);ro.observe($('stage'));size();show(cat);keptList();
  Promise.all(['expanded 800 14px Archivo','500 13px Plex','700 13px Plex','condensed 600 13px Archivo','500 13px PlexMono'].map(f=>document.fonts.load(f).catch(()=>0))).then(()=>{relay();thumbs()});
- wallImg.onload=()=>{if(W){caches(W,H,Math.min(2,devicePixelRatio||1));dB=1;kick();if(cat=='touch'||cat=='back')thumbs()}};wallImg.src='art/wall.webp';for(const k in PIC)PIC[k].onload=()=>{dP=1;kick();if(cat=='clips'||cat=='where')thumbs()};
+ wallImg.onload=()=>{if(W){caches(W,H,Math.min(2,devicePixelRatio||1));dB=1;kick();if(cat=='touch'||cat=='back')thumbs()}};wallImg.onerror=()=>{first=first&&2;kick()};wallImg.src='art/wall.webp';for(const k in PIC)PIC[k].onload=()=>{dP=1;kick();if(cat=='clips'||cat=='where')thumbs()};
  if(!m)setTimeout(()=>{if(window.__portalNative)return;say('Tap any part, then pick its look below. Or change this screen, or everywhere.',6000);playDemo()},700);cloud()}
 async function cloud(){try{db=window.claude&&claude.use?await claude.use('db'):null;if(!db)return;const c=await db.doc('mix/current').get(),m=c.exists?c.data():null;let mine=null;try{mine=JSON.parse(localStorage.getItem('portalmix'))}catch(e){}if(m&&m.s&&!moved&&(!mine||m.at>mine.at)){unpack(m);goScreen(scr);redo()}const k=await db.collection('kept').get(),seen=new Set(kept.map(q=>q.id));for(const q of k.docs){const v=q.data();if(v&&v.s&&!seen.has(q.id))kept.push({...v,id:q.id})}kept.sort((a,b)=>(a.n||0)-(b.n||0));keptList();if(moved)push()}catch(e){}}
 const hotr=window.claude&&claude.hot;hotr&&hotr.snapshot&&hotr.snapshot(pack);hotr&&hotr.ready?hotr.ready(start):start(hotr&&hotr.data);

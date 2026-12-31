@@ -106,6 +106,17 @@ impl<const N: usize> Field for [u8; N] {
     }
 }
 
+/// Written as what it holds. For a large part of a rare message: every message takes as much room as the largest.
+impl<T: Field> Field for Box<T> {
+    const MIN: usize = T::MIN;
+    fn put(&self, out: &mut Vec<u8>) {
+        (**self).put(out);
+    }
+    fn take(r: &mut Reader) -> Result<Self, Bad> {
+        T::take(r).map(Box::new)
+    }
+}
+
 impl<T: Field> Field for Option<T> {
     const MIN: usize = 1;
     fn put(&self, out: &mut Vec<u8>) {

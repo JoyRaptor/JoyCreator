@@ -3,7 +3,8 @@
 //! The order is always: write down what is about to happen and flush; do it; make the disk settle; only then write "done".
 //! Everything here runs the same on a real disk and in the pretend world of the tests.
 use crate::core::*;
-use std::collections::BTreeSet;
+use crate::diary::{Noted, Notes, Step, Watcher};
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 /// The disk or the notebook failed, or the program is going down. Start again with [`Engine::open`].
@@ -50,6 +51,10 @@ pub trait Disk {
     fn read(&mut self, path: &str) -> Res<Option<(Body, Stat)>>;
     /// Reads many, in any order it likes.
     fn read_many(&mut self, paths: &[String]) -> Res<Vec<Option<(Body, Stat)>>> { paths.iter().map(|p| self.read(p)).collect() }
+    /// Whether what lies at `path` can be a file called `name`, see [`fits`](crate::odd::fits). True if that is not known.
+    fn fits(&mut self, _path: &str, _name: &str) -> Res<bool> { Ok(true) }
+    /// The same for contents that came lately, without looking at the disk again. Nothing if that is not known.
+    fn came_fit(&self, _h: &Hash, _name: &str) -> Option<bool> { None }
     /// What the system says about a file, or nothing.
     fn stat(&mut self, path: &str) -> Res<Option<Stat>>;
     /// How the last part of this path is really spelled on the disk; capitals may differ from what was asked.
@@ -68,6 +73,8 @@ pub trait Disk {
     fn taken(&mut self, n: u64, whose: &Entry) -> Res<Taken>;
     /// The true path of a file that the system names. They differ where this disk cannot write the true name.
     fn truly(&self, path: &str) -> String { path.into() }
+    /// Whether the system may still tell an old date and length for this file after somebody has written into it.
+    fn doubtful(&self, _path: &str) -> bool { false }
     /// Some systems change only capitals in two steps. Finishes that after a crash; nothing if there is nothing to finish.
     fn unpark(&mut self, _to: &str) -> Res<()> { Ok(()) }
     /// Files taken away lately that somebody has gone on writing to since: whose file it was, where, which contents were taken,
@@ -89,6 +96,11 @@ pub trait Disk {
     /// Writes down what changed in the core, and what is about to happen (which replaces the list from before). With `flush`
     /// it returns only when that would survive a power cut.
     fn save(&mut self, core: &mut Core, plans: &[(u64, Op)], flush: bool) -> Res<()>;
+    /// Writes down what happened, for the person to read, and what is needed to go on with that after a restart, as page number `page`.
+    fn note(&mut self, _page: u64, _steps: &[Step], _n: Notes) -> Res<()> { Ok(()) }
+    /// All notes that were written down, up to page `pages`. What came after that belongs to something that the notebook does not know,
+    /// because of a crash, and is forgotten.
+    fn noted(&mut self, _pages: u64) -> Noted { Noted::default() }
 }
 
 /// The outcome of [`Engine::apply`].
@@ -109,18 +121,36 @@ pub struct Applied {
     pub undone: Vec<String>,
     /// There is more to do: do it again.
     pub more: bool,
+    /// So many things at least, if there is more to do.
+    pub left: usize,
 }
 
 /// If somebody gave the file another time since it was put there, numbers that do not fit, so that the next look notices.
 /// Two seconds are what the coarsest disks round away.
 fn touched(s: Stat, i: &Item) -> Stat { if s.mtime.abs_diff(i.mtime) < 2_000_000_000 { s } else { Stat { mtime: i.mtime, ..s } } }
 
+/// What a look does with files that were changed into something that their names do not promise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Damage {
+    /// They are changes like any other.
+    Pass,
+    /// They wait, and are only counted.
+    Hold,
+    /// Those that were counted at the last look are changes like any other; all others wait.
+    Let,
+    /// A person is asked about them, from this moment on.
+    Ask(i64),
+}
 /// One folder on one device, with its disk.
 pub struct Engine<D> {
     /// What is known.
     pub core: Core,
     /// The disk under it.
     pub disk: D,
+    /// What happens here, for a person to read.
+    pub watch: Watcher,
+    /// Nothing has been looked at since the start.
+    unsure: bool,
     next: u64,
     /// Plans from before a crash whose outcome could not be read yet. Their files are left alone until it can.
     open: Vec<(u64, Op)>,
@@ -131,14 +161,23 @@ pub struct Engine<D> {
     /// So many things are planned and written down at a time, and after so long [`apply`](Self::apply) stops, so that others can come in
     /// between. Working out what there is to do takes longer the more there is; at least as long is then worked.
     pub portion: (usize, Duration),
+    /// What the next look does with damaged files.
+    pub damage: Damage,
+    /// These damaged ones were counted at the last look.
+    held: BTreeSet<String>,
+    /// These were damaged at the last look, and were changed since: perhaps somebody has repaired them.
+    mended: BTreeSet<(String, Id)>,
 }
 impl<D: Disk> Engine<D> {
     /// Starts, with what was written down before and a new random name for this run. Puts right what a crash left half done.
     pub fn open(mut core: Core, plans: Vec<(u64, Op)>, disk: D, life: u64) -> Res<Self> {
         core.reused = disk.reuses();
+        if core.alone.len() > 500 { core.alone.clear(); }
+        core.alone.insert(life, 0);
         (core.life, core.seq) = (life, 0); // never go on counting where the notebook stopped: it may be a copy or an old one
         let mut disk = disk;
         let mut plans = plans;
+        let watch = Watcher::new(&core, disk.noted(core.pages));
         // an old notebook tells the truth about what was known, but not about what lies on this disk now
         if disk.tally()? > core.count && !core.flaw.is(19) {
             for k in core.index.keys() { core.new_index.insert(k.clone()); }
@@ -151,8 +190,9 @@ impl<D: Disk> Engine<D> {
         }
         // every run numbers from somewhere else: a number in history is never used twice, even if an old plan is still open
         let next = life >> 8;
-        let mut e = Engine { core, disk, next, open: plans, heard: false, impatient: false, portion: (usize::MAX, Duration::MAX) };
+        let mut e = Engine { core, disk, watch, next, open: plans, heard: false, impatient: false, portion: (usize::MAX, Duration::MAX), damage: Damage::Pass, held: BTreeSet::new(), mended: BTreeSet::new(), unsure: true };
         if e.core.flaw.is(10) { e.open.clear(); }
+        if e.core.flaw.is(70) { e.core.odd.clear(); }
         if !e.disk.there()? { return Ok(e); }
         e.put_all_right()?;
         // folders that were just being taken away
@@ -161,7 +201,43 @@ impl<D: Disk> Engine<D> {
         e.save(true)?;
         Ok(e)
     }
-    fn save(&mut self, flush: bool) -> Res<()> { self.core.tell.extend(&self.core.new_recs); self.core.count += flush as u64; self.disk.save(&mut self.core, &self.open, flush) }
+    /// Writes down what is known by now.
+    pub fn save(&mut self, flush: bool) -> Res<()> { let open = std::mem::take(&mut self.open); let r = self.write(&open, flush); self.open = open; r }
+    /// What somebody gave up looking for, and is only out of the way here for a moment, is not lost.
+    fn take_back(&mut self) {
+        for id in self.core.new_recs.iter().filter(|i| self.core.recs.get(*i).is_some_and(|r| !r.missed.is_empty())).copied().collect::<Vec<_>>() {
+            for s in self.watch.away(&id) {
+                if !self.core.only_missed(&id, &s.hash) { continue; }
+                let it = Core::as_item(id, s.path, s.hash, s.size, s.mtime);
+                if self.disk.have(&it, None).unwrap_or(false) { self.core.still_have(&id, &it); }
+            }
+        }
+    }
+    fn write(&mut self, plans: &[(u64, Op)], flush: bool) -> Res<()> {
+        self.take_back(); // before the list says that it was deleted
+        self.core.tell.extend(&self.core.new_recs);
+        self.core.count += flush as u64;
+        let news = self.watch.news(&self.core);
+        // what is taken back here still lies there until the next plan is done
+        if !self.core.dropped.is_empty() {
+            let c = &self.core;
+            let left = c.index.values().map(|e| (e.id, e.hash)).filter(|x| c.dropped.contains(x) && c.recs.get(&x.0).is_some_and(|r| !r.wants(&x.1))).collect();
+            self.core.dropped = left;
+        }
+        let notes = self.watch.notes();
+        self.note(&news, notes)?;
+        self.disk.save(&mut self.core, plans, flush)
+    }
+    /// The list is written before the notebook, and the notebook says how much of it counts.
+    fn note(&mut self, steps: &[Step], n: Notes) -> Res<()> {
+        if steps.is_empty() && n.is_empty() { return Ok(()); }
+        self.core.pages += 1;
+        self.disk.note(self.core.pages, steps, n)
+    }
+    /// Everything up to now is about to be told to somebody. Written down first: else after a restart it would seem that nobody knows it.
+    pub fn told(&mut self) -> Res<()> { let old = self.core.alone.clone(); if self.core.told() { if let Err(e) = self.save(false) { self.core.alone = old; return Err(e); } } Ok(()) }
+    /// The damaged files that were counted at the last look, and that nobody is asked about.
+    pub fn held(&self) -> &BTreeSet<String> { &self.held }
     fn put_all_right(&mut self) -> Res<()> {
         let mut left = vec![];
         for (n, op) in std::mem::take(&mut self.open) { if !self.put_right(n, &op)? && !self.core.flaw.is(16) { left.push((n, op)); } }
@@ -231,7 +307,10 @@ impl<D: Disk> Engine<D> {
         let off = self.hands_off();
         self.core.respell(&files);
         self.core.back(&files);
+        self.odd_ones(&mut files, dark.is_empty());
         let (mut read, mut missing) = self.core.compare(&files);
+        // what was written while this program was not running, nobody has told it. Large files are left to be told of
+        if self.unsure { let named: BTreeSet<String> = read.iter().cloned().collect(); read.extend(files.iter().filter(|f| f.1.size <= 1 << 20 && self.disk.doubtful(&f.0) && !named.contains(&f.0)).map(|f| f.0.clone())); }
         read.retain(|p| !off.contains(&key(p)));
         missing.retain(|k| !off.contains(k));
         if !dark.is_empty() && !self.core.flaw.is(17) {
@@ -263,12 +342,21 @@ impl<D: Disk> Engine<D> {
         for (p, r) in read.into_iter().zip(all) {
             match r { Some((b, s)) => fresh.push((p, s, b)), None => { unsure = true; waiting.push(p.clone()); if let Some(e) = self.core.index.get(&key(&p)) { half.insert(e.id); } if let Some(f) = files.iter().find(|f| f.0 == p) { busy.push(f.1.ino); } } }
         }
+        // it got its new name after the old one had been seen
+        let listed: BTreeSet<String> = files.iter().map(|f| key(&f.0)).filter(|k| !off.contains(k)).collect();
+        missing.extend(self.gone_since(&fresh, Some(&listed))?);
+        let known = self.core.asked.files.len();
+        let odd = self.look_for_damage(&mut fresh, &mut missing)?;
+        for f in &fresh { self.see(&f.0, f.2.hash)?; }
+        let doubted = self.core.asked.files.len().saturating_sub(known);
+        for k in &odd { if let Some(e) = self.core.index.get(k) { busy.push(e.stat.ino); waiting.push(e.path.clone()); half.insert(e.id); } }
         // two versions of one file may have changed names with each other: they are taken in together or not at all
         fresh.retain(|f| { let wait = self.core.index.get(&key(&f.0)).is_some_and(|e| half.contains(&e.id)) && !self.core.flaw.is(22); if wait { busy.push(f.1.ino); waiting.push(f.0.clone()); } !wait });
         let all_read = !unsure;
+        if all_read { self.unsure = false; }
         // a file being written may be one of the missing under a new name: without lasting numbers nobody can tell, so wait
         let unsure = unsure && missing.iter().any(|k| self.core.index.get(k).is_some_and(|e| e.stat.ino == 0));
-        let not_read = busy.len();
+        let not_read = busy.len() - odd.len();
         // where another version is known already, a file that nobody can read must not hold up all others
         if self.core.joining && !all_read && self.impatient { self.core.late_join = waiting.iter().map(|w| key(w)).collect(); }
         // where missing files only come back, nothing can go wrong
@@ -280,9 +368,20 @@ impl<D: Disk> Engine<D> {
             let folders: BTreeSet<String> = dirs.iter().map(|d| key(d)).collect();
             let sure = |k: &String| !self.core.flaw.is(42) && (folders.contains(k) || k.match_indices('/').any(|i| now.contains(&k[..i.0])));
             busy.retain(|n| !missing.iter().any(|k| self.core.index.get(k).is_some_and(|e| e.stat.ino == *n) && sure(k)));
-            if unsure { missing.retain(sure); }
+            if unsure {
+                // the new names of what waits wait too: taken in now, a new name would be a new file, and later a deletion. But only for
+                // some seconds, because a program may be writing into something for hours
+                if !self.impatient {
+                    let held: BTreeSet<Hash> = missing.iter().filter(|k| !sure(k)).filter_map(|k| self.core.index.get(k)).filter(|e| e.stat.ino == 0 && e.size > 0).map(|e| e.hash).collect();
+                    fresh.retain(|f| { let wait = held.contains(&f.2.hash) && !self.core.index.contains_key(&key(&f.0)); if wait { waiting.push(f.0.clone()); } !wait });
+                }
+                missing.retain(sure);
+            }
         } else if unsure && !back { missing.clear(); }
         let mut l = self.core.learn(fresh, missing, &busy, &dirs, limit);
+        self.core.not_it.clear();
+        l.odd = odd.len();
+        l.asked += doubted;
         if self.core.again && !self.core.flaw.is(38) { self.core.claim_all(); }
         self.core.again = false;
         (l.unread, l.waiting, l.dark, l.twice, l.left) = (not_read, waiting, dark_ones, twice, left);
@@ -296,9 +395,24 @@ impl<D: Disk> Engine<D> {
         // only when every file could be read is the joining over, or when it is known which could not
         if l.held == 0 && (all_read || self.impatient) { self.core.joining = false; }
         self.save(true)?;
+        // what could not be read yet has been here all along, too
+        if all_read || self.impatient { if let Some(k) = self.watch.settled(&self.core) { self.note(&[], Notes { known: Some(k), ..Notes::default() })?; self.save(false)?; } }
         Ok(l)
     }
 
+    /// Something new that lies here under another name too is a copy. Or somebody gave it that name while this device was looking, and it was
+    /// seen under both: so the old names, of those that were seen, are looked at once more. These are gone by now.
+    fn gone_since(&mut self, fresh: &[(String, Stat, Body)], seen: Option<&BTreeSet<String>>) -> Res<Vec<String>> {
+        let new: Vec<_> = fresh.iter().filter(|f| f.1.size > 0 && !self.core.index.contains_key(&key(&f.0))).collect();
+        if new.is_empty() || self.core.joining || self.core.again { return Ok(vec![]); }
+        let (same, one): (BTreeSet<Hash>, BTreeSet<u64>) = (new.iter().map(|f| f.2.hash).collect(), new.iter().map(|f| f.1.ino).filter(|n| *n != 0).collect());
+        let old: Vec<(String, String)> = self.core.index.iter().filter(|(k, e)| if e.stat.ino != 0 { one.contains(&e.stat.ino) } else { same.contains(&e.hash) } && seen.is_none_or(|s| s.contains(*k)) && !fresh.iter().any(|f| key(&f.0) == **k)).map(|(k, e)| (k.clone(), e.path.clone())).collect();
+        if old.is_empty() { return Ok(vec![]); }
+        let l = self.disk.list_at(&old.iter().map(|o| o.1.clone()).collect::<Vec<_>>())?;
+        if !l.dark.is_empty() || !self.disk.there()? { return Ok(vec![]); } // if the drive went away just now, nothing is gone
+        let there: BTreeSet<String> = l.files.iter().map(|f| key(&f.0)).collect();
+        Ok(old.into_iter().map(|o| o.0).filter(|k| !there.contains(k)).collect())
+    }
     /// Two files here whose names differ only in capitals cannot both be kept, because not every system can tell them apart. The one that
     /// is known goes on; the other is left alone, and named.
     fn twice(&self, files: &mut Vec<(String, Stat)>) -> Vec<String> {
@@ -345,21 +459,134 @@ impl<D: Disk> Engine<D> {
             if self.core.index.contains_key(&k) && !here.contains(&k) || self.core.dirs.contains_key(&k) && !dirs.contains(&k) { return Ok(None); }
             if self.core.index.range(below.clone()..).take_while(|e| e.0.starts_with(&below)).any(|e| !here.contains(e.0)) { return Ok(None); }
             if self.core.dirs.range(below.clone()..).take_while(|e| e.0.starts_with(&below)).any(|e| !dirs.contains(e.0)) { return Ok(None); }
+            // something damaged that a person is asked about is gone now: the question has to say so
+            if self.odd_at(&k).is_some() && !here.contains(&k) || self.core.odd.range((below.clone(), [0; 16])..).take_while(|e| e.0.0.starts_with(&below)).any(|e| !here.contains(&e.0.0)) { return Ok(None); }
         }
         self.core.back(&l.files);
-        let (read, _) = self.core.compare(&l.files);
+        if !self.core.odd.is_empty() && l.files.iter().any(|f| self.odd_at(&key(&f.0)).is_some()) { return Ok(None); }
+        let (mut read, _) = self.core.compare(&l.files);
+        for f in &l.files { if self.disk.doubtful(&f.0) && !read.contains(&f.0) { read.push(f.0.clone()); } }
         // two versions of one file are only taken in together, and only a look at everything reads both
         let twins: BTreeSet<Id> = self.core.index.values().filter(|e| !e.main).map(|e| e.id).collect();
         if read.iter().any(|p| self.core.index.get(&key(p)).is_some_and(|e| twins.contains(&e.id))) && !self.core.flaw.is(22) { return Ok(None); }
         let (mut fresh, mut busy) = (vec![], vec![]);
         let every = self.disk.read_many(&read)?;
         for (p, r) in read.into_iter().zip(every) { match r { Some((b, s)) => fresh.push((p, s, b)), None => busy.push(p) } }
+        // a new name, and the old one is not reported yet, or was still there a moment ago
+        if !self.gone_since(&fresh, None)?.is_empty() { return Ok(None); }
+        if self.damage != Damage::Pass { for f in &fresh { if self.is_odd(f)? { return Ok(None); } } }
+        for f in &fresh { self.see(&f.0, f.2.hash)?; }
         let mut all: Vec<String> = self.core.dirs.values().map(|d| d.0.clone()).collect();
         all.extend(l.dirs);
         let mut r = self.core.learn(fresh, vec![], &[], &all, usize::MAX);
         (r.unread, r.waiting, r.apart) = (busy.len(), busy, apart);
         self.save(true)?;
         Ok(Some(r))
+    }
+    /// What is known to lie damaged at this place.
+    fn odd_at(&self, k: &str) -> Option<((String, Id), (Stat, Hash))> { self.core.odd.range((k.to_string(), [0; 16])..=(k.to_string(), [255; 16])).next().map(|x| (x.0.clone(), *x.1)) }
+    /// Something damaged that a person is asked about lies in this folder.
+    fn odd_in(&self, k: &str) -> bool { let pre = format!("{k}/"); self.core.odd.range((pre.clone(), [0; 16])..).next().is_some_and(|o| o.0.0.starts_with(&pre)) }
+    /// The same for the folders above it: where something damaged lies, no folder can be made, and nothing can be put into it.
+    fn odd_over(&self, k: &str) -> bool {
+        if self.core.odd.is_empty() { return false; }
+        if self.odd_at(k).is_some() { return true; }
+        !self.core.flaw.is(75) && k.match_indices('/').any(|i| self.odd_at(&k[..i.0]).is_some())
+    }
+    /// Damaged files that a person is asked about are not looked at again, unless they were changed once more or are gone.
+    fn odd_ones(&mut self, files: &mut Vec<(String, Stat)>, all: bool) {
+        if self.core.odd.is_empty() { return; }
+        let mut still = BTreeSet::new();
+        self.mended.clear();
+        files.retain(|f| match self.odd_at(&key(&f.0)) {
+            Some((at, (s, _))) if self.core.asked.files.contains_key(&at) => if s == f.1 { still.insert(at); false } else { self.mended.insert(at); true },
+            _ => true,
+        });
+        self.core.odd.retain(|at, _| still.contains(at) || !all && self.core.asked.files.contains_key(at));
+    }
+    /// Whether this was a file here before, and what is in it now is not what its name promises.
+    fn is_odd(&mut self, (p, _, b): &(String, Stat, Body)) -> Res<bool> {
+        let k = key(p);
+        let was: Vec<Hash> = self.core.asked.files.range((k.clone(), [0; 16])..=(k.clone(), [255; 16])).map(|x| x.1.hash).chain(self.core.index.get(&k).map(|e| e.hash)).collect();
+        if was.is_empty() || was.contains(&b.hash) && !self.core.flaw.is(67) { return Ok(false); }
+        // there was nothing to ruin, if it did not fit before either: some notes are always locked
+        if !self.core.flaw.is(76) && was.iter().all(|h| self.core.strange.contains(h)) { return Ok(false); }
+        Ok(!self.disk.fits(p, p)?)
+    }
+    /// Remembers it if what lies there now does not fit its name.
+    fn see(&mut self, path: &str, h: Hash) -> Res<()> {
+        if self.core.strange.contains(&h) { return Ok(()); }
+        if !match self.disk.came_fit(&h, path) { Some(f) => f, None => self.disk.fits(path, path)? } { self.core.is_strange(h); }
+        Ok(())
+    }
+    /// Takes damaged files out of what was found, and asks about them if that is wanted. Returns those that only wait.
+    fn look_for_damage(&mut self, fresh: &mut Vec<(String, Stat, Body)>, missing: &mut Vec<String>) -> Res<Vec<String>> {
+        let mut held = vec![];
+        if self.core.keep || self.core.joining || self.core.again { return Ok(held); }
+        // under a name that is asked about, something odd is damage only if there was a flood of it. Otherwise it is a new file like any
+        // other, and nobody has to wait for it
+        let flood = self.core.flaw.is(69) || matches!(self.damage, Damage::Ask(_)) || !self.core.odd.is_empty() || !self.mended.is_empty();
+        // what was damaged and is not any more goes on as the same file
+        for f in fresh.iter() {
+            let k = key(&f.0);
+            let Some(at) = self.mended.range((k.clone(), [0; 16])..=(k, [255; 16])).next().cloned() else { continue };
+            if self.disk.fits(&f.0, &f.0)? { self.core.right(&at); }
+        }
+        let again = std::mem::take(&mut self.mended);
+        if self.damage == Damage::Pass { return Ok(held); }
+        let gone: std::collections::HashMap<u64, (String, Hash)> = missing.iter().filter_map(|k| self.core.index.get(k)).chain(self.core.asked.files.values()).filter(|e| e.stat.ino != 0).map(|e| (e.stat.ino, (e.path.clone(), e.hash))).collect();
+        // these are known, and are not where they were: whatever name they have now, they were moved and not damaged. Held back even for one
+        // look, they would count as deleted there and as something new here
+        let mut moved: std::collections::HashMap<Hash, usize> = Default::default();
+        for e in missing.iter().filter_map(|k| self.core.index.get(k)).chain(self.core.asked.files.values()).filter(|e| e.size > 0) { *moved.entry(e.hash).or_default() += 1; }
+        // but one file cannot have been moved over many others: then it was written into them
+        let mut over: std::collections::HashMap<Hash, usize> = Default::default();
+        for f in fresh.iter().filter(|f| moved.contains_key(&f.2.hash)) {
+            let k = key(&f.0);
+            if self.core.index.contains_key(&k) || self.core.asked.files.range((k.clone(), [0; 16])..=(k.clone(), [255; 16])).next().is_some() { *over.entry(f.2.hash).or_default() += 1; }
+        }
+        if !self.core.flaw.is(83) { moved.retain(|h, n| over.get(h).is_none_or(|o| o <= n)); }
+        // these were good, and are gone
+        let lost: BTreeSet<&String> = missing.iter().filter(|k| self.core.index.get(*k).is_some_and(|e| e.size > 0 && !self.core.strange.contains(&e.hash))).collect();
+        let mut locked: BTreeSet<String> = BTreeSet::new();
+        // `a.jpg` is gone and `a.jpg.locked` is there, with something in it that is no picture, perhaps since a moment ago
+        if !self.core.flaw.is(84) && !self.core.strange.is_empty() {
+            for k in &lost {
+                let b = format!("{k}.");
+                if self.core.index.range(b.clone()..).take_while(|x| x.0.starts_with(&b)).any(|x| !x.0[b.len()..].contains('/') && self.core.strange.contains(&x.1.hash)) { locked.insert((*k).clone()); }
+            }
+        }
+        let mut keep = vec![];
+        for f in std::mem::take(fresh) {
+            let k = key(&f.0);
+            let new = !self.core.index.contains_key(&k);
+            // it lies there while a person is asked about it, still damaged. Of several that had this name, the one with its number, or the
+            // last one; and if something else has come to its place since, it is that one. But if it was damaged before already, it still is
+            // the same one, whatever was written into it since
+            let at = if !new { None } else { self.core.asked.files.range((k.clone(), [0; 16])..=(k.clone(), [255; 16])).max_by_key(|x| (again.contains(x.0) && !self.core.flaw.is(96), x.1.stat.ino == f.1.ino, x.1.mtime)).map(|x| x.0.clone()) };
+            if moved.contains_key(&f.2.hash) || !self.is_odd(&f)? {
+                // it lies under another name now, and what is in it does not fit the old one
+                let same = gone.get(&f.1.ino).filter(|_| new);
+                if let Some((old, h)) = same { if *h != f.2.hash && !self.disk.fits(&f.0, old)? { self.core.not_it.insert(k.clone()); } }
+                // the same as above, but both came at once; or it has quite another name, and only its number is the same
+                if new && !lost.is_empty() && !moved.contains_key(&f.2.hash) && !self.core.flaw.is(84) && (!crate::odd::known(&f.0) || !self.disk.fits(&f.0, &f.0)?) {
+                    let last = k.rfind('/').map_or(0, |i| i + 1);
+                    let named = k[last..].match_indices('.').map(|i| k[..last + i.0].to_string());
+                    let old: Vec<String> = named.chain(same.filter(|_| !self.core.reused).map(|x| key(&x.0))).filter(|o| lost.contains(o)).collect();
+                    for o in old { if let Some(p) = self.core.index.get(&o).map(|e| e.path.clone()) { if !self.disk.fits(&f.0, &p)? { locked.insert(o); } } }
+                }
+                keep.push(f);
+            } else if let Some(at) = at.filter(|_| flood) { self.core.odd.insert(at, (f.1, f.2.hash)); }
+            else if let Damage::Ask(now) = self.damage { self.core.doubt(&k, now, f.1, f.2.hash); }
+            else if self.damage == Damage::Let && (self.held.contains(&k) || self.core.flaw.is(68)) { keep.push(f); }
+            else { held.push(k); }
+        }
+        *fresh = keep;
+        if self.damage == Damage::Let { locked.retain(|k| !self.held.contains(k)); }
+        missing.retain(|k| !locked.contains(k));
+        for k in locked { if let Damage::Ask(now) = self.damage { self.core.vanished(&k, now); } else { held.push(k); } }
+        self.held = held.iter().cloned().collect();
+        Ok(held)
     }
     /// So much vanished that a person has to be asked: looks at the disk, and whatever is missing waits for the answer, see
     /// [`Asked`](crate::core::Asked). Everything else is taken in and goes on.
@@ -371,9 +598,36 @@ impl<D: Disk> Engine<D> {
     }
     /// The answer to that, see [`Core::answer`](crate::core::Core::answer). It is written down at once: wholly or not at all.
     pub fn answer(&mut self, shown: &BTreeSet<(String, Id)>, keep: &dyn Fn(&str) -> bool) -> Res<usize> {
-        let n = self.core.answer(shown, keep);
+        let mut shown = shown.clone();
+        let (mut right, mut moved) = (0, false);
+        for (at, (s, h)) in self.core.odd.clone() {
+            if !shown.contains(&at) { continue; }
+            let Some(e) = self.core.asked.files.get(&at).cloned() else { continue };
+            if !keep(&at.0) {
+                self.core.accept(&at, s, h);
+                shown.remove(&at);
+                right += 1;
+                continue;
+            }
+            // the damaged one goes to history first, and only then does the good one come back. If it was changed once more, or a program
+            // has it open, the person is asked again
+            if self.disk.stat(&e.path)?.is_some_and(|x| x != s) { shown.remove(&at); continue; }
+            self.next += 1;
+            let n = self.next;
+            let (id, path) = (e.id, e.path.clone());
+            match self.disk.remove(n, &Entry { hash: h, size: s.size, mtime: s.mtime, stat: s, ..e })? {
+                // saved in this very moment
+                Some(b) if b.hash != h => self.core.late(id, &path, &h, b),
+                Some(_) => {}
+                None => if self.disk.stat(&path)?.is_some() { shown.remove(&at); continue; },
+            }
+            self.core.odd.remove(&at);
+            moved = true;
+        }
+        if moved { self.disk.settle()?; }
+        let n = self.core.answer(&shown, keep);
         self.save(true)?;
-        Ok(n)
+        Ok(n + right)
     }
     /// Of a file with two versions, this one is not wanted any more. It goes to history.
     /// Returns its number there, or nothing if somebody has just changed it.
@@ -396,7 +650,42 @@ impl<D: Disk> Engine<D> {
         Ok((!new).then_some(n))
     }
     /// An earlier version counts again, as if a person had just saved it. `apply` puts it in place.
-    pub fn bring_back(&mut self, id: Id, path: &str, body: Body) -> Res<()> { self.core.bring_back(id, path, body); self.save(true) }
+    pub fn bring_back(&mut self, id: Id, path: &str, body: Body) -> Res<()> { self.core.bring_back(id, path, body, None, false); self.save(true) }
+    /// Which of these files still lie as the step left them, or are still deleted: only those can be put back. A deleted file that has
+    /// been written anew since, or of which another version is still there, stays as it is: nothing newer is ever written over.
+    pub fn as_left(&self, steps: &[&Step]) -> Vec<bool> {
+        let mut now: BTreeMap<Id, Vec<Item>> = BTreeMap::new();
+        let which: BTreeSet<Id> = steps.iter().map(|s| s.id).collect();
+        for i in self.core.view().0.into_values() { if which.contains(&i.id) { now.entry(i.id).or_default().push(i); } }
+        steps.iter().map(|s| {
+            let all = now.get(&s.id).map_or(&[][..], |v| v);
+            match (&s.now, &s.was) { (Some(n), w) => { let same = |i: &Item| if w.as_ref().is_some_and(|w| key(&w.path) == key(&n.path) && w.path != n.path && (w.hash == n.hash || self.core.flaw.is(95))) { i.path == n.path } else { key(&i.path) == key(&n.path) }; all.iter().any(|i| i.hash == n.hash && same(i)) } (None, Some(w)) => if s.left || self.core.flaw.is(63) { !all.iter().any(|i| i.hash == w.hash) } else { all.is_empty() }, _ => false }
+        }).collect()
+    }
+    /// Undoes these steps, on all devices: each file becomes again what it was before. What was changed since stays as it is, and what goes
+    /// now goes to history. Returns for each whether it is put back. `n` is the entry that this undoes.
+    pub fn put_back(&mut self, steps: &[&Step], n: u64) -> Res<Vec<bool>> {
+        let ok = self.as_left(steps);
+        let view = self.core.view().0;
+        let (mut from, mut to) = (vec![], vec![]);
+        for (s, _) in steps.iter().zip(&ok).filter(|x| *x.1) {
+            let known = s.now.as_ref().and_then(|n| self.core.as_listed(s.id, &n.path, &n.hash, &view));
+            match (&s.was, &s.now) {
+                (None, Some(_)) => if let Some(e) = known { self.core.unmake(e); },
+                (Some(w), n) => {
+                    let new = n.as_ref().is_none_or(|n| n.hash != w.hash);
+                    if new { self.core.bring_back(s.id, n.as_ref().map_or(&w.path, |n| &n.path), Body { hash: w.hash, size: w.size, mtime: w.mtime, by: self.core.me }, known, s.left && n.is_none() && view.values().any(|i| i.id == s.id)); }
+                    if let Some(n) = n.as_ref().filter(|n| n.path != w.path) { self.core.name_back(s.id, &n.path, &w.path, w.hash); from.push(n.path.clone()); to.push(w.path.clone()); }
+                }
+                _ => continue,
+            }
+            self.watch.put_back(s, n);
+        }
+        // a folder that got its new name with them, or was made for them, does not stay behind empty
+        if !self.core.flaw.is(85) { self.core.emptied(&from, &to); }
+        self.save(true)?;
+        Ok(ok)
+    }
     /// This file is damaged, and the person wants the good one: what lies there goes to history, and the known version comes back, from
     /// here or from another device. False if there is no known version.
     pub fn repair(&mut self, path: &str) -> Res<bool> {
@@ -431,12 +720,19 @@ impl<D: Disk> Engine<D> {
             a.waiting.clear();
             a.wanted.clear();
             if self.core.joining || self.core.again { a.look = true; break; } // nothing is put into a folder whose own files are not known yet
+            self.take_back();
+            self.core.found_here();
             self.core.step_aside();
             let off = self.hands_off();
             let mut at_hand: Option<std::collections::HashMap<Hash, String>> = None;
+            let mut stays: BTreeSet<String> = BTreeSet::new();
             for op in self.core.plan() {
                 let at = match &op { Op::Create { item } | Op::Swap { item, .. } => key(&item.path), Op::Remove { key } | Op::Time { key, .. } | Op::Rename { from: key, .. } | Op::Known { key, .. } => key.clone(), _ => String::new() };
                 if off.contains(&at) { a.look = true; continue; }
+                // something damaged lies there, and a person is asked about it
+                if self.odd_over(&at) || matches!(&op, Op::Rename { to, .. } | Op::Mkdir { path: to } if self.odd_over(&key(to))) { stays.insert(at); continue; }
+                // or in a folder whose name a file is to get
+                if matches!(&op, Op::Create { item: Item { path: to, .. } } | Op::Rename { to, .. } if self.odd_in(&key(to))) { stays.insert(at); continue; }
                 if let Op::Known { key, item } = &op {
                     let really = self.core.index.get(key).is_some_and(|e| matches!(self.disk.stat(&e.path), Ok(Some(s)) if s.untouched(&e.stat)));
                     if really || self.core.flaw.is(30) { self.core.did_know(key, item); known = true; } else { a.look = true; }
@@ -446,6 +742,8 @@ impl<D: Disk> Engine<D> {
                     if !self.disk.have(item, at.as_deref())? { if a.waiting.insert(item.hash) { a.wanted.push(item.clone()); } continue; } }
                 ops.push(op);
             }
+            // and what stays for that reason keeps its folder, so no file can get the name of that one either
+            if !stays.is_empty() && !self.core.flaw.is(98) { ops.retain(|o| !matches!(o, Op::Create { item: Item { path: to, .. } } | Op::Rename { to, .. } if { let b = format!("{}/", key(to)); stays.range(b.clone()..).next().is_some_and(|s| s.starts_with(&b)) })); }
             // what people wait for comes first if there is much to do: changed files, and new ones whose place is free, the newest first
             if ops.len() > self.portion.0 && !self.core.flaw.is(50) {
                 let free = |p: &str| { let k = key(p); !self.core.index.contains_key(&k) && !self.core.dirs.contains_key(&k) && k.rfind('/').is_none_or(|i| self.core.dirs.contains_key(&k[..i])) };
@@ -457,12 +755,12 @@ impl<D: Disk> Engine<D> {
                 done += self.batch(part, &mut a.look)?;
                 left -= part.len();
                 let long = self.portion.1;
-                if left > 0 && done > 0 && (long.is_zero() || thought.elapsed() > long.max(thought - begun)) { a.more = true; break; }
+                if left > 0 && done > 0 && (long.is_zero() || thought.elapsed() > long.max(thought - begun)) { (a.more, a.left) = (true, left); break; }
             }
             a.done += done;
             if a.more { break; }
             if done > 0 { continue; }
-            a.undone = ops.iter().filter_map(|o| match o { Op::Create { item } | Op::Swap { item, .. } => Some(item.path.clone()), Op::Mkdir { path } => Some(path.clone()), _ => None }).collect();
+            a.undone = ops.iter().filter_map(|o| match o { Op::Create { item } | Op::Swap { item, .. } => Some(item.path.clone()), Op::Mkdir { path } => Some(path.clone()), Op::Rename { to, .. } if !self.core.flaw.is(101) => Some(to.clone()), _ => None }).collect();
             // nothing moves: a file stands where another belongs, or has to take the name of the folder it lies in. Its
             // contents go to history and come back at their own place.
             let stuck = ops.iter().find_map(|o| {
@@ -480,7 +778,7 @@ impl<D: Disk> Engine<D> {
         let plans: Vec<(u64, Op)> = ops.iter().filter(|o| !matches!(o, Op::Rmdir { .. })).map(|o| { self.next += 1; (self.next, o.clone()) }).collect();
         for o in ops { if let Op::Rmdir { key } = o { self.core.did_rmdir(key, false); } }
         let flaw = self.core.flaw;
-        if !plans.is_empty() { self.core.tell.extend(&self.core.new_recs); self.core.count += 1; let all: Vec<_> = self.open.iter().chain(&plans).cloned().collect(); self.disk.save(&mut self.core, if flaw.is(11) { &[] } else { &all }, !flaw.is(12))?; }
+        if !plans.is_empty() { self.core.count += flaw.is(12) as u64; let all: Vec<_> = self.open.iter().chain(&plans).cloned().collect(); self.write(if flaw.is(11) { &[] } else { &all }, !flaw.is(12))?; }
         let mut done = 0;
         let mut n = plans.iter().map(|p| p.0);
         for o in ops { let n = if matches!(o, Op::Rmdir { .. }) { 0 } else { n.next().unwrap_or(0) }; done += self.act(n, o, look)? as usize; }
@@ -503,13 +801,14 @@ impl<D: Disk> Engine<D> {
                 if self.core.index.contains_key(&key(&item.path)) { return Ok(false); }
                 let Some(s) = self.disk.create(item)? else { *look = true; return Ok(false) };
                 self.core.did_put(item, s);
+                self.see(&item.path, item.hash)?;
             }
             Op::Swap { key: k, item } => {
                 let Some(e) = self.core.index.get(k).cloned() else { return Ok(false) };
                 if !self.disk.stat(&e.path)?.is_some_and(|s| s.untouched(&e.stat)) && !careless { *look = true; return Ok(false); }
                 let Some((s, old)) = self.disk.swap(n, item, &e)? else { *look = true; return Ok(false) };
                 if old.hash != e.hash && !self.core.flaw.is(28) { self.core.rescued(k, old); }
-                match s { Some(s) => self.core.did_put(item, s), None => { self.core.did_remove(k); *look = true; } }
+                match s { Some(s) => { self.core.did_put(item, s); self.see(&item.path, item.hash)?; } None => { self.core.did_remove(k); *look = true; } }
             }
             Op::Remove { key: k } => {
                 let Some(e) = self.core.index.get(k).cloned() else { return Ok(false) };

@@ -20,6 +20,8 @@ windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Securit
 joyportal-engine = { path = "../crates/engine" }
 joyportal-screen = { path = "../crates/screen" }
 joyportal-trust = { path = "../crates/trust" }
+# Only the way to the lock screen service, if the person had one put in; the service is that crate's own program.
+joyportal-lockscreen = { path = "../crates/lockscreen" }
 win-host = { path = "../crates/win-host" }
 windows = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Security_Credentials_UI", "Win32_System_WinRT"] }
 windows-future = "0.101.0"

@@ -103,6 +103,8 @@ The picture is the whole screen; the bar lies over it and is not there most of t
 - The first two times it hides, one dim line says how to get it back: "Tap the black for the bar", or "Pull down from the top for
   the bar" where there is no black. There is no floating Menu button.
 - Fades take 160 ms, or none when the system asks for less motion. The bar never moves or shrinks the picture.
+- The bar stays along the top, upright too (owner, 2026-12-30: moved down it "floats" between the picture and the omnibar).
+- Volume lies across, through the ear: the end of the light is exactly under the finger and shows how loud it is before it moves, then follows one to one. Right is louder, left quieter; a slide begun upward or downward counts too. The number stands inside the line, at the end the finger is farther from, so neither hand hides it. The bar's other signs fade away meanwhile: a slim tube, no slab. What is seen is what is held: until it has faded, the ear at the end of the light can be taken again. A tap on the ear stays on and off; holding it only shows how loud it is. Slid to silent is off, and the ear is crossed out wherever nothing is heard.
 
 ## Handing over the keys
 
@@ -252,7 +254,7 @@ and says nothing about settings.
 | `group` | `now`, `rows` | words and what it is now; a tap unfolds its rows. One open at a time, starting at its own name | none, it stays in the app |
 | `go` | | words with an arrow. The chat closes first | none |
 | `do` | | words, done in its place | none |
-| `ask` | `sure`, `yes`, `no` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing |
+| `ask` | `sure`, `yes`, `no`; may have `other`, `asks` and `ticks: [[id, name]]` | words, quiet; a tap shows the question and both buttons in its place | `"yes"`; `no` sends nothing; `other` sends `"other"`; with `ticks` also `keep: [ids still ticked]` |
 | `fix` | `yes` | a sentence, and one button if `yes` has words. It leads to a page of Android's, so the chat closes first | none |
 
 A kind the app does not know is left out. The switch waits for `joybot_rows` before it says something else than what was touched: after 3 seconds
@@ -267,3 +269,11 @@ without one it goes back.
   directly under them, and a click on the picture says it too.
 - The page needs the event `hands {to, on}` from the engine: once when a picture starts, and at each change while it runs. Until it comes, the page claims
   nothing: the buttons work and the hint says "If clicks do nothing".
+
+## Which devices know each other, and the map of folders
+
+- **Two pictures, one choice** (`know.js`, phone and PC): his real devices in their own colors, once with a line between any two, once with lines only from this one. The chosen one glows. With fewer than four devices dotted ones fill the picture. On the phone it is its own page, reached from Joybot's "All settings"; on the PC it stands first under "Your devices". Without the engine's `introduce` neither is there.
+- **A friend's device**: one line in a device's long-press settings, one sentence that says what it loses, one more press. Back is one press. Offered only where the answer of `introduce` says `demote: true`, so that the sentence is never untrue.
+- **What another device did is said, never asked**: one short note at the top left (`PortalKnow.note`), its own light in the device's color, gone after twelve seconds. Several of one kind join into one line. It never covers Joybot.
+- **The map of folders** (`map.js`): folders left, devices right, a line where a folder is. A line is as full as the folder is there, runs while something moves, ends in an open ring where it waits for room, and has an arrow for a safe copy. A tap on one side and then on the other joins or takes off. The last line of a folder stays. It opens from "What is where" under the folder list, on phone and PC, once the engine answers `folder_map`.
+- **A folder lands by itself**: the same short note, "Joy Creator is now here too", with "Move it" and "Not on this one"; several at once are one note without buttons. The page that asks is left for an offer that says `why` it could not land.

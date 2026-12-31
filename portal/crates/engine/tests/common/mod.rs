@@ -75,6 +75,13 @@ pub struct Shell {
     pub did: Mutex<Vec<String>>,
     /// The made-up bin; `None`: this device has none, and its file pages only show.
     pub bin: Mutex<Option<PathBuf>>,
+    /// Which app on which machine it says it is; `None`: it cannot say.
+    pub machine: Mutex<Option<Machine>>,
+    /// A made-up lock screen service; `None`: this device has none, as every device has until the person puts one in.
+    #[allow(clippy::type_complexity)]
+    pub lock_service: Mutex<Option<Box<dyn Fn(&[u8]) -> Option<Vec<u8>> + Send>>>,
+    /// Whether this device's screen is locked; `None`: it cannot say.
+    pub locked: Mutex<Option<bool>>,
 }
 
 struct Bin(PathBuf);
@@ -223,6 +230,15 @@ impl Shell {
 }
 
 impl Host for Shell {
+    fn machine(&self) -> Option<Machine> {
+        self.machine.lock().unwrap().clone()
+    }
+    fn screen_locked(&self) -> Option<bool> {
+        *self.locked.lock().unwrap()
+    }
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        self.lock_service.lock().unwrap().as_ref()?(message)
+    }
     fn windows(&self) -> Result<OpenWindows, String> {
         self.looks.fetch_add(1, Ordering::SeqCst);
         self.open.lock().unwrap().clone().ok_or_else(|| NOT_HERE.into())
@@ -450,7 +466,13 @@ impl Device {
             };
             match started {
                 Ok(engine) => break engine,
-                Err(why) if tries < 100 && why.to_string().contains("bind") => tries += 1,
+                Err(why) if tries < 100 && why.to_string().contains("bind") => {
+                    tries += 1;
+                    // Another test took the port while this one was away: a new one, and it finds the others itself.
+                    if tries == 30 {
+                        let _ = std::fs::remove_file(self.dir.path().join("data/local-port"));
+                    }
+                }
                 Err(why) => panic!("{why}"),
             }
             std::thread::sleep(std::time::Duration::from_millis(100));

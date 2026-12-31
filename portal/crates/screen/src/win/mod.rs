@@ -76,6 +76,12 @@ pub struct Chip {
     pub origin: (i32, i32),
 }
 
+/// Whether this screen can be duplicated from the calling thread's desktop. It goes through the one duplication all
+/// watchers of that screen share and opens no second one; it keeps no picture.
+pub fn can_duplicate(screen: u32) -> bool {
+    capture::Shared::of(screen).and_then(|shared| capture::Capture::new(&shared)).is_ok()
+}
+
 /// Opens screen number `screen`, counting over all graphics chips, with a device on the chip that owns it.
 pub fn open_screen(screen: u32) -> Result<Chip> {
     unsafe {

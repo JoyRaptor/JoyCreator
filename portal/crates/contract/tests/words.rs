@@ -34,6 +34,10 @@ fn say(code: &str) -> Option<String> {
     if let Some(x) = inside("Option") {
         return Some(format!("maybe {}", say(x)?));
     }
+    // Only how it lies in memory.
+    if let Some(x) = inside("Box") {
+        return say(x);
+    }
     if let Some(x) = inside("List") {
         let (what, n) = x.rsplit_once(',')?;
         return Some(format!("up to {n} {}", say(what)?));
@@ -55,6 +59,7 @@ fn say(code: &str) -> Option<String> {
             "Rights" => "rights",
             "[u8;4]" => "4 bytes",
             "[u8;32]" => "32 bytes",
+            "[u8;64]" => "64 bytes",
             other => other,
         }
         .to_owned(),
@@ -118,6 +123,7 @@ fn every_record_is_in_the_contract_as_it_is_in_the_code() {
         ("Fresh", Fresh::FIELDS),
         ("Seen", Seen::FIELDS),
         ("Said", Said::FIELDS),
+        ("Stays", Stays::FIELDS),
         ("Point", Point::FIELDS),
     ] {
         has_row(&format!("| {name} | {}", fields(code)));
@@ -175,9 +181,23 @@ fn the_bits_of_the_rights_are_what_the_contract_says() {
 /// The declared largest body is one the largest message fits in.
 #[test]
 fn a_full_slice_picture_setup_and_pointer_can_be_said() {
-    use joyportal_contract::{Id, Message, messages::*, wire::Bytes};
+    use joyportal_contract::{DeviceId, Id, Message, messages::*, wire::{Bytes, List}};
     let req = Id([1; 16]);
-    let full: [Message; 3] = [
+    let far = |n| Stays { who: DeviceId([n; 32]), through: List::new(vec![DeviceId([9; 32]); 8]).unwrap() };
+    let full: [Message; 4] = [
+        Parted {
+            by: DeviceId([1; 32]),
+            who: DeviceId([2; 32]),
+            at_ms: 1,
+            guest: true,
+            again: true,
+            stays: List::new((0..32).map(far).collect()).unwrap(),
+            signature: Box::new([1; 64]),
+            seen_ms: 1,
+            age_ms: 1,
+            told_ms: 1,
+        }
+        .into(),
         Picture {
             req,
             seq: 1,

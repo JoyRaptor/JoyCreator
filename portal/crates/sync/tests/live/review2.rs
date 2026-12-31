@@ -12,7 +12,7 @@ fn t01_giving_up_takes_the_old_one_too() {
     let v1 = stuff(1, 3_000_000);
     put(&a, "painting.kra", &v1);
     put(&a, "other.md", b"other");
-    let f = a.hub.add(&a.at, "Art", Mode::Same, &[2, 3]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2, 3]).unwrap();
     let ab = cable(&a, &b, 0);
     let ac = cable(&a, &c, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
@@ -85,7 +85,8 @@ fn t04_paused_and_cleared() {
     b.hub.pause(&f, true).unwrap();
     ms(500);
     for x in tree(&b.at).keys() { fs::remove_file(b.at.join(x)).unwrap(); }
-    ms(4000);
+    until("the laptop hears of it", 20, || !st(&a, &f).with[0].has_all);
+    ms(1000);
     let s = st(&a, &f);
     println!("phone has {} files, {:?}; laptop {:?} {:?}", tree(&b.at).len(), st(&b, &f).now, s.now, s.with);
     stops(&[&a, &b]);
@@ -98,7 +99,7 @@ fn t05_waits_for_ever() {
     let r = place("t05");
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     put(&b, "note.md", b"note");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     until("looked", 10, || st(&a, &f).now != Now::Looking);
     a.hub.pause(&f, true).unwrap();
     let _c = cable(&a, &b, 0);
@@ -118,7 +119,7 @@ fn t06_refused_and_yet_safe() {
     let r = place("t06");
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     put(&a, "photo.jpg", b"photo");
-    let f = a.hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("safe", 20, || all_of(&a, &f));
@@ -163,7 +164,7 @@ fn t08_keeper_chooses_its_own() {
     let r = place("t08");
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     put(&a, "photo.jpg", &stuff(1, 5000));
-    let f = a.hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("safe", 20, || all_of(&a, &f));
@@ -206,7 +207,7 @@ fn one_does_not_answer(name: &str, how: u8) {
     let r = place(name);
     let (a, b, c) = (dev(&r.0, 5, "PC"), dev(&r.0, if how == 9 { 4 } else { 2 }, "Tablet"), dev(&r.0, 3, "Phone"));
     put(&a, "start.md", b"start");
-    let f = a.hub.add(&a.at, "Art", Mode::Same, &[b.me, 3]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[b.me, 3]).unwrap();
     let _ab = cable(&a, &b, 0);
     let _ac = cable(&a, &c, 0);
     c.hub.accept(&offered(&c, &f), &c.at).unwrap();
@@ -247,7 +248,7 @@ fn t12_safe_copy_and_a_name_used_again() {
     let old = stuff(1, 50_000);
     put(&a, "DCIM/Scan 1.jpg", &old);
     put(&a, "DCIM/other.jpg", b"other");
-    let f = a.hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("safe", 20, || all_of(&a, &f));
@@ -316,7 +317,8 @@ fn t44_keep_some() {
         let name = |i: usize| match i { 0..200 => format!("Paint/{i:03}.png"), 200..400 => format!("Paint/Old/{i:03}.png"), 400..430 => format!("Sketch\u{e9}s/{i:03}.png"), _ => format!("Stay/{i:03}.png") };
         let files: Vec<(String, Vec<u8>)> = (0..450).map(|i| (name(i), stuff(i as u64, 300 + i))).collect();
         let (_r, a, b, f, _c) = pair(&format!("t44{turn}"), &files.iter().map(|x| (x.0.as_str(), x.1.as_slice())).collect::<Vec<_>>());
-        for d in ["Paint", "Sketch\u{e9}s"] { fs::remove_dir_all(a.at.join(d)).unwrap(); }
+        // all at once: on a busy machine deleting takes so long that the first ones go before there are enough for a question
+        for d in ["Paint", "Sketch\u{e9}s"] { until("it can be moved out", 10, || fs::rename(a.at.join(d), _r.0.join(format!("out {d}"))).is_ok()); }
         let on = if on_phone { &b } else { &a };
         let v = question(on, &f, 430);
         assert_eq!((v.device, v.names.len(), v.bytes), (1, 200, (0..430).map(|i| 300 + i as u64).sum::<u64>()));
@@ -416,7 +418,7 @@ fn t47_keep_some_from_the_copy() {
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     let files: BTreeMap<String, Vec<u8>> = (0..60).map(|i| (format!("{}/{i}.png", if i < 30 { "d" } else { "e" }), stuff(i, 60_000))).collect();
     for (p, c) in &files { put(&a, p, c); }
-    let f = a.hub.add(&a.at, "Paint", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Paint", Mode::Give, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("the copy", 20, || tree(&b.at) == files);
@@ -438,7 +440,7 @@ fn t49_only_one_part() {
     let (a, b) = (dev(&r.0, 1, "Media PC"), dev(&r.0, 2, "Phone"));
     for (p, x) in &files { put(&a, p, x); }
     put(&a, "loose.mp3", b"at the top");
-    let f = a.hub.add(&a.at, "Music", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Music", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     let o = offered(&b, &f);
     b.hub.accept(&o, &b.at).unwrap();
@@ -494,7 +496,7 @@ fn many_gone() {
     let r = place("many-gone");
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     for (p, c) in &files { put(&a, p, c); }
-    let f = a.hub.add(&a.at, "Many", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Many", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("the copy", 600, || st(&b, &f).files == 25_000 && st(&a, &f).now == Now::Same && st(&b, &f).now == Now::Same);
@@ -683,7 +685,7 @@ pub fn wild_case(seed: u64, full: bool) -> Result<String, String> {
         for d in &devs { for v in d.hub.state(&f).unwrap().vanished { if v.device == d.me { said.push(reply(&mut g, d, &f, &v)); } } }
         let same = devs.iter().all(|d| d.hub.state(&f).unwrap().now == Now::Same);
         if same { let all: Vec<BTreeMap<String, Vec<u8>>> = devs.iter().map(|d| tree(&d.at).into_iter().map(|(k, v)| (k.to_lowercase(), v)).collect()).collect(); if all.windows(2).all(|w| w[0] == w[1]) { break true; } }
-        if t.elapsed() > Duration::from_secs(get("WAIT", 80)) { break false; }
+        if t.elapsed() > Duration::from_secs(get("PATIENCE", 80)) { break false; }
         ms(50);
     };
     let took = t.elapsed();
@@ -857,7 +859,7 @@ fn t32_a_safe_copy_becomes_an_ordinary_folder() {
     let r = place("t32");
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     for i in 0..12 { put(&a, &format!("DCIM/{i}.jpg"), &stuff(i, 5000)); }
-    let f = a.hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
     let c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("safe", 20, || all_of(&a, &f) && tree(&b.at).len() == 12);
@@ -887,7 +889,7 @@ fn t33_put_back_while_not_kept() {
     a.hub.forget(&f).unwrap();
     fs::rename(&bin, a.at.join("diary.md")).unwrap();
     ms(300);
-    a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     ms(4000);
     let t = (tree(&a.at), tree(&b.at));
     println!("laptop {}; phone {}; {:?}", short(&t.0), short(&t.1), st(&a, &f).now);
@@ -959,7 +961,7 @@ fn t07b_renamed_to_such_a_name() {
 fn t36_hears_from_one_who_knows_nothing() {
     let r = place("t36");
     let (a, b, c) = (dev(&r.0, 1, "PC"), dev(&r.0, 2, "Phone"), dev(&r.0, 3, "Tablet"));
-    let f = a.hub.add(&a.at, "Notes", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Notes", Mode::Same, &[2]).unwrap();
     for i in 0..10 { put(&a, &format!("{i}.md"), format!("old {i}").as_bytes()); put(&c, &format!("{i}.md"), format!("old {i}").as_bytes()); }
     until("10", 10, || st(&a, &f).files == 10);
     ms(500);
@@ -989,7 +991,7 @@ fn t36_hears_from_one_who_knows_nothing() {
 fn t36_control() {
     let r = place("t36c");
     let (a, c) = (dev(&r.0, 1, "PC"), dev(&r.0, 3, "Tablet"));
-    let f = a.hub.add(&a.at, "Notes", Mode::Same, &[3]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Notes", Mode::Same, &[3]).unwrap();
     for i in 0..10 { put(&a, &format!("{i}.md"), format!("old {i}").as_bytes()); put(&c, &format!("{i}.md"), format!("old {i}").as_bytes()); }
     until("10", 10, || st(&a, &f).files == 10);
     ms(500);
@@ -1041,7 +1043,7 @@ fn t28b_con_and_the_other_device() {
     drop(a);
     let a = dev(&r.0, 1, "Laptop");
     let _c = cable(&a, &b, 0);
-    ms(5000);
+    until("both files on the phone", 20, || { let t = tree(&b.at); t.values().any(|v| v == b"the other one") && t.values().any(|v| v == b"the real Con") });
     println!("after a restart: phone {}; laptop names {:?}; history there {}", short(&tree(&b.at)), fs::read_dir(&a.at).unwrap().flatten().map(|e| e.file_name()).collect::<Vec<_>>(), b.hub.history(&f, "", None, 9).len());
     let there = tree(&b.at);
     stops(&[&a, &b]);
@@ -1081,7 +1083,7 @@ mod broken {
     #[derive(serde::Serialize)]
     #[allow(dead_code)]
     enum Msg {
-        Hello { version: u16, room: u64, names: BTreeMap<u64, (i64, String)>, folders: Vec<(Offer, BTreeSet<u64>)> },
+        Hello { version: u16, room: u64, names: BTreeMap<u64, (i64, String)>, folders: Vec<(Offer, BTreeSet<u64>, BTreeMap<u64, (i64, bool)>)> },
         Know { f: Fid, recs: Vec<(Id, Rec)>, small: Vec<Vec<u8>>, sum: Option<Sum>, answer: bool },
         Sums { f: Fid, sums: Vec<Sum>, knows: bool },
         Lists { f: Fid, lists: Vec<(u8, Vec<(Id, Sum)>)> },
@@ -1111,7 +1113,7 @@ mod broken {
         a.hub.connect(me, "Broken", Line { quick: q, bulk: b, from });
         to
     }
-    fn hello(a: &Dev, f: &Fid, names: BTreeMap<u64, (i64, String)>) -> Msg { let _ = a; Msg::Hello { version: 1, room: 1 << 40, names, folders: vec![(Offer { id: *f, name: "F".into(), mode: Mode::Same, from: 2, files: 1, bytes: 1 }, [1, 2].into())] } }
+    fn hello(a: &Dev, f: &Fid, names: BTreeMap<u64, (i64, String)>) -> Msg { let _ = a; Msg::Hello { version: 1, room: 1 << 40, names, folders: vec![(Offer { id: *f, name: "F".into(), mode: Mode::Same, from: 2, files: 1, bytes: 1, receives: false }, [1, 2].into(), BTreeMap::new())] } }
 
     #[test]
     fn t40_nonsense() {
@@ -1119,7 +1121,7 @@ mod broken {
         let a = dev(&r.0, 1, "Laptop");
         for i in 0..5 { put(&a, &format!("n{i}.md"), format!("note {i}").as_bytes()); }
         fs::write(r.0.join("outside.txt"), b"outside").unwrap();
-        let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+        let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
         until("looked", 10, || st(&a, &f).files == 5);
         let mut g = Rng(get("SEED", 1));
         let paths = ["../outside.txt", "a/../../outside.txt", ".joy-portal/notebook", ".joy-portal/folder", "JOY-PO~1/folder", ".joy-portal./folder", ".joy-portal /x", ".JOY-PORTAL/x", "C:\\Windows\\x", "\\\\srv\\x", "n1.md", "n2.md/x", "n3.md", "ok/new.md", "nul", "con.txt", "a:b", "a\u{0}b", "", "/", "x//y", "trailing. ", "\u{202e}x.md", "ok", "OK/new.md", " ", "...", "d/ /e"];
@@ -1151,7 +1153,7 @@ mod broken {
                     9 => Msg::Small { f, got: vec![vec![0; 100], vec![]], lack: vec![h; 9], later: vec![h; 9] },
                     10 => Msg::Get { f, hash: h, chan: g.r(3) as u32 },
                     11 => Msg::Done { f, sum: [0; 16], told: [0; 16], waits: u64::MAX, left_out: u64::MAX, bytes: u64::MAX, short: u64::MAX, rests: g.r(2) == 0 },
-                    _ => Msg::Vanished { f, v: Vanished { device: 1, files: usize::MAX, bytes: u64::MAX, names: vec!["\u{0}".into(); 300], when: i64::MIN, what: [0; 16] } },
+                    _ => Msg::Vanished { f, v: Vanished { device: 1, files: usize::MAX, damaged: usize::MAX, earlier: usize::MAX, bytes: u64::MAX, names: vec!["\u{0}".into(); 300], when: i64::MIN, what: [0; 16] } },
                 };
                 if !say(&to, &m) { break; }
             }
@@ -1187,7 +1189,7 @@ mod broken {
             if two.exists() { println!("this disk does not know capitals apart"); return; }
             let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
             put(&a, old, b"the known one");
-            let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+            let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
             let _c = cable(&a, &b, 0);
             b.hub.accept(&offered(&b, &f), &b.at).unwrap();
             calm(&[&a, &b], &f, 30);
@@ -1210,7 +1212,7 @@ mod broken {
         let r = place("t41");
         let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
         put(&a, "x.md", b"x");
-        let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+        let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
         let to = plug(&a, 2);
         say(&to, &hello(&a, &f, [(2, (now() + 12 * 365 * 86_400_000_000_000, "Phone".into()))].into()));
         ms(500);

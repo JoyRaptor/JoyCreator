@@ -1,7 +1,7 @@
 //! This device's own key.
 
 use crate::trust::NoRandom;
-use ed25519_dalek::SigningKey;
+use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
 use joyportal_contract::DeviceId;
 use zeroize::Zeroizing;
 
@@ -25,10 +25,33 @@ impl DeviceKey {
         self.id
     }
 
-    /// The secret half, 32 bytes (Ed25519), for the encrypted connection and nothing else. Never write or log it.
+    /// The secret half, 32 bytes (Ed25519), for the encrypted connection. Never write or log it.
     pub fn secret(&self) -> &[u8; 32] {
         &self.secret
     }
+
+    /// What signs in this device's name. Its texts begin with `SAID`, which nothing the connection signs does.
+    pub fn signer(&self) -> Signer {
+        Signer(SigningKey::from_bytes(&self.secret))
+    }
+}
+
+const SAID: &[u8] = b"Joy Portal, said by a device: ";
+
+/// Signs in this device's name; see [`DeviceKey::signer`].
+pub struct Signer(SigningKey);
+
+impl Signer {
+    /// The signature of `words`.
+    pub fn sign(&self, words: &[u8]) -> [u8; 64] {
+        self.0.sign(&[SAID, words].concat()).to_bytes()
+    }
+}
+
+/// Whether the device `by` signed `words`.
+pub fn signed(by: &DeviceId, words: &[u8], signature: &[u8; 64]) -> bool {
+    let signature = Signature::from_bytes(signature);
+    VerifyingKey::from_bytes(&by.0).is_ok_and(|k| k.verify_strict(&[SAID, words].concat(), &signature).is_ok())
 }
 
 pub(crate) fn random() -> Result<Zeroizing<[u8; 32]>, NoRandom> {

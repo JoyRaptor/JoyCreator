@@ -228,6 +228,13 @@ final class PortalLoupe extends View {
                     (float) (x + (part.right - u) * wide), (float) (y + (part.bottom - v) * tall));
             paint.setColor(0xFFFFFFFF);
             c.drawBitmap(seen, null, into, paint);
+            // Its edge, in a pale line: a dark task bar would run into the nothing below it.
+            into.set((float) (x - u * wide), (float) (y - v * tall), (float) (x + (1 - u) * wide), (float) (y + (1 - v) * tall));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.5f * dp);
+            paint.setColor(0x99E9E4FF);
+            c.drawRect(into, paint);
+            paint.setStyle(Paint.Style.FILL);
         }
         pointer.draw(c, x, y, u, v, wide, tall);
         if (aims) {

@@ -40,7 +40,10 @@ for s in "412 892" "360 740" "1280 800"; do
     badge
     see "${n}_chat"
     tap_text "Stay connected"; see "${n}_stay_touched" 5
+    tap_text "Make Desk computer"; see "${n}_friend_asked"
+    tap_text "Keep it mine"
     tap_text "Forget"; see "${n}_forget_asked"
+    tap_text "DESKTOP-4F2K"; see "${n}_forget_one_unticked"
     tap_text "Keep it"; see "${n}_kept"
     tap_text "All settings"; see "${n}_all"
     tap_text "My copies go"; see "${n}_all_copies"
@@ -50,7 +53,7 @@ for s in "412 892" "360 740" "1280 800"; do
 done
 size 360 740
 adb shell settings put system font_scale 1.5
-portal; badge; see "large_text"
+portal; badge; see "large_text"; tap_text "Forget"; see "large_text_forget_asked"; tap_text "Keep it"
 down; see "large_text_down"; tap_text "All settings"; see "large_text_all"
 adb shell settings put system font_scale 1.0
 adb shell wm size reset; adb shell wm density reset

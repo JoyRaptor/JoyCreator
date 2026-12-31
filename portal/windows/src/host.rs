@@ -220,6 +220,15 @@ impl joyportal_engine::FileShell for Bin {
     }
 }
 
+/// Windows' own number for this installation. It outlives Joy Portal; only a hash of it is ever told. Reads only.
+fn machine_guid() -> Option<String> {
+    use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
+    let key = winreg::RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey_with_flags(r"SOFTWARE\Microsoft\Cryptography", KEY_READ | KEY_WOW64_64KEY)
+        .ok()?;
+    key.get_value("MachineGuid").ok()
+}
+
 impl Host for WinHost {
     fn input(&self, event: &Input) -> Result<(), String> {
         // Never the text or the key: only that something came.
@@ -328,6 +337,22 @@ impl Host for WinHost {
         self.keys().chars(text).map_err(said)
     }
 
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        // A dry run reaches nothing of this computer. Where no service is put in, the pipe is not there: nothing.
+        if self.dry.is_some() {
+            return None;
+        }
+        static PIPE: Mutex<joyportal_lockscreen::pipe::Client> = Mutex::new(joyportal_lockscreen::pipe::Client::new());
+        PIPE.lock().ok()?.ask(joyportal_lockscreen::service::PIPE, message)
+    }
+
+    fn screen_locked(&self) -> Option<bool> {
+        if self.dry.is_some() {
+            return None;
+        }
+        joyportal_lockscreen::win::session_locked(joyportal_lockscreen::win::own_session()?)
+    }
+
     fn lock_computer(&self) -> Result<(), String> {
         if self.would("lock_computer") {
             return Ok(());
@@ -421,6 +446,15 @@ impl Host for WinHost {
             return Ok(());
         }
         lock(&self.input).move_to(x, y).map_err(said)
+    }
+
+    /// This Windows and this data folder: another copy with a folder of its own is another device.
+    fn machine(&self) -> Option<joyportal_engine::Machine> {
+        let folder = std::path::absolute(self.file.parent()?).ok()?;
+        Some(joyportal_engine::Machine {
+            id: machine_guid()?,
+            install: folder.to_string_lossy().into_owned(),
+        })
     }
 
     fn field(&self) -> Result<(FieldKind, u64), String> {
@@ -674,6 +708,16 @@ impl Host for WinHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn this_windows_has_a_number_and_each_data_folder_is_another_device() {
+        let top = std::env::temp_dir().join(format!("portal-machine-{}", std::process::id()));
+        let of = |name: &str| WinHost::new(&top.join(name), top.clone(), true).machine().unwrap();
+        let (a, again, b) = (of("a"), of("a"), of("b"));
+        assert!(a.id.len() >= 32);
+        assert!(a.id == again.id && a.install == again.install);
+        assert!(a.id == b.id && a.install != b.install);
+    }
 
     #[test]
     fn only_allowed_folders_and_a_dry_run_touches_nothing() {

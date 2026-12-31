@@ -14,6 +14,8 @@ joyportal-pen = { path = "../pen" }
 joyportal-explore = { path = "../explore" }
 portal-net = { path = "../net" }
 joyportal-sync = { path = "../sync" }
+# The lock screen from afar: Portal's end and the device's end. The service itself is that crate's own program.
+joyportal-lockscreen = { path = "../lockscreen" }
 serde_json = "1"
 getrandom = "0.2.17"
 sha2.workspace = true

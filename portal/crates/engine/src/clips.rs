@@ -790,7 +790,7 @@ fn keep(inner: &Inner) {
             let whole = c.text.is_some() || c.picture.is_some();
             Want {
                 name: hex(&c.id.0),
-                mark: format!("{whole} {} {} {}", c.used_ms, c.at_ms, hex(&c.hash)),
+                mark: format!("{whole} {} {} {} {}", c.used_ms, c.at_ms, hex(&c.hash), hex(&c.origin.0)),
                 head: json!({"origin": hex(&c.origin.0), "at": c.at_ms, "used": c.used_ms,
                              "picture": c.what == ClipKind::Picture, "size": c.size, "hash": hex(&c.hash),
                              "width": c.shape.0, "height": c.shape.1, "whole": whole}),
@@ -1154,6 +1154,22 @@ pub(crate) fn forget(inner: &Inner, id: Id) {
         }
     }
     changed(inner);
+}
+
+/// `new` is the app that `old` was, installed again. What was copied there and is whole here stays, pins too; the rest
+/// can come from nobody any more and goes with `old`.
+pub(crate) fn carry(inner: &Inner, old: DeviceId, new: DeviceId) {
+    for c in inner.state().clips.list.iter_mut() {
+        c.held_by.retain(|d| *d != old);
+        let whole = match c.what {
+            ClipKind::Text => c.text.is_some(),
+            ClipKind::Picture => c.picture.is_some(),
+            ClipKind::Files => !c.files.more && c.files.here.len() >= c.files.names.len().max(1),
+        };
+        if c.origin == old && whole {
+            c.origin = new;
+        }
+    }
 }
 
 pub(crate) fn forget_device(inner: &Inner, device: DeviceId) {

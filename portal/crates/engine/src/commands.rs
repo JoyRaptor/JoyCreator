@@ -146,10 +146,27 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         "forget" => {
             let id = device(inner, args, "id")?;
             let everywhere = args["everywhere"].as_bool().unwrap_or(false);
-            let also = crate::intro::removed(inner, id, everywhere);
+            let also = crate::intro::removed(inner, id, everywhere, kept(args)?.as_deref())?;
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);
             Ok(json!({"also": crate::intro::names(&also)}))
+        }
+        "brought" => {
+            let ids: Vec<String> =
+                crate::intro::hanging_on(inner, device(inner, args, "id")?).iter().map(|k| hex(&k.0)).collect();
+            let all = inner.devices();
+            let list = all.as_array().into_iter().flatten().filter(|d| ids.iter().any(|k| d["id"] == k.as_str()));
+            let list: Vec<Value> = list
+                .map(|d| json!({"id": d["id"], "name": d["name"], "kind": d["kind"], "online": d["state"] == "online"}))
+                .collect();
+            Ok(json!({"devices": list}))
+        }
+        "demote" => {
+            let id = device(inner, args, "id")?;
+            let done = crate::intro::demote(inner, id, kept(args)?.as_deref())?;
+            let answer = json!({"removed": done.went, "also": crate::intro::names(&done.also)});
+            lowered(inner, id, &done);
+            Ok(answer)
         }
         "introduce" => Ok(crate::intro::setting(inner, args["on"].as_bool())),
         "background" => {
@@ -255,6 +272,8 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let paths = paths(args)?.into_iter().map(Into::into).collect();
             crate::dropping::command(inner, to, args, paths)
         }
+        "lock_key" => crate::lockfar::key(inner, device(inner, args, "to")?, text(args, "key")?),
+        "lockscreen" => crate::lockfar::switch(inner, args),
         "screen_feel" => crate::feel::command(inner, online(inner, args, "to")?, args),
         "pen" => crate::pen::command(inner, online(inner, args, "to")?, args),
         "pen_feel" => crate::pen::feel(inner, args),
@@ -394,6 +413,19 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     }
 }
 
+/// Which of those that hang on a device stay, when he was asked. An empty list: none. No list: he was not asked.
+fn kept(args: &Value) -> Result<Option<Vec<DeviceId>>, String> {
+    let bad = || "\"keep\" is not a list of devices.".to_owned();
+    match &args["keep"] {
+        Value::Null => Ok(None),
+        Value::Array(ids) => {
+            let ids = ids.iter().map(|k| k.as_str().and_then(unhex).map(DeviceId).ok_or_else(bad));
+            ids.collect::<Result<_, _>>().map(Some)
+        }
+        _ => Err(bad()),
+    }
+}
+
 /// All that goes with a device that is out of the door already.
 pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     // Each conversation tells the device it was removed, lets go of what it held and closes.
@@ -415,12 +447,87 @@ pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
     crate::clips::forget_device(inner, id);
     crate::plays::forget_device(inner, id);
     crate::folders::forget_device(inner, id);
+    crate::lockfar::forget_device(inner, id);
     crate::joybot::forget_device(inner, id);
     crate::think::forget_device(inner, id);
     inner.list_changed();
 }
 
+/// Another own device brought one that is new here. The rest begins when the two meet.
+pub(crate) fn brought(inner: &Arc<Inner>, id: DeviceId) {
+    // Whatever was tried before is no measure: it may have heard of us only now.
+    inner.state().calls.remove(&id);
+    crate::lockfar::meet(inner, id);
+    crate::lockfar::relist(inner);
+}
+
+/// Another own device said that one is gone.
+pub(crate) fn taken(inner: &Arc<Inner>, t: &crate::intro::Taken) {
+    t.also.iter().for_each(|g| cleanup(inner, g.0));
+    if t.name.is_some() || !t.also.is_empty() {
+        cleanup(inner, t.who);
+        let data = json!({"id": hex(&t.who.0), "name": t.name, "by": t.by, "also": crate::intro::names(&t.also)});
+        inner.emit("removed_by", data);
+    }
+}
+
+/// What was his own is a guest now, or gone: all that only an own device may have ends at once, both ways.
+fn lowered(inner: &Arc<Inner>, id: DeviceId, done: &crate::intro::Lowered) {
+    done.also.iter().for_each(|g| cleanup(inner, g.0));
+    if done.went {
+        return cleanup(inner, id);
+    }
+    // The door refuses it from its next message on. What runs is ended here, not when a thread next looks, and the
+    // conversation with it: the two meet again as what they are now.
+    for talk in inner.talks(id) {
+        for heard in talk.tick(inner.now_ms()) {
+            inner.heard(&talk, heard);
+        }
+        talk.link().close();
+    }
+    crate::think::revoked(inner, id);
+    crate::folders::forget_device(inner, id);
+    crate::lockfar::relist(inner);
+    inner.list_changed();
+}
+
+/// Another own device passed on what he said of this one.
+pub(crate) fn stood(inner: &Arc<Inner>, id: DeviceId, s: crate::intro::Stood) {
+    match s {
+        crate::intro::Stood::Guest { name, by, lowered: done } => {
+            lowered(inner, id, &done);
+            inner.emit(
+                "demoted",
+                json!({"id": hex(&id.0), "name": name, "by": by, "removed": done.went,
+                       "also": crate::intro::names(&done.also)}),
+            );
+        }
+        crate::intro::Stood::Own { name, by } => {
+            own_now(inner, id);
+            inner.emit("mine_again", json!({"id": hex(&id.0), "name": name, "by": by}));
+        }
+    }
+}
+
+/// An app that was installed again takes the place of the entry it had before, here and on every own device.
+pub(crate) fn take_place(inner: &Arc<Inner>) {
+    while let Some(r) = crate::intro::replaced(inner) {
+        crate::clips::carry(inner, r.old, r.new);
+        crate::plays::carry(inner, r.old, r.new);
+        crate::colors::carry(inner, r.old, r.new);
+        cleanup(inner, r.old);
+        r.also.iter().for_each(|g| cleanup(inner, g.0));
+        crate::lockfar::meet(inner, r.new);
+        crate::lockfar::relist(inner);
+        inner.emit("replaced", json!({"id": hex(&r.new.0), "name": r.name, "old": hex(&r.old.0)}));
+    }
+    while let Some(t) = crate::intro::let_go(inner) {
+        taken(inner, &t);
+    }
+}
+
 fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, String> {
+    crate::intro::by_hand(inner, id, mine);
     {
         let mut door = lock(&inner.door);
         // "Mine" never turns asking the AI on; said again it does not turn it off either.
@@ -428,24 +535,31 @@ fn set_mine(inner: &Arc<Inner>, id: DeviceId, mine: bool) -> Result<Value, Strin
         door.allow(&id, if mine { Rights::MINE.with(Right::Think, think) } else { Rights::CAREFUL });
     }
     // The conversation tells the device at its next look, and stops what needed a lost right.
-    for talk in inner.talks(id) {
-        if mine {
-            crate::clips::offer_all(inner, &talk);
-        }
-    }
     if mine {
-        crate::walls::listen(inner, id);
-        crate::power::listen(inner, id);
-        crate::whereabouts::pass(inner);
-        crate::pads::pass(inner);
-        crate::folders::meet(inner, id);
-        crate::think::listen(inner, id);
+        own_now(inner, id);
     } else {
         crate::think::revoked(inner, id);
         crate::folders::forget_device(inner, id);
+        inner.list_changed();
     }
-    inner.list_changed();
+    crate::lockfar::relist(inner);
     Ok(json!({}))
+}
+
+/// It has just become his own.
+pub(crate) fn own_now(inner: &Arc<Inner>, id: DeviceId) {
+    for talk in inner.talks(id) {
+        crate::clips::offer_all(inner, &talk);
+    }
+    crate::walls::listen(inner, id);
+    crate::power::listen(inner, id);
+    crate::whereabouts::pass(inner);
+    crate::pads::pass(inner);
+    crate::folders::meet(inner, id);
+    crate::lockfar::meet(inner, id);
+    crate::lockfar::relist(inner);
+    crate::think::listen(inner, id);
+    inner.list_changed();
 }
 
 fn receive_folder(inner: &Arc<Inner>, path: Option<&str>) -> Result<Value, String> {
@@ -639,7 +753,7 @@ fn pad_run(inner: &Arc<Inner>, args: &Value) -> Result<Value, String> {
     Ok(json!({}))
 }
 
-fn input(inner: &Inner, args: &Value) -> Result<(), String> {
+fn input(inner: &Arc<Inner>, args: &Value) -> Result<(), String> {
     let to = online(inner, args, "to")?;
     let events = args["ev"].as_array().ok_or("\"ev\" is missing.")?;
     if events.len() > EVENTS_MAX {
@@ -655,6 +769,10 @@ fn input(inner: &Inner, args: &Value) -> Result<(), String> {
     }
     let knows = |m: &Message| inner.talk_for(to, m).is_none_or(|t| t.knows(Kind::Bar));
     let knows_bar = out.iter().find(|m| matches!(m, Message::Bar(_))).is_none_or(knows);
+    // At that computer's lock screen the ordinary way reaches nothing: the sitting takes the pointer and the text.
+    if crate::lockfar::sits(inner, to) {
+        return crate::lockfar::input(inner, to, &out);
+    }
     let refused = without_refused(&mut out, knows_bar, may.has(joyportal_contract::Right::Media));
     crate::remote::send_input(inner, to, out)?;
     refused

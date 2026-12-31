@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.20
+# Joy Portal: the contract, version 1.23
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.20. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. An older device is
+A version is major.minor. Now 1.23. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -273,6 +273,7 @@ it or without it.
 | Entry | name file name · folder yes/no · size 8 · changed_ms 8. A folder has size 0 |
 | Fresh | root 4 · path path · size 8 · changed_ms 8 |
 | Said | me yes/no · text private text ≤ 8000. One line of the talk with the AI: his, or else Joybot's |
+| Stays | who key · through up to 8 key. Since 1.23 |
 | Seen | size 8 · changed_ms 8. A file as the asker last saw it |
 | Point | at_us 4 · x 4 · y 4 · pressure 2 · tilt_x ±2 · tilt_y ±2 · twist 2 · flags 1. See "Pen" |
 
@@ -407,6 +408,11 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0219 | BarNow | Talk | answer | 64100 | req id · now private text ≤ 64_000. Since 1.18. Answers `BarWatch`: at its start and at each change. Does not end the request |
 | 0x021A | BarIcon | Talk | answer | 33000 | req id · app text ≤ 128 · png bytes ≤ 32768. Since 1.18. Once for each program and watch. Does not end the request |
 | 0x021B | BarSaid | Talk | answer | 300 | req id · act BarAct · error text ≤ 256. Since 1.18. It could not be done, in plain words. Does not end the request |
+| 0x021C | MachineMark | Talk | own device | 32 | mark 32 bytes. Since 1.22. Not all zeros. See "Installed again" |
+| 0x021D | Standing | Talk | own device | 41 | who key · own yes/no · age_ms 8. Since 1.22. See "A guest from now on" |
+| 0x021E | Vouch | Talk | own device | 1800 | by key · who key · at_ms 8 · name text ≤ 64 · device DeviceKind · through up to 8 key · signature 64 bytes · relay text ≤ 256 · addrs up to 12 text ≤ 64. Since 1.22. `by` is not `who`. See "Introducing own devices" |
+| 0x021F | Gone | Talk | own device | 49 | who key · age_ms 8 · seen_ms 8 · again yes/no. Since 1.22. See "Introducing own devices" |
+| 0x0220 | Parted | Talk | own device | 9500 | by key · who key · at_ms 8 · guest yes/no · again yes/no · stays up to 32 Stays · signature 64 bytes · seen_ms 8 · age_ms 8 · told_ms 8. Since 1.23. `by` is not `who`; with an all-zero signature `stays` is empty. See "What stays when one goes" |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -506,6 +512,18 @@ connection, with a number at random; the other follows the first `SyncTalk` whos
 that very connection with that number. All other frames are ignored. When the connection ends, the line ends with it.
 When one side ends only the line, it says so with an empty `SyncTalk`, and the first device begins a new one after 2 s,
 then after twice as long each time, at most 5 minutes.
+
+### The lock screen from afar (0x0900 to 0x0901)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0900 | LockTalk | Talk | own device | 1205 | what 1 · bytes bytes ≤ 1200. Since 1.21. One step of the lock screen from afar |
+| 0x0901 | LockPiece | Screen | own device | 65556 | bytes bytes ≤ 65552. Since 1.21. A sealed piece of the lock screen's picture; no bytes: the ask for the next one |
+
+Between an own device and a computer whose lock screen service is put in (`LOCKSCREEN.md`). What is in a step is that
+service's own affair (`crates/lockscreen`): the two keys swapped, a fresh 32 bytes between the two machines (never shown to anybody; not the pairing number), a handshake, sealed presses, what
+shows. Portal only carries: whatever is typed is sealed between the device and the service, and neither Portal nor
+anyone on the way can read it. A computer with no such service answers every step with "none" and nothing else happens.
 
 ### Kept free
 
@@ -825,34 +843,151 @@ Movements, presses, scrolls, text and media keys are dropped once an answer is l
 2 s), so what arrives late after a gap is at most what was sent in that first moment; releases are always sent, and a
 `LetGo` follows when the device is called silent. The silent device itself releases held keys after 2 s.
 
-## Introducing own devices (since 1.16; off until the setting is on)
+## Introducing own devices (since 1.16; on unless switched off)
 
-The command `introduce {on?}` gives `{on}`; it must be on, on every device concerned. **Who is believed:** a device we
-hold as `mine`, that has said over this connection that we are `mine` to it, and that we did not ourselves learn of by
-introduction. A telling B of C needs B and C both so held by A. Nothing is signed: each statement goes only over the
-speaker's own authenticated connection, is never passed on in its words, and so cannot be replayed or said by another.
+Pair a new device with **any one** of your own, say "mine" on both, and all of them know each other. The command
+`introduce {on?}` gives `{on, demote: true}` (`demote` says that this engine has that command). It is on until the owner
+switches it off (since 1.22; before, it was off until switched on). A device with it off takes nobody and passes nobody
+on; removals and "a guest from now on" it hears all the same. Only a choice is saved, as `introduce` in
+`introduce.json`; the `on` that older versions wrote there without anybody choosing is not read.
 
-`Introduce {who, name, device, relay, addrs}`: B takes it when the sender is believed, `who` is neither B nor the
-sender nor already paired nor on B's removed list, and the sender has had fewer than 5 taken in the last hour. B lists
-`who` with the rights of an own device, keeps who added it, and emits `introduced {id, name, mark, by}`; `mark` is
-8 letters made from the key, also in `devices` with `added_by`. They connect and prove their keys as paired devices do.
-A device known only through an introduction introduces nobody and removes nobody.
+**Who is believed:** a device we hold as `mine` and that has said over this connection that we are `mine` to it, whether
+it was paired by hand here or introduced (since 1.22). A guest is never believed and never passed on.
+
+**The word (since 1.22).** Two devices that are each other's own and were paired by hand each say so of the other, once:
+`Vouch {by, who, at_ms, name, device, through, signature, relay, addrs}`. `signature` is Ed25519 by the key `by` over
+"Joy Portal, said by a device: ", "introduction 1 ", by, who, at_ms (8, little end first), the length of the name (8, the
+same) and the name, and each key of `through`. So anybody of his own may pass it on, and nobody can change it or say it
+for another. `device`, `relay` and `addrs` are hints. Each device keeps the newest word for each pair `by`, `who`.
+
+**Who is his own** is what can be reached from here: from the devices paired by hand, over the words of devices that are
+themselves his own. B takes a word when the sender is believed, the signature is good, `by` and all of `through` are his
+own here, `who` is neither B nor a guest nor removed (below), and `at_ms` is less than a day ahead. If `who` is new, it
+is listed with the rights of an own device and `introduced {id, name, mark, by}` is emitted, `by` being who signed;
+`mark` is 8 letters made from the key, also in `devices` with `added_by`. They connect and prove their keys as paired
+devices do. **At most 20 new ones an hour** from one sender, and 20 on the word of one signer, whoever passes them on.
+
+**No storm and no loop.** Each conversation is told of each device once, by one word, the nearest; not what it said
+itself. A word already known changes nothing and says nothing. Only a newer one goes on, and one device makes a newer
+one of another only when they are paired by hand again. When all switch on at once, as after an update, devices that
+know each other already see nothing.
+
+**Older versions** (1.16 to 1.21) are told as before with `Introduce {who, name, device, relay, addrs}`, only of devices
+paired by hand here. What they say is taken as theirs, unsigned, and so not passed on; they do not believe a device they
+know by introduction. Until all are updated it can matter again with which one a new device is paired.
 
 `forget {id, everywhere?}` (`everywhere` false by default, and not tied to the setting) removes here and keeps the key as
 removed; with `everywhere` the shell first asks for the owner's fingerprint, face or PIN (Android's lock, Windows Hello; the
-page's question alone where none is set up), then `ForgetKey {who, age_ms}` tells each own device at its next meeting, however long it was away. A device that
-takes it (sender believed, `who` neither itself nor the sender, not paired by hand there since) removes the key, keeps
-it as removed, tells its own others, and emits `removed_by {id, name, by}`. Only pairing by hand brings a removed key
-back.
+page's question alone where none is set up), then `Parted` (below; `Gone {who, age_ms, seen_ms, again}` to 1.22,
+`ForgetKey {who, age_ms}` to an older version) tells each own device at its next meeting, however long it was away. A device that takes it (sender
+believed, `who` neither itself nor the sender, not paired by hand there since) removes the key, keeps it as removed,
+tells its own others, and emits `removed_by {id, name, by}`.
+
+**A removal beats every introduction made before it.** `seen_ms` is the latest `at_ms` that whoever removed it knew of. A
+removed key is taken again only on a signed word that is later than the removal and than `seen_ms`, and by a device that
+does not itself hang on that key. So a device that was away and still says the old word brings nobody back, not even
+when a clock was wrong: it is told of the removal and drops the key too. Pairing by hand again, on any one of his
+devices, makes a later word, and then all have it again. A key removed only here never comes back but by hand here.
+A device whose clock is slow by more than the time since the removal cannot bring one back for the others until its
+clock is right: the safe side.
 
 **What a removed device brought goes with it**, on every device where it is removed (by hand, with the setting on
 or off, or by `ForgetKey`): its connections close and its keys come up. A device paired by hand is never taken this
 way. `forget` answers `{also: [{id, name, mark}]}` and `removed_by` carries the same list. A removal that a restart
-interrupted is finished at the next start. Those taken this way are not kept as removed: another device that paired
-one by hand may introduce it again.
+interrupted is finished at the next start. It follows the chain: whoever can no longer be reached from here goes. One
+for whom another own device stands too stays. **So removing the one device through which two others know each other also
+parts those two**, on each of them, until they are paired by hand, unless he says who stays (next). Those taken this way
+are not kept as removed.
 
-**What it does not stop.** A stolen device that is still `mine` and was paired by hand can introduce a thief's device,
-or remove your devices, until it is removed; "added by" and the mark are how the owner sees it.
+### What stays when one goes (since 1.23)
+
+An old computer through which all the others were paired is sold: they are to keep each other. A thief's device that came
+the same way is to go. Only the owner can tell them apart, so the page asks him by name, in the one question it asks anyway.
+
+`brought {id}` answers `{devices: [{id, name, kind, online}]}`: his own that would go with that one. `forget` and `demote`
+take `keep: [ids]`, those of them that stay. **No `keep`: as above. An empty one: none stays.** An id that is not in the list
+changes nothing.
+
+- **A kept one** stands here by itself from then on, as if paired by hand, and this device signs a `Vouch` for it with an
+  empty `through`. So removing something else later does not take it.
+- **One not kept** is removed by name on all devices, just as `forget {everywhere: true}` on it would: also where a kept one
+  has it by hand.
+- `forget {everywhere: false, keep}` does the same on this device alone. One not kept that a kept one still speaks of is kept
+  as removed here; one that nobody speaks of goes as ever.
+
+**The others hear both at once:** `Parted {by, who, at_ms, guest, again, stays, signature, seen_ms, age_ms, told_ms}`, for the
+removed one and for each not kept, with all that stay with `by` and the way to each (`through`, the last of them being the
+one that stands for it). `signature` is Ed25519 by the key `by` over "Joy Portal, said by a device: ", "parting 1 ", by, who,
+at_ms (8, little end first), guest (1) and, for each that stays, its key, the number of `through` (1) and those. One that
+finds itself among those who stay, and holds `by` as own, holds `by` by itself if only the one that goes had brought it, and
+takes the list for `by`'s word until the signed ones come. So nobody is dropped for a moment, whether the removal or the
+words come first, and it may be any own device that passes it on, to one that was away. The words are sent before it and
+once more after it. To a device of 1.23 this replaces `Gone`, and `Standing` with `own` no; without a list it is not signed.
+
+**What the removed one says later does not count, whoever passes it on.** `by` is who said it first, `told_ms` how long ago
+the first device heard it from `by` itself. A device refuses what one that is gone, or a guest, said after it went. A device
+that had not heard yet and believed it takes that back when it hears: what it took away because of it comes again.
+
+**What this gives a thief.** His device, once in, can itself remove the one that brought it and name the others as staying:
+then it stands by itself there, and has to be removed by its own name. The owner sees `removed_by` with its name.
+A device of 1.22 or older does not know `Parted`: one that had the others only through the removed one loses them, as before.
+
+**What it does not stop.** A stolen, unlocked device that is still `mine` can add a thief's device, remove your devices
+or make them guests, until it is removed. Before 1.22 only one paired by hand could; now any own device can, and so can
+the thief's own once it is in. "Added by" and the mark are how the owner sees it. Removing the stolen one everywhere takes
+all it brought, and all that those brought, on every device: they hang on its word alone, a thief cannot sign for
+another, and what his device says of the stolen one does not count, for it hangs on it. What was removed has to be
+paired again with one device; what was made a guest is yours again with one `set_mine`. Two stolen devices have to be
+removed both.
+
+### Installed again (since 1.22)
+
+An app that was removed and installed again has a new key, and its old entry would stay on every device. The shell gives
+the engine what outlives the app (`Host::machine`): Android `ANDROID_ID` and the package name, Windows `MachineGuid` and
+the data folder. **Neither leaves the device.** Each own device is told `MachineMark {mark}`, once a conversation: SHA-256
+of a fixed text, the *receiver's* key, SHA-256 of the machine's number and SHA-256 of the copy of the app. Every
+receiver gets another one, so none can say to a third what it was told. A number that many machines share (all one
+letter, shorter than 8, `9774d56d682e549c`) gives no mark, and a mark of 32 equal bytes is not taken.
+
+**The new one takes the old one's place** when all of this holds: it is own both ways and connected; the other is an own
+entry with the same mark, came here before it, is not connected, and has not been heard of since the new one came. How
+the new one came, by hand or by introduction, does not matter: the mark is made for this one receiver, so only that app
+on that machine can say it. **Each device sees this for itself**, and emits `replaced {id, name, old}`. So also when the
+one that all others were paired with is installed again and paired with any one of them. A guest, one without a mark and
+one of an older version replace nobody.
+
+The new one then stands where the old one stood: by hand where that was, and what hung on the old one hangs on it. For
+that a device says `Vouch` in its own name with the new one in `through`: it counts only as long as all those are his own,
+so a stolen device cannot wash clean what it brought by being installed again. `Gone` with `again` tells the others that
+the old key is over. One that knows the old one's mark waits up to a minute to see the new one itself; none lets the old
+one go while others still hang on it there, or while it speaks.
+
+**Two that live.** A copied Windows has the number of the first. If the older key says anything after the newer one was
+paired, or comes back by hand after it was removed, that mark is remembered as shared and never replaces anybody again.
+If the older one is switched off while the newer is paired, it is taken for gone once, and has to be paired again.
+
+**Carried over**, on the device that saw it: copies made on the old one that are whole here, pins too; what was played
+on it; its colour until its wallpaper comes; and what it had introduced. **Not
+carried:** shared folders (the new app holds none of the files, and an empty folder must never count as one where all
+was deleted; no file is touched), Think (only the phone's owner turns it on), files that waited for the old one.
+
+### A guest from now on (since 1.22)
+
+`demote {id}`: not mine any more. Here and on every own device it keeps what a freshly paired device may (SendFiles)
+where it was paired by hand, and is removed where only an introduction stands behind it. All it had open ends at once
+and the conversation begins anew. What it had introduced goes, as with a removal. The answer is `{removed, also}`.
+
+`demote {id, keep}` parts nobody he keeps ("What stays when one goes").
+
+`Standing {who, own, age_ms}`, or `Parted` with `guest` between two of 1.23, tells it, at the next meeting however long a device was away. It is believed from the same
+devices as a removal, and like one it is not undone by a device that had not heard of it. The newest word counts; one that is not newer than what was said, paired or called mine by hand
+here is dropped. A device that takes a new word tells its own others, emits `demoted {id, name, by, removed, also}`, and
+refuses introductions of that key while the word stands.
+
+`set_mine {id, mine: true}` by hand takes it back: `own` yes goes to all, and each device gives back only what it had
+taken itself, with the event `mine_again {id, name, by}`. Never more: a device that was not the owner's own there is not
+raised. Where it was removed, it may be introduced again. `set_mine {mine: false}` still means here only. An older
+version is not told, and goes on as before until its update.
 
 ### Format 2
 

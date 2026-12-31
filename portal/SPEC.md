@@ -34,7 +34,10 @@ The page calls `portal.cmd(name, args)` and gets a promise; the app calls `porta
 | `pair_open` | | `{ticket, qr}`: the waiting side shows it |
 | `pair_join` | `{ticket}` | `{}`: then both get event `pair_number` |
 | `pair_answer` | `{yes}` | `{}` |
-| `forget` | `{id, everywhere?}` | `{}` |
+| `brought` | `{id}` | `{devices: [{id, name, kind, online}]}`: the own devices that would go with it; ask before `forget` and `demote`. An engine without it answers with an error, and does not know `keep` |
+| `forget` | `{id, everywhere?, keep?: [ids]}` | `{also: [{id, name, mark}]}`. `keep`: who of `brought` stays; `[]` none, not given: as without the question |
+| `demote` | `{id, keep?: [ids]}` | `{removed, also}`: a guest from now on, on all own devices; `set_mine {id, mine: true}` takes it back everywhere |
+| `introduce` | `{on?}` | `{on, demote: true}` (`demote`: this engine has that command; older ones answer `{on}` alone): own devices come to know each other; on unless switched off |
 | `send_files` | `{to, paths[]}` | `{job}` |
 | `cancel` | `{job}` | `{}` |
 | `receive_folder` | `{path?}` | `{path}` |
@@ -232,12 +235,18 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 
 | Command | Args | Data |
 |---|---|---|
-| `folders` | | `{folders:[…], offers:[{id,name,mode,from,files,bytes}], versions:[{id,newer}]}`; `versions`: devices whose Joy Portal is of another version, so that nothing is exchanged until one is updated: this one if `newer` |
+| `folders` | | `{folders:[…], offers:[{id,name,mode,from,files,bytes,receives}], versions:[{id,newer}]}`; `versions`: devices whose Joy Portal is of another version, so that nothing is exchanged until one is updated: this one if `newer` |
 | `folder_state` | `{id}` | one folder: `{id,name,path,mode:"same|give|keep",paused,leave_out,files,bytes,apart,lost:[path],now:{is,…},with:[…],doubles:[…],moving:[…],stuck:[…],vanished:[…]}` |
 | `folder_ready` | | ready sets of what to leave out |
 | `folder_look_at` * | `{path, leave_out?}` | `{files,bytes,room}`, or why that folder cannot be used |
 | `folder_add` * | `{path, name?, mode, with[], leave_out?}` | `{id}` |
 | `folder_compare` *, `folder_accept` * | `{id, path}` of an offer | `{here,files,bytes,room}`; `{id}` |
+| | | `folder_accept` also takes `receive` (only where the offer's `mode` is `same`: nothing is deleted here, nothing done here leaves) and `leave_out[]`, which holds from the first file on. `offer.receives`: that device only receives itself, so nothing comes from it |
+| `folder_receive` * | `{id, on}` | sync version 2. On: this device only receives. Off: it takes part again and sends what is only here (`extra`) to all, so the page asks first. Never deletes |
+| `folder_moved` * | `{id, path}` | sync version 2. After `now.is` = `not_found`: where the folder lies now. Only that very folder is taken |
+| `folder_diary` * | `{id, before?}` | sync version 2. `{entries:[{n,device,from_ms,to_ms,made,changed,renamed,deleted,bytes,growing,back,undoes,undone,since,names:[{path,what}]}]}`, 50 at a time, newest first. `device`: an id, `here`, or null. Ask again when the folder's `happened` has grown |
+| `folder_happened` * | `{id, n, after?}` | `{files:[{path,was,what,size,back,old,new}]}`, 500 at a time |
+| `folder_put_back` * | `{id, n, only[]?}` | `{back,since,names_since,coming,names_coming}`. An `only` that is empty or holds something else than names is refused, never read as all |
 | `folder_rename`, `folder_pause`, `folder_leave_out` | `{id, name}`, `{id, on}`, `{id, what[]}` | |
 | `folder_share`, `folder_unshare` | `{id, with}` | |
 | `folder_forget` * | `{id}` | the files stay |
@@ -259,7 +268,8 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 | `folder_pace` | `{pace:"full|gentle|small"}` | the phone's app sets `small` on mobile data |
 | `pick_place` (PC), `app_pick_place` (phone) | | `{path}`; the phone also `why:"no|not_allowed|elsewhere|card"` |
 
-`lost`: files that no device has any more.
+`lost`: files that no device has any more. With sync version 2 a folder also has `receives`, `extra` and `happened`, each of `with` has `receives`, each of `vanished` has `damaged` and `earlier`, each file of `folder_gone` has `damaged`.
+After "yes, delete" the engine begins at once: no second question behind that button, an Undo instead (`folder_put_back` of exactly the names that were let go).
 
 Events: `folder {id}` (ask again), `folder_offer`, `folder_version {id,newer}` (once for each device).
 

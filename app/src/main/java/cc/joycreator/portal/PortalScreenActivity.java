@@ -325,6 +325,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             }
         });
         setContentView(root);
+        if (!phone) loud = new PortalFarVolume(this, (command, then) -> send(command, then::with, why -> then.with(null)));
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
@@ -410,6 +411,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             ear(!soundWanted);
             if (soundWanted) hear();
             else unhear();
+            if (soundWanted) volume.heard(ear);
             if (soundWanted && !getPreferences(MODE_PRIVATE).getBoolean("volume_told", false)) {
                 getPreferences(MODE_PRIVATE).edit().putBoolean("volume_told", true).apply();
                 volume.hint(ear);
@@ -423,6 +425,10 @@ public final class PortalScreenActivity extends AppCompatActivity
             @Override public void hear() {
                 ear(true);
                 PortalScreenActivity.this.hear();
+            }
+
+            @Override public void hush() {
+                soundOff();
             }
         });
         volume.on(ear);
@@ -449,7 +455,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         outside.setOnClickListener(v -> list(false));
         outside.setVisibility(View.GONE);
         stage.addView(outside);
-        stage.addView(volume, new FrameLayout.LayoutParams(dp(PortalVolume.WIDE + 2 * PortalVolume.SIDE), dp(PortalVolume.TALL), Gravity.TOP | Gravity.START));
+        stage.addView(volume, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(PortalVolume.TALL), Gravity.TOP));
 
         jump = new PortalJump(this, this::jump);
         jump.setVisibility(View.GONE);
@@ -628,6 +634,13 @@ public final class PortalScreenActivity extends AppCompatActivity
                 : "not_direct".equals(why) ? R.string.portal_sound_not_direct
                 : "busy".equals(why) ? R.string.portal_sound_busy : R.string.portal_sound_lost;
         say(getString(words, computer));
+    }
+
+    /** The phone's volume buttons turn the computer, unless it is heard here. */
+    private PortalFarVolume loud;
+
+    @Override public boolean dispatchKeyEvent(@NonNull android.view.KeyEvent e) {
+        return loud != null && loud.key(e, soundWanted || watch == null) || super.dispatchKeyEvent(e);
     }
 
     private void wishes() {
@@ -1299,6 +1312,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         colour();
         if (ready) watchNow();
         if (soundWanted) hear();
+        if (loud != null) loud.to(to, computer);
     }
 
     /** The computer's name wears its own colour. */
@@ -1339,6 +1353,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     protected void onStop() {
         if (hub != null) {
             started = false;
+            if (loud != null) loud.to("", "");
             typeEnd();
             letGo();
             lock("none");                       // it is said again when he is back
@@ -1609,6 +1624,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
                 field(d.optString("field"));
+            } else if ("media".equals(name)) {
+                if (loud != null) loud.heard(d);
             } else if ("sound".equals(name) && to.equals(d.optString("to"))) {
                 sound(d.optBoolean("on"), d.optString("why"));
             } else if (name.startsWith("bar") && to.equals(d.optString("to"))) {
@@ -1725,7 +1742,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lock(String state) {
         PortalLockBox.At at_ = "open".equals(state) || "quiet".equals(state) ? PortalLockBox.At.OPEN
                 : "taken".equals(state) ? PortalLockBox.At.TAKEN : "asking".equals(state) ? PortalLockBox.At.ASKING
-                : "off".equals(state) ? PortalLockBox.At.OFF : null;
+                : "off".equals(state) ? PortalLockBox.At.OFF : "later".equals(state) ? PortalLockBox.At.LATER : null;
         if (phone || at_ == null) {                 // unlocked, or the connection dropped, which the page says itself
             if (!locked()) return;
             lockBox.numbers();
@@ -1752,10 +1769,6 @@ public final class PortalScreenActivity extends AppCompatActivity
                 @Override public void enter() {
                     lockKey("enter");
                 }
-
-                @Override public void other() {
-                    lockKey("other");
-                }
             });
             lockBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (b - t != ob - ot) main.post(this::lift);
@@ -1781,7 +1794,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | (lying ? Gravity.END : Gravity.CENTER_HORIZONTAL)));
     }
 
-    /** One press, at once, kept nowhere: one character, or "backspace", "enter", "other". Never logged, not even when it fails. */
+    /** One press, at once, kept nowhere: one character, or "backspace", "enter". Never logged, not even when it fails. */
     private void lockKey(String key) {
         send("{\"cmd\":\"lock_key\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"key\":" + JSONObject.quote(key) + "}}", null, this::say);
     }

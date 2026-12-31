@@ -182,6 +182,11 @@ pub struct Item {
 
 /// The shell's abilities.
 pub trait Host: Send + Sync {
+    /// Which app on which machine this is: asked once, at the start. Own devices are told only a hash of it, each
+    /// another one, so that they know this app again when it is installed anew. `None`: this device cannot say.
+    fn machine(&self) -> Option<crate::Machine> {
+        None
+    }
     /// Whether this app's own window is in front. Controllers then only show what they press.
     fn own_in_front(&self) -> bool {
         false
@@ -237,6 +242,18 @@ pub trait Host: Send + Sync {
     /// cannot say.
     fn feel(&self, at: (i32, i32), reach: (i32, i32)) -> Option<Grab> {
         let _ = (at, reach);
+        None
+    }
+    /// One message to this computer's lock screen service and its answer (`portal/LOCKSCREEN.md`). `None`: no such
+    /// service is here, which is so on every device but a Windows computer where the person had it put in. Then
+    /// nothing of the lock screen from afar shows or runs. One connection is kept: hanging up ends a sitting.
+    fn lock_service(&self, message: &[u8]) -> Option<Vec<u8>> {
+        let _ = message;
+        None
+    }
+    /// Whether this computer's screen is locked. `None`: this device cannot say. Quick; asked a few times a second
+    /// while a device of the person's own is connected.
+    fn screen_locked(&self) -> Option<bool> {
         None
     }
     /// What has the keyboard, and a number the shell raises at every move of the focus and every click or key the

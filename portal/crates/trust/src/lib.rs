@@ -34,7 +34,7 @@ mod vault;
 mod tests;
 
 pub use disk::Place;
-pub use key::DeviceKey;
+pub use key::{DeviceKey, Signer, signed};
 pub use trust::{
     Answer, NEW_DEVICE_MAY, NoRandom, NotOpen, NotSaved, Outcome, Trouble, Trust, fresh_word,
     outcome,

@@ -61,7 +61,8 @@ fn still_works(a: &mut Pretend, b: &mut Pretend) {
 fn trouble(air: &Arc<Air>, b: &mut Pretend) -> (Node, DeviceId) {
     let n = air.join("trouble");
     let id = n.me();
-    b.trust(&id, Rights::MINE);
+    // `MINE` leaves out asking its AI, which the owner turns on by itself.
+    b.trust(&id, Rights::MINE.with(Right::Think, true));
     (n, id)
 }
 

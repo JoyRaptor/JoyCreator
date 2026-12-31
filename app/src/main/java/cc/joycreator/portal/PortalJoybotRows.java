@@ -25,11 +25,13 @@ final class PortalJoybotRows {
             java.util.Arrays.asList("switch", "choice", "group", "go", "do", "ask", "fix");
 
     static final class Row {
-        String id = "", words = "", note = "", now = "", sure = "", yes = "", no = "", other = "";
+        String id = "", words = "", note = "", now = "", sure = "", yes = "", no = "", other = "", asks = "";
         int kind;
         boolean on, open;
         /** {value, words} of a choice. */
         final List<String[]> choices = new ArrayList<>();
+        /** {id, words} of what an "ask" would take along, under {@link #asks}; all are kept until he takes a tick away. */
+        final List<String[]> ticks = new ArrayList<>();
         final List<Row> rows = new ArrayList<>();
 
         /** What a choice is now, in words. */
@@ -57,6 +59,8 @@ final class PortalJoybotRows {
     @NonNull String wrong = "";
     /** Rows that stand unfolded. */
     final Set<String> open = new HashSet<>();
+    /** Ticks he took away, of the question that stands open. */
+    private final Set<String> unticked = new HashSet<>();
     /** Switches he touched, until the page says how they are. */
     private final Map<String, Boolean> touched = new HashMap<>();
 
@@ -65,6 +69,7 @@ final class PortalJoybotRows {
         everything = false;
         open.clear();
         touched.clear();
+        unticked.clear();
         wrong = "";
         take(from);
         openFirst(page.rows);
@@ -117,8 +122,23 @@ final class PortalJoybotRows {
     /** Unfolds a row or folds it. Of the {@code beside} it, only one group or question stands open. */
     void fold(@NonNull Row r, @NonNull List<Row> beside) {
         boolean was = open.contains(r.id);
+        unticked.clear();
         for (Row o : beside) if (o.kind != CHOICE || r.kind == CHOICE) open.remove(o.id);
         if (!was) open.add(r.id);
+    }
+
+    boolean kept(@NonNull String tick) { return !unticked.contains(tick); }
+
+    void tick(@NonNull String tick) {
+        if (!unticked.remove(tick)) unticked.add(tick);
+    }
+
+    /** Those of its ticks that are still there; null where nothing was asked. */
+    @Nullable JSONArray keeps(@NonNull Row r) {
+        if (r.ticks.isEmpty()) return null;
+        JSONArray out = new JSONArray();
+        for (String[] t : r.ticks) if (kept(t[0])) out.put(t[0]);
+        return out;
     }
 
     private void openFirst(List<Row> rows) {
@@ -150,6 +170,12 @@ final class PortalJoybotRows {
             r.yes = text(o, "yes");
             r.no = text(o, "no");
             r.other = text(o, "other");                 // a second way to say yes, of an "ask"; may be missing
+            r.asks = text(o, "asks");
+            JSONArray ticks = o.optJSONArray("ticks");
+            for (int k = 0; ticks != null && k < ticks.length(); k++) {
+                JSONArray t = ticks.optJSONArray(k);
+                if (t != null && t.length() > 1) r.ticks.add(new String[]{t.optString(0), t.optString(1)});
+            }
             r.on = o.optBoolean("on");
             r.open = o.optBoolean("open");
             JSONArray all = o.optJSONArray("all");

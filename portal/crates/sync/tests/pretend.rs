@@ -7,6 +7,7 @@
 //! versions and bring things back from history. In the test `questions` what is missing is often asked about first, and answered later,
 //! or only at the very end: some of it is to be kept and the rest goes.
 use joyportal_sync::core::*;
+use joyportal_sync::diary::{Diary, Noted, Notes, Step, What};
 use joyportal_sync::engine::*;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,6 +26,10 @@ impl Rng {
     fn below(&mut self, n: usize) -> usize { (self.next() % n.max(1) as u64) as usize }
     fn chance(&mut self, per_mille: u32) -> bool { self.next() % 1000 < per_mille as u64 }
 }
+
+/// The number a made-up world starts from. Worlds with neighbouring numbers must not start at neighbouring places of the same row of random
+/// numbers: then one would be the other, one throw later. So the number is thrown through the dice twice, with something else in between.
+fn apart(n: u64) -> u64 { let a = Rng(n ^ 0x5851F42D4C957F2D).next(); Rng(a.rotate_left(23) ^ 0x2545F4914F6CDD1D).next() }
 
 /// What people did. Contents are just numbers here.
 #[derive(Default)]
@@ -45,8 +50,12 @@ struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, Stri
 #[derive(Clone)]
 struct World {
     name: usize, fs: Fs, undo: Vec<Fs>, saved: (Core, Vec<(u64, Op)>), durable: (Core, Vec<(u64, Op)>), mirror: Core,
+    /// What this device wrote down about what happened.
+    /** The list of what happened, page by page, how much of it was looked through, and how short it was since because of crashes. */ pages: Vec<(u64, Vec<Step>, Notes)>, looked: usize, low: usize, known: Noted,
     rng: Rc<RefCell<Rng>>, book: Rc<RefCell<Book>>, crash: u32, race: u32, busy: u32, gap: bool, numbers: bool, reuse: bool, coarse: bool, drift: i64, inos: u64, vacated: BTreeMap<String, u64>, tight: bool, quiet: bool, tally: u64, away: bool, dark: Option<String>, late: Vec<(u64, Id, String, Hash)>, late_saved: Vec<(u64, Id, String, Hash)>, late_durable: Vec<(u64, Id, String, Hash)>,
 }
+/// Contents that are damaged.
+const ODD: u64 = 1 << 60;
 fn hash(what: u64) -> Hash { let mut h = [0; 32]; h[..8].copy_from_slice(&what.to_be_bytes()); h }
 fn what(h: &Hash) -> u64 { u64::from_be_bytes(h[..8].try_into().unwrap()) }
 fn up(p: &str) -> Option<String> { p.rfind('/').map(|i| p[..i].to_string()) }
@@ -185,6 +194,15 @@ impl World {
 }
 impl World { fn holds(&self, h: &Hash) -> bool { let w = what(h); self.fs.staged.contains(&w) || self.fs.taken.values().any(|n| n.what == w) || self.fs.files.values().any(|f| f.1.what == w) } }
 impl Disk for World {
+    fn note(&mut self, page: u64, steps: &[Step], n: Notes) -> Res<()> { self.tick()?; if std::env::var_os("ONLY").is_some() { self.say(format!("   page {page}: {} steps, away {:?}", steps.len(), n.away.iter().map(|a| a.1.iter().map(|x| what(&x.0.hash)).collect::<Vec<_>>()).collect::<Vec<_>>())); } self.pages.push((page, steps.to_vec(), n.clone())); self.known.take(n); Ok(()) }
+    fn noted(&mut self, pages: u64) -> Noted {
+        if std::env::var_os("ONLY").is_some() { self.say(format!("   opened with {pages} pages of {:?}", self.pages.last().map(|p| p.0))); }
+        if !self.saved.0.flaw.is(86) { self.pages.retain(|p| p.0 <= pages); }
+        self.low = self.low.min(self.pages.len());
+        self.known = Noted::default();
+        for p in &self.pages { self.known.take(p.2.clone()); }
+        self.known.clone()
+    }
     fn reuses(&self) -> bool { self.reuse }
     fn there(&mut self) -> Res<bool> { Ok(!self.away) }
     fn list(&mut self) -> Res<Listing> {
@@ -210,6 +228,7 @@ impl Disk for World {
         Ok(self.fs.files.get(&key(p)).map(|(_, n)| (self.body(n), self.node_stat(n))))
     }
     fn stat(&mut self, p: &str) -> Res<Option<Stat>> { Ok(self.fs.files.get(&key(p)).map(|(_, n)| self.node_stat(n))) }
+    fn fits(&mut self, p: &str, _: &str) -> Res<bool> { Ok(self.fs.files.get(&key(p)).is_none_or(|f| f.1.what & ODD == 0)) }
     fn spelled(&mut self, p: &str) -> Res<Option<String>> { Ok(self.fs.files.get(&key(p)).map(|f| f.0.rsplit('/').next().unwrap().to_string())) }
     fn have(&mut self, i: &Item, at: Option<&str>) -> Res<bool> {
         let w = what(&i.hash);
@@ -316,6 +335,9 @@ impl Disk for World {
         for id in std::mem::take(&mut core.new_recs) { self.mirror.recs.insert(id, core.recs[&id].clone()); }
         for k in std::mem::take(&mut core.new_index) { match core.index.get(&k) { Some(e) => self.mirror.index.insert(k, e.clone()), None => self.mirror.index.remove(&k) }; }
         if std::mem::take(&mut core.new_asked) { self.mirror.asked = core.asked.clone(); }
+        self.mirror.odd = core.odd.clone();
+        self.mirror.strange.extend(std::mem::take(&mut core.new_strange));
+        assert!(self.mirror.strange == core.strange, "contents that do not fit were not marked");
         assert!(self.mirror.recs == core.recs && self.mirror.index == core.index && self.mirror.asked == core.asked, "a change was not marked");
         self.saved = (core.clone(), plans.to_vec());
         self.late_saved = self.late.clone();
@@ -325,7 +347,7 @@ impl Disk for World {
 }
 
 struct Dev { eng: Option<Engine<World>>, w: Option<World> }
-struct Case { devs: Vec<Dev>, rng: Rc<RefCell<Rng>>, book: Rc<RefCell<Book>>, flaw: Flaw, lives: u64, backup: Vec<(Core, Vec<(u64, Op)>)>, last: String, portion: (usize, Duration), open: Vec<BTreeMap<(String, Id), u64>> }
+struct Case { devs: Vec<Dev>, rng: Rc<RefCell<Rng>>, book: Rc<RefCell<Book>>, flaw: Flaw, lives: u64, backup: Vec<(Core, Vec<(u64, Op)>)>, last: String, whose: BTreeMap<u64, usize>, portion: (usize, Duration), open: Vec<BTreeMap<(String, Id), u64>> }
 impl Case {
     /// What is asked about counts as not deleted, if another device has it in its folder.
     fn watch(&mut self) {
@@ -358,9 +380,9 @@ impl Case {
         let mut w = match self.devs[d].eng.take() { Some(e) => e.disk, None => self.devs[d].w.take().unwrap() };
         if power {
             for (k, e) in &w.saved.0.asked.files { if !w.durable.0.asked.files.contains_key(k) { w.book.borrow_mut().deleted.insert(what(&e.hash)); } }
-            // a question that was over, because somebody else had deleted the file, is there again: it is the same one, and was counted
+            // a question that was over, because somebody else had deleted the file or written a newer one, is there again: it is the same one, and was counted
             if let Some(open) = self.open.get_mut(d) { for (k, e) in &w.durable.0.asked.files {
-                let elsewhere = |r: &joyportal_sync::core::Rec| r.place.live.iter().any(|p| p.0.life != w.saved.0.life && matches!(&p.1, Place::Gone { over, .. } if over.contains(&e.hash)));
+                let elsewhere = |r: &joyportal_sync::core::Rec| r.place.live.iter().any(|p| p.0.life != w.saved.0.life && matches!(&p.1, Place::Gone { over, .. } if over.contains(&e.hash))) || r.past.contains(&e.hash[..8].try_into().unwrap()) && !r.body.live.iter().any(|b| b.1.hash == e.hash);
                 if !w.saved.0.asked.files.contains_key(k) && w.saved.0.recs.get(&k.1).is_some_and(elsewhere) { open.insert(k.clone(), what(&e.hash)); }
             } }
             let n = w.undo.len();
@@ -375,12 +397,13 @@ impl Case {
         w.say(if power { "POWER CUT, starts again".into() } else { "starts again".into() });
         for _ in 0..200 {
             let life = self.life();
+            self.whose.insert(life, d);
             let (mut core, plans) = w.saved.clone();
             (core.new_recs, core.new_index, core.new_asked) = Default::default();
             core.asking = None; // the real notebook does not remember that
             w.mirror = core.clone();
             let spare = w.clone();
-            match Engine::open(core, plans, w, life) { Ok(mut e) => { e.portion = self.portion; self.devs[d].eng = Some(e); return; } Err(_) => { w = spare; } } // crashed while starting: as if nothing had been written yet
+            match Engine::open(core, plans, w, life) { Ok(mut e) => { e.portion = self.portion; e.damage = Damage::Hold; self.devs[d].eng = Some(e); return; } Err(_) => { w = spare; } } // crashed while starting: as if nothing had been written yet
         }
         w.quiet = true;
         let (core, plans) = w.saved.clone();
@@ -391,13 +414,16 @@ impl Case {
         self.track();
         if f(self.devs[d].eng.as_mut().unwrap()).is_err() { let p = self.rng.borrow_mut().chance(500); self.start(d, p); }
     }
-    fn tell(&mut self, a: usize, b: usize, part: u32) {
+    /// Whether it was told.
+    fn tell(&mut self, a: usize, b: usize, part: u32) -> bool {
         let (mut recs, mut rest): (Vec<(Id, Rec)>, usize) = (vec![], 0);
         for (i, r) in &self.devs[a].eng.as_ref().unwrap().core.recs { if part == 1000 || self.rng.borrow_mut().chance(part) { recs.push((*i, r.clone())); } else if r.is_somewhere() { rest += 1; } }
         if rest > 0 { recs.retain(|r| r.1.is_somewhere()); } // what is gone is told last
+        if !recs.is_empty() { let mut ok = false; self.act(a, |e| { e.told()?; ok = true; Ok(()) }); if !ok { return false; } }
         let e = self.devs[b].eng.as_mut().unwrap();
         for (i, r) in recs { e.core.merge(i, &r); }
         if part == 1000 { e.heard = true; }
+        true
     }
     fn give(&mut self, a: usize, b: usize, wanted: &BTreeSet<Hash>) {
         for h in wanted { if self.devs[a].eng.as_ref().unwrap().disk.holds(h) { self.devs[b].eng.as_mut().unwrap().disk.fs.staged.insert(what(h)); } }
@@ -441,11 +467,10 @@ impl Case {
     fn tree(&self, d: usize) -> (BTreeMap<String, (String, u64)>, Vec<String>) { let f = &self.devs[d].eng.as_ref().unwrap().disk.fs; (f.files.iter().map(|(k, (p, n))| (k.clone(), (p.rsplit('/').next().unwrap().to_string(), n.what))).collect(), f.dirs.keys().cloned().collect()) }
 }
 
-fn run(seed: u64, flaw: Flaw, tight: bool, wild: bool) -> Result<[u64; 4], String> { world(seed, flaw, tight, wild, false) }
 fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[u64; 4], String> {
     let rng = Rc::new(RefCell::new(Rng(seed)));
     let book = Rc::new(RefCell::new(Book::default()));
-    let mut c = Case { devs: vec![], rng: rng.clone(), book: book.clone(), flaw, lives: 0, backup: vec![], last: String::new(), portion: (usize::MAX, Duration::MAX), open: if asks { vec![BTreeMap::new()] } else { vec![] } };
+    let mut c = Case { devs: vec![], rng: rng.clone(), book: book.clone(), flaw, lives: 0, backup: vec![], last: String::new(), whose: BTreeMap::new(), portion: (usize::MAX, Duration::MAX), open: if asks { vec![BTreeMap::new()] } else { vec![] } };
     let r = |n: usize| rng.borrow_mut().below(n);
     let long_ago = asks && seed >> 40 & 1 == 0; // whatever is done comes long after the question
     let (n, turns) = (2 + r(if tight { 2 } else { 3 }), r(4) == 0 && !tight && !asks);
@@ -454,7 +479,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, young: long_ago.then(BTreeSet::new), ..Default::default() };
         let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: seed.rotate_left(23).is_multiple_of(3), coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![] };
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         if asks { c.portion = [(usize::MAX, Duration::MAX), (1, Duration::ZERO), (3, Duration::ZERO)][r(3)]; }
         c.start(d, false);
@@ -463,7 +488,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
         let mut s = format!("seed {seed}: {why}\n  devices {n}, taking turns {turns}, crash {crash}, race {race}, busy {busy}\n");
         for l in &c.book.borrow().said { s += &format!("    {l}\n"); }
         for d in 0..c.devs.len() { s += &format!("  D{} has {:?}\n", d + 1, c.tree(d)); }
-        if std::env::var("ONLY").is_ok() { for d in 0..c.devs.len() { let e = c.devs[d].eng.as_ref().unwrap(); s += &format!("  D{} knows\n", d + 1); for (i, r) in &e.core.recs { s += &format!("     {:02x}{:02x} {:?}\n        place {:?}\n        body {:?} seen {:?}\n", i[0], i[1], r.dir, r.place, r.body.live.iter().map(|b| (b.0, what(&b.1.hash))).collect::<Vec<_>>(), r.body.seen); } let mut k = e.core.clone(); s += &format!("     folders {:?} next {:?}\n", e.core.dirs, k.plan()); } }
+        if std::env::var("ONLY").is_ok() { for d in 0..c.devs.len() { let e = c.devs[d].eng.as_ref().unwrap(); s += &format!("  D{} knows\n", d + 1); for (i, r) in &e.core.recs { s += &format!("     {:02x}{:02x} {:?}\n        place {:?}\n        body {:?} seen {:?} dead {:?} past {:?} missed {:?}\n", i[0], i[1], r.dir, r.place, r.body.live.iter().map(|b| (b.0, what(&b.1.hash))).collect::<Vec<_>>(), r.body.seen, r.dead.iter().map(|b| what(&b.hash)).collect::<Vec<_>>(), r.past.iter().map(|p| u64::from_be_bytes(*p)).collect::<Vec<_>>(), r.missed); } let mut k = e.core.clone(); s += &format!("     folders {:?} next {:?}\n", e.core.dirs, k.plan()); } }
         s
     };
     let steps = 5 + r(if turns { 12 } else if tight { 60 } else { 120 });
@@ -510,6 +535,8 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
                     // the real service hands out what lies only in its history too, so nobody gives up on that
                     let h = h.filter(|h| !c.devs.iter().any(|o| { let fs = &o.eng.as_ref().unwrap().disk.fs; fs.taken.values().any(|n| n.what == what(h)) && !fs.files.values().any(|f| f.1.what == what(h)) }));
                     if let (Some(h), Some(e)) = (h, c.devs[d].eng.as_mut()) { e.disk.say(format!("GIVES UP {}", what(&h))); e.core.give_up(&h);
+                        // if another file with these contents was deleted before, somebody without a notebook cannot tell the two apart
+                        if e.core.recs.values().any(|r| r.place.live.iter().any(|p| !r.missed.contains(&p.0) && matches!(&p.1, Place::Gone { over, .. } if over.contains(&h)))) { book.borrow_mut().deleted.insert(what(&h)); }
                         // whoever still has the version from before may bring it back, and the lost one may turn up beside it
                         let ids: BTreeSet<Id> = e.core.recs.iter().filter(|r| r.1.body.live.iter().any(|b| b.1.hash == h)).map(|r| *r.0).collect();
                         for x in &c.devs { for i in x.eng.as_ref().unwrap().core.index.values().filter(|i| ids.contains(&i.id)) { book.borrow_mut().twice.insert(what(&i.hash)); } }
@@ -647,7 +674,7 @@ fn many(asks: bool) {
         let mut sum = [0; 5];
         for c in (i..cases).step_by(threads as usize) {
             if c % 64 < threads && flaw.0 != 0 && found.lock().unwrap().is_some() { break; }
-            let sd = seed.wrapping_mul(1_000_000_007).wrapping_add(c).wrapping_mul(0x9E3779B97F4A7C15);
+            let sd = apart(seed.wrapping_mul(1_000_000_007).wrapping_add(c));
             let r = std::panic::catch_unwind(|| run(sd, flaw, tight, wild)).unwrap_or_else(|e| Err(format!("seed {sd}: panic {:?}", e.downcast_ref::<String>().map(|s| s.as_str()).or(e.downcast_ref::<&str>().copied()))));
             match r { Ok(x) => for k in 0..4 { sum[k] += x[k]; }, Err(e) if e.contains(": DOUBLE ") && flaw.0 == 0 && get("STRICT", 0) == 0 => sum[4] += 1,
                 // a planted mistake counts as noticed only where all is well without it
@@ -664,6 +691,54 @@ fn many(asks: bool) {
 /// Worlds in which something once went wrong, and the repair that each of them led to. Each must be fine now, and must fail again when
 /// its repair is switched off: otherwise the pretend world has changed so much that this test proves nothing any more, and a new
 /// world has to be found for it (run many with that flaw).
+/// One device made a newer version and deleted it, and at the same time somebody changed the older one here: only that new one is there
+/// in the end, and nobody waits for the deleted one.
+#[test]
+fn deleted_meanwhile() {
+    use joyportal_sync::disk::RealDisk;
+    let base = std::env::temp_dir().join(format!("joyportal-test-meanwhile-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    for flaw in [0, 88] {
+        let mut devs = vec![];
+        for me in [1u64, 2] {
+            let root = base.join(format!("{flaw}-{me}"));
+            std::fs::create_dir_all(&root).unwrap();
+            RealDisk::make(&root, [5; 16], me, false).unwrap();
+            let (mut core, plans, mut disk) = RealDisk::open(&root, [5; 16], &root.with_extension("count")).unwrap();
+            (core.flaw, disk.rest) = (Flaw(flaw), (0, 0));
+            devs.push((Engine::open(core, plans, disk, me << 20).unwrap(), root));
+        }
+        let rest = || std::thread::sleep(std::time::Duration::from_millis(30));
+        let tell = |from: usize, to: usize, devs: &mut Vec<(Engine<RealDisk>, std::path::PathBuf)>| { for (id, r) in devs[from].0.core.recs.clone() { devs[to].0.core.merge(id, &r); } };
+        std::fs::write(devs[0].1.join("a.md"), b"one").unwrap();
+        rest();
+        devs[0].0.scan(9).unwrap();
+        tell(0, 1, &mut devs);
+        devs[1].0.disk.arrived_small(b"one").unwrap();
+        devs[1].0.scan(9).unwrap();
+        devs[1].0.apply().unwrap();
+        // changed over there and then deleted, while the old one is changed here
+        std::fs::write(devs[1].1.join("a.md"), b"two, and longer").unwrap();
+        rest();
+        devs[1].0.scan(9).unwrap();
+        std::fs::remove_file(devs[1].1.join("a.md")).unwrap();
+        devs[1].0.scan(9).unwrap();
+        tell(1, 0, &mut devs);
+        std::fs::write(devs[0].1.join("a.md"), b"three, and longer still").unwrap();
+        rest();
+        devs[0].0.scan(9).unwrap();
+        devs[0].0.apply().unwrap();
+        tell(0, 1, &mut devs);
+        devs[1].0.disk.arrived_small(b"three, and longer still").unwrap();
+        devs[1].0.apply().unwrap();
+        for (e, root) in &devs {
+            assert_eq!(std::fs::read(root.join("a.md")).unwrap(), b"three, and longer still");
+            let versions = e.core.view().0.len();
+            assert_eq!(versions, if flaw == 0 { 1 } else { 2 }, "mistake {flaw}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
 /// A person puts an older version back that somebody else deleted at the same time: it stays. (The worlds are lenient about this, so
 /// it has a test of its own, on the real disk.)
 #[test]
@@ -708,62 +783,138 @@ fn put_back() {
     }
     let _ = std::fs::remove_dir_all(&base);
 }
-/// The world, the mistake, whether it is a dense one (TIGHT) and a wild one (WILD), and the rule that was missing.
-const ONCE_FAILED: &[(u64, u32, bool, bool, &str)] = &[
-    (3906201511096903076, 30, true, false, "news about contents that are here already is believed only after a look at the disk"),
-    (13806429367589398586, 0, true, false, "what is there is told before what is gone"),
-    (7590073741271189766, 0, true, true, "what was saved in the moment of a choice comes back at once"),
-    (5658902582783947851, 18, true, false, "whoever deletes or changes one of two equal files keeps the other"),
-    (5487739029483666013, 25, true, true, "whoever keeps one of two equal files keeps its contents, also if they are just being replaced elsewhere"),
-    (5798492059868709471, 26, true, true, "whoever really has what somebody gave up on says so and keeps it"),
-    (15607587036056790609, 28, true, false, "what was saved in the very moment of a swap is noticed"),
-    (10428196994009093960, 6, true, false, "a renamed file is known again"),
-    (4200657982963162807, 14, true, true, "before a file is replaced or taken away the disk is asked once more"),
-    (16755939076878772656, 19, true, false, "an old notebook that came back is recognized"),
-    (8446580539195498698, 32, true, false, "where the system uses file numbers again, an equal number alone does not mean the same file"),
-    (1657252800538650993, 33, false, false, "that news holds for a file that is here outlasts a power cut"),
-    (5221494757986977677, 31, true, false, "what is saved between the look at a file and its new name is noticed"),
+/// What sort of world.
+#[derive(Clone, Copy, Debug)]
+enum Kind {
+    /// Dense, wild, and with questions; see [`world`].
+    Any(bool, bool, bool),
+    /// With safe copies, and with questions.
+    Copy(bool),
+    /// See [`calm_world`]: with a safe copy, with things that are ruined, with things that are put back.
+    Calm(bool, bool, bool),
+    /// One device only receives.
+    One(bool, bool),
+    Many(bool),
+}
+use Kind::*;
+impl Kind {
+    fn go(self, seed: u64, flaw: u32) -> Result<(), String> {
+        let f = Flaw(flaw);
+        std::panic::catch_unwind(|| match self { Any(tight, wild, asks) => world(seed, f, tight, wild, asks).map(|_| ()), Copy(asks) => copy_world(seed, f, asks, false).map(|_| ()), Calm(give, ruin, undo) => calm_world(seed, f, if give { Group::Give } else { Group::Same }, true, ruin, undo).map(|_| ()),
+            Many(asks) => copy_world(seed, f, asks, true).map(|_| ()),
+            One(ruin, undo) => calm_world(seed, f, Group::One, true, ruin, undo).map(|_| ()) })
+            .unwrap_or_else(|e| Err(format!("{:?}", e.downcast_ref::<String>().map(|s| s.as_str()).or(e.downcast_ref::<&str>().copied()))))
+    }
+}
+/// A world, the mistake that it notices, and the rule that was missing. Most of these rules were found because such a world went wrong.
+/// If anything here changes how many random numbers are drawn, these worlds are other ones: `find_worlds` finds new ones.
+const NOTICED: &[(u64, u32, Kind, &str)] = &[
+    (4376299852712284836, 30, Any(true, false, false), "news about contents that are here already is believed only after a look at the disk"),
+    (1524137218752341779, 18, Any(true, false, false), "whoever deletes or changes one of two equal files keeps the other"),
+    (3263032314412943488, 25, Any(true, true, false), "whoever keeps one of two equal files keeps its contents, also if they are just being replaced elsewhere"),
+    (2036366351415412765, 26, Any(true, true, false), "whoever really has what somebody gave up on says so and keeps it"),
+    (3916341786398024895, 28, Any(true, false, false), "what was saved in the very moment of a swap is noticed"),
+    (82312875754117151, 6, Any(true, false, false), "a renamed file is known again"),
+    (11041181151433264654, 19, Any(true, false, false), "an old notebook that came back is recognized"),
+    (18043694731057386651, 32, Any(true, false, false), "where the system uses file numbers again, an equal number alone does not mean the same file"),
+    (1560975469106123149, 33, Any(false, false, false), "that news holds for a file that is here outlasts a power cut"),
+    (18264236923134980715, 31, Any(true, false, false), "what is saved between the look at a file and its new name is noticed"),
+    (469939969043554263, 51, Any(true, true, true), "five versions of one file, and two names went round in a circle"),
+    (8714847199781632440, 78, Any(false, true, true), "that somebody else gives up looking is no answer to an open question"),
+    (16596333537157222777, 35, Copy(false), "what was deleted where it came from steps aside in the copy when its name is needed"),
+    (9750221260606982069, 39, Copy(false), "also when it was deleted under a name that the copy never heard of, or only another file's record still remembers that"),
+    (4898234076611661562, 40, Copy(false), "a kept folder steps aside for a file of that name"),
+    (6277067894926024256, 41, Copy(false), "a given version stays also when a version made in the copy goes on under that name"),
+    (5899173179126549628, 42, Copy(false), "where a file lies now, nothing lies under it any more, and where a folder lies now, no file of that name"),
+    (15138527858502921053, 43, Copy(false), "a given second version stays wanted, whatever name it gets in the copy"),
+    (4082698438697865022, 62, Calm(true, false, false), "one of two versions is deleted, and the safe copy keeps it"),
+    (8060468955752722877, 47, Calm(false, false, false), "what is asked about does not come back before the answer"),
+    (14463803105491670801, 53, Calm(false, false, false), "a name that is used again long after the question is a file of its own"),
+    (5111736870970574886, 53, Calm(true, false, false), "the same where the other one keeps a safe copy"),
+    (11122409268272519987, 57, Calm(false, false, false), "a deleted folder does not come back when its files turn up elsewhere"),
+    (155931445044017414, 58, Calm(false, false, false), "that the old file steps aside saves it from nobody who deletes it at the same time"),
+    (2479926772101349141, 59, Calm(false, false, false), "of one file two versions are asked about, each deleted when it had the plain name"),
+    (13547459508742330505, 60, Calm(false, false, false), "what is put back may have become the second version meanwhile"),
+    (4974911746497821621, 63, Calm(false, false, true), "put back is only what lies there as the list says"),
+    (16049304927425489724, 64, Calm(false, false, false), "whoever gives a file another name is named, also if it has to make room at once"),
+    (7644190306580615908, 66, Calm(false, false, false), "one of two versions is deleted here: the list says so"),
+    (10235484087168559570, 70, Calm(false, true, false), "what is damaged is still known after a start"),
+    (4769153378962178188, 71, Calm(false, false, false), "that a file only makes room is nobody's doing"),
+    (9585433939398916533, 72, Calm(false, false, false), "a new file that nobody knows yet and that has to share its name is a file of its own"),
+    (3168082949017872341, 74, Calm(false, false, true), "put back is this version, although the other one has its name by now"),
+    (10847572931732654415, 75, Calm(false, true, false), "nothing is put into a folder where something damaged has the name of the folder"),
+    (1951853436804710586, 81, Calm(false, false, true), "only what belongs to an undoing is said to undo something"),
+    (7927895339665426130, 82, Calm(false, true, false), "what is damaged does not get past the question because somebody else has changed the file"),
+    (14331229489404374054, 86, Calm(false, false, false), "what the notebook does not know after a crash the list does not know either"),
+    (15331424404963965127, 88, Calm(false, true, false), "a deleted newer version does not come back because somebody changed the older one"),
+    (14778769890298929277, 87, Calm(false, true, false), "what was away and comes back under another name is that file"),
+    (8666838190379288491, 92, Any(false, true, true), "what somebody gave up on had only been put out of the way here for a moment"),
+    (3385026051495873055, 93, Any(true, true, true), "what somebody gave up on lies here, while somebody else has made a new file of that name"),
+    (6091499234322717670, 97, Calm(false, false, true), "a deletion that ends with the step does not count for making room"),
+    (8703971901578223370, 96, Calm(false, true, false), "a damaged file that is changed once more is still the same one"),
+    (17403399620255697480, 98, Calm(false, true, false), "a file does not try to take the name of a folder that has to stay"),
+    (14141030274455143722, 95, Calm(false, false, true), "a change is undone although the folder is written with other capitals here"),
+    (12392609313559536841, 35, One(false, false), "a device that only receives, among others that share: what is deleted there stays"),
+    (9891868611496995667, 62, One(false, true), "the same while things are put back"),
+    (11704807355616404431, 39, Many(false), "the same with several that only receive"),
+    (7674496984167101293, 35, Many(true), "the same with questions"),
+    (8023203377356333903, 94, Calm(false, false, true), "what was moved out of a file with two versions does not stay there as well"),
+    (7584099306568532561, 103, Any(false, true, true), "somebody gave up looking for what had only just arrived here before a power cut: it stays"),
+    (8845458657947433998, 104, Any(false, true, false), "somebody gave up looking for what is put aside here for a moment, and a third one wrote a new file of that name: both stay"),
+    (11356008985635980654, 105, Any(false, true, true), "somebody gave up looking for one of two versions while it is put aside here for a moment: both stay"),
+    (6889952676556841062, 106, Any(false, true, true), "another version was put where a file is asked about, and changed before a power cut: that is no new version of the one asked about"),
 ];
 #[test]
-fn once_failed() {
-    let mut blind = vec![];
-    for (seed, flaw, tight, wild, what) in ONCE_FAILED {
-        if let Err(e) = run(*seed, Flaw(0), *tight, *wild) { panic!("again: {what}\n{e}"); }
-        let r = std::panic::catch_unwind(|| run(*seed, Flaw(*flaw), *tight, *wild));
-        if *flaw != 0 && matches!(r, Ok(Ok(_))) { blind.push((seed, what)); }
+fn every_rule_is_needed() {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let (mut wrong, mut blind) = (vec![], vec![]);
+    for (seed, flaw, kind, what) in NOTICED {
+        if let Err(e) = kind.go(*seed, 0) { wrong.push(format!("again: {what}\n{e}")); }
+        if *seed == 0 || kind.go(*seed, *flaw).is_ok() { blind.push((seed, flaw, what)); }
     }
-    // and with questions
-    for (seed, flaw, tight, wild, what) in ASKED_ONCE_FAILED {
-        if let Err(e) = world(*seed, Flaw(0), *tight, *wild, true) { panic!("again: {what}\n{e}"); }
-        if matches!(std::panic::catch_unwind(|| world(*seed, Flaw(*flaw), *tight, *wild, true)), Ok(Ok(_))) { blind.push((seed, what)); }
-    }
+    std::panic::set_hook(hook);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     assert!(blind.is_empty(), "these worlds do not notice any more when a rule is missing: {blind:?}");
 }
-const ASKED_ONCE_FAILED: &[(u64, u32, bool, bool, &str)] = &[
-    (18161331936534475651, 51, true, true, "five versions of one file, and two names went round in a circle"),
-    (5231911061532857180, 61, false, true, "eleven versions, two of them the main one, and these two took turns at the plain name for ever"),
-    (15656446318659157171, 77, true, true, "kept after a question, then given up, and somebody with the version from before took a new file of that name for it"),
-    (14169768722789107651, 78, false, true, "somebody gave up looking for a file, and with that the question about it was gone on another device"),
-];
+/// Finds a world for each line of [`NOTICED`] that has none yet. TIME is how many seconds it may look for each, SEED where it begins,
+/// FLAW does only that one.
+#[test]
+#[ignore]
+fn find_worlds() {
+    let get = |k: &str, d: u64| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
+    let (time, from, only) = (Duration::from_secs(get("TIME", 60)), get("SEED", 1).wrapping_mul(1_000_000_007), get("FLAW", 0) as u32);
+    std::panic::set_hook(Box::new(|_| {}));
+    for (i, (_, flaw, kind, what)) in NOTICED.iter().enumerate().filter(|x| if only == 0 { x.1.0 == 0 } else { x.1.1 == only }) {
+        let (t, next, found) = (std::time::Instant::now(), std::sync::atomic::AtomicU64::new(0), std::sync::Mutex::new(None::<u64>));
+        std::thread::scope(|s| for _ in 0..6 { s.spawn(|| while t.elapsed() < time && found.lock().unwrap().is_none() {
+            let c = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let seed = apart(from.wrapping_add(i as u64 * 100_000_000).wrapping_add(c));
+            if kind.go(seed, *flaw).is_err() && kind.go(seed, 0).is_ok() { *found.lock().unwrap() = Some(seed); }
+        }); });
+        println!("    ({}, {flaw}, {kind:?}, {what:?}), // {} worlds", found.into_inner().unwrap().unwrap_or(0), next.into_inner());
+    }
+}
 
 // ---------- safe copies ----------
 /// One device gives, one or two others keep a safe copy. Judged by what a person expects of that: nothing ever changes where it comes
 /// from; in the end everything that lies there lies in every copy too; and what a copy once had stays in its folder, also when it is
 /// deleted where it came from and its name is used again, unless a person wrote over it there or threw it away here.
-fn run_copy(seed: u64, flaw: Flaw) -> Result<u64, String> { copy_world(seed, flaw, false) }
-fn copy_world(seed: u64, flaw: Flaw, asks: bool) -> Result<u64, String> {
+/// `many`: two or three share the folder, and the others only receive. At the end one of these takes part like the first ones.
+fn copy_world(seed: u64, flaw: Flaw, asks: bool, many: bool) -> Result<u64, String> {
     let rng = Rc::new(RefCell::new(Rng(seed)));
     let book = Rc::new(RefCell::new(Book::default()));
-    let mut c = Case { devs: vec![], rng: rng.clone(), book: book.clone(), flaw, lives: 0, backup: vec![], last: String::new(), portion: (usize::MAX, Duration::MAX), open: if asks { vec![BTreeMap::new()] } else { vec![] } };
+    let mut c = Case { devs: vec![], rng: rng.clone(), book: book.clone(), flaw, lives: 0, backup: vec![], last: String::new(), whose: BTreeMap::new(), portion: (usize::MAX, Duration::MAX), open: if asks { vec![BTreeMap::new()] } else { vec![] } };
     let r = |n: usize| rng.borrow_mut().below(n);
-    let n = 2 + (r(4) == 0) as usize;
+    let g = if many { 2 + r(2) } else { 1 };
+    let n = g + 1 + (r(4) == 0) as usize;
     let (crash, race, busy) = (if r(2) == 0 { 0 } else { 30 }, if r(2) == 0 { 0 } else { 200 }, if r(2) == 0 { 0 } else { 100 });
     let names: BTreeMap<u64, String> = (1..9).map(|i| (i, format!("D{i}"))).collect();
     let helps = r(2) == 0; // whether people do anything in the copies
     for d in 0..n {
-        let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: d == 0, keep: d > 0, joining: d > 0, ..Default::default() };
-        let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: if d > 0 && !helps { 0 } else { race }, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: r(2) == 0, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![] };
+        let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: d == 0 && !many, kept: d < g && many, keep: d >= g, joining: d >= g, ..Default::default() };
+        let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: if d >= g && !helps { 0 } else { race }, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: r(2) == 0, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         c.start(d, false);
     }
@@ -780,7 +931,7 @@ fn copy_world(seed: u64, flaw: Flaw, asks: bool) -> Result<u64, String> {
     // what is known to be deleted. A power cut where it comes from can take such knowledge back: then only what is still known counts
     let mut cuts = 0;
     let note = |c: &Case, gone: &mut BTreeSet<u64>, cuts: &mut usize| {
-        let n = c.book.borrow().said.iter().filter(|s| s.starts_with("D1 POWER CUT")).count();
+        let n = c.book.borrow().said.iter().filter(|s| s.contains("POWER CUT") && (1..=g).any(|d| s.starts_with(&format!("D{d} ")))).count();
         if n > *cuts { *cuts = n; gone.clear(); }
         for e in &c.devs { for r in e.eng.as_ref().unwrap().core.recs.values() { for p in &r.place.live { if let Place::Gone { over, .. } = &p.1 { gone.extend(over.iter().map(what)); } } } }
     };
@@ -793,66 +944,106 @@ fn copy_world(seed: u64, flaw: Flaw, asks: bool) -> Result<u64, String> {
         if last { // everybody is connected and has time
             for e in &mut c.devs { let w = &mut e.eng.as_mut().unwrap().disk; w.away = false; w.quiet = true; }
             // what is to be kept comes back from a copy
-            if asks { for d in 0..n { c.answer(d); } for i in 0..4 { let mut w = BTreeSet::new(); c.act(0, |e| { e.scan(usize::MAX)?; w = e.apply()?.waiting; Ok(()) }); for o in 1..n { c.give(o, 0, &w); }
-                if i == 2 { for h in &w { if (1..n).all(|o| !c.devs[o].eng.as_ref().unwrap().disk.holds(h)) { c.devs[0].eng.as_mut().unwrap().core.give_up(h); } } } } }
+            if asks { for d in 0..n { c.answer(d); } for x in 0..g { for i in 0..4 { let mut w = BTreeSet::new(); c.act(x, |e| { e.scan(usize::MAX)?; w = e.apply()?.waiting; Ok(()) }); for o in 0..n { if o != x { c.give(o, x, &w); } }
+                if i == 2 { for h in &w { if (0..n).all(|o| o == x || !c.devs[o].eng.as_ref().unwrap().disk.holds(h)) { c.devs[x].eng.as_mut().unwrap().core.give_up(h); } } } } } }
         } else if asks && r(4) == 0 {
             if r(3) == 0 { c.answer(d); } else { let t = c.devs[d].eng.as_mut().unwrap().disk.now(); c.act(d, |e| e.ask(t).map(|_| ())); }
         } else { match r(100) {
-            0..40 => if (d == 0 || helps && r(4) == 0) && !c.devs[d].eng.as_ref().unwrap().disk.away { c.devs[d].eng.as_mut().unwrap().disk.person(); person = true; },
+            0..40 => if (d < g || helps && r(4) == 0) && !c.devs[d].eng.as_ref().unwrap().disk.away { c.devs[d].eng.as_mut().unwrap().disk.person(); person = true; },
             40..60 => c.act(d, |e| e.scan(usize::MAX).map(|_| ())),
-            60..80 => { let mut w = BTreeSet::new(); c.act(d, |e| { w = e.apply()?.waiting; Ok(()) }); if d > 0 { c.give(0, d, &w); if r(2) == 0 { c.act(d, |e| e.apply().map(|_| ())); } } }
-            80..92 => if d > 0 { let part = [1000, 1000, 300][r(3)]; c.tell(0, d, part); },
+            60..80 => { let mut w = BTreeSet::new(); c.act(d, |e| { w = e.apply()?.waiting; Ok(()) }); let from = if many { r(g) } else { 0 }; if d != from { c.give(from, d, &w); if r(2) == 0 { c.act(d, |e| e.apply().map(|_| ())); } } }
+            80..92 => { let from = if many { r(g) } else { 0 }; if d != from { let part = [1000, 1000, 300][r(3)]; c.tell(from, d, part); } }
             92..96 => { let p = r(2) == 0; c.start(d, p); }
             _ => { let w = &mut c.devs[d].eng.as_mut().unwrap().disk; w.away = !w.away; let s = if w.away { "DRIVE UNPLUGGED" } else { "drive back" }; w.say(s.into()); }
         } }
         let after = all(&c, d);
         let here: BTreeSet<u64> = after.values().copied().collect();
         // also in the midst of the engine's work somebody may have saved: whatever goes while its name stays was written over
-        if d == 0 { for (k, w) in &before { if !here.contains(w) && after.contains_key(k) { over.insert(*w); } } }
-        if d > 0 { let b = book.borrow(); if person { for w in before.values() { if !here.contains(w) { thrown[d].insert(*w); } } } thrown[d].extend(b.replaced.iter().filter(|w| before.values().any(|x| x == *w) && !here.contains(w))); }
+        if d < g { for (k, w) in &before { if !here.contains(w) && after.contains_key(k) { over.insert(*w); } } }
+        if d >= g { let b = book.borrow(); if person { for w in before.values() { if !here.contains(w) { thrown[d].insert(*w); } } } thrown[d].extend(b.replaced.iter().filter(|w| before.values().any(|x| x == *w) && !here.contains(w))); }
         // it followed a change before it could know that the old contents were deleted at another place: they are in its history
-        if d > 0 && !person { let e = c.devs[d].eng.as_ref().unwrap(); for w in before.values().filter(|w| !here.contains(w)) {
+        if d >= g && !person { let e = c.devs[d].eng.as_ref().unwrap(); for w in before.values().filter(|w| !here.contains(w)) {
             let h = hash(*w);
             if !e.core.recs.values().any(|r| r.dead.iter().any(|b| b.hash == h) || r.place.live.iter().any(|p| matches!(&p.1, Place::Gone { over, .. } if over.contains(&h)))) { thrown[d].insert(*w); }
         } }
-        if d == 0 && !person && !last && before != after && !before.iter().all(|(k, w)| after.get(k) == Some(w) || asks && here.contains(w) /* what comes back may meet something new of that name */ || book.borrow().replaced.contains(w)) { return Err(fail(&c, "the engine changed something where it only gives".into())); }
-        for d in 1..n { had[d].extend(all(&c, d).into_values()); }
+        if d == 0 && !many && !person && !last && before != after && !before.iter().all(|(k, w)| after.get(k) == Some(w) || asks && here.contains(w) /* what comes back may meet something new of that name */ || book.borrow().replaced.contains(w)) { return Err(fail(&c, "the engine changed something where it only gives".into())); }
+        for d in g..n { had[d].extend(all(&c, d).into_values()); }
         note(&c, &mut gone, &mut cuts);
     }
     let given = all(&c, 0);
-    let mut calm = false;
+    let (mut calm, mut quiet) = (false, 0);
     for round in 0..60 {
         let mut still = true;
         for d in 0..n {
             let mut waiting = BTreeSet::new();
+            let before: BTreeMap<u64, Id> = if d >= g { c.devs[d].eng.as_ref().unwrap().core.index.values().map(|e| (what(&e.hash), e.id)).collect() } else { BTreeMap::new() };
             c.act(d, |e| { let l = e.scan(usize::MAX)?; let mut a = e.apply()?; let mut round = 0; while a.more { still = false; a = e.apply()?; round += 1; assert!(round < 3000, "goes round in a circle"); } still &= l.changes == 0 && a.done == 0 && a.waiting.is_empty() && !a.look && !a.more; waiting = a.waiting; Ok(()) });
-            if d > 0 {
-                c.give(0, d, &waiting);
-                if round > 5 { for h in &waiting { if !c.devs[0].eng.as_ref().unwrap().disk.holds(h) { c.devs[d].eng.as_mut().unwrap().core.give_up(h); } } }
+            // somebody wrote a newer version of that very file although it had been deleted elsewhere: the copy follows, and has the older one in its history
+            { let e = c.devs[d].eng.as_ref().unwrap(); let here: BTreeSet<u64> = all(&c, d).into_values().collect(); for (w, id) in before { let h = hash(w);
+                let followed = e.core.recs.get(&id).is_some_and(|r| r.is_somewhere() && !r.body.live.iter().any(|b| b.1.hash == h) && r.past.contains(&h[..8].try_into().unwrap()));
+                if !here.contains(&w) && followed && !e.core.recs.values().any(|r| r.dead.iter().any(|b| b.hash == h) || r.place.live.iter().any(|p| matches!(&p.1, Place::Gone { over, .. } if over.contains(&h)))) && e.disk.fs.taken.values().any(|n| n.what == w) { thrown[d].insert(w); }
+            } }
+            if d > 0 || many {
+                for o in 0..if many { n } else { 1 } { if o != d { c.give(o, d, &waiting); } }
+                if round > 5 { for h in &waiting { if (0..if many { n } else { 1 }).all(|o| o == d || !c.devs[o].eng.as_ref().unwrap().disk.holds(h)) { c.devs[d].eng.as_mut().unwrap().core.give_up(h); } } }
                 had[d].extend(all(&c, d).into_values());
-            } else { for o in 1..n { c.tell(0, o, 1000); } }
+            }
+            if d < g { for o in 0..n { if o != d { c.tell(d, o, 1000); } } }
             note(&c, &mut gone, &mut cuts);
         }
-        if still { calm = true; break; }
+        // where several tell each other, the last word may have come after the last look
+        quiet = if still { quiet + 1 } else { 0 };
+        if quiet > many as usize { calm = true; break; }
     }
+    let given = if many { all(&c, 0) } else { given };
     if !calm { return Err(fail(&c, "does not come to rest".into())); }
+    for d in 1..g { if c.tree(d) != c.tree(0) { return Err(fail(&c, format!("D1 and D{} differ", d + 1))); } }
     if !asks && all(&c, 0) != given || !given.values().all(|w| all(&c, 0).values().any(|x| x == w)) { return Err(fail(&c, format!("changed where it only gives: it was {given:?}"))); }
-    for d in 1..n {
+    for d in g..n {
         let t = all(&c, d);
         let here: BTreeSet<u64> = t.values().copied().collect();
         for (k, w) in &given { if !here.contains(w) { return Err(fail(&c, format!("D{} does not have {k}: {w}", d + 1))); } }
         for w in &had[d] { if w % 7 != 0 /* an empty file is nothing to keep */ && gone.contains(w) && !over.contains(w) && !thrown[d].contains(w) && !here.contains(w) { return Err(fail(&c, format!("LOST from the copy D{}: {w}, which was deleted where it came from", d + 1))); } }
     }
-    let kept = (1..n).map(|d| { let t = all(&c, d); t.len().saturating_sub(given.len()) as u64 }).sum();
+    // the last one takes part like the others from now on: all that lies there goes to everybody
+    if many {
+        let lay: BTreeSet<u64> = all(&c, n - 1).into_values().chain(given.values().copied()).collect();
+        c.devs[n - 1].eng.as_ref().unwrap().disk.say("TAKES PART from now on".into());
+        { let k = &mut c.devs[n - 1].eng.as_mut().unwrap().core; (k.keep, k.again) = (false, true); }
+        let mut calm = 0;
+        for round in 0..60 {
+            let mut still = true;
+            for d in 0..n {
+                let mut waiting = BTreeSet::new();
+                c.act(d, |e| { let l = e.scan(usize::MAX)?; let mut a = e.apply()?; while a.more { still = false; a = e.apply()?; } still &= l.changes == 0 && a.done == 0 && a.waiting.is_empty() && !a.look; waiting = a.waiting; Ok(()) });
+                for o in 0..n { if o != d { c.give(o, d, &waiting); if d < g || d == n - 1 { c.tell(d, o, 1000); } } }
+                if round > 5 { for h in &waiting { if (0..n).all(|o| o == d || !c.devs[o].eng.as_ref().unwrap().disk.holds(h)) { c.devs[d].eng.as_mut().unwrap().core.give_up(h); } } }
+            }
+            if still { calm += 1; } else { calm = 0; }
+            if calm == 2 { break; }
+        }
+        if calm < 2 { return Err(fail(&c, "does not come to rest after one takes part again".into())); }
+        for d in (0..g).chain([n - 1]) {
+            if c.tree(d) != c.tree(0) { return Err(fail(&c, format!("D1 and D{} differ after one takes part again", d + 1))); }
+            let here: BTreeSet<u64> = all(&c, d).into_values().collect();
+            if let Some(w) = lay.iter().find(|w| *w % 7 != 0 && !here.contains(w)) { return Err(fail(&c, format!("GONE from D{} when one takes part again: {w}", d + 1))); }
+        }
+    }
+    let kept = (g..n).map(|d| { let t = all(&c, d); t.len().saturating_sub(given.len()) as u64 }).sum();
     Ok(kept)
 }
 /// Many worlds with safe copies. ONLY plays one again.
 #[test]
-fn safe_copies() { copies(false) }
+fn safe_copies() { copies(false, false) }
 #[test]
-fn questions_and_copies() { copies(true) }
-fn copies(asks: bool) {
-    let run_copy = |seed, flaw| copy_world(seed, flaw, asks);
+fn questions_and_copies() { copies(true, false) }
+/// Several share a folder, and others only receive.
+#[test]
+fn receivers() { copies(false, true) }
+#[test]
+fn questions_and_receivers() { copies(true, true) }
+fn copies(asks: bool, many: bool) {
+    let run_copy = |seed, flaw| copy_world(seed, flaw, asks, many);
     let get = |k: &str, d: u64| std::env::var(k).ok().and_then(|x| x.parse().ok()).unwrap_or(d);
     let (cases, seed, flaw) = (get("CASES", 3000), get("SEED", 1), Flaw(get("FLAW", 0) as u32));
     if let Ok(s) = std::env::var("ONLY") { match run_copy(s.parse().unwrap(), flaw) { Ok(_) => println!("fine"), Err(e) => panic!("{e}") } return; }
@@ -860,37 +1051,13 @@ fn copies(asks: bool) {
     let (bad, kept) = (std::sync::Mutex::new(None::<(usize, String)>), std::sync::atomic::AtomicU64::new(0));
     let (t, wrong) = (std::time::Instant::now(), std::sync::atomic::AtomicU64::new(0));
     std::thread::scope(|s| for i in 0..threads { let (bad, kept, wrong) = (&bad, &kept, &wrong); s.spawn(move || for c in (i..cases).step_by(threads as usize) {
-        let sd = seed.wrapping_mul(1_000_000_007).wrapping_add(c).wrapping_mul(0x9E3779B97F4A7C15);
+        let sd = apart(seed.wrapping_mul(1_000_000_007).wrapping_add(c));
         let r = std::panic::catch_unwind(|| run_copy(sd, flaw)).unwrap_or_else(|e| Err(format!("seed {sd}: panic {:?}", e.downcast_ref::<String>().map(|s| s.as_str()).or(e.downcast_ref::<&str>().copied()))));
         match r { Ok(k) => { kept.fetch_add(k, std::sync::atomic::Ordering::Relaxed); }, Err(e) => { wrong.fetch_add(1, std::sync::atomic::Ordering::Relaxed); println!("wrong: {}", e.lines().next().unwrap_or("")); let mut b = bad.lock().unwrap(); let l = e.lines().count(); if b.as_ref().is_none_or(|x| l < x.0) { *b = Some((l, e)); } } }
     }); });
     println!("{cases} worlds with safe copies, seed {seed}, {:.1} s: {} files kept that were deleted where they came from, {} went wrong", t.elapsed().as_secs_f64(), kept.into_inner(), wrong.into_inner());
     if let Some((_, e)) = bad.into_inner().unwrap() { panic!("shortest failure:\n{e}"); }
 }
-/// Worlds with a safe copy in which something once went wrong, and the repair. Fine now, and wrong again without it.
-const COPIES_ONCE_FAILED: &[(u64, u32, &str)] = &[
-    (5862593139663686136, 35, "what was deleted where it came from steps aside in the copy when its name is needed"),
-    (13163235621507634721, 39, "also when it was deleted under a name that the copy never heard of"),
-    (18206161488299558900, 39, "also when only another file's record still remembers that deletion"),
-    (16035557001229194085, 40, "a kept folder steps aside for a file of that name"),
-    (10325388946748647856, 41, "a given version stays also when a version made in the copy goes on under that name"),
-    (4934111191366958993, 42, "where a file lies now, nothing lies under it any more"),
-    (14397638641825920199, 42, "where a folder lies now, no file of that name lies any more"),
-    (4903504863000581117, 43, "a given second version stays wanted, whatever name it gets in the copy"),
-];
-#[test]
-fn copies_once_failed() {
-    let mut blind = vec![];
-    for (seed, flaw, what) in COPIES_ONCE_FAILED {
-        if let Err(e) = run_copy(*seed, Flaw(0)) { panic!("again: {what}\n{e}"); }
-        if matches!(std::panic::catch_unwind(|| run_copy(*seed, Flaw(*flaw))), Ok(Ok(_))) { blind.push((seed, what)); }
-    }
-    // a program that writes on into a file of the copy just while it is moved
-    if let Err(e) = copy_world(8583905674264713670, Flaw(0), true) { panic!("again: what was given stays\n{e}"); }
-    if matches!(std::panic::catch_unwind(|| copy_world(8583905674264713670, Flaw(56), true)), Ok(Ok(_))) { blind.push((&8583905674264713670, &"a program writes on into the copy")); }
-    assert!(blind.is_empty(), "these worlds do not notice any more when a rule is missing: {blind:?}");
-}
-
 /// Rules that the worlds cannot judge, on the real disk: with each rule it goes well, without it it does not.
 #[test]
 fn rules_on_the_disk() {
@@ -920,6 +1087,173 @@ fn rules_on_the_disk() {
         devs
     };
     let tell = |from: usize, to: usize, d: &mut Two| { for (id, r) in d[from].0.core.recs.clone() { d[to].0.core.merge(id, &r); } };
+    // changed and then deleted here, only renamed there: what was renamed stays
+    for flaw in [0, 102] {
+        let mut d = pair(102, flaw, &[("a.md", b"the old one")]);
+        std::fs::write(d[0].1.join("a.md"), b"something else").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        std::fs::remove_file(d[0].1.join("a.md")).unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        std::fs::rename(d[1].1.join("a.md"), d[1].1.join("mine.md")).unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.apply().unwrap();
+        tell(1, 0, &mut d);
+        d[0].0.disk.arrived_small(b"the old one").unwrap();
+        d[0].0.apply().unwrap();
+        for x in &d { assert_eq!(std::fs::read(x.1.join("mine.md")).is_ok_and(|b| b == b"the old one"), flaw == 0, "mistake {flaw}"); }
+    }
+    { // whether a file still is what its name says is asked of what lies there now, and not of what lay there before
+        let good = |n: u8| { let mut b = b"\xff\xd8\xff\xe0".to_vec(); b.extend([n; 90]); b };
+        let mut d = pair(88, 0, &[("a.jpg", &good(1))]);
+        std::fs::write(d[1].1.join("a.jpg"), [7u8; 80]).unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        tell(1, 0, &mut d);
+        d[0].0.disk.arrived_small(&[7u8; 80]).unwrap();
+        let opened = d[0].0.disk.opened;
+        d[0].0.apply().unwrap();
+        // what has just come is known, so no file is opened again for it: that takes longer than all the rest where a scanner watches
+        assert_eq!((d[0].0.disk.opened, d[0].0.core.strange.contains(blake3::hash(&[7u8; 80]).as_bytes())), (opened, true));
+        std::fs::write(d[0].1.join("a.jpg"), good(2)).unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.disk.arrived_small(&good(2)).unwrap();
+        d[1].0.apply().unwrap();
+        assert_eq!(std::fs::read(d[1].1.join("a.jpg")).unwrap(), good(2));
+        let odd = |b: &[u8]| d[1].0.core.strange.contains(blake3::hash(b).as_bytes());
+        assert_eq!((odd(&[7u8; 80]), odd(&good(2))), (true, false), "what is good again is taken for damaged");
+    }
+    let sum = |b: &[u8]| *blake3::hash(b).as_bytes();
+    let body = |b: &[u8], by: u64| Body { hash: sum(b), size: b.len() as u64, mtime: 5, by };
+    // a file with two versions, on both devices; and under which name each of them lies
+    let two = |rule: u32, flaw: u32| -> (Two, Id, String, String) {
+        let mut d = pair(rule, flaw, &[("a.md", b"one")]);
+        let id = d[0].0.core.index["a.md"].id;
+        d[0].0.core.again(id, "a.md", body(b"three", 2));
+        tell(0, 1, &mut d);
+        for i in 0..2 { d[i].0.disk.arrived_small(b"three").unwrap(); d[i].0.apply().unwrap(); }
+        let at = |b: &[u8]| d[1].0.core.index.iter().find(|x| x.1.hash == sum(b)).unwrap().0.clone();
+        let (one, three) = (at(b"one"), at(b"three"));
+        (d, id, one, three)
+    };
+    for flaw in [0, 99] { // deleted and asked about, and its name used again: a device that only receives keeps the old one too
+        let mut d = pair(99, flaw, &[("a.md", b"one")]);
+        (d[0].0.core.kept, d[1].0.core.keep) = (true, true);
+        std::fs::remove_file(d[0].1.join("a.md")).unwrap();
+        rest();
+        d[0].0.ask(0).unwrap();
+        assert_eq!(d[0].0.core.asked.files.len(), 1);
+        std::fs::write(d[0].1.join("a.md"), b"another file").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.disk.arrived_small(b"another file").unwrap();
+        d[1].0.apply().unwrap();
+        let there = |b: &[u8]| std::fs::read_dir(&d[1].1).unwrap().flatten().any(|e| std::fs::read(e.path()).is_ok_and(|x| x == b));
+        assert_eq!((there(b"another file"), there(b"one")), (true, flaw == 0), "mistake {flaw}");
+    }
+    for flaw in [0, 101] { // of two versions one was deleted, and a device that only receives still has it: it stays when this one takes part again,
+        // also if it had not come to that yet
+        let (mut d, _, _, three) = two(101, flaw);
+        d[1].0.core.keep = true;
+        std::fs::remove_file(d[0].1.join(&three)).unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        let there = |d: &Two| std::fs::read_dir(&d[1].1).unwrap().flatten().any(|e| std::fs::read(e.path()).is_ok_and(|x| x == b"three"));
+        (d[1].0.core.keep, d[1].0.core.again) = (false, true);
+        d[1].0.scan(9).unwrap();
+        d[1].0.apply().unwrap();
+        assert_eq!(there(&d), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 14] { // a file that has just been changed is not even touched for a moment: it is looked at first
+        let mut d = pair(14, flaw, &[("a.md", b"one")]);
+        std::fs::write(d[0].1.join("a.md"), b"two, and longer").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.disk.arrived_small(b"two, and longer").unwrap();
+        std::fs::write(d[1].1.join("a.md"), b"just now").unwrap();
+        d[1].0.apply().unwrap();
+        assert_eq!(std::fs::read(d[1].1.join("a.md")).unwrap(), b"just now");
+        assert_eq!(d[1].0.core.index["a.md"].hash == sum(b"one"), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 56] { // a program writes on into a file of a safe copy just while it is moved: what was given stays
+        let mut d = pair(56, flaw, &[("a.md", b"one")]);
+        d[1].0.core.keep = true;
+        d[1].0.core.rescued("a.md", body(b"own", 2));
+        let c = &d[1].0.core;
+        assert_eq!(c.recs[&c.index["a.md"].id].body.live.iter().any(|b| b.1.hash == sum(b"one")), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 61] { // two that both were the main one: the one that lies at the plain name keeps it, else they change places for ever
+        let mut d = pair(61, flaw, &[("a.md", b"one")]);
+        let id = d[0].0.core.index["a.md"].id;
+        std::fs::write(d[0].1.join("a.md"), b"two, and longer").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        d[0].0.core.again(id, "a.md", body(b"three", 2));
+        tell(0, 1, &mut d);
+        let mut e = d[1].0.core.index["a.md"].clone();
+        (e.path, e.hash) = ("a (2).md".into(), sum(b"nine"));
+        d[1].0.core.index.insert("a (2).md".into(), e);
+        assert_eq!(d[1].0.core.plan().iter().any(|o| matches!(o, Op::Swap { key, .. } if key == "a.md")), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 65] { // what is put back takes the place of the version that lies there, and not of the other one
+        let (mut d, id, one, three) = two(65, flaw);
+        let (first, second) = if d[1].0.core.index[&one].main { (sum(b"one"), three) } else { (sum(b"three"), one) };
+        d[1].0.core.bring_back(id, &second, body(b"older", 2), None, false);
+        assert_eq!(d[1].0.core.recs[&id].body.live.iter().any(|b| b.1.hash == first), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 73] { // deleted on one device, moved and then changed on the other: it does not come back once more
+        let mut d = pair(73, flaw, &[("a.md", b"one")]);
+        std::fs::remove_file(d[0].1.join("a.md")).unwrap();
+        d[0].0.scan(9).unwrap();
+        std::fs::rename(d[1].1.join("a.md"), d[1].1.join("b.md")).unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        std::fs::write(d[1].1.join("b.md"), b"two, and longer").unwrap();
+        std::fs::write(d[0].1.join("a.md"), b"new").unwrap();
+        rest();
+        for i in 0..2 { d[i].0.scan(9).unwrap(); }
+        for i in 0..2 { tell(i, 1 - i, &mut d); }
+        for i in 0..2 { assert_eq!(!d[i].0.core.view().0.values().any(|x| x.hash == sum(b"one")), flaw == 0, "mistake {flaw}"); }
+    }
+    for flaw in [0, 77] { // somebody said the same contents once more, and then gave up on them: who has them still has them
+        let (mut d, id, one, three) = two(77, flaw);
+        std::fs::remove_file(d[0].1.join(d[0].0.core.index[&three].path.clone())).unwrap();
+        d[0].0.core.discard(&three);
+        d[0].0.core.again(id, "a.md", body(b"four", 2));
+        d[0].0.core.lost(&one);
+        d[0].0.core.give_up(&sum(b"one"));
+        tell(0, 1, &mut d);
+        assert_eq!(d[1].0.core.view().0.values().any(|x| x.hash == sum(b"one")), flaw == 0, "mistake {flaw}");
+    }
+    let told = |d: &Two| -> Vec<Step> { d[1].0.disk.diary.0.values().flat_map(|s| s.steps.values().flatten().cloned()).collect() };
+    for flaw in [0, 79] { // the diary names who made the contents
+        let mut d = pair(79, flaw, &[("a.md", b"one")]);
+        std::fs::write(d[0].1.join("a.md"), b"two, and longer").unwrap();
+        rest();
+        d[0].0.scan(9).unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.disk.arrived_small(b"two, and longer").unwrap();
+        d[1].0.apply().unwrap();
+        let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.as_ref().is_some_and(|n| n.hash == sum(b"two, and longer"))).collect();
+        assert_eq!((s.len(), s.iter().all(|s| s.by == 1)), (1, flaw == 0), "mistake {flaw}: {s:?}");
+    }
+    for flaw in [0, 80] { // one of two versions was deleted: the diary knows that another one stayed
+        let (mut d, _, _, three) = two(80, flaw);
+        std::fs::remove_file(d[1].1.join(d[1].0.core.index[&three].path.clone())).unwrap();
+        d[1].0.scan(9).unwrap();
+        d[1].0.apply().unwrap();
+        let s: Vec<Step> = told(&d).into_iter().filter(|s| s.now.is_none()).collect();
+        assert_eq!((s.len(), s.iter().all(|s| s.left)), (1, flaw == 0), "mistake {flaw}: {s:?}");
+    }
     for flaw in [0, 89] { // the folder of a safe copy that makes room takes no name under which a kept file lies
         let mut d = pair(89, flaw, &[("x/a.md", b"one"), ("x (2)", b"two")]);
         (d[0].0.core.gives, d[1].0.core.keep) = (true, true);
@@ -937,6 +1271,47 @@ fn rules_on_the_disk() {
         assert_eq!(std::fs::read(d[1].1.join("x")).unwrap(), b"a file");
         assert_eq!(std::fs::read(d[1].1.join("x (2)")).is_ok_and(|b| b == b"two"), flaw == 0, "mistake {flaw}");
         assert_eq!(std::fs::read(d[1].1.join("x (3)/a.md")).is_ok_and(|b| b == b"one"), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 90] { // of two versions the first is deleted, then the other one gets a name of its own: it lies there once, not twice
+        let (mut d, _, one, three) = two(90, flaw);
+        let (first, second) = if d[1].0.core.index[&one].main { (one, three) } else { (three, one) };
+        let second = d[1].0.core.index[&second].path.clone();
+        std::fs::remove_file(d[1].1.join(&first)).unwrap();
+        d[1].0.scan(9).unwrap();
+        std::fs::rename(d[1].1.join(&second), d[1].1.join("mine.md")).unwrap();
+        rest();
+        d[1].0.scan(9).unwrap();
+        d[1].0.apply().unwrap();
+        assert_eq!(d[1].0.core.view().0.keys().cloned().collect::<Vec<_>>() == ["mine.md"], flaw == 0, "mistake {flaw}");
+        tell(1, 0, &mut d);
+        d[0].0.apply().unwrap();
+        if flaw == 0 { assert_eq!(d[0].0.core.index.keys().cloned().collect::<Vec<_>>(), ["mine.md"]); }
+    }
+    for flaw in [0, 91] { // what somebody gave up on lies here under its old name: it is found, and gets the new one
+        let mut d = pair(91, flaw, &[("a.md", b"one")]);
+        // a copy of a device: the other one takes the file for one that nobody else knows, and gives it a record of its own
+        d[0].0.core.alone = BTreeMap::from([(d[0].0.core.life, 0)]);
+        std::fs::rename(d[0].1.join("a.md"), d[0].1.join("b.md")).unwrap();
+        d[0].0.scan(9).unwrap();
+        d[0].0.core.lost("b.md");
+        d[0].0.core.give_up(&sum(b"one"));
+        tell(0, 1, &mut d);
+        d[1].0.apply().unwrap();
+        assert_eq!(std::fs::read(d[1].1.join("b.md")).is_ok_and(|b| b == b"one"), flaw == 0, "mistake {flaw}");
+    }
+    for flaw in [0, 92] { // what somebody gave up on had only been put out of the way here for a moment: it comes back
+        let mut d = pair(92, flaw, &[("a.md", b"one")]);
+        d[0].0.core.lost("a.md");
+        d[0].0.core.give_up(&sum(b"one"));
+        // the other one has it in its history at the moment, and is about to put it back
+        let e = d[1].0.core.index["a.md"].clone();
+        d[1].0.disk.remove(77, &e).unwrap().unwrap();
+        d[1].0.core.lost("a.md");
+        d[1].0.core.alone.clear();
+        d[1].0.told().unwrap();
+        tell(0, 1, &mut d);
+        d[1].0.apply().unwrap();
+        assert_eq!(std::fs::read(d[1].1.join("a.md")).is_ok_and(|b| b == b"one"), flaw == 0, "mistake {flaw}");
     }
     for flaw in [0, 34] { // the newest version is lost for good: the one before it stays
         let mut d = pair(34, flaw, &[("a.md", b"one")]);

@@ -8,11 +8,16 @@ fn camera(name: &str, mode: Mode) -> (Place, Dev, Dev, Fid, Cable) {
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     for i in 0..30 { put(&a, &format!("DCIM/IMG_{i:04}.jpg"), &stuff(i, 5000 + i as usize)); }
     for i in 0..5 { put(&a, &format!("other/{i}.md"), &stuff(100 + i, 40)); }
-    let f = a.hub.add(&a.at, "Photos", mode, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", mode, &[2]).unwrap();
     let c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("the copy", 20, || tree(&b.at).len() == 35 && all_of(&a, &f));
     (r, a, b, f, c)
+}
+/// All 30 photos at once: on a busy machine, deleting them one by one takes so long that the first ones pass as single deletions.
+pub fn all_gone(d: &Dev) {
+    until("they can be moved out", 10, || fs::rename(d.at.join("DCIM"), d.at.with_file_name("thrown away")).is_ok());
+    fs::create_dir(d.at.join("DCIM")).unwrap();
 }
 fn past(d: &Dev, f: &Fid) -> Vec<(String, u64)> { d.hub.history(f, "", None, 99).iter().map(|o| (o.past.path.clone(), o.past.stat.size)).collect() }
 fn holds(d: &Dev, x: &[u8]) -> bool { tree(&d.at).values().any(|y| y == x) }
@@ -23,7 +28,7 @@ fn holds(d: &Dev, x: &[u8]) -> bool { tree(&d.at).values().any(|y| y == x) }
 fn t50_safe_copy_name_used_again_while_asked() {
     let (_r, a, b, f, _c) = camera("t50", Mode::Give);
     let old = stuff(0, 5000);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     assert!(holds(&b, &old));
     put(&a, "DCIM/IMG_0000.jpg", &stuff(777, 6000));
@@ -39,7 +44,7 @@ fn t50_safe_copy_name_used_again_while_asked() {
 fn t50_control_answered_first() {
     let (_r, a, b, f, _c) = camera("t50c", Mode::Give);
     let old = stuff(0, 5000);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&a, &f, 30);
     a.hub.allow(&f, &v, true);
     until("answered", 10, || st(&a, &f).vanished.is_empty());
@@ -56,7 +61,7 @@ fn t50_control_answered_first() {
 fn t51_same_name_used_again_then_keep() {
     let (_r, a, b, f, _c) = camera("t51", Mode::Same);
     let old: Vec<Vec<u8>> = (0..5).map(|i| stuff(i, 5000 + i as usize)).collect();
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     a.hub.hurry(0);
     for i in 0..5 { put(&a, &format!("DCIM/IMG_{i:04}.jpg"), &stuff(777 + i, 6000)); }
@@ -78,7 +83,7 @@ fn t51_same_name_used_again_then_keep() {
 #[test]
 fn t51_written_anew_at_once() {
     let (_r, a, b, f, _c) = camera("t51b", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     for i in 0..30 { put(&a, &format!("DCIM/IMG_{i:04}.jpg"), &stuff(777 + i, 6000)); }
     until("no question", 20, || st(&a, &f).vanished.is_empty() && st(&b, &f).vanished.is_empty());
@@ -92,7 +97,7 @@ fn t51_written_anew_at_once() {
 fn t52_renamed_elsewhere_and_name_used_again() {
     let (_r, a, b, f, _c) = camera("t52", Mode::Same);
     let old = stuff(0, 5000);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     fs::create_dir_all(b.at.join("Best")).unwrap();
     fs::rename(b.at.join("DCIM/IMG_0000.jpg"), b.at.join("Best/mother.jpg")).unwrap();
@@ -133,7 +138,7 @@ fn t52_control_one_deletion() {
 #[test]
 fn t54_yes_deletes_a_later_version() {
     let (_r, a, b, f, _c) = camera("t54", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&b, &f, 30);
     let seen = every_name(&b, &f, &v, 1000);
     let new = b"three hours of work that nobody was asked about".to_vec();
@@ -156,7 +161,7 @@ fn t54_yes_deletes_a_later_version() {
 #[test]
 fn t55_yes_then_no_while_paused() {
     let (_r, a, b, f, _c) = camera("t55", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&a, &f, 30);
     a.hub.pause(&f, true).unwrap();
     until("paused", 5, || st(&a, &f).now == Now::Paused);
@@ -179,7 +184,7 @@ fn t55_yes_then_no_while_paused() {
 #[test]
 fn t56_nobody_can_look_after_a_pause() {
     let (_r, a, b, f, _c) = camera("t56", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&b, &f, 30);
     assert_eq!(b.hub.gone(&f, &v, None, 200).map(|l| l.len()), Some(30));
     a.hub.pause(&f, true).unwrap();
@@ -197,7 +202,7 @@ fn t56_nobody_can_look_after_a_pause() {
 #[test]
 fn t57_allow_says_true_and_nobody_heard() {
     let (_r, a, b, f, _c) = camera("t57", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&b, &f, 30);
     a.hub.pause(&f, true).unwrap();
     until("resting", 10, || st(&b, &f).with[0].resting);
@@ -233,7 +238,10 @@ fn t58_opposite_answers() {
         for (d, v, yes) in if phone_first { [&give[0], &give[1]] } else { [&give[1], &give[0]] } { assert!(d.hub.allow(&f, v, *yes)); ms(1500); }
         let _l = (cable(&a, &b, 0), cable(&b, &c, 0));
         until("no question", 20, || [&a, &b, &c].iter().all(|d| st(d, &f).vanished.is_empty()));
-        ms(5000);
+        // on a busy PC the way back took more than the five seconds that were waited here before
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(40) && [&a, &b, &c].iter().any(|d| tree(&d.at).len() != 35) { ms(100); }
+        ms(3000);
         let n: Vec<usize> = [&a, &b, &c].iter().map(|d| tree(&d.at).len()).collect();
         println!("'keep them' came {}: files on phone, laptop, tablet {n:?}", if phone_first { "first" } else { "last" });
         stops(&[&a, &b, &c]);
@@ -242,7 +250,26 @@ fn t58_opposite_answers() {
 }
 
 // ---------- 7: the notebook of the version before ----------
-/// The notebook as the version before wrote it: the same, without the last field. Here it is `None`, which is one zero byte at the end.
+/// How long this part of a notebook would be in the very first version, which did not know the last five fields: no question and nothing
+/// damaged (a zero each), what nobody else has heard of (nothing, or pairs of numbers), contents that do not fit their name (32 bytes each), and the
+/// number of pages of the list.
+fn as_first(c: &[u8]) -> usize {
+    fn number(c: &[u8], i: &mut usize) -> Option<u64> { let mut n = 0u64; for k in 0..10 { let b = *c.get(*i)?; *i += 1; n |= ((b & 127) as u64) << (7 * k); if b < 128 { return Some(n); } } None }
+    let fits = |from: usize| -> Option<()> {
+        let mut i = from + 2;
+        if c.get(from..i)? != [0, 0] { return None; }
+        let some = *c.get(i)?;
+        i += 1;
+        match some { 0 => {}, 1 => for _ in 0..2 * number(c, &mut i)?.min(1000) { number(c, &mut i)?; }, _ => return None }
+        i += 32 * number(c, &mut i)?.min(1000) as usize;
+        number(c, &mut i)?;
+        (i == c.len()).then_some(())
+    };
+    // the shortest that fits: what stands before it ends with a long number that is not zero
+    let all: Vec<usize> = (c.len().saturating_sub(4000)..c.len()).filter(|f| fits(*f).is_some()).collect();
+    *all.last().expect("a question in it, or something else that is new")
+}
+/// The notebook as the very first version wrote it.
 #[test]
 fn t59_notebook_of_the_version_before() {
     let r = place("t59");
@@ -254,12 +281,11 @@ fn t59_notebook_of_the_version_before() {
     drop(e);
     let p = at.join(".joy-portal/notebook");
     let b = fs::read(&p).unwrap();
-    let (mut out, mut i, mut n) = (b[..16].to_vec(), 16, 0);
+    let (mut out, mut i, mut n) = (b"joy-portal sync1".to_vec(), 16, 0);
     while i < b.len() {
         let len = u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
         let c = &b[i + 12..i + 12 + len];
-        assert_eq!(c.last(), Some(&0), "no question in it");
-        let c = &c[..len - 1];
+        let c = &c[..as_first(c)];
         out.extend((c.len() as u32).to_le_bytes());
         out.extend(&blake3::hash(c).as_bytes()[..8]);
         out.extend(c);
@@ -278,7 +304,7 @@ fn t59_notebook_of_the_version_before() {
 #[test]
 fn t60_an_empty_folder_comes_back() {
     let (_r, a, b, f, _c) = camera("t60", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     a.hub.hurry(0); // ten minutes later
     let mut back = 0;
@@ -293,7 +319,7 @@ fn t60_an_empty_folder_comes_back() {
 #[test]
 fn t61_two_of_one_name() {
     let (_r, a, b, f, _c) = camera("t61", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     fs::rename(b.at.join("DCIM/IMG_0009.jpg"), b.at.join("DCIM/first.jpg")).unwrap();
     ms(1000);
@@ -326,7 +352,7 @@ fn t62_a_very_long_path() {
     fs::write(wide(&a, &long), b"deep").unwrap();
     for i in 0..25 { put(&a, &format!("d/{i}.md"), &stuff(i, 50)); }
     put(&a, "x.md", b"stays");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("the copy", 20, || st(&b, &f).files == 27 && all_of(&a, &f));
@@ -352,7 +378,7 @@ fn until_open(at: &Path, f: Fid, tally: &Path) -> (joyportal_sync::core::Core, V
 #[test]
 fn t63_restart_makes_an_old_question_grow() {
     let (r, a, b, f, c) = camera("t63", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     question(&a, &f, 30);
     a.hub.hurry(0); // days later
     fs::remove_file(a.at.join("other/0.md")).unwrap();
@@ -406,10 +432,11 @@ fn t65_keep_what_the_other_leaves_out() {
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     for i in 0..30 { put(&a, &format!("d/{i}.psd"), &stuff(i, 3000)); }
     for i in 0..5 { put(&a, &format!("e/{i}.md"), &stuff(50 + i, 40)); }
-    let f = a.hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     b.hub.leave_out(&f, vec!["*.psd".into()]).unwrap();
+    until("all of it counted", 60, || st(&a, &f).files == 35);
     ms(3000);
     for p in tree(&b.at).into_keys().filter(|p| p.ends_with(".psd")) { fs::remove_file(b.at.join(p)).unwrap(); }
     ms(1000);
@@ -425,7 +452,7 @@ fn t65_keep_what_the_other_leaves_out() {
 #[test]
 fn t66_a_no_to_the_old_entry() {
     let (_r, a, b, f, _c) = camera("t66", Mode::Same);
-    for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+    all_gone(&a);
     let v = question(&b, &f, 30);
     fs::remove_file(a.at.join("other/3.md")).unwrap();
     question(&b, &f, 31);
@@ -490,12 +517,11 @@ fn t68_notebook_of_a_later_version() {
 fn as_before(at: &Path) -> usize {
     let p = at.join(".joy-portal/notebook");
     let b = fs::read(&p).unwrap();
-    let (mut out, mut i, mut n) = (b[..16].to_vec(), 16, 0);
+    let (mut out, mut i, mut n) = (b"joy-portal sync1".to_vec(), 16, 0);
     while i < b.len() {
         let len = u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize;
         let c = &b[i + 12..i + 12 + len];
-        assert_eq!(c.last(), Some(&0), "no question in it");
-        let c = &c[..len - 1];
+        let c = &c[..as_first(c)];
         out.extend((c.len() as u32).to_le_bytes());
         out.extend(&blake3::hash(c).as_bytes()[..8]);
         out.extend(c);
@@ -536,7 +562,7 @@ fn t90_what_is_left_in_the_history() {
     { // finding 1, both kinds of folder
         for mode in [Mode::Same, Mode::Give] {
             let (_r, a, b, f, _c) = camera(&format!("t90{mode:?}"), mode);
-            for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+            all_gone(&a);
             question(&a, &f, 30);
             put(&a, "DCIM/IMG_0000.jpg", &stuff(777, 6000));
             until("the new photo", 20, || holds(&b, &stuff(777, 6000)));
@@ -547,7 +573,7 @@ fn t90_what_is_left_in_the_history() {
     }
     { // finding 2, the natural way: somebody on the laptop changes the file after the list was shown, so it comes back to the phone, and the program there deletes it again
         let (_r, a, b, f, _c) = camera("t90b", Mode::Same);
-        for i in 0..30 { fs::remove_file(a.at.join(format!("DCIM/IMG_{i:04}.jpg"))).unwrap(); }
+        all_gone(&a);
         let v = question(&a, &f, 30);
         let new = b"three hours of retouching on the laptop".to_vec();
         put(&b, "DCIM/IMG_0007.jpg", &new);
@@ -573,7 +599,7 @@ fn t92_keep_what_nobody_else_ever_had() {
     let r = place("t92");
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     for i in 0..5 { put(&a, &format!("e/{i}.md"), &stuff(50 + i, 40)); }
-    let f = a.hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 20);
@@ -609,7 +635,7 @@ fn t93_left_out_and_fetched_all_the_same() {
         let r = place(&format!("t93-{size}"));
         let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
         put(&a, "one.md", b"x");
-        let f = a.hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+        let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
         let _c = cable(&a, &b, 0);
         b.hub.accept(&offered(&b, &f), &b.at).unwrap();
         calm(&[&a, &b], &f, 20);

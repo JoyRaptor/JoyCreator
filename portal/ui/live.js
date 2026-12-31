@@ -26,7 +26,7 @@
 
   const bar_ = document.createElement('div');
   bar_.id = 'livebar';
-  bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button>' + [['type', 'keys', 'Type'], ['screen', 'frame', 'Screen']].map(([k, ic, t]) => `<button type="button" data-l="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg>${t}</button>`).join('');
+  bar_.innerHTML = '<p role="status"></p><button type="button" data-l="fix"></button>' + [['type', 'keys', 'Type'], ['play', 'pause', ''], ['screen', 'frame', 'Screen']].map(([k, ic, t]) => `<button type="button" data-l="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[ic]}</svg>${t}</button>`).join('');
   document.body.appendChild(bar_);
   const banner = bar_.querySelector('p');
   const problem = t => { softly(banner, t); bar_.classList.add('bad'); bar_.classList.remove('empty'); };
@@ -38,6 +38,21 @@
     bar_.classList.toggle('none', !on.id);
     bar_.classList.toggle('empty', !trouble && !on.id);
     bar_.querySelector('[data-l="fix"]').textContent = seen.problem ? (seen.lost ? 'Start again' : 'Try again') : seen.message ? 'OK' : '';
+  };
+  // Between the two while the computer plays something, and after a pause from here until it is gone on with.
+  const player = bar_.querySelector('[data-l="play"]');
+  let paused = false;
+  player.hidden = true;
+  const plays = () => {
+    const now = !!(on && on.id && heard && heard.playing);
+    if (now) paused = false;
+    player.hidden = !now && !paused;
+    if (player.hidden) return;
+    const says = (now ? 'Pause ' : 'Play ') + (heard && heard.title || on.name);
+    if (player.title === says) return;
+    player.title = says;
+    player.setAttribute('aria-label', says);
+    player.querySelector('svg').innerHTML = now ? IC.pause : IC.play;
   };
   // Something that happened, for a moment, where it can be read.
   let toldT = 0;
@@ -106,7 +121,7 @@
   // Only what the engine says. An answer without a position is its placeholder, not yet the computer's word.
   const learn = d => {
     if (d && d.volume != null && wanted == null) volume = d.volume / 100;
-    if (d && 'position' in d) { heard = d; heardAt = Date.now(); }
+    if (d && 'position' in d) { heard = d; heardAt = Date.now(); plays(); }
     touch();
   };
   portal.on('media', d => { if (on && d.to === on.id) learn(d); });
@@ -182,6 +197,7 @@
   };
   // A file: its shape says what it is, its colour which device it is from.
   const sorts = {};
+  window.addEventListener('kn-note', () => touch());
   function sort(c, it, color, x, y, s) {
     const svg = PortalColour.fileIcon(PortalColour.kindOf(it.name, it.dir), color, s * 2);
     if (!sorts[svg]) { const img = sorts[svg] = new Image(); img.onload = touch; img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }
@@ -300,7 +316,7 @@
     if (big && here) halo(c, P, a => col(col_, a), .8);
     c.save();
     c.lineWidth = big ? 1.8 : 1.2;
-    const sought = !here && seen.look && seen.look.id === d.id && !seen.look.missed;
+    const sought = !here && PortalHome.sought(d, seen.look);
     if (!here && (sought || d.state !== 'asleep')) c.setLineDash([3, 4]);
     if (sought && !still) { c.lineDashOffset = -performance.now() / 45 % 7; setTimeout(touch, 40); }      // its edge runs round while it is looked for
     c.strokeStyle = col(col_, here || sought ? .95 : .4);
@@ -387,7 +403,8 @@
       oneScreen(c, d, ...now, i === at, 1);
       const cx = now[0] + now[2] / 2, room_ = i === at ? (crowd || all.length < 2 ? w * .7 : slots[i] + 14) : slots[i] + 12, size__ = i === at ? 15 : 12;
       const names = i === at || !crowd;
-      if (i === at && d.id === on.id) {
+      // Its name is the page's title. While a note lies over that, it stands here, for the pad below goes on moving this one.
+      if (i === at && d.id === on.id && !document.querySelector('.kn-n')) {
         if (d.power) { const probe = d.power.plugged ? 10 : d.power.charge <= 20 ? 36 : 19; power(c, d, cx - probe / 2, base + 24); }
       } else if (names) {
         c.font = SMALL[small](size__);
@@ -716,7 +733,7 @@
     return L;
   }
 
-  const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id);
+  const subtitle_ = () => PortalHome.subtitle(seen.devices, on.id, seen.look);
 
   const room = SC.room;
   SC.room = (W, H) => {
@@ -851,7 +868,7 @@
     ptr.clear();
     relay();
     calm();
-    if (key === 'room' && V.rt === 0 && on.id) speak();
+    if (on.id) speak();
     if (key === 'xpad') room_.show(on, out, fronts[on.id]); else room_.hide();
     awake(true);
   }
@@ -862,12 +879,16 @@
     window.portalLive = !!on.id;
     volume = wanted = null;
     heard = null;
+    paused = false;
+    plays();
     if (on.id) try { localStorage.setItem('portalPc', on.id); } catch (e) { /* kept for this run */ }
     fill();
     screen(key, drawerNo);
     if (key === 'orbit') follow();
-    portal.cmd('app_live', { on: !!on.id }).catch(() => {});
+    inUse();
   }
+  // The phone's volume buttons turn the one in use.
+  const inUse = () => { portal.cmd('app_live', { on: !!on.id, to: on.id, name: on.name }).catch(() => {}); };
 
   const usable = devices => (devices || []).filter(d => d.kind === 'computer' && d.mine && d.state === 'online');
   const preferred = () => {
@@ -955,7 +976,7 @@
     const next = preferred();
     if (next.id !== on.id) {
       const lost = on.id && !list.some(d => d.id === on.id) ? on.name : '';
-      if (!shown_) { on = next; return; }
+      if (!shown_) { on = next; heard = null; paused = false; plays(); inUse(); if (on.id) speak(); return; }
       if (on.id) { fingers.reset(); sender.drop(); }   // the computer lets go by itself when the link ends
       const room_ = scr === 'room' || !next.id;
       choose(next, room_ ? 'room' : scr, scr === 'room' ? V.rt : last);
@@ -1025,6 +1046,13 @@
     const b = e.target.closest('[data-l]'), what = b && b.dataset.l;
     if (what === 'fix') window.PortalLive.left('fix');
     if (what === 'screen' && on) { letGo(); portal.cmd('app_screen', { to: on.id, name: on.name, from: from(on.id) || undefined }).catch(x => problem(x.message)); }
+    if (what === 'play' && on && on.id) {
+      const now = !!(heard && heard.playing);
+      paused = now;
+      heard = Object.assign({}, heard, { playing: !now });       // at once; the computer says so a moment later
+      plays();
+      portal.cmd('media', { to: on.id, do: 'play' }).catch(x => problem(x.message));
+    }
     if (what === 'type' && on) { letGo(); portal.cmd('app_type', { to: on.id, name: on.name }).catch(x => problem(x.message)); }
   });
 

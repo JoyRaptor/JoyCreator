@@ -1,12 +1,32 @@
 //! The live service on real folders: several devices in one process, joined by lines that are slow, or cut at any moment.
+#[path = "live/lost.rs"]
+mod lost;
 #[path = "live/review2.rs"]
 mod review2;
 #[path = "live/review3.rs"]
 mod review3;
 #[path = "live/review3b.rs"]
 mod review3b;
+#[path = "live/happened.rs"]
+mod happened;
+#[path = "live/damaged.rs"]
+mod damaged;
 #[path = "live/review4.rs"]
 mod review4;
+#[path = "live/review5.rs"]
+mod review5;
+#[path = "live/review5b.rs"]
+mod review5b;
+#[path = "live/review5c.rs"]
+mod review5c;
+#[path = "live/review5d.rs"]
+mod review5d;
+#[path = "live/review5e.rs"]
+mod review5e;
+#[path = "live/review5f.rs"]
+mod review5f;
+#[path = "live/keeps.rs"]
+mod keeps;
 #[path = "live/full.rs"]
 mod full;
 use joyportal_sync::{disk::*, hub::*};
@@ -29,6 +49,9 @@ fn stuff(seed: u64, n: usize) -> Vec<u8> { let mut r = Rng(seed); let mut v = Ve
 struct Dev { hub: Hub, at: PathBuf, me: u64, name: &'static str, _ev: Mutex<Receiver<Event>> }
 struct Place(PathBuf);
 impl Drop for Place { fn drop(&mut self) { if !std::thread::panicking() { let _ = fs::remove_dir_all(&self.0); } } }
+/// Phones cannot tell whether somebody is still writing a file, so one that was saved a moment ago is left alone, and counts as news when the
+/// folder is given to somebody in that moment. A test that wrote its files just now waits for that.
+fn rested(d: &Dev) -> &Dev { if cfg!(unix) { std::thread::sleep(Duration::from_millis(700)); } d }
 fn place(name: &str) -> Place { let p = std::env::temp_dir().join(format!("joyportal-test-{name}-{}", std::process::id())); let _ = fs::remove_dir_all(&p); fs::create_dir_all(&p).unwrap(); Place(p) }
 fn dev(root: &Path, me: u64, name: &'static str) -> Dev {
     let at = root.join(name);
@@ -74,13 +97,15 @@ fn calm(devs: &[&Dev], f: &Fid, most: u64) -> Duration {
             let all: Vec<_> = devs.iter().map(|d| tree(&d.at)).collect();
             if all.windows(2).all(|w| w[0] == w[1]) { return t.elapsed(); }
         }
-        if t.elapsed() > Duration::from_secs(most * SLOW) { for (d, s) in devs.iter().zip(&st) { println!("{}: {:?}\n   {}", d.name, State { with: s.with.clone(), ..s.clone() }, short(&tree(&d.at)).chars().take(3000).collect::<String>()); } panic!("not the same after {most} s"); }
+        if t.elapsed() > wait(most) { for (d, s) in devs.iter().zip(&st) { println!("{}: {:?}\n   {}", d.name, State { with: s.with.clone(), ..s.clone() }, short(&tree(&d.at)).chars().take(3000).collect::<String>()); } panic!("not the same after {:?}", wait(most)); }
         std::thread::sleep(Duration::from_millis(15 * SLOW));
     }
 }
 /// A phone is slower, and there the tests hinder each other more: they look less often and wait longer.
 const SLOW: u64 = if cfg!(target_os = "android") { 4 } else { 1 };
-fn until(what: &str, most: u64, f: impl Fn() -> bool) -> Duration { let t = Instant::now(); while !f() { assert!(t.elapsed() < Duration::from_secs(most * SLOW), "waited {} s for: {what}", most * SLOW); std::thread::sleep(Duration::from_millis(3 * SLOW)); } t.elapsed() }
+/// `WAIT=3`: other things run on this machine too, so wait three times as long before something counts as wrong.
+fn wait(s: u64) -> Duration { Duration::from_secs(s * SLOW * get("WAIT", 1).max(1)) }
+fn until(what: &str, most: u64, f: impl Fn() -> bool) -> Duration { let t = Instant::now(); while !f() { assert!(t.elapsed() < wait(most), "waited {:?} for: {what}", wait(most)); std::thread::sleep(Duration::from_millis(3 * SLOW)); } t.elapsed() }
 fn offered(d: &Dev, f: &Fid) -> Offer { until("the offer", 10, || d.hub.offers().iter().any(|o| o.id == *f)); d.hub.offers().into_iter().find(|o| o.id == *f).unwrap() }
 fn put(d: &Dev, p: &str, b: &[u8]) { let p = d.at.join(p); fs::create_dir_all(p.parent().unwrap()).unwrap(); fs::write(p, b).unwrap(); }
 
@@ -91,7 +116,7 @@ fn a_first_day() {
     let (a, b, c) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"), dev(&r.0, 3, "Tablet"));
     put(&a, "notes/today.md", b"hello");
     put(&a, "big.psd", &stuff(1, 20_000_000));
-    let f = a.hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     let ab = cable(&a, &b, 0);
     let o = offered(&b, &f);
     assert_eq!((o.name.as_str(), o.from, o.mode), ("Art", 1, Mode::Same));
@@ -194,7 +219,7 @@ fn a_safe_copy() {
     let r = place("copy");
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     for i in 0..30 { put(&a, &format!("DCIM/{i}.jpg"), &stuff(i, 100_000)); }
-    let f = a.hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Give, &[2]).unwrap();
     let _l = cable(&a, &b, 0);
     let o = offered(&b, &f);
     assert_eq!(o.mode, Mode::Keep);
@@ -231,7 +256,7 @@ fn a_leaving_out() {
     put(&a, ".obsidian/app.json", b"settings");
     put(&a, "Films/long.mp4", &stuff(1, 300_000));
     put(&a, "note.md", b"note");
-    let f = a.hub.add(&a.at, "Vault", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Vault", Mode::Same, &[2]).unwrap();
     let _l = cable(&a, &b, 0);
     put(&b, ".obsidian/workspace.json", b"windows on the phone");
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
@@ -278,7 +303,7 @@ fn a_asking() {
     assert!(c.files == 101 && c.bytes > 100_000 && c.room > 0, "{c:?}");
     assert_eq!(a.hub.count(&a.at, &["*.mp4".into()]).files, 100);
     assert!(!a.at.join(".joy-portal").exists(), "only asking left something behind");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     assert!(a.hub.check(&a.at).is_err() && a.hub.check(&a.at.join("n")).is_err() && a.hub.check(&r.0.join("nowhere")) == Err(Refuse::NotThere));
     let _l = cable(&a, &b, 0);
     // before accepting: 40 are here already
@@ -292,9 +317,10 @@ fn a_asking() {
     calm(&[&a, &b], &f, 20);
     assert_eq!(a.hub.state(&f).unwrap().with[0].lacks, Some((0, 0)));
     // vanished on the phone, asked and answered on the laptop
-    fs::remove_dir_all(b.at.join("n")).unwrap();
+    fs::rename(b.at.join("n"), r.0.join("away 1")).unwrap(); // all at once: a deletion that falters is a small one first, and then a question about the rest
     let asks = |d: &Dev| d.hub.state(&f).unwrap().vanished;
-    until("the question on both", 10, || [&a, &b].iter().all(|d| asks(d).first().is_some_and(|v| v.files == 100 && v.names.len() == 100 && v.device == 2 && v.when > 0)));
+    let t = Instant::now();
+    while !([&a, &b].iter().all(|d| asks(d).first().is_some_and(|v| v.files == 100 && v.names.len() == 100 && v.device == 2 && v.when > 0))) { assert!(t.elapsed() < wait(10), "the question on both: {:?}, here {} there {}", [&a, &b].map(|d| asks(d).iter().map(|v| (v.files, v.names.len(), v.device, v.when)).collect::<Vec<_>>()), tree(&a.at).len(), tree(&b.at).len()); std::thread::sleep(Duration::from_millis(3)); }
     let old = asks(&a)[0].clone();
     // more vanish before he answers: the answer counts for what he saw
     fs::remove_file(b.at.join("film.mp4")).unwrap();
@@ -307,8 +333,9 @@ fn a_asking() {
     until("all back", 20, || b.at.join("film.mp4").exists() && b.at.join("n/99.txt").exists());
     until("no question any more", 10, || asks(&a).is_empty() && asks(&b).is_empty());
     calm(&[&a, &b], &f, 20);
-    fs::remove_dir_all(b.at.join("n")).unwrap();
-    until("the question again", 10, || asks(&a).first().is_some_and(|v| v.files == 100));
+    fs::rename(b.at.join("n"), r.0.join("away 2")).unwrap();
+    let t = Instant::now();
+    while !asks(&a).first().is_some_and(|v| v.files == 100) { assert!(t.elapsed() < wait(10), "the question again: {:?}, here {} there {}", [&a, &b].map(|d| asks(d).iter().map(|v| (v.files, v.names.len(), v.device, v.when)).collect::<Vec<_>>()), tree(&a.at).len(), tree(&b.at).len()); std::thread::sleep(Duration::from_millis(3)); }
     a.hub.allow(&f, &asks(&a)[0].clone(), true);
     until("deleted everywhere", 20, || !a.at.join("n/5.txt").exists() && !a.at.join("n/99.txt").exists());
     calm(&[&a, &b], &f, 20);
@@ -374,7 +401,7 @@ fn a_dropped_device() {
     let mut all = vec![];
     for k in 0..3 {
         for i in 0..6 { put(&a, &format!("{k}/{i}.bin"), &stuff(k * 10 + i, 2_000_000)); }
-        let f = a.hub.add(&a.at.join(k.to_string()), &format!("F{k}"), Mode::Same, &[2]).unwrap();
+        let f = rested(&a).hub.add(&a.at.join(k.to_string()), &format!("F{k}"), Mode::Same, &[2]).unwrap();
         b.hub.accept(&offered(&b, &f), &b.at.join(k.to_string())).unwrap();
         all.push(f);
     }
@@ -385,7 +412,7 @@ fn a_dropped_device() {
     assert!((1..=5).contains(&most)); // the three are not asked at the same moment
     for f in &all { calm_at(&a, &b, f); }
     put(&a, "3/x.txt", b"x");
-    let g = a.hub.add(&a.at.join("3"), "F3", Mode::Same, &[2]).unwrap();
+    let g = rested(&a).hub.add(&a.at.join("3"), "F3", Mode::Same, &[2]).unwrap();
     offered(&b, &g);
     b.hub.drop_device(1).unwrap();
     assert!(b.hub.offers().is_empty() && b.hub.folders().iter().all(|f| f.with.is_empty() && f.without.contains(&1)));
@@ -452,7 +479,7 @@ fn many_files() {
     let n = get("FILES", 50_000);
     for i in 0..n { let p = a.at.join(format!("{}/{}", i % 50, i / 50 % 20)); if i < 1000 { fs::create_dir_all(&p).unwrap(); } fs::write(p.join(format!("note {i}.md")), stuff(i, 200 + (i % 3000) as usize)).unwrap(); }
     let t = Instant::now();
-    let f = a.hub.add(&a.at, "Many", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "Many", Mode::Same, &[2]).unwrap();
     until("the first look", 600, || a.hub.state(&f).unwrap().files == n);
     println!("{n} files: first look {:?}", t.elapsed());
     let _l = cable(&a, &b, 0);
@@ -463,6 +490,8 @@ fn many_files() {
         put(&a, "7/7/new.md", x.as_bytes());
         println!("one note: {:?}", until("the note", 60, || fs::read(b.at.join("7/7/new.md")).is_ok_and(|b| b == x.as_bytes())));
     }
+    // it is known there only when it has been written down that it came
+    until("written down", 60, || b.hub.state(&f).unwrap().now == Now::Same);
     fs::remove_file(b.at.join("7/7/new.md")).unwrap();
     println!("one deletion: {:?}", until("the deletion", 60, || !a.at.join("7/7/new.md").exists()));
     a.hub.stop();
@@ -482,7 +511,7 @@ fn a_second_program() {
     let r = place("twice");
     let a = dev(&r.0, 1, "Laptop");
     put(&a, "x.md", b"x");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     until("the first look", 10, || a.hub.state(&f).unwrap().files == 1);
     assert!(Hub::start(&r.0.join("Laptop-app"), 1, "Laptop").is_err(), "two programs with one list of folders");
     // with a list of its own it may run, but not keep the same folder
@@ -501,7 +530,7 @@ fn pair(name: &str, files: &[(&str, &[u8])]) -> (Place, Dev, Dev, Fid, Cable) {
     let r = place(name);
     let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
     for (p, x) in files { put(&a, p, x); }
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     let c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 30);
@@ -549,7 +578,7 @@ fn r01_accepted_again() {
     // the same if the person adds it by hand, without anybody else there
     a.hub.forget(&f).unwrap();
     fs::remove_file(a.at.join("painting 3.kra")).unwrap();
-    assert_eq!(a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap(), f);
+    assert_eq!(rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap(), f);
     calm(&[&a, &b], &f, 20);
     assert_eq!((tree(&a.at).len(), tree(&b.at).len()), (15, 15));
     stops(&[&a, &b]);
@@ -594,7 +623,7 @@ fn r04_giving_up() {
     let r = place("r04");
     let (a, b, c) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Tablet"), dev(&r.0, 3, "Phone"));
     put(&a, "x.md", b"x");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     let _ab = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 20);
@@ -962,7 +991,7 @@ fn r09_r10_names() {
     let long = format!("{}.md", "n".repeat(246));
     let greek = format!("{}.md", "\u{3b1}".repeat(if cfg!(windows) { 146 } else { 126 })); // no more fits on Android
     put(&a, &long, b"start");
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     let c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     calm(&[&a, &b], &f, 20);
@@ -1007,7 +1036,7 @@ fn r11_joining() {
     put(&a, "paint.kra", &stuff(1, 50_000));
     put(&b, "zeros.bin", &[0; 5000]);
     put(&b, "paint.kra", &[0; 50_000]);
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2]).unwrap();
     let _c = cable(&a, &b, 0);
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
     until("the notes", 25, || tree(&b.at).len() == 7);
@@ -1067,8 +1096,8 @@ fn r13_one_place() {
     let (a, b) = (dev(&r.0, 1, "Phone"), dev(&r.0, 2, "Laptop"));
     put(&a, "photo.jpg", b"photo");
     put(&b, "diary.md", b"diary");
-    let f = a.hub.add(&a.at, "Photos", Mode::Same, &[2]).unwrap();
-    assert!(a.hub.add(&a.at, "Photos", Mode::Same, &[2]).is_err());
+    let f = rested(&a).hub.add(&a.at, "Photos", Mode::Same, &[2]).unwrap();
+    assert!(rested(&a).hub.add(&a.at, "Photos", Mode::Same, &[2]).is_err());
     let notes = b.hub.add(&b.at, "Notes", Mode::Same, &[]).unwrap();
     let _c = cable(&a, &b, 0);
     let o = offered(&b, &f);
@@ -1124,7 +1153,7 @@ fn walk(p: &Path) -> u64 { fs::read_dir(p).into_iter().flatten().flatten().map(|
 fn r15_small_things_only() {
     let r = place("r15");
     let (a, b, c) = (dev(&r.0, 1, "PC"), dev(&r.0, 2, "Phone"), dev(&r.0, 3, "Tablet"));
-    let f = a.hub.add(&a.at, "F", Mode::Same, &[2, 3]).unwrap();
+    let f = rested(&a).hub.add(&a.at, "F", Mode::Same, &[2, 3]).unwrap();
     let (_x, _y) = (cable(&a, &b, 0), cable(&a, &c, 0));
     for d in [&b, &c] { d.hub.accept(&offered(d, &f), &d.at).unwrap(); }
     calm(&[&a, &b, &c], &f, 20);

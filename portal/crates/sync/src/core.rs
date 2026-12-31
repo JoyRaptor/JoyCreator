@@ -143,8 +143,8 @@ impl Rec {
     }
     fn miss(&mut self, d: Dot) -> bool { if self.missed.contains(&d) { return false; } self.missed.push(d); if self.missed.len() > 32 { self.missed.remove(0); } true }
     /// Whoever had these contents in hand has given them up: of these places, none speaks for them any more.
-    fn unclaim(&mut self, seen: &[Dot], d: Dot, h: &Hash) {
-        if !self.dead.iter().any(|b| b.hash == *h) { return; }
+    fn unclaim(&mut self, seen: &[Dot], d: Dot, h: &Hash) { if self.dead.iter().any(|b| b.hash == *h) { self.let_go(seen, d, h); } }
+    fn let_go(&mut self, seen: &[Dot], d: Dot, h: &Hash) {
         let mut with = BTreeSet::new();
         let over: Vec<Dot> = self.place.live.iter().filter(|p| seen.contains(&p.0) && matches!(&p.1, Place::At { with, .. } if with.contains(h))).map(|p| { if let Place::At { with: w, .. } = &p.1 { with.extend(w.iter().filter(|x| *x != h)); } p.0 }).collect();
         // also where nothing else is to be seen any more: a claim that stays would call these contents back again and again
@@ -163,14 +163,35 @@ impl Rec {
         }
         v
     }
+    /// Whether these contents should lie somewhere.
+    pub(crate) fn wants(&self, h: &Hash) -> bool { self.placed() && self.shown(h) && self.body.live.iter().any(|b| b.1.hash == *h) }
+    /// The run and the number of the change that made these contents.
+    pub(crate) fn written_in(&self, h: &Hash) -> (u64, u64) { self.body.live.iter().find(|b| b.1.hash == *h).map_or((0, 0), |b| (b.0.life, b.0.seq)) }
+    /// The device that made these contents, by its number; 0 if they are not known. Not always the one that said them last: whoever
+    /// deletes one of two equal files says the other once more.
+    pub(crate) fn written_by(&self, h: &Hash) -> u64 { self.body.live.iter().find(|b| b.1.hash == *h).map_or(0, |b| b.1.by) }
+    /// The run in which it got this name; 0 if nobody gave it, because it only made room for another file.
+    pub(crate) fn named_in(&self, path: &str) -> u64 {
+        // somebody else may write the folder with other capitals
+        let by = |same: &dyn Fn(&str) -> bool| self.place.live.iter().find(|p| matches!(&p.1, Place::At { path: q, with } if same(q) && !with.is_empty())).map(|p| p.0.life);
+        by(&|q| q == path).or_else(|| by(&|q| key(q) == key(path))).unwrap_or(0)
+    }
+    /// The run in which these contents were deleted; 0 if that was not written down, because only one of two versions went.
+    pub(crate) fn gone_in(&self, h: &Hash) -> u64 {
+        let by = |all: bool| self.place.live.iter().find(|p| matches!(&p.1, Place::Gone { over, .. } if all || over.contains(h))).map(|p| p.0.life);
+        // or somebody changed it first and then deleted it
+        by(false).or_else(|| by(true).filter(|_| self.path().is_none() && self.past.contains(&short(h)) && !self.dead.iter().any(|b| b.hash == *h))).unwrap_or(0)
+    }
     fn placed(&self) -> bool { self.place.live.iter().any(|p| matches!(p.1, Place::At { .. })) }
     fn covered(&self, h: &Hash) -> bool { self.place.live.iter().any(|p| matches!(&p.1, Place::Gone { over, .. } if over.contains(h))) }
     /// Whether somebody really deleted these contents, and did not only give up looking for them.
     fn deleted(&self, h: &Hash) -> bool { self.place.live.iter().any(|p| matches!(&p.1, Place::Gone { over, .. } if over.contains(h)) && !self.missed.contains(&p.0)) }
+    /// What says that these contents are gone.
+    fn gone_over(&self, h: &Hash) -> Vec<Dot> { self.place.live.iter().filter(|p| matches!(&p.1, Place::Gone { over, .. } if over.contains(h))).map(|p| p.0).collect() }
     /// Whether these contents are to be seen: nobody deleted them, or somebody else had them in hand at the same time.
     fn shown(&self, h: &Hash) -> bool { !self.covered(h) || self.place.live.iter().any(|p| matches!(&p.1, Place::At { with, .. } if with.contains(h))) }
     /// Where it should be, or nothing if it is deleted.
-    fn path(&self) -> Option<&str> {
+    pub(crate) fn path(&self) -> Option<&str> {
         if !self.dir && !self.body.live.iter().any(|b| self.shown(&b.1.hash)) { return None; }
         let at = self.place.live.iter().rev().find_map(|p| match &p.1 { Place::At { path, .. } => Some(path.as_str()), _ => None });
         if at.is_some() || self.dir { return at; }
@@ -191,10 +212,11 @@ impl Rec {
         v
     }
     /// Somebody puts it there, with these contents in hand. If that ends a deletion, what was deleted stays deleted.
-    fn set_at(&mut self, over: &[Dot], d: Dot, path: &str, with: Hash, no: bool) { self.put_at(over, d, path, with, no, true) }
+    fn set_at(&mut self, over: &[Dot], d: Dot, path: &str, with: Hash, no: bool) { self.put_at(over, d, path, with, no, true, false) }
     /// `person`: somebody has it in hand, so it stays even if somebody else deletes it at the same time.
-    fn put_at(&mut self, over: &[Dot], d: Dot, path: &str, with: Hash, no: bool, person: bool) {
-        let hidden = self.covered(&with);
+    fn put_at(&mut self, over: &[Dot], d: Dot, path: &str, with: Hash, no: bool, person: bool, any: bool) {
+        // a deletion that this very step ends does not count any more
+        let hidden = self.place.live.iter().any(|p| (!over.contains(&p.0) || any) && matches!(&p.1, Place::Gone { over, .. } if over.contains(&with)));
         let gone: Vec<Dot> = self.body.live.iter().filter(|b| self.place.live.iter().any(|p| over.contains(&p.0) && matches!(&p.1, Place::Gone { over, .. } if b.1.hash != with && over.contains(&b.1.hash))) && (!self.claimed(&b.1.hash) || no)).map(|b| b.0).collect();
         if gone.len() < self.body.live.len() { for b in self.body.live.clone() { if gone.contains(&b.0) { self.bury(&b.1); } } self.body.drop(&gone); }
         let mut all = if no { vec![with] } else { self.claims(over, with) };
@@ -297,7 +319,7 @@ pub struct Item {
     /// The device it was made on.
     pub by: u64,
     dots: Vec<Dot>,
-    place: Vec<Dot>,
+    pub(crate) place: Vec<Dot>,
     main: bool,
 }
 /// One thing to do on the disk.
@@ -375,6 +397,8 @@ pub struct Asked {
 pub struct Learned {
     /// Changes taken in.
     pub changes: usize,
+    /// So many damaged files wait, see [`Damage`](crate::engine::Damage).
+    pub odd: usize,
     /// So many files vanished at once that nothing was taken in; see [`Engine::ask`](crate::engine::Engine::ask).
     pub held: usize,
     /// So many more files wait for an answer now.
@@ -428,8 +452,12 @@ pub struct Core {
     pub tell: BTreeSet<Id>,
     /// This device keeps a safe copy: what is deleted elsewhere stays here.
     pub keep: bool,
+    /// Files of a safe copy that made room for others, and the name they got by that. Nobody renamed them.
+    pub aside: BTreeMap<Id, String>,
     /// This device gives and another keeps a safe copy: a file that disappears here must not be taken for one that was renamed and changed.
     pub gives: bool,
+    /// All share here, but one of the others only receives and never deletes: the same care for its sake.
+    pub kept: bool,
     /// This system gives the number of a deleted file to the next new one, so an equal number alone does not mean the same file.
     pub reused: bool,
     /// What is left out here. Set it with [`leave_out`](Self::leave_out).
@@ -445,6 +473,20 @@ pub struct Core {
     pub new_asked: bool,
     /// Whatever is missing at this look is asked about; and the time now.
     pub asking: Option<i64>,
+    /// Deleted here just now.
+    pub dropped: BTreeSet<(Id, Hash)>,
+    /// What this device wrote down in each of these runs after that number, nobody else has heard of.
+    pub alone: BTreeMap<u64, u64>,
+    /// Of those that are asked about, the ones that did not vanish: what lies in their place was damaged. With what lies there.
+    pub odd: BTreeMap<(String, Id), (Stat, Hash)>,
+    /// These contents lay or lie here in a file whose name they do not fit, and nobody minded. What such a file becomes is no damage.
+    pub strange: BTreeSet<Hash>,
+    /// Those of them that are not written down yet.
+    pub new_strange: Vec<Hash>,
+    /// So many pages of the list of what happened belong to what is known here. A crash can leave more of them on the disk.
+    pub pages: u64,
+    /// These lie under another name than before, and what is in them does not fit the old one: they are not taken for that file.
+    pub not_it: BTreeSet<String>,
     /// This folder was not kept for a while and is kept again: whatever lies here now is there because a person wants it there, and what
     /// is missing is only missing. Ends with the first look.
     pub again: bool,
@@ -460,6 +502,12 @@ impl Core {
 
     /// Whether this file is left out here.
     pub fn left_out_there(&self, r: &Rec) -> bool { r.path().is_some_and(|p| self.skip.has(&key(p))) }
+    /// Of each run the last change that is known here.
+    pub fn known(&self) -> BTreeMap<u64, u64> {
+        let mut m = BTreeMap::new();
+        for r in self.recs.values() { for (l, s) in r.body.seen.iter().chain(&r.place.seen) { let x = m.entry(*l).or_insert(0); *x = (*x).max(*s); } }
+        m
+    }
     /// Whether it is not deleted.
     pub fn is_somewhere(&self, r: &Rec) -> bool { r.path().is_some() }
     /// Says what is left out here. What lies there already stays there, but is not looked at any more and belongs to this device alone.
@@ -492,7 +540,8 @@ impl Core {
         let ids: BTreeSet<Id> = self.asked.files.keys().map(|k| k.1).collect();
         let here: BTreeSet<(Id, Hash)> = self.index.values().filter(|e| ids.contains(&e.id)).map(|e| (e.id, e.hash)).collect();
         let n = self.asked.files.len();
-        self.asked.files.retain(|_, e| !here.contains(&(e.id, e.hash)));
+        // where something damaged lies it is one all the same
+        self.asked.files.retain(|at, e| !here.contains(&(e.id, e.hash)) || self.odd.contains_key(at) && !self.flaw.is(82));
         self.new_asked |= n > self.asked.files.len();
     }
     /// A folder that was deleted along with its files goes for good as soon as nothing from it is asked about any more, unless somebody
@@ -522,6 +571,38 @@ impl Core {
         let gone: BTreeSet<(String, Id)> = second.iter().chain(main.iter().filter(|_| self.flaw.is(55))).map(|x| x.0.0.clone()).collect();
         if !gone.is_empty() { self.answer(&gone, &|_| false); }
         self.rename_asked(main.into_iter().map(|x| x.0).collect());
+    }
+    /// What lies in the place of this file is damaged: a person is asked about it, as if it had vanished.
+    pub fn doubt(&mut self, k: &str, now: i64, s: Stat, h: Hash) {
+        let Some(e) = self.take_entry(k) else { return };
+        if self.asked.files.is_empty() { self.asked.since = now; }
+        self.odd.insert((k.into(), e.id), (s, h));
+        self.ask_about(k.into(), e);
+    }
+    /// What was in this file lies under another name now, and is damaged: the same.
+    pub fn vanished(&mut self, k: &str, now: i64) {
+        let Some(e) = self.take_entry(k) else { return };
+        if self.asked.files.is_empty() { self.asked.since = now; }
+        self.ask_about(k.into(), e);
+    }
+    /// These contents do not fit the name of their file, and that is all right.
+    pub fn is_strange(&mut self, h: Hash) { if self.strange.insert(h) { self.new_strange.push(h); } }
+    /// It is no question any more: the next look takes in what lies there now like any other change.
+    pub fn right(&mut self, at: &(String, Id)) {
+        self.odd.remove(at);
+        let Some(e) = self.asked.files.remove(at) else { return };
+        self.new_asked = true;
+        let e = self.put_again(e);
+        self.put_entry(e);
+        if self.asked.files.is_empty() { self.asked = Asked::default(); }
+    }
+    /// The person says that it is right as it lies there now, damaged or not: it is taken in like any other change.
+    pub fn accept(&mut self, at: &(String, Id), s: Stat, h: Hash) {
+        let Some(old) = self.asked.files.get(at).map(|e| e.hash) else { return };
+        self.is_strange(h);
+        self.right(at);
+        self.take_in(&at.0, Body { hash: h, size: s.size, mtime: s.mtime, by: self.me }, s);
+        self.hold_twins(&BTreeSet::from([old]), &BTreeSet::new());
     }
     fn ask_about(&mut self, k: String, mut e: Entry) {
         self.new_asked = true;
@@ -558,7 +639,10 @@ impl Core {
             // where this device only gives, the other one keeps the old file beside the new one, so it is never a new version of it
             // and what lay here already under another name was not written just now
             let moved = same.is_none() && known.get_or_insert_with(|| self.index.values().map(|e| e.hash).collect()).contains(&f.2.hash);
-            if same.is_none() && (self.gives || moved || self.young.as_ref().is_some_and(|y| self.asked.files.get(&a).is_some_and(|e| !y.contains(&(e.id, e.hash))))) { aside.push((a, k.split('/').count())); continue; }
+            // nor is it known what this is a new version of, if another version of that very file was to be put here: a power cut may have made
+            // this device forget that it was
+            let coming = same.is_none() && !self.flaw.is(106) && self.recs.get(&a.1).is_some_and(|r| r.body.live.iter().any(|b| b.1.hash != self.asked.files[&a].hash && r.shown(&b.1.hash) && !self.index.values().any(|e| e.id == a.1 && e.hash == b.1.hash)));
+            if same.is_none() && (coming || self.gives || self.kept && !self.flaw.is(99) || moved || self.young.as_ref().is_some_and(|y| self.asked.files.get(&a).is_some_and(|e| !y.contains(&(e.id, e.hash))))) { aside.push((a, k.split('/').count())); continue; }
             self.new_asked = true;
             if let Some(e) = self.asked.files.remove(&a) { let e = self.put_again(e); self.put_entry(e); }
         }
@@ -585,7 +669,7 @@ impl Core {
             let to = format!("{to}{}", &e.path[cut..]);
             let d = self.dot();
             // that is not a person who has it in hand: if somebody deletes it at the same time, it goes
-            if let Some(r) = self.recs.get_mut(&e.id) { let over = e.places(r); r.put_at(&over, d, &to, e.hash, false, self.flaw.is(58)); self.new_recs.insert(e.id); }
+            if let Some(r) = self.recs.get_mut(&e.id) { let over = e.places(r); r.put_at(&over, d, &to, e.hash, false, self.flaw.is(58), self.flaw.is(97)); self.new_recs.insert(e.id); }
             (e.path, e.place) = (to, vec![d]);
             self.asked.files.insert((key(&e.path), e.id), e);
         }
@@ -661,7 +745,7 @@ impl Core {
             Some(x) => x.join(r),
             None => { self.recs.insert(id, r.clone()); true }
         };
-        if changed { self.new_recs.insert(id); self.mend(&id); self.have_it(&id); }
+        if changed { self.new_recs.insert(id); self.mend(&id); self.still_held(&id); self.have_it(&id); }
         changed
     }
     /// Whether this version is gone only because somebody could not find it, and not because a person wanted that.
@@ -683,12 +767,70 @@ impl Core {
         let mine: Vec<String> = self.index.iter().filter(|(_, e)| e.id == *id && self.given_up(r, e)).map(|e| e.0.clone()).collect();
         for k in mine { self.hold(&k); }
     }
+    /// Somebody gave up looking for contents that lie here as another file, and that one is about to go: then they are what was looked for.
+    pub fn found_here(&mut self) {
+        // Or as that very file: it was asked about when the news came, or had only just been put here before a power cut. Looked at once more
+        // before anything is taken away.
+        if !self.flaw.is(103) {
+            let given: Vec<Id> = self.recs.iter().filter(|(_, r)| !r.missed.is_empty()).map(|r| *r.0).collect();
+            for id in given { self.have_it(&id); }
+        }
+        if self.keep || self.flaw.is(91) { return; }
+        let mut all: Vec<(Id, Hash, String)> = vec![];
+        // also where somebody else has made a new file of that name since: then these are a second version of it
+        for (id, r) in self.recs.iter().filter(|(_, r)| !r.missed.is_empty() && (r.path().is_none() || !self.flaw.is(93))) {
+            let Some(at) = r.path().or_else(|| r.place.live.iter().find_map(|p| if let Place::Gone { path, .. } = &p.1 { Some(path.as_str()) } else { None })) else { continue };
+            all.extend(r.body.live.iter().filter(|b| r.missed.contains(&sought(&b.1.hash)) && !r.deleted(&b.1.hash) && !r.shown(&b.1.hash)).map(|b| (*id, b.1.hash, at.to_string())));
+        }
+        for (id, h, at) in all {
+            let alone = self.recs.get(&id).is_none_or(|r| r.path().is_none());
+            if self.index.values().any(|e| e.id == id && (alone || e.hash == h)) { continue; }
+            let Some(k) = self.index.iter().find(|(_, e)| e.hash == h && self.recs.get(&e.id).is_none_or(|r| !r.wants(&h))).map(|x| x.0.clone()) else { continue };
+            let Some(mut e) = self.take_entry(&k) else { continue };
+            let d = self.dot();
+            let Some(r) = self.recs.get_mut(&id) else { continue };
+            let over = if alone { r.place.dots() } else { r.gone_over(&h) };
+            r.set_at(&over, d, &at, h, false);
+            (e.id, e.dots, e.place, e.main) = (id, r.body.live.iter().filter(|b| b.1.hash == h).map(|b| b.0).collect(), vec![d], alone);
+            self.new_recs.insert(id);
+            self.put_entry(e);
+        }
+    }
+    /// Whether somebody only gave up looking for these contents, and nobody deleted them.
+    /// Also if somebody has made a new file of that name since, and they gave way to it without anybody changing them, or if the file goes on
+    /// with another version. What a person replaced on purpose stays replaced, see [`Core::given_up`].
+    pub(crate) fn only_missed(&self, id: &Id, h: &Hash) -> bool {
+        let gave_way = |r: &Rec| r.missed.contains(&sought(h)) && !self.flaw.is(104) && if r.dead.iter().any(|b| b.hash == *h) { true } else { !r.past.contains(&short(h)) && !self.flaw.is(105) };
+        !self.flaw.is(92) && self.recs.get(id).is_some_and(|r| !r.missed.is_empty() && !r.deleted(h) && if r.body.live.iter().any(|b| b.1.hash == *h) { !r.shown(h) } else { gave_way(r) })
+    }
+    pub(crate) fn as_item(id: Id, path: String, hash: Hash, size: u64, mtime: i64) -> Item { Item { id, path, hash, size, mtime, by: 0, dots: vec![], place: vec![], main: true } }
+    /// Somebody gave up looking for contents that this device had only put out of the way for a moment, and has at hand: they are not lost,
+    /// and go where they were to go.
+    pub(crate) fn still_have(&mut self, id: &Id, it: &Item) {
+        let (d, d2) = (self.dot(), self.dot());
+        let Some(r) = self.recs.get_mut(id) else { return };
+        let (over, at) = (r.gone_over(&it.hash), r.path().unwrap_or(&it.path).to_string());
+        r.set_at(&over, d, &at, it.hash, false);
+        if !r.body.live.iter().any(|b| b.1.hash == it.hash) && !r.dead.iter().any(|b| b.hash == it.hash) { r.body.write(&[], d2, Body { hash: it.hash, size: it.size, mtime: it.mtime, by: self.me }); }
+        self.new_recs.insert(*id);
+        self.mend(id);
+    }
     /// Somebody has contents in hand that gave way elsewhere to a new file of the same name, without anybody changing them: they are
     /// a version again.
     fn mend(&mut self, id: &Id) {
         let Some(r) = self.recs.get(id).filter(|r| !r.dead.is_empty() && !self.flaw.is(21)) else { return };
         let back: Vec<Body> = r.dead.iter().filter(|b| !r.body.live.iter().any(|l| l.1.hash == b.hash) && r.place.live.iter().any(|p| matches!(&p.1, Place::At { with, .. } if with.contains(&b.hash)))).cloned().collect();
         for b in back { let d = self.dot(); if let Some(r) = self.recs.get_mut(id) { r.body.write(&[], d, b); } self.new_recs.insert(*id); }
+    }
+
+    /// Somebody renamed or saved a file here, while somebody else changed it first and then deleted it. What was deleted there is not what
+    /// lies here: this stays, or it would be gone although a person had it in hand. In an empty file there is nothing to lose.
+    fn still_held(&mut self, id: &Id) {
+        let Some(r) = self.recs.get(id).filter(|r| !r.dir && r.path().is_none() && !self.keep && !self.flaw.is(102)) else { return };
+        let mine: Vec<(Dot, Hash)> = r.place.live.iter().filter_map(|p| match &p.1 { Place::At { with, .. } => Some(with.iter().filter(|h| !r.body.live.iter().any(|b| b.1.hash == **h)).map(|h| (p.0, *h)).collect::<Vec<_>>()), _ => None }).flatten().collect();
+        if mine.is_empty() { return; }
+        let here: Vec<String> = self.index.iter().filter(|(_, e)| e.id == *id && e.size > 0 && mine.iter().any(|(d, h)| *h == e.hash && e.place.contains(d))).map(|x| x.0.clone()).collect();
+        for k in here { self.hold(&k); }
     }
 
     // ---------- what the person did here ----------
@@ -698,14 +840,22 @@ impl Core {
         let Some(e) = self.index.get_mut(k) else { return };
         let r = self.recs.entry(e.id).or_default();
         let claim = r.path().unwrap_or(&e.path).to_string();
-        if (!r.placed() || r.covered(&body.hash)) && !self.flaw.is(2) { let all = r.place.dots(); r.set_at(&all, d2, &claim, body.hash, self.flaw.is(29)); e.place = vec![d2]; }
+        let deleted = (!r.placed() || r.covered(&body.hash)) && !self.flaw.is(2);
+        if deleted && self.flaw.is(88) { let all = r.place.dots(); r.set_at(&all, d2, &claim, body.hash, self.flaw.is(29)); e.place = vec![d2]; }
         let mut over = if self.flaw.is(3) { r.body.dots() } else { e.bodies(r) };
         // a safe copy keeps what it was given, whatever anybody does with the file over there
         let kept: Vec<Dot> = if self.keep { r.body.live.iter().filter(|b| b.1.by != self.me).map(|b| b.0).collect() } else { vec![] };
         over.retain(|d| !kept.contains(d));
         for l in r.body.live.clone() { if over.contains(&l.0) { r.remember(short(&l.1.hash)); } }
         r.body.write(&over, d, body.clone());
-        if e.hash != body.hash && !self.keep { let (seen, old) = (e.places(r), e.hash); r.unclaim(&seen, d3, &old); }
+        // it is there again. Only now, with the new contents beside them, can newer ones that somebody else deleted stay deleted
+        if deleted && !self.flaw.is(88) { let all = r.place.dots(); r.set_at(&all, d2, &claim, body.hash, self.flaw.is(29)); e.place = vec![d2]; }
+        if e.hash != body.hash && !self.keep {
+            let (seen, old) = (e.places(r), e.hash);
+            // They were deleted once and brought back, and now they are replaced. Somebody who only knows of the deletion may have used the
+            // name again: then nothing here may speak for them any more, or they would come back as one version too many
+            if r.covered(&old) && !self.flaw.is(73) { r.let_go(&seen, d3, &old); } else { r.unclaim(&seen, d3, &old); }
+        }
         r.time.live.clear();
         (e.hash, e.size, e.mtime, e.dots, e.stat) = (body.hash, body.size, body.mtime, vec![d], stat);
         self.new_recs.insert(e.id);
@@ -721,20 +871,42 @@ impl Core {
         self.new_recs.insert(e.id);
         self.new_index.insert(k.into());
     }
-    fn moved(&mut self, from: &str, to: &str, stat: Stat) { if let Some(e) = self.take_entry(from) { self.move_it(e, to, stat); } }
-    fn move_it(&mut self, mut e: Entry, to: &str, stat: Stat) {
-        if !e.main { // a second version got a name of its own: from now on it is a file of its own
+    /// Everything up to now is about to be told to somebody. Says whether that is news, and has to be written down first.
+    pub fn told(&mut self) -> bool { let now = BTreeMap::from([(self.life, self.seq)]); let news = self.alone != now; self.alone = now; news }
+    /// Whether nobody else can know this file yet, as it is now.
+    fn only_here(&self, r: &Rec) -> bool { !self.flaw.is(72) && !self.keep && !self.joining && !r.body.live.is_empty() && r.body.live.iter().map(|b| b.0).chain(r.place.live.iter().map(|p| p.0)).all(|d| self.alone.get(&d.life).is_some_and(|n| d.seq > *n)) }
+    fn moved(&mut self, from: &str, to: &str, stat: Stat, u: &mut Option<BTreeMap<String, BTreeSet<Id>>>) { if let Some(e) = self.take_entry(from) { self.move_it(e, to, stat, u); } }
+    /// `u`: the files that are not on this disk, if somebody has looked for them already.
+    fn move_it(&mut self, mut e: Entry, to: &str, stat: Stat, u: &mut Option<BTreeMap<String, BTreeSet<Id>>>) {
+        // if the other one was deleted meanwhile, this is simply the file, and it moves: else it would stay under the old name too
+        let alone = self.recs.get(&e.id).is_some_and(|r| !r.body.live.is_empty() && e.bodies(r).len() == r.body.live.len()) && !self.flaw.is(90);
+        if !e.main && !alone { // a second version got a name of its own: from now on it is a file of its own
             let body = Body { hash: e.hash, size: e.size, mtime: e.mtime, by: self.me };
-            if let Some(r) = self.recs.get_mut(&e.id) { let mine = e.bodies(r); if mine.len() < r.body.live.len() { r.body.drop(&mine); self.new_recs.insert(e.id); } }
+            let d = self.dot();
+            // and nothing here speaks for it any more under the old name, or it would come back there as well
+            if let Some(r) = self.recs.get_mut(&e.id) { let (mine, seen) = (e.bodies(r), e.places(r)); if mine.len() < r.body.live.len() { r.body.drop(&mine); if !self.flaw.is(94) { r.unclaim(&seen, d, &e.hash); } self.new_recs.insert(e.id); } }
             let mut u = self.unclaimed();
             return self.fresh(to, body, stat, &mut u);
+        }
+        // Nobody else knows it yet, so it was born under the name that it gets now. Every new note is called "Untitled" at first: if two
+        // devices make one while apart, and each gives its own a name, these are two files and not two versions of one
+        if key(to) != key(&e.path) && self.recs.get(&e.id).is_some_and(|r| self.only_here(r)) {
+            let body = Body { hash: e.hash, size: e.size, mtime: e.mtime, by: self.me };
+            let (id, k, h) = (e.id, key(&e.path), e.hash);
+            self.bury(e);
+            self.dropped.remove(&(id, h));
+            let mut all = u.take().unwrap_or_else(|| self.unclaimed());
+            if let Some(x) = all.get_mut(&k) { x.remove(&id); }
+            self.fresh(to, body, stat, &mut all);
+            *u = Some(all);
+            return;
         }
         let d = self.dot();
         let r = self.recs.entry(e.id).or_default();
         let over = e.places(r);
         r.set_at(&over, d, to, e.hash, self.flaw.is(29));
         self.new_recs.insert(e.id);
-        (e.path, e.place, e.stat) = (to.into(), vec![d], stat);
+        (e.path, e.place, e.stat, e.main) = (to.into(), vec![d], stat, true);
         self.put_entry(e);
     }
     /// A person has this file in hand and keeps it. That is said of its contents too: if somebody else changes or replaces the file at
@@ -763,6 +935,7 @@ impl Core {
         let d = self.dot();
         let Some(r) = self.recs.get_mut(&e.id) else { return };
         self.new_recs.insert(e.id);
+        if !self.flaw.is(66) { self.dropped.insert((e.id, e.hash)); }
         // of two versions one was deleted: the other stays and takes the plain name. The same if a newer one is on its way.
         let mine = e.bodies(r);
         // unless somebody else has put just this one somewhere: then only the place it had here goes
@@ -779,6 +952,38 @@ impl Core {
         // where somebody has another version of it in hand, that stays said
         let seen: Vec<Dot> = seen.into_iter().filter(|s| self.flaw.is(29) || !r.place.live.iter().any(|p| p.0 == *s && matches!(&p.1, Place::At { with, .. } if with.iter().any(|h| *h != e.hash && r.covered(h) && r.body.live.iter().any(|b| b.1.hash == *h))))).collect();
         r.place.write(&seen, d, Place::Gone { path, over });
+    }
+    /// This version goes, as if a person had deleted it here. The file itself is taken away with the next plan.
+    pub fn unmake(&mut self, e: Entry) { self.bury(e); }
+    /// What a person sees in the list as lying there, although its contents may still be on their way: then not what lies here so far
+    /// counts, but what will.
+    pub fn as_listed(&self, id: Id, path: &str, hash: &Hash, view: &BTreeMap<String, Item>) -> Option<Entry> {
+        let k = key(path);
+        if let Some(e) = self.index.get(&k).filter(|e| e.id == id && (e.hash == *hash || self.flaw.is(74))) { return Some(e.clone()); }
+        let i = view.get(&k).filter(|i| i.id == id && i.hash == *hash && !self.flaw.is(74))?;
+        Some(Entry { id, path: i.path.clone(), hash: i.hash, size: i.size, mtime: i.mtime, dots: i.dots.clone(), place: i.place.clone(), main: i.main, stat: Stat::default() })
+    }
+    /// These files have got another place, or are gone: folders above them with nothing left in them go too, if `stay` has nothing in them.
+    pub fn emptied(&mut self, files: &[String], stay: &[String]) {
+        let up = |all: &[String]| -> BTreeSet<String> { all.iter().flat_map(|p| p.match_indices('/').map(|i| p[..i.0].to_string())).collect() };
+        let kept: BTreeSet<String> = up(stay).iter().map(|p| key(p)).collect();
+        let (items, mut dirs) = self.view();
+        let mut all: Vec<String> = up(files).into_iter().filter(|p| !kept.contains(&key(p))).collect();
+        all.sort_by_key(|p| std::cmp::Reverse(p.len()));
+        for p in all {
+            let (k, b) = (key(&p), format!("{}/", key(&p)));
+            if items.range(b.clone()..).next().is_some_and(|x| x.0.starts_with(&b)) || dirs.range(b.clone()..).next().is_some_and(|x| x.0.starts_with(&b)) { continue; }
+            if let Some(p) = dirs.remove(&k) { self.folder_gone(&p); }
+        }
+    }
+    /// The main version of this file gets that name, as if a person had renamed it here. That too is done with the next plan.
+    pub fn name_back(&mut self, id: Id, from: &str, to: &str, with: Hash) {
+        let d = self.dot();
+        let seen = self.index.get(&key(from)).filter(|e| e.id == id).cloned();
+        let Some(r) = self.recs.get_mut(&id) else { return };
+        let over = seen.map_or_else(|| r.place.dots(), |e| e.places(r));
+        r.set_at(&over, d, to, with, false);
+        self.new_recs.insert(id);
     }
     /// Files that are known but not on this disk, by place.
     fn unclaimed(&self) -> BTreeMap<String, BTreeSet<Id>> {
@@ -898,6 +1103,7 @@ impl Core {
         } } }
         if gone.len() > limit { for (e, _) in found { self.asked.files.insert((key(&e.path), e.id), e); } return Learned { held: gone.len(), names: gone.iter().filter_map(|k| self.index.get(k)).take(200).map(|e| e.path.clone()).collect(), ..Default::default() }; }
         let mut left: BTreeSet<Hash> = BTreeSet::new();
+        let mut u = None;
         for (p, s, b) in edits {
             let k = key(&p);
             let Some(e) = self.index.get_mut(&k) else { continue };
@@ -906,14 +1112,14 @@ impl Core {
                 changes += 1;
                 let (before, second) = (e.stat, !e.main);
                 // a second version that was given to a safe copy stays wanted, whatever name it gets here
-                if second && self.given(&k) && !self.flaw.is(43) { if let Some(e) = self.index.get_mut(&k) { e.path = p.clone(); self.new_index.insert(k.clone()); } } else { self.moved(&k, &p, before); }
+                if second && self.given(&k) && !self.flaw.is(43) { if let Some(e) = self.index.get_mut(&k) { e.path = p.clone(); self.new_index.insert(k.clone()); } } else { self.moved(&k, &p, before, &mut u); }
             }
             changes += self.take_in(&k, b, s) as usize;
         }
         for (k, (p, s, b)) in moves {
             changes += 1;
             let before = self.index[&k].stat;
-            self.moved(&k, &p, before);
+            self.moved(&k, &p, before, &mut u);
             self.take_in(&key(&p), b, s);
         }
         for (e, (p, s, b)) in found {
@@ -921,7 +1127,7 @@ impl Core {
             self.new_asked = true;
             let e = self.put_again(e);
             let before = e.stat;
-            self.move_it(e, &p, before);
+            self.move_it(e, &p, before, &mut u);
             self.take_in(&key(&p), b, s);
         }
         left.extend(gone.iter().filter_map(|k| self.index.get(k)).map(|e| e.hash));
@@ -958,7 +1164,7 @@ impl Core {
         Learned { changes, deleted, asked, ..Default::default() }
     }
     /// Whether the system says that this new file is that missing one, moved.
-    fn is_it(&self, e: &Entry, n: &(String, Stat, Body)) -> bool { e.stat.ino != 0 && n.1.ino == e.stat.ino && (!self.gives && (!self.reused || self.flaw.is(32)) || n.2.hash == e.hash) }
+    fn is_it(&self, e: &Entry, n: &(String, Stat, Body)) -> bool { !self.not_it.contains(&key(&n.0)) && e.stat.ino != 0 && n.1.ino == e.stat.ino && (!self.gives && (!self.reused || self.flaw.is(32)) || n.2.hash == e.hash) }
     /// Someone saved at the very moment the engine swapped or removed the file: what they saved becomes a version of its own.
     pub fn rescued(&mut self, k: &str, mut body: Body) {
         let d = self.dot();
@@ -1006,13 +1212,16 @@ impl Core {
         let others: Vec<String> = self.index.iter().filter(|(_, e)| Some(e.id) == id).map(|e| e.0.clone()).collect();
         for k in others { self.hold(&k); }
     }
-    /// A person wants an earlier version back: it counts as if they had just saved it. What lies there now gives way to it.
-    pub fn bring_back(&mut self, id: Id, path: &str, mut body: Body) {
+    /// A person wants an earlier version back: it counts as if they had just saved it. What lies there now gives way to it: of a file
+    /// with two versions the one at `path`, and the main one if none of them lies there.
+    /// `known`: what it takes the place of, if that is not simply what lies here. `beside`: it takes nobody's place, and is a version beside
+    /// the others again.
+    pub fn bring_back(&mut self, id: Id, path: &str, mut body: Body, known: Option<Entry>, beside: bool) {
         let (d, d2, d3) = (self.dot(), self.dot(), self.dot());
         body.by = self.me;
         // nobody knows any more whose it was: a new file
         let id = if id != [0; 16] { id } else { let mut n = 0; loop { let i = born("file", path, n); if self.recs.get(&i).is_none_or(|r| r.path().is_none()) { break i; } n += 1; } };
-        let here = self.index.values().find(|e| e.id == id && e.main).cloned();
+        let here = if beside { None } else { known.as_ref().or_else(|| self.index.get(&key(path)).filter(|e| e.id == id && !self.flaw.is(65))).or_else(|| self.index.values().find(|e| e.id == id && e.main)).cloned() };
         let r = self.recs.entry(id).or_default();
         let (h, path) = (body.hash, r.path().unwrap_or(path).to_string());
         let over = match &here { Some(e) if !self.keep => e.bodies(r), _ => r.body.live.iter().filter(|b| b.1.hash == h).map(|b| b.0).collect() };
@@ -1026,7 +1235,7 @@ impl Core {
     /// The person moved this file to a place that is left out here. For the others it has moved there; here it is not kept any more.
     pub fn put_apart(&mut self, k: &str, to: &str) {
         let Some(s) = self.index.get(k).map(|e| e.stat) else { return };
-        self.moved(k, to, s);
+        self.moved(k, to, s, &mut None);
         self.take_entry(&key(to));
     }
     /// This file gets a record of its own here, and with it another name if the one it has is wanted for something else. What it was
@@ -1050,6 +1259,7 @@ impl Core {
                 if mine.len() < r.body.live.len() { r.body.drop(&mine); r.unclaim(&seen, d3, &e.hash); }
             }
             self.new_recs.extend([e.id, id]);
+            if from.is_none() { self.aside.insert(id, path.clone()); }
             let r = self.recs.entry(id).or_default();
             let (all, places) = (r.body.dots(), r.place.dots());
             r.body.write(&all, d, Body { hash: e.hash, size: e.size, mtime: e.mtime, by: self.me });
@@ -1078,6 +1288,14 @@ impl Core {
             if (up.is_some() || items.contains_key(&k) || dirs.contains_key(&k)) && !on || on && !items.values().any(|i| i.hash == h) { self.split(&k, None, up, &items, &dirs); }
         }
     }
+    /// So many files lie here that the others do not have: they were deleted there, or made here and told to nobody.
+    pub fn extra(&self) -> usize {
+        let untold = |d: &Dot| self.alone.get(&d.life).is_some_and(|n| d.seq > *n);
+        self.index.values().filter(|e| self.recs.get(&e.id).is_none_or(|r| {
+            let own = r.body.live.iter().map(|b| &b.0).chain(r.place.live.iter().map(|p| &p.0)).all(untold);
+            !r.wants(&e.hash) || r.body.live.iter().filter(|b| b.1.hash == e.hash).all(|b| untold(&b.0) && (own || b.1.by == self.me))
+        })).count()
+    }
     /// Whether this version was given to a safe copy, and not made here.
     pub fn given(&self, k: &str) -> bool { self.keep && self.index.get(k).is_some_and(|e| self.recs.get(&e.id).is_some_and(|r| r.body.live.iter().any(|b| b.1.hash == e.hash && b.1.by != self.me))) }
     /// Both versions stay. On a safe copy the one that was made here becomes a file of its own, so that the given one goes on being kept.
@@ -1097,12 +1315,12 @@ impl Core {
     /// What lies here at the first look after a while in which the folder was not kept is there because the person wants it, also what
     /// had been deleted elsewhere before, or was only kept by a safe copy.
     pub fn claim_all(&mut self) {
-        let all: Vec<String> = self.index.iter().filter(|x| self.recs.get(&x.1.id).is_some_and(|r| r.path().is_none())).map(|x| x.0.clone()).collect();
+        let all: Vec<String> = self.index.iter().filter(|x| self.recs.get(&x.1.id).is_some_and(|r| r.path().is_none() || !r.wants(&x.1.hash) && !self.flaw.is(101))).map(|x| x.0.clone()).collect();
         for k in all { self.hold(&k); }
     }
     /// A person chose: both stay, and this second version is a file of its own from now on, under the name it has.
     pub fn detach(&mut self, k: &str) {
-        if let Some(e) = self.index.get(k).filter(|e| !e.main) { let (p, s) = (e.path.clone(), e.stat); self.moved(k, &p, s); }
+        if let Some(e) = self.index.get(k).filter(|e| !e.main) { let (p, s) = (e.path.clone(), e.stat); self.moved(k, &p, s, &mut None); }
     }
     /// Not deleted by a person, only lost: these files are to come back from the other devices.
     pub fn lost(&mut self, k: &str) { self.take_entry(k); }
@@ -1174,7 +1392,9 @@ impl Core {
             items.retain(|_, i| { let is = asked.contains(&(i.id, i.hash)); if is { still.insert((i.id, i.hash)); } !is });
             if still.len() < asked.len() {
                 // and that somebody could not find it is no answer
-                let open: BTreeSet<(String, Id)> = self.asked.files.iter().filter(|(_, e)| still.contains(&(e.id, e.hash)) || !self.flaw.is(78) && self.recs.get(&e.id).is_some_and(|r| self.given_up(r, e))).map(|x| x.0.clone()).collect();
+                let open: BTreeSet<(String, Id)> = self.asked.files.iter().filter(|(at, e)| still.contains(&(e.id, e.hash)) || !self.flaw.is(78) && self.recs.get(&e.id).is_some_and(|r| self.given_up(r, e))
+                    // nor is it one that somebody has a newer version: something damaged lies here, and must not get past the question
+                    || !self.flaw.is(82) && self.odd.contains_key(*at)).map(|x| x.0.clone()).collect();
                 if open.len() < self.asked.files.len() { self.asked.files.retain(|at, _| open.contains(at)); self.new_asked = true; }
             }
             let up: BTreeSet<&str> = items.keys().flat_map(|k| k.match_indices('/').map(|i| &k[..i.0])).collect();

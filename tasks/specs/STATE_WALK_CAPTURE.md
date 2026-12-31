@@ -46,6 +46,11 @@ settings take sometimes stop at the first finding. Nothing was mended.
    raises no notice) a tap on Screen in the Library pressed the notice's "Show in Library", with both recorders, at Android's own time
    (8 s) as with 30 s: run 53003873286. The notice now stands above the Library's rows. StateWalkSavedNoticeTest walks both times.
 
+**How long a film may be** (12-31, CAP-clocklong). The walks went red with "the film lasts about 4 s longer than the clock said". The films
+were right: within 0.7 s of the app's own count in 22 films. The walk had read the clock before it looked for the button, so its number was
+1 to 4 s old when Stop arrived. It now reads the clock as the finger comes down (the film may differ by 1.5 s), and takes the app's own count as Stop
+reaches it (1 s). Both are told at the end of the walk, beside the sound.
+
 ## Still to be walked
 
 | STATE | Feature | Way in | Works | Stacked with | Test |

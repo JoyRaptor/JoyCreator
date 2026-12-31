@@ -75,21 +75,24 @@ final class StateWalkLookHand implements AutoCloseable {
     String export() throws Exception { return timed("export", () -> h.export()); }
 
     /** Four clips, each given its look by the Filter sheet; without and with them, paused: {plain, seen}. */
-    Bitmap[][] eachLookChosen() throws Exception {
+    Bitmap[][] eachLookChosen() throws Exception { return eachLookChosen("A2000 B2000 A2000 B2000", AT); }
+
+    /** These four clips, seen at these moments, one in each. */
+    Bitmap[][] eachLookChosen(String clips, long... at) throws Exception {
         ownFilms();
-        open(StateWalkShapeHand.films("look tables", "A2000 B2000 A2000 B2000"));
-        Bitmap[] plain = sees("0-plain", AT);
+        open(StateWalkShapeHand.films("look tables", clips));
+        Bitmap[] plain = sees("0-plain", at);
         for (int i = 0; i < LOOKS.length; i++) {
             int k = i;
             time("choose " + LOOKS[i], () -> {
-                e.filterSheet(k, AT[k]);
+                e.filterSheet(k, at[k]);
                 e.inSheet(LOOKS[k]);
                 h.look.shot(LOOKS[k]);
                 Look.back();
                 Look.sleep(1000);
             });
         }
-        Bitmap[] seen = sees("1-looks", AT);
+        Bitmap[] seen = sees("1-looks", at);
         for (int i = 0; i < LOOKS.length; i++) {
             int k = i;
             step("1-" + LOOKS[i] + "-shows", () -> e.changed(LOOKS[k], seen[k], plain[k], 0.1));

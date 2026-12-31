@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.C;
 import static com.fadcam.fadrec.ui.HoverRig.byId;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.shell;

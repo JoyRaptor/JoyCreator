@@ -46,12 +46,12 @@ public final class StateWalkCaseDoubleTest {
                 h.playhead(600);
                 t.drawer(o, 0.5f, 0.5f, "Text");
                 Look.sleep(3000);
-                Bitmap old = h.now();
+                Bitmap old = h.glance();
                 h.pressInDrawer(String.format(CASE, was));
                 List<Bitmap> seen = new ArrayList<>();
-                for (int i = 0; i < LOOKS; i++) { seen.add(h.now()); Look.sleep(300); }
+                for (int i = 0; i < LOOKS; i++) { seen.add(h.glance()); Look.sleep(300); }
                 Look.sleep(12000);
-                Bitmap now = h.now();
+                Bitmap now = h.glance();
                 h.look.want(String.format(CASE, is), 5000);
                 t.save(old, c + "-old");
                 t.save(now, c + "-new");

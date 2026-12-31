@@ -382,6 +382,13 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     // ── the eye ──────────────────────────────────────────────────────────
 
+    /** The preview as it stands on the screen now, settled or not. */
+    Bitmap glance() {
+        Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
+        Rect c = canvas();
+        return Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
+    }
+
     /** The paused preview at this moment, once two looks agree. */
     Bitmap preview(long ms, String name) throws Exception {
         letGo();
@@ -389,19 +396,12 @@ final class StateWalkMaskHand implements AutoCloseable {
         Bitmap last = null;
         for (int i = 0; i < 10; i++) {
             Look.sleep(1000);
-            Bitmap now = now();
+            Bitmap now = glance();
             if (last != null && off(now, last) < 0.002) { last = now; break; }
             last = now;
         }
         save(last, name + "-preview-" + ms);
         return last;
-    }
-
-    /** The film's picture as it is on the screen at this instant, whatever is open. */
-    Bitmap now() {
-        Bitmap screen = Look.ins().getUiAutomation().takeScreenshot().copy(Bitmap.Config.ARGB_8888, false);
-        Rect c = canvas();
-        return Bitmap.createScaledBitmap(Bitmap.createBitmap(screen, c.left, c.top, c.width(), c.height()), W, H, true);
     }
 
     Bitmap[] previews(String name, long... at) throws Exception {
@@ -542,7 +542,7 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     private static String pct(double share) { return Math.round(share * 1000) / 10.0 + "%"; }
 
-    private void save(Bitmap b, String name) throws Exception {
+    void save(Bitmap b, String name) throws Exception {
         try (FileOutputStream o = new FileOutputStream(new File(look.dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
 

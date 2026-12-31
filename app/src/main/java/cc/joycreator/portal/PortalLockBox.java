@@ -31,7 +31,8 @@ import java.util.List;
 /**
  * What stands under the picture of a locked computer (portal/LOCKSCREEN.md): number keys of our own, so that no keyboard app
  * ever sees the PIN; "ABC" brings the phone's keyboard for a password. Each key goes at once and nothing is kept: this knows how
- * many were pressed, not which. When one cannot type there, one line says why and one button does what helps.
+ * many were pressed, not which. It comes by itself when that computer is locked and asks nothing else; when one cannot type
+ * there, one line says why.
  */
 @SuppressLint("ViewConstructor")
 final class PortalLockBox extends ViewGroup {
@@ -46,13 +47,10 @@ final class PortalLockBox extends ViewGroup {
 
         /** Windows' own "Sign-in options". */
         void other();
-
-        /** The one button of a state without keys. */
-        void help(At at);
     }
 
-    /** Keys to press / someone else sits there / a permission box shows / this phone was not allowed / two quiet minutes / the link broke. */
-    enum At {OPEN, TAKEN, ASKING, UNTICKED, QUIET, LOST}
+    /** Keys to press / someone else sits there / a permission box shows / "Works at the lock screen" is off on that PC. */
+    enum At {OPEN, TAKEN, ASKING, OFF}
 
     private static final String[] FACES = {"1", "2", "3", "back", "4", "5", "6", "abc", "7", "8", "9", "other", "0", "enter"};
     private static final int KEY = 52, GAP = 6, LINE = 44, MOST = 440;
@@ -60,7 +58,7 @@ final class PortalLockBox extends ViewGroup {
     private final String computer;
     private final Dots dots;
     private final List<Key> keys = new ArrayList<>();
-    private final TextView words, help;
+    private final TextView words;
     private final float dp;
     private At at = At.OPEN;
     private boolean letters;
@@ -85,18 +83,6 @@ final class PortalLockBox extends ViewGroup {
         words.setGravity(Gravity.CENTER);
         words.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(words);
-        help = new TextView(c);
-        help.setTypeface(PortalSkin.plex(c));
-        help.setTextColor(0xFFFFFFFF);
-        help.setTextSize(16);
-        help.setGravity(Gravity.CENTER);
-        help.setPadding(Math.round(28 * dp), 0, Math.round(28 * dp), 0);
-        android.graphics.drawable.GradientDrawable lit = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFFFF4F9A, 0xFF7A3CF0});
-        lit.setCornerRadius(24 * dp);
-        help.setBackground(lit);
-        help.setOnClickListener(v -> out.help(at));
-        addView(help);
         setPadding(Math.round(8 * dp), 0, Math.round(8 * dp), Math.round(8 * dp));
         show(At.OPEN);
     }
@@ -105,14 +91,9 @@ final class PortalLockBox extends ViewGroup {
         at = now;
         if (now != At.OPEN) letters(false);
         dots.count(0);
-        int say = now == At.TAKEN ? R.string.portal_lock_taken : now == At.ASKING ? R.string.portal_lock_asking
-                : now == At.UNTICKED ? R.string.portal_lock_unticked : now == At.QUIET ? R.string.portal_lock_quiet : R.string.portal_lock_lost;
-        int does = now == At.UNTICKED ? R.string.portal_lock_set_up : now == At.QUIET ? R.string.portal_lock_again
-                : now == At.LOST ? R.string.portal_lock_retry : 0;
+        int say = now == At.TAKEN ? R.string.portal_lock_taken : now == At.ASKING ? R.string.portal_lock_asking : R.string.portal_lock_off;
         words.setText(now == At.OPEN ? "" : getContext().getString(say, computer));
-        if (does != 0) help.setText(does);
         words.setVisibility(now == At.OPEN ? GONE : VISIBLE);
-        help.setVisibility(does == 0 ? GONE : VISIBLE);
         requestLayout();
     }
 
@@ -174,8 +155,7 @@ final class PortalLockBox extends ViewGroup {
         int w = Math.min(MeasureSpec.getSize(widthSpec), Math.round(MOST * dp));
         float high = at == At.OPEN ? letters ? LINE + 4 : LINE + 4 * KEY + 3 * GAP : 0;
         words.measure(MeasureSpec.makeMeasureSpec(w - Math.round(40 * dp), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-        help.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(Math.round(48 * dp), MeasureSpec.EXACTLY));
-        if (at != At.OPEN) high = (words.getMeasuredHeight() + (help.getVisibility() == VISIBLE ? help.getMeasuredHeight() : 0)) / dp + 32;
+        if (at != At.OPEN) high = words.getMeasuredHeight() / dp + 24;
         setMeasuredDimension(w, Math.round(high * dp) + getPaddingBottom());
     }
 
@@ -191,7 +171,6 @@ final class PortalLockBox extends ViewGroup {
         for (Key k : keys) k.setVisibility(open && (!letters || k.face.equals("abc")) ? VISIBLE : GONE);
         if (!open) {
             put(words, x + 12 * dp, 8 * dp, w - 24 * dp, words.getMeasuredHeight());
-            if (help.getVisibility() == VISIBLE) put(help, x + (w - help.getMeasuredWidth()) / 2, words.getMeasuredHeight() + 20 * dp, help.getMeasuredWidth(), help.getMeasuredHeight());
             return;
         }
         if (letters) {

@@ -10,7 +10,7 @@ import android.widget.FrameLayout;
 
 import com.fadcam.R;
 
-/** The keys under a locked computer's picture, no computer. "at": OPEN, TAKEN, ASKING, UNTICKED, QUIET or LOST. Tells how many keys, not which. */
+/** The keys under a locked computer's picture, no computer. "at": OPEN, TAKEN, ASKING or OFF. Tells how many keys, not which. */
 public final class LockLookActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         setTheme(R.style.Theme_FadCam_JoyCreator);
@@ -44,10 +44,6 @@ public final class LockLookActivity extends Activity {
 
             @Override public void other() {
                 Log.i("LockLook", "other");
-            }
-
-            @Override public void help(PortalLockBox.At at) {
-                Log.i("LockLook", "help " + at);
             }
         });
         String at = getIntent().getStringExtra("at");

@@ -23,9 +23,9 @@ size 360 740; open OPEN; shot "open"
 for k in 1 5 9 0; do press $k; done; shot "four_keys"
 press Backspace; press Enter; shot "after_enter"
 press Letters; settle 2; shot "letters"; adb shell input text "abc"; settle 1; shot "letters_typed"
-for s in TAKEN ASKING UNTICKED QUIET LOST; do open $s; shot "$s"; done
+for s in TAKEN ASKING OFF; do open $s; shot "$s"; done
 size 740 360; open OPEN; press 7; press 3; shot "side"
-open UNTICKED; shot "side_unticked"
+open OFF; shot "side_off"
 adb shell settings put system font_scale 1.5; size 320 600; open OPEN; shot "small_large"; open ASKING; shot "small_large_asking"
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
 adb logcat -d -s LockLook:V AndroidRuntime:E | tail -n 40

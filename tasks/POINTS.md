@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 462 points**
+**Total open: 468 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 121 |
+| Studio | 127 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **462** |
+| **Total** | **468** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (121)
+## Studio (127)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED for titles and landed 12-31, twice: a title changed in its open drawer no longer stands there twice, and (STU-caseblink) no longer blinks out for several looks; at most ONE frame without a title remains, never two running, never doubled. Left: that frame (its length on a phone not measured); sprites, captions and visualizers are still given back at once and could double or blink the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | MENDED and landed 12-31: Warm, Cinematic, Cool, Vivid, Vintage show in the preview as in the film (paused, scrubbed, playing, reopened, cropped, a still, half strength); one order, the table then the sliders. Left: a phone (its graphics chip; a short hitch the first time a look is met while playing: the table is read on the drawing thread, 57 to 320 ms on the emulator); looks from imported packs not walked; after a cut or scrub on a slow machine the old clip's frame can stand a moment under the new clip's look | 1 | Surface walk 6, 12-31 | open |
-| STU-pipfilter | The Filter sheet opens for a picture-in-picture clip but a look's table does nothing there, in the preview or the film: make it work or do not offer it | 2 | Surface, 12-31 | Surface |
+| STU-pipfilter | A look chosen in the Filter sheet does nothing on a picture-in-picture clip, in the preview or the film (the sliders work), and a clip with a look loses it when lifted to a layer. Ruled 12-31: make it work, preview and film alike, not hide it | 3 | Surface, 12-31 | Surface |
 | STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | MENDED and landed 12-31: a pause just past a cut shows the frame under the playhead as soon as it is decoded, and Export single frame saves the clip that is on screen (the player reported the next clip's frames with the earlier clip's length added after a seek across a cut read ahead). Left: a phone; a finger scrub not walked; StateWalkPauseTest green in one run only | 1 | Surface walk 6, 12-31 | open |
 | STU-pauseshift | Found beside STU-pausecut, not mended: (1) motion blur's PreviewDecoderClock still gets the shifted time after a pause past a cut; (2) in that state a clip cut from one recording with under about 3 s taken out before it can be read that much too early (from the code, not seen); (3) when the film runs out by itself the playhead stops up to 0.27 s short and the picture can stand behind it (slow emulator: 4233 of 4500) | 2 | Surface, 12-31 | Surface |
@@ -145,6 +145,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 | STU-cutskip | While playing over a cut the playhead can skip a whole clip when the player is about 150 ms late: followPlayerPosition measures the old clip's position against the new clip's length and forces one advance too many (2166 to 4000 in the red run), so clip 2's film plays under clip 3's look. Seen on the emulator in two runs; a slow phone could do it. One helper with STU-pauseshift; red walk first | 3 | Surface, 12-31 | Surface |
+| STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
+| STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
+| STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS | 1 | Surface, 12-31 | Surface |
 
 ## JoyBrush (82)
 
@@ -1523,3 +1526,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-caseblink landed, STU-casedouble stays at 1. Total 460
 - 2026-12-31 new STU-cutskip +3. Total 463
 - 2026-12-31 STU-smallcaps mended, 2 to 1. Total 462
+- 2026-12-31 new STU-botmarks +2, STU-startdrag +2, STU-titleedge +1; STU-pipfilter 2 to 3. Total 468

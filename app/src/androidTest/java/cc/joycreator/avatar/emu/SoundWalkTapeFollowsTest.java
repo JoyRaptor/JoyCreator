@@ -35,7 +35,7 @@ public final class SoundWalkTapeFollowsTest {
         w.step("ticked: the bands go with the volume", () -> {
             SoundWalkClipMarksTest.Column l15 = SoundWalkClipMarksTest.column(w, "song", 6);
             double q15 = SoundWalkClipMarksTest.column(w, "song", 2).waveDp;
-            w.undo();
+            SoundWalkClipMarksTest.louder(w, 1);   // by finger: the tick is the project's own now, and Undo would take that back first
             double q1 = SoundWalkClipMarksTest.column(w, "song", 2).waveDp, l1 = SoundWalkClipMarksTest.column(w, "song", 6).waveDp;
             w.shot("follows-100");
             SoundWalkClipMarksTest.louder(w, 0.5);

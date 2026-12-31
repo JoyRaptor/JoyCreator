@@ -84,16 +84,40 @@ public final class StateWalkSmallTapTest {
         if (drawerUp()) throw new AssertionError("the tap that chose it opened its drawer too");
     }
 
-    /** Two quick taps in the middle, by the finger's own clock: the first one keeps the app busy, and the second does not wait for it. */
-    private long tapTwice() {
+    /**
+     * Two quick taps in the middle, by the finger's own clock: the first one keeps the app busy, and the second does not wait for it.
+     * With {@code held} the app is held up a second when the second touch arrives, the drawer already there: a quick finger, handled late.
+     */
+    private String tapTwice(boolean held) {
         Rect layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
         android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
-        long down = 0, lift = 0, gap = 0;
+        long[] handled = {0};
+        boolean[] drawerFirst = {false};
+        android.view.Window window = h.a.getWindow();
+        android.view.Window.Callback app = window.getCallback();
+        int[] touches = {0};
+        android.view.Window.Callback slow = (android.view.Window.Callback) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{android.view.Window.Callback.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("dispatchTouchEvent") && ((android.view.MotionEvent) args[0]).getActionMasked() == android.view.MotionEvent.ACTION_DOWN
+                            && ++touches[0] == 2) {
+                        com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
+                        drawerFirst[0] = d != null && d.isShowing();
+                        if (held) Look.sleep(1000);
+                        handled[0] = android.os.SystemClock.uptimeMillis();
+                    }
+                    try {
+                        return method.invoke(app, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+        Look.main(() -> window.setCallback(slow));
+        long down = 0, lift = 0, second = 0;
         for (int i = 0; i < 4; i++) {
             long now = android.os.SystemClock.uptimeMillis();
             if (i % 2 == 0) down = now;
             if (i == 1) lift = now;
-            if (i == 2) gap = now - lift;
+            if (i == 2) second = now;
             android.view.MotionEvent e = android.view.MotionEvent.obtain(down, now,
                     i % 2 == 0 ? android.view.MotionEvent.ACTION_DOWN : android.view.MotionEvent.ACTION_UP, layer.left + film.centerX(), layer.top + film.centerY(), 0);
             e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
@@ -101,7 +125,13 @@ public final class StateWalkSmallTapTest {
             e.recycle();
             Look.sleep(i == 1 ? 100 : 50);
         }
-        return gap;
+        for (int i = 0; i < 50 && handled[0] == 0; i++) Look.sleep(100);
+        Look.sleep(500);
+        Look.main(() -> window.setCallback(app));
+        String line = "the second touch " + (second - lift) + " ms after the first lift, handled " + (handled[0] - lift) + " ms after it, the drawer "
+                + (drawerFirst[0] ? "already up" : "not up yet");
+        if (held && (handled[0] - lift < 1000 || second - lift > 300)) throw new AssertionError("not a quick finger handled late: " + line);
+        return line;
     }
 
     private String stands(TextOverlayItem o) {
@@ -119,19 +149,19 @@ public final class StateWalkSmallTapTest {
     }
 
     /** The drawer opens over the picture: the second touch must not fall on what is in it. A title's words are ready to type in. */
-    private void doubleTap(String what, TextOverlayItem o) {
+    private void doubleTap(String what, TextOverlayItem o, boolean held) {
         h.look.step(what + "-double-tap", () -> {
             Look.main(() -> o.setOpacity(1f));   // a slider already moved to where the touch falls would not show it
             chosen(o);
             int steps = h.steps();
             String stood = stands(o);
-            long gap = tapTwice();
+            String gap = tapTwice(held);
             boolean open = opens();
             for (int i = 0; i < 25 && !o.isImage() && !keyboardUp(); i++) Look.sleep(200);
             Look.sleep(1000);
             h.look.shot(what + "-double-tapped");
             boolean keys = keyboardUp();
-            String line = what + ": a double tap, " + gap + " ms between its touches: drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
+            String line = what + ": a double tap (" + gap + "): drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
                     + ", steps " + steps + " to " + h.steps() + "; " + stood + " to " + stands(o);
             h.look.info(line);
             if (!open || keys == o.isImage() || h.steps() != steps || !stood.equals(stands(o))) throw new AssertionError(line);
@@ -159,7 +189,7 @@ public final class StateWalkSmallTapTest {
             if (!open) throw new AssertionError("a tap on the corner did not open the drawer");
             if (o.getSizeFraction() != size || h.steps() != steps) throw new AssertionError("a tap on the corner changed it");
         });
-        doubleTap(what, o);
+        doubleTap(what, o, false);
         h.look.step(what + "-corner-pulled", () -> {
             chosen(o);
             float[] c = corner();
@@ -191,14 +221,15 @@ public final class StateWalkSmallTapTest {
             h.letGo();
             // Its middle, and a large title's, is out of the handles' reach.
             Look.main(() -> small.setSizeFraction(0.6f));
-            doubleTap("large-picture", small);
+            doubleTap("large-picture", small, false);
+            doubleTap("busy-large-picture", small, true);
             h.letGo();
             Look.main(() -> h.project().getTimeline().removeTextOverlay(small));
             TextOverlayItem title = t.addTitle(500, "river");
             taps("title", title);
             h.letGo();
             Look.main(() -> { title.setSizeFraction(0.35f); title.setText("river"); });
-            doubleTap("large-title", title);
+            doubleTap("large-title", title, false);
             h.end();
         }
     }

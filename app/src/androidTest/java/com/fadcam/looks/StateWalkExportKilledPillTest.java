@@ -39,6 +39,8 @@ public final class StateWalkExportKilledPillTest {
     private Activity studio;
 
     @Test public void theLibraryTellsIt() throws Exception {
+        // FFmpeg's ARM code ends the app on this emulator; Studio measures the film with it as it opens.
+        if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
         SharedPreferences app = SharedPreferencesManager.getInstance(Look.app()).sharedPreferences;
         SharedPreferences ui = Look.app().getSharedPreferences("faditor_ui", Context.MODE_PRIVATE);
         boolean first = app.getBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, false), done = app.getBoolean(Constants.COMPLETED_ONBOARDING_KEY, false);

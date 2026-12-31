@@ -42,6 +42,9 @@ public final class VideoLengths {
     /** Link to what this run measured. Lives as long as the app does. */
     private static final Map<String, Tried> TRIED = new ConcurrentHashMap<>();
 
+    /** FFprobe is ARM code: on the cloud's emulator it ends the app. Set there by a check; Android's own reader answers then. */
+    @androidx.annotation.VisibleForTesting public static volatile boolean ffprobeOffForTests;
+
     private VideoLengths() {}
 
     /**
@@ -165,6 +168,7 @@ public final class VideoLengths {
     }
 
     private static long ffprobe(@NonNull String path) {
+        if (ffprobeOffForTests) return -1L;
         com.arthenica.ffmpegkit.MediaInformation info =
                 com.arthenica.ffmpegkit.FFprobeKit.getMediaInformation(path).getMediaInformation();
         return info == null ? -1L : VideoLengthRule.millis(info.getDuration());

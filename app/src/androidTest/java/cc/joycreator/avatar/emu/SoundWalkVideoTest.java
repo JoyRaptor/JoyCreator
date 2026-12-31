@@ -83,6 +83,7 @@ public final class SoundWalkVideoTest {
                 w.tap("=Replace");
                 w.tap("=Browse device");
                 said = w.look(v -> SoundWalkRig.says(v, "words of the old sound were removed"), 5000) != null;
+                w.shot("sound-replaced-said");
             } finally {
                 Emu.ins().removeMonitor(files);
             }

@@ -56512,6 +56512,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private long getVideoDuration(@NonNull Uri videoUri) {
         // ── FFprobeKit (primary — reliable for fMP4) ────────────
         try {
+            if (com.fadcam.ui.library.VideoLengths.ffprobeOffForTests) throw new IllegalStateException("off for this check");
             String filePath = getFFprobePathForUri(videoUri);
             com.arthenica.ffmpegkit.MediaInformationSession session =
                     com.arthenica.ffmpegkit.FFprobeKit.getMediaInformation(filePath);
@@ -56996,8 +56997,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** What went with the old recording is said; an Undo brings it back together with the file. */
     private void sayReplaced(boolean words, boolean cuts, int wordsGone, int cutsGone, int replaced) {
-        if (words || cuts) JoyToast.warn(this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
-        else JoyToast.done(this, replaced, Toast.LENGTH_SHORT).show();
+        editorTimeline.postDelayed(() -> {   // the sheet the file was chosen in is still closing: said over it, it was not seen
+            if (isFinishing() || isDestroyed()) return;
+            if (words || cuts) JoyToast.warn(this, words ? wordsGone : cutsGone, Toast.LENGTH_LONG).show();
+            else JoyToast.done(this, replaced, Toast.LENGTH_SHORT).show();
+        }, 500L);
     }
 
     /**

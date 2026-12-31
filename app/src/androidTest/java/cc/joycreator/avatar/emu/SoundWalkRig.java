@@ -108,7 +108,10 @@ final class SoundWalkRig {
         this.walk = walk;
         out = Emu.dir("sound-walk/" + walk);
         // FFmpeg's ARM code cannot run on the cloud's emulator: there the sheet does not measure loudness.
-        if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
+        if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) {
+            com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
+            com.fadcam.ui.library.VideoLengths.ffprobeOffForTests = true;   // a film chooser measures films with it
+        }
         app.getSharedPreferences("faditor_ui", Context.MODE_PRIVATE).edit().putBoolean("coachmark_item_gestures_shown", true).commit();
         ContextCompat.registerReceiver(app, done, new IntentFilter(ExportService.ACTION_EXPORT_COMPLETED), ContextCompat.RECEIVER_EXPORTED);
     }

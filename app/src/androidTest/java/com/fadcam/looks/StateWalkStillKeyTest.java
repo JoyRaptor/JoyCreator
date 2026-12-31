@@ -25,7 +25,7 @@ import java.io.FileOutputStream;
 /**
  * STATE walk, a still picture on a layer over a blue film. Its left half is red and its right half green: with the green keyed out
  * only the red half stands in the preview, and in the film. And one that slides across fast with motion blur on has soft edges in
- * the film, as a video on a layer has; with motion blur off its edges are sharp.
+ * the film, as a video on a layer has, and stands the right way up; with motion blur off its edges are sharp.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkStillKeyTest {
@@ -81,6 +81,11 @@ public final class StateWalkStillKeyTest {
         Paint red = new Paint();
         red.setColor(RED);
         new Canvas(b).drawRect(0, 0, 320, 360, red);
+        if (from != to) {   // a white band along its top, to see which way up it is
+            Paint white = new Paint();
+            white.setColor(Color.WHITE);
+            new Canvas(b).drawRect(0, 0, 640, 90, white);
+        }
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         Clip c = new Clip(Uri.fromFile(f), 3_600_000);
         c.setImageClip(true);
@@ -113,6 +118,9 @@ public final class StateWalkStillKeyTest {
                 else if (!near(c, GREEN) && !near(c, StateWalkMaskHand.BLUE)) soft++;
             }
             h.look.info("the film's middle row at " + ms + " ms: " + w + " wide, red " + red + ", soft " + soft);
+            int top = b.getPixel(w * 3 / 8, b.getHeight() * 29 / 100), foot = b.getPixel(w * 3 / 8, b.getHeight() * 71 / 100);
+            h.look.info("near its top " + Integer.toHexString(top) + ", near its foot " + Integer.toHexString(foot));
+            if (!near(top, Color.WHITE) || !near(foot, RED)) throw new AssertionError("it is not the right way up: near its top " + Integer.toHexString(top) + ", near its foot " + Integer.toHexString(foot));
             if (red < w / 10) throw new AssertionError("the picture is not in the film: red on " + red + " of " + w);
             return soft / (double) w;
         } finally { r.release(); }

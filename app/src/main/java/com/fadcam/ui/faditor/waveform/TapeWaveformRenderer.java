@@ -147,7 +147,7 @@ public class TapeWaveformRenderer {
     /** Turns the columns from "how the sound goes" into "how loud it is set": 1 is the ceiling. */
     private void follow(@NonNull BandedWaveformData raw, @NonNull cc.joycreator.tape.TapeLevel level, int W, long clipInMs, long clipDurMs) {
         final cc.joycreator.tape.PeakLine peaks = raw.peaks;
-        final float loudest = peaks == null ? 1f : peaks.loudest();
+        final float loudest = peaks == null ? 1f : peaks.loudest(), full = peaks == null ? 1f : peaks.full();
         final double perPx = clipDurMs / (double) W, pieces = raw.envRate / 1000.0;
         for (int x = 0; x <= W; x++) {
             double ms = clipInMs + x * perPx;
@@ -157,7 +157,7 @@ public class TapeWaveformRenderer {
                 int a = (int) Math.floor((ms - raw.startOffsetMs) * pieces), b = (int) Math.floor((ms + perPx - raw.startOffsetMs) * pieces);
                 over = peaks.max(a, Math.max(a + 1, b)) * gain > cc.joycreator.tape.PeakLine.CEILING;
             }
-            for (float[] col : colScratch) if (col != null) col[x] = cc.joycreator.tape.PeakLine.stand(col[x], loudest * gain, over);
+            for (float[] col : colScratch) if (col != null) col[x] = cc.joycreator.tape.PeakLine.stand(col[x], full * gain, over);
         }
     }
 

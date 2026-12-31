@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 426 points**
+**Total open: 428 points**
 
 | Wing | Points |
 |---|---|
@@ -27,7 +27,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
-| Joybot | 27 |
+| Joybot | 29 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 69 |
 | Library/files/safety | 21 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **426** |
+| **Total** | **428** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
@@ -224,11 +224,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (27)
+## Joybot (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BOT-bgcpu | **Note 9, 12-30: 0.86 s of processor per 60 s in the background, twice, right after Portal was open (was 3.0).** MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
+| BOT-popcost | Joybot in a pop-up makes Android draw the whole card again on every refresh (he may draw outside his box): on the emulator a TitleScreen look in JoyBrush takes 20 to 24 s with him moving, 1.1 s with him hidden, 12.6 s with the card kept as one ready picture. Build that last one (he moves exactly as now); a phone has to say how much it costs there (steps: tasks/screens/joybot-popcost-phone-steps.md). A larger clipping box round him and blur-behind once wait for phone numbers | 2 | Surface, measured 12-30 (runs 52890386535, 52893377861, 52896109420, 52896189309) | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
 | BOT-g1-phone | Joybot's badge in Avatar Studio and JoyBrush opens his chat with the old list in it: a look on a real phone, upright and sideways (checked with real taps on the cloud emulator only) | 1 | [GRIPES-1227](jobs/GRIPES-1227_owner_gripes.md) | worker |
 | BOT1-a | Live looks only (needs an **OpenRouter key**, the app's own connection): the free-model fallback and borrowed eyes against the real free router, and one look at add_marker undo. Proven 12-22 with the pretend service, no key: fallback, borrowed-eyes routing, relink, ducking, offline wording (bench `owed-*`, cloud run 51056958131) | 1 | [BOT-1](jobs/BOT-1_joybot_owed.md) | owner |
@@ -1431,3 +1432,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 the owner's asks: the tape shows the visible part first, and shows what sound cards did (+7). Total 423
 - 2026-12-30 group sound mended (STU-w-groupmute closed, STU-w-groupvol 2 to 1); new STU-stillplay 3. Total 423
 - 2026-12-30 hands-on walk group 3 (a video's own sound): extract, fade, replace pass; new STU-w-vidsound 3. Total 426
+- 2026-12-30 new BOT-popcost 2 (Joybot's drawing cost under a pop-up). Total 428

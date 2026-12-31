@@ -2095,10 +2095,8 @@ public class EditorTimelineView extends View {
         // AV2: quad-band tape waveform. Style holds the (currently default) look; the cache
         // lazily extracts + shapes per audio clip and invalidates when a tape is ready.
         tapeStyle = new com.fadcam.ui.faditor.waveform.TapeWaveformStyle();
-        // AV4: reflect the user's persisted "Waveform visualizer" settings (crossovers, colors,
-        // lanes, FX, and the eager/lazy analysis choice) so the tape matches Settings on open.
-        tapeStyle.loadFrom(
-                android.preference.PreferenceManager.getDefaultSharedPreferences(getContext()));
+        // The settings a project without its own shows; the project's own come with it (takeTapeLook).
+        cc.joycreator.tape.TapeLooks.fill(getContext(), null, tapeStyle);
         tapeWaveformCache = new com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache(
                 getContext(), tapeStyle, () -> {
                     postInvalidateOnAnimation();
@@ -2298,6 +2296,7 @@ public class EditorTimelineView extends View {
     /** The film as it is now, and its selected clip, or -1. */
     public void setTimeline(@NonNull Timeline timeline, int selected) {
         liveTimeline = timeline;
+        takeTapeLook();
         segments.clear();
         Set<String> files = new HashSet<>();
         for (Clip clip : timeline.getClips()) {
@@ -2528,8 +2527,24 @@ public class EditorTimelineView extends View {
         }
     }
 
+    @Nullable private String takenTapeLook;
+
+    /** Draws the tapes as the project now says: after it was opened or read again, and after a change of its settings or an Undo. */
+    public void takeTapeLook() {
+        String look = liveTimeline == null ? null : liveTimeline.getTapeLook();
+        cc.joycreator.tape.TapeLooks.opened(look);
+        if (java.util.Objects.equals(look, takenTapeLook)) return;
+        takenTapeLook = look;
+        com.fadcam.ui.faditor.waveform.TapeWaveformStyle now = new com.fadcam.ui.faditor.waveform.TapeWaveformStyle();
+        cc.joycreator.tape.TapeLooks.fill(getContext(), look, now);
+        boolean splits = cc.joycreator.tape.TapeLook.splitsDiffer(now, tapeStyle);
+        if (!splits && cc.joycreator.tape.TapeLook.text(now).equals(cc.joycreator.tape.TapeLook.text(tapeStyle))) return;
+        cc.joycreator.tape.TapeLook.copy(now, tapeStyle);
+        onTapeStyleChanged(splits);
+    }
+
     /**
-     * AV4: the live global {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} shared by
+     * AV4: the live {@link com.fadcam.ui.faditor.waveform.TapeWaveformStyle} of the open project shared by
      * every audio row — handed to the "Waveform visualizer" settings sheet so its controls edit
      * (and persist) the same instance the renderer draws from.
      */
@@ -4013,6 +4028,7 @@ public class EditorTimelineView extends View {
                 // Muted clip (its own mute; solo also lands here as a clip mute): greyscale.
                 int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                         canvas, body, sd.clip != null && sd.clip.isAudioMuted());
+                if (sd.clip != null) clipDrawerTapeCache.forSound(sd.clip, !sd.clip.isAudioMuted());
                 clipDrawerTapeCache.draw(canvas, body, tape.raw, tape.tape, tape.serial, tapeStyle,
                         sd.inPointMs, Math.max(1, sd.trimmedMs), drawerKey,
                         scrollOffsetPx, scrollOffsetPx + getWidth());

@@ -1,5 +1,8 @@
 package com.fadcam.ui.faditor.ai.actions;
 
+import cc.joycreator.lanes.CopyName;
+import cc.joycreator.lanes.OnTop;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -29,9 +32,9 @@ import java.util.UUID;
  *
  * <p>Mirrors, by editor method (FaditorEditorActivity):</p>
  * <ul>
- *   <li>duplicate_layer: {@code duplicateSelectedObject} + {@code laneForDuplicate} + {@code
- *       nearbyLaneOr}: a copy gets a new id, lands on the row BELOW the original if it is free over
- *       the copy's time, else ABOVE, else on a new row. A locked layer is refused, because the
+ *   <li>duplicate_layer: {@code duplicateSelectedObject} + {@link OnTop#laneForCopy}: a copy gets a new id, lands on the
+ *       row next to the original if it is free over the copy's time, else on a new row put in there.
+ *       A locked layer is refused, because the
  *       Studio asks before copying one and Joybot cannot answer that question.</li>
  *   <li>set_layer_flags: {@code addObjectVisibilityActions} and the per-payload Hide/Lock toggles.
  *       No lock gate: the Studio toggles these directly.</li>
@@ -72,7 +75,7 @@ final class OrganiseActions {
     static void register(@NonNull ActionRegistry<StudioCtx> r) {
         r.add(ActionSpec.of("duplicate_layer", "Copy a layer")
                 .help("Make a copy of a text, picture, sprite, adjustment or video layer. The copy starts at the"
-                        + " same time as the original, on the row beside it (or a new row if there is no room),"
+                        + " same time as the original, on the row just under it (or a new row there if there is no room),"
                         + " and gets its own id. Visualizers can't be copied. Locked layers must be unlocked first.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › select a layer › Duplicate in the tool strip")
@@ -132,42 +135,38 @@ final class OrganiseActions {
             throw new ActionError(cap(h.describe()) + " is locked. Unlock it first, then copy it.");
         }
         String copyId;
-        boolean beside;
+        OnTop.Rows rows = new OnTop.Rows(tl);
         if (h.kind == Kind.TEXT) {
             TextOverlayItem copy = h.text.copyWithNewId(UUID.randomUUID().toString());
-            String near = laneNear(tl, h.id, copy.getStartMs(), copy.getEndMs());
-            beside = near != null;
-            copy.setLayerId(beside ? near : tl.createLayerTrack(TrackKind.TEXT, "Text"));
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
+            copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.TEXT, "Text"));
             tl.addTextOverlay(copy);
             copyId = copy.getId();
         } else if (h.kind == Kind.SPRITE) {
             SpriteOverlayItem copy = h.sprite.copyWithNewId(UUID.randomUUID().toString());
-            String near = laneNear(tl, h.id, copy.getStartMs(), copy.getEndMs());
-            beside = near != null;
-            copy.setLayerId(beside ? near : tl.createLayerTrack(TrackKind.SPRITE, "Sprite"));
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
+            copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.SPRITE, "Sprite"));
             tl.addSpriteOverlay(copy);
             copyId = copy.getId();
         } else if (h.kind == Kind.ADJUSTMENT) {
             AdjustmentLayer copy = h.adjustment.copy();
             copy.setId(UUID.randomUUID().toString());
-            copy.setName(h.adjustment.getName() + " copy");
-            String near = laneNear(tl, h.id, copy.getStartMs(), copy.getEndMs());
-            beside = near != null;
-            copy.setLayerId(beside ? near : tl.createLayerTrack(TrackKind.ADJUSTMENT, "Adjustment"));
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
+            copy.setLayerId(OnTop.laneForCopy(tl, h.id, copy.getStartMs(), copy.getEndMs(), TrackKind.ADJUSTMENT, "Adjustment"));
             tl.addAdjustmentLayer(copy);
             copyId = copy.getId();
         } else {
             // Video layer (picture-in-picture clip). The copy constructor mints the new id.
             Clip copy = new Clip(h.clip);
             long start = copy.getOverlayStartMs();
-            String near = laneNear(tl, h.id, start, start + Math.max(0, copy.getTrimmedDurationMs()));
-            beside = near != null;
-            copy.setLayerId(beside ? near : tl.createLayerTrack(TrackKind.LAYER, "Layer"));
+            long plays = copy.hasLoopExtension() ? copy.getVisualDurationMs() : copy.getTrimmedDurationMs();
+            copy.setName(CopyName.of(ctx.app, tl, h.id));
+            copy.setLayerId(OnTop.laneForCopy(tl, h.id, start, start + Math.max(0, plays), TrackKind.LAYER, "Layer"));
             tl.addOverlayClip(copy);
             copyId = copy.getId();
         }
-        return ActionResult.changed("Made a copy of " + h.describe() + (beside
-                        ? ", on the row beside it." : ", on a new row."),
+        return ActionResult.changed("Made a copy of " + h.describe() + (rows.grew() ? ", on a new row" : ", on the row")
+                        + (OnTop.COPY_ABOVE ? " above it." : " below it."),
                 Collections.singletonList(copyId));
     }
 
@@ -415,38 +414,6 @@ final class OrganiseActions {
             case VIDEO: return h.clip.getLayerId();
             default: return null;
         }
-    }
-
-    /**
-     * The row BELOW the original when it is free over the copy's time, else ABOVE, else null (make a
-     * new row). Mirrors FaditorEditorActivity#laneForDuplicate: audio rows and locked rows are never
-     * used, and a row is free only if no item on it overlaps the copy.
-     */
-    @Nullable
-    private static String laneNear(@NonNull Timeline tl, @NonNull String originalId, long startMs, long endMs) {
-        List<Track> lanes = tl.getLayers();
-        int at = -1;
-        for (int i = 0; i < lanes.size() && at < 0; i++) {
-            for (TimedItem it : lanes.get(i).getItems()) {
-                if (originalId.equals(it.getId())) { at = i; break; }
-            }
-        }
-        if (at < 0) return null;
-        long total = tl.getTotalDurationMs();
-        int[] tries = {at - 1, at + 1};
-        for (int to : tries) {
-            if (to < 0 || to >= lanes.size()) continue;
-            Track lane = lanes.get(to);
-            if (lane.isLocked() || lane.getKind() == TrackKind.AUDIO) continue;
-            boolean clash = false;
-            for (TimedItem other : lane.getItems()) {
-                long os = other.getTimelineStartMs();
-                long oe = os + Math.max(0, other.getDisplayDurationMs(total));
-                if (os < endMs && startMs < oe) { clash = true; break; }
-            }
-            if (!clash) return lane.getId();
-        }
-        return null;
     }
 
     /** Mirrors FaditorEditorActivity#maybeRemoveEmptyLayerTrack: a row the person made, now empty, goes. */

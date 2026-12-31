@@ -5904,8 +5904,11 @@ public class ExportManager {
         if (isBefore) {
             sourceMs = Math.max(0L, clip.getInPointMs());
         } else {
-            sourceMs = Math.max(0L,
-                    Math.min(sourceDurationMs - 1L, clip.getOutPointMs() - 1L));
+            // The clip's last frame, at the moment the preview holds it. A millisecond before the end the closest frame
+            // is the one AFTER the clip's end: at a cut, the next shot's (STU-stilllayers).
+            sourceMs = Math.max(Math.max(0L, clip.getInPointMs()),
+                    Math.min(sourceDurationMs - 1L, clip.getOutPointMs()
+                            - com.fadcam.ui.faditor.model.PreviewClock.STILL_HOLD_BACK_MS));
         }
 
         File cacheDir = new File(context.getCacheDir(), "faditor_export");

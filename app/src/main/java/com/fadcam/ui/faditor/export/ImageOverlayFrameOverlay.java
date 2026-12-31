@@ -73,7 +73,7 @@ final class ImageOverlayFrameOverlay extends BitmapOverlay {
         // BitmapOverlay re-uploads only on instance change, so handing back a mutated scratch
         // would leave the LAST drawn frame on screen past the overlay's window — the exact trap
         // PipFrameOverlay documents.
-        if (!item.isVisibleAt(timelineMs)) {
+        if (!FilmMoment.shows(item, timelineMs)) {
             lastDrawnInstance = null;
             lastStaticSide = 0;
             return frames.empty(frameW, frameH);

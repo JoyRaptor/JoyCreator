@@ -1732,6 +1732,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         selectedClipIndex = index;
         Clip clip = getSelectedClip();
         selectedClipId = clip == null ? null : clip.getId();
+        // The handles are over ONE clip's picture: when the film moves on to another clip, they go.
+        if (transformSpineClipId != null && !transformSpineClipId.equals(selectedClipId)) exitTransformMode();
+    }
+
+    /**
+     * STU-bendmain: the user's own tap on a clip of the film puts the handles on its picture (the owner, 2026-09-04:
+     * "selecting a spine clip puts the eight smart handles on its picture"). The box was built and nothing led to it:
+     * a film clip is chosen by {@link #selectSegment}, never as a row item, and only row items asked for handles.
+     * A tap that lets the clip go takes them down.
+     */
+    private void filmClipHandles(int index) {
+        if (project == null || isPicking()) return;
+        Clip clip = index >= 0 && index < project.getTimeline().getClipCount() ? project.getTimeline().getClip(index) : null;
+        if (clip == null) {
+            if (transformSpineClipId != null) exitTransformMode();
+            return;
+        }
+        // A row item chosen before has let go by now (a film tap clears it); its handles must not stay under these.
+        updatePreviewHandlesForSelection(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
+                clip, project.getTimeline().clipStarts()[index]));
     }
 
     /** Selects a clip of the film, and shows it where the playhead stands in it; -1 selects none. */
@@ -2988,6 +3008,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     });
                 }, "project-integrity").start();
                 offerCutShortFilms(scanTarget);
+                holdClipsToTheirFilms(scanTarget);
                 // DURABILITY (road_map Tier-1): rescue any extracted-audio clips still pointing at the
                 // OS-cleanable cache dir by copying them into the durable files/ dir + rewriting the URI.
                 migrateAudioClipsToDurableStorage();
@@ -4166,6 +4187,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
                 final boolean fromCard = letGoOfTransition();   // its card was open: the clip's drawer takes its place
                 selectSegment(index);
+                filmClipHandles(index);
                 if (fromCard && index >= 0 && getSelectedClip() != null) showMasterFxDrawer(getSelectedClip());
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
@@ -9157,6 +9179,57 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }, "cut-short-films").start();
     }
 
+    /**
+     * STU-shortfilm: a film put back shorter than the project noted. The export ends its clip where the film ends, so the
+     * project does too, and everything after it follows. {@link #correctDurationFromPlayer} sees only the first clip played.
+     */
+    private void holdClipsToTheirFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p) {
+        final java.util.Map<Uri, Long> films = new java.util.LinkedHashMap<>();
+        final Timeline tl = p.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (!c.isImageClip() && !c.isGeneratedSlide() && c.getSourceUri() != null) films.put(c.getSourceUri(), 0L);
+        }
+        if (films.isEmpty()) return;
+        new Thread(() -> {
+            for (java.util.Map.Entry<Uri, Long> film : films.entrySet()) {
+                try {
+                    film.setValue(cc.joycreator.film.RealFilmLength.of(
+                            getApplicationContext(), resolveToFile(film.getKey()), film.getKey()));
+                } catch (Exception e) {
+                    FLog.w(TAG, "length of a film not read", e);
+                }
+            }
+            runOnUiThread(() -> shortenToFilms(p, films));
+        }, "film-lengths").start();
+    }
+
+    private void shortenToFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
+        if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
+        final Timeline tl = p.getTimeline();
+        final java.util.List<Clip> shorter = new java.util.ArrayList<>();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            Long film = c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null ? null : films.get(c.getSourceUri());
+            // Half a second passes, as in correctDurationFromPlayer; a clip that starts past the film's end has nothing to end at.
+            if (film != null && film > c.getInPointMs() && c.getSourceDurationMs() - film > 500) shorter.add(c);
+        }
+        if (shorter.isEmpty()) return;
+        boolean moved = false;
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+        for (Clip c : shorter) {
+            long film = films.get(c.getSourceUri());
+            FLog.w(TAG, "The film is shorter than the project says: " + film + " ms, not " + c.getSourceDurationMs());
+            if (c.getOutPointMs() > film) {
+                c.setOutPointMs(film);
+                moved = true;
+            }
+            c.setSourceDurationMs(film);
+        }
+        endStructuralEdit(anchorsBefore, "durationCorrection");
+        if (moved) rippleAnswerHost().applyLayerTimes(() -> { });   // the player and the save follow
+    }
+
     /** "15 s", "1 min 5 s". */
     private String cutShortLength(long ms) {
         int s = (int) Math.max(1, (ms + 500) / 1000);
@@ -9866,7 +9939,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         //                 With keyframes ON, the drag drops/updates a keyframe at the playhead
         //                 and raises/lowers it (the blue envelope tracks the drag).
         toolMute.setOnTouchListener(new View.OnTouchListener() {
-            float lastY;
+            float downX, lastY;
             float curVolume;
             boolean dragging;
             boolean longPressFired;
@@ -9884,6 +9957,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        com.fadcam.ui.faditor.tools.SwipeUpHorizontalScrollView.keepUpwardDrag(v);
+                        downX = e.getRawX();
                         lastY = e.getRawY();
                         curVolume = volumeDragBaseline();
                         dragging = false;
@@ -9893,8 +9968,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     case MotionEvent.ACTION_MOVE: {
                         if (longPressFired) return true;
                         float dy = lastY - e.getRawY(); // up = positive = louder
-                        if (!dragging && Math.abs(dy) > slop) {
+                        // More up or down than sideways: a sideways finger is scrolling the strip.
+                        if (!dragging && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(e.getRawX() - downX)) {
                             dragging = true;
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
                             v.removeCallbacks(longPress); // it's a drag, not a hold/tap
                             volumeEditBefore = selectedVolumeState();
                             showVolumeDragHud();
@@ -9939,7 +10016,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         //  • DRAG ↕     → raise/lower the selected clip's opacity live.
         //                 With keyframes ON, the drag drops/updates a keyframe at the playhead.
         toolOpacity.setOnTouchListener(new View.OnTouchListener() {
-            float lastY;
+            float downX, lastY;
             float curOpacity;
             boolean dragging;
             boolean longPressFired;
@@ -9956,6 +10033,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        com.fadcam.ui.faditor.tools.SwipeUpHorizontalScrollView.keepUpwardDrag(v);
+                        downX = e.getRawX();
                         lastY = e.getRawY();
                         curOpacity = opacityDragBaseline();
                         dragging = false;
@@ -9965,8 +10044,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     case MotionEvent.ACTION_MOVE: {
                         if (longPressFired) return true;
                         float dy = lastY - e.getRawY();
-                        if (!dragging && Math.abs(dy) > slop) {
+                        if (!dragging && Math.abs(dy) > slop && Math.abs(dy) > Math.abs(e.getRawX() - downX)) {
                             dragging = true;
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
                             v.removeCallbacks(longPress);
                             // With the drawer open its session records the step on close;
                             // with it shut, this drag is its own step (before 11-24: none).
@@ -12220,7 +12300,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateOpacityUI();
         updateSpeedUI(film != null ? film.getSpeedMultiplier() : 1f);
         updateRotateUI(film != null ? film.getRotationDegrees() : 0);
-        updateFlipUI(film != null && film.isFlipHorizontal(), film != null && film.isFlipVertical());
+        updateFlipUI(film != null && film.isSeenFlippedAcross(), film != null && film.isSeenFlippedDown());
         // In crop mode the tile shows the crop being drawn, which is not in the project until it is accepted.
         if (!cropping()) updateCropUI(film != null ? film.getCropPreset() : "none");
         updateFilterUI(selectedTargetClip());
@@ -12254,10 +12334,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int oldDeg = clip.getRotationDegrees();
         int newDeg = (oldDeg + 90) % 360;
         undoManager.recordAction(new EditActions.RotateAction(clip, oldDeg, newDeg));
-        clip.setRotationDegrees(newDeg);
+        clip.turnTo(newDeg);
         updateRotateUI(newDeg);
         updatePreviewTransforms();
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));   // the effects chain draws a turned clip
+        updateFlipUI(clip.isSeenFlippedAcross(), clip.isSeenFlippedDown());
         scheduleAutoSave();
     }
 
@@ -12274,16 +12355,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        boolean across = clip.isFlipHorizontal(), down = clip.isFlipVertical();
+        boolean across = clip.isSeenFlippedAcross(), down = clip.isSeenFlippedDown();   // as the turned picture is seen
         FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(across, down);
         sheet.setCallback((h, v) -> {
             if (across != h || down != v) {
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_flip),
-                        () -> { clip.setFlipHorizontal(h); clip.setFlipVertical(v); },
-                        () -> { clip.setFlipHorizontal(across); clip.setFlipVertical(down); }));
+                        () -> clip.setSeenFlips(h, v),
+                        () -> clip.setSeenFlips(across, down)));
             }
-            clip.setFlipHorizontal(h);
-            clip.setFlipVertical(v);
+            clip.setSeenFlips(h, v);
             updateFlipUI(h, v);
             updatePreviewTransforms();
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
@@ -13150,7 +13230,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player = new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
                     this, sound, /* projectRate: preview needs no container resample */ -1,
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                    sound.isVoiceFxEnabled());   // as the export asks it, so what is heard is what is written
+                    sound.isVoiceFxEnabled(),   // as the export asks it, so what is heard is what is written
+                    () -> project == null ? 1f : project.getTimeline().getAudioGroups().gainFor(
+                            com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(sound.getLayerId())));
             player.prepareAsync();
             return player;
         } catch (Exception e) {
@@ -33657,6 +33739,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
     }
 
+    /** STU-bendmain: a main clip's bend, as the shared {@code MeshBendSeam} reads and writes it. Static bends only. */
+    @NonNull
+    private com.fadcam.ui.faditor.transform.MeshBendSeam.Owner spineBendOwner(@NonNull Clip clip) {
+        return new com.fadcam.ui.faditor.transform.MeshBendSeam.Owner() {
+            @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec getMesh() {
+                return com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip) ? null : clip.getMesh();
+            }
+            @Override public void setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec m) {
+                if (com.fadcam.ui.faditor.export.ClipBend.meshIsPuppet(clip)) return;
+                clip.setMesh(m);
+            }
+            @Override public void installMeshCurve() { clip.installMeshCurve(); }
+            @Override public long meshLocalTime(long timelineMs) { return Math.max(0L, spineClipLocalMs(clip)); }
+            @Override public boolean hasMesh() { return clip.hasMesh(); }
+            @Override public boolean isArmed() { return false; }
+        };
+    }
+
     /** What a film clip's transform host needs from the editor. */
     @NonNull
     private com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge spineTransformBridge(@NonNull final Clip fixed) {
@@ -33739,12 +33839,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         previewHandlesOverlay.setPointHandles(null);
         previewHandlesOverlay.setVisibility(View.VISIBLE);
         com.fadcam.ui.faditor.transform.TransformOverlayView v = ensureTransformOverlay();
-        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(spineTransformBridge(clip)), roles);
-        // AFFINE ONLY — see the block comment above this method.
+        // STU-bendmain: THE BEND, through the seam pictures, sprites and a video on top use. The film draws it in
+        // ClipBendExportEffect and the preview in the same slot of its chain, over the box these handles hug.
+        // SPEC H kept the main clip bend-free while neither side could draw one.
+        final com.fadcam.ui.faditor.transform.SpineTransformHost.Bridge bridge = spineTransformBridge(clip);
+        boolean bends = com.fadcam.ui.faditor.export.ClipBend.canBend(clip);
+        v.setHost(new com.fadcam.ui.faditor.transform.SpineTransformHost(bridge,
+                bends ? new com.fadcam.ui.faditor.transform.MeshBendSeam(
+                        spineBendOwner(clip),
+                        () -> overlayClockMs(lastPlayheadAbsoluteMs),
+                        bridge::onSpineTransformChanged)
+                        : null), roles);
+        // No corner pin on a main clip: neither side draws one, so Tilt and Free stay grey.
         v.setAffineOnly(true);
-        // SPEC H — spine stays bend-free: no pin/mesh render path in either surface.
-        v.setBendAvailable(false);
-        v.setBendVisible(false);
+        v.setBendAvailable(bends, bends ? null : getString(R.string.pip_bend_off_pins));
+        v.setBendVisible(bends && clip.hasMesh());
         // Double-tap keeps its meaning: open the selected object's editor.
         v.setOnDoubleTap(this::showClipMenuForSelection);
         v.bringToFront();
@@ -36633,6 +36742,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             // absolute-to-clip-local conversion for the whole editor.
                             return clipSpinePoseFor(
                                     segmentRelativeForAbsolute(Math.max(0L, absoluteMs)), out);
+                        }
+                        @Override public com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(
+                                long absoluteMs, @NonNull long[] clipMsOut) {
+                            Clip clip = clipUnderPlayhead();
+                            if (clip == null || !com.fadcam.ui.faditor.export.ClipBend.bends(clip)) return null;
+                            long inSegment = segmentRelativeForAbsolute(Math.max(0L, absoluteMs));
+                            float speed = clip.getSpeedMultiplier();
+                            clipMsOut[0] = speed > 0 ? PreviewClock.editorSpan(speed, inSegment) : inSegment;
+                            return com.fadcam.ui.faditor.export.ClipBend.frameSpec(clip);
                         }
                         @Override public com.fadcam.ui.faditor.compositor
                                 .OverlayVideoPreviewView overlayVideoLayer() {
@@ -46032,6 +46150,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
                 ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         // The keyboard belongs to the Text tab. Anywhere else it only hides the drawer.
@@ -46045,6 +46164,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         textDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false, null,
                 buildTextFontHeaderButton(item, session));
+        drawer.setAlsoOnClose(endOf(compSession));
         textDrawerItemId = item.getId();   // again: a title's drawer that was open closed just now, and took the name with it
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.TEXT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
@@ -46053,6 +46173,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         drawer.postDelayed(() -> {
             if (drawer.isShowing() && drawer.activeTabIndex() != 0) hideSoftKeyboard(drawer);
         }, 250);
+    }
+
+    /**
+     * STU-maskwhere: the Mask tab of a title (a document's and a card's once their walks pass): the picture's own tab, on the mask every
+     * {@code TextOverlayItem} stores. Opens the drawer's one Undo step for the mask; the caller ends it when the drawer
+     * closes ({@code drawer.setAlsoOnClose(endOf(compSession))}).
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab overlayMaskTab(
+            @NonNull String name, @NonNull final com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        commitPendingCompUndo();
+        final com.fadcam.ui.faditor.model.CompositingSpec spec = o.getCompositing() != null
+                ? o.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final Runnable apply = () -> {
+            o.setCompositing(spec.isEmpty() ? null : spec);
+            refreshAfterMarqueeBatchDelete();
+            if (overlayLayer != null) overlayLayer.invalidate();   // the cut is made as the layer draws its children
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            scheduleAutoSave();
+        };
+        compSession = compositingSession(spec, apply);
+        return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
+                ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
+                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
+                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */

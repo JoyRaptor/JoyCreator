@@ -89,6 +89,7 @@ final class GlPipFrameOverlay {
         this.clip = clip;
         this.editorTimeOffsetMs = editorTimeOffsetMs;
         this.surfaceReader = new SurfaceFrameReader(this.context, clip.getSourceUri());
+        degraded = clip.isImageClip();   // a still has no video to decode: PipFrameOverlay draws it
         motionStartUs = (pieceStartMs + editorTimeOffsetMs) * 1000L;
         motionEndUs = motionStartUs + motionPieceDurationMs * 1000L;
         shutterBreaks = motionPieceDurationMs > 0 && clip.blurOn()
@@ -109,9 +110,7 @@ final class GlPipFrameOverlay {
 
     boolean activeAt(long presentationTimeUs) {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        return timelineMs >= start && timelineMs <= end;
+        return FilmMoment.shows(clip, timelineMs);
     }
 
     boolean isDegraded() { return degraded || surfaceReader.isDegraded(); }
@@ -129,9 +128,7 @@ final class GlPipFrameOverlay {
         long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
         long editorUs = presentationTimeUs + editorTimeOffsetMs * 1000L;
         long periodUs = shutterBreaks != null ? cadence.observe(editorUs) : 0L;
-        long start = clip.getOverlayStartMs();
-        long end = start + Math.max(0, clip.getTrimmedDurationMs());
-        if (timelineMs < start || timelineMs > end) {
+        if (!FilmMoment.shows(clip, timelineMs)) {
             return getTransparentTexture();
         }
 

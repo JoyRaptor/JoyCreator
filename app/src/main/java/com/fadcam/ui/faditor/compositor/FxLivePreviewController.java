@@ -121,6 +121,15 @@ public final class FxLivePreviewController {
         default boolean spinePoseAt(long absoluteMs, @NonNull float[] out) { return false; }
 
         /**
+         * STU-bendmain: the playhead clip's bend at {@code absoluteMs} (a copy, as the film takes one), or null for
+         * none; {@code clipMsOut[0]} is the clip's own time there, the clock the film reads the bend at.
+         */
+        @Nullable
+        default com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spineBendAt(long absoluteMs, @NonNull long[] clipMsOut) {
+            return null;
+        }
+
+        /**
          * The PiP layer, so its decoder can be composited INTO this chain rather than drawn over
          * the graded result. Null on a host that has no PiP support.
          */
@@ -351,6 +360,8 @@ public final class FxLivePreviewController {
      * Main-thread scratch for one resolved spine pose. {@code setSpinePose} clones what it keeps,
      * so this array is never published to the GL thread — see its own note.
      */
+    /** STU-bendmain: the playhead clip's own time, as {@code Host.spineBendAt} gives it. */
+    private final long[] spineBendMs = new long[1];
     private final float[] spinePoseScratch =
             new float[com.fadcam.ui.faditor.model.SpineTransform.POSE];
 
@@ -612,7 +623,8 @@ public final class FxLivePreviewController {
         // exporter had been honouring it for weeks.
         boolean anySpineTransform = false;
         for (Clip c : timeline.getClips()) {
-            if (c.hasSpineTransform()) { anySpineTransform = true; break; }
+            // STU-bendmain: a bent main clip is drawn here too, per project for the same reason.
+            if (c.hasSpineTransform() || com.fadcam.ui.faditor.export.ClipBend.bends(c)) { anySpineTransform = true; break; }
         }
         // R11: a visualizer that blends (Difference, Screen...) is composited here so its blend
         // shows in the preview, as a blended picture's does. Per project, like the rest.
@@ -674,11 +686,10 @@ public final class FxLivePreviewController {
         // method SpineTransformExportEffect also reads, so scrubbing across clips with different
         // placements re-places this chain exactly as the export cuts between them. Null (the
         // identity) is the no-op the renderer skips whole.
-        if (host.spinePoseAt(playheadMs, spinePoseScratch)) {
-            view.setSpinePose(spinePoseScratch);
-        } else {
-            view.setSpinePose(null);
-        }
+        boolean placed = host.spinePoseAt(playheadMs, spinePoseScratch);
+        view.setSpinePose(placed ? spinePoseScratch : null);
+        // STU-bendmain: the playhead clip's bend, with the place it is drawn at (the film's ClipBendExportEffect).
+        view.setSpineBend(host.spineBendAt(playheadMs, spineBendMs), spineBendMs[0], placed ? spinePoseScratch : null);
 
         // An IMAGE master clip's pixels come from a bitmap, not the decoder. The chain then runs
         // at the PICTURE's size and with no rotation — matching export, whose rotate/flip stage is
@@ -1761,7 +1772,9 @@ public final class FxLivePreviewController {
         item.motionPlacementAt(playheadMs, position);
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
-                -position[3], 1f, null, playheadMs, null, 0f, width, height,
+                -position[3], 1f, null, playheadMs,
+                // STU-maskwhere: the title's mask as it stands now, cut in the frame as a picture's is.
+                com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) ? item.compositingAt(playheadMs, width, height) : null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         // A letter animation draws sharp, as the export's drawTitleMotion leaves it (its shutter needs one tile).
         if (clock == null || !item.blurInPreview() || !RigidTitleRaster.supportsPlain(item)) {
@@ -1974,6 +1987,11 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
+            if (com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing())) {
+                com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);
+                if (cut != null) sb.append("mask").append(cut.toJson()).append('|');
+            }
             if (tto.hasStyleSpans() && tto.getStyleSpans() != null) sb.append(tto.getStyleSpans().hashCode());
             sb.append(';');
         }
@@ -2149,12 +2167,17 @@ public final class FxLivePreviewController {
                 float cx = tto.animatedCenterX(playheadMs) * videoW;
                 float cy = tto.animatedCenterY(playheadMs) * videoH;
                 float rot = tto.animatedRotation(playheadMs);
+                // STU-maskwhere: the film's cut (CompositeExportOverlay.drawTextItem), in the same frame.
+                com.fadcam.ui.faditor.model.MaskPathBuilder.MaskScope cut = !com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing()) ? null
+                        : com.fadcam.ui.faditor.model.MaskPathBuilder.beginMask(canvas, tto.getCompositing(),
+                                tto.maskLinkPose(), playheadMs, videoW, videoH, 0f, 0f);
                 canvas.save();
                 canvas.rotate(rot, cx, cy);
                 TextBoxRenderer.draw(canvas, tto, shown,
                         cx - sz[0] / 2f, cy - sz[1] / 2f, fontPx, playheadMs,
                         timeline.getTotalDurationMs(), true, alpha);
                 canvas.restore();
+                if (cut != null) com.fadcam.ui.faditor.model.MaskPathBuilder.endMask(canvas, cut);
             }
             SpriteOverlayItem sso = v.item.getSprite();
             if (sso != null && belowSpriteIds.contains(sso.getId()) && sso.isVisibleAt(playheadMs)) {

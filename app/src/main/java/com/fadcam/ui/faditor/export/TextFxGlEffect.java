@@ -264,7 +264,7 @@ public final class TextFxGlEffect implements GlEffect {
                 GlProgram p = program;
                 // Gate on visibility here, not in the chain: this effect is emitted once for the
                 // whole clip and self-gates per frame, the way PipFrameOverlay.activeAt does.
-                if (degraded || p == null || item.isHidden() || !item.isVisibleAt(timelineMs)) {
+                if (degraded || p == null || item.isHidden() || !FilmMoment.shows(item, timelineMs)) {
                     if (gpuTitle != null) {
                         gpuTitle.release();
                         gpuTitle = null;

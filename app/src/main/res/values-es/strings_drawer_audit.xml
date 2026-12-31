@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Salida</string>
     <string name="lane_b_audio_env_flat">Ganancia plana — ◇ quita el primer punto de la envolvente</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Envolvente · %1$d punto — el control mueve el punto bajo ▶︎</item>
-        <item quantity="other">Envolvente · %1$d puntos — el control mueve el punto bajo ▶︎</item>
+        <item quantity="one">Envolvente · %1$d punto — Nivel lo sube o baja todo</item>
+        <item quantity="other">Envolvente · %1$d puntos — Nivel lo sube o baja todo</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Procesando…</string>
     <string name="lane_b_audio_bake_in_use">Se usa el audio procesado — el original se conserva.</string>

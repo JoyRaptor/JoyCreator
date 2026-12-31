@@ -1038,8 +1038,35 @@ public class Clip implements AudioParams, MotionBlurItem {
         rotationDegrees = Math.round(Math.floorMod(degrees, 360) / 90f) % 4 * 90;
     }
 
+    /** A turn by the person: what the crop kept turns with the picture (a crop is cut from the picture as it lies). */
+    public void turnTo(int degrees) {
+        int was = rotationDegrees;
+        float[] kept = imageClip ? null : effectiveCropFractions();
+        setRotationDegrees(degrees);
+        int quarters = Math.floorMod(rotationDegrees - was, 360) / 90;
+        if (kept == null || quarters == 0) return;
+        for (int i = 0; i < quarters; i++) kept = new float[]{1f - kept[3], kept[0], 1f - kept[1], kept[2]};
+        setCustomCropBounds(kept[0], kept[1], kept[2], kept[3]);
+    }
+
     public void setFlipHorizontal(boolean flip) { flipHorizontal = flip; }
     public void setFlipVertical(boolean flip) { flipVertical = flip; }
+
+    /** Its mirrors are laid on before its turn: on a clip on its side, one left to right is seen top to bottom. */
+    private boolean onItsSide() { return !imageClip && rotationDegrees % 180 != 0; }
+
+    /** Mirrored left to right, as the turned picture is seen. */
+    public boolean isSeenFlippedAcross() { return onItsSide() ? flipVertical : flipHorizontal; }
+
+    /** Mirrored top to bottom, as the turned picture is seen. */
+    public boolean isSeenFlippedDown() { return onItsSide() ? flipHorizontal : flipVertical; }
+
+    /** Sets both mirrors, said of the picture as it is seen. */
+    public void setSeenFlips(boolean across, boolean down) {
+        boolean side = onItsSide();
+        flipHorizontal = side ? down : across;
+        flipVertical = side ? across : down;
+    }
 
     public void setCropPreset(@NonNull String preset) { cropPreset = preset; }
 

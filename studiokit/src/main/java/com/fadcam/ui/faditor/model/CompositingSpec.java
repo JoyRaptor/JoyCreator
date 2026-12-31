@@ -373,6 +373,13 @@ public class CompositingSpec {
 
     public boolean hasMasks() { return !masks.isEmpty(); }
 
+    /**
+     * STU-maskwhere: whether this object has a mask at all. A picture's is cut by the GPU; a title's, a document's, a
+     * card's and a timer's by {@code MaskPathBuilder} around their drawing, in the film ({@code CompositeExportOverlay.drawTextItem})
+     * and in the editor ({@code TextOverlayLayer.drawChild}), or in the frame by the ordered title's quad.
+     */
+    public static boolean masked(@Nullable CompositingSpec spec) { return spec != null && spec.hasMasks(); }
+
     /** True when the mask stack wants a soft edge — the only reason to pay for a layer. */
     public boolean hasFeather() {
         if (masks.isEmpty()) return false;

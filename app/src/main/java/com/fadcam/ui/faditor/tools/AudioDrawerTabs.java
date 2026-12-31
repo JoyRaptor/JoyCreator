@@ -39,8 +39,8 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * real-time chain, which does not exist; §0 rule 6 forbids shipping their sliders ahead of
  * it. Within Level, exactly four controls ship because exactly four are real today:</p>
  * <ul>
- *   <li><b>Level</b> — flat gain ({@code volumeLevel}) or, once the envelope is armed,
- *       the envelope point under the playhead ({@code gainAtClipMs});</li>
+ *   <li><b>Level</b> — how loud the whole sound is ({@code volumeLevel}); fades and keys are
+ *       shares of it and scale along;</li>
  *   <li><b>Pan</b> — stereo position (−1 = full left, 0 = center, +1 = full right),</li>
  *       using the same equal-power law as export ({@link VolumeAudioProcessor}) so
  *       preview and export change together (A5.U).</li>
@@ -188,10 +188,10 @@ public final class AudioDrawerTabs {
     // ── Row 1: LEVEL ─────────────────────────────────────────────────────────────────────
 
     /**
-     * Label · slider · value · diamond, one line. What the slider WRITES depends on the
-     * clip's live mode: no envelope → the whole-clip gain; envelope armed → the key under
-     * the playhead (add-or-update). One control that is honest in both modes beats two
-     * controls fighting over one slider.
+     * Label · slider · value · diamond, one line. The slider shows and sets the WHOLE sound's
+     * level (STU-w-level): a fade and keys are shares of it and scale along. It used to write a key under the
+     * playhead once there was a fade, so half as loud was half at one moment. One moment is made with keys: the
+     * diamond here, then its dot on the timeline or the Volume tool with keys on. The meters show what is heard.
      */
     @NonNull
     private static Runnable levelRow(@NonNull Context ctx, @NonNull LinearLayout parent,
@@ -218,8 +218,8 @@ public final class AudioDrawerTabs {
                 // isFineDriving: a fine drag reports fromUser == false exactly as the
                 // playhead-tick refresh does — see PipDrawerTabs.propRow.
                 if (!fromUser && !bar.isFineDriving()) return;
-                writeLevel(clip, host, gainOf(p), localMs(clip, host.playheadMs()));
-                value.setText(fmtGain(levelAt(clip, localMs(clip, host.playheadMs()))));
+                clip.setVolumeLevel(gainOf(p));
+                value.setText(fmtGain(clip.getVolumeLevel()));
                 host.onChanged();
             }
             // ONE undo step per gesture (§0 rule 7), not one per tick.
@@ -264,7 +264,7 @@ public final class AudioDrawerTabs {
         parent.addView(row);
 
         selfRefresh[0] = () -> {
-            float cur = levelAt(clip, localMs(clip, host.playheadMs()));
+            float cur = clip.getVolumeLevel();
             value.setText(fmtGain(cur));
             bar.setProgress(progressOf(cur));
             diamond.refresh(host.playheadMs());
@@ -417,8 +417,8 @@ public final class AudioDrawerTabs {
         return new ObjectMenuSheet.Prop(
                 "audioVolume", ctx.getString(R.string.lane_b_audio_level_slider), 0f, 2f,
                 AudioDrawerTabs::fmtGain,
-                ph -> levelAt(clip, localMs(clip, ph)),
-                (v, ph) -> writeLevel(clip, host, v, localMs(clip, ph)),
+                ph -> clip.getVolumeLevel(),
+                (v, ph) -> clip.setVolumeLevel(v),
                 ph -> onKeyNear(clip, localMs(clip, ph)),
                 () -> dropKeyHere(ctx, clip, host, refresh),
                 () -> nudgeToKey(clip, host, -1),
@@ -1216,23 +1216,6 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         clip.setPan(pan);
     }
 
-    /**
-     * Route a slider/value write to whatever is LIVE: an envelope point under the playhead
-     * when the envelope is armed (clamped to the clip — a key outside it could never be
-     * heard or seen), else the whole-clip flat gain. {@code gain} is the FINAL audible
-     * gain the user sees on the row; B1.Q stores it as a MULTIPLIER over volumeLevel, so
-     * moving the slider later rescales the whole envelope instead of stranding stale peaks.
-     */
-    private static void writeLevel(@NonNull AudioParams clip, @NonNull Host host,
-                                   float gain, long localMs) {
-        if (clip.hasVolumeKeyframes()
-                && localMs >= 0 && localMs <= clip.getTrimmedDurationMs()) {
-            clip.addOrUpdateVolumeKeyframe(localMs, multiplierFor(clip, gain));
-        } else {
-            clip.setVolumeLevel(gain);
-        }
-    }
-
     /** Desired FINAL gain → stored envelope multiplier (B1.Q). Silent clip → 0. */
     private static float multiplierFor(@NonNull AudioParams clip, float finalGain) {
         float lvl = clip.getVolumeLevel();
@@ -1309,7 +1292,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         return false;
     }
 
-    /** Hollow-diamond tap: drop a key AT the current audible level (then drag the slider). */
+    /** Hollow-diamond tap: drop a key AT the current audible level (then drag its dot on the timeline). */
     private static void dropKeyHere(@NonNull Context ctx, @NonNull AudioParams clip,
                                     @NonNull Host host, @Nullable Runnable refresh) {
         long local = localMs(clip, host.playheadMs());
@@ -1394,7 +1377,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         EditText input = new EditText(ctx);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setText(trimNumber(levelAt(clip, localMs(clip, host.playheadMs())) * 100f));
+        input.setText(trimNumber(clip.getVolumeLevel() * 100f));
         input.setSelectAllOnFocus(true);
         input.setHint(R.string.lane_b_audio_prompt_level_hint);
         LinearLayout wrap = column(ctx);
@@ -1406,8 +1389,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
             if (typed == null) return;
             List<VolumeKeyframe> before = copyKeyframes(clip);
             float beforeVol = clip.getVolumeLevel();
-            writeLevel(clip, host, Math.max(0f, Math.min(2f, typed / 100f)),
-                    localMs(clip, host.playheadMs()));
+            clip.setVolumeLevel(Math.max(0f, Math.min(2f, typed / 100f)));
             commitLevelGesture(ctx, clip, host, before, beforeVol, refresh);
             notifyChanged(host, refresh);
         });

@@ -259,7 +259,7 @@ final class SpriteBlendGlEffect implements GlEffect {
             // off screen, for the whole length of its clip (code review 11-11, E17).
             boolean nothing;
             try {
-                nothing = item.isHidden() || !item.isVisibleAt(timelineMs)
+                nothing = item.isHidden() || !FilmMoment.shows(item, timelineMs)
                         || !(item.animatedOpacity(timelineMs) > 0.001f);
             } catch (Throwable t) {
                 nothing = true;   // a sprite never costs the frame
@@ -548,7 +548,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                         ? cadence.observe(editorUs) : 0L;
                 // Gate on visibility here, not in the chain: this effect is emitted once per
                 // clip and self-gates per frame, the way TextFxGlEffect does.
-                if (item.isHidden() || !item.isVisibleAt(timelineMs)) {
+                if (item.isHidden() || !FilmMoment.shows(item, timelineMs)) {
                     passthrough(inputTexId);
                     return;
                 }

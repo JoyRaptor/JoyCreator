@@ -94,7 +94,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                             : new GlImageOverlayEffect(context, List.of(picture), totalDurationMs,
                                     editorOffsetMs, null, pieceStartMs, motionDurationMs, true);
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id,
-                            c -> (BaseGlShaderProgram) effect.toGlShaderProgram(c, false), picture::isVisibleAt));
+                            c -> (BaseGlShaderProgram) effect.toGlShaderProgram(c, false), editorMs -> FilmMoment.shows(picture, editorMs)));
                     replayablePrefix &= addExactFences(fences, picture, editorOffsetMs)
                             && !picture.hasMesh() && !picture.hasActiveFx();
                     hasMovingProducer |= picture.isAnimated();
@@ -109,7 +109,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                     var effect = new GlImageOverlayEffect(context, List.of(title), totalDurationMs,
                             editorOffsetMs, null, pieceStartMs, motionDurationMs, true);
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
-                            title::isVisibleAt));
+                            editorMs -> FilmMoment.shows(title, editorMs)));
                     replayablePrefix &= addExactFences(fences, title, editorOffsetMs);
                     hasMovingProducer |= title.isAnimated();
                 }
@@ -128,7 +128,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                     var effect = new SpriteBlendGlEffect(context, sprite, List.of(atlas), List.of(),
                             totalDurationMs, editorOffsetMs, pieceStartMs, motionDurationMs, true);
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
-                            sprite::isVisibleAt));
+                            editorMs -> FilmMoment.shows(sprite, editorMs)));
                 }
                 case VISUALIZER -> {
                     replayablePrefix = false;
@@ -138,7 +138,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                     GlEffect effect = visualizers.apply(wf);
                     if (effect == null) continue;
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> (BaseGlShaderProgram) effect.toGlShaderProgram(c, false),
-                            editorMs -> editorMs >= wf.getStartMs() && editorMs <= wf.getEndMs()));
+                            editorMs -> FilmMoment.shows(wf, editorMs)));
                 }
                 case PIP -> {
                     replayablePrefix = false;
@@ -149,12 +149,10 @@ final class LaneCompositeGlEffect implements GlEffect {
                             || (pip.getCompositing() != null && pip.getCompositing().mattePeerId != null)) {
                         return new Candidate(null, "PiP " + entry.id);
                     }
-                    long start = pip.getOverlayStartMs();
-                    long end = start + Math.max(0L, pip.getTrimmedDurationMs());
                     var effect = new BlendModeGlEffect(context, pip, null, editorOffsetMs,
                             pieceStartMs, motionDurationMs);
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),
-                            editorMs -> editorMs >= start && editorMs <= end));
+                            editorMs -> FilmMoment.shows(pip, editorMs)));
                 }
                 case ADJUSTMENT -> {
                     var adjustment = entry.item.getAdjustment();

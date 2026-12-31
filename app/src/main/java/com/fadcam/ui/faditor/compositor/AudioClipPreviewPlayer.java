@@ -37,7 +37,8 @@ import java.util.List;
  *       fresh {@link #refresh()} instead. Call sites that wrote computed gains directly
  *       now write the model first (they already do) and land here. The one thing it takes
  *       from the numbers is MUTE: an effective level of 0 shuts the player
- *       ({@link PreviewMuteGate}), because the processors know nothing of a muted lane.</li>
+ *       ({@link PreviewMuteGate}), because the processors know nothing of a muted lane.
+ *       The sound group's volume and mute are asked of the project ({@code groupGain}).</li>
  *   <li>Position semantics are SOURCE ms (ClippingConfiguration plays in-point-relative),
  *       identical to what every existing seek site computes.</li>
  * </ul>
@@ -60,6 +61,10 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
      * engines back out of step, which is the exact split A9 existed to close.</p>
      */
     private final boolean applyVoiceChain;
+    /** The volume of the sound group this sound is in, now: 1 in none, 0 while the group is muted. Asked on the main thread. */
+    @NonNull private final java.util.function.Supplier<Float> groupGain;
+    /** What a group's volume over 100 % adds, last in the chain as in the film; up to 100 % is the player's own knob, heard at once. */
+    private final com.fadcam.ui.faditor.export.VolumeAudioProcessor groupBoost = new com.fadcam.ui.faditor.export.VolumeAudioProcessor();
 
     @Nullable private ExoPlayer player;
     @Nullable private List<AudioProcessor> chain;
@@ -78,17 +83,20 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                                   @NonNull AudioClip clip,
                                   int projectSampleRate,
                                   boolean fxBypassedSnapshot,
-                                  boolean applyVoiceChain) {
+                                  boolean applyVoiceChain,
+                                  @NonNull java.util.function.Supplier<Float> groupGain) {
         this.context = context.getApplicationContext();
         this.clip = clip;
         this.projectSampleRate = projectSampleRate;
         this.fxBypassedSnapshot = fxBypassedSnapshot;
         this.applyVoiceChain = applyVoiceChain;
+        this.groupGain = groupGain;
     }
 
     @NonNull
-    private static AudioProcessor[] withTail(@NonNull java.util.List<AudioProcessor> chain, @Nullable AudioProcessor tail) {
+    private static AudioProcessor[] withTail(@NonNull java.util.List<AudioProcessor> chain, @NonNull AudioProcessor group, @Nullable AudioProcessor tail) {
         java.util.List<AudioProcessor> all = new java.util.ArrayList<>(chain);
+        all.add(group);
         if (tail != null) all.add(tail);
         return all.toArray(new AudioProcessor[0]);
     }
@@ -142,7 +150,7 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
                     AudioSink sink = new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(ctx)
                                     .setEnableFloatOutput(enableFloatOutput)
                                     .setEnableAudioTrackPlaybackParams(false)
-                                    .setAudioProcessors(withTail(chain, recorder))
+                                    .setAudioProcessors(withTail(chain, groupBoost, recorder))
                                     .build();
                             // Watches buffer times so the fade keeps its place across a
                             // flush (lead W1; see PreviewStreamClock).
@@ -392,7 +400,11 @@ public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio
 
     private void applyGate() {
         if (player == null) return;
-        float g = PreviewMuteGate.playerGain(clip.isMuted(), callerGain, callerGain);
+        // The group is asked for here, not taken from the caller: the caller of a sound with a fade or volume keys gives
+        // the curve alone, and a muted group went on playing (STU-w-groupmute); the others' level was cut to on or off (-groupvol).
+        float group = groupGain.get();
+        groupBoost.setVolume(Math.max(1f, group));
+        float g = PreviewMuteGate.playerGain(clip.isMuted(), callerGain, callerGain) * Math.min(1f, group);
         try {
             if (player.getVolume() != g) player.setVolume(g);
         } catch (Exception e) {

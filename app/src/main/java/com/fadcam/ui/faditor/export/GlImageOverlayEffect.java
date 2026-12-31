@@ -264,8 +264,8 @@ final class GlImageOverlayEffect implements GlEffect {
                 long editorUs = presentationTimeUs + editorTimeOffsetMs * 1000L;
                 long periodUs = cadence != null ? cadence.observe(editorUs) : 0L;
                 for (TextOverlayItem o : items) {
-                    if (!o.isVisibleAt(t)) {
-                        if (t > o.getEndMs()) forget(o);   // time only moves forward in an item
+                    if (!FilmMoment.shows(o, t)) {
+                        if (t >= o.getEndMs()) forget(o);   // time only moves forward in an item
                         continue;
                     }
                     if (!o.isImage()) {
@@ -386,7 +386,9 @@ final class GlImageOverlayEffect implements GlEffect {
             item.motionPlacementAt(timeMs, pose);
             var pip = FxPreviewTextureView.Pip.ofImage(pose[0], 1f - pose[1],
                     title.raster.width() / (2f * w), title.raster.height() / (2f * h),
-                    -pose[3], 1f, null, timeMs, null, 0f, w, h,
+                    -pose[3], 1f, null, timeMs,
+                    // STU-maskwhere: the title's mask as it stands now, as the editor's ordered title has it.
+                    com.fadcam.ui.faditor.model.CompositingSpec.masked(item.getCompositing()) ? item.compositingAt(timeMs, w, h) : null, 0f, w, h,
                     "ordered-title#" + item.getId(), null, 1f).premultipliedPicture();
             frameVisible.add(pip);
             frameTex.add(title.texture);

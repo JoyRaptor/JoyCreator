@@ -254,12 +254,20 @@ final class StateWalkMaskHand implements AutoCloseable {
     }
 
     void tab(String name) {
-        CharSequence[] now = {null};
-        Look.main(() -> now[0] = drawer().currentTabTitle());
-        if (!name.contentEquals(String.valueOf(now[0]))) press(inDrawer(name));
+        if (!name.equals(tabNow())) press(inDrawer(name));
         Look.sleep(900);
-        Look.main(() -> now[0] = drawer().currentTabTitle());
-        if (!name.contentEquals(String.valueOf(now[0]))) throw new AssertionError("the drawer shows " + now[0] + ", not " + name);
+        if (!name.equals(tabNow())) throw new AssertionError("the drawer shows " + tabNow() + ", not " + name);
+    }
+
+    /** The open tab by the word on its button: a title's, a document's and a card's tabs are headed by the object's name. */
+    private String tabNow() {
+        Object[] tab = {null};
+        Look.main(() -> {
+            List<?> tabs = (List<?>) Look.get(drawer(), "tabs");
+            int i = drawer().activeTabIndex();
+            tab[0] = i >= 0 && i < tabs.size() ? tabs.get(i) : null;
+        });
+        return tab[0] == null ? null : String.valueOf(Look.call(tab[0], "pillLabel"));
     }
 
     private View inDrawer(String says) {

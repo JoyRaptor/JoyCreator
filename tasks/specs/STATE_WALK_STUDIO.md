@@ -20,10 +20,11 @@ for this page.
 
 ## Findings: claimed, but no way in, or a way in that does nothing
 
-1. **Bend on a main-track clip** (STATE 310, 313). No way in: the main clip's box is made with `setBendAvailable(false)`
+1. **Bend on a main-track clip** (STATE 310, 313). MENDED 12-30 (STU-bendmain: a tap on a film clip now puts the handles on
+   its picture, with the Bend pill; film and preview bend alike, `StudioBendMainTest`). As found: No way in: the main clip's box is made with `setBendAvailable(false)`
    (`enterSpineTransformMode`). STATE's title says "PiP + spine"; only the picture-in-picture half is there.
-2. **Masks on titles, sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
-   tab is built only for a picture layer, a video overlay and an FX adjustment layer.
+2. **Masks on sprites, visualizers, cards, documents and main-track clips** (STATE 289 says "Masks" with no limit). No way in: the Mask
+   tab is built only for a picture layer, a title (12-30, walked: StateWalkMaskTitleTest), a video overlay and an FX adjustment layer.
 3. **Project menu, "Link selected" and "Unlink selected"** (title, then More). Both rows only show a line of words ("Pick target to link",
    "Unlinked"); nothing is linked or unlinked. The working door is the Link button. **Mended 12-30** (STU-linkmenu): both rows now do the work; test `StudioLinkMenuTest` (key `linkmenu`).
 
@@ -42,11 +43,11 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | STATE | Feature | Way in | Works | Stacked with | Test |
 |---|---|---|---|---|---|
 | 77 | Add a film with our own chooser | Strip Add, Video clip | the chosen films land in the tapped order | long and tall films | file_pick (choosing and adding) |
-| 285 | Split, trim, reorder | Strip Split; drag a clip's end; hold a clip and drag | pieces meet, nothing lost, order as dropped | transitions, sounds, titles | none (near: edge_studio_undo_mix, no film) |
-| 97 | Every frame up to a cut is kept | Strip Split, then Export | the last frame before the cut shows, paused and in the film | speed, B-frame films | none |
-| 286 | A tap exactly on a cut shows the later clip | tap the timeline on the cut | picture, chosen clip and film agree | transitions | none |
-| 322 | Splits and saved trims keep the length | Strip Split on a sped-up clip | the project's length does not change | speed, loop | none (near: StudioSpeedTest, no film) |
-| 302 | Speed | Strip 1x | clip plays faster, gets shorter, film the same | sound, titles over it, loop | none (near: StudioSpeedTest, StudioSheetUndoTest, no film) |
+| 285 | Split, trim, reorder | Strip Split; drag a clip's end; hold a clip and drag | pieces meet, nothing lost, order as dropped | transitions, sounds, titles | StateWalkCutsTest: green |
+| 97 | Every frame up to a cut is kept | Strip Split, then Export | the last frame before the cut shows, paused and in the film | speed, B-frame films | StateWalkCutFramesTest: the frames before a cut are all there; red after it, the film holds the first picture of each clip for 0.17 s and drops the next four (cloud emulator; a phone not looked at) |
+| 286 | A tap exactly on a cut shows the later clip | tap the timeline on the cut | picture, chosen clip and film agree | transitions | StateWalkCutTapTest: green |
+| 322 | Splits and saved trims keep the length | Strip Split on a sped-up clip | the project's length does not change | speed, loop | StateWalkSpeedCutTest: green, also for a film that is shorter than the project noted |
+| 302 | Speed | Strip 1x | clip plays faster, gets shorter, film the same | sound, titles over it, loop | StateWalkSpeedTest: green |
 | 302 | Zoom (crop to a part) and crop | Strip Crop, shape chips, Done | only the kept part shows, here and in the film | rotate, filters | none (near: StudioCropAndTakeSoundTest, no film) |
 | 302 | Flip and rotate | Strip Flip, Strip Rotate | mirrored or turned, here and in the film | crop, corner pin | none (near: StudioSheetUndoTest, no film) |
 | 373 | Loop, ping-pong, still | Strip Loop | the return leg plays backwards, also in the film | speed, motion blur, sound | none |
@@ -118,7 +119,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 308, 489 | Bend a sprite | Ring, Bend pill | the same | frame changes, flip | none |
 | 309, 1365 | Bend a title | Ring, Bend pill | the same | effects, corner pin | none (near: StateRowsLooksTest, bent by code) |
 | 313 | Bend a video overlay | Ring, Bend pill | the same | mask; key says why not | none (near: PipBendGlTest, bench) |
-| 310 | Bend a main clip | **no way in** (finding 1) | - | - | none |
+| 310 | Bend a main clip | Tap the clip, Bend pill on its box (12-30) | bends the same in the film | placed clip; not yet: crop, transition, true layer order | StudioBendMainTest (emulator, by finger) |
 | 312, 314, 1409 | Corner pin and box on sprites | Ring, hold a corner, Free | the corner follows the finger; film the same | flip, turn | none |
 | 311 | Corner-pinned title with effects | the same on a title; Drawer, Effects | pinned in the film too | animation | none |
 | 288, 407 | Keyframes and easing; keys stay put | the diamond; hold it for the curve | moves as keyed; a cut changes nothing | cut, trim, speed, Undo | none |

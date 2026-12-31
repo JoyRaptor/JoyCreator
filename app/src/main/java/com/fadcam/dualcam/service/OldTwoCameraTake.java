@@ -444,7 +444,7 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
         pauseStartedAt = SystemClock.elapsedRealtime();
         persistRecordingTimelineState();
         broadcastActionWithTiming(Constants.BROADCAST_ON_DUAL_RECORDING_PAUSED);
-        updatePausedNotification();
+        updateNotification();
         FLog.i(TAG, "Dual recording paused");
     }
 
@@ -466,7 +466,7 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
         }
         persistRecordingTimelineState();
         broadcastActionWithTiming(Constants.BROADCAST_ON_DUAL_RECORDING_RESUMED);
-        updateResumedNotification();
+        updateNotification();
         FLog.i(TAG, "Dual recording resumed");
     }
 
@@ -1705,9 +1705,10 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
             title = getString(R.string.notification_video_recording);
         }
         String preset = prefs.getNotificationPreset();
-        String text = prefs.getNotificationText(false);
+        boolean rests = state == DualCameraState.PAUSED;
+        String text = prefs.getNotificationText(rests);
         if (text == null || text.isEmpty()) {
-            text = "Dual camera recording…";
+            text = rests ? getString(R.string.notification_video_recording_paused_description) : "Dual camera recording…";
         }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -1739,7 +1740,15 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
             builder.setContentIntent(emptyPi);
         }
 
-        if (!prefs.isNotificationStopButtonHidden()) {
+        if (rests) {
+            builder.addAction(R.drawable.play_button_rounded, getString(R.string.button_resume),
+                    asks(2021, Constants.INTENT_ACTION_RESUME_DUAL_RECORDING));
+        }
+        if (!prefs.isNotificationStopButtonHidden()) {      // hidden: no Pause either, by the same choice
+            if (!rests) {
+                builder.addAction(R.drawable.ic_notification_pause, getString(R.string.button_pause),
+                        asks(2022, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING));
+            }
             Intent stopIntent = new Intent(this, DualCameraRecordingService.class);
             stopIntent.setAction(Constants.INTENT_ACTION_STOP_DUAL_RECORDING);
             PendingIntent stopPi = PendingIntent.getService(this, 2020, stopIntent,
@@ -1762,18 +1771,20 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
         }
     }
 
-    private void updatePausedNotification() {
-        String text = prefs.getNotificationText(true);
-        if (text != null && !text.isEmpty()) {
-            NotificationCompat.Builder builder = buildDualCameraNotification()
-                    .setContentText(text);
-            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
-            if (nm != null) nm.notify(NOTIFICATION_ID, builder.build());
-        }
+    private PendingIntent asks(int number, String action) {
+        return PendingIntent.getService(this, number, new Intent(this, DualCameraRecordingService.class).setAction(action),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private void updateResumedNotification() {
-        startForegroundNotification();
+    /** Paused or on again: by the same road as the first one, so an older one never comes after it. */
+    private void updateNotification() {
+        try {
+            startForegroundNotification();
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Android would not take the notification as the take's own; it is changed as a plain one", e);
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            if (nm != null) nm.notify(NOTIFICATION_ID, buildDualCameraNotification().build());
+        }
     }
 
     // ── Timing persistence ────────────────────────────────────────────

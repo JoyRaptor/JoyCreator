@@ -40,9 +40,14 @@ final class TwoNotice {
 
     /** Android lets the take run on without the app in front only with this. False when it will not have it. */
     boolean begin() {
+        channel();
+        return show(false);
+    }
+
+    /** Always the same road, as the take's own notification: a plain change can be overtaken by an older one. */
+    private boolean show(boolean rests) {
         try {
-            channel();
-            Notification n = make(false);
+            Notification n = make(rests);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                 service.startForeground(ID, n);
                 return true;
@@ -54,12 +59,13 @@ final class TwoNotice {
             service.startForeground(ID, n, uses);
             return true;
         } catch (RuntimeException e) {
-            FLog.e(TAG, "Android does not let the take run", e);
+            FLog.e(TAG, "Android does not take the notification", e);
             return false;
         }
     }
 
     void resting(boolean rests) {
+        if (show(rests)) return;
         try {
             NotificationManager m = service.getSystemService(NotificationManager.class);
             if (m != null) m.notify(ID, make(rests));
@@ -98,7 +104,8 @@ final class TwoNotice {
                 .setContentIntent(PendingIntent.getActivity(service, 2, tap, FLAGS))
                 .setOngoing(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW);
         if (rests) button(b, R.drawable.play_button_rounded, R.string.button_resume, 2021, Constants.INTENT_ACTION_RESUME_DUAL_RECORDING);
-        if (!prefs.isNotificationStopButtonHidden()) {
+        if (!prefs.isNotificationStopButtonHidden()) {      // hidden: no Pause either, by the same choice
+            if (!rests) button(b, R.drawable.ic_notification_pause, R.string.button_pause, 2022, Constants.INTENT_ACTION_PAUSE_DUAL_RECORDING);
             button(b, R.drawable.stop_rounded, R.string.button_stop, 2020, Constants.INTENT_ACTION_STOP_DUAL_RECORDING);
         }
         return b.build();

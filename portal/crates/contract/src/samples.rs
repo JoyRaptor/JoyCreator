@@ -531,6 +531,19 @@ pub fn all() -> Vec<Message> {
         ThinkNow { req, ready: true, model: good(Line::new("openrouter/free")) }.into(),
         SyncTalk { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         SyncData { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        FoldersHere {
+            all: good(List::new(vec![FolderHere {
+                id: req,
+                name: good(Line::new("Skizzen")),
+                how: 1,
+                now: 2,
+                files: 1200,
+                bytes: 9_000_000,
+                behind: 3,
+            }])),
+        }
+        .into(),
+        FolderWish { id: req, who: THEM, want: 2, n: 5, by: me }.into(),
         LockTalk { what: 3, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         LockPiece { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]

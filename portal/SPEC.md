@@ -235,7 +235,7 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 
 | Command | Args | Data |
 |---|---|---|
-| `folders` | | `{folders:[…], offers:[{id,name,mode,from,files,bytes,receives}], versions:[{id,newer}]}`; `versions`: devices whose Joy Portal is of another version, so that nothing is exchanged until one is updated: this one if `newer` |
+| `folders` | | `{folders:[…], offers:[{id,name,mode,from,files,bytes,receives,why,path}], versions:[{id,newer}]}`; `versions`: devices whose Joy Portal is of another version, so that nothing is exchanged until one is updated: this one if `newer` |
 | `folder_state` | `{id}` | one folder: `{id,name,path,mode:"same|give|keep",paused,leave_out,files,bytes,apart,lost:[path],now:{is,…},with:[…],doubles:[…],moving:[…],stuck:[…],vanished:[…]}` |
 | `folder_ready` | | ready sets of what to leave out |
 | `folder_look_at` * | `{path, leave_out?}` | `{files,bytes,room}`, or why that folder cannot be used |
@@ -248,8 +248,11 @@ Folders the owner keeps the same on his own devices. `crates/sync` decides every
 | `folder_happened` * | `{id, n, after?}` | `{files:[{path,was,what,size,back,old,new}]}`, 500 at a time |
 | `folder_put_back` * | `{id, n, only[]?}` | `{back,since,names_since,coming,names_coming}`. An `only` that is empty or holds something else than names is refused, never read as all |
 | `folder_rename`, `folder_pause`, `folder_leave_out` | `{id, name}`, `{id, on}`, `{id, what[]}` | |
-| `folder_share`, `folder_unshare` | `{id, with}` | |
-| `folder_forget` * | `{id}` | the files stay |
+| `folder_share`, `folder_unshare` | `{id, with}` | since 1.24 the same as `folder_set` for that device with `on` or `off`: off everywhere, not only here |
+| `folder_forget` * | `{id}` | the files stay. Since 1.24 the same as `folder_set` with `here` and `off`, so it does not come back by itself |
+| `folder_map` | | since 1.24. Everything that is shared, and where: see "Folders that land by themselves" |
+| `folder_set` * | `{id, device, want:"off|on|receive"}` | since 1.24. `{waits, path?}`. `device`: an id, or `here`. `path` with `here` and `off`: where the files stay |
+| `folder_move` * | `{id, path}` | since 1.24. `{path, old?}`: Joy Portal moves it. The chosen place itself if there is nothing in it, else a folder of its name inside. `old`: another drive, so the old folder still lies there. The answer comes when all is copied and compared, which can take long; meanwhile the folder is paused |
 | `folder_look`, `folder_changed` | `{id?}`, `{id, paths[]}` | look for changes now |
 | `folder_keep` * | `{id, other, shown, which:"main|other|both"}` | `{undo}` (both: `{}` at once) |
 | `folder_undo` | `{undo}` | |
@@ -275,4 +278,18 @@ Events: `folder {id}` (ask again), `folder_offer`, `folder_version {id,newer}` (
 
 On the phone the engine writes down what the folders took away or renamed there (`folder_record.rs`, `Config::folder_record`), in `files/joyportal/synced-<folder id>.json`, for Joy Creator: `tasks/specs/FOLDER_DELETE.md`, "The sync tool's record". Its own `.joycreator` folder is never shared, wherever it lies.
 
-Say on the pages: taking a device off the list here does not take it off on the other devices, and files already on it stay there.
+Say on the pages: files already on a device stay there when it is taken off the list.
+
+### Folders that land by themselves, and one map (contract 1.24)
+CONTRACT.md, "What is where". `crates/engine/src/folder_map.rs`, `folder_move.rs`.
+
+- **A folder he puts on a device lands there by itself:** on the PC in `C:\Users\<name>\Joy Portal\<folder>`, on a phone in `Joy Portal` in the shared storage. The host says where (`Host::landing`); without that nothing lands and everything is asked. Event `folder_landed {id,name,from,path,files,bytes}`.
+- **It is asked instead** (`folder_offer`, and `offers` in `folders`) with `why` and, where there is one, the `path` it would take: `files_there` (something is in its place; also when it was kept there before, it was switched on from another device, and what lies there is not as it was when it was let go), `no_room` (less than 10 GB or a tenth of the drive would stay free), `big` (more than 2 GB, phones), `many` (more than 20 in a day from one device), `not_allowed` (the app may not write there), `gives` (this device would be the one it comes from), or null (nobody wished it here since 1.24, or that Joy Portal is older). What is about to land is not in the list.
+- On a phone nothing begins to land before `folder_pace` said something else than `small`.
+- **`folder_map`** answers `{room, folders:[{id,name,on:[{device,how,now,want,by,files,bytes,behind,waits,age_ms}]}]}`. `room`: free bytes where folders land, or null. `on`: each device that has it or is to have it.
+  `how`: `same`, `receives`, `gives`, `copy`, or `""` as long as it is not there. `now`: `same`, `working`, `waits`, `asks`, `room`, `paused`, `missing`, `stuck`, or `""`. `want`: `off`, `on`, `receive`. `by`: a device id, `here`, or null. `waits`: he chose it, but that device has not done it yet. `age_ms`: how old its last word is, 0 while it is connected.
+- `asks` with `how` = `receives` and `want` = `on`: it waits for a tap on that device (`folder_receive {on:false}` there). Taking part in deletions again is never switched on from afar.
+- A device that was removed or made a guest, and is his again, still has its files: `want` is `off` with a `how` until he switches it on.
+- **When a drive goes away in the middle of a `folder_move`,** the folder stays paused and goes on by itself once the drive is back. If it never comes back, `folder_forget` and `folder_moved` still work; `folder_pause` says so.
+- Events: `folder_map {}` (ask again); `folder_set_by {id,device,want,by}`: another device changed something about a folder of this one.
+- `ui-test/folder_map.json` is a real answer with every value in it, written by the engine's own test (`JOYPORTAL_WRITE_VECTORS=1`) and read by the page's.

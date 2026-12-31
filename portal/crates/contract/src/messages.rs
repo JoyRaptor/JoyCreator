@@ -354,6 +354,27 @@ record! {
     }
 }
 
+record! {
+    /// One folder that is kept the same, as the device that says it has it.
+    FolderHere {
+        /// Which.
+        id: Id,
+        /// What it is called there.
+        name: Line<128>,
+        /// 1 the same, 2 only receives, 3 gives, 4 a safe copy. Others: a later version's.
+        how: u8,
+        /// 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is
+        /// stuck, 9 still counting. Others: a later version's.
+        now: u8,
+        /// Files there.
+        files: u64,
+        /// Bytes there.
+        bytes: u64,
+        /// Files still to come.
+        behind: u64,
+    }
+}
+
 fn ask_ok(m: &Ask) -> bool {
     let words = m.words.reveal();
     !words.is_empty() && words.chars().count() <= WORDS_MAX
@@ -1657,6 +1678,28 @@ messages! {
         bytes: Bytes<SYNC_MAX>,
     } where |m| !m.bytes.as_slice().is_empty();
 
+    /// The folders this device keeps the same with others, all of them, in place of what it said before. No places and no
+    /// names of files. CONTRACT.md, "What is where". Since 1.24.
+    0x0802 FoldersHere (Talk, Own, 22_100) {
+        /// The first 128.
+        all: List<FolderHere, 128>,
+    };
+
+    /// His wish for one folder and one device: whether it is to be kept there. Of two, the one with the higher `n`
+    /// counts, and at the same `n` the more careful one. Since 1.24.
+    0x0803 FolderWish (Talk, Own, 89) {
+        /// The folder.
+        id: Id,
+        /// The device it is about.
+        who: DeviceId,
+        /// 0 not there, 1 there, 2 there, but only receiving.
+        want: u8,
+        /// One more than the highest known of this folder and device when it was made.
+        n: u64,
+        /// The device it was made on.
+        by: DeviceId,
+    } where |m| m.want <= 2 && m.n > 0;
+
     // ---- 0x0900-0x0901: the lock screen from afar ----
 
     /// One step of the lock screen from afar, between an own device and a computer: keys swapped, a number asked, a
@@ -1698,6 +1741,7 @@ impl Kind {
             // 1.21 is the lock screen's.
             Kind::MachineMark | Kind::Standing | Kind::Vouch | Kind::Gone => 22,
             Kind::Parted => 23,
+            Kind::FoldersHere | Kind::FolderWish => 24,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
             Kind::AppsAsk | Kind::Apps => 12,

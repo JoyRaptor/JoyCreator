@@ -130,7 +130,7 @@ Doors that moved, so STATE sends people to the wrong place (the feature is still
 | 338 | An effect shows while paused | Drawer, Effects, a slider | at once | key, blend | StateWalkClipEffectTest: green |
 | 365 | An effect knob follows an object | effect card, follows, An object | the knob moves with it | keys | none (near: knobfollow_more, seeded, no film) |
 | 648 | An effect slider follows the music | effect card, music row | flashes on the drum | no music there | none |
-| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview; after leaving and reopening, the sliders and Reset all of a clip that had colour do nothing. Sliders in the film: right |
+| 302 | Filters and colour | Strip Filter | the look shows, same in the film | copy to all, own preset | StateWalkFilterTest: red: a look such as Warm is in the film but not in the preview (STU-lookprev). After leaving and reopening: the sheet, StateWalkFilterAgainTest; the film, StateWalkFilterReopenTest |
 | 406 | Link by name | Link button, tap the parent, or Names | it follows; nothing jumps | groups, loops, cut | none (near: StudioNamesTest, no film) |
 | 333 | Link to a pin of a bent sprite | the same, choose a pin | rides the pin | bend keys | none |
 | 712 | Paint on a picture in JoyBrush | Drawer, Paint, Paint in JoyBrush, Back to Studio | the painting takes its place | mask, turn, blend | none |

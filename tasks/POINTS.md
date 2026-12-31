@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 404 points**
+**Total open: 408 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 87 |
+| Studio | 91 |
 | JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **404** |
+| **Total** | **408** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (87)
+## Studio (91)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -102,7 +102,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-playhead | After a transition is added and undone in a messy film, the timeline stands at 1,990 ms and the preview at 90 ms (`StudioMessyFilmTest.messFourOverlapping`, step 18; the same on joy-creator before the timeline hunt landed, run 52629674553) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
 | STU-loopstill | A still picture that loops draws in the wrong order among the layers in its repeat (`MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat`; the same on joy-creator before the timeline hunt landed, run 52629707603) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
-| STU-picpip | Move a still picture from the film up to a layer (the clip's Move drawer): the preview never draws it, it asks the video reader for its picture and gets none (seen in `StudioCutShortTest`'s film on the emulator 12-29, older than that landing; the exported film not looked at) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-picpip | PINNED 12-30 (StillToLayerWalkTest, red every run, last 52887288945): a still on the film moved up to a layer (Move, up arrow) shows its bar on the layer but the preview shows only the film underneath AND the exported film lacks the picture; one Undo brings it back. Preview cause by reading: the picture is still treated as a video; export cause not traced. Earlier text: Move a still picture from the film up to a layer (the clip's Move drawer): the preview never draws it, it asks the video reader for its picture and gets none (seen in `StudioCutShortTest`'s film on the emulator 12-29, older than that landing; the exported film not looked at) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | open |
+| STU-w-groupmute | "Mute group" does not silence a sound that has a fade or volume keys, in the preview: it plays on at its set level; a sound without a fade in the same group goes silent (applyAudioKeyframeGains looks at the sound's and the track's mute, never the group's). The film not measured for this pair | 2 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
+| STU-w-groupvol | A group's volume is not heard in the ordinary preview: group at 50 %, the preview plays 0.50, the film has 0.25, so the film is quieter than what was heard (4 of 4 runs; the one-mix preview is right; PreviewMuteGate.playerGain turns any level into on or off). Not settled: short gaps in the preview's sound in the first half second, maybe the slow emulator: a phone has to say | 2 | Surface walk 12-30 (SoundWalkGroupTest, SoundWalkPreviewTest), emulator only | open |
 | STU-hunt9 | The timeline hunt on the Note 9: StudioClipInFrontTest, StudioCardOnTopTest, StudioInAHurryTest#oneOverAnother, StudioFullFilmTest | 1 | [STU-TIMELINE-HUNT](jobs/STU-TIMELINE-HUNT.md) | worker |
 | STU-trailset | In the full motion set on the cloud emulator the three playing-trail checks (`MotionFootageTrailTest`) and `aLyricLookAfterPlayingShowsAsInItsExport` are unsteady: the playing preview drops a frame or two and reads 0 to 4.6 % off the film from run to run, on the commit before the live-preview change as well (clean, 2.2 %, red in three runs). Run alone (`foottrail`) the trail checks are clean. Find what the earlier tests leave behind, or make the check say the emulator fell behind | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-playrim | While a film plays, the player's last frame can show round a cropped, placed or faded clip under the effects chain; paused it is black as in the film. Hiding it while playing made the trail check alone fail 4 readings of 9 on the emulator, none of 23 without | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
@@ -1407,3 +1409,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 hands-on Studio walk on the Note 9: a picture's mask holds stacked (under, over, blend, linked and not, split, undo, reopen, film = preview) and a video's own volume and mute reach the film; five new rows from what it met on the way (+13). Total 412
 - 2026-12-30 JB-lookfinds mended, 3 to 1; new JB-hintover 1. Total 411
 - 2026-12-30 STU-stillblack closed (the test film's fault, not Studio's); STU-prevblack 5 to 3, corrected to the wrong moment. Total 404
+- 2026-12-30 second sound walk: sound cards, keys, beats, group, clean-up green; two new rows (+4), STU-picpip pinned by a walk. Total 408

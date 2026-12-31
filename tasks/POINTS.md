@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 463 points**
+**Total open: 462 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 122 |
+| Studio | 121 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **463** |
+| **Total** | **462** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (122)
+## Studio (121)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | MENDED and landed 12-31: Export range, single frame time and Jump to time bring a number pad and take "0:01.2", "1.2" and "0:01,2" as typed. Left: Samsung's own keyboard on a phone (does its time pad show ":" and "."); a part-film export from typed times (skipped on the emulator) | 1 | Surface walk 5, 12-31 | open |
-| STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
+| STU-smallcaps | MENDED and landed 12-31: Small caps draws real small capitals (typed small letters as capitals at 0.82 of the size, typed capitals full size), the same in the preview, reopened and in the film; saved titles with Small caps look different from now on. Left: titles wearing a TitleScreen look ignore the letter case altogether (as before): apply it or do not offer it there; not every font; a title exported through an effect; a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED for titles and landed 12-31, twice: a title changed in its open drawer no longer stands there twice, and (STU-caseblink) no longer blinks out for several looks; at most ONE frame without a title remains, never two running, never doubled. Left: that frame (its length on a phone not measured); sprites, captions and visualizers are still given back at once and could double or blink the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | MENDED and landed 12-31: Warm, Cinematic, Cool, Vivid, Vintage show in the preview as in the film (paused, scrubbed, playing, reopened, cropped, a still, half strength); one order, the table then the sliders. Left: a phone (its graphics chip; a short hitch the first time a look is met while playing: the table is read on the drawing thread, 57 to 320 ms on the emulator); looks from imported packs not walked; after a cut or scrub on a slow machine the old clip's frame can stand a moment under the new clip's look | 1 | Surface walk 6, 12-31 | open |
@@ -1522,3 +1522,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 CAP-savednotice mended, 2 to 1. Total 460
 - 2026-12-31 STU-caseblink landed, STU-casedouble stays at 1. Total 460
 - 2026-12-31 new STU-cutskip +3. Total 463
+- 2026-12-31 STU-smallcaps mended, 2 to 1. Total 462

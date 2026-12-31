@@ -18,8 +18,7 @@ com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAClip2 | fx-clip
 com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#effectsOnAStill2 | fx-still-7 stained_glass led_board flag_wave steamed_glass: no whole film, androidx.media3.transformer.ExportException: Codec exception | the emulator's own film encoder breaks off on these four busy pictures; on a Note 9 each exports whole (12-30) | a phone, or another encoder on the emulator
 
 # Faults of the app, each with its open row in tasks/POINTS.md: on a phone they are there too. Keys was read in runs 52928294327 and
-# 52948389798, TitleFit in 52928294327 and 52940660631.
-com.fadcam.looks.StateWalkTitleFitTest#caseAndWidth | walk-title-fit 2-each-case-looks-its-own: java.lang.AssertionError: widths 0.33749998, 0.378125, 0.42187503, 0.42187503 | the app: STU-smallcaps, small caps look like all caps | the row's mend
+# 52948389798.
 # Studio walk 7. Read in runs 52991974279 and 53001763322, the same words in both. (The timer walk's line went out with
 # STU-timerhand's mend, the region walk's with
 # STU-w6small's mend: it passes on joy-creator 31fa811d87, run 53025194596.)

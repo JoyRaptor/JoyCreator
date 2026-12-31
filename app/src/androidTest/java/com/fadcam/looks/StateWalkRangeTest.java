@@ -53,7 +53,7 @@ public final class StateWalkRangeTest {
         if (!time.contentEquals(e.getText())) throw new AssertionError(says + " typed \"" + time + "\", the box says \"" + e.getText() + "\"");
     }
 
-    private void chip(String name) {
+    private void chip(String name) throws Exception {
         h.press(h.look.want(name, 6000));
         Look.sleep(1000);
         h.look.shot("chip-" + name.replace(' ', '-'));

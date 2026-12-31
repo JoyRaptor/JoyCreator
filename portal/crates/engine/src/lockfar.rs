@@ -209,12 +209,16 @@ pub(crate) fn relist(inner: &Arc<Inner>) {
 /// Gives the worker something to do. On a device that has no service and cannot say whether it is locked there is no
 /// worker, and whoever asked hears "none".
 fn work(inner: &Arc<Inner>, job: Job) {
+    // The service is asked outside the lock: an ask can take its whole time limit, and taps to any computer wait
+    // for that lock.
+    let running = lock(&inner.lockfar).jobs.is_some();
+    let there = running
+        || portal::who(&Through(inner.host.as_ref())).is_some()
+        || inner.host.screen_locked().is_some();
     let mut far = lock(&inner.lockfar);
     if far.jobs.is_none() {
         let (jobs, todo) = mpsc::channel();
         let me = inner.clone();
-        let there =
-            portal::who(&Through(inner.host.as_ref())).is_some() || inner.host.screen_locked().is_some();
         if !there || !inner.spawn("portal-lock", move || serve(&me, &todo)) {
             drop(far);
             match job {

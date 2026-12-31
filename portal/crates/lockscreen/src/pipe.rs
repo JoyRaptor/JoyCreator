@@ -24,6 +24,7 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX};
 use windows_sys::Win32::Storage::FileSystem::{ReadFile, WriteFile};
+use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, DisconnectNamedPipe, PeekNamedPipe};
 use windows_sys::Win32::System::Pipes::{
     CreateNamedPipeW, GetNamedPipeClientSessionId, PIPE_READMODE_MESSAGE,
@@ -287,25 +288,37 @@ impl Client {
         Client(None)
     }
 
-    /// One message and its answer. Nothing when no service is there or it does not answer.
+    /// How long one message may wait for its answer. A service that hangs must not hang Portal.
+    pub const LIMIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+    /// One message and its answer. Nothing when no service is there, when it does not answer, or when
+    /// it has not answered within [`Client::LIMIT`]; the connection is then let go.
     pub fn ask(&mut self, name: &str, message: &[u8]) -> Option<Vec<u8>> {
         // Once more on a connection that broke: the service hangs up when what shows changes.
         for _ in 0..2 {
-            if self.0.is_none() {
+            let fresh = self.0.is_none();
+            if fresh {
                 self.0 = Self::open(name);
             }
-            let answer = self.0.as_mut().and_then(|pipe| Self::say(pipe, message));
+            let (answer, hung) = Self::say(self.0.as_mut()?, message);
             if answer.is_some() {
                 return answer;
             }
             self.0 = None;
+            if hung || fresh {
+                // Not asked a second time: that would wait as long again, and a connection just
+                // made did not break from age.
+                break;
+            }
         }
         None
     }
 
     fn open(name: &str) -> Option<std::fs::File> {
-        // "Busy" (231) for the moment in which the service is not yet waiting again: come again.
-        for _ in 0..50 {
+        // "Busy" (231) for the moment in which the service is not yet waiting again: come again,
+        // for half a second at most.
+        let began = std::time::Instant::now();
+        while began.elapsed() < std::time::Duration::from_millis(500) {
             let opened = std::fs::OpenOptions::new()
                 .read(true)
                 .write(true)
@@ -320,7 +333,36 @@ impl Client {
         None
     }
 
-    fn say(pipe: &mut std::fs::File, message: &[u8]) -> Option<Vec<u8>> {
+    /// The answer, and whether the time ran out. The writing and reading happen on a thread of their
+    /// own; when the time is up they are called off, and this returns only once they have stopped.
+    fn say(pipe: &mut std::fs::File, message: &[u8]) -> (Option<Vec<u8>>, bool) {
+        use std::os::windows::io::AsRawHandle;
+        use std::sync::mpsc::RecvTimeoutError::Timeout;
+        let handle = pipe.as_raw_handle();
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            scope.spawn(move || {
+                let _ = done.send(Self::say_now(pipe, message));
+            });
+            match wait.recv_timeout(Self::LIMIT) {
+                Ok(answer) => (answer, false),
+                Err(_) => {
+                    loop {
+                        // SAFETY: the handle is the open file's, which outlives this scope; calling
+                        // off what another thread waits for on it is what this call is for.
+                        unsafe { CancelIoEx(handle.cast(), std::ptr::null()) };
+                        let stopped = wait.recv_timeout(std::time::Duration::from_millis(20));
+                        if !matches!(stopped, Err(Timeout)) {
+                            break;
+                        }
+                    }
+                    (None, true)
+                }
+            }
+        })
+    }
+
+    fn say_now(pipe: &mut std::fs::File, message: &[u8]) -> Option<Vec<u8>> {
         use std::io::{Read, Write};
         pipe.write_all(message).ok()?;
         let mut answer = vec![0u8; MESSAGE_MAX as usize];

@@ -73,6 +73,13 @@ bring a device, because the service cannot tell Portal from another program of h
   the PC and written in Windows' log, and can do none of this while the screen is locked.
 - It needs to be running as him already, on that PC, while he works. Someone on the network, at the relay,
   or holding another of his accounts cannot do it.
+- **"His own" is whatever Portal calls his own, however it came to.** Devices will soon come to know each
+  other by introduction, also through one another, and an own device can be demoted or replaced by its
+  reinstalled self (`claude/portal-know-each-other`, contract 1.22). A device that becomes his own that way
+  lands on this list by itself, with no step at this PC and no question anywhere; one that is demoted or
+  replaced comes off at once. So the lock screen is exactly as well guarded as the word "mine" is: whoever
+  can get a device called his own, by any road Portal offers, can sit at this PC's lock screen (and still
+  needs the PIN to get in). Every place where "own" changes must set the list right (`lockfar::relist`).
 - **This price is acceptable only because version one does the lock screen alone.** With the permission box
   the same bad program could answer "Yes" for itself and take the whole computer. So the permission box stays
   out, and nothing of this list may ever be used for it. The guard refuses a permission box whatever the list
@@ -129,7 +136,7 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 | A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 61 tests, and 5 between two real Portals in `crates/engine`; 67 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 62 tests, and 5 between two real Portals in `crates/engine`; 68 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
 - `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
   built and is taken out again by the owner's ruling.)
@@ -216,6 +223,8 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 - The probe tells duplication from the encoder (`joyportal_screen::win::can_duplicate`, through the one
   duplication all watchers of a screen share; it opens no second one).
 - No press is logged or counted anywhere, on either end.
+- A service that hangs cannot hang Portal: one ask waits two seconds at most, then lets the connection go
+  and is not repeated; the first ask is made outside the lock that taps to any computer wait for.
 - NOT tried anywhere: the phone's real decoder taking the lock screen's picture in the place of the watch's
   (another size in the same stream); Portal's Windows program reaching a real service through the pipe.
 

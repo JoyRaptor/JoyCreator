@@ -425,6 +425,17 @@ public class PortalSightTest {
     }
 
     @Test
+    public void aFingerThatHoldsAnEdgeMayTakeItsTime() {
+        fit();
+        sight.down(1, 250, 375, 0);
+        sight.grip(0.26, 0.25, 160);
+        assertFalse(sight.held(900));
+        sight.move(1, 350, 375);
+        assertTrue(sight.holds());
+        assertEquals("[to 0.26 0.25, left down, to 0.36 0.25]", sent.toString());
+    }
+
+    @Test
     public void whatOneFingerFoundIsNotTheNextOnes() {
         fit();
         sight.down(1, 250, 375, 0);

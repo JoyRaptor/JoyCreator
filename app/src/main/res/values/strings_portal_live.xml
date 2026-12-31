@@ -30,6 +30,7 @@
     <string name="portal_live_paused">Paused</string>
     <string name="portal_live_close">Close the list</string>
     <string name="portal_live_hint">Pull down from the top for the bar</string>
+    <string name="portal_live_hint_up">Pull up from the bottom for the bar</string>
     <string name="portal_live_hint_tap">Tap the wallpaper for the bar</string>
     <!-- The live screen of another phone or tablet -->
     <string name="portal_far_home">Home</string>

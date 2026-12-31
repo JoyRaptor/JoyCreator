@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 482 points**
+**Total open: 485 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
+| Studio | 131 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 93 |
+| FadCam freedom | 94 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **482** |
+| **Total** | **485** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (131)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -144,6 +144,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 | STU-cutskip | While playing over a cut the playhead can skip a whole clip when the player is about 150 ms late: followPlayerPosition measures the old clip's position against the new clip's length and forces one advance too many (2166 to 4000 in the red run), so clip 2's film plays under clip 3's look. Seen on the emulator in two runs; a slow phone could do it. One helper with STU-pauseshift; red walk first | 3 | Surface, 12-31 | Surface |
+| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS. Added 12-31: a faint seam in the underline of small capitals where the size changes; the title drawer's Done chip is teal at the first opening and purple later (one colour) | 2 | Surface, 12-31 | Surface |
@@ -303,7 +304,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (93)
+## FadCam freedom (94)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -355,6 +356,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
+| CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | FIRST OF ALL: when a recording's last piece holds a single picture, PieceScan reads its sound part by the picture's clock and the app reads a wrong length (the file is right), in films of BOTH recorders. Read too short by over 0.5 s, holdClipsToTheirFilms (each time a project opens) and correctDurationFromPlayer cut that clip's end in the project, only a log line. Ruled 12-31: right clock, kept lists marked anew, a clip is shortened only if a second reading agrees, told and undoable; look for a way back for projects already cut | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
@@ -1541,3 +1543,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new STU-giftrack +2. Total 479
 - 2026-12-31 new CAP-lengthlie +3. Total 482
 - 2026-12-31 STU-timerhand mended to 1; STU-titleedge 1 to 2; new CAP-sounddies +2; STU-openblack closed (the preview is not black; the walk's own film was). {'Studio': -2, 'FadCam freedom': 2}. Total 482
+- 2026-12-31 new STU-looklag +2, CAP-camerasave +1. Total 485

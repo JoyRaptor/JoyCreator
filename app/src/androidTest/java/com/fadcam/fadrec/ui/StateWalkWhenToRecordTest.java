@@ -94,7 +94,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         plays(length, true);
     }
 
-    @Test public void d_onSoundStoppedBeforeAnythingIsHeard() {
+    @Test public void d_onSoundStoppedBeforeAnythingIsHeard() throws Exception {
         cameraRoom();
         when(R.string.capture_trigger_sound_hint, R.string.capture_trigger_sound);
         hit(R.id.capture_record);
@@ -109,7 +109,7 @@ public final class StateWalkWhenToRecordTest extends StateWalkMoreHands {
         assertTrue("nothing was filmed, and the Library has " + fresh(), fresh().isEmpty());
     }
 
-    private static String inIt(File f) {
+    private static String inIt(File f) throws java.io.IOException {
         android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
         try {
             r.setDataSource(f.getAbsolutePath());

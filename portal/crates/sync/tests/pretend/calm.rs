@@ -395,6 +395,16 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
     }
     Ok(sums)
 }
+/// What lay here at any time as another version of the same file as these contents.
+fn beside(pages: &[(u64, Vec<Step>, joyportal_sync::diary::Notes)], id: &Id, of: Option<u64>) -> BTreeSet<u64> {
+    let (mut lies, mut out) = (BTreeSet::new(), BTreeSet::new());
+    for s in pages.iter().flat_map(|p| &p.1).filter(|s| s.id == *id) {
+        if let Some(x) = &s.was { lies.remove(&what(&x.hash)); }
+        if let Some(x) = &s.now { lies.insert(what(&x.hash)); }
+        if of.is_some_and(|w| lies.contains(&w)) { out.extend(lies.iter().copied()); }
+    }
+    out
+}
 /// What a device wrote down since the last rest must lead from what lay there to what lies there, and name who did it. `lay` is brought up
 /// to date: what lay there at each rest, and how long the list was then. After a crash it goes on from an earlier one.
 fn wrong_list(c: &mut Case, o: usize, lay: &mut Vec<(usize, BTreeMap<(String, u64), i32>)>, m: &Calm, crash: bool, hist: &mut Vec<Step>) -> Option<String> {
@@ -423,6 +433,8 @@ fn wrong_list(c: &mut Case, o: usize, lay: &mut Vec<(usize, BTreeMap<(String, u6
         if crash || old.contains(t) { continue; }
         // two versions of one file have one name: whoever renames one renames both
         let kin: BTreeSet<u64> = if t.what() == What::Renamed { e.core.recs.get(&t.id).into_iter().flat_map(|r| r.body.live.iter().map(|b| what(&b.1.hash)).chain(r.dead.iter().map(|b| what(&b.hash))).chain(r.past.iter().map(|p| u64::from_be_bytes(*p))).chain(r.place.live.iter().flat_map(|p| if let joyportal_sync::core::Place::Gone { over, .. } = &p.1 { over.iter().map(what).collect() } else { vec![] }))).collect() } else { BTreeSet::new() };
+        // also if they are two files by now
+        let kin: BTreeSet<u64> = if t.what() == What::Renamed { kin.into_iter().chain(beside(&e.disk.pages, &t.id, w.0)).collect() } else { kin };
         let who: Vec<usize> = m.did.iter().filter(|x| Some(x.0) == w.0 || Some(x.0) == w.1 || kin.contains(&x.0)).map(|x| x.1 + 1).collect();
         let own = |x: &Option<joyportal_sync::diary::Side>| x.as_ref().is_some_and(|x| x.path.contains(" ("));
         // it gets its own name back, and this one did nothing to it since: that is nobody's doing

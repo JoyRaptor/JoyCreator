@@ -363,8 +363,9 @@ impl Diary {
         for s in steps {
             let m = mark(s);
             let open = self.0.values().rev().take(16).find(|x| x.mark == m && x.undoes == s.undoes).filter(|x| x.goes_on(when))
-                // the very same step once more, after something else has happened to the file: that is no repetition
-                .filter(|x| !(x.steps.get(&s.id).is_some_and(|v| v.contains(s)) && x.last.get(&s.id).is_some_and(|t| self.0.values().any(|y| y.last.get(&s.id).is_some_and(|l| l > t)))))
+                // the very same step once more, after something else has happened to the file: that is no repetition. A new file that is
+                // renamed can go on as another one, so whatever led away from what it says now counts, too
+                .filter(|x| !(x.steps.get(&s.id).is_some_and(|v| v.contains(s)) && x.last.get(&s.id).is_some_and(|t| self.0.values().any(|y| y.last.iter().any(|(i, l)| l > t && (*i == s.id || s.now.is_some() && y.steps.get(i).is_some_and(|v| v.iter().any(|o| same(&o.was, &s.now)))))))))
                 .map(|x| x.n)
                 // what was put back is over: the same once more is something new
                 .filter(|n| !self.0.range(n + 1..).any(|x| x.1.undoes == *n));

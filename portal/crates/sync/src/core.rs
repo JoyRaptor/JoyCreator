@@ -495,6 +495,9 @@ pub struct Core {
     pub again: bool,
     /// Files that could not be read while this device joined. When they can, it counts as if it were still joining.
     pub late_join: BTreeSet<String>,
+    /// Who made these contents, that somebody else took out of the file: if they still lie here and are said once more, it is not this
+    /// device that made them. Only for the names, so it is not written down.
+    pub wrote: BTreeMap<(Id, Hash), u64>,
     #[doc(hidden)]
     pub flaw: Flaw,
 }
@@ -762,7 +765,13 @@ impl Core {
     pub fn merge(&mut self, id: Id, r: &Rec) -> bool {
         let changed = match self.recs.get_mut(&id) {
             Some(x) if self.flaw.is(1) => { let c = x != r; *x = r.clone(); c }
-            Some(x) => x.join(r),
+            Some(x) => {
+                let before: Vec<(Hash, u64)> = x.body.live.iter().map(|b| (b.1.hash, b.1.by)).collect();
+                let c = x.join(r);
+                if self.wrote.len() > 4096 { self.wrote.clear(); }
+                if c && !self.flaw.is(110) { self.wrote.extend(before.into_iter().filter(|b| !x.body.live.iter().any(|n| n.1.hash == b.0)).map(|b| ((id, b.0), b.1))); }
+                c
+            }
             None => { self.recs.insert(id, r.clone()); true }
         };
         if changed { self.new_recs.insert(id); self.mend(&id); self.still_held(&id); self.have_it(&id); }
@@ -944,7 +953,7 @@ impl Core {
         e.place = vec![d];
         if (e.size > 0 || !r.body.live.iter().any(|b| b.1.hash == e.hash)) && !self.flaw.is(25) {
             let old = e.bodies(r);
-            let by = r.body.live.iter().find(|b| old.contains(&b.0) && b.1.hash == e.hash).map_or(self.me, |b| b.1.by);
+            let by = r.body.live.iter().find(|b| old.contains(&b.0) && b.1.hash == e.hash).map(|b| b.1.by).or_else(|| self.wrote.get(&(e.id, e.hash)).copied()).unwrap_or(self.me);
             r.body.write(&old, d2, Body { hash: e.hash, size: e.size, mtime: e.mtime, by });
             e.dots = vec![d2];
         }

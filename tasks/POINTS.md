@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 477 points**
+**Total open: 479 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
+| Studio | 131 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **477** |
+| **Total** | **479** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (131)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -149,6 +149,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS | 1 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
+| STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (82)
 
@@ -1536,3 +1537,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new STU-botmarks +2, STU-startdrag +2, STU-titleedge +1; STU-pipfilter 2 to 3. Total 468
 - 2026-12-31 CAP-soundhole told, 2 to 1; new STU-endadd +2. Total 469
 - 2026-12-31 Capture walk 2: six finds, +8. Total 477
+- 2026-12-31 new STU-giftrack +2. Total 479

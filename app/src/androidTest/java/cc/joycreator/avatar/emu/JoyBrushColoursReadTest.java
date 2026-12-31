@@ -25,7 +25,7 @@ public class JoyBrushColoursReadTest extends JoyBrushLooks {
             Emu.sleep(5000);
             Bitmap s = Emu.screen();
             shot("1-screen");
-            View canvas = (View) call(get(jb, "canvas"), "getView");
+            View canvas = (View) get(jb, "canvas");
             int[] at = new int[2];
             Emu.ins().runOnMainSync(() -> canvas.getLocationOnScreen(at));
             float[] all = new float[2 * ACROSS * DOWN];

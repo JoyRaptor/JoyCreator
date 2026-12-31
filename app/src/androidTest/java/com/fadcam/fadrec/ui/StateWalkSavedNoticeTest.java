@@ -4,6 +4,7 @@ import static com.fadcam.fadrec.ui.HoverRig.byId;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.place;
 import static com.fadcam.fadrec.ui.HoverRig.quickTap;
+import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
@@ -19,9 +20,12 @@ import android.view.ViewGroup;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.Constants;
 import com.fadcam.R;
+import com.fadcam.fadrec.MediaProjectionHelper;
 import com.fadcam.ui.dialogkit.JoyBanner;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -29,7 +33,7 @@ import java.io.File;
 import java.util.Set;
 
 /**
- * STATE walk, the "Saved" notice after a take: the person goes on into the Library while it is still up and taps Screen in its
+ * STATE walk, the "Saved" notice after a take of the screen (a take with the camera raises none): the person goes on into the Library while it is still up and taps Screen in its
  * row of kinds. The tap must choose Screen; the notice covers no button of the Library, and its own "Show in Library" still works.
  * Once with Android's own times (the notice is up for 8 s) and once with its "time to take action" at 30 s.
  */
@@ -52,14 +56,26 @@ public final class StateWalkSavedNoticeTest extends StateWalkTakeCase {
         rig.shot(shot("shown_in_library"));
     }
 
+    @After public void noTakeLeft() {
+        if (rig == null || !prefs.isScreenRecordingInProgress()) return;
+        main(() -> {
+            new MediaProjectionHelper(rig.app).stopScreenRecording();
+            return null;
+        });
+        sleep(4000);
+    }
+
     /** One take, and into the Library at once; false when the notice went before the finger came. */
     private boolean quickTapOnScreen(boolean longer) throws Exception {
+        Log.i(TAG, "SKIPPED: Android's question before a take of the screen: it is allowed beforehand, a script never answers it");
+        shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        prefs.setScreenRecordingMuted(false);
         Set<File> earlier = fresh();
         walkIn();
-        mode(R.string.capture_ui_mode_camera_hint);
-        until("the camera's picture", 40_000, CameraRoomCase::live);
+        mode(R.string.capture_ui_mode_screen_hint);
         hit(R.id.capture_record);
-        until("filming", 30_000, () -> clock() >= 4);
+        until("filming", 30_000, () -> prefs.isScreenRecordingInProgress() && clock() >= 4);
         calm(longer);
         hit(R.id.capture_record);
         until("the notice", 60_000, () -> notice() != null);

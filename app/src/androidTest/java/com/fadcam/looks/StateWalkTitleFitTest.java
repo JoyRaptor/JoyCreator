@@ -44,9 +44,9 @@ public final class StateWalkTitleFitTest {
     @Test public void caseAndWidth() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-fit")) {
             StateWalkTitleHand t = new StateWalkTitleHand(h);
-            com.fadcam.ui.faditor.model.FaditorProject p = StateWalkTitleHand.films("title fit", 0.5f, 0.3f, 500, 5500);
+            com.fadcam.ui.faditor.model.FaditorProject project = StateWalkTitleHand.films("title fit", 0.5f, 0.3f, 500, 5500);
             t.f.ownFilms();
-            h.open(p);
+            h.open(project);
             TextOverlayItem o = t.addTitle(500, "the wide river");
             Bitmap[] plain = t.sees("1-plain", AT);
             int before = h.steps();

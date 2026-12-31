@@ -63,9 +63,9 @@ public final class StateWalkTransitionTest {
         try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-transition")) {
             h = hand;
             t = new StateWalkTitleHand(h);
-            com.fadcam.ui.faditor.model.FaditorProject p = StateWalkTitleHand.films("transition", 0.86f, 0.18f, 500, 5500);
+            com.fadcam.ui.faditor.model.FaditorProject project = StateWalkTitleHand.films("transition", 0.86f, 0.18f, 500, 5500);
             t.f.ownFilms();
-            h.open(p);
+            h.open(project);
             a = new Bitmap[AT.length];
             b = new Bitmap[AT.length];
             for (int i = 0; i < AT.length; i++) if (AT[i] < 4000) a[i] = t.f.preview("0-film-a", 1, AT[i]);

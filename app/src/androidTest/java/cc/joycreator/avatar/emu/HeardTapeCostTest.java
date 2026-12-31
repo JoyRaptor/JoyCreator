@@ -65,11 +65,15 @@ public final class HeardTapeCostTest {
         say(String.format(Locale.US, "INFO  %d cores, %d threads, %s, an hour of stereo AAC, %d KB", Runtime.getRuntime().availableProcessors(), threads,
                 android.os.Build.SUPPORTED_ABIS[0], hour.length() / 1024));
 
-        // The cloud's emulator needs longer than a class may take for one plain reading of the hour: two minutes of it each time.
-        double plain = part("plain, this test's own reader", hour, "");
-        double all = part("echo, compressor and EQ", hour, "echo comp eq");
-        say(String.format(Locale.US, "MEASURED  all three against the plain reading: %.2f times as long; for the hour (30 times that, not measured) %.0f s against %.0f s",
-                all / plain, all * 30, plain * 30));
+        // The whole hour, a new decoder for each minute: one that is kept for half an hour gets slower and slower on the cloud's emulator.
+        double plainHour = hour("plain", hour, ""), allHour = hour("echo, compressor and EQ", hour, "echo comp eq");
+        say(String.format(Locale.US, "MEASURED  the hour through all three against the plain reading: %.2f times as long", allHour / plainHour));
+        grow(hour);
+        double keyedHour = hour("all three, echo and EQ with keys", hour, "echo comp eq keys");
+        say(String.format(Locale.US, "MEASURED  the hour, with keys, against the plain reading: %.2f times as long", keyedHour / plainHour));
+
+        // Two minutes each time.
+        double plain = part("plain", hour, "");
 
         // The stretch in sight alone, as it would be while a knob is dragged.
         for (double s : new double[]{8, 30}) for (String cards : new String[]{"", "echo comp eq keys"}) {
@@ -87,6 +91,39 @@ public final class HeardTapeCostTest {
         BandedWaveformData d = new BandWaveformExtractor(app).extract(Uri.fromFile(hour), 0, SAMPLE * 1000, 110, 950, 6300, true, null);
         say(String.format(Locale.US, "MEASURED  two minutes, the app's own plain reading: %.1f s (%d frames, complete %s)", (SystemClock.elapsedRealtime() - t) / 1000.0, d.frameCount(), d.complete));
         if (!hour.delete()) say("INFO  the hour stays");
+    }
+
+    /** The hour as the timeline reads it, from where one looks outwards, without a screen: the first stretch in sight, and the whole. */
+    private void grow(File f) throws Exception {
+        long t = SystemClock.elapsedRealtime();
+        java.util.concurrent.atomic.AtomicLong first = new java.util.concurrent.atomic.AtomicLong(-1);
+        java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        String[] wrong = new String[1];
+        long[] look = {1_800_000, 1_808_000};
+        BandWaveformExtractor x = new BandWaveformExtractor(app);
+        x.growAsync(Uri.fromFile(f), 0, 3_600_000, 110, 950, 6300, true, () -> look, new com.fadcam.ui.faditor.waveform.TapeWaveformStyle(), new BandWaveformExtractor.Callback() {
+            @Override public void onGrown(cc.joycreator.tape.TapeGrowth so) {
+                if (so.has(look)) first.compareAndSet(-1, SystemClock.elapsedRealtime() - t);
+            }
+            @Override public void onReady(BandedWaveformData d) {
+                if (!d.complete) wrong[0] = "not complete";
+                end.countDown();
+            }
+            @Override public void onError(String message) {
+                wrong[0] = message;
+                end.countDown();
+            }
+        });
+        boolean came = end.await(300, java.util.concurrent.TimeUnit.SECONDS);
+        say(String.format(Locale.US, "MEASURED  the hour as the timeline reads it: 8 s in sight at minute 30 after %d ms, the whole after %.1f s (%s)",
+                first.get(), (SystemClock.elapsedRealtime() - t) / 1000.0, came ? wrong[0] == null ? "complete" : wrong[0] : "not at its end yet"));
+        x.shutdown();
+    }
+
+    private double hour(String what, File f, String cards) throws Exception {
+        double s = many(f, 3600, cards);
+        say(String.format(Locale.US, "MEASURED  the hour, %s: %.1f s", what, s));
+        return s;
     }
 
     private double part(String what, File f, String cards) throws Exception {

@@ -123,6 +123,37 @@ fn t2_put_back_and_answers() {
     b.hub.stop();
 }
 
+/// A device that already has files takes part: what is renamed there at the very beginning is no news for a person, but it is said.
+#[test]
+fn t5_two_that_had_files_already() {
+    let r = place("t5");
+    let (a, b) = (dev(&r.0, 1, "Laptop"), dev(&r.0, 2, "Phone"));
+    for (d, x) in [(&a, "the laptop's"), (&b, "the phone's")] {
+        for n in ["one.json", "Set/two.json", "three.json"] { put(d, n, format!("{x} {n}").as_bytes()); }
+        put(d, "same.json", b"same");
+    }
+    let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
+    let _c = cable(&a, &b, 0);
+    b.hub.accept(&offered(&rested(&b), &f), &b.at).unwrap();
+    calm(&[&a, &b], &f, 30);
+    ms(700);
+    let mut stepped = 0;
+    for (d, x) in [(&a, "the laptop's"), (&b, "the phone's")] {
+        let is = went(d, &f);
+        for n in ["one.json", "Set/two.json", "three.json"] {
+            // where the file that lay here under this name lies now
+            let own = format!("{x} {n}").into_bytes();
+            let at = tree(&d.at).into_iter().find(|t| t.1 == own).unwrap().0;
+            let said: Vec<_> = is.iter().filter(|t| t.0 == n).collect();
+            if at == n { assert!(said.is_empty(), "{}: {is:?}", d.name); } else { stepped += 1; assert_eq!(said, [&(n.to_string(), Some(at))], "{}", d.name); }
+        }
+        assert!(is.iter().all(|t| t.1.is_some()), "nothing was taken away: {is:?}");
+    }
+    assert_eq!(stepped, 3);
+    a.hub.stop();
+    b.hub.stop();
+}
+
 /// Joy Creator's own things stay where they are, in any capitals and at any depth.
 #[test]
 fn t3_joy_creators_own() {

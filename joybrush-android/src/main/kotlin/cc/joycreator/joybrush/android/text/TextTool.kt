@@ -88,6 +88,13 @@ class TextTool(
 
     private fun letterPx(): Double = TextStamp.letterPx(canvas.height / canvas.view.zoom.toDouble())
 
+    /**
+     * How much smaller words in a look, [w] px wide as drawn, are put down: a look is one line and never wraps, so at Size
+     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one.
+     */
+    private fun fitting(recipe: TextRecipe, w: Int): Double =
+        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, lineWidth() * recipe.letterPx / (w * letterPx()))
+
     /** Most of what is on the screen, or of the page when that is narrower: words wrap there. */
     private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9
 
@@ -109,7 +116,7 @@ class TextTool(
 
     internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
         val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val f = wanted / recipe.letterPx
+        val f = wanted / recipe.letterPx * fitting(recipe, picture.width)
         val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))
         val placed = clipOf(picture, recipe, at) ?: return
         val clip = if (editable) placed else PaintClip(placed.tiles, placed.cover)

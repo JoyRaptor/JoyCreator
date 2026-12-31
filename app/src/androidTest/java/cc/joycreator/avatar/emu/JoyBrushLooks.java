@@ -155,6 +155,25 @@ abstract class JoyBrushLooks extends JoyBrushExports {
         return a;
     }
 
+    /** Where the column of tools, and the layers' when it is open, lie over the page now, in its pixels: {left, top, right, bottom} (a view that is not turned). */
+    java.util.List<double[]> tools() throws Exception {
+        java.util.List<double[]> all = new java.util.ArrayList<>();
+        android.view.View canvas = (android.view.View) get(jb, "canvas");
+        Object view = call(canvas, "getView");
+        for (String name : new String[]{"strip", "column"}) {
+            android.view.View v = (android.view.View) get(jb, name);
+            int[] at = new int[2], page = new int[2];
+            boolean[] on = {false};
+            Emu.ins().runOnMainSync(() -> { on[0] = v.isShown() && v.getWidth() > 0; v.getLocationOnScreen(at); canvas.getLocationOnScreen(page); });
+            if (!on[0]) continue;
+            kotlin.Pair<?, ?> a = (kotlin.Pair<?, ?>) call(view, "screenToDoc", (float) (at[0] - page[0]), (float) (at[1] - page[1]));
+            kotlin.Pair<?, ?> b = (kotlin.Pair<?, ?>) call(view, "screenToDoc", (float) (at[0] - page[0] + v.getWidth()), (float) (at[1] - page[1] + v.getHeight()));
+            all.add(new double[]{(Float) a.getFirst(), (Float) a.getSecond(), (Float) b.getFirst(), (Float) b.getSecond()});
+        }
+        if (all.isEmpty()) throw new AssertionError("no tools stand over the page");
+        return all;
+    }
+
     /** The looks the drawing's words are in, one after the other. */
     String looksKept() {
         StringBuilder s = new StringBuilder();

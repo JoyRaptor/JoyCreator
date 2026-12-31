@@ -159,15 +159,14 @@ public class PausedFrameTest {
         check("a clip before of unknown length: only its own time is left",
                 PausedFrame.shiftsUs(one, new long[]{-1L, 2_000_000L}, 1, one[1]).length == 1);
 
-        // ── the film's last frame: an exact seek one frame's length before the end shows it ──
-        for (float rate : new float[]{10f, 23.976f, 24f, 25f, 29.97f, 30f, 50f, 60f, 120f}) {
-            int n = (int) (rate * 4);
-            long[] film = new long[n];
-            for (int i = 0; i < n; i++) film[i] = Math.round(i * 1_000_000.0 / rate);
-            long lasts = Math.round(n * 1000.0 / rate);
-            check("at " + rate + " a second the seek shows the last frame", exactSeekShows(film, 0L, lasts - PausedFrame.frameMs(rate)) == n - 1);
-        }
-        check("an unknown rate counts as 30", PausedFrame.frameMs(-1f) == 34L && PausedFrame.frameMs(0f) == 34L && PausedFrame.frameMs(30f) == 34L);
+        // - a seek to the very end shows the last frame, which began before that place -
+        long lastTold = 4_466_667L;   // the frame 1966 ms into the second clip (2 s long), on the first one's clock
+        check("CONTROL: taken as at or after 1999, the last frame tells nothing", PausedFrame.shiftUs(lastTold, one[1], shifts, 0L, 1999L) == PausedFrame.NO_SHIFT);
+        check("sought at 1999 of 2000, it is 1966", PausedFrame.positionMs(lastTold
+                - PausedFrame.shiftUs(lastTold, one[1], shifts, 0L, PausedFrame.soughtMs(1999L, 2000L)), one[1]) == 1966L);
+        check("the last frame that tells its own time is not moved", PausedFrame.shiftUs(4_966_667L, one[1], shifts, 0L, PausedFrame.soughtMs(1999L, 2000L)) == 0L);
+        check("a place before the end stays as it is", PausedFrame.soughtMs(1290L, 2000L) == 1290L);
+        check("a very short clip starts at 0, an unknown length changes nothing", PausedFrame.soughtMs(60L, 80L) == 0L && PausedFrame.soughtMs(60L, -1L) == 60L);
 
         // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
         check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);

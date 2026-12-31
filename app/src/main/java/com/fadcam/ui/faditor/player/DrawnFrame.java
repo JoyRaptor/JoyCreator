@@ -99,7 +99,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
         windowsBefore(timeline, index, starts, lengths);
         timeline.getWindow(index, window);
         long start = window.getPositionInFirstPeriodUs();
-        return new Sought(to.positionMs, start, PausedFrame.shiftsUs(starts, lengths, index, start));
+        return new Sought(PausedFrame.soughtMs(to.positionMs, window.getDurationMs()), start, PausedFrame.shiftsUs(starts, lengths, index, start));
     }
 
     private void windowsBefore(@NonNull Timeline timeline, int index, long[] starts, long[] lengths) {

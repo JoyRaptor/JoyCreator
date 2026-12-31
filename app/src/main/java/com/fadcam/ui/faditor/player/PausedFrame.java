@@ -94,6 +94,14 @@ public final class PausedFrame {
     }
 
     /**
+     * STU-pauseshift: the place from which the frame of an exact seek may be. After a clip's last frame there is none "at or after":
+     * the player shows that last one, which began before the place that was sought.
+     */
+    public static long soughtMs(long positionMs, long windowLengthMs) {
+        return windowLengthMs > 0L ? Math.max(0L, Math.min(positionMs, windowLengthMs - AHEAD_MS)) : positionMs;
+    }
+
+    /**
      * STU-pauseshift: which clock a frame counts on, told by the first frame after an exact seek: that is the first one at or
      * after {@code soughtMs}, so the clock that puts it there is the one. Taken as it came, a clip cut from the same recording
      * read that much too early when less than about 3 s were taken out before it: any place up to the player's own seemed true.
@@ -132,11 +140,6 @@ public final class PausedFrame {
      */
     public static boolean isShownAt(long clockMs, long drawnMs) {
         return drawnMs >= 0L && drawnMs >= clockMs - 1L && drawnMs <= clockMs + AHEAD_MS;
-    }
-
-    /** How long one frame lasts at this rate, rounded up to whole milliseconds; an unknown rate counts as 30 a second. */
-    public static long frameMs(float framesPerSecond) {
-        return framesPerSecond >= 1f && framesPerSecond <= 1000f ? (long) Math.ceil(1000.0 / framesPerSecond - 0.001) : 34L;
     }
 
     /** Before 12-15: the playhead stayed on the clock, whatever the picture showed. Kept as the test's control. */

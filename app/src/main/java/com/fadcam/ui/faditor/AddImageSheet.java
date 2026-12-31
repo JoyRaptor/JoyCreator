@@ -14,7 +14,7 @@ import androidx.core.widget.NestedScrollView;
 import com.fadcam.R;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-/** "Add image": make one with Joybot, paint on this frame in JoyBrush, paste a copied one, or pick files. Each lands as a new layer. */
+/** "Add image": take one from the Library, make one with Joybot, paint on this frame in JoyBrush, paste a copied one, or pick files. Each lands as a new layer. */
 public class AddImageSheet extends BottomSheetDialogFragment {
 
     @Nullable private AddAssetBottomSheet.Callback callback;
@@ -52,6 +52,12 @@ public class AddImageSheet extends BottomSheetDialogFragment {
         root.addView(SheetKit.header(requireContext(), getString(R.string.studio_addimage_title), null).view);
         for (AddImageChoice choice : AddImageChoice.values()) {
             switch (choice) {
+                case LIBRARY:
+                    root.addView(row("photo_library", R.string.library_title,
+                            R.string.studio_addimage_library_hover, () -> {
+                                if (callback != null) callback.onLibraryPictureSelected();
+                            }));
+                    break;
                 case GENERATE:
                     root.addView(row("auto_awesome", R.string.studio_addimage_generate,
                             R.string.studio_addimage_generate_hover, () -> {

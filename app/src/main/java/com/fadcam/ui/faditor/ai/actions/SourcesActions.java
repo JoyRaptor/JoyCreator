@@ -453,7 +453,7 @@ final class SourcesActions {
             long d = retrieverMs(ctx.app, uri);
             return d > 0 ? d : AUDIO_FALLBACK_MS;
         }
-        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
+        if ("file".equals(uri.getScheme()) && uri.getPath() != null && com.fadcam.ui.library.VideoLengths.ffprobeRuns()) {
             try {
                 MediaInformationSession session = FFprobeKit.getMediaInformation(uri.getPath());
                 MediaInformation info = session.getMediaInformation();

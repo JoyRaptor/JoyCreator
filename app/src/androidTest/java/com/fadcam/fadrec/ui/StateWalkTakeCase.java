@@ -53,8 +53,12 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
     static final String TAG = "CaptureWalk";
     /** The film and the player's words may differ by this many seconds. */
     static final int NEAR = 4;
-    /** The film may differ by this many seconds from what the clock on the picture said when the finger came down on Stop. */
-    static final float PILL_NEAR = 1.5f;
+    /**
+     * The film may differ by this many seconds from what the clock on the picture said when the finger came down on Stop.
+     * The pill shows whole seconds and is redrawn once a second (up to 2 s behind), the finger takes about half a second to
+     * become Stop, and the clock starts about half a second late: about 3 s. The app's own time below is the real guard.
+     */
+    static final float PILL_NEAR = 3f;
     /** And by this many from the time the app itself had counted when Stop reached it. */
     static final float APP_NEAR = 1f;
     /**

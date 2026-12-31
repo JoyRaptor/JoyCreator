@@ -48,8 +48,14 @@ settings take sometimes stop at the first finding. Nothing was mended.
 
 **How long a film may be** (12-31, CAP-clocklong). The walks went red with "the film lasts about 4 s longer than the clock said". The films
 were right: within 0.7 s of the app's own count in 22 films. The walk had read the clock before it looked for the button, so its number was
-1 to 4 s old when Stop arrived. It now reads the clock as the finger comes down (the film may differ by 1.5 s), and takes the app's own count as Stop
-reaches it (1 s). Both are told at the end of the walk, beside the sound.
+1 to 4 s old when Stop arrived. It now reads the clock as the finger comes down (the film may differ by 3 s: the pill shows whole seconds, is redrawn once a second, the finger takes about half a second to become Stop and
+the clock starts about half a second late; five films gave 1.0 to 2.3 s, run 53010763411), and takes the app's own count as Stop
+reaches it (1 s; the same films gave 0.0 to 0.3 s). The app's count is the real guard. Both are told at the end of the walk, beside the sound.
+
+**A finger on Stop that did not stop** (12-31, seen once, not mended). In the screen walk of run 53010763411 the take went on: "LOST: stopped".
+The phone buzzed at that moment, the only buzz in the run, and the record button has a long-press label (`RecordButton.java:108`) that
+swallows the click, so the touch most likely became a long press. The walk sends the same down, 50 ms, up as the shared tap; chance is
+likely, not proved. If it comes again: send both touches in one go, as `HoverRig.quickTap` does.
 
 ## Still to be walked
 

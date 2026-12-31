@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 408 points**
+**Total open: 405 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 91 |
+| Studio | 88 |
 | JoyBrush | 79 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,22 +35,22 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **408** |
+| **Total** | **405** |
 
 **Owner (needs the owner): 174 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 211.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (91)
+## Studio (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-w-voldrag | MENDED and landed 12-30: a drag up on the Volume or Opacity tool changes the value (volume 1.50, film 1.49; opacity 0.50, film 0.48) and All tools still opens from the other tiles. Left: a phone. The owner chooses: a second sound's row starts folded to a thin line on purpose (only the first sound opens); should sounds start open | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
-| STU-cutframes | Second half MENDED and landed 12-30: what ends exactly at a cut is no longer on the first film picture after it (8.5 % to 0.3 %); titles, sprites, small films and visualizers ending at a cut follow the same rule but were not walked. OPEN: in the exported film each clip's first picture stands still and the next four are missing after every cut, seen on the emulator only: one export on a phone decides (on the walk session's list) | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-cutframes | First half NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): split at 2.5 and 5.0 s, 240 of 240 frames, every frame after both cuts is the source's frame of the same number; the standing picture is the emulator's decoder (StateWalkCutFramesTest stays red there for that). Second half mended and landed 12-30 (what ends exactly at a cut is off the first film picture after it). Left: that second half seen on a phone | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-cuttap | MENDED and landed 12-30: a tap at a cut chooses the later clip (the clip whose bar is under the finger wins). Left: a phone; long-press and drag picks at a cut | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
-| STU-fxencode | With stained_glass, led_board, flag_wave or steamed_glass on a clip, still or layer the film is not written on the emulator (its own encoder errors): a person would see the export fail. Which of the four, and whether a phone does it, unknown: one export of each on a phone decides | 2 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
+| STU-fxencode | NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): Stained Glass, LED Board, Flag Wave and Steamed Glass each export whole with the effect in the film (tasks/screens/walk-studio-20261230/four-effects-exported.jpg); the emulator's own encoder was the cause. A look note: Steamed Glass drops sit in a regular grid | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-stillblack | NOT A STUDIO FAULT (12-30, run 52885018982): the test's own film was at fault; with the films remade, a Still with "Extend to start" holds the clip's first frame in preview and film. Closed with no code; surface/walk-films remakes the films | 0 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-prevblack | CORRECTED 12-30 (run 52887047487): not black but the WRONG MOMENT: after a trim or a loop change the preview shows the clip's first frame, after a new speed the frame from before it, until the playhead moves. The edit does it (it puts the player on the clip's start and nothing takes it back to the playhead). The black at the start of a fast clip was the test film's fault | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-stilllayers | During a Still the layers stand still in the preview but move on in the film; a moving picture freezes at the clip's last moment and shows past its own end; with a held start the layers are 1 s behind over the clip. Right after Still is set the preview sticks on the frame under the playhead over the whole clip and hold. Small: the film's Still holds one frame later than the preview | 3 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -1410,3 +1410,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-30 JB-lookfinds mended, 3 to 1; new JB-hintover 1. Total 411
 - 2026-12-30 STU-stillblack closed (the test film's fault, not Studio's); STU-prevblack 5 to 3, corrected to the wrong moment. Total 404
 - 2026-12-30 second sound walk: sound cards, keys, beats, group, clean-up green; two new rows (+4), STU-picpip pinned by a walk. Total 408
+- 2026-12-30 on the Note 9: no standing picture after a cut and the four effects export whole; both were the emulator. STU-cutframes 2 to 1, STU-fxencode closed. Total 405

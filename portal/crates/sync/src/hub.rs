@@ -1204,8 +1204,10 @@ impl Worker {
         if !self.begin()? { self.soon = None; self.full = None; self.apply = None; return Ok(()); }
         self.compare();
         // nobody is left to hear from
-        // or everybody there is has only just come: then nobody knows more than the others
-        let all_new = self.setup.heard_of.is_empty() && self.setup.with.iter().all(|d| self.friends.get(d).is_some_and(|f| f.joined && f.ignorant && f.peer.as_ref().is_some_and(|p| p.alive.load(Relaxed))));
+        // or everybody there is has only just come: then nobody knows more than the others. Whoever only receives never tells what it
+        // knows, so nobody waits for it, not even while it is away
+        let new = |d: &u64| self.friends.get(d).is_some_and(|f| f.joined && f.ignorant && f.peer.as_ref().is_some_and(|p| p.alive.load(Relaxed)));
+        let all_new = self.setup.heard_of.iter().all(|d| self.setup.receives(*d)) && self.setup.with.iter().all(|d| self.setup.receives(*d) || new(d));
         if all_new { if let Some(e) = &mut self.eng { if !e.heard { e.heard = true; self.full = Some(Instant::now()); } } }
         // whoever deletes all and writes it anew, as many programs do, needs seconds for it, not minutes
         if let Some(e) = &mut self.eng { let soon = Duration::from_secs(self.hub.calm.load(Relaxed).min(120)); e.core.young = Some(self.vanished_at.iter().filter(|v| v.1.elapsed() < soon).map(|v| *v.0).collect()); }
@@ -1607,6 +1609,9 @@ impl Worker {
                 // it lies somewhere else now, or means something else here: it begins anew with what is written down
                 if s.receives != self.setup.receives || s.path != self.setup.path {
                     self.no_yes();
+                    // also what it heard a moment ago: what was deleted elsewhere and is only kept here goes to all from now on, and
+                    // without that news it would count as deleted here too
+                    if let Some(e) = self.eng.as_mut().filter(|_| !self.loose) { if let Err(e) = e.save(false) { self.log(|| format!("could not write down what was new: {}", e.0)); } }
                     (self.eng, self.watch, self.retry, self.tries, self.away, self.trouble, self.settled, self.placing) = (None, None, None, 0, false, None, false, 0);
                     self.first = true;
                 }

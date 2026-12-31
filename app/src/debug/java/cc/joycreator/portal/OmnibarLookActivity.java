@@ -146,6 +146,7 @@ public final class OmnibarLookActivity extends Activity {
                 FrameLayout.LayoutParams s = (FrameLayout.LayoutParams) screen.getLayoutParams();
                 s.height = lying ? -1 : root.getWidth() * 9 / 16;
                 s.width = lying ? root.getHeight() * 16 / 9 : -1;
+                if (!extra("under", "").isEmpty()) s.height = root.getHeight();      // the picture lies under the keys too
                 screen.setLayoutParams(s);
                 root.post(() -> look(screen));
                 root.postDelayed(() -> look(screen), 300);

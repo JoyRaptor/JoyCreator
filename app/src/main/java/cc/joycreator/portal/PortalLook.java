@@ -112,9 +112,42 @@ final class PortalLook {
         return c;
     }
 
-    /** What a key's outline takes from the room for its words, left and right together, in dp. */
-    float sides() {
-        return ("double".equals(finish) ? 13 : 6) + ("hex".equals(shape) || "slant".equals(shape) ? 4 : 0);
+    /** Keys whose sides run together towards top and bottom: words above and below the middle have less room there. */
+    boolean narrows() {
+        return shape.equals("pill") || shape.equals("hex");
+    }
+
+    private final android.util.LongSparseArray<Float> rooms = new android.util.LongSparseArray<>();
+
+    /** How wide words may be in a key of this size at this height of it, clear of its innermost outline. All in dp. */
+    float room(float w, float h, float middle, float tall) {
+        long key = (long) (w * 4) << 40 | (long) (h * 4) << 28 | (long) (Math.max(0, middle) * 4) << 14 | (long) (tall * 4);
+        Float known = rooms.get(key);
+        if (known != null) return known;
+        float in = finish.equals("double") ? 4.5f : 0, top = middle - tall / 2, foot = middle + tall / 2;
+        float left = 0, right = w, half = w / 2;
+        android.graphics.PathMeasure m = new android.graphics.PathMeasure(outline(in, in, w - 2 * in, h - 2 * in), true);
+        float[] p = new float[2];
+        for (int i = 0; i < 240; i++) {
+            if (!m.getPosTan(m.getLength() * i / 240, p, null) || p[1] < top || p[1] > foot) continue;
+            if (p[0] < half) left = Math.max(left, p[0]);
+            else right = Math.min(right, p[0]);
+        }
+        float room = Math.max(8, 2 * Math.min(half - left, right - half) - 6);
+        if (rooms.size() > 300) rooms.clear();
+        rooms.put(key, room);
+        return room;
+    }
+
+    /** A key that stands out by itself: its innermost outline in his colors, its middle as clear as every other's. */
+    void rim(@NonNull Canvas c, float dp, RectF at, float a) {
+        if (finish.equals("full")) return;
+        float in = finish.equals("double") ? 4.5f : 0, x = at.left / dp + in, y = at.top / dp + in, w = at.width() / dp - 2 * in, h = at.height() / dp - 2 * in;
+        if (w < 2 || h < 2) return;
+        c.save();
+        c.scale(dp, dp);
+        lit(c, outline(x, y, w, h), new LinearGradient(x, y, x + w, y + h, colors, null, Shader.TileMode.CLAMP), Paint.Style.STROKE, 1.5f, a);
+        c.restore();
     }
 
     /** His three colors, for what has no context at hand; the ones the app comes with before a screen has asked for the look. */

@@ -450,7 +450,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         outside.setOnClickListener(v -> list(false));
         outside.setVisibility(View.GONE);
         stage.addView(outside);
-        stage.addView(volume, new FrameLayout.LayoutParams(dp(PortalVolume.WIDE + 2 * PortalVolume.SIDE), dp(PortalVolume.TALL), Gravity.TOP | Gravity.START));
+        stage.addView(volume, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(PortalVolume.TALL), Gravity.TOP));
 
         jump = new PortalJump(this, this::jump);
         jump.setVisibility(View.GONE);
@@ -497,40 +497,6 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
         m.setMargins(0, dp(48), dp(4), dp(8));
         stage.addView(menu, m);
-        barPlace();
-    }
-
-    /** Upright the bar stands at the foot, by the thumb, on whatever is there already. On its side it stays along the top. */
-    private boolean low;
-    private int footNow = -1;
-
-    private int foot() {
-        return low ? (int) Math.round(lift) + underKeys() : 0;
-    }
-
-    private void barPlace() {
-        if (moreSign == null || menu == null || stage.getWidth() == 0) return;
-        low = !wide();
-        int foot = foot();
-        top.setTranslationY(-foot);
-        top.ground(!low ? PortalBarView.Top.Ground.CLOCK
-                : picW > 0 && sight.top() + sight.height() > stage.getHeight() - foot - dp(48) ? PortalBarView.Top.Ground.BAND
-                : PortalBarView.Top.Ground.NONE);
-        int from = low ? foot : -1;
-        if (from == footNow) return;
-        footNow = from;
-        int edge = low ? Gravity.BOTTOM : Gravity.TOP, above = low ? dp(8) : dp(48), under = low ? foot + dp(48) : dp(8);
-        stand(top, edge, 0, 0, 0, 0);
-        stand(jump, edge | Gravity.START, dp(low ? 8 : 40), above, dp(8), under);
-        stand(menu, edge | Gravity.END, 0, above, dp(4), under);
-        stand(hint, edge | Gravity.CENTER_HORIZONTAL, dp(12), dp(12), dp(12), low ? foot + dp(12) : 0);
-    }
-
-    private static void stand(View v, int gravity, int left, int top, int right, int bottom) {
-        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) v.getLayoutParams();
-        p.gravity = gravity;
-        p.setMargins(left, top, right, bottom);
-        v.setLayoutParams(p);
     }
 
     /** Which others there are to go to. With none, the name is only a name. */
@@ -549,7 +515,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         naming = true;
         jump.show(others);
         list(true);
-        jump.drop(low);
+        jump.drop();
     }
 
     /** Over to another one's screen. This one is let go of first, and heard on over there when it was heard here. */
@@ -698,7 +664,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             p.height = tall;
             map.setLayoutParams(p);
         }
-        map.setTranslationY((float) -lift - (low ? dp(48) : 0));
+        map.setTranslationY((float) -lift);
         map.set(mapWanted && watch != null && picW > 0 && sight.zoom() > 1.05, sight.seen());
     }
 
@@ -897,7 +863,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void lifted(double px) {
         lift = px;
-        sight.cover(px + (px > 0 && !wide() ? dp(48) : 0));     // the bar stands on it, and hides as much again
+        sight.cover(px);
         if (locked()) {
             lockBox.setTranslationY((float) Math.min(0, (wide() ? 0 : lockBox.getHeight()) - px));
             place();
@@ -1228,7 +1194,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         main.post(() -> {
             if (bar.shown()) return;
             hint.setText(PortalBar.Black.room(sight.left(), sight.top(), dp(16))
-                    ? R.string.portal_live_hint_tap : low ? R.string.portal_live_hint_up : R.string.portal_live_hint);
+                    ? R.string.portal_live_hint_tap : R.string.portal_live_hint);
             hint.setVisibility(View.VISIBLE);
             main.postDelayed(hintGone, 2500);
         });
@@ -1256,18 +1222,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         showBar();
     }
 
-    /** It comes from where it stands: down from the top edge, or up from over the omnibar. */
-    private boolean pullUp;
-    private float pullFrom;
-
-    private void pullStart(float x, float y) {
-        pullUp = low;
-        pullFrom = stage.getHeight() - foot();
-        pull.start(x, pullUp ? pullFrom - y : y, dp(32), bar.shown());
-    }
-
     private PortalBar.Pull.Say pulled(float x, float y) {
-        PortalBar.Pull.Say said = pull.move(x, pullUp ? pullFrom - y : y, dp(8), dp(24));
+        PortalBar.Pull.Say said = pull.move(x, y, dp(8), dp(24));
         if (said == PortalBar.Pull.Say.SHOW) {
             bar.show(SystemClock.uptimeMillis());
             showBar();
@@ -1297,11 +1253,8 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private boolean above(MotionEvent e) {
         int action = e.getActionMasked();
-        if (!low) {
-            pullUp = false;
-            if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
-            else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
-        }
+        if (action == MotionEvent.ACTION_DOWN) pull.start(e.getX(), e.getY(), e.getY(), bar.shown());
+        else if (action == MotionEvent.ACTION_MOVE) pulled(e.getX(), e.getY());
         blackTouch(action, e.getX() - stage.getLeft(),
                 e.getY() - stage.getTop(), e.getEventTime());
         return true;
@@ -1338,7 +1291,6 @@ public final class PortalScreenActivity extends AppCompatActivity
         surface.setTranslationX((float) sight.left());
         surface.setTranslationY((float) sight.top());
         over.invalidate();
-        barPlace();
         showMap();
     }
 
@@ -2047,7 +1999,7 @@ public final class PortalScreenActivity extends AppCompatActivity
         if (turned(e, action)) return true;
         blackTouch(action, e.getX(), e.getY(), t);
         if (action == MotionEvent.ACTION_DOWN) {
-            pullStart(e.getX(), e.getY());
+            pull.start(e.getX(), e.getY(), dp(32), bar.shown());
             muted = !sight.pad && !sight.inside(e.getX(), e.getY());
             if (!muted) work();
         } else if (pull.taken()) {

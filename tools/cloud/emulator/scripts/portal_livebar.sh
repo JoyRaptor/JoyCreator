@@ -19,47 +19,36 @@ PY
 loud() { adb shell dumpsys audio | sed -n '/STREAM_MUSIC/,/Devices/p' | tr -d '\n' | cut -c1-240; echo; }
 through_intro
 adb logcat -c
-adb shell settings put secure show_ime_with_hard_keyboard 1
-# On the omnibar, by the thumb: keys away and keys out, and at the very foot without it.
-up() { dump; set -- $(at "Enter"); echo "row at $1 $2"; adb shell input swipe 300 $2 300 $(($2 - 260)) 120; settle 4; }
-size 360 740; open; settle 4; shot "bar_on_the_omnibar"
-up; shot "bar_over_the_keyboard"; dump
-set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 1; shot "names_over_the_keyboard"
-open -e over yes; shot "tall_picture"; up; shot "tall_picture_keyboard"
-open -e omni no; shot "bar_at_the_foot"
-size 412 846; open; settle 4; shot "bigger_phone"; up; shot "bigger_phone_keyboard"
-adb shell settings put system font_scale 1.5; size 320 600; open; settle 4; shot "small_large"; up; shot "small_large_keyboard"
+# A finger on the ear: held for a picture, taken to places (dp from where it went down, across and down), let go.
+held() { adb shell input motionevent DOWN $X $Y; settle .5; shot "$1"; }
+to() { adb shell "input motionevent MOVE $((X + $2)) $((Y + $3)); input motionevent MOVE $((X + $2 * 2)) $((Y + $3 * 2))"; settle .4; shot "$1"; LX=$((X + $2 * 2)); LY=$((Y + $3 * 2)); }
+up() { adb shell input motionevent UP $LX $LY; loud; }
+ear() { open -e loud $1; set -- $(at "Its sound"); X=$1; Y=$2; LX=$X; LY=$Y; echo "ear at $X $Y"; }
+slides() {
+    ear 1; held "$1_quiet_touched"; to "$1_quiet_louder" 40 0; to "$1_quiet_full" 200 0; up
+    ear 7; held "$1_middle_touched"; to "$1_middle_louder" 25 0; to "$1_middle_silent" -120 0; up
+    ear 15; held "$1_loud_touched"; to "$1_loud_quieter" -30 0; to "$1_loud_silent" -120 0; up
+}
+size 360 740; slides up
+ear 7; adb shell input motionevent DOWN $X $Y; to "up_begun_upward" 0 -14; to "up_begun_upward_most" 0 -30; up
+ear 7; adb shell input motionevent DOWN $X $Y; to "up_begun_downward" 0 35; to "up_begun_downward_silent" 0 90; up; settle .3; shot "up_let_go"; settle 2; shot "up_light_gone"
+ear 7; adb shell input tap $X $Y; settle 1; dump; at "Its sound"; grep -o 'content-desc="Its sound[^"]*"\|content-desc="[^"]*sound[^"]*"' /tmp/ui.xml; shot "up_tapped"; loud
+open; set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 1; shot "up_names"
+open; adb shell "input keyevent KEYCODE_VOLUME_UP; input keyevent KEYCODE_VOLUME_UP"; shot "up_buttons"
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input keyevent KEYCODE_VOLUME_DOWN; done; shot "up_buttons_silent"
+settle 3; shot "up_buttons_gone"
+open -e hint yes -e loud 7; shot "up_hint"
+size 740 360; slides side
+open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "side_buttons"
+open -e hint yes -e loud 7; shot "side_hint"
+adb shell settings put system font_scale 1.5; size 320 600; slides small
+open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "small_buttons"
+open -e hint yes -e loud 7; shot "small_hint"
 adb shell settings put system font_scale 1.0
-size 360 740; open; shot "bar"
-set -- $(at "Studio. Go"); echo "name at $1 $2"; adb shell input tap $1 $2; settle 1; shot "names"
-dump; set -- $(at "Bedroom"); echo "row at $1 $2"; adb shell input tap $1 $2; settle 1; shot "names_tapped"
-open; loud
-set -- $(at "Its sound"); X=$1; Y=$2; echo "ear at $X $Y"
-adb shell "input motionevent DOWN $X $Y; input motionevent MOVE $X $((Y + 40)); input motionevent MOVE $X $((Y + 60)); input motionevent MOVE $X $((Y + 130))"
-settle 1; shot "quieter"; adb shell input motionevent UP $X $((Y + 130)); loud
-adb shell "input motionevent DOWN $X $Y; input motionevent MOVE $X $((Y - 25)); input motionevent MOVE $X $((Y - 45)); input motionevent MOVE $X $((Y - 60))"
-settle 1; shot "louder"; adb shell input motionevent UP $X $((Y - 60)); loud
-settle 2; shot "light_gone"
-open          # the ear is off again: while it is on, the buttons are the phone's own
-adb shell "input keyevent KEYCODE_VOLUME_UP; input keyevent KEYCODE_VOLUME_UP"; shot "buttons_far"
-for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb shell input keyevent KEYCODE_VOLUME_DOWN; done; shot "buttons_far_silent"
-settle 3; shot "buttons_light_gone"
-open -e over yes; shot "over_a_picture"
-open -e hint yes; shot "hint"
-adb shell input keyevent KEYCODE_VOLUME_UP; settle 1; shot "heard_here_phone_own"
-# The real page, the engine a stub: where its bar, lists and light stand.
+# The real page, the engine a stub: its bar along the top, and its lists down from there.
 real() { adb shell am force-stop "$PKG"; adb shell am start -W -n "$PKG/cc.joycreator.portal.PortalScreenActivity" --es to pc --es name "'Studio laptop'" >/dev/null; sleep 1.5; }
-size 360 740; real; shot "real_up"; settle 4; shot "real_up_later"
-adb shell input tap 360 180; sleep 1; dump; shot "real_up_tapped"
-set -- $(at "More"); echo "more at $1 $2"; adb shell input tap $1 $2; settle 1; shot "real_up_more"
+size 360 740; real; shot "real_up"
+adb shell input tap 360 180; sleep 1; dump; set -- $(at "More"); echo "more at $1 $2"; adb shell input tap $1 $2; settle 1; shot "real_up_more"
 size 740 360; real; shot "real_side"
-size 740 360; open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "side_buttons_far"
-open -e hint yes; shot "side_hint"
-adb shell input keyevent KEYCODE_VOLUME_UP; settle 1
-set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 2; shot "side_names"
-adb shell settings put system font_scale 1.5; size 320 600; open; adb shell input keyevent KEYCODE_VOLUME_UP; shot "small_large_buttons_far"
-open -e hint yes; shot "small_large_hint"
-set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 2; shot "small_large_names"
-adb shell settings put system font_scale 1.0
 adb shell wm size reset; adb shell wm density reset
-adb logcat -d -s LiveBarLook:V AndroidRuntime:E | tail -n 160
+adb logcat -d -s LiveBarLook:V AndroidRuntime:E | tail -n 80

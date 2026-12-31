@@ -33,14 +33,16 @@ public class PortalLiveBarTest {
         assertEquals("from silence too", 1, PortalVolume.loud(0, -30, 30, 150), .001);
     }
 
-    @Test public void aBarAtTheFootIsPulledUp() {
-        PortalBar.Pull pull = new PortalBar.Pull();
-        float foot = 900;                           // over the omnibar: the same pull, counted from there
-        pull.start(100, foot - 890, 32, false);
-        assertEquals(PortalBar.Pull.Say.WAIT, pull.move(100, foot - 886, 8, 24));
-        assertEquals(PortalBar.Pull.Say.SHOW, pull.move(100, foot - 860, 8, 24));
-        pull.start(100, foot - 700, 32, false);
-        assertEquals(PortalBar.Pull.Say.PASS, pull.move(100, foot - 660, 8, 24));
+    @Test public void theLightEndsUnderTheFingerAndBothItsEndsAreOnTheGlass() {
+        for (float x : new float[]{90, 104, 144, 527}) {
+            float glass = x > 400 ? 740 : x < 144 ? 320 : 360;
+            for (int step = 0; step <= 15; step++) {
+                float from = step / 15f, span = PortalVolume.span(x, from, 26, glass - 26, 200), start = x - from * span;
+                assertEquals(x, start + from * span, .01);
+                assertTrue(start >= 25.99 && start + span <= glass - 25.99);
+                assertTrue("long enough to aim", span >= Math.min(x, glass - x) - 26.01 && span <= 200);
+            }
+        }
     }
 
     @Test public void theButtonsTurnItWithinItsRange() {

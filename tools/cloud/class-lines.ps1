@@ -10,9 +10,29 @@ function Get-ClassLines([string[]] $lines) {
     }
 }
 
-# The same for every artifact folder of this name that was fetched within the last three hours.
-function Get-FetchedClassLines([string] $dir, [string] $name) {
-    Get-ChildItem $dir -Directory -Filter $name | ForEach-Object { Join-Path $_.FullName "classes.txt" } |
-        Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt (Get-Date).AddHours(-3) } |
-        ForEach-Object { Get-ClassLines (Get-Content $_ -Encoding UTF8) }
+# The kind of machine a fetched run had, counted in its log: the words and the number of machine() in class_result.py (its test compares
+# the number). Nothing when there is no log. Here too, so that it works for every run and without python.
+$SlowFrom = 50000
+function Get-MachineLine([string] $folder) {
+    $log = Join-Path $folder "logcat-live.txt"
+    if (-not (Test-Path -LiteralPath $log) -or (Get-Item -LiteralPath $log).Length -eq 0) { return }
+    $n = 0
+    foreach ($l in [IO.File]::ReadLines($log)) { if ($l.Contains("map pfn")) { $n++ } }
+    $count = "$n map pfn warning$(if ($n -ne 1) { 's' })"
+    if ($n -lt $SlowFrom) { return "fast machine: $count" }
+    $classes = Join-Path $folder "classes.txt"
+    $late = (Test-Path -LiteralPath $classes) -and
+        @((Get-Content -LiteralPath $classes -Encoding UTF8) -cmatch '^NOT RUN |^FAIL .*\bout of time in |^ +failed: .*\btimed out\b').Count
+    "slow machine: $count$(if ($late) { '; repeat once before reading code' })"
+}
+
+# The class lines of the artifact folders named, and of no other: older runs lie beside them in build\cloud. A slow machine is told of
+# above its own classes (a full run has eight machines).
+function Get-FetchedClassLines([string] $dir, [string[]] $names) {
+    foreach ($n in $names) {
+        $folder = Join-Path $dir $n
+        Get-MachineLine $folder | Where-Object { $_ -like "slow machine*" }
+        $classes = Join-Path $folder "classes.txt"
+        if (Test-Path -LiteralPath $classes) { Get-ClassLines (Get-Content -LiteralPath $classes -Encoding UTF8) }
+    }
 }

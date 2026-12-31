@@ -20,16 +20,29 @@ Check "a known fault still shows" (Get-ClassLines (@('PASS a.One (2 methods)') +
 Check "an empty file" (Get-ClassLines @()) @()
 
 $dir = Join-Path ([IO.Path]::GetTempPath()) "joy-class-lines-$PID"
-foreach ($n in 'avatar-emulator-1-none', 'avatar-emulator-2-none', 'avatar-emulator-old', 'avatar-emulator-empty', 'stu7-motion-emulator-1-none') { New-Item -ItemType Directory -Force (Join-Path $dir $n) | Out-Null }
+foreach ($n in '1', '2', 'older', 'empty', 'slow', 'fast') { New-Item -ItemType Directory -Force (Join-Path $dir "avatar-emulator-$n") | Out-Null }
 $utf8 = New-Object Text.UTF8Encoding $false
 $pi = [string][char]0x201C + 'Moons' + [char]0x201D
-[IO.File]::WriteAllText("$dir/avatar-emulator-1-none/classes.txt", "PASS a.One (1 method)`n$($partly -join "`n")`n", $utf8)
-[IO.File]::WriteAllText("$dir/avatar-emulator-2-none/classes.txt", "NOT RUN a.Six (0 methods run, 1 left out): no $pi here`n", $utf8)
-[IO.File]::WriteAllText("$dir/avatar-emulator-old/classes.txt", "FAIL a.Old (1 failed)`n", $utf8)
-(Get-Item "$dir/avatar-emulator-old/classes.txt").LastWriteTime = (Get-Date).AddHours(-4)
-[IO.File]::WriteAllText("$dir/stu7-motion-emulator-1-none/classes.txt", ($fail -join "`n"), $utf8)
-Check "the folders just fetched, their letters whole; an old one and one without the file are left" (Get-FetchedClassLines $dir "avatar-emulator-*") ($partly + "NOT RUN a.Six (0 methods run, 1 left out): no $pi here")
-Check "the motion run's folder by its own name" (Get-FetchedClassLines $dir "stu7-motion-emulator-*") $fail
+[IO.File]::WriteAllText("$dir/avatar-emulator-1/classes.txt", "PASS a.One (1 method)`n$($partly -join "`n")`n", $utf8)
+[IO.File]::WriteAllText("$dir/avatar-emulator-2/classes.txt", "NOT RUN a.Six (0 methods run, 1 left out): no $pi here`n", $utf8)
+[IO.File]::WriteAllText("$dir/avatar-emulator-older/classes.txt", "FAIL a.Old (1 failed)`n", $utf8)     # another run, fetched a minute ago
+Check "the folders just fetched, their letters whole; one without the file is passed over" (Get-FetchedClassLines $dir 'avatar-emulator-1', 'avatar-emulator-2', 'avatar-emulator-empty') ($partly + "NOT RUN a.Six (0 methods run, 1 left out): no $pi here")
+Check "nothing was fetched: not a word of the older runs" (Get-FetchedClassLines $dir @()) @()
+
+$pat = "W/x86/PAT (    0): map pfn RAM range req write-combining, got write-back`n"
+$late = 'FAIL a.Late (out of time in b; 0 methods run, 0 left out)'
+$slow = "slow machine: $SlowFrom map pfn warnings"
+[IO.File]::WriteAllText("$dir/avatar-emulator-fast/logcat-live.txt", "I/Other: x`n$pat", $utf8)
+[IO.File]::WriteAllText("$dir/avatar-emulator-slow/logcat-live.txt", $pat * $SlowFrom, $utf8)
+Check "a fast machine" (Get-MachineLine "$dir/avatar-emulator-fast") 'fast machine: 1 map pfn warning'
+Check "no log: nothing is known" (Get-MachineLine "$dir/avatar-emulator-1") @()
+Check "a slow machine" (Get-MachineLine "$dir/avatar-emulator-slow") $slow
+foreach ($l in $late, 'NOT RUN a.Six (0 methods run, 0 left out): x', '     failed: b: timed out after 20 s') {
+    [IO.File]::WriteAllText("$dir/avatar-emulator-slow/classes.txt", "$l`n", $utf8)
+    Check "a slow machine, to be repeated: $($l.Trim().Substring(0, 9))" (Get-MachineLine "$dir/avatar-emulator-slow") "$slow; repeat once before reading code"
+}
+[IO.File]::WriteAllText("$dir/avatar-emulator-slow/classes.txt", "$late`n", $utf8)
+Check "a slow machine stands above its own classes, a fast one is not told again" (Get-FetchedClassLines $dir 'avatar-emulator-fast', 'avatar-emulator-slow') "$slow; repeat once before reading code", $late
 Remove-Item -LiteralPath $dir -Recurse -Force
 Write-Host "class lines: $($script:bad) failed"
 exit $(if ($script:bad) { 1 } else { 0 })

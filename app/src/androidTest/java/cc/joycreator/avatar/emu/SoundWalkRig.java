@@ -292,7 +292,32 @@ final class SoundWalkRig {
         check(until(20_000, () -> was.isFinishing() || was.isDestroyed()), "Close leaves the editor");
         Emu.sleep(2000);
         start();
+        double lit = pictureLit();
+        for (int i = 0; i < 10 && lit <= 0.5; i++) { Emu.sleep(500); lit = pictureLit(); }
         shot("reopened");
+        check(lit > 0.5, "opened again, the preview shows the film at its start: " + Math.round(lit * 100) + "% of it is not black");
+    }
+
+    /** The share of the preview's picture that is not black; a film at half its opacity still counts. (STU-openblack) */
+    private double pictureLit() throws Exception {
+        Rect c = ui(() -> {
+            View layer = (View) get(a, "overlayLayer");
+            Method m = FaditorEditorActivity.class.getDeclaredMethod("computeCanvasRect");
+            m.setAccessible(true);
+            RectF r = (RectF) m.invoke(a);
+            int[] at = new int[2];
+            layer.getLocationOnScreen(at);
+            return new Rect(at[0] + Math.round(r.left), at[1] + Math.round(r.top), at[0] + Math.round(r.right), at[1] + Math.round(r.bottom));
+        });
+        Bitmap screen = Emu.screen();
+        if (screen == null || !c.intersect(0, 0, screen.getWidth(), screen.getHeight())) return 0;
+        Bitmap b = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen.copy(Bitmap.Config.ARGB_8888, false), c.left, c.top, c.width(), c.height()), 96, 54, true);
+        int lit = 0;
+        for (int x = 0; x < 96; x++) for (int y = 0; y < 54; y++) {
+            int p = b.getPixel(x, y);
+            if (Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p))) > 16) lit++;
+        }
+        return lit / (96.0 * 54);
     }
 
     /** Opens the walk's project again after it was left. */

@@ -139,7 +139,7 @@ final class CleanUpPreview {
     private void readTapes(@NonNull Context app, int gen, @NonNull Handler main) {
         final File a = after, b = before;
         TapeWaveformStyle st = new TapeWaveformStyle();
-        st.loadFrom(android.preference.PreferenceManager.getDefaultSharedPreferences(app));
+        cc.joycreator.tape.TapeLooks.fillOpen(app, st);
         new Thread(() -> {
             BandWaveformExtractor x = new BandWaveformExtractor(app);
             try {

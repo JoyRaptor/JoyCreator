@@ -104,7 +104,7 @@ public final class ImageBaseStillCache {
     private void decodeAsync(@NonNull String id, @NonNull Uri uri) {
         try {
             io.execute(() -> {
-                final Bitmap bmp = decode(uri);
+                final Bitmap bmp = decode(ctx, uri, MAX_EDGE);
                 main.post(() -> {
                     if (released) {
                         if (bmp != null) bmp.recycle();
@@ -132,14 +132,15 @@ public final class ImageBaseStillCache {
     }
 
     /**
-     * Decode {@code uri} downsampled to {@link #MAX_EDGE}, EXIF orientation applied.
+     * Decode {@code uri} downsampled to {@code maxEdge}, EXIF orientation applied. Blocking; also the reader of a
+     * still that lies on a layer, in the preview ({@link OverlayVideoPreviewView}) and in the film (PipFrameOverlay).
      *
      * <p>EXIF is not optional: media3's own bitmap loader applies it on export, so a phone photo
      * decoded raw here would preview sideways against an upright render. {@code displaySize} in
      * the editor already reads the same tag for the same reason.</p>
      */
     @Nullable
-    private Bitmap decode(@NonNull Uri uri) {
+    public static Bitmap decode(@NonNull Context ctx, @NonNull Uri uri, int maxEdge) {
         try {
             android.graphics.BitmapFactory.Options bounds =
                     new android.graphics.BitmapFactory.Options();
@@ -152,13 +153,13 @@ public final class ImageBaseStillCache {
             android.graphics.BitmapFactory.Options opts =
                     new android.graphics.BitmapFactory.Options();
             opts.inSampleSize = 1;
-            while (Math.max(w, h) / opts.inSampleSize > MAX_EDGE) opts.inSampleSize *= 2;
+            while (Math.max(w, h) / opts.inSampleSize > maxEdge) opts.inSampleSize *= 2;
             Bitmap raw;
             try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
                 raw = android.graphics.BitmapFactory.decodeStream(is, null, opts);
             }
             if (raw == null) return null;
-            int rot = exifRotation(uri);
+            int rot = exifRotation(ctx, uri);
             if (rot == 0) return raw;
             android.graphics.Matrix m = new android.graphics.Matrix();
             m.postRotate(rot);
@@ -166,12 +167,12 @@ public final class ImageBaseStillCache {
             if (out != raw) raw.recycle();   // never published, so a direct recycle is safe
             return out;
         } catch (Exception | OutOfMemoryError e) {
-            FLog.w(TAG, "image base decode failed for " + uri, e);
+            FLog.w(TAG, "picture decode failed for " + uri, e);
             return null;
         }
     }
 
-    private int exifRotation(@NonNull Uri uri) {
+    private static int exifRotation(@NonNull Context ctx, @NonNull Uri uri) {
         try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
             if (is == null) return 0;
             int o = new androidx.exifinterface.media.ExifInterface(is).getAttributeInt(

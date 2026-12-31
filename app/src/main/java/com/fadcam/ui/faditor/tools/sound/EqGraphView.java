@@ -73,7 +73,7 @@ final class EqGraphView extends View {
         super(ctx);
         this.edit = edit;
         TapeWaveformStyle st = new TapeWaveformStyle();
-        st.loadFrom(android.preference.PreferenceManager.getDefaultSharedPreferences(ctx));
+        cc.joycreator.tape.TapeLooks.fillOpen(ctx, st);
         bandColour = st.bandColor.clone();
         for (int i = 0; i < FFT_N; i++) window[i] = (float) (0.5 - 0.5 * Math.cos(2 * Math.PI * i / FFT_N));
         setContentDescription(ctx.getString(R.string.eq1_graph_hover));

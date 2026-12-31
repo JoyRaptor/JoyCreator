@@ -64,8 +64,8 @@
     <string name="lane_b_audio_fade_out_short">Aus</string>
     <string name="lane_b_audio_env_flat">Gleichbleibender Pegel — ◇ setzt den ersten Hüllkurvenpunkt</string>
     <plurals name="lane_b_audio_env_count">
-        <item quantity="one">Hüllkurve · %1$d Punkt — der Regler steuert den Punkt unter ▶︎</item>
-        <item quantity="other">Hüllkurve · %1$d Punkte — der Regler steuert den Punkt unter ▶︎</item>
+        <item quantity="one">Hüllkurve · %1$d Punkt — Pegel macht alles lauter oder leiser</item>
+        <item quantity="other">Hüllkurve · %1$d Punkte — Pegel macht alles lauter oder leiser</item>
     </plurals>
     <string name="lane_b_audio_bake_processing">Wird verarbeitet …</string>
     <string name="lane_b_audio_bake_in_use">Verarbeitetes Audio in Benutzung — das Original bleibt erhalten.</string>

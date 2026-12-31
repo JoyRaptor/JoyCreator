@@ -207,6 +207,16 @@ final class PipFrameOverlay extends BitmapOverlay {
     private Bitmap frameAt(long sourceMs, int maxOutW, int maxOutH) {
         long clamped = Math.min(sourceMs, Math.max(clip.getInPointMs(), clip.getOutPointMs() - 1));
         synchronized (retrieverLock) {
+            // A still (one moved from the film up to a layer): one picture for all its time. The video readers
+            // below find nothing in it, and the film lacked it without a word (STU-picpip).
+            if (clip.isImageClip()) {
+                if (cachedFrame == null && !loggedError) {
+                    cachedFrame = com.fadcam.ui.faditor.compositor.ImageBaseStillCache.decode(context,
+                            clip.getSourceUri(), Math.min(4096, 2 * Math.max(frameW, frameH)));
+                    loggedError = cachedFrame == null;   // tried once; decode() said why
+                }
+                return cachedFrame;
+            }
             if (!readerAbandoned) {
                 if (reader == null) {
                     reader = new SequentialFrameReader(context, clip.getSourceUri());

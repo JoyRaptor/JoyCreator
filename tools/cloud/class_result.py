@@ -88,9 +88,14 @@ def known_faults(text):
     return listed
 
 
+def place(name, method):
+    """class#method, as the list has it. A run may have been asked for one method: its name is class#method already."""
+    return "%s#%s" % (name.split("#")[0], method)
+
+
 def is_known(listed, name, m, text):
     """The listed fault and no other: each line that failed holds listed words. A method that never ended left its words outside itself."""
-    words = listed.get("%s#%s" % (name, m[0]), ([],))[0]
+    words = listed.get(place(name, m[0]), ([],))[0]
     said = failing(m[2]) if m[1] is not None else [" ".join(text.split())]
     return bool(words) and all(any(w in line for w in words) for line in said)
 
@@ -125,13 +130,13 @@ def one(text, name, device="device", did=None, planned=None, listed=None):
     failed = ["     failed: %s: %s" % (m[0], ("; ".join(failing(m[2])) or "no message")[:200]) for m in broke]
     counts = "%s run, %d left out" % (plural(len(ran) + len(broke), "method"), len(out))
 
-    mended = [m[0] for m in ran if "%s#%s" % (name, m[0]) in listed]
+    mended = [m[0] for m in ran if place(name, m[0]) in listed]
     if mended:
         return (["FAIL %s (mended: turn this check round; %s)" % (name, counts)]
                 + ["     mended: %s: it passes now, so its line must go from the list of known faults" % m for m in mended] + failed + left)
     # Known faults only, on an emulator that still lives, and no method that was never reached.
     if (broke or cut) and device == "device" and (planned is None or len(did) >= planned) and all(is_known(listed, name, m, text) for m in broke + cut):
-        return ["KNOWN FAULT, still there: %s#%s: %s" % (name, m[0], listed["%s#%s" % (name, m[0])][1]) for m in broke + cut] + left
+        return ["KNOWN FAULT, still there: %s: %s" % (place(name, m[0]), listed[place(name, m[0])][1]) for m in broke + cut] + left
 
     well = re.search(r"^OK \(", text, re.M) and not re.search(r"^FAILURES!!!", text, re.M)
     if broke or cut or not well:

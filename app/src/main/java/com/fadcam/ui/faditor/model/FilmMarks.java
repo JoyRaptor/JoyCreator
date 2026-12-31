@@ -205,7 +205,7 @@ public final class FilmMarks {
         }
 
         /** The moment of the footage {@code at} ms into the clip. */
-        double film(long at) { return in + (at - lead) * (double) speed; }
+        double film(long at) { return in + SpeedSpan.mediaExact(speed, at - lead); }
     }
 
     @NonNull
@@ -266,7 +266,7 @@ public final class FilmMarks {
                     double film = k.film(by - k.start);
                     for (Lay p : fresh) {
                         if (Objects.equals(p.source, k.source) && p.start >= n.start + n.span && p.in >= n.out && film >= p.in && film < p.out) {
-                            return new Spot(p.start + p.lead + Math.round((k.film(ms - k.start) - p.in) / p.speed), false, i);
+                            return new Spot(p.start + p.lead + SpeedSpan.editorRound(p.speed, k.film(ms - k.start) - p.in), false, i);
                         }
                     }
                 }
@@ -278,7 +278,7 @@ public final class FilmMarks {
             for (Lay p : fresh) {
                 if (!Objects.equals(p.source, k.source) || p.out <= k.in || p.in >= k.out) continue;
                 if (film >= p.in && film < p.out) {
-                    return new Spot(p.start + p.lead + Math.round((k.film(ms - k.start) - p.in) / p.speed), false, i);
+                    return new Spot(p.start + p.lead + SpeedSpan.editorRound(p.speed, k.film(ms - k.start) - p.in), false, i);
                 }
                 if (p.in > film && (next == null || p.in < next.in)) next = p;
                 if (last == null || p.out > last.out) last = p;

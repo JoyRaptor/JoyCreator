@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * The far screen as it is seen here: how the picture sits in the view (fit, zoom, pan) and what fingers on it mean.
  * One finger taps where you see (hold for a right click; drag pans a zoomed picture, else drags over there; tap
- * then drag always drags over there); two fingers pinch to zoom, or slide to scroll. On another phone's screen one
+ * then drag always drags over there; a drag that begins on a window's bar or edge takes hold of it, {@link #grip}); two fingers pinch to zoom, or slide to scroll. On another phone's screen one
  * finger is simply the finger over there ({@link #finger}). No Android: tested on the PC.
  * View places are in pixels; far places are 0 to 1 across the far screen.
  */
@@ -55,6 +55,12 @@ final class PortalSight {
 
         /** As a trackpad: move the far pointer by this much of the picture's width and height. */
         default void move(double du, double dv) { }
+
+        /** A finger went down here: what is there to take hold of? Answered with {@link #grip}. */
+        default void feel(double u, double v) { }
+
+        /** It has hold of what was there. */
+        default void took() { }
     }
 
     private final Out out;
@@ -207,6 +213,13 @@ final class PortalSight {
     private Mode mode = Mode.NONE;
     private boolean moved, again;
     private long started, tapAt = -1_000_000;
+    /** What the finger went down on: where the pointer catches it, and whether a drag takes it. Known only for this finger. */
+    private boolean catches;
+    private double catchU, catchV;
+    /** How far the pointer is from the finger, so that what is held does not jump. */
+    private double offU, offV;
+    /** A finger already under way may still find that it began on an edge. */
+    static final long LATE_MS = 150;
     private double x0, y0, tapX, tapY, apart0, apart, midX, midY, scrollX, scrollY;
 
     void down(int id, double x, double y, long t) {
@@ -218,6 +231,9 @@ final class PortalSight {
             x0 = x;
             y0 = y;
             again = t - tapAt < AGAIN_MS && Math.hypot(x - tapX, y - tapY) < 40 * density;
+            catches = false;
+            offU = offV = 0;
+            if (!pad && !finger && inside(x, y)) out.feel(u(x), v(y));
         }
         fingers.put(id, new double[]{x, y});
         if (fingers.size() == 2 && (mode == Mode.ONE || mode == Mode.PAN || mode == Mode.HOVER)) {
@@ -228,6 +244,57 @@ final class PortalSight {
             y0 = midY;
             scrollX = scrollY = 0;
         }
+    }
+
+    /**
+     * The answer to {@link Out#feel}: a window's bar or edge is there, and the pointer catches it at this place.
+     * @param t now, on the fingers' clock
+     */
+    void grip(double u, double v, long t) {
+        if (fingers.size() != 1 || pad || finger) return;
+        if (mode == Mode.ONE) {
+            catches = true;
+            catchU = u;
+            catchV = v;
+        } else if (mode == Mode.HOVER && t - started <= LATE_MS) {
+            catches = true;
+            catchU = u;
+            catchV = v;
+            double[] f = fingers.get(lead);
+            if (f != null) take(f[0], f[1]);
+        }
+    }
+
+    private void take(double x, double y) {
+        mode = Mode.DRAG;
+        offU = catchU - u(x0);
+        offV = catchV - v(y0);
+        out.point(catchU, catchV);
+        out.button("left", true);
+        out.took();
+        out.point(heldU(x), heldV(y));
+    }
+
+    private double heldU(double x) {
+        return Math.max(0, Math.min(1, u(x) + offU));
+    }
+
+    private double heldV(double y) {
+        return Math.max(0, Math.min(1, v(y) + offV));
+    }
+
+    /** One finger points or drags, and nothing else. */
+    boolean points() {
+        return fingers.size() == 1 && (mode == Mode.ONE || mode == Mode.HOVER || mode == Mode.DRAG);
+    }
+
+    /** The finger has set off. */
+    boolean underWay() {
+        return mode == Mode.HOVER || mode == Mode.DRAG;
+    }
+
+    boolean holds() {
+        return mode == Mode.DRAG;
     }
 
     private void measure() {
@@ -295,6 +362,8 @@ final class PortalSight {
                 } else {
                     mode = Mode.SPENT;
                 }
+            } else if (catches) {
+                take(x, y);
             } else if (again) {
                 mode = Mode.DRAG;
                 out.point(u(x0), v(y0));
@@ -309,7 +378,7 @@ final class PortalSight {
             out.moved();
         } else if (mode == Mode.DRAG || mode == Mode.HOVER) {
             if (pad) push(dx, dy);
-            else out.point(u(x), v(y));
+            else out.point(heldU(x), heldV(y));
         }
     }
 
@@ -352,7 +421,7 @@ final class PortalSight {
         if (!fingers.isEmpty()) return;
         boolean quick = !moved && (finger || t - started < TAP_MS);
         if (mode == Mode.DRAG) {
-            if (!pad) out.point(u(x), v(y));
+            if (!pad) out.point(heldU(x), heldV(y));
             out.button("left", false);
         } else if (quick && mode == Mode.ONE && (pad || inside(x, y))) {
             if (!pad) out.point(u(x), v(y));

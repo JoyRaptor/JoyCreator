@@ -250,7 +250,7 @@ public class PortalKeysTest {
         keys.go(PortalKeys.Page.APP);
         assertEquals("Copy Paste Undo Cut Select Save Find +", labels());
         front("youtube", 1);
-        assertTrue(labels().startsWith("Full CC Back Play Skip"));
+        assertTrue(labels().startsWith("Back Play Skip Full CC Mute"));
         assertTrue("then its parent's", labels().contains("0 Back Close New Reopen"));
     }
 
@@ -402,6 +402,25 @@ public class PortalKeysTest {
         assertEquals("Undo", profiles.keys("photoshop", "photoshop").get(3).label);
     }
 
+    /** One place for each deed, whatever the player: he learns it once. */
+    @Test public void playersKeepOneOrder() throws Exception {
+        PortalProfiles all = profiles("");
+        for (String id : new String[]{"youtube", "vlc", "netflix", "mpv", "mpchc", "kodi", "spotify"}) {
+            List<String> order = id.equals("spotify") ? PortalPlayerSign.MUSIC : PortalPlayerSign.VIDEO;
+            int at = -1;
+            for (PortalProfiles.Entry e : all.keys(id, id)) {
+                if (e.act.isEmpty()) continue;
+                assertTrue(id + " " + e.act, order.indexOf(e.act) > at);
+                at = order.indexOf(e.act);
+            }
+            assertTrue(id, at >= 5);
+        }
+        PortalProfiles.Entry back = all.keys("youtube", "youtube").get(0);
+        assertEquals(10, back.jump);
+        assertTrue(all.edit("youtube", back, "Rewind", back.send));
+        assertEquals("his own name is to be read", "", all.keys("youtube", "youtube").get(0).act);
+    }
+
     @Test public void everyKeyOfTheFileCanBeSent() throws Exception {
         File f = new File("portal/ui/keybar-profiles.json");
         for (int i = 0; i < 3 && !f.exists(); i++) f = new File("../".repeat(i + 1) + "portal/ui/keybar-profiles.json");
@@ -413,7 +432,7 @@ public class PortalKeysTest {
                 assertNotNull(k.getJSONObject(j).toString(), PortalShortcut.read(k.getJSONObject(j).getString("send")));
             }
         }
-        assertEquals(48, all.length());
+        assertEquals(52, all.length());
         assertTrue(n >= 600);
     }
 }

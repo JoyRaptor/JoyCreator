@@ -30,6 +30,7 @@ final class PortalBarView {
     /** One line along the top: back, the computer's name, and signs. It takes every touch that lands on it. */
     static final class Top extends LinearLayout {
         final TextView name, word;
+        private LinearLayout words;
         private final Runnable touched;
 
         Top(Context c, Runnable touched) {
@@ -51,7 +52,8 @@ final class PortalBarView {
 
         /** The name and its word, between the back sign and the others; a long name gives way first. */
         void title() {
-            LinearLayout words = new LinearLayout(getContext());
+            words = new LinearLayout(getContext());
+            words.setMinimumHeight(PortalSkin.dp(getContext(), 48));
             words.setGravity(Gravity.CENTER_VERTICAL);
             words.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -60,6 +62,13 @@ final class PortalBarView {
             middle.addView(words, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
             addView(middle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
+
+        /** What a tap on the name does, and how that is said; null: the name is only a name. */
+        void named(String says, OnClickListener act) {
+            words.setOnClickListener(act);
+            words.setClickable(act != null);
+            words.setContentDescription(act == null ? null : says);
         }
 
         ImageButton sign(int picture, int label, OnClickListener act) {

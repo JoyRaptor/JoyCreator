@@ -9,6 +9,12 @@
     <string name="portal_live_screen">Screen %1$d</string>
     <string name="portal_live_sound_off">Its sound is off here. Hear it</string>
     <string name="portal_live_sound_on">You hear its sound. Turn it off</string>
+    <!-- Beside the light, the first time it is heard -->
+    <string name="portal_volume_hint">Slide on the ear for volume</string>
+    <!-- For a screen reader, on the name of the computer -->
+    <string name="portal_jump">%1$s. Go to another device</string>
+    <string name="portal_jump_away">Away</string>
+    <string name="portal_jump_asleep">Asleep</string>
     <string name="portal_sound_asked">Say yes on %1$s to hear it.</string>
     <string name="portal_sound_not_allowed">%1$s does not let this phone listen.</string>
     <string name="portal_sound_none">%1$s has nothing to play sound with.</string>

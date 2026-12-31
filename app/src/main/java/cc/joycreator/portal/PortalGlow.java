@@ -54,11 +54,12 @@ final class PortalGlow {
     void behind(@Nullable View key) {
         if (page == null) return;
         if (key == null) {
-            light.key(0, 0, 0, 0);
+            light.key(0, 0, 0, 0, 0);
             return;
         }
         int[] at = on(key);
-        light.key(at[0], at[1], at[0] + key.getWidth(), at[1] + key.getHeight());
+        light.key(at[0], at[1], at[0] + key.getWidth(), at[1] + key.getHeight(), key instanceof PortalOmnibar.Cap ? ((PortalOmnibar.Cap) key).corner()
+                : 10 * key.getResources().getDisplayMetrics().density);
     }
 
     /** That key counted. */

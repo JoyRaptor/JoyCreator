@@ -320,10 +320,27 @@ fn a_device_that_is_no_longer_his_own_is_off_the_list_at_once_also_while_locked(
     assert_eq!(service.made.pressed.lock().unwrap().len(), pressed);
     // Given back at the lock screen, it is not brought: only when the screen is unlocked.
     desk.ok("set_mine", json!({"id": id, "mine": true}));
+    // The live screen ended with "mine"; he opens it again. The phone hears "later": unlock it there once,
+    // then it works from here. No key lands.
+    let again = || {
+        until("the live screen again", || {
+            let watch = phone.ask("watch", json!({"to": to, "screen": 0, "width": 1440, "fps": 30}));
+            (watch["ok"] == true).then_some(())
+        });
+    };
+    again();
+    lock_state(&phone, "later");
+    let _ = phone.ask("lock_key", json!({"to": to, "key": "1"}));
     std::thread::sleep(Duration::from_millis(1200));
+    lock_state(&phone, "later");
     assert!(service.listed().is_empty());
+    assert_eq!(service.made.pressed.lock().unwrap().len(), pressed);
     service.show(Showing::Person);
     until("on the list again", || (service.listed() == ["Phone"]).then_some(()));
+    lock_state(&phone, "none");
+    // Locked again, it works from the phone with nothing done on it.
+    service.show(Showing::Lock);
+    lock_state(&phone, "open");
 }
 
 #[test]

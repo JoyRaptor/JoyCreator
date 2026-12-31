@@ -108,7 +108,9 @@ pub fn word(showing: Option<u8>, sat: Option<Result<(), u8>>, rested: bool) -> &
         (Some(2), _) => "asking",
         (Some(1), Some(Ok(()))) => "open",
         (Some(1), Some(Err(why))) if why == why_byte(Refused::Busy) => "taken",
-        (Some(1), Some(Err(why))) if why == why_byte(Refused::NotTicked) => "off",
+        // Not on that computer's list yet: it was made his own while the computer was locked, and is
+        // brought when the screen is next unlocked there.
+        (Some(1), Some(Err(why))) if why == why_byte(Refused::NotTicked) => "later",
         (Some(1), Some(Err(why))) if why == why_byte(Refused::PermissionBox) => "asking",
         (Some(1), Some(Err(why))) if why == why_byte(Refused::NotLocked) => "none",
         (Some(1), Some(Err(_))) => "lost",

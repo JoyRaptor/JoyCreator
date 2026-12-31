@@ -219,7 +219,8 @@ public final class PortalScreenActivity extends AppCompatActivity
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
                 naming = false;
-                if (typingOn) typeEnd();
+                if (locked() && lockBox.writing()) lockBox.numbers();
+                else if (typingOn) typeEnd();
                 else if (bar.back(SystemClock.uptimeMillis()) == PortalBar.Back.LEAVE) finish();
                 else showBar();
             }
@@ -320,6 +321,7 @@ public final class PortalScreenActivity extends AppCompatActivity
                 ready = r > l;
                 if (ready && watch == null && !asking) watchNow();
                 if (omniOn && wide() != or - ol > ob - ot) main.post(this::omniTurned);
+                if (locked()) main.post(this::lockPlace);
             }
         });
         setContentView(root);
@@ -680,7 +682,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private int besideKeys() {
-        return phone && wide() ? dp(PortalPhoneBar.WIDE) : 0;
+        return !wide() ? 0 : phone ? dp(PortalPhoneBar.WIDE) : locked() ? dp(LOCK_WIDE) : 0;
     }
 
     private int underKeys() {
@@ -705,6 +707,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     // ---------------------------------------------------------------- typing over the picture
 
     private void write() {
+        if (locked()) {                             // words of the omnibar would go nowhere
+            lockBox.turn();
+            main.post(this::lift);
+            return;
+        }
         if (typingOn) {
             typeEnd();
             return;
@@ -810,6 +817,14 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** How tall the keyboard is over the stage (nothing when it floats), and whether it is out. */
     private void keys(int tall, boolean out_) {
         keysTall = tall;
+        if (locked() && lockBox.writing()) {
+            if (out_) {
+                keysSeen = true;
+            } else if (keysSeen) {
+                keysSeen = false;
+                lockBox.numbers();
+            }
+        }
         if (typingOn) {
             if (out_) {
                 keysSeen = true;
@@ -824,7 +839,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     }
 
     private void lift() {
-        double goal = omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
+        double goal = locked() ? (lockBox.writing() ? keysTall : 0) + (wide() ? 0 : lockBox.getHeight()) : omniOn ? (typingOn ? keysTall : 0) + (wide() && !typingOn || !omniOut ? 0 : omni.getHeight())
                 : typingOn ? keysTall + strip.getHeight() : 0;
         if (phoneKeys != null) phoneKeys.writing(typingOn);
         if (lifting != null) lifting.cancel();
@@ -841,6 +856,11 @@ public final class PortalScreenActivity extends AppCompatActivity
     private void lifted(double px) {
         lift = px;
         sight.cover(px);
+        if (locked()) {
+            lockBox.setTranslationY((float) Math.min(0, (wide() ? 0 : lockBox.getHeight()) - px));
+            place();
+            return;
+        }
         if (omniOn) {
             omni.setTranslationY((float) Math.min(0, omni.getHeight() - px));
             place();
@@ -990,8 +1010,8 @@ public final class PortalScreenActivity extends AppCompatActivity
             m.gravity = Gravity.BOTTOM | (omniRight && lying ? Gravity.START : Gravity.END);
             map.setLayoutParams(m);
         }
-        omni.setVisibility(omniOn && omniOut ? View.VISIBLE : View.GONE);
-        tab.setVisibility(omniOn && !omniOut ? View.VISIBLE : View.GONE);
+        omni.setVisibility(omniOn && omniOut && !locked() ? View.VISIBLE : View.GONE);
+        tab.setVisibility(omniOn && !omniOut && !locked() ? View.VISIBLE : View.GONE);
         main.post(this::lift);
         main.removeCallbacks(omniLook);
         main.post(omniLook);
@@ -1004,7 +1024,7 @@ public final class PortalScreenActivity extends AppCompatActivity
     /** What of the picture lies under the omnibar, very small and a few times a second: its names and sign are black or white by it. */
     private void omniLook() {
         main.removeCallbacks(omniLook);
-        if (!omniOn || !omniOut || !started || isFinishing()) return;
+        if (!omniOn || !omniOut || locked() || !started || isFinishing()) return;
         main.postDelayed(omniLook, 350);
         int[] at_ = new int[2];
         omni.getLocationInWindow(at_);
@@ -1321,6 +1341,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             started = false;
             typeEnd();
             letGo();
+            lock("none");                       // it is said again when he is back
             omniEnd();
             unhear();
             stopWatch();
@@ -1582,6 +1603,8 @@ public final class PortalScreenActivity extends AppCompatActivity
                 if (sight.points()) eye();
             } else if ("feel".equals(name) && to.equals(d.optString("to"))) {
                 felt(d);
+            } else if ("lock".equals(name) && to.equals(d.optString("to"))) {
+                lock(d.optString("state"));
             } else if ("cursor_shape".equals(name) && d.optString("watch").equals(watch)) {
                 shape(d);
             } else if ("field".equals(name) && to.equals(d.optString("id"))) {
@@ -1683,6 +1706,84 @@ public final class PortalScreenActivity extends AppCompatActivity
         sentU = u;
         sentV = v;
         waiting.point(screen(), u, v);
+    }
+
+    // ---------------------------------------------------------------- the computer is locked
+
+    private static final int LOCK_WIDE = 300;
+    /** The keys for its PIN, in the place of the omnibar; there only while it is locked. */
+    @Nullable private PortalLockBox lockBox;
+
+    private boolean locked() {
+        return lockBox != null;
+    }
+
+    /**
+     * What the computer says of its lock screen (portal/LOCKSCREEN.md). It asks nothing here: the keys come and go by themselves.
+     * After two quiet minutes the sitting is over, but the keys stay: the next one opens it again.
+     */
+    private void lock(String state) {
+        PortalLockBox.At at_ = "open".equals(state) || "quiet".equals(state) ? PortalLockBox.At.OPEN
+                : "taken".equals(state) ? PortalLockBox.At.TAKEN : "asking".equals(state) ? PortalLockBox.At.ASKING
+                : "off".equals(state) ? PortalLockBox.At.OFF : null;
+        if (phone || at_ == null) {                 // unlocked, or the connection dropped, which the page says itself
+            if (!locked()) return;
+            lockBox.numbers();
+            stage.removeView(lockBox);
+            lockBox = null;
+            secret(false);
+            lockRoom();
+            omniPlace();
+            return;
+        }
+        if (!locked()) {
+            letGo();
+            typeEnd();
+            secret(true);
+            lockBox = new PortalLockBox(this, computer, new PortalLockBox.Out() {
+                @Override public void typed(String character) {
+                    lockKey(character);
+                }
+
+                @Override public void backspace() {
+                    lockKey("backspace");
+                }
+
+                @Override public void enter() {
+                    lockKey("enter");
+                }
+
+                @Override public void other() {
+                    lockKey("other");
+                }
+            });
+            lockBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (b - t != ob - ot) main.post(this::lift);
+            });
+            stage.addView(lockBox, stage.indexOfChild(omni) + 1, new FrameLayout.LayoutParams(0, 0));
+            lockRoom();
+            lockPlace();
+            omniPlace();
+        }
+        if (at_ != PortalLockBox.At.OPEN || !lockBox.open()) lockBox.show(at_);
+    }
+
+    private void lockRoom() {
+        sight.view(stage.getWidth() - besideKeys(), stage.getHeight() - underKeys());
+        place();
+        main.post(this::lift);
+    }
+
+    private void lockPlace() {
+        if (!locked()) return;
+        boolean lying = wide();
+        lockBox.setLayoutParams(new FrameLayout.LayoutParams(lying ? dp(LOCK_WIDE) : ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | (lying ? Gravity.END : Gravity.CENTER_HORIZONTAL)));
+    }
+
+    /** One press, at once, kept nowhere: one character, or "backspace", "enter", "other". Never logged, not even when it fails. */
+    private void lockKey(String key) {
+        send("{\"cmd\":\"lock_key\",\"args\":{\"to\":" + JSONObject.quote(to) + ",\"key\":" + JSONObject.quote(key) + "}}", null, this::say);
     }
 
     // ---------------------------------------------------------------- the loupe, and what a finger can take hold of

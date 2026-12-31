@@ -137,9 +137,18 @@ final class PortalLockBox extends ViewGroup {
         requestLayout();
     }
 
-    /** The keyboard went away: the number keys come back. */
-    void keyboard(boolean out_) {
-        if (!out_) letters(false);
+    /** From the number keys to the phone's keyboard, or back. */
+    void turn() {
+        if (at == At.OPEN) letters(!letters);
+    }
+
+    /** The number keys again. */
+    void numbers() {
+        letters(false);
+    }
+
+    boolean open() {
+        return at == At.OPEN;
     }
 
     boolean writing() {

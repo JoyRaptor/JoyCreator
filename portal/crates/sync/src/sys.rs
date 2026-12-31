@@ -316,9 +316,19 @@ fn fits(at: &Path, n: usize) -> usize {
     k
 }
 /// What stays free on the drive of this path when a file of this size is fetched. A drive filled to the brim hinders every other
-/// program, so large files leave a hundredth of it, at most a gigabyte. Notes go on for longer.
+/// program, so large files leave a hundredth of it, at most five gigabytes. Notes go on for longer.
 pub fn spare(at: &Path, size: u64) -> u64 {
-    if size <= 1 << 20 { 32 << 20 } else { (really_free(at).map_or(0, |x| x.1) / 100).clamp(64 << 20, 1 << 30) }
+    if size <= 1 << 20 { 32 << 20 } else { (really_free(at).map_or(0, |x| x.1) / 100).clamp(64 << 20, 5 << 30) }
+}
+/// Whether the drive of this path is there, even if the path itself is not. False if that is not known.
+pub fn drive_there(p: &Path) -> bool {
+    let parts: Vec<_> = p.components().collect();
+    let root: std::path::PathBuf = if cfg!(windows) { parts.iter().take_while(|c| matches!(c, std::path::Component::Prefix(_) | std::path::Component::RootDir)).collect() }
+        else if p.starts_with("/sdcard") { "/sdcard".into() }
+        else if p.starts_with("/storage/emulated") { parts.iter().take(4).collect() }
+        else if p.starts_with("/storage") { parts.iter().take(3).collect() }
+        else { return false };
+    !root.as_os_str().is_empty() && std::fs::read_dir(root).is_ok_and(|mut d| d.next().is_some())
 }
 /// Free room on the drive of this path.
 pub fn free(at: &Path) -> io::Result<u64> {
@@ -335,4 +345,11 @@ pub fn put(f: &mut std::fs::File, at: &Path, b: &[u8]) -> io::Result<()> {
     Ok(())
 }
 /// Writes a whole file.
-pub fn put_whole(at: &Path, b: &[u8]) -> io::Result<()> { put(&mut std::fs::File::create(at)?, at, b) }
+pub fn put_whole(at: &Path, b: &[u8]) -> io::Result<()> { put_whole_at(at, b, None) }
+/// The same, with the time it gets. Where that cannot be set, it stays as it is: whoever needs it looks again.
+pub fn put_whole_at(at: &Path, b: &[u8], time: Option<std::time::SystemTime>) -> io::Result<()> {
+    let mut f = std::fs::File::create(at)?;
+    put(&mut f, at, b)?;
+    if let Some(t) = time { let _ = f.set_modified(t); }
+    Ok(())
+}

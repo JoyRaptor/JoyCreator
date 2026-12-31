@@ -26,6 +26,7 @@ use joyportal_contract::{
 };
 use joyportal_link::{LinkError, SendError, Talk, lock};
 use joyportal_sync::{
+    diary::What,
     disk::{Refuse, SIDE, Why},
     hub::{self, Double, Event, Fid, Hub, Line, Mode, Now, Offer, Old, Pace, Reason, State, Undo, Vanished},
 };
@@ -401,6 +402,7 @@ fn now_json(now: &Now) -> Value {
     let (word, more) = match now {
         Now::Paused => ("paused", json!({})),
         Now::DriveAway => ("drive_away", json!({})),
+        Now::NotFound => ("not_found", json!({})),
         Now::Trouble(text) => ("trouble", json!({"text": text})),
         Now::Vanished(n) => ("vanished", json!({"files": n})),
         Now::NoRoom(n) => ("no_room", json!({"bytes": n})),
@@ -431,10 +433,11 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
     };
     json!({
         "now": now_json(&s.now), "files": s.files, "bytes": s.bytes, "apart": s.apart, "lost": s.lost,
+        "receives": s.receives, "extra": s.extra, "happened": s.happened,
         "with": s.with.iter().map(|w| json!({
             "id": who.get(&w.device), "name": w.name, "here": w.here, "joined": w.joined, "has_all": w.has_all,
             "lacks": w.lacks.map(|(files, bytes)| json!({"files": files, "bytes": bytes})), "short": w.short,
-            "left_out": w.left_out, "resting": w.resting, "last_ms": ms(w.last),
+            "left_out": w.left_out, "resting": w.resting, "last_ms": ms(w.last), "receives": w.receives,
         })).collect::<Vec<_>>(),
         "doubles": s.doubles.iter().map(|d| json!({
             "main": d.main, "other": d.other, "from": d.from, "times_ms": [ms(d.times.0), ms(d.times.1)],
@@ -445,7 +448,7 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
         "stuck": s.stuck.iter().map(|x| json!({"path": x.path, "why": reason(x.why)})).collect::<Vec<_>>(),
         "vanished": s.vanished.iter().map(|v| json!({
             "id": who.get(&v.device), "files": v.files, "bytes": v.bytes, "names": v.names, "when_ms": ms(v.when),
-            "what": hex(&v.what),
+            "what": hex(&v.what), "damaged": v.damaged, "earlier": v.earlier,
         })).collect::<Vec<_>>(),
     })
 }
@@ -463,7 +466,27 @@ fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
 
 fn offer_json(inner: &Inner, o: &Offer) -> Value {
     json!({"id": hex(&o.id), "name": o.name, "mode": mode_word(o.mode), "from": who(inner).get(&o.from),
-           "files": o.files, "bytes": o.bytes})
+           "files": o.files, "bytes": o.bytes, "receives": o.receives})
+}
+
+/// What happened in one sitting. `here` is this device; nothing: not known, or nobody did it.
+fn happened_json(e: &hub::Happened, me: u64, who: &HashMap<u64, String>) -> Value {
+    let device = if e.device == me { Some("here") } else { who.get(&e.device).map(String::as_str) };
+    json!({
+        "n": e.n, "device": device, "from_ms": ms(e.time.0), "to_ms": ms(e.time.1), "made": e.made, "changed": e.changed,
+        "renamed": e.renamed, "deleted": e.deleted, "bytes": e.bytes, "growing": e.growing, "back": e.back,
+        "undoes": e.undoes, "undone": e.undone, "since": e.since,
+        "names": e.names.iter().map(|(path, what)| json!({"path": path, "what": what_word(*what)})).collect::<Vec<_>>(),
+    })
+}
+
+fn what_word(w: What) -> &'static str {
+    match w {
+        What::Made => "made",
+        What::Changed => "changed",
+        What::Renamed => "renamed",
+        What::Deleted => "deleted",
+    }
 }
 
 fn text<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
@@ -715,11 +738,80 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             })
         }
         "folder_accept" => {
-            let (offer, path) = (offered(&hub, args)?, whole_path(args)?);
+            let (offer, path, leave) = (offered(&hub, args)?, whole_path(args)?, words(args, "leave_out"));
+            // Only of a folder that is the same on all is there a choice; the engine takes every other one as it is.
+            let mode = if args["receive"].as_bool() == Some(true) { Mode::Keep } else { offer.mode };
             later(inner, move |inner| {
-                hub.accept(&offer, &path).map_err(why_not)?;
+                hub.accept_as(&offer, &path, mode, leave).map_err(why_not)?;
                 inner.emit("folder", json!({"id": hex(&offer.id)}));
                 Ok(json!({"id": hex(&offer.id)}))
+            })
+        }
+        // Only receive here, or take part like the others again. Never deletes. `extra` in the state says how many files
+        // the second one sends to all devices: the page asks first.
+        "folder_receive" => {
+            let (id, on) = (folder(&hub, args)?.id, flag(args, "on")?);
+            later(inner, move |inner| {
+                let set = hub.set_mode(&id, if on { Mode::Keep } else { Mode::Same });
+                if !set.map_err(why_not)? {
+                    return Err("There is nothing to choose: one of the devices only gives.".into());
+                }
+                inner.emit("folder", json!({"id": hex(&id)}));
+                Ok(json!({}))
+            })
+        }
+        // The person moved it and shows where it lies now.
+        "folder_moved" => {
+            let (id, path) = (folder(&hub, args)?.id, whole_path(args)?);
+            later(inner, move |inner| {
+                hub.moved(&id, &path).map_err(|r| match r {
+                    Refuse::NotThere => "That is another folder. Choose the one that was moved.".into(),
+                    Refuse::Other(_) => "It still lies where it was.".into(),
+                    r => why_not(r),
+                })?;
+                inner.emit("folder", json!({"id": hex(&id)}));
+                Ok(json!({}))
+            })
+        }
+        "folder_diary" => {
+            let (id, before) = (folder(&hub, args)?.id, args["before"].as_u64());
+            later(inner, move |inner| {
+                let (me, who) = (number(&inner.me), who(inner));
+                let all = hub.diary(&id, before, 50);
+                Ok(json!({"entries": all.iter().map(|e| happened_json(e, me, &who)).collect::<Vec<_>>()}))
+            })
+        }
+        "folder_happened" => {
+            let id = folder(&hub, args)?.id;
+            let n = args["n"].as_u64().ok_or("\"n\" is missing.")?;
+            let after = args["after"].as_str().map(str::to_owned);
+            later(inner, move |_| {
+                let part = hub.happened(&id, n, after.as_deref(), PART).ok_or(CHANGED)?;
+                let files = part.iter().map(|d| {
+                    json!({"path": d.path, "was": d.was, "what": what_word(d.what), "size": d.size, "back": d.back,
+                           "old": d.old, "new": d.new})
+                });
+                Ok(json!({"files": files.collect::<Vec<_>>()}))
+            })
+        }
+        "folder_put_back" => {
+            let id = folder(&hub, args)?.id;
+            let n = args["n"].as_u64().ok_or("\"n\" is missing.")?;
+            let only = match &args["only"] {
+                Value::Null => None,
+                // A name that is no text must not turn "these" into "all".
+                Value::Array(a) => {
+                    let only = words(args, "only");
+                    (only.len() == a.len() && !only.is_empty()).then_some(Some(only)).ok_or(CHANGED)?
+                }
+                _ => return Err(CHANGED.into()),
+            };
+            later(inner, move |_| {
+                let r = hub.put_back(&id, n, only.as_deref()).ok_or(
+                    "This cannot be put back now: the folder is paused or away, or this device only receives.",
+                )?;
+                Ok(json!({"back": r.back, "since": r.since, "names_since": r.names_since, "coming": r.coming,
+                          "names_coming": r.names_coming}))
             })
         }
         "folder_rename" => {
@@ -793,7 +885,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let after = args["after"].as_str().map(str::to_owned);
             later(inner, move |_| {
                 let part = hub.gone(&f.id, &v, after.as_deref(), 500).ok_or(CHANGED)?;
-                let files = part.iter().map(|g| json!({"path": g.path, "size": g.size, "time_ms": ms(g.time), "here": g.here}));
+                let files = part.iter().map(|g| json!({"path": g.path, "size": g.size, "time_ms": ms(g.time), "here": g.here, "damaged": g.damaged}));
                 Ok(json!({"files": files.collect::<Vec<_>>()}))
             })
         }

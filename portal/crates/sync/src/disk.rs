@@ -4,6 +4,7 @@
 //! rename: `folder` (which folder this is), `notebook` (all that is known, only ever added to), `in/` (contents that arrived
 //! and were checked), `out/` (history: everything that was ever taken away). Nothing of a person's is ever written over.
 use crate::core::*;
+use crate::diary::{Diary, Noted, Notes, Step};
 use crate::engine::*;
 use crate::sys::{self, Kind, absent, busy};
 use serde::{Deserialize, Serialize};
@@ -16,8 +17,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// The hidden folder inside a synced folder.
 pub const SIDE: &str = ".joy-portal";
 /// The last sign is the version of the notebook. Whoever changes what is written into one counts it up, and reads the older ones too.
-const HEAD: &[u8; 16] = b"joy-portal sync2";
-const BEFORE: &[u8; 16] = b"joy-portal sync1";
+const HEAD: &[u8; 16] = b"joy-portal sync3";
+const BEFORE: [&[u8; 16]; 2] = [b"joy-portal sync2", b"joy-portal sync1"];
 
 /// Now, in billionths of a second since 1970.
 pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as i64) }
@@ -75,6 +76,14 @@ struct Chunk {
     /// What the clock said when this was written, and the folder's own time.
     clock: (i64, i64),
     asked: Option<Asked>,
+    /// Which of those are damaged, and with what.
+    odd: Option<BTreeMap<(String, Id), (Stat, Hash)>>,
+    /// What nobody else has heard of yet.
+    alone: Option<BTreeMap<u64, u64>>,
+    /// More contents that do not fit the name of their file, although nobody minds.
+    strange: Vec<Hash>,
+    /// So many pages of the list belong to this.
+    pages: u64,
 }
 
 /// Why a folder cannot be opened or made.
@@ -170,6 +179,9 @@ pub struct RealDisk {
     new_past: BTreeSet<u64>,
     fresh_past: BTreeSet<u64>,
     dirs: BTreeMap<String, (String, bool)>,
+    odd: BTreeMap<(String, Id), (Stat, Hash)>,
+    /// So often something was added to the list of what happened since the start.
+    pub noted: u64,
     plans: Vec<(u64, Op)>,
     unsynced: Vec<PathBuf>,
     dirty: BTreeSet<PathBuf>,
@@ -186,6 +198,19 @@ pub struct RealDisk {
     pub afresh: bool,
     /// What was done, one line each, for finding out afterwards what happened.
     pub told: Option<File>,
+    /// What happened here in the last half year.
+    pub diary: Diary,
+    pages: Option<File>,
+    page: u64,
+    notes: Noted,
+    alone: BTreeMap<u64, u64>,
+    /// Of the files that were read last, whether the beginning fits the name.
+    fit: HashMap<String, bool>,
+    /// What the contents that came lately can be, see [`all`](crate::odd::all). Opening each new file once more for that would cost more
+    /// than all the rest where a virus scanner watches.
+    came: HashMap<Hash, u16>,
+    /// So many files were opened only to see whether they fit their names.
+    pub opened: u64,
     _hold: File,
 }
 
@@ -197,19 +222,59 @@ fn read_book(f: &mut File) -> io::Result<(Vec<Chunk>, u64)> {
     let (mut out, mut at) = (vec![], HEAD.len());
     let newer = || io::Error::new(io::ErrorKind::Unsupported, "from a newer version");
     let head = all.get(..HEAD.len()).unwrap_or_default();
-    if head != HEAD && head != BEFORE { return Err(if head.starts_with(&HEAD[..15]) { newer() } else { io::Error::new(io::ErrorKind::InvalidData, "not a notebook") }); }
+    if head != HEAD && !BEFORE.iter().any(|b| head == *b) { return Err(if head.starts_with(&HEAD[..15]) { newer() } else { io::Error::new(io::ErrorKind::InvalidData, "not a notebook") }); }
     while let Some(h) = all.get(at..at + 12) {
         let n = u32::from_le_bytes([h[0], h[1], h[2], h[3]]) as usize;
         let Some(b) = all.get(at + 12..at + 12 + n) else { break };
         if blake3::hash(b).as_bytes()[..8] != h[4..12] { break; }
-        // the first version had no question at the end. What is whole and yet cannot be read is not damaged, so nothing of it is cut off
-        let c = postcard::from_bytes(b).or_else(|_| postcard::from_bytes(&[b, &[0]].concat())).map_err(|_| newer())?;
+        // earlier versions knew less, and what they did not know is nothing: so many zeros. What is whole and yet cannot be read is not
+        // damaged, so nothing of it is cut off
+        let c = postcard::from_bytes(&[b, &[0; 5]].concat()).map_err(|_| newer())?;
         out.push(c);
         at += 12 + n;
     }
     Ok((out, at as u64))
 }
-fn packed(c: &Chunk) -> io::Result<Vec<u8>> {
+/// One piece of the list of what happened.
+#[derive(Serialize, Deserialize, Default)]
+struct Page { n: u64, when: i64, notes: Notes, steps: Vec<Step> }
+const DIARY: &[u8] = b"joy-portal diary1\n";
+/// So long it is remembered what happened.
+const REMEMBER: i64 = 180 * 24 * 3600 * 1_000_000_000;
+/// The mark of a device, 14 bits. It also stands in the name of each of its runs.
+pub fn mark_of(device: u64) -> u64 { let h = blake3::hash(&device.to_le_bytes()); u64::from_le_bytes(h.as_bytes()[..8].try_into().unwrap_or_default()) & 0x3fff }
+/// The mark of the device that did this, and one bit so that it is never 0; 0 if nobody did it.
+fn mark(s: &Step) -> u64 { match (s.by, s.life) { (0, 0) => 0, (0, l) => 0x4000 | l & 0x3fff, (d, _) => 0x4000 | mark_of(d) } }
+/// Reads the list, up to the first thing in it that is damaged, or that the notebook does not know after a crash, and opens it for writing.
+/// What is older than half a year goes, now and then.
+fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>)> {
+    let mut all = fs::read(at).unwrap_or_default();
+    if !all.starts_with(DIARY) { if !all.is_empty() { let _ = sys::rename_over(at, &at.with_extension("before")); } all = DIARY.to_vec(); }
+    let (mut pages, mut good): (Vec<Page>, usize) = (vec![], DIARY.len());
+    while let Some(h) = all.get(good..good + 12) {
+        let n = u32::from_le_bytes([h[0], h[1], h[2], h[3]]) as usize;
+        let Some(p) = all.get(good + 12..good + 12 + n).filter(|b| blake3::hash(b).as_bytes()[..8] == h[4..12]).and_then(|b| postcard::from_bytes::<Page>(b).ok()).filter(|p| p.n <= known) else { break };
+        pages.push(p);
+        good += 12 + n;
+    }
+    let old = now() - REMEMBER;
+    if pages.iter().any(|p| p.when < old - REMEMBER / 6) {
+        let mut all = Noted::default();
+        for p in &mut pages { all.take(std::mem::take(&mut p.notes)); }
+        pages.retain(|p| p.when >= old);
+        pages.insert(0, Page { n: 0, when: now(), notes: all.all(), steps: vec![] });
+        let mut b = DIARY.to_vec();
+        for p in &pages { b.extend(packed(p)?); }
+        let t = at.with_extension("new");
+        sys::put_whole(&t, &b).and_then(|_| sys::rename_over(&t, at))?;
+        good = b.len();
+    } else if !at.exists() { sys::put_whole(at, DIARY)?; }
+    let mut f = File::options().write(true).open(at)?;
+    f.set_len(good as u64)?;
+    f.seek(SeekFrom::End(0))?;
+    Ok((f, pages))
+}
+fn packed<T: Serialize>(c: &T) -> io::Result<Vec<u8>> {
     let b = postcard::to_stdvec(c).map_err(io::Error::other)?;
     let mut o = (b.len() as u32).to_le_bytes().to_vec();
     o.extend_from_slice(&blake3::hash(&b).as_bytes()[..8]);
@@ -261,6 +326,7 @@ impl RealDisk {
         sys::put_whole(&side.join(".nomedia"), b"").map_err(e)?;
         // a notebook from another folder, or from one that was never finished, says nothing about this one. History stays
         if side.join("notebook").exists() { sys::rename_over(&side.join("notebook"), &side.join("notebook.before")).map_err(e)?; }
+        if side.join("diary").exists() { sys::rename_over(&side.join("diary"), &side.join("diary.before")).map_err(e)?; }
         {
             let mut b = HEAD.to_vec();
             b.extend(packed(&Chunk { me, joining, ..Default::default() }).map_err(e)?);
@@ -303,6 +369,10 @@ impl RealDisk {
             for (k, v) in c.index { match v { Some(v) => { core.index.insert(k, v); } None => { core.index.remove(&k); } } }
             if let Some(d) = c.dirs { core.dirs = d; }
             if let Some(a) = c.asked { core.asked = a; }
+            if let Some(o) = c.odd { core.odd = o; }
+            if let Some(a) = c.alone { core.alone = a; }
+            core.strange.extend(c.strange);
+            core.pages = c.pages;
             for (n, p) in c.past { match p { Some(p) => { past.insert(n, p); } None => { past.remove(&n); } } }
         }
         // it was given up here for a while, and the person may have cleared it out: what is not there was not deleted, it is only missing.
@@ -312,8 +382,16 @@ impl RealDisk {
         let afresh = side.join("afresh").exists();
         let mut d = RealDisk {
             numbers: sys::numbers(&root), root, side, id, tally_at: tally_at.into(), book, size: good, base: good, strict, odd_names: HashMap::new(), exact: HashSet::new(), fresh_past: BTreeSet::new(), past, new_past: BTreeSet::new(),
-            clock, afresh, dirs: core.dirs.clone(), plans: plans.clone(), unsynced: vec![], dirty: BTreeSet::new(), hollow: BTreeSet::new(), short_of_room: 0, rest: if cfg!(windows) { (40_000_000, 300_000_000) } else { (150_000_000, 2_000_000_000) }, names: core.names.clone(), joining: core.joining, told: None, _hold: hold,
+            clock, afresh, noted: 0, odd: core.odd.clone(), dirs: core.dirs.clone(), plans: plans.clone(), unsynced: vec![], dirty: BTreeSet::new(), hollow: BTreeSet::new(), came: HashMap::new(), opened: 0, short_of_room: 0, rest: if cfg!(windows) { (40_000_000, 300_000_000) } else { (150_000_000, 2_000_000_000) }, names: core.names.clone(), joining: core.joining, told: None, diary: Diary::default(), pages: None, page: core.pages, notes: Noted::default(), alone: core.alone.clone(), fit: HashMap::new(), _hold: hold,
         };
+        // the folder is kept all the same if this list cannot be
+        // an old notebook that somebody put back does not know what happened since, but that is no reason to forget it
+        let old = fs::read_to_string(&d.tally_at).ok().and_then(|s| s.trim().parse::<u64>().ok()).is_some_and(|n| n > core.count);
+        if let Ok((f, pages)) = open_diary(&d.side.join("diary"), if old { u64::MAX } else { core.pages }) {
+            d.pages = Some(f);
+            core.pages = core.pages.max(pages.iter().map(|p| p.n).max().unwrap_or(0));
+            for p in pages { d.diary.add(p.when, &p.steps, &mark); d.notes.take(p.notes); }
+        }
         let late = now() - 3600 * 1_000_000_000;
         d.fresh_past = d.past.iter().filter(|p| p.1.when > late).map(|p| *p.0).collect();
         for p in core.index.values().map(|e| e.path.clone()).chain(core.dirs.values().map(|x| x.0.clone())).chain(core.asked.files.values().map(|e| e.path.clone())).collect::<Vec<_>>() { d.real(&p); }
@@ -427,13 +505,19 @@ impl RealDisk {
         Ok(true)
     }
     /// Small contents that came along with a message.
-    pub fn arrived_small(&mut self, b: &[u8]) -> Res<Hash> {
+    pub fn arrived_small(&mut self, b: &[u8]) -> Res<Hash> { self.arrived_small_from(b, None) }
+    /// The same, and it gets the time that belongs to it at once: where a virus scanner watches, opening it again for that costs more than
+    /// writing it.
+    pub fn arrived_small_from(&mut self, b: &[u8], time: Option<i64>) -> Res<Hash> {
         let h: Hash = *blake3::hash(b).as_bytes();
         let p = self.side.join("in").join(format!("{}.small", hex(&h)));
-        sys::put_whole(&p, b).map_err(stop("cannot write", &p))?;
+        sys::put_whole_at(&p, b, time.map(at_time)).map_err(stop("cannot write", &p))?;
         self.keep(&p, &h)?;
+        self.can_be(h, crate::odd::all(b.len() as u64, &b[..b.len().min(crate::odd::HEAD)]));
         Ok(h)
     }
+    /// What these contents can be, as [`all`](crate::odd::all) says.
+    pub fn can_be(&mut self, h: Hash, all: u16) { if self.came.len() > 50_000 { self.came.clear(); } self.came.insert(h, all); }
     /// Opens a file for reading, for another device or as the base of a newer version.
     pub fn open_file(&mut self, path: &str) -> io::Result<File> { let p = self.real(path); File::open(p) }
     /// Contents that are here but not (or no longer) in the folder itself.
@@ -443,7 +527,7 @@ impl RealDisk {
         self.past.iter().rev().find(|p| p.1.hash == *h).map(|p| self.out(*p.0)).filter(|p| p.exists())
     }
     fn sort_out(&mut self, path: &str, r: Got) -> Option<(Body, Stat)> {
-        match r { Got::NotNow => None, Got::Hollow => { self.hollow.insert(path.into()); None } Got::Yes(b, s) => { self.hollow.remove(path); Some((b, self.trim(s))) } }
+        match r { Got::NotNow => None, Got::Hollow => { self.hollow.insert(path.into()); None } Got::Yes(b, s, fits) => { self.hollow.remove(path); self.fit.insert(path.into(), fits); Some((b, self.trim(s))) } }
     }
     /// Free room on this drive.
     pub fn room(&self) -> u64 { sys::free(&self.root).unwrap_or(u64::MAX) }
@@ -470,13 +554,17 @@ impl RealDisk {
         Ok(())
     }
     /// Starts the notebook afresh with only what still counts, once it has grown to several times that.
-    fn shrink(&mut self, core: &Core) -> Res<()> {
+    fn shrink(&mut self, core: &mut Core) -> Res<()> {
         if self.size < 1 << 20 || self.size < self.base * 3 { return Ok(()); }
         // it is only to save room, and needs some for a while
         if self.room() < self.size + (32 << 20) { return Ok(()); }
+        // of contents that are nowhere any more nobody has to know that
+        let here: HashSet<Hash> = core.index.values().chain(core.asked.files.values()).map(|e| e.hash).chain(core.odd.values().map(|o| o.1)).collect();
+        core.strange.retain(|h| here.contains(h));
+        let strange = core.strange.clone();
         let c = Chunk {
             count: core.count, me: core.me, joining: core.joining, names: core.names.clone(), recs: core.recs.iter().map(|(i, r)| (*i, r.clone())).collect(), index: core.index.iter().map(|(k, e)| (k.clone(), Some(e.clone()))).collect(),
-            asked: Some(core.asked.clone()), dirs: Some(core.dirs.clone()), plans: self.plans.clone(), past: self.past.iter().map(|(n, p)| (*n, Some(p.clone()))).collect(), clock: self.clock,
+            asked: Some(core.asked.clone()), odd: Some(core.odd.clone()), alone: Some(core.alone.clone()), strange: strange.into_iter().collect(), pages: core.pages, dirs: Some(core.dirs.clone()), plans: self.plans.clone(), past: self.past.iter().map(|(n, p)| (*n, Some(p.clone()))).collect(), clock: self.clock,
         };
         let (t, p) = (self.side.join("notebook.new"), self.side.join("notebook"));
         (|| {
@@ -499,23 +587,26 @@ impl RealDisk {
 
     /// Thins history out: everything of the last day stays, however much it is. Then of each file one an hour, after a month one a
     /// day; nothing longer than `days`, and no more than `most` bytes; if that is too little, what was only replaced is let go first,
-    /// and what was deleted last. What is needed for a plan stays. While a person is asked about vanished files, everything of the day
+    /// and what was deleted last. Of a note one a week stays after that, without an end, and a tenth of `most` is for notes alone: they
+    /// need next to nothing, and no painting may push them out. What is needed for a plan stays. While a person is asked about vanished files, everything of the day
     /// before and the day after `since`, when that began, stays too: whatever deleted so much may have written over things as well.
     pub fn thin(&mut self, days: i64, most: u64, since: Option<i64>) -> Res<u64> {
         const H: i64 = 3600 * 1_000_000_000;
         let t = self.own_time();
         let busy: BTreeSet<u64> = self.plans.iter().map(|p| p.0).collect();
-        let mut taken: HashSet<(Id, String, i64)> = HashSet::new();
-        let (mut sum, mut go) = (0u64, vec![]);
+        let mut taken: HashSet<(Id, String, (u8, i64))> = HashSet::new();
+        let (mut sum, mut notes, mut go) = (0u64, 0u64, vec![]);
         let mut by_age: Vec<(i64, u64)> = self.past.iter().map(|(n, p)| (p.aged, *n)).collect();
         let late = |p: &(i64, u64)| t - p.0 >= 24 * H && self.past[&p.1].why != Why::Deleted;
         by_age.sort_unstable_by(|a, b| (late(a), std::cmp::Reverse(*a)).cmp(&(late(b), std::cmp::Reverse(*b))));
         for (when, n) in by_age {
             let p = &self.past[&n];
             let age = (t - when).max(0);
-            let slot = if age < 24 * H { None } else if age < 30 * 24 * H { Some(when / H) } else { Some(-(when / (24 * H))) };
-            let keep = age < 24 * H || since.is_some_and(|s| p.when.abs_diff(s) < 24 * H as u64) || age < days * 24 * H && sum + p.stat.size <= most && slot.is_none_or(|s| p.id == [0; 16] || taken.insert((p.id, key(&p.path), s)));
-            if keep || busy.contains(&n) { sum += p.stat.size; } else { go.push(n); }
+            let slot = if age < 24 * H { None } else if age < 30 * 24 * H { Some((0, when.div_euclid(H))) } else if age < days * 24 * H { Some((1, when.div_euclid(24 * H))) } else { Some((2, when.div_euclid(7 * 24 * H))) };
+            let note = is_note(&p.path, p.stat.size);
+            let room = sum + p.stat.size <= most || note && notes + p.stat.size <= most / 10;
+            let keep = age < 24 * H || since.is_some_and(|s| p.when.abs_diff(s) < 24 * H as u64) || (note || age < days * 24 * H) && room && slot.is_none_or(|s| p.id == [0; 16] || taken.insert((p.id, key(&p.path), s)));
+            if keep || busy.contains(&n) { sum += p.stat.size; if note { notes += p.stat.size; } } else { go.push(n); }
         }
         for n in go { let p = self.out(n); match fs::remove_file(&p) { Err(e) if !absent(&e) => {} _ => { self.past.remove(&n); self.fresh_past.remove(&n); self.new_past.insert(n); } } }
         // leftovers that no line of the notebook knows
@@ -527,6 +618,11 @@ impl RealDisk {
     }
 }
 
+/// Something written, and not large.
+fn is_note(path: &str, size: u64) -> bool {
+    let end = path.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map(|n| n.1.to_ascii_lowercase());
+    size <= 1 << 20 && matches!(end.as_deref(), Some("md" | "markdown" | "txt" | "canvas" | "org" | "rtf" | "tex" | "fountain"))
+}
 /// The new version keeps the date of birth of the file. Only Windows has one that can be set.
 fn keep_birth(_old: &Path, _new: &Path) {
     #[cfg(windows)]
@@ -536,7 +632,9 @@ fn keep_birth(_old: &Path, _new: &Path) {
     }
 }
 /// What came of reading a file.
-enum Got { NotNow, Hollow, Yes(Body, Stat) }
+///
+/// The last says whether the beginning fits the name.
+enum Got { NotNow, Hollow, Yes(Body, Stat, bool) }
 fn read_at(p: &Path, rest: (i64, i64)) -> Res<Got> {
     if !matches!(mild(sys::stat(p), "cannot look at", p)?, Some(Some((Kind::File, _)))) || sys::being_written(p) { return Ok(Got::NotNow); }
     let Some(mut f) = mild(File::open(p), "cannot open", p)? else { return Ok(Got::NotNow) };
@@ -544,18 +642,25 @@ fn read_at(p: &Path, rest: (i64, i64)) -> Res<Got> {
     // changed a moment ago: more may follow, and a second change within the same tick of the clock would go unnoticed
     let (age, rest) = (now().saturating_sub(before.mtime), if before.size > 1 << 20 { rest.1 } else { rest.0 });
     if (-2_000_000_000..rest).contains(&age) { return Ok(Got::NotNow); }
-    let Some((hash, some)) = mild(hash_open(&mut f), "cannot read", p)? else { return Ok(Got::NotNow) };
+    let Some((hash, some, head)) = mild(hash_open(&mut f), "cannot read", p)? else { return Ok(Got::NotNow) };
     let after = mild(sys::stat(p), "cannot look at", p)?.flatten();
     if after != Some((Kind::File, before)) { return Ok(Got::NotNow); }
     if before.size > 0 && !some { return Ok(Got::Hollow); }
-    Ok(Got::Yes(Body { hash, size: before.size, mtime: before.mtime, by: 0 }, before))
+    let fits = p.file_name().and_then(|n| n.to_str()).is_none_or(|n| crate::odd::fits(n, before.size, &head));
+    Ok(Got::Yes(Body { hash, size: before.size, mtime: before.mtime, by: 0 }, before, fits))
 }
 /// Fingerprint of a file.
 pub fn hash_file(p: &Path) -> io::Result<Hash> { hash_open(&mut File::open(p)?).map(|h| h.0) }
-/// Fingerprint, and whether there is anything but zeros in it.
-fn hash_open(f: &mut File) -> io::Result<(Hash, bool)> {
-    let (mut h, mut b, mut some) = (blake3::Hasher::new(), vec![0u8; 1 << 18], false);
-    loop { let n = f.read(&mut b)?; if n == 0 { return Ok((*h.finalize().as_bytes(), some)); } some = some || b[..n].iter().any(|x| *x != 0); h.update(&b[..n]); }
+/// Fingerprint, whether there is anything but zeros in it, and the beginning.
+fn hash_open(f: &mut File) -> io::Result<(Hash, bool, Vec<u8>)> {
+    let (mut h, mut b, mut some, mut head) = (blake3::Hasher::new(), vec![0u8; 1 << 18], false, vec![]);
+    loop {
+        let n = f.read(&mut b)?;
+        if n == 0 { return Ok((*h.finalize().as_bytes(), some, head)); }
+        if head.len() < crate::odd::HEAD { head.extend(&b[..n.min(crate::odd::HEAD - head.len())]); }
+        some = some || b[..n].iter().any(|x| *x != 0);
+        h.update(&b[..n]);
+    }
 }
 fn copy_checked(from: &Path, to: &Path) -> io::Result<Hash> {
     let (mut f, mut t) = (File::open(from)?, File::create(to)?);
@@ -605,6 +710,7 @@ impl Disk for RealDisk {
     }
     fn read(&mut self, path: &str) -> Res<Option<(Body, Stat)>> { let p = self.real(path); let r = read_at(&p, self.rest)?; Ok(self.sort_out(path, r)) }
     fn read_many(&mut self, paths: &[String]) -> Res<Vec<Option<(Body, Stat)>>> {
+        self.fit.clear();
         let (real, rest): (Vec<PathBuf>, _) = (paths.iter().map(|p| self.real(p)).collect(), self.rest);
         // small ones eight at a time, because a virus scanner looks at each new one first; large ones one after the other
         let next = std::sync::atomic::AtomicUsize::new(0);
@@ -616,6 +722,18 @@ impl Disk for RealDisk {
         for (i, g) in got.into_iter().enumerate() { let r = match g { Some(r) => r, None => read_at(&real[i], rest)? }; out.push(self.sort_out(&paths[i], r)); }
         Ok(out)
     }
+    fn fits(&mut self, path: &str, name: &str) -> Res<bool> {
+        if !crate::odd::known(name) { return Ok(true); }
+        if let Some(f) = self.fit.get(path).filter(|_| path == name) { return Ok(*f); }
+        self.opened += 1;
+        let mut b = Vec::with_capacity(crate::odd::HEAD);
+        // who cannot read it now does not say that it is damaged
+        let Ok(f) = File::open(self.real(path)) else { return Ok(true) };
+        let Ok(size) = f.metadata().map(|m| m.len()) else { return Ok(true) };
+        if f.take(crate::odd::HEAD as u64).read_to_end(&mut b).is_err() { return Ok(true); }
+        Ok(crate::odd::fits(name, size, &b))
+    }
+    fn came_fit(&self, h: &Hash, name: &str) -> Option<bool> { self.came.get(h).map(|a| crate::odd::among(name, *a)) }
     fn stat(&mut self, path: &str) -> Res<Option<Stat>> { let p = self.real(path); match self.stat_at(&p) { Err(e) if odd(&e) => Ok(None), r => Ok(r.map_err(stop("cannot look at", &p))?.map(|s| s.1)) } }
     fn spelled(&mut self, path: &str) -> Res<Option<String>> {
         let p = self.real(path);
@@ -646,6 +764,7 @@ impl Disk for RealDisk {
         Ok(true)
     }
     fn create(&mut self, item: &Item) -> Res<Option<Stat>> {
+        self.fit.remove(&item.path);
         let (from, to) = (self.arrived_at(&item.hash), self.real(&item.path));
         let Ok(Some((_, mine))) = self.stat_at(&from) else { return Ok(None) };
         if !self.safe(&to) { return Ok(None); }
@@ -658,6 +777,7 @@ impl Disk for RealDisk {
         self.as_put(&to, mine)
     }
     fn swap(&mut self, n: u64, item: &Item, old: &Entry) -> Res<Option<(Option<Stat>, Body)>> {
+        self.fit.remove(&item.path);
         let (from, at, to, out) = (self.arrived_at(&item.hash), self.real(&old.path), self.real(&item.path), self.out(n));
         if out.exists() || !from.exists() || !self.safe(&at) || sys::being_written(&at) { return Ok(None); }
         keep_birth(&at, &from);
@@ -715,6 +835,7 @@ impl Disk for RealDisk {
         Ok(out)
     }
     fn rename(&mut self, from: &str, to: &str) -> Res<Option<Stat>> {
+        self.fit.clear();
         let (a, b) = (self.real(from), self.real(to));
         if !self.safe(&a) || !self.safe(&b) || sys::being_written(&a) { return Ok(None); }
         if mild(sys::rename_new(&a, &b), "cannot rename", &a)? != Some(true) { return Ok(None); }
@@ -777,23 +898,37 @@ impl Disk for RealDisk {
         File::create(&p).and_then(|mut f| { sys::put(&mut f, &p, &now().to_le_bytes())?; f.sync_all() }).map_err(stop("cannot flush", &p))
     }
     fn tally(&mut self) -> Res<u64> { Ok(fs::read_to_string(&self.tally_at).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0)) }
+    fn noted(&mut self, _pages: u64) -> Noted { self.notes.clone() }
+    fn note(&mut self, page: u64, steps: &[Step], notes: Notes) -> Res<()> {
+        let p = Page { n: page, when: now(), notes, steps: steps.to_vec() };
+        self.diary.add(p.when, &p.steps, &mark);
+        self.noted += !p.steps.is_empty() as u64;
+        // if this fails, only the list has a gap
+        if let (Some(f), Ok(b)) = (&mut self.pages, packed(&p)) { if sys::put(f, &self.side.join("diary"), &b).is_err() { self.pages = None; } }
+        self.notes.take(p.notes);
+        Ok(())
+    }
     fn save(&mut self, core: &mut Core, plans: &[(u64, Op)], flush: bool) -> Res<()> {
         if flush { self.sync_new()?; }
         let past: Vec<(u64, Option<Past>)> = std::mem::take(&mut self.new_past).into_iter().map(|n| (n, self.past.get(&n).cloned())).collect();
-        if core.new_recs.is_empty() && core.new_index.is_empty() && !core.new_asked && past.is_empty() && plans == self.plans && core.dirs == self.dirs && core.names == self.names && core.joining == self.joining { return Ok(()); }
+        if core.new_recs.is_empty() && core.new_index.is_empty() && !core.new_asked && past.is_empty() && plans == self.plans && core.dirs == self.dirs && core.odd == self.odd && core.names == self.names && core.joining == self.joining && core.alone == self.alone && core.pages == self.page && core.new_strange.is_empty() { return Ok(()); }
         let c = Chunk {
             count: core.count, me: core.me, joining: core.joining, names: core.names.clone(), plans: plans.to_vec(), past, clock: (self.own_time(), self.clock).1,
             recs: std::mem::take(&mut core.new_recs).into_iter().filter_map(|i| core.recs.get(&i).map(|r| (i, r.clone()))).collect(),
             index: std::mem::take(&mut core.new_index).into_iter().map(|k| { let e = core.index.get(&k).cloned(); (k, e) }).collect(),
             dirs: (core.dirs != self.dirs).then(|| core.dirs.clone()),
             asked: std::mem::take(&mut core.new_asked).then(|| core.asked.clone()),
+            odd: (core.odd != self.odd).then(|| core.odd.clone()),
+            alone: (core.alone != self.alone).then(|| core.alone.clone()),
+            strange: std::mem::take(&mut core.new_strange),
+            pages: core.pages,
         };
         let bad = |e: io::Error| Stop(format!("cannot write the notebook: {e}"));
         let b = packed(&c).map_err(bad)?;
         let p = self.side.join("notebook");
         sys::put(&mut self.book, &p, &b).map_err(bad)?;
         self.size += b.len() as u64;
-        (self.plans, self.dirs, self.names, self.joining) = (plans.to_vec(), core.dirs.clone(), core.names.clone(), core.joining);
+        (self.plans, self.odd, self.dirs, self.names, self.joining, self.alone, self.page) = (plans.to_vec(), core.odd.clone(), core.dirs.clone(), core.names.clone(), core.joining, core.alone.clone(), core.pages);
         if flush {
             self.book.sync_data().map_err(bad)?;
             // only now, and apart from it: a notebook that is behind this number is an old one

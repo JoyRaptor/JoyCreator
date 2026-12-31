@@ -8,6 +8,9 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.ArrayAdapter;
+import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -92,6 +95,7 @@ public final class StateWalkPopupRoomsTest {
         Look.main(() -> d[0].dismiss());
         Look.sleep(2500);
         see(name + "-popup-closed", a, bars, wrong);
+        if (!bars) list(name + "-list", a, wrong);
         BottomSheetDialog[] s = {null};
         Look.main(() -> {
             s[0] = new BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
@@ -128,6 +132,44 @@ public final class StateWalkPopupRoomsTest {
         look.shot(name);
         if (is[0] != bars) wrong.add(name + ": the clock's bar is " + (is[0] ? "up" : "gone"));
         if (is[1] != bars) wrong.add(name + ": the buttons' bar is " + (is[1] ? "up" : "gone"));
+    }
+
+    /** A list that opens at the foot of a long pop-up is a window of its own: it must open, and the card under it must not move. */
+    private void list(String name, Activity a, List<String> wrong) throws Exception {
+        AlertDialog[] d = {null};
+        Spinner[] pick = {null};
+        Look.main(() -> {
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            for (int i = 1; i <= 60; i++) {
+                TextView t = new TextView(a);
+                t.setText("TEST line " + i);
+                t.setTextColor(0xFFFFFFFF);
+                col.addView(t);
+            }
+            pick[0] = new Spinner(a, Spinner.MODE_DROPDOWN);
+            pick[0].setAdapter(new ArrayAdapter<>(a, android.R.layout.simple_spinner_dropdown_item, new String[]{"TEST first", "TEST second"}));
+            col.addView(pick[0]);
+            d[0] = StudioDialog.builder(a).kind(DialogKind.YES_NO).setTitle("TEST list").setView(col)
+                    .setPositiveButton(R.string.studio_ui_close, null).setNegativeButton(R.string.studio_ui_cancel, null).show();
+        });
+        Look.sleep(2500);
+        Look.main(() -> pick[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, pick[0].getWidth(), pick[0].getHeight()), true));
+        Look.sleep(800);
+        int before = Look.placeNow(pick[0]).top;
+        look.tap(pick[0]);
+        Look.sleep(2000);
+        int after = Look.placeNow(pick[0]).top;
+        View[] second = {null};
+        Look.main(() -> second[0] = Look.first(v -> Look.says(v, "TEST second", true)));
+        look.info(name + ": the list is " + (second[0] == null ? "not open" : "open") + ", its row was at " + before + " and is at " + after);
+        look.shot(name);
+        if (second[0] == null) wrong.add(name + ": the list did not open");
+        if (Math.abs(after - before) > 2) wrong.add(name + ": the card moved by " + (after - before) + " px under the open list");
+        if (second[0] != null) Look.back();
+        Look.sleep(1000);
+        Look.main(() -> d[0].dismiss());
+        Look.sleep(2500);
     }
 
     /** With the buttons gone nothing of the room may show under the sheet: it stands on the screen's own bottom edge. */

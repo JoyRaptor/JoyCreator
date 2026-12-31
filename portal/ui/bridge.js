@@ -25,14 +25,14 @@
   };
 
   var native_ = window.__portalNative;
+  // On the phone the mixer lies under the first page: nothing of it shows before that page is chosen (home.js) and drawn (app.js).
+  if (!native_ && document.body) document.body.classList.remove('early');
   if (native_) {
     native_.onmessage = function (e) {
       var m = read(e.data);
       if (m.id !== undefined) window.__portalReply(m); else window.__portalEvent(m);
     };
     native_.postMessage(JSON.stringify({ id: 0, cmd: 'hello' }));
-    // On the phone the mixer lies under the first page: nothing of it shows before that page is chosen (home.js).
-    if (document.body) document.body.classList.add('early');
   }
 
   function pretend(m) {

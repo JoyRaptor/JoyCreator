@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 461 points**
+**Total open: 460 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 82 |
+| FadCam freedom | 81 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **461** |
+| **Total** | **460** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -298,7 +298,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (82)
+## FadCam freedom (81)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -338,7 +338,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer. Landed 12-25: 1 JoyBrush opens a copy of a screen drawing, 2 the door ([plan and results](PLAN_FLDF2_THE_DOOR.md)). Left: 3 JoyBrush in the window (1: in the test build and good on the emulator; the Note 9's measures and 20-minute take are queued), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html), and Undo must first outlive switching the drawing off): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| CAP-savednotice | Both recorders: the "Saved" notice covers the Library's Camera / Screen row for 8 s; a tap on Screen soon after a take can press the notice's "Show in Library" instead (seen with a long notice time; a quick tap inside the 8 s not tried) | 2 | Surface Capture walk, 12-31 | worker |
+| CAP-savednotice | MENDED and landed 12-31: after a screen take "Screen recording saved." stands above the Library's rows (it lay on Recordings, Screen and Search, and a tap on Screen pressed its "Show in Library"). Left: a phone; with many films the notice lies over film cards for its 8 s; the take walks with the new clock limits (pill 3 s, the app's own time 1 s) and the screen walk not run yet; once a Stop tap became a long press and was swallowed | 1 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
@@ -1518,3 +1518,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 JB-wordsrefit mended (-2); what is left became JB-wordstablet 1. Total 463
 - 2026-12-31 STU-w6small mended (a, b), 3 to 1. Total 461
 - 2026-12-31 STU-pausecut mended, 3 to 1; new STU-pauseshift +2. Total 461
+- 2026-12-31 CAP-savednotice mended, 2 to 1. Total 460

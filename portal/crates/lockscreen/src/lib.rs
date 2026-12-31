@@ -5,7 +5,6 @@
 //!
 //! - [`press`]: the few things a device may ask for, and nothing that names a file or a command.
 //! - [`ticked`]: the devices the owner ticked "Also at the lock screen" for on this computer.
-//! - [`tick`]: how a device gets onto that list: both sides show one number, as in pairing.
 //! - [`guard`]: the rules. Only a ticked device, only while Windows says the session is locked, never at
 //!   a permission box, one device at a time, at a human pace, and the computer shows that someone is there.
 //! - [`noise`]: the sealed way between a device and the service, by an established library.
@@ -32,7 +31,6 @@ pub mod press;
 #[allow(unsafe_code)]
 pub mod service;
 pub mod store;
-pub mod tick;
 pub mod ticked;
 #[cfg(windows)]
 #[allow(unsafe_code)]

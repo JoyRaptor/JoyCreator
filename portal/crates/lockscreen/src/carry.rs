@@ -1,12 +1,20 @@
 //! What the carrier (Portal, or anything of the person's that opens the pipe) may say to the service, and
 //! what it hears back. One message in, one message out.
 //!
-//! The carrier is not trusted, so there is nothing here it could use: it can ask what is showing, ask for
-//! a number, pass on a device's handshake, pass on sealed messages, and fetch sealed pieces of the
-//! picture. Everything that matters is decided by the guard behind it.
+//! The carrier is not trusted with what is typed or shown: it can ask what is showing, ask for a number,
+//! pass on a device's handshake, pass on sealed messages, and fetch sealed pieces of the picture, and the
+//! guard behind it decides.
+//!
+//! One thing it IS trusted with, by the owner's ruling that he is asked nothing per device: which devices
+//! work at the lock screen. It brings a device ([`ENROL`]) and takes one away ([`REMOVE`]). A device is
+//! taken only while Windows says the screen is unlocked, never while it is locked or Windows does not say;
+//! taking one away is always done. The price is said plainly in `LOCKSCREEN.md`: a bad program already
+//! running as the signed-in person can bring a key of its own.
 
 use crate::guard::{Desktop, Guard, Refused, Showing};
 use crate::noise::PLAIN_MAX;
+use crate::store::{self, Vault};
+use crate::ticked::{Device, Ticked};
 use joyportal_contract::wire::DeviceId;
 use std::collections::VecDeque;
 
@@ -21,6 +29,15 @@ pub const TAKE: u8 = 4;
 /// Asks for the next sealed piece of the picture. Answer: [`OK`] and the piece, or [`NO`] and why.
 pub const NEXT: u8 = 5;
 
+/// Asks for the service's public key, for a device to keep. Answer: its 32 bytes.
+pub const WHO: u8 = 6;
+/// Brings a device: its lock-screen key (32 bytes) and its name. Only while the screen is unlocked.
+/// Answer: [`OK`], or [`NO`] and why.
+pub const ENROL: u8 = 7;
+/// Takes a device away: its key (32 bytes). At any time; one that is sitting is sent away at once.
+/// Answer: [`OK`], also when it was not on the list, or [`NO`] and why.
+pub const REMOVE: u8 = 8;
+
 /// First byte of an answer: done.
 pub const OK: u8 = 0;
 /// First byte of an answer: not done; the second byte says why.
@@ -30,6 +47,12 @@ pub const NO: u8 = 1;
 pub const WHY_UNKNOWN: u8 = 100;
 /// There is no new picture to send right now.
 pub const WHY_NOTHING_NEW: u8 = 101;
+/// A device is taken only while the screen is unlocked.
+pub const WHY_NOT_UNLOCKED: u8 = 102;
+/// The list could not be kept, so nothing was changed.
+pub const WHY_NOT_KEPT: u8 = 103;
+/// The list is full, or the name is no name.
+pub const WHY_NO_ROOM: u8 = 104;
 
 /// One byte for what is showing: 1 the lock screen, 2 a permission box, 3 his own desktop, 0 not said.
 pub fn showing_byte(showing: Showing) -> u8 {
@@ -67,15 +90,21 @@ pub const LAST: u8 = 0;
 /// The service's side of the talk with one carrier.
 pub struct Carry<D: Desktop> {
     guard: Guard<D>,
+    /// Where the list is kept.
+    vault: Box<dyn Vault>,
+    /// The service's public key.
+    service: DeviceId,
     /// What is left of the picture being sent, not yet sealed.
     pieces: VecDeque<Vec<u8>>,
 }
 
 impl<D: Desktop> Carry<D> {
-    /// Around a guard.
-    pub fn new(guard: Guard<D>) -> Carry<D> {
+    /// Around a guard, with the place the list is kept in and the service's public key.
+    pub fn new(guard: Guard<D>, vault: Box<dyn Vault>, service: DeviceId) -> Carry<D> {
         Carry {
             guard,
+            vault,
+            service,
             pieces: VecDeque::new(),
         }
     }
@@ -122,8 +151,50 @@ impl<D: Desktop> Carry<D> {
                 Err(why) => Self::no(why_byte(why)),
             },
             (NEXT, []) => self.next(now_ms),
+            (WHO, []) => self.service.0.to_vec(),
+            (ENROL, rest) => {
+                let Some((key, name)) = rest.split_first_chunk::<32>() else {
+                    return Self::no(WHY_UNKNOWN);
+                };
+                let Ok(name) = std::str::from_utf8(name) else {
+                    return Self::no(WHY_UNKNOWN);
+                };
+                // Only on Windows' plain word that the screen is unlocked: not at the lock screen, not
+                // at a permission box, not when Windows does not say.
+                if self.guard.showing() != Showing::Person {
+                    return Self::no(WHY_NOT_UNLOCKED);
+                }
+                let mut list = self.guard.ticked().clone();
+                let device = Device {
+                    key: DeviceId(*key),
+                    name: name.to_owned(),
+                };
+                if !list.tick(device) {
+                    return Self::no(WHY_NO_ROOM);
+                }
+                self.relist(list)
+            }
+            (REMOVE, rest) => {
+                let Ok(key) = <[u8; 32]>::try_from(rest) else {
+                    return Self::no(WHY_UNKNOWN);
+                };
+                let mut list = self.guard.ticked().clone();
+                if !list.untick(&DeviceId(key)) {
+                    return vec![OK];
+                }
+                self.relist(list)
+            }
             _ => Self::no(WHY_UNKNOWN),
         }
+    }
+
+    /// Kept first, used after: a list that could not be kept changes nothing.
+    fn relist(&mut self, list: Ticked) -> Vec<u8> {
+        if !store::keep(self.vault.as_ref(), &list) {
+            return Self::no(WHY_NOT_KEPT);
+        }
+        self.guard.relist(list);
+        vec![OK]
     }
 
     fn next(&mut self, now_ms: u64) -> Vec<u8> {

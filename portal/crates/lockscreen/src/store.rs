@@ -1,12 +1,14 @@
 //! The two things the service keeps: its own secret key and the list of ticked devices.
 //!
-//! The key is made by the service itself at its first start and lies where only the system account can
-//! read it. It never passes through the administrator window and there is no copy anywhere. If it is
-//! ever lost, a new one is made, no device's kept half fits it any more, and every tick has to be made
-//! anew. The list is written by the administrator step and only ever read here.
+//! Both lie where only the system account can read or write. The key is made by the service itself at
+//! its first start; it never passes through the administrator window and there is no copy anywhere. If
+//! it is ever lost, a new one is made and no device's kept half fits it any more; Portal then brings the
+//! devices anew by itself. The list is written by the service alone, from what the signed-in person's
+//! Portal brings (see `carry`).
 
 use crate::noise::Secret;
 use crate::ticked::Ticked;
+use joyportal_contract::wire::DeviceId;
 
 /// The name the key is kept under.
 pub const KEY: &str = "Key";
@@ -30,21 +32,38 @@ pub trait Vault {
 /// Nothing when the place could not be read, when what lies there is not a key (something is wrong, and
 /// writing over it would hide that), or when a new key could not be kept and read back: a key that is
 /// not kept would be another one at the next start.
-pub fn service_key(vault: &dyn Vault) -> Option<Secret> {
+///
+/// With it comes its public half, which devices are given. The two are kept as one piece of 64 bytes,
+/// so that one cannot be there without the other.
+pub fn service_key(vault: &dyn Vault) -> Option<(Secret, DeviceId)> {
+    let split = |kept: &[u8]| {
+        let (secret, public) = kept.split_first_chunk::<32>()?;
+        Some((
+            Secret::from_bytes(*secret),
+            DeviceId(public.try_into().ok()?),
+        ))
+    };
     match vault.read(KEY).ok()? {
-        Some(kept) => Some(Secret::from_bytes(kept.as_slice().try_into().ok()?)),
+        Some(kept) => split(&kept),
         None => {
-            let (secret, _) = Secret::fresh()?;
-            if !vault.write(KEY, secret.bytes()) {
+            let (secret, public) = Secret::fresh()?;
+            let both = zeroize::Zeroizing::new([&secret.bytes()[..], &public.0].concat());
+            if !vault.write(KEY, &both) {
                 return None;
             }
-            let back = vault.read(KEY).ok()??;
-            (back.as_slice() == secret.bytes()).then_some(secret)
+            let back = zeroize::Zeroizing::new(vault.read(KEY).ok()??);
+            (*back == *both).then_some((secret, public))
         }
     }
 }
 
-/// The ticked devices. Whatever is wrong with the list (missing, unreadable, not exactly a list), the
+/// Keeps the list. `false` when it could not be kept and read back exactly.
+pub fn keep(vault: &dyn Vault, list: &Ticked) -> bool {
+    let bytes = list.to_bytes();
+    vault.write(TICKED, &bytes) && vault.read(TICKED) == Ok(Some(bytes))
+}
+
+/// The devices on the list. Whatever is wrong with the list (missing, unreadable, not exactly a list), the
 /// answer is the empty list: then nobody may sit down.
 pub fn ticked(vault: &dyn Vault) -> Ticked {
     vault

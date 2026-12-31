@@ -1,9 +1,9 @@
 //! The service itself, and its helper's way in. Building this installs nothing and starts nothing: only
 //! Windows can start it as a service, after an administrator has put it there.
 //!
-//! It does four things and nothing else: keeps its own key, reads the ticked list, starts its helper on
-//! the lock screen of whoever is at the computer's own screen, and answers the carrier's few messages on
-//! its pipe. No network, no files, no commands.
+//! It does four things and nothing else: keeps its own key, keeps the list of devices the signed-in
+//! person's Portal brings, starts its helper on the lock screen of whoever is at the computer's own
+//! screen, and answers the carrier's few messages on its pipe. No network, no files, no commands.
 
 use crate::carry::Carry;
 use crate::guard::{Desktop, Guard, Showing};
@@ -13,6 +13,7 @@ use crate::pipe::{self, Server};
 use crate::press::Press;
 use crate::store;
 use crate::win::{EventLog, RealDesk, Registry, Started, session_locked, start_helper};
+use joyportal_contract::wire::DeviceId;
 use std::ffi::c_void;
 use std::fs::File;
 use std::io;
@@ -112,12 +113,12 @@ unsafe extern "system" fn main(_count: u32, _words: *mut *mut u16) {
 /// Runs until Windows stops the service. Returns at once when there is no key to be had: then nobody
 /// is served.
 fn serve() {
-    let Some(key) = store::service_key(&Registry::key()) else {
+    let Some((key, public)) = store::service_key(&Registry::key()) else {
         return;
     };
     loop {
         CHANGED.store(false, Ordering::SeqCst);
-        room(&key);
+        room(&key, public);
         std::thread::sleep(AGAIN);
     }
 }
@@ -156,7 +157,7 @@ impl Desktop for Live {
 
 /// Serves whoever is at the computer's own screen, until that changes or something fails. Nothing
 /// when nobody is signed in there.
-fn room(key: &Secret) -> Option<()> {
+fn room(key: &Secret, public: DeviceId) -> Option<()> {
     let session = pipe::screen_session()?;
     let account = pipe::session_account(session).ok()?;
     let desk = WhileLocked::new(
@@ -166,11 +167,11 @@ fn room(key: &Secret) -> Option<()> {
     );
     let guard = Guard::new(
         desk,
-        store::ticked(&Registry::list()),
+        store::ticked(&Registry::key()),
         Box::new(Service::new(Secret::from_bytes(*key.bytes()))),
         Box::new(EventLog),
     );
-    let mut carry = Carry::new(guard);
+    let mut carry = Carry::new(guard, Box::new(Registry::key()), public);
     let server = Server::make(PIPE, &account).ok()?;
     let began = Instant::now();
     let now = || began.elapsed().as_millis() as u64;
@@ -181,7 +182,6 @@ fn room(key: &Secret) -> Option<()> {
             && pipe::at_the_screen(server.client_session().unwrap_or(0), Some(session));
         if heard {
             talk(&server, &mut carry, &now, |carry| {
-                carry.guard().relist(store::ticked(&Registry::list()));
                 // Asked also when nobody sits, so that the helper goes the moment the screen is his.
                 carry.guard().showing();
                 !CHANGED.load(Ordering::SeqCst)

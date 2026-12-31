@@ -167,6 +167,11 @@ impl<D: Desktop> Guard<D> {
         }
     }
 
+    /// The devices that may sit down.
+    pub fn ticked(&self) -> &Ticked {
+        &self.ticked
+    }
+
     /// The list as it is now. A device that sits and is no longer on it is sent away at once.
     pub fn relist(&mut self, ticked: Ticked) {
         if self

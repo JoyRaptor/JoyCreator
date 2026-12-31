@@ -379,44 +379,30 @@ impl Desktop for RealDesk {
 
 /// The service's own place in Windows' registry.
 const PLACE: &str = r"SYSTEM\CurrentControlSet\Services\JoyPortalLock";
-
 /// Where made-up places for trying the calls go.
 const SCRATCH: &str = r"Software\JoyPortalLockTry";
-
-enum Kind {
-    /// The service's key: made readable by the system account only, by the service itself.
-    Key,
-    /// Only read here, as the ticked list is: the administrator step writes that.
-    List,
-    /// A made-up place of the signed-in person's, for trying the calls.
-    Scratch,
-}
 
 /// A place in Windows' registry where a few bytes are kept under a name.
 pub struct Registry {
     root: HKEY,
     path: Vec<u16>,
-    kind: Kind,
+    /// The service's own place, or a made-up one of the signed-in person's for trying the calls.
+    real: bool,
+    /// Whether the place may only come into being by the key being written (see [`Registry::key`]).
+    strict: bool,
 }
 
 impl Registry {
-    /// Where the service keeps its own key. Only the system account can read it. It is made by the
-    /// first write and by nothing else: if the place is already there without a key in it, something
-    /// else made it, and nothing is written.
+    /// Where the service keeps its own key and its list. Only the system account can read or write it.
+    /// The place is made by the first write of the key and by nothing else: if it is already there
+    /// without a key in it, something else made it, and nothing is written; and nothing else is ever
+    /// written into a place the key did not make.
     pub fn key() -> Registry {
         Registry {
             root: HKEY_LOCAL_MACHINE,
             path: wide(&format!(r"{PLACE}\Key")),
-            kind: Kind::Key,
-        }
-    }
-
-    /// Where the ticked list is. Only administrators can write there; this program never does.
-    pub fn list() -> Registry {
-        Registry {
-            root: HKEY_LOCAL_MACHINE,
-            path: wide(&format!(r"{PLACE}\Parameters")),
-            kind: Kind::List,
+            real: true,
+            strict: true,
         }
     }
 
@@ -427,21 +413,22 @@ impl Registry {
         plain.then(|| Registry {
             root: HKEY_CURRENT_USER,
             path: wide(&format!(r"{SCRATCH}\{name}")),
-            kind: Kind::Scratch,
+            real: false,
+            strict: false,
         })
     }
 
-    /// The same place, but only read, as the list is: nothing is written to it or taken away through it.
-    pub fn read_only(self) -> Registry {
+    /// The same made-up place, held to the rule of the service's own: made by the key's first write only.
+    pub fn strictly(self) -> Registry {
         Registry {
-            kind: Kind::List,
+            strict: true,
             ..self
         }
     }
 
-    /// Takes a made-up place away again. Does nothing to the service's real places.
+    /// Takes a made-up place away again. Does nothing to the service's real place.
     pub fn remove(&self) -> bool {
-        matches!(self.kind, Kind::Scratch)
+        !self.real
             && unsafe {
                 let gone = RegDeleteTreeW(self.root, self.path.as_ptr()) == ERROR_SUCCESS;
                 // The folder the made-up places are in goes too, once it is empty; Windows refuses
@@ -493,62 +480,72 @@ impl Vault for Registry {
     }
 
     fn write(&self, name: &str, bytes: &[u8]) -> bool {
-        if matches!(self.kind, Kind::List) {
-            return false;
-        }
+        let first = name == crate::store::KEY;
         unsafe {
-            // Protected, so nothing is inherited: the system account has everything, nobody else anything.
-            let mut descriptor: *mut c_void = null_mut();
-            if matches!(self.kind, Kind::Key)
-                && ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                    wide("D:P(A;;KA;;;SY)").as_ptr(),
-                    SDDL_REVISION_1,
-                    &mut descriptor,
-                    null_mut(),
-                ) == 0
-            {
-                return false;
-            }
-            let rights = SECURITY_ATTRIBUTES {
-                nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
-                lpSecurityDescriptor: descriptor,
-                bInheritHandle: 0,
-            };
             let mut key: HKEY = null_mut();
-            let mut made = 0u32;
-            let opened = RegCreateKeyExW(
-                self.root,
-                self.path.as_ptr(),
-                0,
-                null(),
-                0,
-                KEY_SET_VALUE,
-                if descriptor.is_null() {
-                    null()
-                } else {
-                    &rights
-                },
-                &mut key,
-                &mut made,
-            );
-            if !descriptor.is_null() {
-                LocalFree(descriptor);
-            }
-            if opened != ERROR_SUCCESS {
-                return false;
-            }
-            // The rights are only set when the place is made. One that was already there may be
-            // readable by others, so the key is not put into it.
-            let ours = !matches!(self.kind, Kind::Key) || made == REG_CREATED_NEW_KEY;
-            let kept = ours
-                && RegSetValueExW(
-                    key,
-                    wide(name).as_ptr(),
+            if self.strict && !first {
+                // Anything but the key goes only into the place the key made.
+                if RegOpenKeyExW(self.root, self.path.as_ptr(), 0, KEY_SET_VALUE, &mut key)
+                    != ERROR_SUCCESS
+                {
+                    return false;
+                }
+            } else {
+                // Protected, so nothing is inherited: the system account has everything, nobody else
+                // anything.
+                let mut descriptor: *mut c_void = null_mut();
+                if self.real
+                    && ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                        wide("D:P(A;;KA;;;SY)").as_ptr(),
+                        SDDL_REVISION_1,
+                        &mut descriptor,
+                        null_mut(),
+                    ) == 0
+                {
+                    return false;
+                }
+                let rights = SECURITY_ATTRIBUTES {
+                    nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+                    lpSecurityDescriptor: descriptor,
+                    bInheritHandle: 0,
+                };
+                let mut made = 0u32;
+                let opened = RegCreateKeyExW(
+                    self.root,
+                    self.path.as_ptr(),
                     0,
-                    REG_BINARY,
-                    bytes.as_ptr(),
-                    bytes.len() as u32,
-                ) == ERROR_SUCCESS;
+                    null(),
+                    0,
+                    KEY_SET_VALUE,
+                    if descriptor.is_null() {
+                        null()
+                    } else {
+                        &rights
+                    },
+                    &mut key,
+                    &mut made,
+                );
+                if !descriptor.is_null() {
+                    LocalFree(descriptor);
+                }
+                if opened != ERROR_SUCCESS {
+                    return false;
+                }
+                // The rights are only set when the place is made. One that was already there may be
+                // readable by others, so the key is not put into it.
+                if self.strict && made != REG_CREATED_NEW_KEY {
+                    RegCloseKey(key);
+                    return false;
+                }
+            }
+            let kept = RegSetValueExW(
+                key,
+                wide(name).as_ptr(),
+                0,
+                REG_BINARY,
+                bytes.as_ptr(),
+                bytes.len() as u32,
+            ) == ERROR_SUCCESS;
             RegCloseKey(key);
             kept
         }

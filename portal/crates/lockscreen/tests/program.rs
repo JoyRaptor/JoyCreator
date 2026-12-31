@@ -81,6 +81,32 @@ fn the_real_helper_on_a_desktop_in_use_refuses_everything() {
     }
 }
 
+#[test]
+fn the_services_place_is_made_by_the_keys_first_write_and_by_nothing_else() {
+    let name = format!("s{}", std::process::id());
+    let scratch = Scratch(Registry::scratch(&name).unwrap().strictly());
+    let place = &scratch.0;
+    let loose = Registry::scratch(&name).unwrap();
+    // No place yet: the list does not make one.
+    assert!(!place.write(TICKED, &[1]));
+    assert_eq!(loose.read(TICKED), Ok(None));
+    assert!(!store::keep(place, &Ticked::default()));
+    // A place something else made, with no key in it: the key is not put there, and the service has none.
+    assert!(loose.write("Other", &[1]));
+    assert!(!place.write(KEY, &[7; 64]));
+    assert!(store::service_key(place).is_none());
+    assert_eq!(loose.read(KEY), Ok(None));
+    assert!(loose.remove());
+    // The key's own first write makes it; after that the list goes in, and the key is not written again.
+    let (secret, _) = store::service_key(place).unwrap();
+    assert_eq!(
+        *store::service_key(place).unwrap().0.bytes(),
+        *secret.bytes()
+    );
+    assert!(!place.write(KEY, &[7; 64]));
+    assert!(store::keep(place, &Ticked::default()));
+}
+
 /// A made-up place that is taken away again, also when the test fails.
 struct Scratch(Registry);
 impl Drop for Scratch {
@@ -95,16 +121,20 @@ fn the_registry_keeps_and_gives_back_exactly_what_was_put() {
     let place = &scratch.0;
     assert_eq!(place.read(KEY), Ok(None));
     // The service's own two uses, through the real calls.
-    let key = *store::service_key(place).unwrap().bytes();
-    assert_eq!(*store::service_key(place).unwrap().bytes(), key);
-    assert_eq!(place.read(KEY), Ok(Some(key.to_vec())));
+    let key = |place: &Registry| {
+        let (secret, public) = store::service_key(place).unwrap();
+        [&secret.bytes()[..], &public.0].concat()
+    };
+    let first = key(place);
+    assert_eq!(key(place), first);
+    assert_eq!(place.read(KEY), Ok(Some(first.clone())));
     assert_eq!(store::ticked(place), Ticked::default());
     let mut list = Ticked::default();
     assert!(list.tick(Device {
         key: DeviceId([9; 32]),
         name: "The phone".into()
     }));
-    assert!(place.write(TICKED, &list.to_bytes()));
+    assert!(store::keep(place, &list));
     assert_eq!(store::ticked(place), list);
     assert!(place.write("Empty", &[]));
     assert_eq!(place.read("Empty"), Ok(Some(vec![])));
@@ -113,22 +143,10 @@ fn the_registry_keeps_and_gives_back_exactly_what_was_put() {
     for bad in ["", r"a\b", "..", "a b", r"..\..\Run"] {
         assert!(Registry::scratch(bad).is_none(), "{bad:?}");
     }
-    // A place that is only read, as the list is: nothing is written or taken away through it, also
-    // where Windows would allow it.
-    let only_read = Registry::scratch(&format!("t{}", std::process::id()))
-        .unwrap()
-        .read_only();
-    assert_eq!(only_read.read(KEY), Ok(Some(key.to_vec())));
-    assert!(!only_read.write(KEY, &[1; 32]));
-    assert!(!only_read.write("New", &[1]));
-    assert!(!only_read.remove());
-    assert_eq!(place.read(KEY), Ok(Some(key.to_vec())));
-    assert_eq!(place.read("New"), Ok(None));
-    // The real places, which Windows also keeps from an ordinary program.
-    assert!(!Registry::list().write(TICKED, &list.to_bytes()));
-    assert!(!Registry::key().write(KEY, &key));
-    assert!(!Registry::list().remove() && !Registry::key().remove());
-    assert_eq!(store::ticked(&Registry::list()), Ticked::default());
+    // The real place, which Windows keeps from an ordinary program, and which is never taken away.
+    assert!(!Registry::key().write(KEY, &first));
+    assert!(!Registry::key().remove());
+    assert_eq!(store::ticked(&Registry::key()), Ticked::default());
     assert!(scratch.0.remove());
     assert_eq!(scratch.0.read(KEY), Ok(None));
 }
@@ -169,6 +187,19 @@ mod through_the_pipe {
     impl Log for Quiet {
         fn note(&self, _: Event) {}
     }
+    /// The list is not changed in this test.
+    struct Nowhere;
+    impl joyportal_lockscreen::store::Vault for Nowhere {
+        fn read(
+            &self,
+            _: &str,
+        ) -> Result<Option<Vec<u8>>, joyportal_lockscreen::store::Unreadable> {
+            Ok(None)
+        }
+        fn write(&self, _: &str, _: &[u8]) -> bool {
+            false
+        }
+    }
 
     fn ask(pipe: &mut File, message: &[u8]) -> Vec<u8> {
         pipe.write_all(message).unwrap();
@@ -201,7 +232,7 @@ mod through_the_pipe {
                 Box::new(Service::new(service)),
                 Box::new(Quiet),
             );
-            let mut carry = Carry::new(guard);
+            let mut carry = Carry::new(guard, Box::new(Nowhere), service_key);
             let began = Instant::now();
             let now = || began.elapsed().as_millis() as u64;
             // Carriers one after the other, as in the service: the first phone, the watcher's

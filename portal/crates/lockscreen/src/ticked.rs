@@ -1,7 +1,11 @@
-//! The devices the owner ticked "Also at the lock screen" for on this computer.
+//! The devices that work at this computer's lock screen.
 //!
-//! The list lives where only an administrator can change it; the service only ever reads it. Each
-//! device is known by a key made for this and nothing else: not the key of its encrypted connection.
+//! The owner is asked nothing per device. His own Portal brings each of his devices that may control
+//! this computer, and takes away the ones that no longer may; the service keeps the list where only the
+//! system account can read or write it, and takes a new device only while the screen is unlocked (see
+//! `carry`). Each device is known by a key made for this and nothing else: not the key of its encrypted
+//! connection. This list is for the lock screen alone and must never decide anything about a
+//! permission box.
 
 use joyportal_contract::wire::DeviceId;
 
@@ -64,7 +68,7 @@ impl Ticked {
         self.0.len() != before
     }
 
-    /// As bytes, for the place only an administrator can write.
+    /// As bytes, for the service's own place.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut out = MARK.to_vec();
         out.push(self.0.len() as u8);

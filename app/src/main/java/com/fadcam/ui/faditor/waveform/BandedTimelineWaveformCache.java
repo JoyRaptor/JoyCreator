@@ -115,6 +115,7 @@ public class BandedTimelineWaveformCache {
     public BandedTimelineWaveformCache(@NonNull Context context, @NonNull TapeWaveformStyle style,
                                        @NonNull InvalidateListener listener) {
         this.extractor = new BandWaveformExtractor(context);
+        this.extractor.wantPeaks();   // the red marks where a sound is over the ceiling need them
         this.style = style;
         this.listener = listener;
     }
@@ -194,6 +195,9 @@ public class BandedTimelineWaveformCache {
                                     style.contrast, style.perBandNormalize);
                             shapings++;
                             Shaped shaped = new Shaped(data, tape, shapingOf(style));
+                            // One kept from before the peaks were read comes twice: the windows that share the first get the second.
+                            Shaped first = ready.get(k);
+                            if (first != null) for (Map.Entry<String, Shaped> e : ready.entrySet()) if (e.getValue() == first) e.setValue(shaped);
                             ready.put(k, shaped);
                             listener.onWaveformReady();
                             if (!data.complete) {
@@ -279,6 +283,7 @@ public class BandedTimelineWaveformCache {
 
     /** Drop all cached shapes (AV4: called when crossovers change → forces re-extract). */
     public void clear() {
+        extractor.forget();
         ready.clear();
         inFlight.clear();
         failed.clear();

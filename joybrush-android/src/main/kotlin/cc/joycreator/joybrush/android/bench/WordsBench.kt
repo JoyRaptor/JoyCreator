@@ -116,8 +116,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
         val layers = canvas.layers.layers.size
         val under = canvas.activeLayerId
         val picture = screen.text.drawn(c.words, c.font, 0xFF101010.toInt(), c.px, c.wrapEm) ?: run { problems.add("nothing was drawn"); next(); return }
-        screen.text.placeNew(picture.first, picture.second, c.px, true)
-        later {
+        screen.text.placeNew(picture.first, picture.second, c.px, true) { put -> put(); later {
             val layer = canvas.activeLayerId
             check(canvas.layers.layers.size == layers + 1 && layer != under && canvas.layerText(layer)?.words == c.words) { "the words are not on a layer of their own" }
             // turned 20 degrees, bigger, and moved a part of a pixel, all in one press
@@ -132,7 +131,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
             })
             check(tool.commitBox()) { "the box did not take the words" }
             later { page { turned -> sized(c, layer, turned, next) } }
-        }
+        } }
     }
 
     private fun shown(layer: String): Double = canvas.layerText(layer)?.let { r -> r.map()?.let(r::letterPxOn) } ?: -1.0
@@ -168,8 +167,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
             if (stand == null) { problems.add("the words could not be opened again"); next(); return@standingNow }
             val picture = screen.text.drawn(c.words, font, 0xFF101010.toInt(), stand.shownPx, c.wrapEm)
             if (picture == null) { problems.add("the other font drew nothing"); next(); return@standingNow }
-            screen.text.change(layer, stand, picture.first, picture.second, stand.shownPx)
-            later {
+            screen.text.change(layer, stand, picture.first, picture.second, stand.shownPx) { put -> put(); later {
                 page { changed ->
                     check(abs(shown(layer) - size) < size * 0.02) { "another font changed the size: $size to ${shown(layer)}" }
                     val o = turned.box; val n = changed.box
@@ -190,7 +188,7 @@ class WordsBench(private val canvas: JbCanvasView, private val screen: Screen, p
                         } }
                     } }
                 }
-            }
+            } }
         }
     }
 

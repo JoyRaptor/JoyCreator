@@ -110,7 +110,8 @@ public final class SoundWalkOverlaySoundTest {
         w.step("half as loud, faded in and out, by its Sound tab", () -> {
             open(w);
             w.shot("its-drawer");
-            w.tab("Sound");
+            // It may open on its Sound tab, and a tap on the open tab folds the drawer.
+            if (w.look(v -> SoundWalkRig.says(v, "Tap to type an exact percentage") && SoundWalkRig.says(v, "Level"), 1500) == null) w.tab("Sound");
             w.shot("sound-tab");
             w.set("Level", "50");
             w.set("Fade in", "1");

@@ -1,5 +1,6 @@
 package cc.joycreator.avatar.emu;
 
+import android.graphics.RectF;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
@@ -54,6 +55,27 @@ public final class SoundWalkTransitionTest {
         return to;
     }
 
+    /** The transition's card, by two taps on it in the timeline. */
+    private static void openCard(SoundWalkRig w) throws Exception {
+        w.goTo((w.timeline().getClipStartMs(1) + w.timeline().getTransitions().get(0).durationMs / 2) / 1000.0);
+        Emu.sleep(1500);
+        for (int go = 0; go < 2; go++) {
+            float[] at = SoundWalkRig.ui(() -> {
+                java.lang.reflect.Method m = w.strip().getClass().getDeclaredMethod("getTransitionRect", int.class, float.class);
+                m.setAccessible(true);
+                RectF r = (RectF) m.invoke(w.strip(), 0, 6 * w.app.getResources().getDisplayMetrics().density);
+                int[] on = new int[2];
+                w.strip().getLocationOnScreen(on);
+                return new float[]{on[0] + r.centerX() - (Float) SoundWalkRig.get(w.strip(), "scrollOffsetPx"),
+                        on[1] + ((RectF) ((java.util.List<?>) SoundWalkRig.get(w.strip(), "segRects")).get(0)).centerY()};
+            });
+            SoundWalkRig.doubleTapAt(at[0], at[1]);
+            Emu.sleep(2000);
+            if (w.look(v -> v.getId() == R.id.transition_inspector_duration, 3000) != null) return;
+        }
+        throw new AssertionError("two taps on the transition do not open its card");
+    }
+
     /** A crossfade of 1 s at the cut, by the strip's Transitions and the length on its card. */
     static void crossfade(SoundWalkRig w) throws Exception {
         w.goTo(4);
@@ -61,6 +83,7 @@ public final class SoundWalkTransitionTest {
         Emu.sleep(1000);
         w.tap(R.id.transition_cross_dissolve);
         Emu.sleep(1500);
+        openCard(w);
         w.tap(R.id.transition_inspector_duration);
         w.tap("=1 s");
         Emu.sleep(1500);

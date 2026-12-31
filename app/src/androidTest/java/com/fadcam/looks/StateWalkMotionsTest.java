@@ -32,8 +32,11 @@ public final class StateWalkMotionsTest {
     private static final Easing[] RED = {Easing.EASE_OUT, Easing.HOLD, Easing.EASE_IN_EXPO, Easing.EASE_OUT_EXPO, Easing.ANTICIPATE, Easing.OVERSHOOT,
             Easing.SPRING_SOFT, Easing.SPRING};
     private static final Easing[] YELLOW = {Easing.SPRING_BOUNCY, Easing.BOUNCE, Easing.STAIRS_4};
-    /** A title's time, its first moment, how long before it the pictures set out, how far into it the move and the rest are looked at. */
-    private static final long EACH = 1100, FIRST = 500, SOONER = 330, MOVING = 110, RESTING = 715;
+    /**
+     * A title's time, its first moment, how long before it the pictures set out, how far into it the move and the rest are looked at. The
+     * moves are looked at on a picture of the film (30 a second): between two of them the film has nothing to compare with.
+     */
+    private static final long EACH = 1100, FIRST = 500, SOONER = 330, MOVING = 100, RESTING = 715;
     private static final float LEFT = 0.25f, RIGHT = 0.75f, TITLE = 0.28f, RED_Y = 0.84f, YELLOW_Y = 0.6f, WORDS = 0.46f;
     private static final String POS = "Pos X", NAME = "title ";
 
@@ -156,7 +159,8 @@ public final class StateWalkMotionsTest {
                     double on = StateWalkTitleHand.offAbove(moving[k], still, WORDS), at_ = StateWalkTitleHand.offAbove(rest, still, WORDS);
                     String line = MOTIONS[k] + ": moving it differs from the plain title on " + StateWalkTitleHand.pct(on) + ", at rest on " + StateWalkTitleHand.pct(at_);
                     h.look.info(line);
-                    if (on < 0.01 || at_ > 0.005) throw new AssertionError(line);
+                    // A title with a motion is drawn word by word, a plain one whole: the edge of its shadow differs a little, on 1.1 %.
+                    if (on < 0.04 || at_ > 0.02) throw new AssertionError(line);
                 });
                 h.look.step("3-the-pictures-" + at[i], () -> stands("moving", at[k], moving[k], RED, YELLOW));
                 h.look.step("3-the-pictures-" + (starts(i) + RESTING), () -> stands("resting", starts(k) + RESTING, rest, RED, YELLOW));

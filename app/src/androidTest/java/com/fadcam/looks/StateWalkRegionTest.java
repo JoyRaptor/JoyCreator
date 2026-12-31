@@ -45,7 +45,15 @@ public final class StateWalkRegionTest {
     private String told() {
         StringBuilder b = new StringBuilder();
         for (MarkerWorkspace.Region r : marks().regions) b.append(r.name).append(' ').append(r.inMs).append('-').append(r.outMs).append("; ");
-        return b + (marks().loopEnabled ? "loop on, " : "loop off, ") + marks().points.size() + " bookmarks";
+        b.append(marks().loopEnabled ? "loop on, " : "loop off, ").append(marks().points.size()).append(" bookmarks");
+        for (MarkerWorkspace.Point q : marks().points) b.append(" at ").append(q.timeMs);
+        return b.toString();
+    }
+
+    /** What the playhead's top reads, beside where the film stands. */
+    private String top() {
+        long at = t.s.head();
+        return "the film stands at " + at + ", the playhead's top reads " + (at - (Integer) Look.get(t.f.strip(), "playheadDrawOffsetMs"));
     }
 
     /** The time on the playhead's top, in screen pixels. */
@@ -189,6 +197,7 @@ public final class StateWalkRegionTest {
                 h.closeDrawer();
                 if (!marks().loopEnabled || h.steps() != made + 1) throw new AssertionError(told() + ", " + (h.steps() - made) + " steps");
                 h.playhead(3000);
+                h.look.info("before Play: " + top());
                 View play = h.a.findViewById(R.id.btn_play_pause);
                 h.look.tap(play);
                 long end = SystemClock.uptimeMillis() + 20_000, last = 3000, least = 99_999, most = 0;
@@ -219,12 +228,16 @@ public final class StateWalkRegionTest {
             h.look.step("7-a-tap-on-the-time-drops-a-bookmark", () -> {
                 h.playhead(2500);
                 int steps = h.steps();
+                String top = top();
+                h.look.info("played and paused, then moved: " + top);
                 float[] at = time();
                 Look.tapAt(at[0], at[1]);
                 Look.sleep(1500);
                 h.look.shot("bookmark");
                 h.look.info(told());
-                if (marks().points.size() != 1 || Math.abs(marks().points.get(0).timeMs - 2500) > 40 || h.steps() != steps + 1) throw new AssertionError(told());
+                if (marks().points.size() != 1 || Math.abs(marks().points.get(0).timeMs - 2500) > 40 || h.steps() != steps + 1) {
+                    throw new AssertionError(top + "; " + told() + ", " + (h.steps() - steps) + " steps");
+                }
             });
             h.letGo();
             int all = h.steps();

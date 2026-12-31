@@ -14,6 +14,7 @@ import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.model.BandedWaveformData;
 import com.fadcam.ui.faditor.waveform.BandWaveformExtractor;
+import com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache;
 import com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped;
 import com.fadcam.ui.faditor.waveform.TapeWaveformStyle;
 
@@ -194,15 +195,42 @@ public final class HeardTapes {
 
     /** Another contrast or smoothness: those on the screen are worked out again, the others when they are asked for. */
     public void restyle() {
-        long now = SystemClock.uptimeMillis();
-        Map<Shaped, Shaped> fresh = new HashMap<>();
+        long now = SystemClock.uptimeMillis(), frames = 0;
+        List<TapeGrowth> all = new ArrayList<>();
         for (Iterator<Done> i = done.values().iterator(); i.hasNext(); ) {
             Done d = i.next();
-            if (now - d.usedAt > 2000) {
-                i.remove();
-                continue;
-            }
-            d.growth.shape(style.smooth, style.contrast, style.perBandNormalize);
+            if (now - d.usedAt > 2000) i.remove();
+            else all.add(d.growth);
+        }
+        for (Row r : rows.values()) if (r.shown != null && r.live != null && r.shown.raw == r.live.raw) all.add(r.live);
+        for (TapeGrowth g : all) frames += g.frames();
+        if (frames <= BandedTimelineWaveformCache.AT_ONCE) {
+            for (TapeGrowth g : all) g.shape(style.smooth, style.contrast, style.perBandNormalize);
+        } else if (styles) {
+            again = true;
+        } else {   // long ones behind, so that the knob and the screen go on
+            styles = true;
+            again = false;
+            styler.execute(() -> {
+                for (TapeGrowth g : all) while (!g.shape(style.smooth, style.contrast, style.perBandNormalize) && !styler.isShutdown()) Thread.yield();
+                main.post(() -> {
+                    styles = false;
+                    if (again) restyle();
+                    else renew();
+                    redraw.run();
+                });
+            });
+        }
+        renew();
+    }
+
+    private final ExecutorService styler = Executors.newSingleThreadExecutor(r -> thread(r, "heard-tape-style"));
+    private boolean styles, again;
+
+    /** All that is shown is to be drawn anew. */
+    private void renew() {
+        Map<Shaped, Shaped> fresh = new HashMap<>();
+        for (Done d : done.values()) {
             Shaped s = new Shaped(d.shown.raw, d.growth.tape);
             fresh.put(d.shown, s);
             d.shown = s;
@@ -211,7 +239,6 @@ public final class HeardTapes {
             TapeGrowth live = r.live;
             if (r.shown == null) continue;
             if (live != null && r.shown.raw == live.raw) {
-                live.shape(style.smooth, style.contrast, style.perBandNormalize);
                 r.shown = new Shaped(live.raw, live.tape);
             } else {
                 r.shown = fresh.get(r.shown);
@@ -231,6 +258,7 @@ public final class HeardTapes {
         clear();
         turns.shutdownNow();
         readers.shutdownNow();
+        styler.shutdownNow();
         main.removeCallbacksAndMessages(null);
     }
 

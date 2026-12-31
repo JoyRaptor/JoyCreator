@@ -164,7 +164,23 @@ public final class LookChipRow extends RecyclerView {
     }
 
     private boolean wanted() {
-        return onScreen && !LookQuiet.now();
+        return onScreen && !still && !LookQuiet.now();
+    }
+
+    /** Nothing in this row moves any more, and it makes no more pictures. */
+    private volatile boolean still;
+
+    /**
+     * For good: the chosen look stops where it is and the pictures not made yet are left. The row is about to go, and what it
+     * was opened for is being drawn: its moving picture took from that all along.
+     */
+    public void holdStill() {
+        still = true;
+        main.removeCallbacks(makeNext);
+        for (int i = 0; i < getChildCount(); i++) {
+            android.graphics.drawable.Drawable d = ((ImageView) ((FrameLayout) getChildAt(i)).getChildAt(0)).getDrawable();
+            if (d instanceof SheetDrawable) ((SheetDrawable) d).stop();
+        }
     }
 
     private void askSoon() {
@@ -179,7 +195,7 @@ public final class LookChipRow extends RecyclerView {
      * moving pictures, which held up Undo and every other thing on screen until they were done (12-22).
      */
     private void makeNext() {
-        while (onScreen && !making) {
+        while (onScreen && !still && !making) {
             Chip c = nextWithoutPicture();
             if (c == null || c.look == null) return;
             if (LookQuiet.now()) {
@@ -273,7 +289,8 @@ public final class LookChipRow extends RecyclerView {
             SheetDrawable d = SheetDrawable.of(chosenSheet, f.getName());
             if (d != null) {
                 into.setImageDrawable(d);
-                d.start();
+                if (still) d.stop();   // (an ImageView starts what it is given)
+                else d.start();
             }
             return;
         }

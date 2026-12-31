@@ -81,6 +81,9 @@ public final class JoyBrushTextLooks implements JbTextLooks.Host {
         return row;
     }
 
+    @Override
+    public void still(@NonNull View picker) { ((LookChipRow) picker).holdStill(); }
+
     private void show(@NonNull LookChipRow row, @NonNull List<TextLookShelf.Item> shelf, @Nullable String inUse,
                       @NonNull Function1<? super String, Unit> onPick) {
         List<LookChipRow.Chip> chips = new ArrayList<>();

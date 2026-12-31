@@ -107,7 +107,7 @@ public class ExportDeathTest {
                 || (body(svc, "public static ExportLiveness.Verdict lastExportVerdict(").contains("freshLedger(")
                     && body(svc, "private static android.content.SharedPreferences freshLedger(").contains("MODE_MULTI_PROCESS")),
                 "the ledger is read fresh from disk (another process writes it)");
-        String isAlive = body(svc, "public static boolean isAlive(");
+        String isAlive = body(svc, "public static boolean isAlive(") + body(svc, "private static Boolean processThere(");
         check(isAlive.contains(":export") && isAlive.contains("return true"),
                 "alive asks for the :export process and never calls an export dead when it cannot tell");
 
@@ -148,11 +148,11 @@ public class ExportDeathTest {
         check(body(ed, "private void checkRunningExportState(").contains("diedExportProjectId("),
                 "an editor opened after the death still says the export did not finish");
 
-        for (String how : new String[]{"private void doStartOutOfProcessExport(", "private void doStartNamedRegionExports(", "private void doStartStemExports("}) {
+        for (String how : new String[]{"private void doStartOutOfProcessExport(boolean audioOnly,\n                                           @Nullable Long frameTimeMs, boolean frameJpeg,\n                                           boolean queued,\n", "private void doStartNamedRegionExports(", "private void doStartStemExports("}) {
             String start = body(ed, how);
             check(start.contains("ExportService.ask(") && !start.contains("startForegroundService("), how + ") asks through the mark");
         }
-        check(body(ed, "private void doStartOutOfProcessExport(").contains("faditor_export_needs_app_open"),
+        check(body(ed, "private void doStartOutOfProcessExport(boolean audioOnly,\n                                           @Nullable Long frameTimeMs, boolean frameJpeg,\n                                           boolean queued,\n").contains("faditor_export_needs_app_open"),
                 "a start Android refuses is told, and does not close the editor");
         check(hidden.contains("Verdict.RUNNING"), "a start still loading keeps its progress up");
         check(body(read("app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java"), "private void startExportFromCard(").contains("ExportService.ask("),

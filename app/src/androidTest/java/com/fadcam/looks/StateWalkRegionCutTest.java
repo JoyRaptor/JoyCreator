@@ -90,10 +90,11 @@ public final class StateWalkRegionCutTest {
         return v[0] != null;
     }
 
-    /** The film's own picture there: the strip at the bottom left out, where two layers lie that began before the cut and so stay. */
+    /** The film's own picture there: the strip at the bottom made black, where two layers lie that began before the cut and so stay. */
     private Bitmap film(String name, long ms) throws Exception {
-        Bitmap b = f.preview(name, 1, ms);
-        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight() * 3 / 4);
+        Bitmap b = f.preview(name, 1, ms).copy(Bitmap.Config.ARGB_8888, true);
+        for (int y = b.getHeight() * 3 / 4; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) b.setPixel(x, y, 0xFF000000);
+        return b;
     }
 
     private interface Edit { void run() throws Exception; }

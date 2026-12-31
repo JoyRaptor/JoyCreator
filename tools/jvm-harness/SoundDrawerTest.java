@@ -75,6 +75,15 @@ public class SoundDrawerTest {
         check(SoundEffectCatalog.canStartCleanUp(false, false) && !SoundEffectCatalog.canStartCleanUp(true, false)
                 && !SoundEffectCatalog.canStartCleanUp(false, true), "one clean-up at a time, and not while one is being made");
 
+        // STU-w6small: a film without a sound is offered no cleaning; the two families left out hold nothing else for a film
+        boolean onlyCleaning = true, noneElsewhere = true;
+        for (Entry e : SoundEffectCatalog.all()) {
+            boolean leftOut = e.family == Family.CLEAN_UP || e.family == Family.OLDER;
+            if (leftOut && !e.key.equals("step_back")) onlyCleaning &= SoundEffectCatalog.cleans(e);   // step back: sound clips alone
+            if (!leftOut) noneElsewhere &= !SoundEffectCatalog.cleans(e);
+        }
+        check(onlyCleaning && noneElsewhere, "what a film without a sound is not offered is the cleaning, all of it and nothing else");
+
         // the catalogue's chain ids are the clean-up renderer's own
         String cache = read("app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java");
         check(cache.contains("CHAIN_DENOISE = \"" + SoundEffectCatalog.CHAIN_DENOISE + "\"")

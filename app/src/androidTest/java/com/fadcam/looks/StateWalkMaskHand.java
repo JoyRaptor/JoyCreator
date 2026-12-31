@@ -254,8 +254,13 @@ final class StateWalkMaskHand implements AutoCloseable {
     }
 
     void tab(String name) {
-        if (!name.equals(tabNow())) press(inDrawer(name));
-        Look.sleep(900);
+        // A press while the drawer is still sliding in is not taken (the emulator stalled for seconds right after an export,
+        // run 52999131634): pressed again, as a person would, and said so.
+        for (int i = 0; i < 3 && !name.equals(tabNow()); i++) {
+            if (i > 0) look.info("the " + name + " tab was not taken at press " + i + ", pressed again");
+            press(inDrawer(name));
+            Look.sleep(900);
+        }
         if (!name.equals(tabNow())) throw new AssertionError("the drawer shows " + tabNow() + ", not " + name);
     }
 

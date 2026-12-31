@@ -325,13 +325,13 @@ public final class TextLabRenderer {
     @NonNull
     double[] wordsEm() {
         if (lay == null || dirty) build();
-        double[] room = margins();
+        double[] room = margins(look);
         return new double[]{lay.fieldW - room[0] - room[2], lay.fieldH - room[1] - room[3]};
     }
 
-    /** The look's room round the words, em: left, top, right, bottom. */
+    /** A look's room round the words, em: left, top, right, bottom. */
     @NonNull
-    private double[] margins() {
+    static double[] margins(@NonNull JSONObject look) {
         double[] margin = {0.7, 0.7, 0.7, 0.7};
         JSONArray m = look.optJSONArray("margin");
         if (m != null && m.length() == 4) for (int i = 0; i < 4; i++) margin[i] = m.optDouble(i);
@@ -521,7 +521,7 @@ public final class TextLabRenderer {
 
     private void build() {
         TlText.Font font = TlText.Font.of(look.optJSONObject("font"));
-        double[] margin = margins();
+        double[] margin = margins(look);
         TlText.Layout inkLay = null;
         if (inkCov != null) {
             if (inkPiece == null || !font.key().equals(inkFont)) {

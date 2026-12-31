@@ -1,0 +1,171 @@
+package com.fadcam.looks;
+
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.view.View;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.effects.EffectStack;
+import com.fadcam.ui.faditor.effects.LutManager;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * STATE walk, the looks' colour tables (STU-lookprev), beside StateWalkFilterTest, which has Warm: the preview draws the table the film
+ * draws, for every other look that has one, paused, scrubbed and playing; for a cropped clip, a still, half the strength and a clip
+ * whose sliders have become effect cards.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StateWalkLookTablesTest {
+    private static final String[] LOOKS = {"Cinematic", "Cool", "Vivid", "Vintage"};
+    private static final long[] AT = {1000, 3000, 5000, 7000};
+
+    @Test public void eachLookIsInTheFilmAsInThePreview() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            h.open(StateWalkShapeHand.films("look tables", "A2000 B2000 A2000 B2000"));
+            Bitmap[] plain = e.sees("0-plain", AT);
+            for (int i = 0; i < LOOKS.length; i++) {
+                e.filterSheet(i, AT[i]);
+                e.inSheet(LOOKS[i]);
+                h.look.shot(LOOKS[i]);
+                Look.back();
+                Look.sleep(1000);
+            }
+            Bitmap[] seen = e.sees("1-looks", AT);
+            for (int i = 0; i < LOOKS.length; i++) {
+                int k = i;
+                h.look.step("1-" + LOOKS[i] + "-shows", () -> e.changed(LOOKS[k], seen[k], plain[k], 0.1));
+            }
+            for (int i : new int[]{2, 1}) h.look.step("2-scrubbed-to-" + LOOKS[i], () -> {
+                h.letGo();
+                h.playhead(AT[i] + 1700);                       // in the next clip, which has another look
+                for (long ms = AT[i] + 1600; ms >= AT[i]; ms -= 100) { scrub(e, ms); Look.sleep(40); }
+                e.becomes("2-scrubbed-" + LOOKS[i], seen[i]);
+            });
+            h.look.step("3-playing", () -> playing(h, e, seen, plain));
+            String film = h.export();
+            for (int i = 0; i < LOOKS.length; i++) film(h, e, film, "4-" + LOOKS[i], AT[i], seen[i]);
+            h.end();
+        }
+    }
+
+    @Test public void shapesStrengthAndCards() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables-made")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            FaditorProject p = StateWalkShapeHand.films("look tables made", "A2000 B2000");
+            Clip cut = p.getTimeline().getClip(0), half = p.getTimeline().getClip(1);
+            cut.setCustomCropBounds(0.2f, 0, 0.6f, 1);
+            look(cut, LutManager.BUILTIN_WARM, 1);
+            look(half, LutManager.BUILTIN_COOL, 0.5f);
+            Clip still = new Clip(Uri.fromFile(StateWalkMaskHand.flat("blue", StateWalkMaskHand.BLUE)), 3_600_000);
+            still.setImageClip(true);
+            still.setOutPointMs(2000);
+            look(still, LutManager.BUILTIN_TEAL_ORANGE, 1);
+            p.getTimeline().addClip(still);
+            Clip cards = StateWalkShapeHand.clip('A', 2000);      // its sliders become effect cards as the project opens
+            EffectStack s = look(cards, LutManager.BUILTIN_PUNCHY, 1);
+            s.setContrast(0.2f);
+            s.setSaturation(1.3f);
+            p.getTimeline().addClip(cards);
+            h.open(p);
+            h.look.info("the last clip's sliders are cards: " + h.project().getTimeline().getClip(3).getEffectStack().isFxMigrated());
+            Bitmap[] seen = e.sees("1-made", AT);
+            h.look.step("1-black-beside-the-cropped-clip", () -> {
+                for (int x : new int[]{8, StateWalkMaskHand.W - 8}) {
+                    int c = seen[0].getPixel(x, StateWalkMaskHand.H / 2);
+                    h.look.info("beside the cropped clip: " + Integer.toHexString(c));
+                    if (Math.max(Color.red(c), Math.max(Color.green(c), Color.blue(c))) > 10) throw new AssertionError("beside the cropped clip stands " + Integer.toHexString(c));
+                }
+            });
+            String film = h.export();
+            String[] of = {"cropped", "half-strength", "still", "cards"};
+            for (int i = 0; i < of.length; i++) film(h, e, film, "2-" + of[i], AT[i], seen[i]);
+            h.end();
+        }
+    }
+
+    /** Reopened, its cards all taken off, only the table left, and nothing else in the project that needs the GL preview. */
+    @Test public void onlyTheTableIsLeft() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-tables-only")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            FaditorProject p = StateWalkShapeHand.films("look tables only", "A2000");
+            p.setTrueLayerOrder(false);
+            look(p.getTimeline().getClip(0), LutManager.BUILTIN_WARM, 1).setFxMigrated(true);
+            h.open(p);
+            Bitmap seen = e.see(AT[0], "1-only");
+            film(h, e, h.export(), "2-only", AT[0], seen);
+            h.end();
+        }
+    }
+
+    private static EffectStack look(Clip c, String table, float strength) {
+        EffectStack s = c.getEffectStack();
+        s.setLutEnabled(true);
+        s.setLutId(table);
+        s.setLutIntensity(strength);
+        return s;
+    }
+
+    private static void film(StateWalkMaskHand h, StateWalkEditHand e, String film, String name, long at, Bitmap seen) {
+        h.look.step(name + "-the-film-is-the-preview", () -> e.film(film, name, new long[]{at}, new Bitmap[]{seen}));
+    }
+
+    /** What a finger on the timeline does. */
+    private static void scrub(StateWalkEditHand e, long ms) {
+        EditorTimelineView t = e.s.strip();
+        Look.main(() -> {
+            try {
+                Method m = EditorTimelineView.class.getDeclaredMethod("updatePlayheadFromX", float.class, long.class);
+                m.setAccessible(true);
+                m.invoke(t, t.getWidth() / 2f, ms);
+            } catch (ReflectiveOperationException x) { throw new AssertionError(x); }
+        });
+    }
+
+    /** Played from the start: well inside a clip the screen has that clip's paused colours, but for its block, which has moved on. */
+    private static void playing(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, Bitmap[] plain) throws Exception {
+        View play = h.a.findViewById(R.id.btn_play_pause);
+        h.letGo();
+        h.playhead(0);
+        Look.sleep(2000);
+        Look.main(play::performClick);
+        List<String> wrong = new ArrayList<>();
+        boolean[] met = new boolean[seen.length];
+        for (int i = 0; i < 60; i++) {
+            long from = e.s.head();
+            if (from > 7600) break;
+            Bitmap b = e.s.now("3-playing-" + i);
+            long to = e.s.head();
+            int clip = (int) (from / 2000);
+            if (to / 2000 != clip || from % 2000 < 500 || to % 2000 > 1900 || to == from) continue;
+            double off = StateWalkMaskHand.off(b, seen[clip]), bare = StateWalkMaskHand.off(b, plain[clip]);
+            String line = "playing at " + from + " to " + to + " ms, " + LOOKS[clip] + ": differs from the paused look on " + StateWalkEditHand.pct(off)
+                    + ", from the plain clip on " + StateWalkEditHand.pct(bare);
+            h.look.info(line);
+            met[clip] = true;
+            if (off > 0.15) wrong.add(line);
+        }
+        Look.main(() -> { if (((com.fadcam.ui.faditor.player.FaditorPlayerManager) Look.get(h.a, "playerManager")).isPlaying()) play.performClick(); });
+        Look.sleep(1500);
+        int n = 0;
+        for (boolean m : met) if (m) n++;
+        h.look.info(n + " of the looks were met while playing");
+        if (n < 2) wrong.add("only " + n + " looks were met while playing");
+        if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());
+    }
+}

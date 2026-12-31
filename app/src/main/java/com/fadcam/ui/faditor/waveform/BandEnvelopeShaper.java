@@ -89,7 +89,7 @@ public final class BandEnvelopeShaper {
                 out[b] = new float[e.length]; // all zeros
                 continue;
             }
-            out[b] = shapeBand(e, ref, TUNE[b], dt, smoothMul, contrastMul);
+            out[b] = shapeBand(e, 0, 0, e.length, ref, TUNE[b], dt, smoothMul, contrastMul);
         }
         return out;
     }
@@ -100,17 +100,24 @@ public final class BandEnvelopeShaper {
      */
     private static final float TRUE_SILENCE_RMS = 1e-5f;
 
+    /** Frames {@code from} to {@code to} of one band against {@code ref}, the way {@link #shape} does all; {@code lead} is where it starts listening. */
     @NonNull
-    private static float[] shapeBand(@NonNull float[] e, float ref, @NonNull float[] tune,
+    public static float[] part(@NonNull BandedWaveformData data, int band, int lead, int from, int to, float ref, float smoothMul, float contrastMul) {
+        if (ref < TRUE_SILENCE_RMS) return new float[to - from];
+        return shapeBand(data.rms[band], lead, from, to, ref, TUNE[band], 1f / data.envRate, Math.max(0.05f, smoothMul), Math.max(0.01f, contrastMul));
+    }
+
+    @NonNull
+    private static float[] shapeBand(@NonNull float[] e, int lead, int from, int to, float ref, @NonNull float[] tune,
                                      float dt, float smoothMul, float contrastMul) {
         float atkMs = tune[0], relMs = tune[1], range = tune[2], gate = tune[3], gamma = tune[4];
         // Attack/release smoothing coefficients (one-pole, ballistics on the dB-mapped value).
         double aAtk = 1 - Math.exp(-dt / (atkMs / 1000.0 * smoothMul));
         double aRel = 1 - Math.exp(-dt / (relMs / 1000.0 * smoothMul));
         float safeRef = Math.max(ref, 1e-9f);
-        float[] out = new float[e.length];
+        float[] out = new float[to - from];
         float s = 0f;
-        for (int i = 0; i < e.length; i++) {
+        for (int i = lead; i < to; i++) {
             // dB map first (profile lives in perceptual space), then ballistics on that.
             double db = 20 * Math.log10(Math.max(e[i], 1e-9f) / safeRef);
             float v = (float) Math.max(0, (db + range) / range);
@@ -119,7 +126,7 @@ public final class BandEnvelopeShaper {
             v = (float) Math.pow(v, gamma * contrastMul);
             double a = v > s ? aAtk : aRel;
             s += (v - s) * a;
-            out[i] = s;
+            if (i >= from) out[i - from] = s;
         }
         return out;
     }

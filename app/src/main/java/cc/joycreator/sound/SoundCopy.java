@@ -31,10 +31,26 @@ public final class SoundCopy {
     @WorkerThread
     @Nullable
     public static File of(@NonNull Context c, @NonNull Uri film) throws InterruptedIOException {
+        return of(c, film, "audio_" + System.currentTimeMillis());
+    }
+
+    /** A name as a file can have it. */
+    @NonNull
+    public static String fileName(@NonNull String called) {
+        String s = called.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").trim();
+        if (s.length() > 60) s = s.substring(0, Character.isHighSurrogate(s.charAt(59)) ? 59 : 60).trim();
+        return s.isEmpty() || s.startsWith(".") ? "audio" + s : s;
+    }
+
+    /** The same under a name a person knows: lists of sounds show it. */
+    @WorkerThread
+    @Nullable
+    public static File of(@NonNull Context c, @NonNull Uri film, @NonNull String called) throws InterruptedIOException {
         File dir = new File(c.getFilesDir(), "faditor_audio");
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
-        File out = new File(dir, "audio_" + System.currentTimeMillis() + ".m4a");
-        for (int n = 2; out.exists(); n++) out = new File(dir, "audio_" + System.currentTimeMillis() + "_" + n + ".m4a");
+        String name = fileName(called);
+        File out = new File(dir, name + ".m4a");
+        for (int n = 2; out.exists(); n++) out = new File(dir, name + "_" + n + ".m4a");
         try {
             if (copy(c, film, out)) return out;
         } catch (InterruptedIOException e) {

@@ -2102,7 +2102,14 @@ public class EditorTimelineView extends View {
                     postInvalidateOnAnimation();
                     post(() -> { if (soundDesk != null) soundDesk.tapeCame(); });
                 });
-        layerRowRenderer.setTapeSource(tapeWaveformCache::get, tapeStyle);
+        layerRowRenderer.setTapeSource(new com.fadcam.ui.faditor.layers.LayerRowRenderer.TapeProvider() {
+            @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull AudioClip c) {
+                return tapeWaveformCache.get(c);
+            }
+            @Override public void look(@NonNull AudioClip c, float left, float right, float visLeft, float visRight) {
+                tapeWaveformCache.look(c.getSourceUri(), c.getInPointMs(), Math.max(1, c.getSourceSpanMs()), left, right, visLeft, visRight);
+            }
+        }, tapeStyle);
         // §2 item preview images (LANE_BADGES spec): the renderer stays pure-draw; THIS view
         // owns every decode/extraction + async load + LRU cache + invalidate (see the
         // image/sprite/video preview helpers below). Video previews REUSE the master T1
@@ -2113,7 +2120,14 @@ public class EditorTimelineView extends View {
         // SPEC_PIP_AUDIO slice D: a PiP's tape comes from the SAME banded cache the master
         // clip-audio drawer uses, via its URI-keyed API — one extraction per unique file
         // serves every trim window (superset reuse), so opening a drawer never re-analyses.
-        layerRowRenderer.setLaneTapeProvider(this::laneTapeFor);
+        layerRowRenderer.setLaneTapeProvider(new com.fadcam.ui.faditor.layers.LayerRowRenderer.LaneTapeProvider() {
+            @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(@NonNull com.fadcam.ui.faditor.model.Clip c) {
+                return laneTapeFor(c);
+            }
+            @Override public void look(@NonNull com.fadcam.ui.faditor.model.Clip c, float left, float right, float visLeft, float visRight) {
+                tapeWaveformCache.look(c.getSourceUri(), c.getInPointMs(), Math.max(1, c.getTrimmedDurationMs()), left, right, visLeft, visRight);
+            }
+        });
         layerGestureController = new com.fadcam.ui.faditor.layers.LayerGestureController(
                 layerRowRenderer, NOOP_GESTURE_CALLBACK);
 
@@ -4012,6 +4026,9 @@ public class EditorTimelineView extends View {
             canvas.drawRoundRect(seg.left, bandTop, seg.right, bandTop + H, r, r,
                     drawerBodyPaint);
 
+            if (tapeWaveformCache != null) {
+                tapeWaveformCache.look(sd.sourceUri, sd.inPointMs, Math.max(1, sd.trimmedMs), seg.left, seg.right, scrollOffsetPx, scrollOffsetPx + getWidth());
+            }
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     (tapeWaveformCache != null && sd.sourceUri != null && !sd.isImageClip
                             && (sd.clip == null || !sd.clip.isGeneratedSlide()))
@@ -6749,7 +6766,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (tapeWaveformCache == null) return null;
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped shaped =
                 tapeWaveformCache.get(ac);
-        if (shaped == null || shaped.raw == null) return null;
+        if (shaped == null || shaped.raw == null || shaped.raw.growing != null) return null;   // (only the whole of it is worked with)
         float[] b = shaped.raw.band(band);
         if (b == null || b.length < 8 || shaped.raw.envRate <= 0f) return null;
         float max = 0f;

@@ -723,6 +723,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Wall-clock timestamp (SystemClock.elapsedRealtime) when the Still-mode
      *  extension region was entered, or -1 if not in the extension. */
     private long loopStillExtensionStartMs = -1;
+    /** The hold that plays is the one BEFORE the clip, on its first frame (STU-stillfirst). */
+    private boolean stillFirst;
     /** Prevents re-entering the loop-restart path while the seek is still
      *  being applied by ExoPlayer (avoiding double-increment of offset). */
     private boolean loopRestartPending = false;
@@ -8121,11 +8123,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else {
                 if (clip != null && clip.isGeneratedSlide()) { hideSlidePreview(); loadClipForPlayback(clip); }
                 if (playerManager == null) { markerPlaybackRequested = false; return; }
-                final long held = intoStillHold(clip, target);
-                if (clip != null) playerManager.seekInClip(clip, held >= 0 ? PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, target)
+                final long held = intoStillHold(clip, target), first = intoStillFirst(clip, target);
+                if (clip != null) playerManager.seekInClip(clip, held >= 0 || holdsFirst(clip) ? PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, target)
                         : PreviewClock.mediaSpan(clip.getSpeedMultiplier(), local));
                 resume = () -> {
                     if (!markerPlaybackRequested || isFinishing() || isDestroyed()) return;
+                    if (first >= 0) { startStillFirst(first); return; }
                     if (held >= 0) { startStillHold(held); return; }
                     playerManager.play(); updatePlayPauseButton(true);
                     playheadHandler.removeCallbacks(playheadUpdater); playheadHandler.post(playheadUpdater);
@@ -9958,8 +9961,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (playClip != null && playClip.isImageClip() && playerManager.isGapless()) {
                             playerManager.loadClip(playClip);
                         }
-                        final long held = intoStillHold(playClip, playheadMs);
-                        if (held >= 0) relativePlayheadMs = PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, playheadMs);
+                        final long held = intoStillHold(playClip, playheadMs), first = intoStillFirst(playClip, playheadMs);
+                        if (held >= 0 || holdsFirst(playClip)) relativePlayheadMs = PreviewClock.seekMediaMs(project.getTimeline(), selectedClipIndex, playheadMs);
                         if (playClip != null) {
                             playerManager.seekInClip(playClip, relativePlayheadMs);
                         } else {
@@ -9971,7 +9974,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         audioLayerSync.armForPlay(armPh, () -> {
                             final boolean go = playIntent.mayStartByItself();
                             playIntent.startRan();
-                            if (go && held >= 0) startStillHold(held);
+                            if (go && first >= 0) startStillFirst(first);
+                            else if (go && held >= 0) startStillHold(held);
                             else if (go) playerManager.play();
                         });
                     }
@@ -15072,7 +15076,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.post(playheadUpdater);
     }
 
-    /** A Still holds its last frame and the film goes on: the editor's timer plays it, as it plays a picture clip. */
+    /** A Still holds its last frame, or its first, and the film goes on: the editor's timer plays it, as it plays a picture clip. */
     private boolean stillHolds() { return imagePlaybackActive && loopStillExtensionStartMs >= 0; }
 
     /** How far {@code ms} of the timeline is into this clip's held last frame; -1 when it is not in one. */
@@ -15090,8 +15094,44 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * rests, so nothing it reports keeps the clock going: without the timer the film stood still here for good.
      */
     private void startStillHold(long intoMs) {
+        stillFirst = false;
         loopStillExtensionStartMs = android.os.SystemClock.elapsedRealtime() - intoMs;
         startImagePlayback(0L);   // before the player rests: its pause must find the hold playing
+    }
+
+    /** A Still that holds its first frame before the clip, on the player that plays clip by clip. */
+    private boolean holdsFirst(@Nullable Clip clip) {
+        return clip != null && !clip.isImageClip() && clip.getLoopMode() == Clip.LOOP_MODE_STILL && clip.getLoopBeforeMs() > 0
+                && playerManager != null && !playerManager.isGapless();
+    }
+
+    /** How far {@code ms} of the timeline is into this clip's held first frame; -1 when it is not in one. */
+    private long intoStillFirst(@Nullable Clip clip, long ms) {
+        int at = holdsFirst(clip) ? project.getTimeline().getClips().indexOf(clip) : -1;
+        if (at < 0) return -1L;
+        long into = Math.max(0L, ms - project.getTimeline().getClipStartMs(at));
+        return into < clip.getLoopBeforeMs() ? into : -1L;
+    }
+
+    /** The held first frame plays from {@code intoMs} on; the player waits on that frame. */
+    private void startStillFirst(long intoMs) {
+        startStillHold(intoMs);
+        stillFirst = true;
+        playerManager.pause();
+    }
+
+    /** The hold before the clip goes on, and at its end the clip begins. */
+    private void playStillFirst(@NonNull Clip clip) {
+        long into = android.os.SystemClock.elapsedRealtime() - loopStillExtensionStartMs;
+        long before = clip.getLoopBeforeMs();
+        editorTimeline.setPlayheadPositionMs(project.getTimeline().getClipStartMs(selectedClipIndex) + Math.min(into, before));
+        updateCurrentTimeDisplay(0L);
+        if (into < before) return;
+        loopStillExtensionStartMs = -1;
+        loopVisualOffsetMs = 0;
+        imagePlaybackActive = false;
+        if (playIntent.mayStartByItself()) playerManager.play();
+        else updatePlayPauseButton(false);
     }
 
     /**
@@ -15253,6 +15293,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Skip ExoPlayer polling for image clips ONLY on the legacy path (no media loaded
         // there). In gapless mode the image IS a playlist window — poll it like a video.
         if (clip.isImageClip() && !playerManager.isGapless()) return;
+        if (stillFirst && stillHolds()) {
+            playStillFirst(clip);
+            return;
+        }
 
         boolean isPlaying = playerManager.isPlaying();
         boolean isAtEnd = playerManager.isAtTrimEnd();
@@ -17292,6 +17336,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip nextClip = getSelectedClip();
         editorTimeline.setTimeline(timeline, selectedClipIndex);
         editorTimeline.setTrimFromClip(nextClip);
+        // A clip that holds its first frame begins with that hold, or as far into it as a blend has shown (STU-stillfirst).
+        final long came = timeline.getClipStartMs(nextIndex) + PreviewClock.editorSpan(nextClip.getSpeedMultiplier(), startMediaMs);
+        final long first = intoStillFirst(nextClip, came);
+        if (holdsFirst(nextClip)) startMediaMs = PreviewClock.seekMediaMs(timeline, nextIndex, came);
 
         // Sync toolbar to new segment
         refreshToolRow();
@@ -17342,7 +17390,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(project.getTimeline(), nextClip));
             playerManager.setPlaybackSpeed(nextClip.getSpeedMultiplier(), nextClip.isPitchCompensationEnabled());
             updatePreviewTransforms();
-            if (autoPlay) {
+            if (autoPlay && first >= 0) {
+                startStillFirst(first);
+            } else if (autoPlay) {
                 playerManager.play();
             }
         }
@@ -17355,7 +17405,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 + " inP=" + nextClip.getInPointMs() + " outP=" + nextClip.getOutPointMs()
                 + " srcDur=" + nextClip.getSourceDurationMs()
                 + " startFrac=" + String.format("%.4f", startFraction));
-        editorTimeline.setPlayheadFraction(startFraction);
+        if (holdsFirst(nextClip)) editorTimeline.setPlayheadPositionMs(came);
+        else editorTimeline.setPlayheadFraction(startFraction);
         updateCurrentTimeDisplay(startMediaMs);   // the clock text too: it read the clip's first moment for a tick
     }
 

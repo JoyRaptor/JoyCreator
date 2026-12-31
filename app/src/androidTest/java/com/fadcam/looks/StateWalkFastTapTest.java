@@ -48,6 +48,7 @@ public final class StateWalkFastTapTest {
             FaditorProject p = StateWalkShapeHand.films("fast tap", "A4000 B3000");
             StateWalkMaskHand.picture(p, "still", StateWalkMaskHand.YELLOW, 0.3f, 0.88f, 0.2f, 1, 0, 7000);
             StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "moving", StateWalkMaskHand.GREEN, 0.2f, 0.7f, 0.1f, 9, 0, 7000), StateWalkMaskHand.X, 0.2f, 0.8f);
+            s.ownFilms();
             h.open(p);
             taps(s, "1-as-filmed", 0, 1.5, 0.3, 0.7);
             int before = h.steps();

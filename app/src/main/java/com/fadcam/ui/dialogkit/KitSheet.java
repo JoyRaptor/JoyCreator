@@ -105,7 +105,6 @@ public final class KitSheet {
     public static void liftAboveKeyboard(@Nullable Dialog dialog) {
         android.view.Window w = dialog != null ? dialog.getWindow() : null;
         if (w == null) return;
-        com.fadcam.ui.window.SameBars.asUnder(w, dialog.getContext());   // here, because every sheet comes by
         int mode = w.getAttributes().softInputMode;
         int adjust = mode & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
         if (adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING) return;

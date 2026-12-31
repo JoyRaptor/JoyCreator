@@ -381,6 +381,23 @@
     for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
+  // The id a ready pad gets when it becomes his: always the same one, on every device, so that saving it twice makes no second pad.
+  // `n`: he deleted the ones before.
+  function readyId(key, n = 0) {
+    let out = '';
+    for (let k = 0; k < 4; k++) { let h = 0x811c9dc5 ^ k; for (const c of `joyportal ready pad ${key} ${n} ${k}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; out += (h >>> 0).toString(16).padStart(8, '0'); }
+    return out;
+  }
+  // The pads in `list` that stand for this ready one: with any of them it is not shown any more.
+  const isPlain = d => !d.programs.length && !d.sites.length && !d.controller && d.parts.some(p => p.t === 'touch');
+  const standsFor = (list, r) => list.filter(d => r.programs.length || r.sites.length ? d.programs.slice(0, 1).some(p => r.programs.some(q => program(q) === program(p))) || d.sites.some(s => r.sites.includes(s)) : isPlain(d));
+  // Saves a ready pad under its own id. A deleted one keeps its id for Undo, so the next number is taken.
+  async function saveReady(d, save) {
+    for (let n = 0; n < 30; n++) {
+      try { return await save({ ...toPad(d), id: readyId(d.ready, n) }); } catch (x) { if (x.pad || !/^This pad was changed on /.test(x.message)) throw x; }
+    }
+    return save(toPad(d));
+  }
   // The same pad with the newest layout, marked as not saved yet; or null when it is his own or up to date.
   function renew(d, key) {
     if (!d.id || !MADE[key]) return null;
@@ -430,7 +447,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

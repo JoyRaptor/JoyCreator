@@ -130,3 +130,51 @@ test('a number stays a number', () => {
   const d = { name: 'x', programs: ['krita'], sites: [], title: [], look: {}, parts: [{ t: 'dial', x: 0, y: 0, w: .4, h: .34, s: [] }, { t: 'num', x: .1, y: .1, w: .2, h: .1, s: [] }] };
   assert.deepStrictEqual(B.fromPad(clean(B.toPad(d))).parts.map(p => p.t), ['dial', 'num']);
 });
+
+// ---------- one pad for each ready one, however often it is saved
+// The engine's own rules for an id: the same pad again changes nothing, another one is refused, a deleted one too.
+function engine() {
+  const all = new Map(), gone = new Set();
+  let made = 0;
+  return { all, gone, save: async p => {
+    const id = p.id || 'new' + ++made, old = all.get(id), plain = JSON.stringify({ ...p, id: 0, version: 0 });
+    if (old || gone.has(id)) {
+      if (old && old.plain === plain) return old.pad;
+      if (gone.has(id) || p.version !== old.pad.version) throw Object.assign(new Error('This pad was changed on Phone.'), gone.has(id) ? {} : { pad: old.pad });
+    }
+    const pad = { ...JSON.parse(JSON.stringify(p)), id, version: 1 };
+    all.set(id, { pad, plain });
+    return pad;
+  } };
+}
+test('a ready pad saved ten times, by a dial that was still turning, is one pad', async () => {
+  const e = engine();
+  for (let i = 0; i < 10; i++) await B.saveReady(B.ready('krita'), e.save);
+  assert.equal(e.all.size, 1);
+  assert.match([...e.all.keys()][0], /^[0-9a-f]{32}$/);
+});
+test('each ready pad has its own id, the same on every device', () => {
+  const ids = Object.keys(B.READY).flatMap(k => [0, 1, 2].map(n => B.readyId(k, n)));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(B.readyId('krita'), B.readyId('krita'));
+});
+test('one he deleted comes back as a new one, and one he changed is never written over', async () => {
+  const e = engine(), first = await B.saveReady(B.ready('krita'), e.save);
+  e.all.delete(first.id); e.gone.add(first.id);
+  assert.notEqual((await B.saveReady(B.ready('krita'), e.save)).id, first.id);
+  const f = engine(), his = { ...B.ready('vlc'), name: 'Mine' };
+  await B.saveReady(his, f.save);
+  await assert.rejects(B.saveReady(B.ready('vlc'), f.save), x => x.pad.name === 'Mine');
+  assert.equal(f.all.size, 1);
+});
+test('another failure is told and tried no second time', async () => {
+  let n = 0;
+  await assert.rejects(B.saveReady(B.ready('vlc'), async () => { n++; throw new Error('The pad could not be saved.'); }), /could not be saved/);
+  assert.equal(n, 1);
+});
+test('his pad for a program stands for the ready one', () => {
+  const r = B.ready('krita');
+  assert.equal(B.standsFor([{ ...r, id: 'a' }, { ...B.ready('vlc'), id: 'b' }], r).length, 1);
+  assert.equal(B.standsFor([{ ...B.ready('youtube'), id: 'y' }], B.ready('youtube')).length, 1);
+  assert.equal(B.standsFor([], r).length, 0);
+});

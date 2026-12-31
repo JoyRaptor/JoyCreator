@@ -28,8 +28,8 @@
 
   // ---------- which pad
   // A touchpad is a part like any other. The one for no program at all is offered on the PC only: on the phone the page has its own.
-  const isPlain = d => !d.programs.length && !d.sites.length && !d.controller && d.parts.some(p => p.t === 'touch');
-  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || api.hub && !list.some(isPlain)).filter(r => !list.some(d => d.programs.slice(0, 1).some(p => r.programs.includes(B.program(p))) || d.sites.some(s => r.sites.includes(s))));
+  const isPlain = B.isPlain;
+  const readyOnes = () => Object.keys(B.READY).filter(k => !away.ready.includes(k)).map(k => B.ready(k)).filter(r => r.programs.length || r.sites.length || api.hub && !list.some(isPlain)).filter(r => !(r.programs.length || r.sites.length) || !B.standsFor(list, r).length);
   let ready = [], order = [], hues = {};
   try { order = JSON.parse(localStorage.getItem('portalPadOrder')) || []; hues = JSON.parse(localStorage.getItem('portalPadHues')) || {}; } catch (e) { /* as they come */ }
   const keyOf = B.keyOf, all = () => B.arrange(list.concat(ready), order);
@@ -159,7 +159,7 @@
     const time = p.t === 'half' && timeOf(d, p), name = named_(d, p, o), slim = tight(d);
     const now = { ...p, v: p.t === 'word' || p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : o.v == null ? knows(d, p) : o.v, a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot, rx: o.rx, ry: o.ry, ax: o.ax, am: o.am };
     if (m_.kind === 'xyz') Object.assign(now, lettersOf(d, o));
-    if (p.t === 'ribbon') now.list = blends(p).map(i => i.l);
+    if (p.t === 'ribbon') { now.list = blends(p).map(i => i.l); now.unset = o.v == null; }
     small = 'archivo';
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
       C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: signOf(d, p, o), hot,
@@ -486,6 +486,8 @@
   function toast(t, b, f) { S.toast = { t, b, f }; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = null; if (S.mode === 'use' && !fingers) draw(); }, 8000); if (!fingers) draw(); }
   const bad = e => toast(e && e.message || 'Joy Portal could not do that.');
   const STATE = ['a', 'on', 'at', 'pick', 'off'], keepState = (q, p) => { for (const k of STATE) if (q[k]) p[k] = q[k]; if (q.v != null && (p.abs || /^(ribbon|pile|word)$/.test(p.t))) p.v = q.v; };
+  let loaded = null;
+  const load = () => loaded = portal.cmd('pads', {}).then(took).catch(e => { loaded = null; throw e; });
   function took(raw) {
     const was = JSON.stringify(list), read = (Array.isArray(raw) ? raw : []).map(B.fromPad);
     const old = new Map(list.map(d => [d.id, d]));
@@ -499,7 +501,7 @@
     settle();
     if (S.mode === 'use' && !fingers && (JSON.stringify(list) !== was)) draw();
   }
-  portal.on('pads', took);
+  portal.on('pads', l => { took(l); loaded = Promise.resolve(); });
   portal.on('key_heard', m => { if (!S.rec || !S.rec.hear || m.to !== on.id) return; if (m.keys) pressed(B.pageKeys(m.keys)); else { S.rec = { k: S.rec.k }; draw(); } });
   const known = l => { apps = l; l.forEach(a => { if (!a.site) pictured(a.id, a.icon); }); api.changed(); };
   portal.on('apps', d => { if (d.to && d.to !== on.id) return; known(d.apps || []); if (S.mode !== 'edit' && !fingers) draw(); });
@@ -507,7 +509,7 @@
 
   // Saves a pad, and gives back the engine's own copy of it.
   async function store(d) {
-    const r = B.fromPad(await portal.cmd('pad_save', { pad: B.toPad(d) }));
+    const send = pad => portal.cmd('pad_save', { pad }), r = B.fromPad(await (d.id || !d.ready || B.standsFor(list, d).length ? send(B.toPad(d)) : B.saveReady(d, send)));
     if (!r) throw new Error('This pad could not be read back.');
     if (api.hub) await api.hub.saved(d, r);
     list = list.filter(e => e.id !== r.id).concat(r);
@@ -523,14 +525,29 @@
     return r;
   }
   // A ready pad becomes his at the first press. Nothing is written for only looking at it.
-  let owning = null;
-  const own = d => d.id && !d.stale ? Promise.resolve(d) : owning || (owning = store(d).finally(() => { owning = null; }));
+  // Only once: what still holds the ready one after it was saved (a finger, a tap that waits) goes on with the saved one, and nothing
+  // is saved before this phone knows what it has. null: he has another pad for that program, and what was pressed is not on it.
+  const owning = {};
+  const own = d => d.id && !d.stale ? Promise.resolve(d) : owning[keyOf(d)] || (owning[keyOf(d)] = (d.id ? store(d) : adopt(d)).finally(() => { delete owning[keyOf(d)]; }));
+  async function adopt(d) {
+    await (loaded || load());
+    const same = () => { const l = B.standsFor(list, d), p = B.print(d); return l.length ? l.find(e => B.print(e) === p) || null : undefined; }, e = same();
+    if (e !== undefined) return e && e.stale ? store(e) : e;
+    try { return await store(d); } catch (x) {
+      const there = x.pad && B.fromPad(x.pad);
+      if (!there) throw x;
+      list = list.filter(e => e.id !== there.id).concat(there); settle();
+      return same() || null;
+    }
+  }
   const stepsOf = (p, a = 'steps') => { const m = /^(item|turn|when)(\d+)$/.exec(a), k = { steps: 's', onHold: 'hold', onDouble: 'dbl', shifted: 's2' }[a] || a; return (m ? m[1] === 'item' ? (p.more ? (p.more[+m[2]] || {}).s : itemsOf(p)[+m[2]]) : ((p[m[1] === 'turn' ? 'turns' : 'when'] || [])[+m[2]] || {}).s : p[k]) || []; };
   async function run(d, i, act, down) {
     let undo = null;
     try {
       const was = d.id;
-      const e = await own(d), p = e.parts[i], L = stepsOf(p, act);
+      const e = await own(d);
+      if (!e) { if (!fingers) draw(); return; }
+      const p = e.parts[i], L = stepsOf(p, act);
       // A player goes on unseen while something else is in front; only its own window hears an ordinary key.
       if (down !== false && api.first && L.some(k => !k.startsWith('media '))) await api.first(e);
       if (!was && d.parts[i].at) p.at = d.parts[i].at;
@@ -876,7 +893,7 @@
   }
   function begins(q, e) {
     const { p, o, d } = q;
-    q.play = 1; q.v0 = o.v || 0; q.m = 0; q.sum = 0; starts(q);
+    q.play = 1; q.v0 = o.v || 0; q.none = o.v == null; q.m = 0; q.sum = 0; starts(q);
     if (p.t === 'btn') press2(q); else if (p.t === 'loop') q.a = o.a = middle(q, e);
     if (p.t === 'vol') q.tap = e.clientY > q.b.bottom - 32;
     if (p.t === 'scr') { o.m = 0; ink(q.el); }
@@ -999,7 +1016,9 @@
       if (p.t === 'btn') { clearInterval(q.t); clearTimeout(q.t); if (still_ && !p.rep) { const back = p.mode && stateOf(d).mode === p.mode && (p.left || []).length; does(q, back ? 'left' : 'steps'); took_(q, back); } }
       if (p.t === 'scr' && still_) { if (p.s.length) does(q, 'steps'); took_(q); }
       if (p.t === 'vol' && q.tap && still_ && p.s.length) { does(q, 'steps'); o.off = o.off ? 0 : 1; }
-      if (p.t === 'ribbon') { const L = blends(p), was = Math.round(q.v0), x = (q.x - q.b.left) / q.b.width; o.v = clamp(Math.round((o.v || 0) + (still_ ? x > .62 ? 1 : x < .38 ? -1 : 0 : 0)), 0, L.length - 1); if (up && o.v !== was) does(q, 'item' + p.more.indexOf(L[o.v])); }
+      if (p.t === 'ribbon' && q.none && still_) { fanOpen(q); if (S.fan) S.fan.q = null; S.late = 1; }
+      else if (p.t === 'ribbon' && q.none && !up) delete o.v;
+      else if (p.t === 'ribbon') { const L = blends(p), was = Math.round(q.v0), x = (q.x - q.b.left) / q.b.width; o.v = clamp(Math.round((o.v || 0) + (still_ ? x > .62 ? 1 : x < .38 ? -1 : 0 : 0)), 0, L.length - 1); if (up && (q.none || o.v !== was)) does(q, 'item' + p.more.indexOf(L[o.v])); }
       if (p.t === 'pile') o.v = Math.round(o.v || 0);
       if (p.t === 'tips' && still_) { const i = clamp(Math.floor((q.x - q.b.left) / q.b.width * 5), 0, 4); o.pick = i; if (p.more[i].s.length) does(q, 'item' + i); else lacks(d, q.i, { l: p.more[i].l }); }
       if (p.abs && q.moved && up) tenth(q);
@@ -1030,7 +1049,7 @@
     const t = document.createElement('div');
     t.innerHTML = fanHtml(); $('#phone').append(...t.children);
   }
-  const fanHtml = () => { const { d, part, box, at: at_, C, i: on_ } = S.fan, p = d.parts[part], b = root.host.getBoundingClientRect(), o = p; return `<button type="button" class="veil bare" data-act="nofan" aria-label="Close"></button><div class="fan" style="left:${box[0] - b.left}px;top:${box[1] - b.top}px;width:${box[2]}px;height:${box[3]}px;--c1:${C[0]};--c2:${C[2]}">${p.more.map((k, i) => `<button type="button" data-act="fan:${i}" class="${k.s.length ? '' : 'na'} ${i === on_ ? 'cur' : ''} ${(p.t === 'ribbon' ? blends(p)[Math.round(o.v || 0)] === k : o.pick === i) ? 'now' : ''}" style="left:${at_[i][0] - box[0]}px;top:${at_[i][1] - box[1]}px;width:${at_[i][2]}px;height:${at_[i][3]}px">${k.ic ? ic(k.ic, 25) : ''}<span>${X(k.l || B.nameOf(book(d), k.s[0]))}</span></button>`).join('')}</div>`; };
+  const fanHtml = () => { const { d, part, box, at: at_, C, i: on_ } = S.fan, p = d.parts[part], b = root.host.getBoundingClientRect(), o = p; return `<button type="button" class="veil bare" data-act="nofan" aria-label="Close"></button><div class="fan" style="left:${box[0] - b.left}px;top:${box[1] - b.top}px;width:${box[2]}px;height:${box[3]}px;--c1:${C[0]};--c2:${C[2]}">${p.more.map((k, i) => `<button type="button" data-act="fan:${i}" class="${k.s.length ? '' : 'na'} ${i === on_ ? 'cur' : ''} ${(p.t === 'ribbon' ? o.v != null && blends(p)[Math.round(o.v)] === k : o.pick === i) ? 'now' : ''}" style="left:${at_[i][0] - box[0]}px;top:${at_[i][1] - box[1]}px;width:${at_[i][2]}px;height:${at_[i][3]}px">${k.ic ? ic(k.ic, 25) : ''}<span>${X(k.l || B.nameOf(book(d), k.s[0]))}</span></button>`).join('')}</div>`; };
   function fanAt(x, y) {
     const i = S.fan.at.findIndex(([a, b, w, h]) => x > a && x < a + w && y > b && y < b + h);
     if (i >= 0) S.fan.q.moved = 1;
@@ -1175,7 +1194,7 @@
       if (!shown) { shown = true; host.style.display = ''; if (S.mode !== 'edit') S.mode = 'use'; S.sheet = ''; S.ask = null; S.layer = 0; }
       settle();
       draw(true);
-      portal.cmd('pads', {}).then(took).catch(bad);
+      load().catch(bad);
       look4();
     },
     // A pad begins to run: `key` is its own, or 'auto'. null: none does.

@@ -154,6 +154,7 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** Out by Studio's own button at the top, and in again. */
     void leaveAndReopen() {
+        try { AtTheTap.tell(look, a, a.findViewById(R.id.btn_close)); } catch (Exception e) { look.info("who gets the tap could not be told: " + e); }
         look.tap(a.findViewById(R.id.btn_close));
         for (int i = 0; i < 40 && !a.isFinishing(); i++) Look.sleep(100);
         if (!a.isFinishing()) throw new AssertionError("the button at the top did not leave Studio");

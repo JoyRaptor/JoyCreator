@@ -84,6 +84,26 @@ public final class StateWalkSmallTapTest {
         if (drawerUp()) throw new AssertionError("the tap that chose it opened its drawer too");
     }
 
+    /** Two quick taps in the middle, by the finger's own clock: the first one keeps the app busy, and the second does not wait for it. */
+    private long tapTwice() {
+        Rect layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
+        long down = 0, lift = 0, gap = 0;
+        for (int i = 0; i < 4; i++) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (i % 2 == 0) down = now;
+            if (i == 1) lift = now;
+            if (i == 2) gap = now - lift;
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(down, now,
+                    i % 2 == 0 ? android.view.MotionEvent.ACTION_DOWN : android.view.MotionEvent.ACTION_UP, layer.left + film.centerX(), layer.top + film.centerY(), 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            Look.ins().getUiAutomation().injectInputEvent(e, false);
+            e.recycle();
+            Look.sleep(i == 1 ? 100 : 50);
+        }
+        return gap;
+    }
+
     private String stands(TextOverlayItem o) {
         return "at " + o.getCenterX() + ", " + o.getCenterY() + " size " + o.getSizeFraction() + " x " + o.getScaleX() + ", " + o.getScaleY()
                 + " turned " + o.getRotationDeg() + " opacity " + o.getOpacity();
@@ -101,16 +121,17 @@ public final class StateWalkSmallTapTest {
     /** The drawer opens over the picture: the second touch must not fall on what is in it. A title's words are ready to type in. */
     private void doubleTap(String what, TextOverlayItem o) {
         h.look.step(what + "-double-tap", () -> {
+            Look.main(() -> o.setOpacity(1f));   // a slider already moved to where the touch falls would not show it
             chosen(o);
             int steps = h.steps();
             String stood = stands(o);
-            h.touchPicture(0.5f, 0.5f);
-            Look.sleep(90);
-            h.touchPicture(0.5f, 0.5f);
+            long gap = tapTwice();
             boolean open = opens();
+            for (int i = 0; i < 25 && !o.isImage() && !keyboardUp(); i++) Look.sleep(200);
+            Look.sleep(1000);
             h.look.shot(what + "-double-tapped");
             boolean keys = keyboardUp();
-            String line = what + ": a double tap: drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
+            String line = what + ": a double tap, " + gap + " ms between its touches: drawer " + (open ? "open" : "closed") + ", keyboard " + (keys ? "up" : "down")
                     + ", steps " + steps + " to " + h.steps() + "; " + stood + " to " + stands(o);
             h.look.info(line);
             if (!open || keys == o.isImage() || h.steps() != steps || !stood.equals(stands(o))) throw new AssertionError(line);

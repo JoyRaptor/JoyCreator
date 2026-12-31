@@ -97,7 +97,7 @@ public final class StateWalkFilmEndAddTest {
     }
 
     /** A finger drags it at once: it goes along. */
-    private void dragged(String name, TextOverlayItem o) {
+    private void dragged(String name, TextOverlayItem o) throws Exception {
         float x = o.getCenterX(), y = o.getCenterY();
         h.dragPicture(0.5f, 0.5f, 0.75f, 0.6f);
         Look.sleep(1500);

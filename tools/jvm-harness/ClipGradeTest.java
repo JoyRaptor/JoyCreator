@@ -189,6 +189,10 @@ public class ClipGradeTest {
         g.chosen();
         check("a floating clip's colours are on cards", near(on(c, "color_grade", "exposure"), 0.3f) && c.getEffectStack().isFxMigrated());
 
+        Clip film = clip();
+        ClipGrade.copy(c, film, 0);
+        check("its look on a clip of the film: the values before the table", !film.getEffectStack().isFxMigrated() && card(film, "color_grade") == null && near(drawn(film), 0.3f));
+
         System.out.println(n + " checks, " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);
     }

@@ -116,7 +116,8 @@ public final class ClipGrade {
     public static State copy(@NonNull Clip from, @NonNull Clip to, long ms) {
         read(to, ms);
         EffectStack look = from.getEffectStack();
-        boolean stack = inStack(from) && !to.isOverlayClip(), was = inStack(to);
+        // A clip of the film gives its own order on; a floating clip draws no table, so its look goes on as a new one.
+        boolean stack = !to.isOverlayClip() && (inStack(from) || from.isOverlayClip() && FxGradeMigration.hasTable(look)), was = inStack(to);
         if (to.getEffectStack().equals(look) && plain(to) && (was == stack || !look.hasGrade())) return null;
         State before = new State(to);
         if (!was) for (String id : CARDS) removeCard(to, id);

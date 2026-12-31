@@ -13,9 +13,10 @@ a program of the system account. The fallback is a plain copy of the desktop's p
   picture here?", which it answers with one of three words and no picture: *duplication works* / *only the
   plain copy works* / *neither*. The watcher (step 4 below) writes that word beside "the lock screen". Lock,
   wait ten seconds, unlock, read one line.
-- **Not built yet.** That question waits for the lead's word on whether the helper may use `crates/screen`
-  (its capture and encoder) or gets a plain slow picture of its own. Until then the first run answers the
-  three questions under it instead (step 4), which have to hold before a picture matters at all.
+- **Not built yet.** By the lead's word the picture goes through `crates/screen` (its capture and encoder),
+  and the same probe also says whether its hardware encoder starts in such a process, with the slow plain
+  picture as the way out. Until that is built the first run answers the three questions under it instead
+  (step 4), which have to hold before a picture matters at all.
 - **What is taken out if the answer is "neither".** Everything in step 5, at once. Without a picture a
   device would be typing blind into a sign-in box, which is not offered. Nothing of the lock screen work then
   stays on the PC; the code stays in the repository, switched to nothing, until another way is found.
@@ -28,12 +29,15 @@ a program of the system account. The fallback is a plain copy of the desktop's p
 |---|---|---|
 | One program, `joyportal-lock.exe` (service and helper in one) | `C:\Program Files\Joy Portal Lock\` | Administrators |
 | The service entry `JoyPortalLock`, started by hand for the first run, not with Windows | Windows' list of services | Administrators |
-| The service's own key, made by the service at its first start | `HKLM\SYSTEM\CurrentControlSet\Services\JoyPortalLock\Key` | The system account only; no copy anywhere |
+| The service's own key, made by the service at its first start, and beside it the list of his devices | `HKLM\SYSTEM\CurrentControlSet\Services\JoyPortalLock\Key` | The system account only; no copy anywhere |
 | Lines in Windows' own event log when a device sits down or leaves | Event Viewer, Application | Windows |
 
 Nothing else: no Windows setting, no policy, no firewall rule, no driver, no start-up entry, no network
-port. The service opens no network connection and writes no file. No device is ticked by installing: the
-list is not there, so nobody can sit down, and nothing can be pressed in this first run.
+port. The service opens no network connection and writes no file. No device is on the list after
+installing, and in this first run nothing brings one (Portal's end of that is not built), so nobody can sit
+down and nothing can be pressed. Know the price before a later step that does bring devices: by the owner's
+ruling there is no question per device, so a bad program already running as him could bring a key of its
+own while the screen is unlocked (`LOCKSCREEN.md`, "The price, plainly").
 
 ## 3. Putting it in (administrator PowerShell, three lines)
 
@@ -89,12 +93,11 @@ reg query "HKLM\SYSTEM\CurrentControlSet\Services\JoyPortalLock"
 The last line must answer that the key cannot be found. Not confirmed: that deleting the service also
 takes away the `Key` place under it, which only the system account can open. If the line still finds
 something after a restart, bring that back before anything else is done; it is one small entry that nothing
-reads once the service is gone. Once it is gone, every device ticked on that PC is off for good and would
-have to be ticked anew: that is meant.
+reads once the service is gone. Once it is gone, no device works at that PC's lock screen any more: that is meant.
 
 ## 6. After a good first minute, in this order, each its own yes
 
 1. The picture question (section 1), same watcher, one more word.
-2. Ticking one device (the window with the number, administrator once).
+2. Portal bringing his devices by itself (no question on any device).
 3. One press on the lock screen from that device, with the sign showing on the PC.
 4. Only then: starting with Windows, and Portal's own settings doing steps 3 and 5 in one question.

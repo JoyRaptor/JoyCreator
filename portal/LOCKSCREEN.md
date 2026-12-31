@@ -18,8 +18,8 @@ Owner, first real use: the PIN box showed on the PC but not on the phone, and co
 ## The parts
 1. **The service** `JoyPortalLock` (one small program, LocalSystem, starts with Windows). It does three things:
    hears from Windows when the session locks, unlocks or shows the secure desktop; starts and stops the helper;
-   owns the channel. No network, no files written, runs no commands, loads no plug-ins. It reads one thing: the
-   list of ticked devices (below).
+   owns the channel. No network, no files written, runs no commands, loads no plug-ins. It keeps two things in
+   a place only the system account can open: its own key, and the list of his devices (below).
 2. **The helper** (the same program in another mode), started by the service in the person's session only
    while the screen is locked, ended the moment it is not (version one: the lock screen only). It follows the desktop
    that takes input (OpenInputDesktop, SetThreadDesktop), copies its picture and puts presses in with SendInput.
@@ -32,9 +32,10 @@ Owner, first real use: the PIN box showed on the PC but not on the phone, and co
 
 ## Who may press: the device, not the program
 Portal runs as the person, and lies in a folder he can write. Any other program of his can get inside it or
-imitate it, so nothing depends on which program is calling. **The device's key is the lock.**
+imitate it, so nothing depends on which program is calling. **The device's key is the lock.** (Which keys
+are on the list is another matter since the owner's ruling: see "The price, plainly" below.)
 - Each device makes a key pair for the lock screen and nothing else (not the key of its encrypted
-  connection). The service has one of its own. Each side keeps the other's public half from the ticking on.
+  connection). The service has one of its own. Each side keeps the other's public half from the first swap on (below).
 - Phone and service talk through an established two-way handshake with both known keys (Noise KK, through the
   `snow` library; no cryptography of our own). Every press is sealed, checked and cannot be replayed or
   reordered. Portal in the middle carries bytes it cannot read, change or make.
@@ -42,17 +43,58 @@ imitate it, so nothing depends on which program is calling. **The device's key i
   account of the session at the PC's own screen, and that account cannot make a further end of the pipe. It
   keeps other accounts and other computers out. It does not tell Portal from another program of his.
 - Presses are taken only while Windows says the session is **locked**, asked again before every press.
-  A **permission box is refused** in this version: it is a different risk and will be a separate tick with its
-  own warning. One device at a time, at a human pace, and a sitting ends by itself when nothing comes.
+  A **permission box is refused** in this version: it is a different risk, it stays out, and the list of devices
+  below may never be used for it. One device at a time, at a human pace, and a sitting ends by itself when nothing comes.
 
-## Ticking a device: one number on both, as in pairing
-Ticking **"Also at the lock screen"** (off at first) asks for administrator rights once, per PC. A program
-posing as Portal could hand that step its OWN key, so the administrator window (the program in Program
-Files) names the device and shows a six-figure number; the phone shows the same number; he compares.
-A number made from the keys alone would not do: with a million numbers a poser tries keys until one fits, in
-under a second. So it is pairing's own way and pairing's own two functions: the phone first sends the
-fingerprint of a random word, the PC answers with its random word, then the phone shows its word. A poser gets
-one guess in a million per opening of the window, and the window takes one ask.
+## One switch on the PC, and nothing per device (owner's ruling, 2026-12-30)
+His words: the devices are already paired, "that should be a one and done ... it should just work". So:
+- **No number, no code, no question on the phone, ever, for this.** The comparing of a number that stood here
+  is taken out, in the page and in the code.
+- **One switch on the PC: "Works at the lock screen"**, with Windows' own administrator question once per
+  computer, because putting the service in needs it. No tick per device.
+- After that **every device that is his own and may control that PC** works there, also ones he pairs later,
+  with no further question. Guests never. A device he removes, or whose control he takes away, stops at once.
+- How, in the background: each of his devices makes its lock-screen key by itself and sends the public half
+  to the PC's Portal over the encrypted link the two already have; Portal hands it to the service and sends
+  the service's public half back. Both remember. Portal does this again at every start and whenever its own
+  list of devices changes, and takes away whatever is no longer his or may no longer control.
+- **The service takes a device only while Windows says the screen is unlocked**, never at the lock screen,
+  never when Windows does not say. Taking one away is done at any time and at once, also while it is sitting.
+  Sixteen devices at most.
+
+### The price, plainly
+The list is no longer something only an administrator can change. Whatever runs as the signed-in person can
+bring a device, because the service cannot tell Portal from another program of his (see above).
+- **A bad program already running as him** could bring a key of its own, or stand between at the first swap
+  (give the phone its own key as "the service" and the service its own key as "the phone"). It would then
+  **see the lock screen's picture and learn the PIN or password he types from afar**. Typed at the PC itself,
+  Windows keeps that from such a program; typed through us, in this case, it does not.
+- It still **could not get in without that PIN**, cannot type at the lock screen without it being shown on
+  the PC and written in Windows' log, and can do none of this while the screen is locked.
+- It needs to be running as him already, on that PC, while he works. Someone on the network, at the relay,
+  or holding another of his accounts cannot do it.
+- **This price is acceptable only because version one does the lock screen alone.** With the permission box
+  the same bad program could answer "Yes" for itself and take the whole computer. So the permission box stays
+  out, and nothing of this list may ever be used for it. The guard refuses a permission box whatever the list
+  says, and a test holds that.
+
+### What narrows it, in the background, asking him nothing
+- **Pinning after the first swap.** The phone keeps the service's key from the first swap and takes no other
+  for that PC; a later stand-in gets nothing. Only turning the switch off and on at the PC (the administrator
+  question) makes a new key the phone will take. This closes everything but the very first swap.
+- **Portal's list as the source.** At every start Portal asks the service nothing it cannot check itself: it
+  brings its own list and takes away every key it does not know. A key a bad program brought lives until
+  Portal next looks, and Portal can say afterwards, as a notice and not a question, that a device it did not
+  know was on the PC's lock-screen list.
+- **The PC always shows it.** Every sitting puts the device's name on the lock screen and a line in Windows'
+  log; nobody sits down if the sign cannot be shown.
+- **A signature by the paired device's key: looked at, and it does not help here.** `crates/trust` holds an
+  Ed25519 key per device but offers no signing call, and adding one would be using that key for a second
+  purpose. More to the point, the service would learn which paired keys are his from Portal's own files,
+  which the same bad program can write. It would keep out someone on the network, whom the encrypted link
+  keeps out already. Left out.
+- Not possible without asking him: telling a bad program from Portal at the first swap. That is the number
+  he ruled out; the price above is what is left.
 
 ## The PIN
 Typed live, key by key, sealed on the phone and opened in the service. **The phone and the service see the
@@ -65,10 +107,10 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 <device name> is using this screen". It takes no presses. After unlocking, Portal's own sign carries on.
 
 ## Putting in and taking out
-- In: one administrator question, from Portal's settings on that PC, his decision per PC. It copies the one
-  program into Program Files (administrators only), registers the service and makes its key and the empty
-  device list. Portal itself stays where it is.
-- Out: unticking the last device, or "Remove" in settings, or uninstalling Portal: stops and deletes the
+- In: the switch "Works at the lock screen" in Portal's settings on that PC: one administrator question,
+  his decision per PC. It copies the one program into Program Files (administrators only) and registers the
+  service; the service makes its own key at its first start. Portal itself stays where it is.
+- Out: the same switch off, or uninstalling Portal: stops and deletes the
   service, the program and the list. Nothing else in Windows is changed, no policy, no setting.
 - Not in the first version: Ctrl+Alt+Del (SendSAS needs a Windows policy changed, which we do not do; a home PC
   opens with a swipe or a key); the permission box; the screen after a restart before anyone has signed in (no
@@ -77,23 +119,25 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 ## What a wrong turn costs
 | Wrong turn | Cost | What stops it |
 |---|---|---|
-| The service trusts the program instead of the device | Any program of his types at the lock screen, later presses "Yes" on a permission box | Presses sealed by a ticked device's key, opened in the service |
-| The tick takes a key from whoever hands it one | A poser's key is ticked | The number on both, made pairing's way; one ask per window |
+| The service takes presses from whatever program calls | Any program of his types at the lock screen with no trace, later presses "Yes" on a permission box | Presses are sealed by a key on the list and opened in the service; a program that brought its own key (the price above) is shown on the PC and in the log, needs the PIN, and never reaches a permission box |
+| A bad program of his brings its own key, or stands between at the first swap | It sees the lock screen and learns the PIN typed from afar | Accepted by the owner's ruling for the lock screen alone; narrowed by: only while unlocked, pinning, Portal's list as the source, the sign and the log |
+| The list of devices is used for the permission box | That bad program answers "Yes" for itself: the whole computer | Never: the permission box stays out; the guard refuses it whatever the list says |
 | The pipe left with default rights, or its name taken first | Others read the lock screen, or pose as the service | Own security descriptor, first instance only, local only |
 | The helper stays on after unlocking | A LocalSystem program pressing on his desktop | Lives only while locked; ends itself when the input desktop is his |
 | The helper's window can be driven | The person signed in attacks a LocalSystem window (Microsoft warns of this) | One window, no input, no messages handled beyond paint |
 | The service does more "because it can" | Every extra is a way in as LocalSystem | Three duties, fixed message set, no paths or commands in any message |
-| A stolen ticked phone | Whoever holds it reaches the lock screen | They still need the PIN; untick from any PC; Windows' own wrong-PIN pause |
+| A stolen phone of his | Whoever holds it reaches the lock screen | They still need the PIN; removing the device in Portal stops it at once; Windows' own wrong-PIN pause |
 | Keys in a log | His PIN on disk | No key ever reaches a log line; a test reads the logs |
 
-## Built so far (`crates/lockscreen`, 49 tests, 37 deliberate breaks each caught; nothing installed, never run as a service)
+## Built so far (`crates/lockscreen`, 49 tests; 44 deliberate breaks made over the work, each caught; nothing installed, never run as a service)
 - `press`: the few messages there are; nothing names a file, program or command. Printing one says its kind only.
-- `ticked`: the list, read whole or not at all. `tick`: the number on both sides, with a poser in the middle.
-- `guard`: the rules above on a made-up desktop: not ticked, wrong key, changed or replayed message, not
+- `ticked`: the list of his devices, read whole or not at all. (The comparing of a number, `tick`, was
+  built and is taken out again by the owner's ruling.)
+- `guard`: the rules above on a made-up desktop: not on the list, wrong key, changed or replayed message, not
   locked, permission box, second device, flood, idle; and what is written down holds nothing typed.
   The picture is under the same rules. The device says "here" every second; five seconds of silence, or
   Portal hanging up, ends the sitting and takes the sign off the PC's screen. Nobody sits down unless the
-  PC could show its sign. A device unticked while it sits is sent away at once.
+  PC could show its sign. A device taken off the list while it sits is sent away at once.
 - **A fresh number before every handshake.** The service gives 32 random bytes; both ends mix them into the
   handshake; good once, ten seconds at most. The phone's first message brought again fits nothing and shows
   no sign.
@@ -102,11 +146,15 @@ While a device is at the lock screen the helper shows a plain band on the lock s
   brought twice, out of order, with one left out, from an earlier sitting, or changed in any single byte:
   all fail and end the sitting. What a carrier holds shows nothing typed.
 - `carry`: what Portal may say to the service, one message in and one out: what is showing, a number, a
-  device's handshake, one sealed message, the next sealed piece of the picture. Anything else is refused.
+  device's handshake, one sealed message, the next sealed piece of the picture, the service's public key,
+  bringing a device and taking one away. Anything else is refused. A device is taken only while the screen
+  is unlocked (not at the lock screen, not at a permission box, not when Windows does not say); taking away
+  is always done and sends a sitting device away at once; a list that could not be kept changes nothing.
   No piece of a picture leaves once the lock screen is gone, also between two pieces of one picture.
 - `store`: **the service's own key** is made by the service at its first start, readable by the system
   account only, never passed through the administrator window, no copy anywhere, never written over. Lost
-  key = new key = every tick off. A list that is not exactly right means nobody is ticked.
+  key = new key = no device's kept half fits; the switch off and on brings them anew. The list lies in the
+  same place, written by the service alone. A list that is not exactly right means nobody may sit down.
 - `helper`: the talk between the service and its helper. The helper looks for itself before it presses,
   shows the sign or gives a picture; one that is gone reads as "Windows did not say"; its sign goes when the
   service does. **The helper is there only while the screen is locked** (started by the first ask after
@@ -125,22 +173,21 @@ While a device is at the lock screen the helper shows a plain band on the lock s
 - **Compiled, never run** (they need the system account): starting and stopping as a service, starting the
   helper in the person's session, the sign window, a press on the lock screen, the key's system-only place,
   the event log line. First run and removal: `LOCKSCREEN_FIRST_RUN.md`.
-- NOT built: the picture (waits for the lead's word on `crates/screen`), the administrator window that
-  writes the ticked list, the installer inside Portal's settings, Portal's carrier end, and the phone's end
-  (the same crate through `crates/android`).
+- NOT built: the picture and its probe (through `crates/screen`, by the lead's word), the switch and
+  installer inside Portal's settings, Portal's carrier end with the swap of keys and its own list as the
+  source, the phone's end with its pinning (the same crate through `crates/android`).
 
 ## For the phone side (names and fields, for the designer)
-- **The tick**, per paired PC, in that PC's settings on the phone and in Portal on the PC: "Also at the lock
-  screen". Off at first. Under it: "Needs administrator rights on that computer once. Not before the first
-  sign-in after a restart." States: off / waiting for the computer / compare the number / on / not offered
-  (no service on that PC).
-- **The number**: six figures, shown as `123 456`, with the PC's name and "The computer shows the same
-  number?" and two answers, Yes and No. It is there for two minutes at most. The PC's window shows the
-  device's name, the same six figures, Yes and No.
+- **On the phone: nothing to set up.** No tick, no number, no question. A PC where the switch is on simply
+  shows its lock screen when it is locked.
+- **On the PC, in Portal's settings: one switch, "Works at the lock screen".** Off at first. Under it:
+  "Windows asks for administrator rights once. Your own devices that may control this computer then work at
+  its lock screen. Not before the first sign-in after a restart." States: off / Windows is asking / on / could
+  not be put in.
 - **The PIN field**: appears when the PC says it is locked. One line, dots, a key at a time straight to the
   PC (nothing waits in the field to be sent); never saved, suggested, filled in or copied; no "show" eye that
   keeps the text. Beside it: Enter, Backspace, and "Other sign-in" which is only a tap passed on.
 - **States the phone must show**: locked (field shown) / someone else is at the lock screen / a permission
-  box is showing ("answer it at the computer"; the picture stops too) / not ticked on that computer / ended
+  box is showing ("answer it at the computer"; the picture stops too) / the switch is off on that computer / ended
   after two minutes without a press / ended because the connection dropped (within five seconds).
 - **On the PC's lock screen** while a device is there: "Joy Portal: <device name> is using this screen".

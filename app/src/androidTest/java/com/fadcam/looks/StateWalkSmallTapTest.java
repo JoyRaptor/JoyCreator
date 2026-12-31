@@ -1,0 +1,143 @@
+package com.fadcam.looks;
+
+import android.graphics.Rect;
+import android.view.View;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * STATE walk (row 1431): one tap on a title or picture chooses it, a second one opens its drawer; also on a small one, where the
+ * handles' reach covers it all: a picture a fifth of the film high and a title as Text makes it. Touched in the middle and on a
+ * corner. A corner pulled still makes it bigger and opens nothing, and a double tap leaves the drawer open.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StateWalkSmallTapTest {
+    private static final long AT = 1500;
+
+    private StateWalkMaskHand h;
+
+    private boolean drawerUp() {
+        boolean[] up = {false};
+        Look.main(() -> {
+            com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
+            up[0] = d != null && d.isShowing();
+        });
+        return up[0];
+    }
+
+    /** Whether the drawer comes up in the next five seconds; it is looked at a moment later, so that one that goes again is not counted. */
+    private boolean opens() {
+        for (int i = 0; i < 25 && !drawerUp(); i++) Look.sleep(200);
+        Look.sleep(1000);
+        return drawerUp();
+    }
+
+    /** The lower right corner of the box round what is chosen, in shares of the film. */
+    private float[] corner() {
+        float[] at = new float[2];
+        Look.main(() -> {
+            View v = (View) Look.get(h.a, "transformOverlay");
+            float[] quad = (float[]) Look.get(v, "quad");
+            int best = 0;
+            for (int i = 1; i < 4; i++) if (quad[2 * i] + quad[2 * i + 1] > quad[2 * best] + quad[2 * best + 1]) best = i;
+            at[0] = quad[2 * best];
+            at[1] = quad[2 * best + 1];
+        });
+        Rect on = Look.placeNow((View) Look.get(h.a, "transformOverlay")), layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
+        at[0] = (on.left + at[0] - layer.left - film.left) / film.width();
+        at[1] = (on.top + at[1] - layer.top - film.top) / film.height();
+        return at;
+    }
+
+    /** A finger that is on its way at once, not waiting for the app: on a slow emulator a slow start is a hold, and that opens the ring. */
+    private void pull(float x0, float y0, float x1, float y1) {
+        Rect layer = Look.placeNow((View) Look.get(h.a, "overlayLayer"));
+        android.graphics.RectF film = (android.graphics.RectF) Look.call(h.a, "computeCanvasRect");
+        long down = android.os.SystemClock.uptimeMillis();
+        for (int i = 0; i <= 11; i++) {
+            float k = Math.min(i, 10) / 10f;
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(),
+                    i == 0 ? android.view.MotionEvent.ACTION_DOWN : i == 11 ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE,
+                    layer.left + film.left + (x0 + (x1 - x0) * k) * film.width(), layer.top + film.top + (y0 + (y1 - y0) * k) * film.height(), 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            Look.ins().getUiAutomation().injectInputEvent(e, false);
+            e.recycle();
+            if (i > 2) Look.sleep(30);
+        }
+        Look.sleep(1500);
+    }
+
+    /** Chosen by one tap in its middle; that one opens nothing. */
+    private void chosen(TextOverlayItem o) {
+        h.letGo();
+        h.playhead(AT);
+        h.choose(o.getId(), 0.5f, 0.5f);
+        Look.sleep(1500);
+        if (drawerUp()) throw new AssertionError("the tap that chose it opened its drawer too");
+    }
+
+    private void taps(String what, TextOverlayItem o) {
+        h.look.step(what + "-second-tap-in-the-middle", () -> {
+            chosen(o);
+            h.look.shot(what + "-chosen");
+            h.touchPicture(0.5f, 0.5f);
+            boolean open = opens();
+            h.look.shot(what + "-second-tap");
+            h.look.info(what + ": the second tap in the middle " + (open ? "opened" : "did not open") + " its drawer");
+            if (!open) throw new AssertionError("the second tap did not open the drawer");
+        });
+        h.look.step(what + "-second-tap-on-a-corner", () -> {
+            chosen(o);
+            float[] c = corner();
+            int steps = h.steps();
+            float size = o.getSizeFraction();
+            h.touchPicture(c[0], c[1]);
+            boolean open = opens();
+            h.look.info(what + ": the second tap on its corner at " + c[0] + ", " + c[1] + (open ? " opened" : " did not open") + " its drawer; size " + size + " to " + o.getSizeFraction());
+            if (!open) throw new AssertionError("a tap on the corner did not open the drawer");
+            if (o.getSizeFraction() != size || h.steps() != steps) throw new AssertionError("a tap on the corner changed it");
+        });
+        h.look.step(what + "-double-tap", () -> {
+            chosen(o);
+            h.touchPicture(0.5f, 0.5f);
+            Look.sleep(90);
+            h.touchPicture(0.5f, 0.5f);
+            if (!opens()) throw new AssertionError("a double tap left no drawer open");
+        });
+        h.look.step(what + "-corner-pulled", () -> {
+            chosen(o);
+            float[] c = corner();
+            int steps = h.steps();
+            float size = o.getSizeFraction();
+            pull(c[0], c[1], c[0] + 0.1f, c[1] + 0.1f);
+            h.look.shot(what + "-pulled");
+            String line = what + ": its corner pulled: size " + size + " to " + o.getSizeFraction() + ", steps " + steps + " to " + h.steps() + ", drawer " + (drawerUp() ? "open" : "closed");
+            h.look.info(line);
+            if (o.getSizeFraction() < size * 1.1f || h.steps() != steps + 1 || drawerUp()) throw new AssertionError(line);
+            h.undoTo(steps);
+        });
+    }
+
+    @Test public void theSecondTapOpensItsDrawer() throws Exception {
+        try (StateWalkMaskHand hand = new StateWalkMaskHand("walk-small-tap")) {
+            h = hand;
+            StateWalkTitleHand t = new StateWalkTitleHand(h);
+            FaditorProject p = StateWalkTitleHand.films("small tap", 0.86f, 0.16f, 500, 3500);
+            StateWalkMaskHand.picture(p, "small", StateWalkMaskHand.RED, 0.5f, 0.5f, 0.2f, 5, 500, 3500);
+            h.open(p);
+            TextOverlayItem small = h.item("small");
+            taps("picture", small);
+            h.letGo();
+            Look.main(() -> h.project().getTimeline().removeTextOverlay(small));
+            taps("title", t.addTitle(500, "river"));
+            h.end();
+        }
+    }
+}

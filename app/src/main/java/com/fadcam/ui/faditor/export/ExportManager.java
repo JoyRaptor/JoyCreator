@@ -8344,7 +8344,7 @@ public class ExportManager {
     /**
      * Export into the Joy Creator folder: beside the project's own file there (or into the user's
      * Exports folder, if they have one), under the project's name, made unique ("Lecture 3 2.mp4").
-     * Written atomically and recorded as an export, so the Library lists it with the Studio's work.
+     * Written atomically and told to the app as an export, so the Library lists it with the Studio's work.
      *
      * @return the file's name in the folder, or null on failure
      */
@@ -8362,9 +8362,8 @@ public class ExportManager {
             String name = safExportFileName != null ? safExportFileName : tempFile.getName();
             String rel;
             try (InputStream in = new FileInputStream(tempFile)) {
-                rel = jf.addFile(dir, name, in, "export");
+                rel = jf.addFile(dir, name, in, "export");   // and the app lists it (LibraryArrivals)
             }
-            jf.saveIndex();
             if (tempFile.delete()) FLog.d(TAG, "Joy export: temp file deleted");
             FLog.i(TAG, "Exported into the Joy Creator folder: " + rel);
             return com.fadcam.joyfolder.Placement.nameOf(rel);

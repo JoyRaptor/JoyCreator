@@ -2647,6 +2647,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 // Short reads: a long one held a second of sound back, and left it nowhere to go when the encoder was full.
                 byte[] readBuffer = new byte[aacFrameSize * 2];
                 final com.fadcam.media.SoundFeed feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, audioChannelCount, take);
+                feed.onLost(() -> { com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return true; });
                 
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume

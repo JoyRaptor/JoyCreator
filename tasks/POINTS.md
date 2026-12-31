@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 463 points**
+**Total open: 479 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 122 |
+| Studio | 131 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 81 |
+| FadCam freedom | 88 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **463** |
+| **Total** | **479** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (122)
+## Studio (131)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -54,11 +54,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-openblack | In every "reopened" walk picture the preview is black just after a project opens; the picture is taken at once, so it is not known whether it fills in a moment later. Measure how long; a person must not open a project to a black preview | 2 | Surface, 12-31 | open |
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | MENDED and landed 12-31: Export range, single frame time and Jump to time bring a number pad and take "0:01.2", "1.2" and "0:01,2" as typed. Left: Samsung's own keyboard on a phone (does its time pad show ":" and "."); a part-film export from typed times (skipped on the emulator) | 1 | Surface walk 5, 12-31 | open |
-| STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
+| STU-smallcaps | MENDED and landed 12-31: Small caps draws real small capitals (typed small letters as capitals at 0.82 of the size, typed capitals full size), the same in the preview, reopened and in the film; saved titles with Small caps look different from now on. Left: titles wearing a TitleScreen look ignore the letter case altogether (as before): apply it or do not offer it there; not every font; a title exported through an effect; a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED for titles and landed 12-31, twice: a title changed in its open drawer no longer stands there twice, and (STU-caseblink) no longer blinks out for several looks; at most ONE frame without a title remains, never two running, never doubled. Left: that frame (its length on a phone not measured); sprites, captions and visualizers are still given back at once and could double or blink the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | MENDED and landed 12-31: Warm, Cinematic, Cool, Vivid, Vintage show in the preview as in the film (paused, scrubbed, playing, reopened, cropped, a still, half strength); one order, the table then the sliders. Left: a phone (its graphics chip; a short hitch the first time a look is met while playing: the table is read on the drawing thread, 57 to 320 ms on the emulator); looks from imported packs not walked; after a cut or scrub on a slow machine the old clip's frame can stand a moment under the new clip's look | 1 | Surface walk 6, 12-31 | open |
-| STU-pipfilter | The Filter sheet opens for a picture-in-picture clip but a look's table does nothing there, in the preview or the film: make it work or do not offer it | 2 | Surface, 12-31 | Surface |
+| STU-pipfilter | A look chosen in the Filter sheet does nothing on a picture-in-picture clip, in the preview or the film (the sliders work), and a clip with a look loses it when lifted to a layer. Ruled 12-31: make it work, preview and film alike, not hide it | 3 | Surface, 12-31 | Surface |
 | STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | MENDED and landed 12-31: a pause just past a cut shows the frame under the playhead as soon as it is decoded, and Export single frame saves the clip that is on screen (the player reported the next clip's frames with the earlier clip's length added after a seek across a cut read ahead). Left: a phone; a finger scrub not walked; StateWalkPauseTest green in one run only | 1 | Surface walk 6, 12-31 | open |
 | STU-pauseshift | Found beside STU-pausecut, not mended: (1) motion blur's PreviewDecoderClock still gets the shifted time after a pause past a cut; (2) in that state a clip cut from one recording with under about 3 s taken out before it can be read that much too early (from the code, not seen); (3) when the film runs out by itself the playhead stops up to 0.27 s short and the picture can stand behind it (slow emulator: 4233 of 4500) | 2 | Surface, 12-31 | Surface |
@@ -145,6 +145,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
 | STU-cutskip | While playing over a cut the playhead can skip a whole clip when the player is about 150 ms late: followPlayerPosition measures the old clip's position against the new clip's length and forces one advance too many (2166 to 4000 in the red run), so clip 2's film plays under clip 3's look. Seen on the emulator in two runs; a slow phone could do it. One helper with STU-pauseshift; red walk first | 3 | Surface, 12-31 | Surface |
+| STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
+| STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
+| STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS | 1 | Surface, 12-31 | Surface |
+| STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
+| STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (82)
 
@@ -299,7 +304,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (81)
+## FadCam freedom (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -342,7 +347,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-savednotice | MENDED and landed 12-31: after a screen take "Screen recording saved." stands above the Library's rows (it lay on Recordings, Screen and Search, and a tap on Screen pressed its "Show in Library"). Left: a phone; with many films the notice lies over film cards for its 8 s; the take walks with the new clock limits (pill 3 s, the app's own time 1 s) and the screen walk not run yet; once a Stop tap became a long press and was swallowed | 1 | Surface Capture walk, 12-31 | worker |
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
-| CAP-soundhole | A film from OUR recorder can lose seconds of sound when the machine stalls: once, on a slow cloud machine, 43.4 s of sound in a 49.6 s film (run 52979270627); green on a fast one. Likely, not proved: SoundFeed fills a hole with silence only up to 5 s, and silence put in for lost sound counts as sound, so the check cannot see it. Repeat it (a forced stall in the harness), then mend; and say in the take when sound was lost. Matters before the old recorder stops being the default | 2 | Surface, 12-31 | Surface |
+| CAP-stillafter | OUR recorder, emulator, every run that walked it (older head af4a7c6bb0): after a take Capture's picture stands still, another lens is refused and the photo button does nothing. See it again on the newest head first. Before our recorder becomes the default | 3 | Surface, Capture walk 2 | Surface |
+| CAP-pauseclock | OUR recorder: a screen take paused from the notification, and Capture's own clock runs on. See it again on the newest head first | 1 | Surface, Capture walk 2 | Surface |
+| CAP-motionmark | Motion Lab at "How easily" 100 draws its mark at 0.08 while filming needs 0.12 (MotionPolicy): "Something moves" shows and nothing films. The mark and the filming use one number | 1 | Surface, Capture walk 2 | Surface |
+| CAP-dualchip | Films made with two cameras never stand under the Library's Dual chip | 1 | Surface, Capture walk 2 | Surface |
+| CAP-notifpause | OUR recorder: a camera take's notification has no Pause (the screen take's has) | 1 | Surface, Capture walk 2 | Surface |
+| CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
+| CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
@@ -1522,3 +1533,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 CAP-savednotice mended, 2 to 1. Total 460
 - 2026-12-31 STU-caseblink landed, STU-casedouble stays at 1. Total 460
 - 2026-12-31 new STU-cutskip +3. Total 463
+- 2026-12-31 STU-smallcaps mended, 2 to 1. Total 462
+- 2026-12-31 new STU-botmarks +2, STU-startdrag +2, STU-titleedge +1; STU-pipfilter 2 to 3. Total 468
+- 2026-12-31 CAP-soundhole told, 2 to 1; new STU-endadd +2. Total 469
+- 2026-12-31 Capture walk 2: six finds, +8. Total 477
+- 2026-12-31 new STU-giftrack +2. Total 479

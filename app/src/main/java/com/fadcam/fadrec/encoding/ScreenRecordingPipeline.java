@@ -1172,7 +1172,10 @@ class ScreenRecordingPipeline implements ScreenFilm {
     }
     
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
-        if (feed == null) feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
+        if (feed == null) {
+            feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
+            feed.onLost(() -> { if (!audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return !audioMuted; });
+        }
         feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
 
         // Decision 4: tee the SAME PCM to the webcam pipeline. Reset the buffer's

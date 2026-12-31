@@ -35,6 +35,8 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkHeardTapeTest {
     private static final double LEVEL = 0.6;
+    /** In silence the resting line and the volume's own still stand this high, in dp: a sound's bar, and the film's shelf. */
+    private static final double RESTS = 10, SHELF_RESTS = 8;
 
     @Test public void echo() throws Exception {
         SoundWalkRig w = new SoundWalkRig("heard-tape");
@@ -124,18 +126,24 @@ public final class SoundWalkHeardTapeTest {
         Emu.sleep(5000);
         w.step("the shelf under the film", () -> {
             w.shot("dry");
-            w.check(shelf(w, 2.25) > 8, "the tone stands in the film's shelf");
-            w.check(shelf(w, 2.65) < 3, "and silence behind it");
+            w.check(shelf(w, 2.25) > SHELF_RESTS + 3, "the tone stands in the film's shelf");
+            w.check(shelf(w, 2.65) < SHELF_RESTS, "and silence behind it");
             SoundWalkRig.ui(() -> {
                 Clip c = w.timeline().getClip(0);
                 c.getOrCreateAudioFx().add(AudioFxTypes.ECHO);
                 w.strip().invalidate();
                 return null;
             });
-            Emu.sleep(4000);
+            long asked = android.os.SystemClock.uptimeMillis();   // a cloud machine may take 20 s for these 8 s of the film's sound
+            double repeat = 0;
+            while (repeat <= SHELF_RESTS + 1 && android.os.SystemClock.uptimeMillis() - asked < 120_000) {
+                Emu.sleep(2000);
+                repeat = shelf(w, 2.65);
+            }
+            w.say("MEASURED  " + w.walk + ": looked at for " + (android.os.SystemClock.uptimeMillis() - asked) + " ms");
             w.shot("echo");
-            w.check(shelf(w, 2.65) > 4, "with Echo its repeat stands there");
-            w.check(shelf(w, 1) < 3, "and nothing before the tone");
+            w.check(repeat > SHELF_RESTS + 1, "with Echo its repeat stands there: " + repeat + " dp");
+            w.check(shelf(w, 1) < SHELF_RESTS, "and nothing before the tone");
         });
         w.end();
     }
@@ -183,12 +191,12 @@ public final class SoundWalkHeardTapeTest {
 
     private static void silent(SoundWalkRig w, double second, String when) throws Exception {
         double dp = wave(w, second);
-        w.check(dp < 4, when + ": silence at " + second + " s: " + dp + " dp");
+        w.check(dp < RESTS, when + ": silence at " + second + " s: " + dp + " dp");
     }
 
     private static void sounds(SoundWalkRig w, double second, String when) throws Exception {
         double dp = wave(w, second);
-        w.check(dp > 5, when + ": a wave at " + second + " s: " + dp + " dp");
+        w.check(dp > RESTS + 3, when + ": a wave at " + second + " s: " + dp + " dp");
     }
 
     /** 440 Hz for half a second at 2 s and at 5 s, silence else, on both sides. */

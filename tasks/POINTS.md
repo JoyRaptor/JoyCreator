@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 477 points**
+**Total open: 482 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
+| Studio | 131 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 88 |
+| FadCam freedom | 91 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **477** |
+| **Total** | **482** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (131)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -149,6 +149,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS | 1 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
+| STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (82)
 
@@ -303,7 +304,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (88)
+## FadCam freedom (91)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -354,6 +355,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
+| CAP-lengthlie | FIRST OF ALL: when a recording's last piece holds a single picture, PieceScan reads its sound part by the picture's clock and the app reads a wrong length (the file is right), in films of BOTH recorders. Read too short by over 0.5 s, holdClipsToTheirFilms (each time a project opens) and correctDurationFromPlayer cut that clip's end in the project, only a log line. Ruled 12-31: right clock, kept lists marked anew, a clip is shortened only if a second reading agrees, told and undoable; look for a way back for projects already cut | 3 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1536,3 +1538,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new STU-botmarks +2, STU-startdrag +2, STU-titleedge +1; STU-pipfilter 2 to 3. Total 468
 - 2026-12-31 CAP-soundhole told, 2 to 1; new STU-endadd +2. Total 469
 - 2026-12-31 Capture walk 2: six finds, +8. Total 477
+- 2026-12-31 new STU-giftrack +2. Total 479
+- 2026-12-31 new CAP-lengthlie +3. Total 482

@@ -42,6 +42,13 @@ public final class ShapedTape {
         return new ShapedTape(m);
     }
 
+    /** Frames {@code from} up to {@code to} of it, as a tape of its own. */
+    public ShapedTape cut(int from, int to) {
+        byte[][][] m = new byte[mip.length][][];
+        for (int b = 0; b < m.length; b++) if (mip[b] != null) m[b] = up(java.util.Arrays.copyOfRange(mip[b][0], from, to));
+        return new ShapedTape(m);
+    }
+
     /** New shaped values of a band from frame {@code from} on, in place (a sound that is read stretch by stretch). */
     public void put(int b, int from, float[] shaped) {
         byte[][] up = mip[b];
@@ -63,9 +70,12 @@ public final class ShapedTape {
     public static byte[][] buildBand(float[] band) {
         byte[] lvl0 = new byte[band.length];
         for (int i = 0; i < band.length; i++) lvl0[i] = quant(band[i]);
+        return up(lvl0);
+    }
 
+    private static byte[][] up(byte[] lvl0) {
         int levels = 1;
-        for (int len = band.length; len > MIN_LEVEL_LEN; ) {
+        for (int len = lvl0.length; len > MIN_LEVEL_LEN; ) {
             len = (len + 1) >> 1;
             levels++;
         }

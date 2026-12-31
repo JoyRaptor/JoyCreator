@@ -97,11 +97,9 @@ public final class StateWalkTakeSettingsTest extends StateWalkTakeCase {
     private int lasts;
 
     private File stop() throws Exception {
-        int seen = clock();
-        hit(R.id.capture_record);
-        int clock = stopped(seen, () -> !prefs.isRecordingInProgress() && !shown(byId(R.id.capture_time_pill)));
+        Stop stop = stopTake(false, false);
         File film = only();
-        lasts = finished(film, clock);
+        lasts = finished(film, stop);
         return film;
     }
 

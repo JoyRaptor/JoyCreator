@@ -245,6 +245,13 @@ public final class JoyBanner {
             layer.setClickable(false);
             ViewCompat.requestApplyInsets(layer);
             layer.writing = new BannerWriting(host, layer, clp, layer::room, kind.act != null ? Math.round(24 * d) : 0);
+            layer.follow = () -> {
+                // the Library opened under a message that was already up: "Saved" lay on its row Camera, Screen (12-31).
+                // Only ever up, and only when a row needs it: a message does not jump about.
+                int up = Math.max(rest, aboveButtons(host, d) - layer.getPaddingBottom());
+                if (up > clp.bottomMargin) { clp.bottomMargin = up; card.setLayoutParams(clp); }
+            };
+            host.getViewTreeObserver().addOnGlobalLayoutListener(layer.follow);
         };
         // (over a sheet the card stays solid: the still is of the screen under the sheet)
         final boolean over = BannerWindow.covered(a) && layer.standOver(a);
@@ -354,17 +361,24 @@ public final class JoyBanner {
         int above = Math.max(reach(host, host.findViewById(R.id.dialogkit_keep_clear)), reach(host, tabs));
         // (a row that has an id of its own is marked by its tag: the Capture room's, with the red button)
         above = Math.max(above, reach(host, host.findViewWithTag("dialogkit_keep_clear")));
+        // (the Library's rows of kinds, its search, and the buttons for several picked: always at its foot, taller with large letters)
+        above = Math.max(above, reach(host, host.findViewById(R.id.library_dock), 2 * host.getHeight() / 3));
+        above = Math.max(above, reach(host, host.findViewById(R.id.library_batch), 2 * host.getHeight() / 3));
         return above == 0 ? 0 : above + Math.round(8 * d);
     }
 
     /** How far up from the bottom of the screen {@code row} reaches, px; 0 when it is not there or not at the bottom. */
     private static int reach(@NonNull ViewGroup host, @Nullable View row) {
+        return reach(host, row, host.getHeight() / 3);     // (higher up: it floats beside what is picked)
+    }
+
+    private static int reach(@NonNull ViewGroup host, @Nullable View row, int most) {
         if (row == null || !row.isShown() || row.getHeight() == 0) return 0;
         int[] h = new int[2], r = new int[2];
         host.getLocationInWindow(h);
         row.getLocationInWindow(r);
         int above = h[1] + host.getHeight() - r[1];
-        return above <= 0 || above > host.getHeight() / 3 ? 0 : above;     // (higher up: it floats beside what is picked)
+        return above <= 0 || above > most ? 0 : above;
     }
 
     /**
@@ -464,6 +478,8 @@ public final class JoyBanner {
         Runnable onScreen;
         /** Keeps it off the line being written there. */
         @Nullable BannerWriting writing;
+        /** Lifts it off a row of buttons that came under it. */
+        @Nullable android.view.ViewTreeObserver.OnGlobalLayoutListener follow;
 
         Layer(@NonNull Context c) { super(c); }
 
@@ -491,6 +507,8 @@ public final class JoyBanner {
         void takeAway() {
             if (writing != null) writing.stop();
             writing = null;
+            if (follow != null && getParent() instanceof ViewGroup) ((ViewGroup) getParent()).getViewTreeObserver().removeOnGlobalLayoutListener(follow);
+            follow = null;
             if (over) BannerWindow.remove(this);
             else if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
             over = false;

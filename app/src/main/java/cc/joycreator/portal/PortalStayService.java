@@ -36,6 +36,7 @@ public final class PortalStayService extends Service {
     private static final String CHANNEL = "portal_stay";
     private static final int ID = 7721;
     private static final long LOOK_MS = 5_000;
+    private static final long OPENED_MS = 1_500;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable look = this::look;
@@ -62,6 +63,18 @@ public final class PortalStayService extends Service {
         } catch (RuntimeException e) {
             FLog.w("Portal", "stay connected could not start: " + e.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Joy Creator came to the front, whatever room it shows. After a restart of the phone or a force stop his other
+     * devices reach it from then on, and Joy Portal is connected already when he opens it. A little later, so that
+     * the start of the app itself is not slowed down; from the background Android would refuse it.
+     */
+    public static void appOpened(androidx.fragment.app.FragmentActivity a) {
+        if (!on(a)) return;
+        a.getWindow().getDecorView().postDelayed(() -> {
+            if (a.getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) begin(a);
+        }, OPENED_MS);
     }
 
     @Override

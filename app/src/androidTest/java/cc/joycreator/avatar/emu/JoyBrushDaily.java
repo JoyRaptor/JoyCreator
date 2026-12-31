@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.provider.MediaStore;
 import android.view.View;
 
+import com.fadcam.ui.faditor.transform.TransformOverlayView;
+
 import org.junit.After;
 
 import java.io.OutputStream;
@@ -25,27 +27,34 @@ abstract class JoyBrushDaily extends JoyBrushHands {
     /** The photo: portrait, a colour in each quarter, red and green above, blue and yellow below. */
     static final int PHOTO_W = 900, PHOTO_H = 1200;
 
-    private Uri photo;
+    private final java.util.List<Uri> photos = new java.util.ArrayList<>();
     private float[][] places;
 
     // ── the photo ──
 
     /** A photo among the phone's own, picked in the phone's own picker from the + of the layer column; it lies selected on the page. */
     void aPhoto() throws Exception {
+        aPhoto(c -> {
+            Paint p = new Paint();
+            int[] four = {RED, GREEN, BLUE, YELLOW};
+            for (int i = 0; i < 4; i++) {
+                p.setColor(four[i]);
+                c.drawRect(i % 2 * PHOTO_W / 2f, i / 2 * PHOTO_H / 2f, (i % 2 + 1) * PHOTO_W / 2f, (i / 2 + 1) * PHOTO_H / 2f, p);
+            }
+        });
+    }
+
+    /** The same with a photo of this look. */
+    void aPhoto(java.util.function.Consumer<Canvas> paints) throws Exception {
         String name = "Daily " + Long.toString(System.nanoTime() / 1000 % 100000000L, 36) + ".jpg";
         Bitmap b = Bitmap.createBitmap(PHOTO_W, PHOTO_H, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Paint p = new Paint();
-        int[] four = {RED, GREEN, BLUE, YELLOW};
-        for (int i = 0; i < 4; i++) {
-            p.setColor(four[i]);
-            c.drawRect(i % 2 * PHOTO_W / 2f, i / 2 * PHOTO_H / 2f, (i % 2 + 1) * PHOTO_W / 2f, (i / 2 + 1) * PHOTO_H / 2f, p);
-        }
+        paints.accept(new Canvas(b));
         ContentValues v = new ContentValues();
         v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
         v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
         v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/JoyTest");
-        photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        Uri photo = app.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        photos.add(photo);
         try (OutputStream o = app.getContentResolver().openOutputStream(photo)) { b.compress(Bitmap.CompressFormat.JPEG, 97, o); }
         for (String its : new String[]{"com.google.android.documentsui", "com.android.documentsui"}) Emu.shell("pm clear " + its);   // (it keeps an old list of what is recent, and the last folder it was in; only ever on an emulator)
         Emu.sleep(4000);
@@ -79,7 +88,7 @@ abstract class JoyBrushDaily extends JoyBrushHands {
 
     @After
     public void thePhotoGoes() {
-        if (photo != null) app.getContentResolver().delete(photo, null, null);
+        for (Uri photo : photos) app.getContentResolver().delete(photo, null, null);
     }
 
     // ── buttons ──
@@ -126,6 +135,60 @@ abstract class JoyBrushDaily extends JoyBrushHands {
         act(() -> drag(.2, .5, .78, .5));
     }
 
+    /** Words typed in the Text pop-up; its button is not pressed yet. */
+    void type(String words) throws Exception {
+        Emu.clickText("The words to place on the drawing", 15_000);
+        for (int i = 0; i < 24; i++) Emu.shell("input keyevent 67");
+        Emu.sleep(3000);
+        for (int i = 1; i <= words.length(); i++) {                                         // a letter at a time: the emulator's keyboard loses some of a burst
+            String so = words.substring(0, i);
+            Emu.shell("input text " + words.charAt(i - 1));
+            until(20_000, () -> Emu.focusedSays(so));
+        }
+        check(until(20_000, () -> Emu.focusedSays(words)), "\"" + words + "\" is typed");
+        Emu.sleep(1000);
+        shot("typed-" + words);
+    }
+
+    /** The layer of these words picked in the layer column; whether T then offers to change them. The pop-up is closed again. */
+    boolean offersChange(String words, String shot) throws Exception {
+        layers(true);
+        if (!layersSaid().contains("IN HAND \"T " + words)) press("T " + words + " — ");
+        Emu.sleep(1500);
+        layers(false);
+        press("Text: type words");
+        if (Emu.find("The words to place on the drawing", 15_000) == null) throw new AssertionError("T does not open");
+        Emu.sleep(1500);
+        boolean change = Emu.find("Change the words", 3000) != null;
+        shot(shot);
+        Emu.clickText("=Cancel", 5000);
+        Emu.sleep(2000);
+        return change;
+    }
+
+    /** The words and looks JoyBrush keeps on the layers. */
+    String kept() {
+        StringBuilder s = new StringBuilder();
+        try {
+            Object canvas = get(jb, "canvas");
+            for (Object l : (Iterable<?>) call(call(canvas, "getLayers"), "getLayers")) s.append(call(canvas, "layerText", (String) call(l, "getId"))).append('\n');
+        } catch (Exception e) { throw new AssertionError(e); }
+        return s.toString();
+    }
+
+    /** The round button dragged round the box's middle by {@code deg} against the clock. */
+    void turn(double cx, double cy, double deg) {
+        View box = seen(v -> v instanceof TransformOverlayView && ((TransformOverlayView) v).rotateHandlePosition(new float[2]));
+        if (box == null) throw new AssertionError("no box with a turn button");
+        float[] k = new float[2];
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> { ((TransformOverlayView) box).rotateHandlePosition(k); box.getLocationOnScreen(at); });
+        double x = k[0] + at[0], y = k[1] + at[1], a = Math.atan2(y - cy, x - cx) - Math.toRadians(deg), r = Math.hypot(x - cx, y - cy) * .8;
+        double w = screenBox().width(), h = screenBox().height();
+        log.append(String.format(Locale.ROOT, "the turn button is at %.0f,%.0f\n", x, y));
+        act(() -> drag(x / w, y / h, (cx + r * Math.cos(a)) / w, (cy + r * Math.sin(a)) / h));
+    }
+
     /** Does it, and waits until the page shows it (a slow phone takes its time); a page that never changes is the checks' to tell. */
     void act(Runnable r) {
         Bitmap was = Emu.screen().copy(Bitmap.Config.ARGB_8888, false);
@@ -167,6 +230,15 @@ abstract class JoyBrushDaily extends JoyBrushHands {
     }
 
     // ── what the page shows ──
+
+    /** The middle of the screen in many small places: words are small beside the page. */
+    int[] fine(String shot) throws Exception {
+        Bitmap b = look(shot);
+        int[] c = new int[120 * 200];
+        for (int i = 0; i < c.length; i++)
+            c[i] = b.getPixel((int) ((.16 + .64 * (i % 120) / 119) * b.getWidth()), (int) ((.2 + .65 * (i / 120) / 199) * b.getHeight())) | 0xFF000000;
+        return c;
+    }
 
     /** The colours at the same places of the drawing each time, wherever the view stands; 0 where a place is off the screen's middle. */
     int[] page(String shot) throws Exception {

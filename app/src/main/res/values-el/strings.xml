@@ -3005,7 +3005,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_image_inert_key">Δεν εφαρμόζεται ακόμα σε επικαλύψεις εικόνας — το κλειδί σου αποθηκεύεται, αλλά δεν θα επηρεάσει την προεπισκόπηση ή την εξαγωγή.</string>
     <string name="faditor_image_inert_fx">Δεν εφαρμόζεται ακόμα σε επικαλύψεις εικόνας — τα εφέ σου αποθηκεύονται, αλλά δεν θα επηρεάσουν την προεπισκόπηση ή την εξαγωγή.</string>
     <string name="faditor_image_fx_export_note">Το θόλωμα και άλλα εφέ που θέλουν δικό τους πέρασμα παραλείπονται — και στην εξαγωγή και εδώ.</string>
-    <string name="faditor_image_mask_export_note">Οι μάσκες σε εικόνα εφαρμόζονται όταν κάνεις εξαγωγή. Η προεπισκόπηση δείχνει ολόκληρη την εικόνα, εκτός αν η εικόνα έχει και εφέ, chroma key ή τρόπο ανάμειξης — τότε μασκάρεται και εδώ.</string>
     <string name="faditor_blend_normal">Κανονικό</string>
     <string name="faditor_blend_multiply">Πολλαπλασιασμός</string>
     <string name="faditor_blend_screen">Οθόνη</string>

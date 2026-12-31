@@ -196,6 +196,7 @@ file | hero | stays | lobby moments, made again
 file | export_spares | stays | spare copies of exports on this phone
 file | annotation_state.dat | stays | the state of a screen drawing that runs
 file | settings-before.json | stays | the settings before the last change on this phone
+file | joyportal | stays | what the sync tool did in the folder on this phone
 file | trash_metadata.json | stays | goes with the Trash
 file | crash | stays | a report that waits
 file | exitlogs | stays | a log

@@ -109,7 +109,8 @@ fn serve(inner: &Inner, talk: &Arc<Talk>, req: Id, quiet: bool, end: &AtomicBool
     // Held until this returns, however it returns.
     let _quiet = quiet.then(|| Quieted::new(inner)).flatten();
     tell(talk, req, ON);
-    let from = json!({"on": true, "id": hex(&talk.peer().0)});
+    let name = inner.peer(&talk.peer()).map(|p| p.name.as_str().to_owned());
+    let from = json!({"on": true, "id": hex(&talk.peer().0), "name": name, "own": own(inner, talk)});
     inner.emit("listened", from);
     let (mut buf, mut seq) = (Vec::new(), 0u32);
     let reason = loop {

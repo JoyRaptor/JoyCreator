@@ -2944,7 +2944,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_image_inert_key">تر اوسه د انځور پوښونو ته نه پلي کېږي — ستاسو کیلي خوندي ده، خو پر مخکتنه یا صادرولو اغېز نه لري.</string>
     <string name="faditor_image_inert_fx">تر اوسه د انځور پوښونو ته نه پلي کېږي — ستاسو اغېزې خوندي دي، خو پر مخکتنه یا صادرولو اغېز نه لري.</string>
     <string name="faditor_image_fx_export_note">تیاره کول او نورې اغېزې چې خپل ځانګړی پړاو غواړي پرېښودل کېږي — په صادرولو کې او دلته هم.</string>
-    <string name="faditor_image_mask_export_note">په انځور کې ماسکونه کله چې صادرول کوئ پلي کېږي. مخکتنه ټول انځور ښیي، مګر که انځور اغېزه، کروما کیلي یا د ګډولو حالت هم ولري — بیا دلته هم ماسک کېږي.</string>
     <string name="faditor_blend_normal">عادي</string>
     <string name="faditor_blend_multiply">ضرب</string>
     <string name="faditor_blend_screen">پرده</string>

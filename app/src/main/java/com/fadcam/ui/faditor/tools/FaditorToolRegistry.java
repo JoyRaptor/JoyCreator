@@ -109,6 +109,10 @@ public final class FaditorToolRegistry {
         add(t, "close_up", R.id.tool_close_up, R.id.tool_close_up_icon, R.id.tool_close_up_label,
                 ctx.getString(R.string.sound_closeup), "zoom_in",
                 FaditorTool.BindMode.CLICK, false);
+        // STU-w-soundin: another file in the place of the sound that is picked.
+        add(t, "replace_sound", R.id.tool_replace_sound, R.id.tool_replace_sound_icon, R.id.tool_replace_sound_label,
+                ctx.getString(R.string.studio_ui_replace), "find_replace",
+                FaditorTool.BindMode.CLICK, false);
         add(t, "silence", R.id.tool_silence, R.id.tool_silence_icon, R.id.tool_silence_label,
                 // cleaning_services, not auto_fix_high: that is Fix audio's wand. Same reason.
                 ctx.getString(R.string.faditor_tool_silence), "cleaning_services",
@@ -190,7 +194,7 @@ public final class FaditorToolRegistry {
             case "add_asset": case "sticker": case "text": case "sprites": case "captions":
             case "visualizer": case "transitions":
                 return GROUP_ADD;
-            case "audio": case "transcript": case "close_up": case "silence": case "fix_audio": case "beats":
+            case "audio": case "transcript": case "close_up": case "replace_sound": case "silence": case "fix_audio": case "beats":
                 return GROUP_SOUND;
             default:
                 return GROUP_PROJECT;

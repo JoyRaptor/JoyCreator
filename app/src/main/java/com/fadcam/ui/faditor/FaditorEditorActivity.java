@@ -56484,10 +56484,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private long getVideoDuration(@NonNull Uri videoUri) {
         // ── FFprobeKit (primary — reliable for fMP4) ────────────
         try {
-            String filePath = getFFprobePathForUri(videoUri);
-            com.arthenica.ffmpegkit.MediaInformationSession session =
-                    com.arthenica.ffmpegkit.FFprobeKit.getMediaInformation(filePath);
-            com.arthenica.ffmpegkit.MediaInformation info = session.getMediaInformation();
+            com.arthenica.ffmpegkit.MediaInformation info = !com.fadcam.ui.library.VideoLengths.ffprobeRuns() ? null
+                    : com.arthenica.ffmpegkit.FFprobeKit.getMediaInformation(getFFprobePathForUri(videoUri)).getMediaInformation();
             if (info != null) {
                 String durationStr = info.getDuration();
                 if (durationStr != null) {

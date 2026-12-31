@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
+import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.vislab.room.VisLabSession;
 import com.google.gson.JsonArray;
@@ -110,8 +111,8 @@ public final class ExportBesideLookTest {
             JsonObject look = null, made = null;
             for (JsonElement e : items) {
                 String path = e.getAsJsonObject().get("path").getAsString();
-                if (path.endsWith("/" + LOOK + ".vis.json")) look = e.getAsJsonObject();
-                if (film[0] != null && path.endsWith("/" + film[0])) made = e.getAsJsonObject();
+                if (Placement.nameOf(path).equals(LOOK + ".vis.json")) look = e.getAsJsonObject();
+                if (Placement.nameOf(path).equals(film[0])) made = e.getAsJsonObject();
             }
             w.check(look != null, "it holds the look: " + look);
             w.check(made != null, "it holds the film: " + made);
@@ -146,7 +147,7 @@ public final class ExportBesideLookTest {
         try {   // this test's own files go to the folder's Trash
             JoyFolder jf = JoyFolderHome.open(w.app);
             for (FolderIndex.Item it : new java.util.ArrayList<>(jf.index.items())) {
-                if (it.path.endsWith("/" + LOOK + ".vis.json") || film[0] != null && it.path.endsWith("/" + film[0])) jf.trashMany(Collections.singletonList(it.path), System.currentTimeMillis());
+                if (Placement.nameOf(it.path).equals(LOOK + ".vis.json") || Placement.nameOf(it.path).equals(film[0])) jf.trashMany(Collections.singletonList(it.path), System.currentTimeMillis());
             }
             jf.saveIndex();
         } catch (Exception e) {

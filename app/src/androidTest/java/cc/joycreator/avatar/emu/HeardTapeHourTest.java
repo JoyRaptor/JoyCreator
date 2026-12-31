@@ -20,6 +20,7 @@ import com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped;
 import com.fadcam.ui.faditor.waveform.TapeWaveformStyle;
 
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -113,11 +114,8 @@ public final class HeardTapeHourTest {
         say("MEASURED  a knob moved for 4 s: " + steps + " steps, and right again " + t + " ms after the finger was lifted");
         Assert.assertTrue("the tape follows a moving knob", slow || steps >= 2);
         Assert.assertTrue("and has its last word", t >= 0);
-        if (slow) {
-            say("INFO  a slow machine; the whole hour is left out");
-            ui(() -> { cache.shutdown(); return null; });
-            return;
-        }
+        if (slow) ui(() -> { cache.shutdown(); return null; });
+        Assume.assumeTrue("SKIPPED: a slow machine; the whole hour would take too long", !slow);
 
         t = until(s -> s[1] != s[0] && s[1].raw.growing == null, 500_000);
         say(String.format(Locale.US, "MEASURED  the whole hour heard %.1f s after that", t / 1000.0));

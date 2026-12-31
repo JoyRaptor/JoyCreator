@@ -5,6 +5,17 @@
 # key map, speed strip curve, motion and placement (DOC-1d/e/q, on the markdoc engine); the recorder's once-per-take start gate. Plain javac, no Gradle.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+
+# The switch that holds the pictures back until a take is closed (tests only) stands off in the app: it is declared without a value,
+# the two recorders heed it, and nothing outside the emulator's tests names it.
+late=$(grep -rhE 'picturesLateForTest' app/src/main --include=*.java | sed 's/^ *//; s/\r$//' | LC_ALL=C sort; grep -rlE 'picturesLateForTest' app/src --include=*.java | grep -vE '^app/src/(main|androidTest)/' || true)
+want='if (filmless || EngineWait.picturesLateForTest) return;
+public static volatile boolean picturesLateForTest;
+while (EngineWait.picturesLateForTest && !over) android.os.SystemClock.sleep(20);'
+if [ "$late" != "$want" ]; then
+  echo "FAIL the app itself touches the tests' late pictures:"; echo "$late"; exit 1
+fi
+echo "ok   the pictures come when they are ready in the app"
 OUT=$(mktemp -d)
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) OUT=$(cygpath -w "$OUT");; esac
 P=app/src/main/java/com/fadcam/ui/capture/prompter

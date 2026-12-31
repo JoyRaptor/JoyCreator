@@ -1419,7 +1419,7 @@ public class GLRecordingPipeline implements CameraFilm {
             FLog.d(TAG, "Muxer is null, skipping drainEncoder");
             return;
         }
-        if (filmless) return;
+        if (filmless || EngineWait.picturesLateForTest) return;
 
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         try {

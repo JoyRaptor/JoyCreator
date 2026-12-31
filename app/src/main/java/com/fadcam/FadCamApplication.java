@@ -10,6 +10,13 @@ import android.content.Intent;
 import android.content.ComponentName;
 
 public class FadCamApplication extends Application implements LifecycleObserver {
+    /** Before anything of the app runs, content providers too: any process but the app's own only visits the Joy Creator folder. */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        com.fadcam.joyfolder.android.JoyFolderHome.guest = !com.fadcam.utils.AppProcess.isMain(base);
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -58,6 +65,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         cc.joycreator.record.AfterKill.onAppStart(this);         // a take the app died in: it no longer says it films
         com.fadcam.services.EmptyTake.onAppStart(this);          // a take the app died in before any film was written
         cc.joycreator.foldergone.GoneLook.onAppStart(this);      // FOLDER-delete: first on the folder's thread, before anything is written there
+        com.fadcam.ui.library.LibraryArrivals.onAppStart(this);  // LIB-indexrace: an export that ended while the app was closed goes on the folder's list
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
     }

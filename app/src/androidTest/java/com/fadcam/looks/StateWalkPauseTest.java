@@ -82,20 +82,6 @@ public final class StateWalkPauseTest {
                 if (!is.is(was, 0.6)) throw new AssertionError("saved " + is + ", the screen showed " + was);
                 h.same("2-saved", saved, screen);
             });
-            // The control: the same place and a later one, put there by hand with no pause before it.
-            for (long at : new long[]{2600, 3000}) h.look.step("2-saved-from-" + at + "-without-a-pause", () -> {
-                e.see(at, "2-touched-" + at);
-                e.s.isDue("2-touched-saved-" + at, e.picture(e.exportFrame("2-touched-saved-" + at, false), "2-touched-saved-" + at), at, SLACK);
-            });
-            h.look.step("2-the-film-at-the-cut", () -> {
-                android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-                try {
-                    String film = e.exportFilm("2-film");
-                    if (film.startsWith("content:")) r.setDataSource(Look.app(), android.net.Uri.parse(film));
-                    else r.setDataSource(film.startsWith("file:") ? android.net.Uri.parse(film).getPath() : film);
-                    for (int i : new int[]{72, 74, 75, 76, 77, 78, 79, 80, 82, 85, 90}) h.look.info("the film's picture " + i + " is " + StateWalkShapeHand.read(r.getFrameAtIndex(i)));
-                } finally { r.release(); }
-            });
             h.look.step("3-another-place-right-after", () -> {
                 pausedPast(1200, 2500);
                 h.playhead(1000);

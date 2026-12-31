@@ -3282,6 +3282,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /**
+     * After a clip's length changed where it stands (trim, loop): the picture is the playhead's again. The player was left
+     * on the edited clip's first frame ({@link FaditorPlayerManager#updateTrimBounds}), whatever the playhead stood on.
+     * The selected clip stays selected, so its handles stay under the finger.
+     *
+     * @param onePlayer whether one player held the whole film before the edit
+     */
+    private void filmBackAtPlayhead(boolean onePlayer) {
+        Timeline tl = project.getTimeline();
+        long head = editorTimeline.getPlayheadPositionMs();
+        int at = PreviewClock.clipAt(tl, head);
+        if (at < 0) return;
+        Clip home = tl.getClip(at);
+        long local = PreviewClock.seekMediaMs(tl, at, head);
+        if (playerManager.isGapless() && !home.isImageClip() && !home.isGeneratedSlide()) {
+            playerManager.setExactSeek(true);
+            playerManager.loadClip(home, local);
+            playerManager.setExactSeek(false);
+            updatePreviewTransforms();
+            return;
+        }
+        // The edit took the one player away (a Still): the single-clip player holds nothing yet.
+        if (onePlayer && !playerManager.isGapless() && at == selectedClipIndex && !home.isImageClip()
+                && !home.isGeneratedSlide()) {
+            loadClipForPlayback(home, local);
+            playerManager.setPlaybackSpeed(home.getSpeedMultiplier(), home.isPitchCompensationEnabled());
+        }
+        seekForTheEditor(head);
+    }
+
     /** A film that was down to one clip has more again (Redo, a delete undone): one player for all of it, where it can. */
     private boolean backToOnePlayer(@NonNull String homeClipId, long local, boolean playOn) {
         if (playerManager == null || playerManager.isGapless()) return false;
@@ -4435,7 +4465,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // bake kicked before this resize discards its stale auto-promote (the old
                     // resize-revert race the parking commit called out).
                     rebuildGeneration++;
+                    boolean onePlayer = playerManager.isGapless();
                     playerManager.updateTrimBounds(clip);
+                    filmBackAtPlayhead(onePlayer);
                     playerManager.setExactSeek(false);
                 }
                 // PARKED: kickReverseBakeIfNeeded is a no-op while Clip.PING_PONG_PARKED (no bake is
@@ -11279,7 +11311,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // RANK-1c: a user loop edit rebuilds the playlist — advance the generation so any
             // in-flight bake kicked before this edit discards its stale auto-promote.
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
         }
         // L2: if this made the clip PING_PONG, kick the off-main reverse bake now; when it lands it
         // rebuilds the gapless playlist for a TRUE reverse leg (until then, forward-tail fallback).
@@ -11316,7 +11350,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!clip.isImageClip()) {
             // RANK-1c: user loop edit → advance the rebuild generation (see applyLoopMode).
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
         }
         // L2: extendLoop doesn't change the trim range (only before/after ms), so the reverse-bake
         // key is unchanged — but if this clip is PING_PONG and not yet baked, ensure a bake is in
@@ -11898,32 +11934,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * NEVER per slider tick, which would thrash the engine), re-bake the snapshot through the SAME
      * funnel structural edits use ({@link #resyncGaplessAfterStructuralEdit} → {@code
      * rebuildGaplessResumingAt}): it no-ops off the gapless path, bumps {@code rebuildGeneration},
-     * and homes the playhead to the edited clip preserving play/pause.</p>
-     *
-     * <p>Homes at the still-current SOURCE position, the unit the engine's seekInClip takes, so
-     * the same source frame stays on screen instead of jumping.</p>
+     * and homes the player to the playhead's own frame, preserving play/pause.</p>
      *
      * <p>No-op on the legacy single-clip path: there {@code setPlaybackSpeed} applies live via
      * {@code player.setPlaybackParameters} and needs no rebuild — leaving that path untouched.</p>
      */
     private void commitClipSpeedToGaplessEngine(@Nullable Clip clip) {
         if (clip == null || playerManager == null || !playerManager.isGapless()) return;
-        // Home to the clip the PLAYHEAD is actually in, which is not necessarily the clip
-        // whose speed was edited: the sheet stays open across a scrub (the other drawers
-        // deliberately track it), so the user can move the playhead into another segment
-        // before dismissing. lastSourcePositionInSegmentMs then belongs to THAT segment, and
-        // homing it against the edited clip would land at an unrelated offset — a visible
-        // jump. In the ordinary case the two are the same clip and this is unchanged.
-        Clip home = getSelectedClip();
-        if (home == null) home = clip;
-        // lastSourcePositionInSegmentMs is a SOURCE-domain offset from the clip's in-point
-        // (see updateCurrentTimeDisplay), and the engine's seekInClip takes SOURCE ms too (see
-        // GaplessSeekMap: "timeline ms x speed"). It used to be divided by the speed first, so
-        // committing 1.5x mid-clip re-homed the video a third of the way back and yanked the
-        // playhead (and every audio lane following it) backwards. Passed as is, the same frame
-        // stays on screen.
+        // Home to the PLAYHEAD's own clip and moment (STU-prevblack). It was the selected clip at the source time shown
+        // before the edit: a clip made faster can end before the playhead, which is in the next clip by then, and the
+        // preview stayed on the old clip's frame while the film has the next one there. While it plays the two agree: the
+        // clock already reads the player at the new speed. The unit is film ms, as the engine's seekInClip takes.
+        Timeline tl = project.getTimeline();
+        long head = editorTimeline.getPlayheadPositionMs();
+        int at = PreviewClock.clipAt(tl, head);
+        if (at < 0) return;
         boolean wasPlaying = playerManager.getPlayWhenReady();
-        resyncGaplessAfterStructuralEdit(home.getId(), lastSourcePositionInSegmentMs, wasPlaying);
+        resyncGaplessAfterStructuralEdit(tl.getClip(at).getId(), PreviewClock.seekMediaMs(tl, at, head), wasPlaying);
+        playerManager.syncGaplessCurrentClip(tl.getClip(at));
+        updatePreviewTransforms();
     }
 
     /**
@@ -20259,7 +20288,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // RANK-1c: trim-edge drag rebuilds the playlist — advance the generation so a
             // bake kicked before this drag discards its stale auto-promote.
             rebuildGeneration++;
+            boolean onePlayer = playerManager.isGapless();
             playerManager.updateTrimBounds(clip);
+            filmBackAtPlayhead(onePlayer);
             // Restore fast keyframe seeking for normal scrubbing (we forced
             // EXACT during the trim-edge preview) and land on the new in-frame.
             playerManager.setExactSeek(false);

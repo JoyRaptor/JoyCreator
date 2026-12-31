@@ -4,13 +4,17 @@ import android.app.Activity;
 import android.content.pm.ComponentInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.view.TextureView;
 import android.view.View;
 import android.widget.EditText;
 
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.PlayerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -203,7 +207,10 @@ public final class ExportBesideLookTest {
         w.check(missing.length() == 0, "Watch, Share and Show in Library are there within 10 s of \"Export complete\"; not there: " + missing);
     }
 
-    /** Watch, touched: the app's player comes up with this very film, reads it whole and has its picture. */
+    /**
+     * Watch, touched: the app's player comes up with this very film, reads it whole, and its picture is on the screen: grey with
+     * stripes from the start, red from 2 to 6 s (the project of {@link SoundWalkRig}). "Ready" alone would pass on a black player.
+     */
     private static void watch(SoundWalkRig w, String film) throws Exception {
         try {
             w.tap(R.id.export_btn_watch);
@@ -222,7 +229,19 @@ public final class ExportBesideLookTest {
                     + p.getDuration() + " ms long, at " + p.getCurrentPosition() + " ms, trouble " + p.getPlayerError());
             w.check(ready, "it opens there: " + now);
             w.check(Math.abs(SoundWalkRig.ui(p::getDuration) - 8000) < 500, "whole, 8 s of it: " + now);
+            long from = SystemClock.uptimeMillis();
+            String lit = null, red = null;
+            while (red == null && SystemClock.uptimeMillis() - from < 30_000) {
+                int[] got = SoundWalkRig.ui(() -> onScreen(up[0], p));
+                String when = (SystemClock.uptimeMillis() - from) + " ms after it was ready, the film at " + got[2] + " ms";
+                if (lit == null && got[0] >= 50) lit = when;
+                if (got[1] >= 50) red = when;
+                else Emu.sleep(100);
+            }
             w.shot("watched");
+            w.say("INFO  its first picture on the screen: " + lit);
+            w.check(lit != null, "its picture is on the screen");
+            w.check(red != null, "and it runs on to the red part (2 to 6 s): " + red);
         } finally {   // back to "Export complete", and to the editor
             SoundWalkRig.ui(() -> {
                 for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) if (a instanceof PlayerActivity) a.finish();
@@ -230,5 +249,20 @@ public final class ExportBesideLookTest {
             });
             w.backFromExport();
         }
+    }
+
+    /** What the player shows now: the share of its picture that is not black and the share that is red, in percent, and the film's time. */
+    private static int[] onScreen(PlayerActivity a, ExoPlayer p) {
+        Bitmap b = ((TextureView) ((PlayerView) a.findViewById(R.id.player_picture)).getVideoSurfaceView()).getBitmap(64, 36);
+        int lit = 0, red = 0;
+        if (b != null) {
+            for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) {
+                int c = b.getPixel(x, y);
+                if (Color.red(c) + Color.green(c) + Color.blue(c) > 90) lit++;
+                if (Color.red(c) > 150 && Color.green(c) < 90 && Color.blue(c) < 90) red++;
+            }
+            b.recycle();
+        }
+        return new int[]{lit * 100 / (64 * 36), red * 100 / (64 * 36), (int) p.getCurrentPosition()};
     }
 }

@@ -66,8 +66,9 @@ public final class StillToLayerWalkTest {
                     in = Math.max(in, r);
                 } else if (s < 3.9 || s > 6.1) out = Math.max(out, r);
             }
-            w.check(in > 0.01, "the exported film shows it in its 2 s: " + in + " of the picture is red");
-            w.check(out < 0.01, "and nowhere else: " + out);
+            // The test film has a little red of its own, about a hundredth of the picture.
+            w.check(in > out + 0.02, "the exported film shows it in its 2 s: " + in + " of the picture is red, " + out + " outside them");
+            w.check(out < 0.02, "and nowhere else: " + out);
         });
         w.step("one Undo", () -> {
             w.undo();

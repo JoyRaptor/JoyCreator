@@ -41,8 +41,8 @@ public final class SoundWalkCleanUpTest {
             Emu.sleep(2000);
             w.shot("preview");
             w.check(w.look(v -> SoundWalkRig.says(v, "=Apply to the whole clip"), 5000) != null, "the preview of about 5 s is up");
-            w.tap("=Before");
-            w.tap("=After");
+            w.tap("Switch between the sound as it was and cleaned up");
+            w.shot("before");
             w.tap("=Cancel");
             w.check(!on(w) && w.look(v -> SoundWalkRig.says(v, "=Apply to the whole clip"), 1000) == null, "Cancel leaves the sound as it was");
         });
@@ -51,7 +51,8 @@ public final class SoundWalkCleanUpTest {
             w.addEffect("Remove background noise");
             Emu.sleep(2000);
             w.tap("=Apply to the whole clip");
-            Assert.assertTrue("the cleaned copy plays", SoundWalkRig.until(15_000, () -> on(w)));
+            for (int i = 0; i < 30 && !on(w); i++) Emu.sleep(500);
+            Assert.assertTrue("the cleaned copy plays", on(w));
             w.shot("applied");
             w.addEffect("Remove room echo");
             Emu.sleep(1000);

@@ -81,6 +81,8 @@ final class SoundWalkRig {
     /** Mean difference of a picture's colours, of 255, that a second encode may make. */
     static final double PICTURE_TOLERANCE = 4;
     private static final double[] LOOKED_AT = {1.25, 2.55, 3.75, 4.25, 5.55, 7.45};
+    /** How far from those moments a picture may be, in s: at the cut the emulator drops several in a row. */
+    private static final double NEAR = 0.51;
     private static final int RATE = 44100;
     /** Ten pictures a second: the cloud's emulator needs about a second to export one. */
     static final int FPS = 10;
@@ -746,7 +748,7 @@ final class SoundWalkRig {
                 x.selectTrack(i);
                 while (x.getSampleTime() >= 0) {
                     pictures++;
-                    for (double s : LOOKED_AT) if (Math.abs(x.getSampleTime() / 1e6 - s) < 0.31) looks.put(x.getSampleTime(), null);
+                    for (double s : LOOKED_AT) if (Math.abs(x.getSampleTime() / 1e6 - s) < NEAR) looks.put(x.getSampleTime(), null);
                     if (!x.advance()) break;
                 }
                 x.unselectTrack(i);
@@ -872,12 +874,12 @@ final class SoundWalkRig {
             // The emulator's encoder leaves out a picture now and then, not always the same one: the nearest that both films have.
             Long one = null, two = null;
             for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
-                if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - LOOKED_AT[i]) < 0.31
+                if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - LOOKED_AT[i]) < NEAR
                         && (one == null || Math.abs(t / 1e6 - LOOKED_AT[i]) < Math.abs(one / 1e6 - LOOKED_AT[i]))) { one = t; two = u; }
             }
             double d = one == null ? 255 : differs(was.looks.get(one), now.looks.get(two));
             s.append(String.format(Locale.US, " %.2f s: %.1f", one == null ? LOOKED_AT[i] : one / 1e6, d));
-            if (one == null) s.append(" (no picture that both films have within 0.3 s: " + was.looks.keySet() + " / " + now.looks.keySet() + ")");
+            if (one == null) s.append(" (no picture that both films have within half a second: " + was.looks.keySet() + " / " + now.looks.keySet() + ")");
             if (d <= PICTURE_TOLERANCE) continue;
             ok = false;
             if (one == null || was.looks.get(one) == null || now.looks.get(two) == null) continue;
@@ -917,8 +919,10 @@ final class SoundWalkRig {
 
     /** An effect picked in the Effects page; the picker is opened first when the clip has cards already. */
     void addEffect(String name) throws Exception {
-        if (look(v -> says(v, name + ". "), 1500) == null) tap("Add an effect or clean-up to this clip");
-        tap(name + ". ");
+        // From the front of its label: "Echo. " is also the end of "Remove room echo. ", a clean-up.
+        Predicate<View> chip = v -> v.getContentDescription() != null && v.getContentDescription().toString().startsWith(name + ". ");
+        if (look(chip, 1500) == null) tap("Add an effect or clean-up to this clip");
+        tap(see(name, chip, 5000));
         Emu.sleep(700);
     }
 

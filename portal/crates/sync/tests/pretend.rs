@@ -49,6 +49,7 @@ struct Node { ino: u64, what: u64, mtime: i64 }
 struct Fs { files: BTreeMap<String, (String, Node)>, dirs: BTreeMap<String, String>, taken: BTreeMap<u64, Node>, staged: BTreeSet<u64>, /** What the engine took away or renamed: where it lay, what it was, where to, and whether it had lain there longer than a moment. */ did: Vec<(String, u64, Option<String>, bool)>, /** Where it did anything to a file that lay there. */ touched: BTreeSet<String>, /** The names that a person gave to a file, by key. */ folk: BTreeSet<String> }
 #[derive(Clone)]
 struct World {
+    /** Old names of cut-off renames that nobody can tell anything about. */ unsure: BTreeSet<String>,
     name: usize, fs: Fs, undo: Vec<Fs>, saved: (Core, Vec<(u64, Op)>), durable: (Core, Vec<(u64, Op)>), mirror: Core,
     /// What this device wrote down about what happened.
     /** The list of what happened, page by page, how much of it was looked through, and how short it was since because of crashes. */ pages: Vec<(u64, Vec<Step>, Notes)>, /** What it says that the engine did itself, by page. */ traces: Vec<(u64, Vec<Trace>)>, looked: usize, low: usize, known: Noted,
@@ -148,7 +149,7 @@ impl World {
                 let pre = format!("{d}/");
                 if key(to).starts_with(&pre) || !mkdirs(self, to) { return; }
                 self.say(format!("renames folder {d} to {to}"));
-                for f in self.fs.files.keys().filter(|f| f.starts_with(&pre)).cloned().collect::<Vec<_>>() { let (p, n) = self.fs.files.remove(&f).unwrap(); self.unknown(&f); if !self.saved.0.index.contains_key(&f) { self.book.borrow_mut().twice.insert(n.what); } self.vacated.insert(f, n.what); self.person_puts(&format!("{to}{}", &p[d.len()..]), n); }
+                for f in self.fs.files.keys().filter(|f| f.starts_with(&pre)).cloned().collect::<Vec<_>>() { let (p, n) = self.fs.files.remove(&f).unwrap(); self.unknown(&f); if !self.saved.0.index.contains_key(&f) { self.book.borrow_mut().twice.insert(n.what); } self.vacated.insert(f, n.what); let p = format!("{to}{}", &p[d.len()..]); self.fs.folk.insert(key(&p)); self.person_puts(&p, n); }
                 for x in self.fs.dirs.keys().filter(|x| **x == d || x.starts_with(&pre)).cloned().collect::<Vec<_>>() { let p = self.fs.dirs.remove(&x).unwrap(); let p = format!("{to}{}", &p[d.len()..]); self.fs.dirs.insert(key(&p), p); }
             }
             92..95 => { let now = self.now(); let now = self.time(now); if let Some((p, n)) = self.fs.files.get_mut(&k) { n.mtime = now; let p = p.clone(); self.say(format!("touches {p}")); } }
@@ -404,6 +405,15 @@ impl Case {
         } else { w.durable = w.saved.clone(); w.late_durable = w.late_saved.clone(); }
         w.late = w.late_saved.clone();
         w.undo.clear();
+        // A rename was cut off, the old name is gone, and another file lies under the new one. Either it was done and a person put
+        // something in its place since, or a person did both: nobody can tell, so nothing has to be said of it.
+        for (_, op) in &w.saved.1 { if let Op::Rename { from, to, .. } = op {
+            let other = |e: &Entry| w.fs.files.get(&key(to)).is_some_and(|f| f.1.ino != e.stat.ino) && !w.fs.files.contains_key(from);
+            if w.saved.0.index.get(from).is_some_and(other) { w.unsure.insert(from.clone()); }
+            // the very same contents, put there by a person: whoever follows the name finds the right file
+            let same = w.saved.0.index.get(from).is_some_and(|e| w.fs.files.get(&key(to)).is_some_and(|f| f.1.what == what(&e.hash)));
+            if same && w.unsure.contains(from) { w.fs.folk.insert(key(to)); }
+        } }
         w.say(if power { "POWER CUT, starts again".into() } else { "starts again".into() });
         for _ in 0..200 {
             let life = self.life();
@@ -488,7 +498,7 @@ fn world(seed: u64, flaw: Flaw, tight: bool, wild: bool, asks: bool) -> Result<[
     let names: BTreeMap<u64, String> = (1..9).map(|i| (i, format!("D{i}"))).collect();
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, young: long_ago.then(BTreeSet::new), ..Default::default() };
-        let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: seed.rotate_left(23).is_multiple_of(3), coarse: r(5) == 0,
+        let w = World { unsure: BTreeSet::new(), name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: seed.rotate_left(23).is_multiple_of(3), coarse: r(5) == 0,
             drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         if asks { c.portion = [(usize::MAX, Duration::MAX), (1, Duration::ZERO), (3, Duration::ZERO)][r(3)]; }
@@ -676,7 +686,7 @@ fn wrong_record(e: &Engine<World>) -> Option<String> {
     for t in w.traces.iter().flat_map(|p| &p.1) { said.entry(key(&t.path)).or_default().push(t); }
     let did: BTreeMap<String, &(String, u64, Option<String>, bool)> = w.fs.did.iter().filter(|d| d.3).map(|d| (key(&d.0), d)).collect();
     for (k, d) in &did {
-        if w.fs.files.contains_key(k) || coming.contains(k) { continue; }
+        if w.fs.files.contains_key(k) || coming.contains(k) || w.unsure.contains(k) { continue; }
         let Some(t) = said.get(k) else { return Some(format!("{} ({}) went to {:?}, and nothing says so", d.0, d.1, d.2)) };
         if d.2.is_some() && t.iter().all(|t| t.to.is_none()) { return Some(format!("{} ({}) got the name {:?}, and is said to be taken away", d.0, d.1, d.2)); }
     }
@@ -898,6 +908,7 @@ const NOTICED: &[(u64, u32, Kind, &str)] = &[
     (6333281369652925656, 108, Any(false, false, false), "what was renamed here just before a power cut is in the record, also if the notebook knows nothing of that page"),
     (14827808392524739349, 109, Any(false, false, true), "a second version that was away at a power cut and lies here under another name: the record says so"),
     (2375207503894005333, 110, Calm(false, false, true), "whoever keeps contents that somebody else took out of the file did not make them"),
+    (15146574640517743733, 111, Any(false, false, true), "a rename that was cut off is not claimed when another file lies there"),
 ];
 #[test]
 fn every_rule_is_needed() {
@@ -948,7 +959,7 @@ fn copy_world(seed: u64, flaw: Flaw, asks: bool, many: bool) -> Result<u64, Stri
     let helps = r(2) == 0; // whether people do anything in the copies
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: d == 0 && !many, kept: d < g && many, keep: d >= g, joining: d >= g, ..Default::default() };
-        let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: if d >= g && !helps { 0 } else { race }, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
+        let w = World { unsure: BTreeSet::new(), name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: if d >= g && !helps { 0 } else { race }, busy, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
             drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: r(2) == 0, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         c.start(d, false);

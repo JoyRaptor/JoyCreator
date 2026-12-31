@@ -203,6 +203,8 @@ pub struct RealDisk {
     pub diary: Diary,
     /// What this program itself took away or renamed here in that time, the oldest first, and when.
     pub traces: Vec<(i64, Trace)>,
+    /// Those of them that the notebook did not know at the start. What they tell of is found once more then, and is not said twice.
+    cut: Vec<Trace>,
     pages: Option<File>,
     page: u64,
     notes: Noted,
@@ -251,7 +253,8 @@ fn mark(s: &Step) -> u64 { match (s.by, s.life) { (0, 0) => 0, (0, l) => 0x4000 
 /// Reads the list, up to the first thing in it that is damaged, or that the notebook does not know after a crash, and opens it for writing.
 /// Of what the notebook does not know only that stays which this program did to the files here: it was done all the same.
 /// What is older than half a year goes, now and then.
-fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>)> {
+/// Also given: how many pages at the end the notebook does not know.
+fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>, usize)> {
     let mut all = fs::read(at).unwrap_or_default();
     if !all.starts_with(DIARY) { if !all.is_empty() { let _ = sys::rename_over(at, &at.with_extension("before")); } all = DIARY.to_vec(); }
     let (mut pages, mut good, mut at_end): (Vec<Page>, usize, usize) = (vec![], DIARY.len(), DIARY.len());
@@ -264,7 +267,7 @@ fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>)> {
     }
     more.retain(|p| p.traces.as_ref().is_some_and(|t| !t.is_empty()));
     let old = now() - REMEMBER;
-    let anew = !more.is_empty();
+    let (anew, unknown) = (!more.is_empty(), more.len());
     pages.append(&mut more);
     let aged = pages.iter().any(|p| p.when < old - REMEMBER / 6);
     if aged {
@@ -283,7 +286,7 @@ fn open_diary(at: &Path, known: u64) -> io::Result<(File, Vec<Page>)> {
     let mut f = File::options().write(true).open(at)?;
     f.set_len(good as u64)?;
     f.seek(SeekFrom::End(0))?;
-    Ok((f, pages))
+    Ok((f, pages, unknown))
 }
 fn packed<T: Serialize>(c: &T) -> io::Result<Vec<u8>> {
     let b = postcard::to_stdvec(c).map_err(io::Error::other)?;
@@ -396,21 +399,23 @@ impl RealDisk {
         let afresh = side.join("afresh").exists();
         let mut d = RealDisk {
             numbers: sys::numbers(&root), root, side, id, tally_at: tally_at.into(), book, size: good, base: good, strict, odd_names: HashMap::new(), exact: HashSet::new(), fresh_past: BTreeSet::new(), past, new_past: BTreeSet::new(),
-            clock, afresh, noted: 0, odd: core.odd.clone(), dirs: core.dirs.clone(), plans: plans.clone(), unsynced: vec![], dirty: BTreeSet::new(), hollow: BTreeSet::new(), came: HashMap::new(), opened: 0, short_of_room: 0, rest: if cfg!(windows) { (40_000_000, 300_000_000) } else { (150_000_000, 2_000_000_000) }, names: core.names.clone(), joining: core.joining, told: None, diary: Diary::default(), traces: vec![], pages: None, page: core.pages, notes: Noted::default(), alone: core.alone.clone(), fit: HashMap::new(), _hold: hold,
+            clock, afresh, noted: 0, odd: core.odd.clone(), dirs: core.dirs.clone(), plans: plans.clone(), unsynced: vec![], dirty: BTreeSet::new(), hollow: BTreeSet::new(), came: HashMap::new(), opened: 0, short_of_room: 0, rest: if cfg!(windows) { (40_000_000, 300_000_000) } else { (150_000_000, 2_000_000_000) }, names: core.names.clone(), joining: core.joining, told: None, diary: Diary::default(), traces: vec![], cut: vec![], pages: None, page: core.pages, notes: Noted::default(), alone: core.alone.clone(), fit: HashMap::new(), _hold: hold,
         };
         // the folder is kept all the same if this list cannot be
         // an old notebook that somebody put back does not know what happened since, but that is no reason to forget it
         let old = fs::read_to_string(&d.tally_at).ok().and_then(|s| s.trim().parse::<u64>().ok()).is_some_and(|n| n > core.count);
-        if let Ok((f, pages)) = open_diary(&d.side.join("diary"), if old { u64::MAX } else { core.pages }) {
+        if let Ok((f, pages, unknown)) = open_diary(&d.side.join("diary"), if old { u64::MAX } else { core.pages }) {
             d.pages = Some(f);
             core.pages = core.pages.max(pages.iter().map(|p| p.n).max().unwrap_or(0));
-            for p in pages {
+            let sure = pages.len().saturating_sub(unknown);
+            for (i, p) in pages.into_iter().enumerate() {
                 d.diary.add(p.when, &p.steps, &mark);
                 let own = 0x4000 | mark_of(core.me);
                 let traces = p.traces.unwrap_or_else(|| p.steps.iter().filter(|s| (mark(s) != own || s.undoes != 0) && !(s.left && s.now.is_none())).filter_map(|s| {
                     let was = s.was.as_ref().filter(|w| s.now.as_ref().is_none_or(|n| n.path != w.path))?;
                     Some(Trace { path: d.lies_at(&was.path), to: s.now.as_ref().map(|n| d.lies_at(&n.path)), size: was.size, mtime: was.mtime })
                 }).collect());
+                if i >= sure { d.cut.extend(traces.iter().cloned()); }
                 d.traces.extend(traces.into_iter().map(|t| (p.when, t)));
                 d.notes.take(p.notes);
             }
@@ -933,7 +938,10 @@ impl Disk for RealDisk {
     fn tally(&mut self) -> Res<u64> { Ok(fs::read_to_string(&self.tally_at).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0)) }
     fn noted(&mut self, _pages: u64) -> Noted { self.notes.clone() }
     fn note(&mut self, page: u64, steps: &[Step], traces: &[Trace], notes: Notes) -> Res<()> {
-        let traces: Vec<Trace> = traces.iter().map(|t| Trace { path: self.lies_at(&t.path), to: t.to.as_ref().map(|to| self.lies_at(to)), ..t.clone() }).collect();
+        let mut traces: Vec<Trace> = traces.iter().map(|t| Trace { path: self.lies_at(&t.path), to: t.to.as_ref().map(|to| self.lies_at(to)), ..t.clone() }).collect();
+        for c in std::mem::take(&mut self.cut) {
+            match traces.iter().position(|t| (&t.path, &t.to, t.size) == (&c.path, &c.to, c.size)) { Some(i) => { traces.remove(i); } None => self.cut.push(c) }
+        }
         self.noted += (!steps.is_empty() || !traces.is_empty()) as u64;
         let p = Page { n: page, when: now(), notes, steps: steps.to_vec(), traces: Some(traces.clone()) };
         self.diary.add(p.when, &p.steps, &mark);
@@ -945,6 +953,7 @@ impl Disk for RealDisk {
     }
     fn save(&mut self, core: &mut Core, plans: &[(u64, Op)], flush: bool) -> Res<()> {
         if flush { self.sync_new()?; }
+        self.cut.clear();      // from here on the same thing is done anew
         let past: Vec<(u64, Option<Past>)> = std::mem::take(&mut self.new_past).into_iter().map(|n| (n, self.past.get(&n).cloned())).collect();
         if core.new_recs.is_empty() && core.new_index.is_empty() && !core.new_asked && past.is_empty() && plans == self.plans && core.dirs == self.dirs && core.odd == self.odd && core.names == self.names && core.joining == self.joining && core.alone == self.alone && core.pages == self.page && core.new_strange.is_empty() { return Ok(()); }
         let c = Chunk {

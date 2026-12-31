@@ -38,9 +38,9 @@ settings take sometimes stop at the first finding. Nothing was mended.
 2. **Old recorder: the player can say too short a length** (four of ten films played): 0:29 for a film of 44 s, 0:33 for 40, 0:33 for 39, 0:34
    for 39. Its time runs on past that number. With our recorder the player was never more than 4 s off. Cause not known.
 3. **Old recorder: a second take right after the first held 5 to 12 pictures in 10 to 12 s** (four such takes), where ours held 17 or more. The walk goes red at 5.
-4. **The "Saved" notice lies on the Library's row of kinds.** For a person who has set Android's "time to take action" to 30 s, a tap on
-   Screen in the Library soon after a take pressed the notice's "Show in Library" instead, with both recorders. With Android's own time it is
-   away after 8 s and the walk goes through.
+4. **The "Saved" notice lay on the Library's row of kinds** (mended 12-31, CAP-savednotice). After a take of the screen (a camera take
+   raises no notice) a tap on Screen in the Library pressed the notice's "Show in Library", with both recorders, at Android's own time
+   (8 s) as with 30 s: run 53003873286. The notice now stands above the Library's rows. StateWalkSavedNoticeTest walks both times.
 
 ## Still to be walked
 

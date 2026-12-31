@@ -623,7 +623,7 @@ enum Cmd {
 struct Folder { moving: Arc<Mutex<BTreeMap<Hash, Moving>>>, halt: Arc<AtomicBool>, tx: Sender<Cmd>, setup: Setup, state: Arc<Mutex<State>>, stopped: Option<thread::JoinHandle<()>> }
 /// What people call the devices, and since when. All devices must agree on it, because second versions are named after them.
 type Names = BTreeMap<u64, (i64, String)>;
-struct Shared { me: u64, dir: PathBuf, folders: Mutex<BTreeMap<Fid, Folder>>, peers: Mutex<BTreeMap<u64, Arc<Peer>>>, names: Mutex<Names>, offers: Mutex<Vec<Offer>>, /** With whom else a folder is shared that is offered here. */ others: Mutex<HashMap<Fid, BTreeSet<u64>>>, events: Mutex<Sender<Event>>, traffic: Arc<Traffic>, peeks: Mutex<HashMap<(u64, Fid), Sender<Vec<(u64, u64)>>>>, writing: Mutex<()>, starting: Mutex<()>, hold: Mutex<Option<File>>, /** So many seconds after a question whatever vanishes still belongs to it. */ calm: AtomicU64 }
+struct Shared { me: u64, dir: PathBuf, folders: Mutex<BTreeMap<Fid, Folder>>, peers: Mutex<BTreeMap<u64, Arc<Peer>>>, names: Mutex<Names>, offers: Mutex<Vec<Offer>>, /** With whom else a folder is shared that is offered here. */ others: Mutex<HashMap<Fid, BTreeSet<u64>>>, events: Mutex<Sender<Event>>, traffic: Arc<Traffic>, peeks: Mutex<HashMap<(u64, Fid), Sender<Vec<(u64, u64)>>>>, writing: Mutex<()>, starting: Mutex<()>, hold: Mutex<Option<File>>, /** It is being stopped. */ over: AtomicBool, /** So many seconds after a question whatever vanishes still belongs to it. */ calm: AtomicU64 }
 
 /// The service.
 #[derive(Clone)]
@@ -649,12 +649,14 @@ impl Hub {
                 .map(|s| Setup { id: s.id, name: s.name, path: s.path, mode: s.mode, with: s.with, heard_of: s.heard_of, without: s.without, paused: s.paused, skip: s.skip, receives: false, kinds: BTreeMap::new() }).collect(), Err(e) if e.kind() == io::ErrorKind::NotFound => vec![], Err(e) => return Err(e) };
         let mut names: Names = fs::read(dir.join("names")).ok().and_then(|b| postcard::from_bytes(&b).ok()).unwrap_or_default();
         if names.get(&me).is_none_or(|n| n.1 != name) { names.insert(me, (now(), name.into())); }
-        let hub = Hub(Arc::new(Shared { me, dir: dir.into(), folders: Mutex::default(), peers: Mutex::default(), names: Mutex::new(names), offers: Mutex::default(), others: Mutex::default(), events: Mutex::new(tx), traffic: Arc::default(), peeks: Mutex::default(), writing: Mutex::default(), starting: Mutex::default(), hold: Mutex::new(Some(hold)), calm: AtomicU64::new(600) }));
+        let hub = Hub(Arc::new(Shared { me, dir: dir.into(), folders: Mutex::default(), peers: Mutex::default(), names: Mutex::new(names), offers: Mutex::default(), others: Mutex::default(), events: Mutex::new(tx), traffic: Arc::default(), peeks: Mutex::default(), writing: Mutex::default(), starting: Mutex::default(), hold: Mutex::new(Some(hold)), over: AtomicBool::new(false), calm: AtomicU64::new(600) }));
         for s in setups { hub.run(s); }
         Ok((hub, rx))
     }
     /// Stops everything and waits until all is written down.
     pub fn stop(&self) {
+        // whoever takes a folder at this moment comes first, and nobody after that
+        { let _one_at_a_time = lock(&self.0.starting); self.0.over.store(true, Relaxed); }
         let all: Vec<Folder> = std::mem::take(&mut *lock(&self.0.folders)).into_values().collect();
         for f in &all { f.halt.store(true, Relaxed); let _ = f.tx.send(Cmd::Stop); }
         for f in all { if let Some(t) = f.stopped { let _ = t.join(); } }
@@ -675,7 +677,7 @@ impl Hub {
     }
     fn remember(&self) -> io::Result<()> {
         let _one_at_a_time = lock(&self.0.writing);
-        let all: Vec<Setup> = lock(&self.0.folders).values().map(|f| f.setup.clone()).collect();
+        let all: Vec<Setup> = { let all = lock(&self.0.folders); if self.0.over.load(Relaxed) { return Err(io::Error::other("Joy Portal is closing")); } all.values().map(|f| f.setup.clone()).collect() };
         write_whole(&self.0.dir.join("folders"), &[FOLDERS, &postcard::to_stdvec(&all).map_err(io::Error::other)?].concat())
     }
     /// `from`: who says so. What a device says about itself always counts, whatever its clock said when it had another name.
@@ -775,6 +777,7 @@ impl Hub {
     }
     fn begin(&self, mut s: Setup, joining: bool) -> Result<Fid, Refuse> {
         let _one_at_a_time = lock(&self.0.starting);
+        if self.0.over.load(Relaxed) { return Err(Refuse::Broken("Joy Portal is closing".into())); }
         let runs = |id: &Fid| lock(&self.0.folders).contains_key(id);
         if runs(&s.id) || self.keeps(&s.path) { return Err(Refuse::Other("Joy Portal".into())); }
         match RealDisk::whose(&s.path) {
@@ -868,8 +871,14 @@ impl Hub {
         for w in &mut s.with { w.here = peers.get(&w.device).is_some_and(|p| p.alive.load(Relaxed)); }
         Some(s)
     }
-    /// Folders that other devices offer and that are not here yet.
-    pub fn offers(&self) -> Vec<Offer> { let mut v = lock(&self.0.offers).clone(); v.sort_by_key(|o| o.id); v.dedup_by_key(|o| o.id); v }
+    /// Folders that other devices offer and that are not here yet. Of several who offer the same one, one who is connected.
+    pub fn offers(&self) -> Vec<Offer> {
+        let here: BTreeSet<u64> = lock(&self.0.peers).values().filter(|p| p.alive.load(Relaxed)).map(|p| p.id).collect();
+        let mut v = lock(&self.0.offers).clone();
+        v.sort_by_key(|o| (o.id, !here.contains(&o.from)));
+        v.dedup_by_key(|o| o.id);
+        v
+    }
     fn tell(&self, id: &Fid, c: Cmd) { if let Some(f) = lock(&self.0.folders).get(id) { let _ = f.tx.send(c); } }
     /// The system reported changes at these places, relative to the folder, with `/` between the parts.
     pub fn changed(&self, id: &Fid, paths: Vec<String>) { self.tell(id, Cmd::Changed(paths)); }

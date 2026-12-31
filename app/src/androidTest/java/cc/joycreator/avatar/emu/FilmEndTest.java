@@ -99,9 +99,40 @@ public class FilmEndTest extends EdgeChecks {
         long real = RealFilmLength.of(app, f, Uri.fromFile(f)), android = VideoLengths.probe(app, Uri.fromFile(f));
         long[] ends = ends(f);
         check(Math.abs(Math.max(ends[0], ends[1]) - really) < 150, what + ": the film was made as meant, picture to " + ends[0] + " ms, sound to " + ends[1]);
+        int last = lastPiece(f);
+        check(last == 1 == !what.contains("several"), "NOT TRIED unless this passes: the last piece holds " + last + " pictures");
         check(Math.abs(real - really) < 150, what + ": Joy Creator reads " + real + " ms, really " + really);
         Log.i(Emu.TAG, "STANDIN " + what + ": Android's own reader says " + android + " ms, really " + really
                 + (Math.abs(android - really) <= 500 ? "" : ", WRONG") + "; FFprobe runs here: " + VideoLengths.ffprobeRuns());
+    }
+
+    /** How many pictures the film's last piece holds. The picture's track is the second one here, or the only one. */
+    private static int lastPiece(File f) throws Exception {
+        ByteBuffer b = ByteBuffer.wrap(java.nio.file.Files.readAllBytes(f.toPath()));
+        int pictures = 0;
+        for (int at = 0; at + 8 <= b.limit() && b.getInt(at) >= 8; at += b.getInt(at)) {
+            if (b.getInt(at + 4) != 0x6D6F6F66) continue;           // moof
+            pictures = 0;
+            for (int in = at + 8, end = at + b.getInt(at); in < end; in += b.getInt(in)) {
+                if (b.getInt(in + 4) != 0x74726166) continue;       // traf
+                int track = 0, n = 0;
+                for (int k = in + 8, stop = in + b.getInt(in); k < stop; k += b.getInt(k)) {
+                    if (b.getInt(k + 4) == 0x74666864) track = b.getInt(k + 12);        // tfhd
+                    if (b.getInt(k + 4) == 0x7472756E) n += b.getInt(k + 12);           // trun
+                }
+                if (track == picture(f)) pictures = n;
+            }
+        }
+        return pictures;
+    }
+
+    private static int picture(File f) throws Exception {
+        MediaExtractor x = new MediaExtractor();
+        x.setDataSource(f.getPath());
+        int n = 0;
+        for (int i = 0; i < x.getTrackCount(); i++) if (x.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith("video")) n = i + 1;
+        x.release();
+        return n;
     }
 
     /** The last picture's and the last sound's own times. */
@@ -124,19 +155,20 @@ public class FilmEndTest extends EdgeChecks {
     /** Opened, closed, opened again: nobody touched the film, so its end is still there. */
     @Test public void bTheEndStays() {
         for (boolean old : new boolean[]{true, false}) step(old ? "the old recorder's" : "ours", () -> {
-            File f = film(old, 50, 0, 5.1, 0);
+            File f = film(old, 50, 0, 5.2, 3.5);       // the kind that was read as 4468 ms
+            check(lastPiece(f) == 1, "NOT TRIED unless this passes: the film's last piece holds " + lastPiece(f) + " picture");
             FaditorProject p = new FaditorProject("TEST film end " + (old ? "old" : "ours"));
-            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 5100));
+            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 5200));
             String id = keep(p);
             for (int visit = 1; visit <= 2; visit++) {
                 FaditorEditorActivity a = editor(id);
                 Emu.sleep(5000);
                 Clip c = timeline(a).getClip(0);
-                check(c.getOutPointMs() == 5100, "visit " + visit + ": the clip ends at " + c.getOutPointMs() + " ms, was 5100");
+                check(c.getOutPointMs() == 5200, "visit " + visit + ": the clip ends at " + c.getOutPointMs() + " ms, was 5200");
                 shot((old ? "old" : "ours") + "-visit" + visit);
                 if (visit == 2) toTheEnd(a);
                 close(a);
-                check(end(id, 0) == 5100, "visit " + visit + ": the saved project's clip ends at " + end(id, 0) + " ms");
+                check(end(id, 0) == 5200, "visit " + visit + ": the saved project's clip ends at " + end(id, 0) + " ms");
             }
         });
     }
@@ -145,7 +177,7 @@ public class FilmEndTest extends EdgeChecks {
     private void toTheEnd(FaditorEditorActivity a) throws Exception {
         Object m = get(a, "playerManager");
         long lasts = ui(() -> ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).getDuration());
-        check(Math.abs(lasts - 5100) < 150, "the player says it lasts " + lasts + " ms");
+        check(Math.abs(lasts - 5200) < 150, "the player says it lasts " + lasts + " ms");
         ui(() -> { ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).seekTo(4900); return null; });
         Emu.sleep(3000);
         long at = ui(() -> ((androidx.media3.exoplayer.ExoPlayer) call(m, "activeVideoPlayer")).getCurrentPosition());
@@ -175,12 +207,15 @@ public class FilmEndTest extends EdgeChecks {
             t.addAudioClip(sound, false);
             String id = keep(p);
             second(u -> u.equals(Uri.fromFile(silent)) ? 5000 : u.equals(Uri.fromFile(late)) ? 5200 : 0);
+            List<String> said = listen();
             FaditorEditorActivity a = editor(id);
             String says = app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()) == 0 ? "?"
                     : app.getString(app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()), "1, 3", "5 s");
-            boolean told = Emu.find(says, 60_000) != null;
+            boolean told = until(60_000, () -> said.contains(says));
+            boolean covered = (Boolean) get(a, "openingOverlayPending");
             shot("shorter-told");
-            check(told, "it says: " + says);
+            check(!covered, "the opening's cover is gone when it says so");
+            check(told, "it says: " + says + " (heard: " + said + ")");
             Timeline now = timeline(a);
             check(Math.abs(now.getClip(0).getOutPointMs() - 5000) < 150 && Math.abs(now.getClip(2).getOutPointMs() - 5200) < 150,
                     "both end where their films do: " + now.getClip(0).getOutPointMs() + ", " + now.getClip(2).getOutPointMs());
@@ -201,6 +236,73 @@ public class FilmEndTest extends EdgeChecks {
             shot("shorter-undone");
             close(a);
         });
+    }
+
+    /** Only the cut itself asks for no save: what the person does after it is saved as ever, also when showing the cut went wrong. */
+    @Test public void gSavedAfterTheCut() {
+        step("an edit right after the cut", () -> {
+            String id = tooLong("TEST film end edit");
+            FaditorEditorActivity a = editor(id);
+            check(isCut(a), "it is cut");
+            check(savesAnEdit(a, id, "one"), "an edit right after the cut is saved by itself");
+            boolean thrown = ui(() -> {
+                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("showUnsaved", Runnable.class);
+                m.setAccessible(true);
+                try {
+                    m.invoke(a, (Runnable) () -> { throw new IllegalStateException("TEST: the refresh went wrong"); });
+                    return false;
+                } catch (java.lang.reflect.InvocationTargetException e) {
+                    return e.getCause() instanceof IllegalStateException;
+                }
+            });
+            check(thrown, "the refresh went wrong");
+            check(savesAnEdit(a, id, "two"), "an edit after an error in the refresh is saved by itself");
+            close(a);
+        });
+        step("left right after the cut", () -> {
+            String id = tooLong("TEST film end left");
+            FaditorEditorActivity a = editor(id);
+            check(isCut(a), "it is cut");
+            close(a);
+            check(end(id, 0) == 5000, "leaving saves it, cut: " + end(id, 0));
+            File[] copies = new File(st.projectDir(id), "backups").listFiles((d, n) -> n.startsWith("replaced-"));
+            check(copies != null && copies.length == 1, "one copy stands: " + (copies == null ? 0 : copies.length));
+            String old = copies == null || copies.length == 0 ? "" : new String(java.nio.file.Files.readAllBytes(copies[0].toPath()), "UTF-8");
+            check(old.contains("7000"), "the copy has the length from before the cut");
+            FaditorEditorActivity b = editor(id);
+            Emu.sleep(4000);
+            ui(() -> call(b, "performUndo"));
+            Emu.sleep(2000);
+            check(timeline(b).getClip(0).getOutPointMs() == 7000, "opened again, one Undo puts it back: " + timeline(b).getClip(0).getOutPointMs());
+            close(b);
+        });
+    }
+
+    /** A project with one clip of 7 s on a film of 5 s, and a second reading that says so. */
+    private String tooLong(String name) throws Exception {
+        File f = film(true, 50, 0, 0, 0);
+        FaditorProject p = new FaditorProject(name);
+        p.getTimeline().addClip(new Clip(Uri.fromFile(f), 7000));
+        second(u -> 5000);
+        return keep(p);
+    }
+
+    private boolean isCut(FaditorEditorActivity a) {
+        return until(60_000, () -> {
+            try { return ui(() -> timeline(a).getClip(0).getOutPointMs() == 5000); } catch (Exception e) { return false; }
+        });
+    }
+
+    /** A title laid down the way every edit ends; the app's own wait is 3 s. */
+    private boolean savesAnEdit(FaditorEditorActivity a, String id, String words) throws Exception {
+        int had = timeline(a).getTextOverlays().size();
+        ui(() -> {
+            TextOverlayItem t = new TextOverlayItem(words, 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+            t.setTimeRange(had * 1000L, had * 1000L + 900);
+            timeline(a).addTextOverlay(t);
+            return call(a, "scheduleAutoSave");
+        });
+        return until(12_000, () -> new ProjectStorage(app).load(id).getTimeline().getTextOverlays().size() == had + 1);
     }
 
     private static long starts(Timeline t) { return t.getTextOverlays().get(0).getStartMs(); }
@@ -348,6 +450,31 @@ public class FilmEndTest extends EdgeChecks {
     }
 
     // ---- helpers
+
+    /** What the app's banners say from now on, for two minutes: one stands for a few seconds only. */
+    private static List<String> listen() {
+        List<String> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Thread t = new Thread(() -> {
+            for (long end = System.currentTimeMillis() + 120_000; System.currentTimeMillis() < end; Emu.sleep(200)) {
+                try {
+                    ui(() -> {
+                        android.view.ViewGroup g = com.fadcam.ui.dialogkit.JoyBanner.showing();
+                        if (g != null) find(g, v -> {
+                            String s = v instanceof android.widget.TextView ? ((android.widget.TextView) v).getText().toString() : "";
+                            if (!s.isEmpty() && !said.contains(s)) said.add(s);
+                            return false;
+                        });
+                        return null;
+                    });
+                } catch (Exception e) {
+                    Log.w(Emu.TAG, "listening", e);
+                }
+            }
+        }, "listen");
+        t.setDaemon(true);
+        t.start();
+        return said;
+    }
 
     /** The second reader, by name; the code from before has none. */
     private void second(ToLongFunction<Uri> says) throws Exception {

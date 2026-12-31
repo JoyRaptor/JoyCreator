@@ -67,8 +67,11 @@ public class DurationCorrectionTargetTest {
         String soon = body(act, "private void shortenSoon(");
         check(soon.contains("keepCopy(") && soon.contains("copy == null"), "without a copy of the project nothing is cut");
         String end = body(act, "private void shortenToFilms(");
-        check(end.contains("recordAction(") && end.contains("showLayerTimes(") && !end.contains("saveProjectNow(") && !end.contains("scheduleAutoSave("),
+        check(end.contains("recordAction(") && end.contains("showUnsaved(") && !end.contains("saveProjectNow(") && !end.contains("scheduleAutoSave("),
                 "the cut has its Undo step, shows itself and does not save");
+        String quiet = body(act, "private void showUnsaved(");
+        check(quiet.contains("endsAtFilms = true") && quiet.contains("finally") && quiet.indexOf("endsAtFilms = false") > quiet.indexOf("finally"),
+                "saving by itself is on again after it, also after an error");
         check(!end.contains("getSelectedClip()") && !end.contains("clipUnderPlayhead()"), "it goes by each clip's own film, not by what is selected");
 
         // The same mix-up in the playing playhead (emulator run 48845690186, after the fix above): in the overlap after a

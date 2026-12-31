@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 458 points**
+**Total open: 456 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 118 |
+| Studio | 116 |
 | JoyBrush | 83 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **458** |
+| **Total** | **456** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (118)
+## Studio (116)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-splitjoin | MENDED and landed 12-31: with a title, sound, picture-in-picture or picture on a layer chosen the button shows Split and cuts that layer in two near a film cut, the film keeps its pieces, one Undo; nothing chosen: Heal, as before. Left: a phone; sprites, effect layers, locked layers and several things picked at once by reading only; a chosen caption bar or visualizer cannot be split, the scissors then cut the film | 1 | Surface walk 5, 12-31 | open |
 | STU-rangepoint | Export > Range > Custom loses the decimal point: "0:01.2" leaves "0:012", "1.2" leaves "12", though the label offers "0:12.500, or seconds"; likely the boxes' input type refuses ".". StateWalkRangeTest is red on it; the exported part of a film needs a phone (FFmpeg does not run on the emulator) | 2 | Surface walk 5, 12-31 | open |
 | STU-smallcaps | Small caps looks exactly like All caps (a comment in TextOverlayItem.applyCase says it is known). My call unless the owner says otherwise: draw real small capitals. StateWalkTitleFitTest is red on it | 2 | Surface walk 5, 12-31 | open |
-| STU-smalltap | On a small object the second single tap does not open its drawer (a picture a fifth of the film high every time; a default-size title nearly every time); likely the handles' touch areas cover the whole object | 3 | Surface walk 5, 12-31 | open |
+| STU-smalltap | MENDED and landed 12-31: a double tap on a picture or title opens its drawer and its second touch changes nothing in it (it moved a slider under the finger on a large picture; a large title got no keyboard); a still tap on a handle counts like one on the body. Left: a phone; a second touch slower than Android's double-tap time is a touch of its own and can still move a slider under it (a freshly opened drawer deaf for a moment would close that); by reading only: the next double tap closes the drawer | 1 | Surface walk 5, 12-31 | open |
 | STU-casedouble | MENDED and landed 12-31 for titles: the title's own view waits until the effects picture has drawn a frame without the old words. Left: sprites, captions and visualizers are still given back at once and could double the same way (not walked); a phone | 1 | Surface walk 5, 12-31 | open |
 | STU-lookprev | A look such as Warm is in the film but not fully in the preview: preview grey-pink, film orange-tan, 71 to 75 % of the picture differs. The look's colour table (LUT) is drawn only at export (a comment in ColorGradeGlSource says so); Cinematic, Cool, Vivid, Vintage set one too. Sliders alone match. StateWalkFilterTest is red on it | 5 | Surface walk 6, 12-31 | open |
 | STU-filterreopen | After leaving and reopening, a clip's colour can no longer be changed in the Filter sheet: Exposure moves and the picture does not; "Reset all" leaves the look on. Opening turns the filter values into effect cards (FxGradeMigration) and the sheet still writes the old values, which nothing reads; "Copy look to all" probably copies a look that does not show | 4 | Surface walk 6, 12-31 | open |
@@ -1499,3 +1499,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 the Capture walks check the sound's length; new CAP-soundhole +2. Total 458
 - 2026-12-31 Masks, the owner's rulings of 12-30 built: a new mask shows the inside, Outline and Hidden part faint while the Mask tab is open, masks on main clips (StateWalkMaskAidsTest red before, 2 of 2; StateWalkMaskMainTest). STU-maskwhere and STU-w-masktab keep their points, their texts say what is left: 0
 - 2026-12-31 STU-maskwhere: the title walk's stacked case is unsteady (1 red of 3 on the landing commit), named in the row: 0
+- 2026-12-31 STU-smalltap mended, 3 to 1. Total 456

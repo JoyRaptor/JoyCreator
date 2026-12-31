@@ -90,10 +90,13 @@ public final class SoundWalkVideoTest {
             }
             w.shot("sound-replaced");
             w.check(said && extracted(w).getTranscripts().isEmpty(), "its old words are gone, and that is said: " + said + ", " + extracted(w).getTranscripts().size());
+            w.check(!soundWordsDrawn(w), "and no longer drawn on its bar");
             w.check("TEST_bell".equals(extracted(w).getLabel()), "it is called by its new file: " + extracted(w).getLabel());
             w.undo();
             w.check(!"TEST_bell".equals(extracted(w).getLabel()) && extracted(w).getTranscripts().size() == 1, "Undo gives the old name and words back: " + extracted(w).getLabel());
+            w.check(soundWordsDrawn(w), "and draws them");
             w.redo();
+            w.check(!soundWordsDrawn(w), "Redo takes them off the bar again");
         });
         w.step("the film clip itself replaced", () -> {
             File other = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
@@ -119,13 +122,18 @@ public final class SoundWalkVideoTest {
             w.shot("film-replaced");
             Clip c = clip(w, 0);
             w.check(c.getTranscripts().isEmpty() && c.getCaptionBindings().isEmpty(), "and they are");
+            w.check("none".equals(filmWordsDrawn(w)), "on the screen too: " + filmWordsDrawn(w));
             w.check(w.timeline().getClipCount() == 2 && c.getInPointMs() == 0 && c.getOutPointMs() == 4000 && keys(w, 0) == 4,
                     "it keeps its place, its length and its fades: " + c.getInPointMs() + " to " + c.getOutPointMs() + ", " + keys(w, 0) + " keys");
             w.undo();
             w.shot("film-undone");
             w.check(before.equals(clip(w, 0).getSourceUri()) && clip(w, 0).getTranscripts().size() == 1 && clip(w, 0).getCaptionBindings().size() == 1,
                     "one Undo brings the old film and its words back");
+            w.check("on the clip, over the film".equals(filmWordsDrawn(w)), "on the screen too: " + filmWordsDrawn(w));
             w.redo();
+            Emu.sleep(1500);
+            w.shot("film-redone");
+            w.check("none".equals(filmWordsDrawn(w)), "Redo takes them off the screen again: " + filmWordsDrawn(w));
             w.check(!before.equals(clip(w, 0).getSourceUri()), "Redo changes it again");
         });
         w.step("left and opened again, in the film", () -> {
@@ -139,6 +147,21 @@ public final class SoundWalkVideoTest {
                     "as long as before, other pictures in the first clip and the same in the second: " + f.lengthMs + " ms, " + one + ", " + six);
         });
         w.end();
+    }
+
+    /** Where the first clip's words are to be seen. (V4, 12-31: gone from the project, they stayed on the clip and over the film.) */
+    private static String filmWordsDrawn(SoundWalkRig w) throws Exception {
+        String id = clip(w, 0).getId();
+        return SoundWalkRig.ui(() -> {
+            boolean strip = ((java.util.Map<?, ?>) SoundWalkRig.get(w.strip(), "segmentTranscripts")).containsKey(id);
+            boolean film = ((android.view.View) SoundWalkRig.get(w.a, "captionOverlay")).isShown();
+            return strip && film ? "on the clip, over the film" : strip ? "on the clip" : film ? "over the film" : "none";
+        });
+    }
+
+    private static boolean soundWordsDrawn(SoundWalkRig w) throws Exception {
+        int at = w.timeline().getAudioClips().indexOf(extracted(w));
+        return SoundWalkRig.ui(() -> ((java.util.Map<?, ?>) SoundWalkRig.get(w.strip(), "audioTranscripts")).containsKey(at));
     }
 
     private static NamedTranscript words() {

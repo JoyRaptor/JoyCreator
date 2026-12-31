@@ -19646,6 +19646,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // caption + overlay undo/redo is reflected on the timeline, and re-evaluate
         // the caption overlays for the current playhead.
         syncTimelineOverlays();
+        readWordsAgain();
         // Rebuild the on-canvas text/image overlay layer from the (possibly
         // restored) model so overlay add/delete/move/keyframe undo is reflected
         // in the preview, then re-position it for the current playhead.
@@ -57000,9 +57001,37 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             refreshTotalTimeDisplay();
         }
         refreshToolRow();
+        readWordsAgain();
+        captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> now == findClipById(id) || tl.getOverlayClips().contains(now), !was.getTranscripts().isEmpty() || !was.getCaptionBindings().isEmpty(), was.hasRemovedSpans(),
                 R.string.film_words_gone, R.string.film_cuts_gone, R.string.film_replaced);
+    }
+
+    /** Words went with a replaced film or sound, or came back with an Undo: the timeline and the open words follow. */
+    private void readWordsAgain() {
+        syncTimelineTranscript();
+        if (transcriptClipId == null || transcriptView == null) return;
+        Clip film = findClipById(transcriptClipId);
+        AudioClip sound = film == null ? findAudioClipById(transcriptClipId) : null;
+        if (film == null && sound == null) return;
+        if (currentTranscript != null) for (com.fadcam.ui.faditor.transcript.NamedTranscript t : film != null ? film.getTranscripts() : sound.getTranscripts())
+            if (t.transcript == currentTranscript) return;
+        com.fadcam.ui.faditor.transcript.Transcript now = film != null ? film.getTranscript() : sound.getTranscript();
+        if (now == currentTranscript) return;
+        currentTranscript = now;
+        if (now != null) transcriptView.setTranscript(now);
+        else updateModelChoiceReadyLabels();
+        transcriptView.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        transcriptModelChoice.setVisibility(now != null ? View.GONE : View.VISIBLE);
+        if (!transcriptPanelOpen) transcriptReopenTab.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        refreshTranscriptVersionBar();
+    }
+
+    /** The captions over the picture are those of what is under the playhead now. */
+    private void captionsAtPlayhead() {
+        if (playheadPastFilm) goPastFilm(lastPlayheadAbsoluteMs);
+        else updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
     }
 
     /** What {@link #sayReplaced} has to say once this editor is in front again. */
@@ -57099,6 +57128,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         apply.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.sound_replace), apply, restore));
         afterAudioClipsReplaced(id);
+        readWordsAgain();
+        captionsAtPlayhead();
         saveProjectNow();
         sayReplaced(() -> uri.equals(ac.getSourceUri()), !words.isEmpty() || !captions.isEmpty(), !struck.isEmpty(), R.string.sound_words_gone, R.string.sound_cuts_gone, R.string.sound_replaced);
     }

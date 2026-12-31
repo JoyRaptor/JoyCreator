@@ -897,7 +897,7 @@ public final class PortalScreenActivity extends AppCompatActivity
 
     private void lifted(double px) {
         lift = px;
-        sight.cover(px);
+        sight.cover(px + (px > 0 && !wide() ? dp(48) : 0));     // the bar stands on it, and hides as much again
         if (locked()) {
             lockBox.setTranslationY((float) Math.min(0, (wide() ? 0 : lockBox.getHeight()) - px));
             place();

@@ -19,6 +19,17 @@ PY
 loud() { adb shell dumpsys audio | sed -n '/STREAM_MUSIC/,/Devices/p' | tr -d '\n' | cut -c1-240; echo; }
 through_intro
 adb logcat -c
+adb shell settings put secure show_ime_with_hard_keyboard 1
+# On the omnibar, by the thumb: keys away and keys out, and at the very foot without it.
+up() { dump; set -- $(at "Enter"); echo "row at $1 $2"; adb shell input swipe 300 $2 300 $(($2 - 260)) 120; settle 4; }
+size 360 740; open; settle 4; shot "bar_on_the_omnibar"
+up; shot "bar_over_the_keyboard"; dump
+set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 1; shot "names_over_the_keyboard"
+open -e over yes; shot "tall_picture"; up; shot "tall_picture_keyboard"
+open -e omni no; shot "bar_at_the_foot"
+size 412 846; open; settle 4; shot "bigger_phone"; up; shot "bigger_phone_keyboard"
+adb shell settings put system font_scale 1.5; size 320 600; open; settle 4; shot "small_large"; up; shot "small_large_keyboard"
+adb shell settings put system font_scale 1.0
 size 360 740; open; shot "bar"
 set -- $(at "Studio. Go"); echo "name at $1 $2"; adb shell input tap $1 $2; settle 1; shot "names"
 dump; set -- $(at "Bedroom"); echo "row at $1 $2"; adb shell input tap $1 $2; settle 1; shot "names_tapped"
@@ -51,4 +62,4 @@ open -e hint yes; shot "small_large_hint"
 set -- $(at "Studio. Go"); adb shell input tap $1 $2; settle 2; shot "small_large_names"
 adb shell settings put system font_scale 1.0
 adb shell wm size reset; adb shell wm density reset
-adb logcat -d -s LiveBarLook:V AndroidRuntime:E | tail -n 40
+adb logcat -d -s LiveBarLook:V AndroidRuntime:E | tail -n 160

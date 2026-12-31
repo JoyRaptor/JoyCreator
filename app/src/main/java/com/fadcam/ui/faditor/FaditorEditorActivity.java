@@ -7676,6 +7676,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
+        project.getTimeline().marks().set(markerState);
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
@@ -7739,6 +7740,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return false;
         }
         markerState = next; markerProjectId = project.getId();
+        project.getTimeline().marks().set(next);
         java.util.List<Long> offsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : next.sortedPoints()) offsets.add(p.timeMs);
         project.setBookmarksMs(offsets);
@@ -9471,6 +9473,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.d(TAG, "ANCHOR[" + where + "] moved=" + r.movedOverlayIds.size()
                     + " orphaned=" + r.orphanedOverlayIds.size());
         }
+        if (com.fadcam.ui.faditor.model.EditBracket.putsBack(where)) tl.marks().quietly();   // their record puts them back next
+        else keepMarksWithFilm();
         assertAnchorsConsistent(where);
         // STU-8 C-3: the outermost edit closed; check the invariants against the timing it opened with.
         if (outermost && editBracketBefore != null) {
@@ -20086,7 +20090,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Guard for {@link #resolveSequenceOpenEnds()}, which re-enters through this method. */
     private boolean resolvingOpenEnds;
 
+    /** STU-regioncut: an edit, an Undo or a Redo took bookmarks and regions along with their film: they are saved and shown. */
+    private void keepMarksWithFilm() {
+        com.fadcam.ui.faditor.model.FilmMarks marks = project.getTimeline().marks();
+        if (project.getTimeline().hasOpenStructural() || marks.state() != markerState || !marks.changed()) return;
+        boolean gone = marks.noteGone();
+        marks.set(markerState);   // (should the save fail, it says so once)
+        applyMarkerState(markerState);
+        if (gone) com.fadcam.ui.faditor.tools.RegionsGone.say(this, marks);
+    }
+
     private void syncTimelineOverlays() {
+        if (project != null) keepMarksWithFilm();
         if (editorTimeline != null && project != null) {
             Timeline tl = project.getTimeline();
             // Every edit funnels through here, deletes and undos included: followers re-find

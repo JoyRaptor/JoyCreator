@@ -2546,6 +2546,7 @@ public class Timeline {
             speedsOf = before;
             speedsWere.clear();
             for (Clip c : clips) speedsWere.put(c.getId(), speedOf(c));
+            marks.open(this, before);
         }
         return before;
     }
@@ -2776,6 +2777,7 @@ public class Timeline {
             res.movedOverlayIds.add(o.getId());
         }
         if (ripple) rippleEverythingElse(beforeStarts, moved, res);
+        if (ripple) marks.follow(this, beforeStarts);
         return res;
     }
 

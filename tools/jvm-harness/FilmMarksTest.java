@@ -145,6 +145,9 @@ public class FilmMarksTest {
         soundOnly();
         overlapping();
         oldProjects();
+        lifted();
+        otherFilmInItsPlace();
+        told_once();
         System.out.println("FilmMarksTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }
@@ -386,5 +389,71 @@ public class FilmMarksTest {
         tap(o);
         undo();
         check(t.getStartMs() == 12_000 && tl.marks().state() == null, "and come back");
+    }
+
+    /** A clip lifted onto a lane keeps its time there: what lay over it stays on its picture, what lay after it closes up. */
+    static void lifted() {
+        film("ripple", 3);
+        region("Over", 12_000, 15_000);
+        region("After", 22_000, 25_000);
+        String was = told();
+        um.resetBaseline();
+        Map<String, Long> before = tl.beginStructural();
+        Clip up = tl.demoteToLayer(1, "lane");
+        tl.endStructural(before);
+        long at = up.getOverlayStartMs();
+        is("Over " + (at + 2_000) + "-" + (at + 5_000) + " After 12000-15000", "a clip lifted to a lane");
+        um.recordAction(new EditActions.LambdaAction("lift", () -> tl.demoteToLayer(1, "lane"), () -> tl.promoteToMaster(up, 1)));
+        um.resetBaseline();
+        undoAndRedo(was, "lifted");
+    }
+
+    /** Another film put where one was: a mark there has nowhere better to be, and no region goes. */
+    static void otherFilmInItsPlace() {
+        film("ripple", 2);
+        region("R", 2_000, 5_000);
+        region("After", 12_000, 15_000);
+        Map<String, Long> before = tl.beginStructural();
+        tl.removeClip(0);
+        Clip far = new Clip(null, 600_000);
+        far.setInPointMs(100_000);
+        far.setOutPointMs(108_000);
+        tl.addClip(0, far);
+        tl.endStructural(before);
+        is("R 2000-5000 After 10000-13000", "another film in its place");
+    }
+
+    /** What the editor asks before it saves: did a mark move, and which regions are to be told about. */
+    static void told_once() {
+        film("ripple", 3);
+        region("Intro", 1_000, 5_000);
+        region("Region 1", 2_000, 6_000);
+        region("R", 12_000, 15_000);
+        tl.marks().set(marks);
+        check(!tl.marks().changed(), "nothing to save before an edit");
+        RippleAnswer.Outcome o = delete(0);
+        check(tl.marks().changed(), "after it there is");
+        check(tl.marks().noteGone(), "and somebody to tell");
+        tl.marks().set(marks);
+        check(tl.marks().takeGone().equals(java.util.Arrays.asList("Intro", "Region 1")), "every region by its name");
+        check(tl.marks().takeGone().isEmpty(), "once");
+        check(o.asDone.goneRegions().equals(java.util.Arrays.asList("Intro", "Region 1")) && o.other.goneRegions().isEmpty(),
+                "the ripple line has them for the answer that takes them, and none for Leave them");
+        undo();
+        tl.marks().quietly();
+        check(tl.marks().changed(), "Undo is saved");
+        check(!tl.marks().noteGone(), "and told to nobody");
+        tl.marks().set(marks);
+        redo();
+        tl.marks().quietly();
+        check(!tl.marks().noteGone() && tl.marks().takeGone().isEmpty(), "nor is Redo");
+        tl.marks().set(marks);
+        undo();
+        tl.marks().quietly();
+        tl.marks().set(marks);
+        delete(0);
+        check(tl.marks().noteGone(), "the next cut is told again");
+        undo();
+        check(tl.marks().takeGone().isEmpty(), "taken back before it was said: nothing to say");
     }
 }

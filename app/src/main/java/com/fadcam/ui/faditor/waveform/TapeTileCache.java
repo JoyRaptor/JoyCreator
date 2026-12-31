@@ -59,6 +59,7 @@ public final class TapeTileCache {
     private static final int MAX_TILES = 24;
 
     private final TapeWaveformRenderer baker;
+    private final cc.joycreator.tape.UnreadStretch unread;
     private final RectF bakeRect = new RectF();
     private final RectF dst = new RectF();
     private boolean directVectorMode = false;
@@ -103,6 +104,7 @@ public final class TapeTileCache {
 
     public TapeTileCache(float density) {
         this.baker = new TapeWaveformRenderer(density);
+        this.unread = new cc.joycreator.tape.UnreadStretch(density);
     }
 
     /** Drag-time bypass: {@code true} draws vector directly (real-time reshape), no tiles. */
@@ -139,6 +141,7 @@ public final class TapeTileCache {
         levelSet = false;
         bands(canvas, rect, raw, shaped, serial, style, clipInMs, clipDurMs, clipKey, visLeft, visRight, l != null && style.followVolume ? l : null);
         if (l != null) baker.marks(canvas, rect, raw, l, clipInMs, clipDurMs);
+        if (raw.growing != null) unread.draw(canvas, rect, raw.growing, clipInMs, clipDurMs, visLeft, visRight);
     }
 
     private void bands(@NonNull Canvas canvas, @NonNull RectF rect, @NonNull BandedWaveformData raw,

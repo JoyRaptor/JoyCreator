@@ -227,6 +227,7 @@ public class WaveformExtractor {
             float lastReportedProgress = 0f;
             int drainStalls = 0; // consecutive empty output dequeues after input EOS
             while (!outputDone) {
+                cc.joycreator.tape.SightFirst.giveWay();
                 if (!inputDone) {
                     int inIdx = codec.dequeueInputBuffer(10000);
                     if (inIdx >= 0) {

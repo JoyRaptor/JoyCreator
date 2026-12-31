@@ -26,6 +26,19 @@ public final class PeakLine {
         }
     }
 
+    /** New pieces from {@code from} on, for a sound that is read stretch by stretch. */
+    void put(int from, float[] pieces) {
+        if (pieces.length == 0) return;
+        System.arraycopy(pieces, 0, up[0], from, pieces.length);
+        int a = from, b = from + pieces.length - 1;
+        for (int l = 1; l < up.length; l++) {
+            float[] was = up[l - 1], now = up[l];
+            a >>= 1;
+            b >>= 1;
+            for (int i = a; i <= b; i++) now[i] = 2 * i + 1 < was.length ? Math.max(was[2 * i], was[2 * i + 1]) : was[2 * i];
+        }
+    }
+
     /** The pieces, as they are kept on the disk. */
     public float[] pieces() { return up[0]; }
 

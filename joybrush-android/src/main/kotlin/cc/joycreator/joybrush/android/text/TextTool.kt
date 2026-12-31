@@ -9,6 +9,7 @@ import cc.joycreator.joybrush.androidkit.select.PaintClip
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.select.Homography
 import cc.joycreator.joybrush.core.shape.Pt
+import cc.joycreator.joybrush.core.text.TextFit
 import cc.joycreator.joybrush.core.text.TextRecipe
 import cc.joycreator.joybrush.core.text.TextStamp
 
@@ -46,7 +47,7 @@ class TextTool(
             // lines keep the width they have; a drawing from before lines wrapped keeps its long line, if it is one
             val wrap = old.wrapEm?.times(stand.shownPx) ?: maxOf(lineWidth(), old.w * stand.shownPx / old.letterPx)
             TextToolDialog(context, kit, JbTextLooks.host(), stand.shownPx, canvas.strokeColor, old, wrap,
-                { picture, next, wanted, _, ready -> change(layer, stand, picture, next, wanted, ready) }, say).show()
+                { picture, next, wanted, _, ready -> val (at, px) = refit(stand, next, wanted); change(layer, at, picture, next, px, ready) }, say).show()
         }
     }
 
@@ -93,10 +94,26 @@ class TextTool(
 
     /**
      * How much smaller words in a look, [w] px wide as drawn, are put down: a look is one line and never wraps, so at Size
-     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one.
+     * 100 % a long one ran off the screen at both ends. The other sizes keep their measure to that one. The letters are
+     * what has to fit: the shadow and sparkles round them may reach past the edge, or the letters would come out small.
      */
     private fun fitting(recipe: TextRecipe, w: Int): Double =
-        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, lineWidth() * recipe.letterPx / (w * letterPx()))
+        if (recipe.plain || w <= 0) 1.0 else minOf(1.0, lineWidth() * recipe.letterPx / (TextFit.lettersWide(recipe.copy(w = w), room(recipe)) * letterPx()))
+
+    /**
+     * Where [next]'s words go in place of those of [stand], and how big their letters are shown when [wanted] was asked: as
+     * the old ones stand, but on the page ([TextFit]). Words in a look are fitted at Size 100 %, as new ones are; plain
+     * letters come wrapped for the size they were asked at.
+     */
+    private fun refit(stand: Standing, next: TextRecipe, wanted: Double): Pair<Standing, Double> {
+        val shown = if (next.plain) wanted else stand.shownPx
+        val fit = TextFit.again(stand.recipe, stand.map, room(stand.recipe), next, room(next), shown, canvas.pageRect)
+        return Standing(stand.recipe, stand.map.then(Homography.translate(fit.dx, fit.dy))) to wanted * fit.size
+    }
+
+    /** The room round the letters in [recipe]'s picture, em: left, top, right, bottom ([PlainLetters.render] leaves half a letter). */
+    private fun room(recipe: TextRecipe): DoubleArray =
+        recipe.look?.let { JbTextLooks.host()?.room(it) ?: DoubleArray(4) } ?: DoubleArray(4) { 0.5 }
 
     /** Most of what is on the screen, or of the page when that is narrower: words wrap there. */
     private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9

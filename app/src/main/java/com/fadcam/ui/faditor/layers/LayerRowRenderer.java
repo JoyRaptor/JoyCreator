@@ -487,6 +487,9 @@ public final class LayerRowRenderer {
         @Nullable
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(
                 @NonNull com.fadcam.ui.faditor.model.Clip clip);
+
+        /** Where its bar lies and how much of it is in sight, as {@link TapeProvider#look}. */
+        default void look(@NonNull com.fadcam.ui.faditor.model.Clip clip, float left, float right, float visLeft, float visRight) {}
     }
 
     @Nullable
@@ -1912,10 +1915,11 @@ public final class LayerRowRenderer {
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     laneTapeProvider.get(clip);
             if (offScreen(item, totalMs, timeToX)) continue;
-            if (tape == null) continue; // still extracting
             float x0 = timeToX.map(item.getTimelineStartMs());
             float x1 = Math.max(x0 + 2f * density,
                     timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)));
+            laneTapeProvider.look(clip, x0, x1, lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
+            if (tape == null) continue; // still extracting
             tapeRect.set(x0, top, x1, bottom);
             int tapeSave = com.fadcam.ui.faditor.waveform.TapeWaveformRenderer.beginSilenced(
                     canvas, tapeRect, isSilenced(clip, t));
@@ -1925,11 +1929,17 @@ public final class LayerRowRenderer {
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()), tapeLevel);
             tapeRenderer.marks(canvas, tapeRect, tape.raw, tapeLevel,
                     clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()));
+            if (tape.raw.growing != null) {
+                if (unread == null) unread = new cc.joycreator.tape.UnreadStretch(density);
+                unread.draw(canvas, tapeRect, tape.raw.growing, clip.getInPointMs(), Math.max(1, clip.getTrimmedDurationMs()),
+                        lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
+            }
             canvas.restoreToCount(tapeSave);
         }
     }
 
     private final cc.joycreator.tape.TapeLevel tapeLevel = new cc.joycreator.tape.TapeLevel();
+    @Nullable private cc.joycreator.tape.UnreadStretch unread;
 
     /** True if {@code item} is a member of {@code t}'s (ephemeral) item list this frame. */
     private static boolean isItemOnRow(@NonNull TimedItem item, @NonNull Track t) {
@@ -2060,6 +2070,7 @@ public final class LayerRowRenderer {
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape = null;
         if (item.getAudioClip() != null && tapeProvider != null && tapeStyle != null
                 && tapeRenderer != null && !ghosted) {
+            tapeProvider.look(item.getAudioClip(), x0, x1, lastHScrollOffsetPx, lastHScrollOffsetPx + lastWidthPx);
             tape = tapeProvider.get(item.getAudioClip());
         }
         // W2 HD zoom tier: when zoomed in far enough and the span-limited high-density
@@ -3174,6 +3185,9 @@ public final class LayerRowRenderer {
         @Nullable
         com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped get(
                 @NonNull com.fadcam.ui.faditor.model.AudioClip clip);
+
+        /** Told before {@link #get}: the bar lies from {@code left} to {@code right}, and this much of it is in sight. */
+        default void look(@NonNull com.fadcam.ui.faditor.model.AudioClip clip, float left, float right, float visLeft, float visRight) {}
     }
 
     @Nullable

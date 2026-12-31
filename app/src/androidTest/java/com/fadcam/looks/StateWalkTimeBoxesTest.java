@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.UiAutomation;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -46,21 +47,33 @@ public final class StateWalkTimeBoxesTest {
         return null;
     }
 
-    /** One key of the keyboard on the screen, touched where it stands. */
+    /** One key of the keyboard on the screen, touched where it stands. On a busy machine the keyboard was not drawn for over 6 s (run 53028243040). */
     private static void touch(char c) {
         String says = c == ':' ? "Colon" : String.valueOf(c);
         UiAutomation ui = Look.ins().getUiAutomation();
-        for (int i = 0; i < 20; i++) {
+        long until = SystemClock.uptimeMillis() + 20_000;
+        do {
             for (AccessibilityWindowInfo w : ui.getWindows()) {
                 Rect r = w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD ? key(w.getRoot(), says) : null;
                 if (r == null) continue;
                 Look.tapAt(r.exactCenterX(), r.exactCenterY());
-                Look.sleep(500);
                 return;
             }
             Look.sleep(300);
-        }
+        } while (SystemClock.uptimeMillis() < until);
         throw new AssertionError("the keyboard has no key \"" + says + "\"");
+    }
+
+    /**
+     * The keys of {@code says}, each after the box shows the one before. Touched faster than the app answers the keyboard, they come
+     * in another order in a plain box of Android's too (run 53033531672). A key that is lost or misplaced is still red.
+     */
+    private void type(String what, EditText e, String says) {
+        for (int n = 1; n <= says.length(); n++) {
+            touch(says.charAt(n - 1));
+            Look.sleep(150);
+            stands(what + ", key " + n, e, says.substring(0, n));
+        }
     }
 
     private void stands(String what, EditText e, String due) {
@@ -83,17 +96,15 @@ public final class StateWalkTimeBoxesTest {
         Look.sleep(2000);
         clear(e);
         if (e.getInputType() != (InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME)) throw new AssertionError(name + ": the box asks for keyboard " + e.getInputType());
-        for (char c : "0:01.2".toCharArray()) touch(c);
+        type(name + ", touched", e, "0:01.2");
         h.look.shot(name + "-pad");
-        stands(name + ", touched", e, "0:01.2");
         clear(e);
         Look.ins().sendStringSync("a0:01,2b");
         Look.sleep(800);
         stands(name + ", with a comma and letters", e, "0:01,2");
         if (last.equals("0:01,2")) return;
         clear(e);
-        for (char c : last.toCharArray()) touch(c);
-        stands(name + ", at last", e, last);
+        type(name + ", at last", e, last);
     }
 
     /** The sheet, or a box, that a step left standing: under it the walk's end would wait for ever, the robot beside it never rests. */

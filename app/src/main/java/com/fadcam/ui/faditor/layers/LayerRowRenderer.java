@@ -2334,6 +2334,15 @@ public final class LayerRowRenderer {
             // Captions are clip-owned (no delete semantics) — no trash badge.
             drawItemSelection(canvas, x0, top, x1, bottom, baseColor,
                     item.getCaptionSpan() == null);
+            if (tape != null && tapeTileCache != null) {   // the outline lies on the red caps: once more, just inside it
+                float in = SELECTION_STROKE_DP * density;
+                tapeRect.set(x0, top + in, x1, bottom - in);
+                canvas.save();
+                canvas.clipRect(tapeRect);
+                tapeTileCache.forSound(item.getAudioClip(), !isSilenced(item.getAudioClip(), bodyRowTrack)).marks(canvas, tapeRect, tape.raw,
+                        item.getAudioClip().getInPointMs(), Math.max(1, item.getAudioClip().getSourceSpanMs()));
+                canvas.restore();
+            }
             drawSequenceResizeModeHandles(canvas, item, x0, top, x1, bottom);
             if (hasFadeHost(item)) drawFadeKnobs(canvas, item, x0, top, x1, bottom, baseColor, totalMs, timeToX);
         }

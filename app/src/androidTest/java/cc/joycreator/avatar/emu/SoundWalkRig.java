@@ -894,6 +894,14 @@ final class SoundWalkRig {
         check(ok, when + ": the same pictures (mean difference of 255, at most " + PICTURE_TOLERANCE + "):" + s);
     }
 
+    /** How far two films' pictures are apart around a moment (mean of 255), or -1 with no picture there in both. */
+    static double change(Film was, Film now, double second) {
+        for (Long t : was.looks.keySet()) for (Long u : now.looks.keySet()) {
+            if (Math.abs(t - u) < 5000 && Math.abs(t / 1e6 - second) < NEAR) return differs(was.looks.get(t), now.looks.get(u));
+        }
+        return -1;
+    }
+
     private static double differs(Bitmap x, Bitmap y) {
         if (x == null || y == null || x.getWidth() != y.getWidth()) return 255;
         long sum = 0;

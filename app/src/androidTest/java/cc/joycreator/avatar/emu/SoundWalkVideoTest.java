@@ -7,13 +7,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
+import com.fadcam.ui.faditor.transcript.NamedTranscript;
+import com.fadcam.ui.faditor.transcript.Transcript;
+import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 /**
  * STU-w-vidsound (hands on the Note 9, 12-30): a video's own sound by the screen's own buttons. Its fades in the Volume panel; "Extract
@@ -23,7 +26,11 @@ import java.nio.file.StandardCopyOption;
 public final class SoundWalkVideoTest {
     @Test public void videosOwnSound() throws Exception {
         SoundWalkRig w = new SoundWalkRig("video");
-        w.open(w.projectWithOwnSound());
+        FaditorProject p = w.projectWithOwnSound();
+        Clip.CaptionBinding shown = new Clip.CaptionBinding();
+        shown.transcriptId = p.getTimeline().getClip(0).addTranscript(words()).id;
+        p.getTimeline().getClip(0).addCaptionBinding(shown);
+        w.open(p);
         SoundWalkRig.Film was = w.film("untouched");
         w.step("a film clip's fades, in the Volume panel", () -> {
             w.pickClip(0);
@@ -68,23 +75,27 @@ public final class SoundWalkVideoTest {
         w.step("the extracted sound replaced", () -> {
             SoundWalkRig.Picker files = new SoundWalkRig.Picker(w.tone("bell", SoundWalkRig.SONG, SoundWalkRig.SONG_AT, 10));
             Emu.ins().addMonitor(files);
+            boolean said;
             try {
-                w.pick(extracted(w));
+                AudioClip out = extracted(w);
+                SoundWalkRig.ui(() -> out.addTranscript(words()));
+                w.pick(out);
                 w.tap("=Replace");
                 w.tap("=Browse device");
-                Emu.sleep(2500);
+                said = w.look(v -> SoundWalkRig.says(v, "words of the old sound were removed"), 5000) != null;
             } finally {
                 Emu.ins().removeMonitor(files);
             }
             w.shot("sound-replaced");
+            w.check(said && extracted(w).getTranscripts().isEmpty(), "its old words are gone, and that is said: " + said + ", " + extracted(w).getTranscripts().size());
             w.check("TEST_bell".equals(extracted(w).getLabel()), "it is called by its new file: " + extracted(w).getLabel());
             w.undo();
-            w.check(!"TEST_bell".equals(extracted(w).getLabel()), "Undo gives the old name back: " + extracted(w).getLabel());
+            w.check(!"TEST_bell".equals(extracted(w).getLabel()) && extracted(w).getTranscripts().size() == 1, "Undo gives the old name and words back: " + extracted(w).getLabel());
             w.redo();
         });
         w.step("the film clip itself replaced", () -> {
-            File silent = new File(w.app.getFilesDir(), "TEST_walk_film.mp4"), other = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
-            Files.copy(silent.toPath(), other.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            File other = new File(w.app.getFilesDir(), "TEST_walk_other.mp4");
+            MotionFootageTransitionTest.filmBouncing(other, SoundWalkRig.FPS, 8 * SoundWalkRig.FPS, 1, 240 / SoundWalkRig.FPS);
             Uri before = clip(w, 0).getSourceUri();
             SoundWalkRig.Picker files = new SoundWalkRig.Picker(other);
             Emu.ins().addMonitor(files);
@@ -97,16 +108,21 @@ public final class SoundWalkVideoTest {
                 if (way == null) return;
                 w.tap(way);
                 w.check(SoundWalkRig.until(20_000, () -> !before.equals(w.timeline().getClip(0).getSourceUri())), "the clip has the other film");
+                w.check(w.look(v -> SoundWalkRig.says(v, "words of the old film were removed"), 5000) != null, "it is said that the old film's words are gone");
+                w.shot("film-replaced-said");
             } finally {
                 Emu.ins().removeMonitor(files);
             }
             Emu.sleep(2500);
             w.shot("film-replaced");
             Clip c = clip(w, 0);
+            w.check(c.getTranscripts().isEmpty() && c.getCaptionBindings().isEmpty(), "and they are");
             w.check(w.timeline().getClipCount() == 2 && c.getInPointMs() == 0 && c.getOutPointMs() == 4000 && keys(w, 0) == 4,
                     "it keeps its place, its length and its fades: " + c.getInPointMs() + " to " + c.getOutPointMs() + ", " + keys(w, 0) + " keys");
             w.undo();
-            w.check(before.equals(clip(w, 0).getSourceUri()), "one Undo brings the old film back");
+            w.shot("film-undone");
+            w.check(before.equals(clip(w, 0).getSourceUri()) && clip(w, 0).getTranscripts().size() == 1 && clip(w, 0).getCaptionBindings().size() == 1,
+                    "one Undo brings the old film and its words back");
             w.redo();
             w.check(!before.equals(clip(w, 0).getSourceUri()), "Redo changes it again");
         });
@@ -116,9 +132,18 @@ public final class SoundWalkVideoTest {
             w.level(f, "the films' own sound is gone: one film is silent, the other's sound was replaced", SoundWalkRig.OTHER, SoundWalkRig.OTHER_AT, 0, 0.5, 2, 3.5, 4.5, 6, 7.5);
             w.level(f, "the new sound under the second clip", SoundWalkRig.SONG, SoundWalkRig.SONG_AT,
                     new double[]{0.5, 2, 3.5, 4.5, 6, 7.5}, new double[]{0, 0, 0, 1, 1, 1});
-            w.samePicture(was, f, "a film clip and a sound replaced");
+            double one = SoundWalkRig.change(was, f, 1), six = SoundWalkRig.change(was, f, 7);
+            w.check(Math.abs(f.lengthMs - was.lengthMs) < 100 && one > 3 && six >= 0 && six < 3,
+                    "as long as before, other pictures in the first clip and the same in the second: " + f.lengthMs + " ms, " + one + ", " + six);
         });
         w.end();
+    }
+
+    private static NamedTranscript words() {
+        Transcript t = new Transcript();
+        String[] said = {"this", "is", "a", "TEST"};
+        for (int i = 0; i < said.length; i++) t.words.add(new TranscriptWord(said[i], 300 + i * 900L, 1000 + i * 900L));
+        return new NamedTranscript("TEST", "test", t);
     }
 
     private static Clip clip(SoundWalkRig w, int i) throws Exception { return SoundWalkRig.ui(() -> w.timeline().getClip(i)); }

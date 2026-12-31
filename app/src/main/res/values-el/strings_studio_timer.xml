@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">Χρονόμετρο</string>
+    <string name="title_timer_off">Ανενεργό</string>
+    <string name="title_timer_down">Αντίστροφη μέτρηση</string>
+    <string name="title_timer_up">Μέτρηση προς τα πάνω</string>
+    <string name="title_timer_of">Μετρά</string>
+    <string name="title_timer_of_title">Αυτός ο τίτλος</string>
+    <string name="title_timer_of_film">Όλη η ταινία</string>
+    <string name="title_timer_shows">Δείχνει</string>
+    <string name="title_timer_frames">Καρέ</string>
+    <string name="title_timer_thousandths">Χιλιοστά</string>
+    <string name="title_timer_note_title">Μετρά από την αρχή ως το τέλος του τίτλου. Το «Ανενεργό» φέρνει πίσω τις λέξεις σου.</string>
+    <string name="title_timer_note_film">Ακολουθεί τον χρόνο της ταινίας. Το «Ανενεργό» φέρνει πίσω τις λέξεις σου.</string>
+    <string name="title_timer_tip_off">Εμφάνιση των λέξεων που έγραψες</string>
+    <string name="title_timer_tip_down">Κάνε τον τίτλο αντίστροφη μέτρηση</string>
+    <string name="title_timer_tip_up">Κάνε τον τίτλο μετρητή που ανεβαίνει</string>
+    <string name="title_timer_tip_of_title">Μέτρηση στον χρόνο αυτού του τίτλου, από την αρχή ως το τέλος</string>
+    <string name="title_timer_tip_of_film">Μέτρηση με τον χρόνο της ταινίας</string>
+    <string name="title_timer_tip_frames">Εμφάνιση των καρέ μετά τα δευτερόλεπτα</string>
+    <string name="title_timer_tip_thousandths">Εμφάνιση χιλιοστών του δευτερολέπτου</string>
+    <string name="title_timer_tip_shows">Εμφάνιση ή απόκρυψη: %1$s</string>
+    <string name="title_timer_undo_off">Χρονόμετρο ανενεργό</string>
+    <string name="title_timer_undo_of">Τι μετρά το χρονόμετρο</string>
+    <string name="title_timer_undo_shows">Τι δείχνει το χρονόμετρο</string>
+</resources>

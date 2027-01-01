@@ -104,7 +104,7 @@ public class LastPicturesTest {
         assertTrue("its end mark did not come: " + took, took < 4400);
     }
 
-    private interface Before { void stop(WebcamEncoderPipeline film, RecordingClock clock); }
+    private interface HowItStops { void stop(WebcamEncoderPipeline film, RecordingClock clock); }
 
     @Test public void webcamInATake() throws Exception {
         t.rig.shell("appops set " + t.rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
@@ -143,7 +143,7 @@ public class LastPicturesTest {
     @Test public void oursCamera() throws Exception { cameraFilm(false); }
 
     /** Numbered pictures, 30 a second or as fast as they are taken, straight into the webcam's film. */
-    private long drawn(int w, int h, Before before) throws Exception {
+    private long drawn(int w, int h, HowItStops before) throws Exception {
         RecordingClock clock = new RecordingClock();
         WebcamEncoderPipeline film = new WebcamEncoderPipeline.Builder().setSize(w, h).setVideoConfig(30, 4_000_000)
                 .setRecordingClock(clock).setOutputFile(own.getAbsolutePath()).build();

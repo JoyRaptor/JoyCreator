@@ -15,7 +15,9 @@ import com.fadcam.ui.faditor.gif.GifDecoder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** An animation board of three frames over two layers: each frame its own picture, a stroke undone in one frame only, left and opened again, and the film (a GIF) frame by frame against the canvas. */
@@ -104,6 +106,10 @@ public class JoyBrushWalkFilmTest extends JoyBrushWalkHand {
         step("left and opened again", () -> {
             leaveAndReopen();
             check(frames() == 3, "the board has its three frames: " + frames());
+            shot("10-reopened");
+            List<String> says = new ArrayList<>();
+            seen(v -> { if (v.getContentDescription() != null) says.add(v.getContentDescription().toString()); return false; });
+            log.append("on the screen: ").append(says).append('\n');
             for (int i = 0; i < 3; i++) {
                 if (seen("Frame 1.") == null) press("Animation, ");                         // (the board's own tab: it is not selected after it is opened)
                 frame(i + 1);

@@ -467,8 +467,7 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
         if (out == null || to == null) return;       // it did not open, and whoever films was told
         try {
             if (!out.getFD().valid()) {
-                FLog.e(TAG, "The recording file was closed before it was finished");
-                return;
+                FLog.e(TAG, "The recording file was closed before it was finished");      // the write fails then, and that is told
             }
         } catch (IOException e) {
             FLog.e(TAG, "The recording file cannot be told", e);

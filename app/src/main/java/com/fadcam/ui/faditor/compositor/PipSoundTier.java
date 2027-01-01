@@ -45,6 +45,7 @@ final class PipSoundTier {
         @Nullable Clip clip;
         @Nullable String cleanSound;   // AUD-1c: the clean copy it was bound with
         float volume = -1f;
+        @Nullable PlayingSeek seek;    // when it is sent on, as the live PiPs are
     }
 
     @NonNull private final Context context;
@@ -96,19 +97,23 @@ final class PipSoundTier {
             float vol = Math.max(0f, host.volumeFor(clip, nowMs));
             if (v.audio != null) v.audio.pan(clip, nowMs - clip.getOverlayStartMs());   // AUD-1b
             if (vol != v.volume) { v.volume = vol; p.setVolume(vol); }
+            float speed = Math.max(0.1f, clip.getSpeedMultiplier());
             if (!playing) {
                 if (p.getPlayWhenReady()) p.pause();   // also a voice caught buffering
+                if (v.seek != null) v.seek.rest();
+                if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
                 continue;
             }
-            float speed = Math.max(0.1f, clip.getSpeedMultiplier());
-            if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
             long want = clip.overlaySourceMsAt(nowMs);
-            if (!p.isPlaying()) {
-                p.seekTo(want);
-                p.play();
-            } else if (Math.abs(p.getCurrentPosition() - want) > driftMs) {
-                p.seekTo(want);
-            }
+            // Sent on every tick while it loaded, it never came to sound (STU-pipwaits).
+            if (v.seek == null) v.seek = new PlayingSeek(driftMs);
+            int state = p.getPlaybackState();
+            long to = v.seek.tick(android.os.SystemClock.elapsedRealtime(), want, p.getCurrentPosition(),
+                    state != Player.STATE_READY && state != Player.STATE_ENDED, state == Player.STATE_ENDED, clip.getOutPointMs(), speed);
+            if (to != PlayingSeek.STAY) p.seekTo(to);
+            speed = v.seek.speed(speed, p.getPlaybackParameters().speed);      // a little faster while it is late
+            if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new PlaybackParameters(speed));
+            if (p.getPlayWhenReady() != v.seek.plays()) p.setPlayWhenReady(v.seek.plays());
         }
     }
 
@@ -120,7 +125,7 @@ final class PipSoundTier {
                 ExoPlayer p = new ExoPlayer.Builder(context, rf).build();
                 p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build());
-                p.setSeekParameters(SeekParameters.CLOSEST_SYNC);
+                p.setSeekParameters(SeekParameters.EXACT);
                 p.setVolume(0f);
                 p.addListener(new Player.Listener() {
                     @Override public void onPlayerError(@NonNull PlaybackException error) {
@@ -140,6 +145,7 @@ final class PipSoundTier {
             }
         }
         v.clip = clip;
+        v.seek = null;
         v.volume = -1f;
         if (v.audio != null) v.audio.bind(clip);
         // AUD-1c: sound only, so a clean copy (on the source's clock) simply replaces the file

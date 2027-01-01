@@ -200,7 +200,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         look("1-drawn");
         check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "ours is in its place");
         int kept = 0;
-        File[] versions = cc.joycreator.joybrush.androidkit.io.DrawingVersions.INSTANCE.directory(file).listFiles();
+        File[] versions = new File(new File(file.getParentFile(), "recent"), file.getName().replace(".joybrush", "")).listFiles();
         if (versions != null) for (File v : versions) if (Arrays.equals(theirs, Files.readAllBytes(v.toPath()))) kept++;
         check(kept == 1, "and the other one is among its earlier versions, whole: " + kept);
         leave();

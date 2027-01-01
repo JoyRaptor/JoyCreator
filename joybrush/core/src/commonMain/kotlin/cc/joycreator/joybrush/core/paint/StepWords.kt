@@ -73,7 +73,7 @@ object StepWords {
         a.copy(visible = b.visible) -> if (b.visible) "showing ${b.name}" else "hiding ${b.name}"
         a.copy(locked = b.locked) -> if (b.locked) "locking ${b.name}" else "unlocking ${b.name}"
         a.copy(clip = b.clip) -> if (b.clip) "clipping ${b.name}" else "unclipping ${b.name}"
-        a.copy(hasMask = b.hasMask) -> if (b.hasMask) "new mask on ${b.name}" else "deleted mask of ${b.name}"
+        a.copy(hasMask = b.hasMask, maskHides = b.maskHides) -> if (b.hasMask) "new mask on ${b.name}" else "deleted mask of ${b.name}"
         a.copy(text = b.text), a.copy(text = b.text, name = b.name) -> "the words on ${b.name}"
         else -> "a change to layer ${b.name}"
     }

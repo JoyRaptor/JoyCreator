@@ -17,6 +17,8 @@ data class LayerState(
     val locked: Boolean = false,
     /** GOTO-d: a text layer's words (null = plain paint). The pixels are the engine's; this is how to draw them again. */
     val text: cc.joycreator.joybrush.core.text.TextRecipe? = null,
+    /** JB-maskselect: its mask hides where nothing was painted on it (made from a selection). Only ever true with [hasMask]. */
+    val maskHides: Boolean = false,
 )
 
 /**
@@ -106,8 +108,8 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
     fun withBlend(id: String, blend: BlendMode): LayerStack = update(id) { it.copy(blend = blend) }
     fun withVisible(id: String, visible: Boolean): LayerStack = update(id) { it.copy(visible = visible) }
 
-    /** With or without a mask. Removing one is the engine's to record (its pixels go into the undo step). */
-    fun withMask(id: String, on: Boolean): LayerStack = update(id) { it.copy(hasMask = on) }
+    /** With or without a mask; a new one shows everything, or [hides] everything until painted on. Removing one is the engine's to record (its pixels go into the undo step). */
+    fun withMask(id: String, on: Boolean, hides: Boolean = false): LayerStack = update(id) { it.copy(hasMask = on, maskHides = on && hides) }
 
     /** Clipped or not. The bottom layer has nothing to clip to, so asking to clip it changes nothing. */
     fun withLocked(id: String, on: Boolean): LayerStack = update(id) { it.copy(locked = on) }
@@ -182,7 +184,8 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
                 name = field(b.name, a.name, n.name, undo), opacity = field(b.opacity, a.opacity, n.opacity, undo),
                 visible = field(b.visible, a.visible, n.visible, undo), blend = field(b.blend, a.blend, n.blend, undo),
                 hasMask = field(b.hasMask, a.hasMask, n.hasMask, undo), clip = field(b.clip, a.clip, n.clip, undo),
-                locked = field(b.locked, a.locked, n.locked, undo), text = field(b.text, a.text, n.text, undo))
+                locked = field(b.locked, a.locked, n.locked, undo), text = field(b.text, a.text, n.text, undo),
+                maskHides = field(b.maskHides, a.maskHides, n.maskHides, undo))
         }
         val from = copy(layers = layers.map { changed(it, undo = true) },
             activeId = if (this[before.activeId] != null) before.activeId else activeId)

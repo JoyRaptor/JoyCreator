@@ -85,7 +85,7 @@ object RegionDocumentOps {
             layer.copy(sharedCelId = shared, cels = layer.cels + Cel(celId),
                 regions = layer.regions + RegionFrames(boardId, mapOf(frameId to celId), held = !animates))
         }
-        val next = doc.copy(version = DOC_VERSION, layers = layers,
+        val next = doc.copy(version = maxOf(doc.version, DOC_VERSION), layers = layers,
             boards = doc.boards + Board(boardId,name,BoardKind.ANIMATION,rect,
                 frames = listOf(Frame(frameId)), currentFrameId = frameId), activeBoardId = boardId)
         valid(next)

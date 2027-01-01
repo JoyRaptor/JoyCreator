@@ -132,9 +132,9 @@ class DocModelTest {
 
     @Test
     fun aNewerVersionStillDecodesAndIsReportedInWords() {
-        val doc = fresh().copy(version = DOC_VERSION + 1)
+        val doc = fresh().copy(version = NEWEST_DOC_VERSION + 1)
         val back = DocJson.decode(DocJson.encode(doc))
-        assertEquals(DOC_VERSION + 1, back.version, "decoding must not refuse a newer document")
+        assertEquals(NEWEST_DOC_VERSION + 1, back.version, "decoding must not refuse a newer document")
         val problems = DocOps.validate(back)
         assertEquals(1, problems.size, "got $problems")
         assertTrue(
@@ -285,10 +285,10 @@ class DocModelTest {
     // 7 — Decision 2, and the test that pins the version gate in the right place.
     @Test
     fun aNewerVersionWithAnUnknownKeyStillDecodesAndIsStillReportedAsNewer() {
-        val json = DocJson.encode(fresh().copy(version = DOC_VERSION + 1))
+        val json = DocJson.encode(fresh().copy(version = NEWEST_DOC_VERSION + 1))
             .replaceFirst("\"format\"", "\"audio\": [],\n  \"format\"")
         val back = DocJson.decode(json)
-        assertEquals(DOC_VERSION + 1, back.version, "a file from a newer build must still decode")
+        assertEquals(NEWEST_DOC_VERSION + 1, back.version, "a file from a newer build must still decode")
         val problems = DocOps.validate(back)
         assertEquals(1, problems.size, "got $problems")
         assertTrue(

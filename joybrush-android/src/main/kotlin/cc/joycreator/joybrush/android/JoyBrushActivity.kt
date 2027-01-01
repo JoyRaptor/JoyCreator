@@ -1208,6 +1208,10 @@ open class JoyBrushActivity : Activity() {
         canvas.onToggleUi = { toggleChrome() }
         // JB-2.04: the column follows the stack, and anything refused is said in words.
         canvas.onLayersChanged = { stack -> layersChanged(stack) }
+        canvas.onMaskTakenBack = { was ->
+            val (layer, selected) = was as Pair<*, *>
+            if (layer is String && selected != null && canvas.layers[layer] != null) { canvas.selectLayer(layer); selection?.tool?.paintAgain(selected) }
+        }
         canvas.onRefused = { why -> toast(why) }
         canvas.onCombineClipsRequired = { a,b -> boardController?.offerCombine(a,b) }
         canvas.onNotice = { sentence -> toast(sentence) }
@@ -3432,8 +3436,13 @@ open class JoyBrushActivity : Activity() {
         // JB-2.23: the mask, and the clip.
         if (!layer.hasMask) {
             box.addView(menuRow("Add mask", "Add a mask to this layer — paint dark on it to hide, light to show") {
+                // With paint selected the mask shows what is inside the selection and hides the rest; the selection has done its work.
+                // One Undo takes the mask away and brings the selection back, on the layer it was on.
+                val inside = canvas.paintClip
+                val was = if (inside != null) selection?.tool?.paintSelected()?.let { canvas.layers.activeId to it } else null
+                if (inside != null) endSelection()
                 canvas.selectLayer(id)
-                canvas.addMask(id)
+                canvas.addMask(id, inside, was)
                 if (canvas.editingMask) toast("Painting on the mask: dark hides, light shows")
             })
         } else {

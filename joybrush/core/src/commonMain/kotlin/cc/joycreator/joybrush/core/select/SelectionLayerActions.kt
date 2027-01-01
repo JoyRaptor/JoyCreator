@@ -28,7 +28,7 @@ object SelectionLayerActions {
         if (prefix.any { hasFrames(it.id) }) return Lower.Refused("Flattening layers that have animation frames is coming next.")
         val visible = prefix.filter { it.visible }
         val target = visible.first()
-        val kept = target.copy(opacity = 1f, blend = BlendMode.NORMAL, hasMask = false, clip = false)
+        val kept = target.copy(opacity = 1f, blend = BlendMode.NORMAL, hasMask = false, maskHides = false, clip = false)
         val active = if (prefix.any { it.id == stack.activeId }) target.id else stack.activeId
         return Lower.Plan(target.id, visible.map { it.id }, prefix.filterNot { it.visible }.map { it.id },
             LayerStack(listOf(kept) + stack.layers.drop(at + 1), active))

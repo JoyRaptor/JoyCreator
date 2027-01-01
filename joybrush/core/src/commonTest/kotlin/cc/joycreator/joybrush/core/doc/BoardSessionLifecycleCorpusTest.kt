@@ -194,7 +194,7 @@ class BoardSessionLifecycleCorpusTest {
             Board("dup", "B", BoardKind.CANVAS, RectPx(20, 20, 10, 10))))
         val spriteNoGrid = base().copy(boards = base().boards +
             Board("bad-sprite", "Bad", BoardKind.SPRITE, RectPx(0, 0, 8, 8)))
-        val future = base().copy(version = DOC_VERSION + 1)
+        val future = base().copy(version = NEWEST_DOC_VERSION + 1)
         for (bad in listOf(zeroRoom, dupIds, spriteNoGrid, future)) {
             assertTrue(DocOps.validate(bad).isNotEmpty())
             assertFailsWith<DocException> { BoardSession().select(bad, "root") }

@@ -49,7 +49,7 @@ object CanvasSnapshot {
             val base = old[state.id] ?: error("Layer metadata is missing for ${state.id}")
             base.copy(name = state.name, opacity = state.opacity, visible = state.visible, blend = state.blend,
                 clip = state.clip, locked = state.locked, text = state.text,
-                mask = if (state.hasMask) base.mask ?: error("Mask metadata is missing") else null)
+                mask = if (state.hasMask) base.mask ?: error("Mask metadata is missing") else null, maskHides = state.hasMask && state.maskHides)
         }
         return doc.copy(version = DocOps.versionForWords(doc.version, next), layers = next, activeLayerId = stack.activeId, paper = paper)
     }
@@ -86,6 +86,7 @@ object CanvasSnapshot {
                 text = live.text,
                 cels = listOf(cel),
                 mask = mask,
+                maskHides = live.maskHides,
             )
         }
         val tiles = LinkedHashMap<Triple<String, String, String>, ByteArray>()

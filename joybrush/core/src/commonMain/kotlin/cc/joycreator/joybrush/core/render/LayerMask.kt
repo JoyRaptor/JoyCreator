@@ -19,9 +19,10 @@ object LayerMask {
     /**
      * Coverage 0..1 at byte offset [i] of a mask tile: its R channel. Alpha is IGNORED — a mask tile's alpha says nothing
      * about coverage. A missing tile ([maskTile] null) is full coverage: a new, empty mask shows everything, and a layer
-     * with no mask at all is the same as one whose mask was never painted.
+     * with no mask at all is the same as one whose mask was never painted. Unless the mask [hides] ([Layer.maskHides]): then
+     * a missing tile is no coverage.
      */
-    fun coverage(maskTile: ByteArray?, i: Int): Float = if (maskTile == null) 1f else (maskTile[i].toInt() and 0xFF) / 255f
+    fun coverage(maskTile: ByteArray?, i: Int, hides: Boolean = false): Float = if (maskTile == null) (if (hides) 0f else 1f) else (maskTile[i].toInt() and 0xFF) / 255f
 
     /**
      * The index of the layer that layer [index] clips into, or null when it is not clipped. Photoshop's rule: the NEAREST
@@ -49,8 +50,8 @@ object LayerMask {
      * the base has no tile ([baseTile] null) nothing shows. The base's OPACITY is not in it: in Photoshop a clipping
      * group's base opacity fades the base, not the shape the clipped layers are cut to.
      */
-    fun clipAlpha(baseTile: ByteArray?, baseMask: ByteArray?, i: Int): Float {
+    fun clipAlpha(baseTile: ByteArray?, baseMask: ByteArray?, i: Int, baseHides: Boolean = false): Float {
         if (baseTile == null) return 0f
-        return ((baseTile[i + 3].toInt() and 0xFF) / 255f) * coverage(baseMask, i)
+        return ((baseTile[i + 3].toInt() and 0xFF) / 255f) * coverage(baseMask, i, baseHides)
     }
 }

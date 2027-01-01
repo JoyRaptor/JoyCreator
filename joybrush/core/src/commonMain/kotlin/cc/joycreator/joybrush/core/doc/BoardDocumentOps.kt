@@ -152,7 +152,7 @@ object BoardDocumentOps {
         valid(doc); checkName(name); checkRect(rect)
         val added = Board(freshId(doc, ids), name.trim(), BoardKind.DOCUMENT, rect, locked = true,
             doc = BoardDoc(path = path, text = text, look = look.ifBlank { BoardDoc.DEFAULT_LOOK }))
-        return RegionChange(checked(doc.copy(version = DOC_VERSION, boards = doc.boards + added, activeBoardId = added.id)))
+        return RegionChange(checked(doc.copy(version = maxOf(doc.version, DOC_VERSION), boards = doc.boards + added, activeBoardId = added.id)))
     }
 
     /** How far down the page shows ([scroll] page px, kept within 0..[maxScroll]). A view change, not an undo step. */
@@ -183,7 +183,7 @@ object BoardDocumentOps {
         valid(doc); checkName(name); checkRect(rect)
         if (grid != null) checkGrid(rect, grid)
         val added = Board(freshId(doc, ids), name.trim(), kind, rect, grid = grid)
-        return RegionChange(checked(doc.copy(version = DOC_VERSION, boards = doc.boards + added, activeBoardId = added.id)))
+        return RegionChange(checked(doc.copy(version = maxOf(doc.version, DOC_VERSION), boards = doc.boards + added, activeBoardId = added.id)))
     }
 
     private fun geometryAllowed(board: Board) {

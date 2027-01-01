@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 
 const val DOC_FORMAT = "joybrush.document"
 /**
+ * 19: a mask may hide where it has no tile ([Layer.maskHides], JB-maskselect); written only when used, and only then.
  * 17: a layer may keep the words its paint was drawn from ([Layer.text], GOTO-d); written only when used.
  * 16: an animation board may play while held ([Board.holdToPlay]).
  * 15: a DOCUMENT board shows a Markdown or text page under its layers ([BoardKind.DOCUMENT], [Board.doc]; DOC-1h).
@@ -34,6 +35,10 @@ const val DOCUMENT_BOARD_DOC_VERSION = 15 // v15: the DOCUMENT board kind and Bo
 const val HOLD_PLAY_DOC_VERSION = 16 // v16: Board.holdToPlay (DOC-1i, owner E1).
 const val TEXT_LAYER_DOC_VERSION = 17 // v17: Layer.text, a text layer's words (GOTO-d).
 const val TEXT_PLACE_DOC_VERSION = 18 // v18: TextRecipe.place and wrapEm, where and how the words stand (edge hunt 12-23).
+/** v19: [Layer.maskHides] (JB-maskselect). Only a drawing that uses it is one: [DocOps.versionForWords]. */
+const val MASK_HIDES_DOC_VERSION = 19
+/** The newest file this build reads. [DOC_VERSION] is what an ordinary drawing is written as, so that an older app still opens it. */
+const val NEWEST_DOC_VERSION = 19
 const val DOC_VERSION = 18 // v18: where words stand. v17: text layers. v16: an animation board's play-while-held. v15: document boards. v14: frame tween setting. v13: component cel links. v12: Board.end (ANIMATION_CLIPS C3).
 
 /**
@@ -345,6 +350,8 @@ object SlabOps {
     val regions: List<RegionFrames> = emptyList(),
     /** v17 (GOTO-d): a text layer's words, look and size, so they can be changed until Flatten text. PAINT layers only. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val text: cc.joycreator.joybrush.core.text.TextRecipe? = null,
+    /** v19 (JB-maskselect): a tile [mask] does not have hides, instead of showing: a mask made from a selection hides all the rest. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val maskHides: Boolean = false,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

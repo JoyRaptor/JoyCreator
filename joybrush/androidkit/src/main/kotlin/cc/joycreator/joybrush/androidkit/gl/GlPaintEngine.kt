@@ -578,6 +578,10 @@ class GlPaintEngine(
             planes().flatMap { (_, p) -> p.values.flatMap { it.values } }).toSet()
         /** JB-2.23: this layer's mask, a second tile store whose missing tiles are WHITE (full coverage). */
         var mask: Layer? = null
+        /** JB-maskselect, of a mask: its missing tiles are BLACK (no coverage) instead ([LayerState.maskHides]). */
+        var hides = false
+        /** What a new tile of this store starts from: white on a mask that shows where it has none, else empty. */
+        val startsWhite: Boolean get() = isMask && !hides
         var clip = false
         var locked = false
         /** GOTO-d: the words this layer's paint was drawn from (null = plain paint). */
@@ -1141,7 +1145,10 @@ class GlPaintEngine(
     }
 
     /** What a tile the store does not have looks like: transparent for a layer, WHITE for a mask. */
-    private fun emptyTexOf(store: Layer): Int = if (store.isMask) whiteTex else clearTex
+    private fun emptyTexOf(store: Layer): Int = if (store.startsWhite) whiteTex else clearTex
+
+    /** [layer]'s mask at [key] for a pass that reads its R: its tile, what stands for a tile it has not, or null (no mask). */
+    private fun maskTexAt(layer: Layer?, key: Long): Int? = layer?.mask?.let { it.tiles[key] ?: emptyTexOf(it) }
 
     fun setLayerOpacity(id: String, opacity: Float) {
         paintWaitingTileStroke()
@@ -1162,7 +1169,7 @@ class GlPaintEngine(
      * it away), the layer the last undo or redo named, else the top one.
      */
     fun stack(preferredActive: String?): LayerStack {
-        val list = layers.values.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text) }
+        val list = layers.values.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text, it.mask?.hides == true) }
         val ids = list.map { it.id }
         val hint = activeHint
         val active = when {
@@ -1186,6 +1193,7 @@ class GlPaintEngine(
             l.name = s.name; l.opacity = s.opacity; l.visible = s.visible; l.blend = s.blend; l.clip = s.clip; l.locked = s.locked; l.text = s.text
             // A mask appears empty (all white); it only goes when it is empty too, for the same reason a layer does.
             if (s.hasMask && l.mask == null) l.mask = Layer(maskStoreId(s.id), isMask = true)
+            l.mask?.hides = s.maskHides
             if (!s.hasMask && l.mask?.tiles?.isEmpty() == true) l.mask = null
             next[s.id] = l
         }
@@ -1213,7 +1221,7 @@ class GlPaintEngine(
             }
             base.copy(name = state.name, opacity = state.opacity, visible = state.visible,
                 blend = state.blend, clip = state.clip, locked = state.locked, text = state.text,
-                mask = if (state.hasMask) base.mask ?: Cel(UUID.randomUUID().toString()) else null)
+                mask = if (state.hasMask) base.mask ?: Cel(UUID.randomUUID().toString()) else null, maskHides = state.hasMask && state.maskHides)
         }
         return doc.copy(version = DocOps.versionForWords(doc.version, next), layers = next, activeLayerId = target.activeId).also {
             require(DocOps.validate(it).isEmpty()) { "Invalid board layer stack" }
@@ -1294,6 +1302,39 @@ class GlPaintEngine(
         val next=oldDoc?.copy(layers=oldDoc.layers.filterNot{it.id==id},activeLayerId=after.activeId)
         next?.let(::setBoardDocument)
         undo.push(UndoLog.Step(changes,before,after,documentBefore=oldDoc,documentAfter=next, lines = items.lines, slabs = items.slabs))
+    }
+
+    /**
+     * JB-maskselect: gives [id] a mask (as [wanted] says: one that hides where it has no tile) that shows what lies [inside],
+     * as ONE undo step. When the phone has no room for its tiles it throws, and nothing has changed.
+     */
+    fun addMaskStep(id: String, known: LayerStack, wanted: LayerStack, inside: cc.joycreator.joybrush.core.select.SelectionMask) {
+        requireLocalPaint()
+        checkStrokeEnded("a layer change during a stroke would be undone out of order")
+        if (id !in layers) return   // it went meanwhile
+        val (before, after) = onThisStack(known, wanted) ?: return
+        if (after[id]?.maskHides != true || before[id]?.hasMask == true) return
+        val oldDoc = boardDocument
+        val next = oldDoc?.let { documentForStack(it, after) }
+        val made = LinkedHashMap<Long, Int>()
+        try {
+            val rgba = ByteArray(size * size * 4)
+            for (key in inside.tileKeys) {
+                val cover = inside.tile(key) ?: continue
+                if (cover.all { it.toInt() == 0 }) continue
+                for (i in cover.indices) {
+                    val at = i * 4
+                    rgba[at] = cover[i]; rgba[at + 1] = cover[i]; rgba[at + 2] = cover[i]; rgba[at + 3] = -1
+                }
+                uploadOpened(newLayerTile().also { made[key] = it }, rgba)
+            }
+        } catch (e: Throwable) { made.values.forEach(::recycleLayerTex); throw e }
+        applyStack(after)
+        val m = checkNotNull(layers.getValue(id).mask)
+        m.tiles.putAll(made)
+        next?.let(::setBoardDocument)
+        undo.push(UndoLog.Step(made.map { (k, tex) -> UndoLog.TileChange<Int>(m.id, k, null, tex) }, before, after,
+            documentBefore = oldDoc, documentAfter = next))
     }
 
     /** Deletes [id]'s mask (as [after] says) as ONE undo step: its tiles go into the step. */
@@ -1622,7 +1663,7 @@ class GlPaintEngine(
                 val base = LayerMask.clipBase(i) { order[it].clip }?.let { order[it] }
                 if (base != null && !base.visible) continue
                 val baseTex = if (base != null) visibleTiles(base)[key] ?: continue else null
-                val next = compositeTile(b, key, src, out, baseTex, b.blend, base?.mask?.tiles?.get(key))
+                val next = compositeTile(b, key, src, out, baseTex, b.blend, maskTexAt(base, key))
                 recycleLayerTex(out); out = next
             }
             return out
@@ -1856,10 +1897,10 @@ class GlPaintEngine(
                     val base = LayerMask.clipBase(index) { order[it].clip }?.let { order[it] }
                     if (base != null && !base.visible) continue
                     val baseTex: Int? = if (base != null) (tilesOf(base)[key] ?: continue) else null
-                    val next = stackedTile(l, key, src, seen, out, baseTex, base?.mask?.tiles?.get(key))
+                    val next = stackedTile(l, key, src, seen, out, baseTex, maskTexAt(base, key))
                     out?.let(::recycleLayerTex)
                     out = next
-                    seen?.let { s -> seen = compositeTile(l, key, src, s, baseTex, l.blend, base?.mask?.tiles?.get(key)); recycleLayerTex(s) }
+                    seen?.let { s -> seen = compositeTile(l, key, src, s, baseTex, l.blend, maskTexAt(base, key)); recycleLayerTex(s) }
                 }
                 } catch (e: Throwable) { out?.let(::recycleLayerTex); throw e } finally { seen?.let(::recycleLayerTex) }
                 out?.let { made += it }
@@ -1923,7 +1964,7 @@ class GlPaintEngine(
             }
             RegionFrames(b.id,mapping,held=!animates)
         }
-        val replacement=targetMeta.copy(cels=cels,sharedCelId=shared,regions=regions,mask=null)
+        val replacement=targetMeta.copy(cels=cels,sharedCelId=shared,regions=regions,mask=null,maskHides=false)
         val next=documentForStack(plan.doc,after,mapOf(targetId to replacement))
         val targetPlan=RegionDocumentOps.paintPlan(next,targetId)
         val order=layers.values.toList()
@@ -1973,9 +2014,9 @@ class GlPaintEngine(
                         val base=LayerMask.clipBase(index) { order[it].clip }?.let { order[it] }
                         if(base != null && !base.visible) continue
                         val baseTex=if(base != null) planes[base.id]?.get(key) ?: continue else null
-                        val painted=stackedTile(l,key,src,seen,out,baseTex,base?.mask?.tiles?.get(key))
+                        val painted=stackedTile(l,key,src,seen,out,baseTex,maskTexAt(base, key))
                         out?.let(::recycleLayerTex); out=painted
-                        seen?.let { s -> seen=compositeTile(l,key,src,s,baseTex,l.blend,base?.mask?.tiles?.get(key)); recycleLayerTex(s) }
+                        seen?.let { s -> seen=compositeTile(l,key,src,s,baseTex,l.blend,maskTexAt(base, key)); recycleLayerTex(s) }
                     }
                     val source=out ?: continue
                     val bounded=newLayerTile()
@@ -2082,7 +2123,7 @@ class GlPaintEngine(
             GLES30.glUniform1f(prog.loc("u_mode"), BlendCodes.codeOf(u.blend))
             GLES30.glUniform1f(prog.loc("u_clipped"), if (u.clip) 1f else 0f)
             GLES30.glBindVertexArray(tileVao)
-            val inputs = listOf("u_layer" to src, "u_seen" to seen, "u_mask" to (u.mask?.tiles?.get(key) ?: whiteTex),
+            val inputs = listOf("u_layer" to src, "u_seen" to seen, "u_mask" to (maskTexAt(u, key) ?: whiteTex),
                 "u_clipBase" to (clipBase ?: whiteTex), "u_clipMask" to (clipMask ?: whiteTex), "u_into" to into)
             for (i in inputs.indices.reversed()) {
                 GLES30.glUniform1i(prog.loc(inputs[i].first), i)
@@ -2130,7 +2171,7 @@ class GlPaintEngine(
             GLES30.glUniform1f(prog.loc("u_clipped"), if (u.clip) 1f else 0f)
             GLES30.glBindVertexArray(tileVao)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE1); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, backdrop)
-            GLES30.glActiveTexture(GLES30.GL_TEXTURE2); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, u.mask?.tiles?.get(key) ?: whiteTex)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE2); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, maskTexAt(u, key) ?: whiteTex)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE3); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, clipBase ?: whiteTex)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE4); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, clipMask ?: whiteTex)
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, src)
@@ -2166,9 +2207,9 @@ class GlPaintEngine(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         attach(thumbTex)
         GLES30.glViewport(0, 0, w, h)
-        // A mask's unpainted tiles are white (it shows everything there), so its picture starts white.
-        val bg = if (layer.isMask) 1f else 0f
-        GLES30.glClearColor(bg, bg, bg, bg)
+        // A mask's unpainted tiles are white (it shows everything there), so its picture starts white; or black, when it hides there.
+        val bg = if (layer.startsWhite) 1f else 0f
+        GLES30.glClearColor(bg, bg, bg, if (layer.isMask) 1f else 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
@@ -2533,13 +2574,13 @@ class GlPaintEngine(
                         if(rgba==null && full) {changes.add(UndoLog.TileChange(layer.id,key,before,null,cel));continue}
                         val after=newLayerTile()
                         changes.add(UndoLog.TileChange(layer.id,key,before,after,cel))
-                        initializeTile(after,before,layer.isMask)
+                        initializeTile(after,before,layer.startsWhite)
                         for(slice in owned) {
                             if(source!=null)copyTextureRect(source,after,slice.rect)else {
                                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,copyFbo);attach(after)
                                 GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
                                 val r=slice.rect;GLES30.glScissor(r.x,r.y,r.w,r.h)
-                                val bg=if(layer.isMask)1f else 0f;GLES30.glClearColor(bg,bg,bg,bg);GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                                val bg=if(layer.startsWhite)1f else 0f;GLES30.glClearColor(bg,bg,bg,bg);GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                                 GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                             }
                         }
@@ -2934,7 +2975,7 @@ class GlPaintEngine(
                 checkRoom(address, original)
                 graphicsTouched=true
                 val made = newLayerTile()
-                try { initializeTile(made, original, layer.isMask) }
+                try { initializeTile(made, original, layer.startsWhite) }
                 catch (e: Throwable) { recycleLayerTex(made); throw e }
                 pending[address] = UndoLog.TileChange(layer.id, key, old?.before ?: original, made, cel)
                 made
@@ -2944,7 +2985,7 @@ class GlPaintEngine(
                 val rect = slice.destination
                 GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, copyFbo); attach(target)
                 GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(rect.x, rect.y, rect.w, rect.h)
-                val bg = if (layer.isMask) 1f else 0f
+                val bg = if (layer.startsWhite) 1f else 0f
                 GLES30.glClearColor(bg, bg, bg, bg); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
                 GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Board tile replacement failed" }
@@ -4964,7 +5005,7 @@ class GlPaintEngine(
                 val before = tiles[key]
                 if (before == null && source == null) continue
                 val after = newLayerTile().also(rest::add)
-                initializeTile(after, before, layer.isMask)
+                initializeTile(after, before, layer.startsWhite)
                 try {
                     for (slice in owned) {
                         if (source != null) copyTextureRect(source, after, slice.rect) else {
@@ -6088,7 +6129,7 @@ class GlPaintEngine(
             "Cold recorded sources require the document's actual paper resources"
         }
         val stack = LayerStack(doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible,
-            it.blend, it.mask != null, it.clip, it.locked, it.text) }, doc.activeLayerId ?: doc.layers.last().id)
+            it.blend, it.mask != null, it.clip, it.locked, it.text, it.maskHides) }, doc.activeLayerId ?: doc.layers.last().id)
         val frozen = plan.frozenBrushesCopy()
         val frozenAssets = plan.frozenBrushAssetsCopy()
         val records = plan.recordedPlanes.associate { it.address to plan.recordsCopy(it.address) }
@@ -8167,7 +8208,7 @@ class GlPaintEngine(
                     if (benchFailCommitTile) { benchFailCommitTile = false; throw GraphicsMemoryException("bench: no graphics memory for the commit's layer tile") }
                     val after = newLayerTile()
                     pending.add(UndoLog.TileChange(layer.id,key,before,after,celId))
-                    initializeTile(after,before,layer.isMask)
+                    initializeTile(after,before,layer.startsWhite)
                     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,fbo); attach(after)
                     GLES30.glViewport(0,0,size,size)
                     GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
@@ -8540,7 +8581,7 @@ class GlPaintEngine(
                 stores.forEach { (store, tiles) -> detached[store] = HashMap(tiles) }
             }
         }
-        copy.mask = source.mask
+        copy.mask = source.mask; copy.hides = source.hides
         copy.clip = source.clip; copy.name = source.name; copy.opacity = source.opacity
         copy.visible = source.visible; copy.blend = source.blend
         // Disposable projections are rebuilt against these new physical stores after publication.
@@ -10231,8 +10272,8 @@ class GlPaintEngine(
                     val tex = texOf(layer, key) ?: continue
                     // Where the clip base has no tile, a clipped layer shows nothing (LayerMask.clipAlpha: 0).
                     val baseTex = if (base != null) (texOf(base, key) ?: continue) else whiteTex
-                    val maskTex = texOf(layer.mask, key) ?: whiteTex
-                    val baseMaskTex = if (base != null) texOf(base.mask, key) ?: whiteTex else whiteTex
+                    val maskTex = texOf(layer.mask, key) ?: maskTexAt(layer, key) ?: whiteTex
+                    val baseMaskTex = if (base != null) texOf(base.mask, key) ?: maskTexAt(base, key) ?: whiteTex else whiteTex
                     GLES30.glUniform2f(prog.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
                     GLES30.glActiveTexture(GLES30.GL_TEXTURE2)
                     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, maskTex)
@@ -10251,7 +10292,7 @@ class GlPaintEngine(
         val outlined = aid?.takeIf { it.outline }?.let { a -> list.firstOrNull { it.id == a.layerId && drawsBoardLayer(it) }?.mask }
         if (outlined != null) {
             val keys = visibleTiles(outlined).keys + (if (outlined === live) previews.keys else emptySet())
-            drawMaskOutline(keys.filter { tileOnScreen(it, docToClip) }, { texOf(outlined, it) }, compositor, w, h, docToClip, targetFbo, aid?.linePx ?: 1f)
+            drawMaskOutline(keys.filter { tileOnScreen(it, docToClip) }, { texOf(outlined, it) }, compositor, w, h, docToClip, targetFbo, aid?.linePx ?: 1f, outlined.startsWhite)
         }
         stamps.values.forEach { it.values.forEach(::recycleLayerTex) }
         previews.values.forEach(::recycleLayerTex)
@@ -10263,10 +10304,10 @@ class GlPaintEngine(
 
     /**
      * JB-maskaids: the hairline along a mask's edge, over the picture on the screen. Where the mask has no tile it shows
-     * everything, so the whole of it is laid out first, as it lies on the screen, and the edge is looked for there.
+     * everything ([white]) or nothing, so the whole of it is laid out first, as it lies on the screen, and the edge is looked for there.
      */
     private fun drawMaskOutline(keys: List<Long>, tex: (Long) -> Int?, over: LayerCompositor, w: Int, h: Int, docToClip: FloatArray,
-                                targetFbo: Int, linePx: Float) {
+                                targetFbo: Int, linePx: Float, white: Boolean) {
         val rect = (if (keys.isEmpty()) null else screenRect(keys, docToClip, w, h)) ?: return
         if (outlineRefused) return
         val prog = outlineProg ?: try {
@@ -10279,7 +10320,8 @@ class GlPaintEngine(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, over.targetFbo)
         GLES30.glViewport(0, 0, w, h)
         GLES30.glDisable(GLES30.GL_BLEND)
-        GLES30.glClearColor(1f, 1f, 1f, 1f)
+        val bg = if (white) 1f else 0f
+        GLES30.glClearColor(bg, bg, bg, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         GLES30.glBindVertexArray(tileVao)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)

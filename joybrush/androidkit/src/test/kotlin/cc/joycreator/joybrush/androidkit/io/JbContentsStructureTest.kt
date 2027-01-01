@@ -95,7 +95,7 @@ class JbContentsStructureTest {
     }
 
     @Test fun invalidDocumentStillFailsBeforeAnyOutput() {
-        reject(plain().copy(doc = plain().doc.copy(version = DOC_VERSION + 1)))
+        reject(plain().copy(doc = plain().doc.copy(version = NEWEST_DOC_VERSION + 1)))
     }
 
     @Test fun missingBottomTileIsRejectedInBothStructuralAndWritePaths() {

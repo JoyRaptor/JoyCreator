@@ -1749,15 +1749,31 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onLayersChanged?.invoke(stackUi)
     }
 
-    /** An empty mask (it shows everything) on [id], as ONE undo step; the brush goes to it, ready to hide. */
-    fun addMask(id: String) {
+    /**
+     * A new mask on [id], as ONE undo step; the brush goes to it, ready to hide. It shows everything; or, with paint selected,
+     * what lies [inside] the selection, and hides the rest (JB-maskselect). [selection] is what [onMaskTakenBack] gets when the
+     * step is undone.
+     */
+    fun addMask(id: String, inside: cc.joycreator.joybrush.core.select.SelectionMask? = null, selection: Any? = null) {
         if (penIsDown()) return
         if (layerLocked(id)) { onRefused?.invoke(lockedSentence(id)); return }
         val before = stackUi
         val layer = before[id] ?: return
         if (layer.hasMask) { onRefused?.invoke("This layer already has a mask."); return }
         editingMask = id == before.activeId
-        commitStack(before, before.withMask(id, true))
+        if (inside == null || inside.isEmpty) { commitStack(before, before.withMask(id, true)); return }
+        val after = before.withMask(id, true, hides = true)
+        adopt(after); numberStackEdit()
+        onGl {
+            val made = try { engine.addMaskStep(id, before, after, inside); true }
+                catch (e: Exception) { android.util.Log.w("JoyBrushLayers", "mask from a selection: ${e.message}"); false }
+                catch (_: OutOfMemoryError) { false }
+            maskRedos.clear()
+            if (made && selection != null) engine.undo.peekUndo()?.let { maskUndos.add(MaskStep(it, selection)) }
+            if (maskUndos.size > 40) maskUndos.removeAt(0)
+            reportHistory()
+            if (!made) post { onRefused?.invoke(NO_ROOM); if (selection != null) onMaskTakenBack?.invoke(selection) }
+        }
     }
 
     /** Throws the mask away as ONE undo step (its pixels go into the step: Undo brings it back). */
@@ -2296,17 +2312,33 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
-    /** GL thread. A grouped step is matched by identity, so any step made since (or trimmed away) simply makes it ordinary. */
-    private fun undoOneOrGroup() {
+    /** An "Add mask" made from a selection: its step in the history, and the selection as it was ([addMask]'s `selection`). GL thread. */
+    private class MaskStep(val top: Any, val selection: Any)
+    private val maskUndos = ArrayList<MaskStep>()
+    private val maskRedos = ArrayList<MaskStep>()
+
+    /** The "Add mask" that a selection was spent on is undone (or found no room): that selection is to stand again (UI thread). */
+    var onMaskTakenBack: ((selection: Any) -> Unit)? = null
+
+    /**
+     * GL thread. A grouped step is matched by identity, so any step made since (or trimmed away) simply makes it ordinary.
+     * Answers the selection to put back, when the step taken back is an "Add mask" made from one.
+     */
+    private fun undoOneOrGroup(): Any? {
+        val m = maskUndos.lastOrNull { it.top === engine.undo.peekUndo() }
         val g = undoGroups.lastOrNull()?.takeIf { it.top === engine.undo.peekUndo() }
         repeat(g?.size ?: 1) { engine.undoStep() }
         if (g != null) { undoGroups.remove(g); engine.undo.peekRedo()?.let { redoGroups.add(UndoGroup(it, g.size, g.token)) } }
+        if (m != null) { maskUndos.remove(m); engine.undo.peekRedo()?.let { maskRedos.add(MaskStep(it, m.selection)) } }
+        return m?.selection
     }
 
     private fun redoOneOrGroup() {
+        val m = maskRedos.lastOrNull { it.top === engine.undo.peekRedo() }
         val g = redoGroups.lastOrNull()?.takeIf { it.top === engine.undo.peekRedo() }
         repeat(g?.size ?: 1) { engine.redoStep() }
         if (g != null) { redoGroups.remove(g); engine.undo.peekUndo()?.let { undoGroups.add(UndoGroup(it, g.size, g.token)) } }
+        if (m != null) { maskRedos.remove(m); engine.undo.peekUndo()?.let { maskUndos.add(MaskStep(it, m.selection)) } }
     }
 
     /**
@@ -2339,7 +2371,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onBeforeHistoryChange?.invoke()
         if (drawing) finishStroke()
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision
-        onGl { mediaCanvas.settleOwed(); undoOneOrGroup(); reportHistory(editRevision,historyRevision) }
+        onGl {
+            mediaCanvas.settleOwed()
+            val selection = undoOneOrGroup()
+            reportHistory(editRevision,historyRevision)
+            // Not when another Undo or Redo was asked for meanwhile: the picture under the selection has moved on again.
+            if (selection != null) post { if (paperHistoryRevision == historyRevision) onMaskTakenBack?.invoke(selection) }
+        }
     }
     fun redo() {
         if (redoInterceptor?.invoke() == true) return
@@ -4557,7 +4595,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val doc = withoutLineDeclarations(contents.doc)
         val retained = validatedLoadMetadata(contents).let { it.copy(doc = withoutLineDeclarations(it.doc)) }
 
-        val states = doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text) }
+        val states = doc.layers.map { LayerState(it.id, it.name, it.opacity, it.visible, it.blend, it.mask != null, it.clip, it.locked, it.text, it.maskHides) }
         val active = doc.activeLayerId?.takeIf { id -> doc.layers.any { it.id == id } } ?: doc.layers.last().id
         val stack = LayerStack(states, active)
         // Each tile's address and how to get its bytes: a tile still in the file is read in the GL task, one at a time.
@@ -5136,12 +5174,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 blend = s.blend,
                 cels = listOf(templateCel.copy(tiles = listed[s.id] ?: emptyList())),
                 mask = if (s.hasMask) Cel(LayerMask.MASK_CEL, maskListed[s.id] ?: emptyList()) else null,
+                maskHides = s.hasMask && s.maskHides,
                 clip = s.clip,
                 locked = s.locked,
                 text = s.text,
             )
         }
         val doc = base.copy(
+            version = DocOps.versionForWords(base.version, docLayers),
             paper = documentPaperState,
             layers = docLayers,
             activeLayerId = stack.activeId,
@@ -6287,7 +6327,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 cc.joycreator.joybrush.core.select.PaintExtent.tappable(stack).firstOrNull { id ->
                     val t = engine.readPaintTile(id, key)
                     t != null && (t[at + 3].toInt() and 255) > cc.joycreator.joybrush.core.select.PaintExtent.SEEN &&
-                        (stack[id]?.hasMask != true || engine.readTile(maskStoreId(id), key)?.let { it[at].toInt() != 0 } != false)
+                        (stack[id]?.hasMask != true || engine.readTile(maskStoreId(id), key)?.let { it[at].toInt() != 0 } ?: !stack[id]!!.maskHides)
                 }?.let { id -> cc.joycreator.joybrush.core.select.PaintExtent.of(engine.tileKeys(id)) { engine.readPaintTile(id, it) }
                     ?.let { cc.joycreator.joybrush.core.select.PaintHit(id, it) } }
             } catch (e: Exception) { android.util.Log.w("JoyBrushSelect", "paint under a tap: ${e.message}"); null } catch (e: OutOfMemoryError) { null }
@@ -6393,10 +6433,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val layer = stackUi[onLayer] ?: run { done(cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null)); return }
         val base = stackUi.clipBaseOf(layer.id)
         val veils = ArrayList<cc.joycreator.joybrush.androidkit.select.PasteLook.Veil>()
-        // a mask with nothing on it yet shows everything (white); what a clipped layer is clipped to shows where it has paint
+        // a mask with nothing on it yet shows everything (white), one made from a selection nothing; what a clipped layer is clipped to shows where it has paint
         if (layer.hasMask) veils += cc.joycreator.joybrush.androidkit.select.PasteLook.Veil("The mask on \"${layer.name}\" hides it here.") { k ->
             val t = engine.readTile(maskStoreId(layer.id), k)
-            fun(p: Int) = t == null || t[p * 4].toInt() != 0
+            fun(p: Int) = if (t == null) !layer.maskHides else t[p * 4].toInt() != 0
         }
         if (base != null) veils += cc.joycreator.joybrush.androidkit.select.PasteLook.Veil(
             "\"${layer.name}\" is clipped to \"${base.name}\", which has no paint here, so it can't be seen.") { k ->
@@ -6873,6 +6913,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val taken = stack.select(activeLayer)
                 stackUi = taken
                 activeLayer = taken.activeId
+                // Undo took the mask the brush was on: it is on the layer again (Select would go on saying "Leave the mask first").
+                if (!taken.active.hasMask) editingMask = false
                 onLayersChanged?.invoke(taken)
             }
             onHistoryChanged?.invoke(u, r)

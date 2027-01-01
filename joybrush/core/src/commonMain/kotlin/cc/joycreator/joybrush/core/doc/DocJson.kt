@@ -139,12 +139,12 @@ object DocJson {
      * not a [JsonObject] (`"[]"`, a bare string) has no keys to speak of, so it falls straight
      * through to today's behaviour and the typed decode says what it always said.
      *
-     * A file whose root `version` is GREATER than [DOC_VERSION] is not scanned: that file is from
+     * A file whose root `version` is GREATER than [NEWEST_DOC_VERSION] is not scanned: that file is from
      * the future, [DocOps.validate] already says so in better words, and a key is not the reason
      * it cannot be read here.
      *
      * That exemption is NARROW, and deliberately so (JB-0.02d Decision 2, corrected by R44 item 5).
-     * ONLY a root `version` that is a JSON integer strictly greater than [DOC_VERSION] skips the
+     * ONLY a root `version` that is a JSON integer strictly greater than [NEWEST_DOC_VERSION] skips the
      * scan. A `version` that is absent, `null`, non-integer, fractional or a string IS scanned, and
      * a file carrying unknown keys is refused in words.
      *
@@ -158,7 +158,7 @@ object DocJson {
     private fun refuseUnknownKeys(root: JsonElement) {
         val obj = root as? JsonObject ?: return
         val version = (obj["version"] as? JsonPrimitive)?.intOrNull
-        if (version != null && version > DOC_VERSION) return
+        if (version != null && version > NEWEST_DOC_VERSION) return
         val unknown = ArrayList<String>()
         walkUnknownKeys(obj, JbDocument.serializer().descriptor, "$", unknown)
         if (unknown.isEmpty()) return

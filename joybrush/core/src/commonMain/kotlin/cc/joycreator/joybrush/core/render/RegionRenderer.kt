@@ -484,8 +484,8 @@ object RegionRenderer {
                             // and MULTIPLY by white stops being a no-op. `jb_tile.frag` scales the
                             // whole texel, and so does this.
                             // Mask and clip first, then opacity, then the blend (JB-2.23 Decision 6: the Photoshop order).
-                            var k = opacity * LayerMask.coverage(maskTile, si)
-                            if (base != null) k *= LayerMask.clipAlpha(baseTile, baseMaskTile, si)
+                            var k = opacity * LayerMask.coverage(maskTile, si, layer.maskHides)
+                            if (base != null) k *= LayerMask.clipAlpha(baseTile, baseMaskTile, si, base.maskHides)
                             s[0] = unit(bytes, si) * k
                             s[1] = unit(bytes, si + 1) * k
                             s[2] = unit(bytes, si + 2) * k

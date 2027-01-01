@@ -7,6 +7,7 @@ import cc.joycreator.joybrush.core.doc.Board
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.Cel
 import cc.joycreator.joybrush.core.doc.DOC_VERSION
+import cc.joycreator.joybrush.core.doc.NEWEST_DOC_VERSION
 import cc.joycreator.joybrush.core.doc.DocJson
 import cc.joycreator.joybrush.core.doc.Frame
 import cc.joycreator.joybrush.core.doc.JbDocument
@@ -456,7 +457,7 @@ class ArchiveBoardCorpusTest {
         )
         assertEquals(
             "the document in this archive is not valid: document is from a newer Joy Brush " +
-                "(version 999, this build reads $DOC_VERSION)",
+                "(version 999, this build reads $NEWEST_DOC_VERSION)",
             refusal(archive),
         )
     }

@@ -33,7 +33,7 @@ object FlattenPlan {
         val discarded = if (discardHidden) stack.layers.filter { !it.visible }.map { it.id } else emptyList()
         val gone = (visible.drop(1).map { it.id } + discarded).toSet()
         val kept = stack.layers.filter { it.id !in gone }.map {
-            if (it.id == target.id) it.copy(blend = BlendMode.NORMAL, opacity = 1f, hasMask = false, clip = false) else it
+            if (it.id == target.id) it.copy(blend = BlendMode.NORMAL, opacity = 1f, hasMask = false, maskHides = false, clip = false) else it
         }
         val active = if (stack.activeId in gone || stack.activeId == target.id) target.id else stack.activeId
         return Result.Flatten(target.id, visible.map { it.id }, discarded, LayerStack(kept, active))

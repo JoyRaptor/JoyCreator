@@ -834,6 +834,18 @@ class SelectTool(
         return state.current is SelectionState.Pixels
     }
 
+    /** The paint selection as it stands, for [paintAgain]; null when none is. */
+    fun paintSelected(): Any? = (state.current as? SelectionState.Pixels)?.let { it to wholePicture }
+
+    /** JB-maskselect: Undo took back the mask a paint selection was spent on, so the selection stands again as it was. */
+    fun paintAgain(was: Any) {
+        val (pixels, whole) = was as? Pair<*, *> ?: return
+        if (pixels !is SelectionState.Pixels) return
+        nextIsWhole = whole == true
+        state.adoptPixels(pixels.loop, pixels.reading)
+        onSelectionChanged()
+    }
+
     /** Replace the current selection with the active layer's pickable lines not already selected. */
     fun invertSelection(): Boolean {
         (state.current as? SelectionState.Pixels)?.let { s ->

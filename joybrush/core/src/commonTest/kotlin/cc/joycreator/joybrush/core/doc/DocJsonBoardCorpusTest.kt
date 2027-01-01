@@ -286,9 +286,9 @@ class DocJsonBoardCorpusTest {
         // Newer version still decodes so validate can say so in words.
         run {
             val root = parsed(DocJson.encode(doc))
-            val newer = JsonObject(root.toMutableMap().also { it["version"] = Json.parseToJsonElement((DOC_VERSION + 1).toString()) })
+            val newer = JsonObject(root.toMutableMap().also { it["version"] = Json.parseToJsonElement((NEWEST_DOC_VERSION + 1).toString()) })
             val back = DocJson.decode(newer.toString())
-            assertEquals(DOC_VERSION + 1, back.version)
+            assertEquals(NEWEST_DOC_VERSION + 1, back.version)
             val problems = DocOps.validate(back)
             assertEquals(1, problems.size, "got $problems")
             assertTrue(problems.single().contains("newer Joy Brush"), "got ${problems.single()}")

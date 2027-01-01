@@ -54,9 +54,12 @@ object DocOps {
 
     /**
      * GOTO-d: a drawing that keeps words is a version 17 file (an older build says it is from a newer Joy Brush). Where the
-     * words stand came with version 18. Never lower than [version].
+     * words stand came with version 18. Never lower than [version], but for a 19 that is no longer needed.
      */
     fun versionForWords(version: Int, layers: List<Layer>): Int = when {
+        // JB-maskselect: only a drawing with such a mask is a version 19 file; without one any more, older apps open it again.
+        layers.any { it.maskHides } -> maxOf(version, MASK_HIDES_DOC_VERSION)
+        version == MASK_HIDES_DOC_VERSION -> versionForWords(DOC_VERSION, layers)
         layers.any { it.text?.let { t -> t.place != null || t.wrapEm != null } == true } -> maxOf(version, TEXT_PLACE_DOC_VERSION)
         layers.any { it.text != null } -> maxOf(version, TEXT_LAYER_DOC_VERSION)
         else -> version
@@ -80,8 +83,8 @@ object DocOps {
 
         // 1 — is this even a Joy Brush document, and can this build understand it?
         if (doc.format != DOC_FORMAT) out += "not a Joy Brush document: format is \"${doc.format}\""
-        if (doc.version > DOC_VERSION) {
-            out += "document is from a newer Joy Brush (version ${doc.version}, this build reads $DOC_VERSION)"
+        if (doc.version > NEWEST_DOC_VERSION) {
+            out += "document is from a newer Joy Brush (version ${doc.version}, this build reads $NEWEST_DOC_VERSION)"
         }
 
         // 2 — ids address things, so they have to be unique.
@@ -251,6 +254,10 @@ object DocOps {
                 if (l.cels.any { it.id == m.id }) out += "layer \"${l.id}\" has a mask and a cel both called \"${m.id}\""
                 if (m.strokesFile != null) out += "the mask of layer \"${l.id}\" has strokes; a mask is pixels"
                 if (m.floatTiles.isNotEmpty()) out += "the mask of layer \"${l.id}\" has media state; a mask is pixels"
+            }
+            if (l.maskHides) {
+                if (m == null) out += "layer \"${l.id}\" says its mask hides, and it has no mask"
+                if (doc.version < MASK_HIDES_DOC_VERSION) out += "layer \"${l.id}\" has a mask that hides, which needs document version $MASK_HIDES_DOC_VERSION"
             }
             if (l.clip && index == 0) out += "layer \"${l.id}\" is clipped, and there is no layer below it to clip to"
         }

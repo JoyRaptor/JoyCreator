@@ -185,7 +185,7 @@ object AnimationBoardOps {
             drops += removed.map { RegionDrop(layer.id, it) }
             layer.copy(cels = layer.cels.filterNot { it.id in removed } + cels, regions = regions)
         }
-        val next = BoardDocumentOps.checked(doc.copy(version=DOC_VERSION,layers = layers,
+        val next = BoardDocumentOps.checked(doc.copy(version=maxOf(doc.version, DOC_VERSION),layers = layers,
             boards = doc.boards.filterNot { it.id == a || it.id == b } + combined, activeBoardId = id))
         return RegionChange(next, drops = drops, transfers = transfers, clears = clears)
     }

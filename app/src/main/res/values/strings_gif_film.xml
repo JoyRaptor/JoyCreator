@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- STU-giftrack: a moving GIF put on the film's track is made into a short film first. -->
+    <string name="gif_film_making">Getting the GIF ready</string>
+    <string name="gif_film_stands">This GIF is too big to move here. Its first picture was added instead.</string>
+    <string name="gif_film_unreadable">This GIF can\'t be read.</string>
+    <string name="gif_film_none_added">Nothing was added.</string>
+    <string name="gif_film_none_replaced">Nothing was replaced.</string>
+    <string name="gif_film_left_out">The GIF was left out. Everything else was added.</string>
+    <string name="gif_film_export_phase">Getting the GIF ready, %1$d%%</string>
+    <string name="gif_film_export_stands">Does not move in this film: %1$s (the GIF could not be made to play)</string>
+</resources>

@@ -88,8 +88,10 @@ final class StateWalkShapeHand {
      * The backward copy a ping-pong plays, put where Studio looks for it: Studio makes it with FFmpeg, whose code this emulator cannot
      * run. Same frames, last first. What is tested is what Studio does with the copy, not the making of it.
      */
-    void backwardCopy(int clip) throws Exception {
-        Clip c = timeline().getClip(clip);
+    void backwardCopy(int clip) throws Exception { backwardCopy(timeline().getClip(clip)); }
+
+    /** The same before the project is opened: opened with a ping-pong in it, Studio starts to make the copy at once. */
+    static void backwardCopy(Clip c) throws Exception {
         long in = c.getInPointMs(), out = c.getOutPointMs();
         File to = new ReversedSegmentCache(Look.app()).fileFor(c.getSourceUri(), in, out);
         if (to.exists()) return;

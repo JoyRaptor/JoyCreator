@@ -59,7 +59,7 @@ public final class SoundRoute {
     }
 
     @SuppressWarnings("deprecation")
-    public void giveBack() {
+    public synchronized void giveBack() {
         if (am == null || !taken) return;
         taken = false;
         try {

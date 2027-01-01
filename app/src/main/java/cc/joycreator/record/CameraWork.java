@@ -17,6 +17,9 @@ public interface CameraWork {
      */
     int command(@Nullable Intent asked, int flags, int id);
 
-    /** The service goes: what was filmed must be in its file. */
+    /** Its last film still is not closed, long after Stop, and nothing else holds it: a new take may begin with another one of these. */
+    default boolean mayBeLeft() { return false; }
+
+    /** The service goes, or another one takes its place: what was filmed must be in its file. */
     void over();
 }

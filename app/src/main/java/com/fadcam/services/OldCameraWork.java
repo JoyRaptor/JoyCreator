@@ -138,6 +138,9 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         if (!puttingAway && !filmLeft) host.stopSelf(id);
     }
 
+    /** One such film at a time: each holds an encoder and memory until the app is ended. */
+    @Override public boolean mayBeLeft() { return filmLong && LEFT_BEHIND.get() == 0; }
+
     private void startForeground(int id, android.app.Notification n) { host.startForeground(id, n); }
 
     @androidx.annotation.RequiresApi(29)
@@ -168,8 +171,14 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
      * files, the service and the notification until it is closed, and only then a new take can begin: there is one of each here.
      */
     private volatile boolean filmLeft;
-    /** And another minute later neither: the words now say what a person can do. */
+    /** And another minute later neither: now a new take may begin with another one of these ({@link #mayBeLeft}). */
     private volatile boolean filmLong;
+    /** The recorder of that film. */
+    @Nullable private volatile CameraFilm leftFilm;
+    /** This one is over and its film is not closed: notification, service and words are another's now. */
+    private volatile boolean leftBehind;
+    /** Films like that, in the whole app. */
+    private static final java.util.concurrent.atomic.AtomicInteger LEFT_BEHIND = new java.util.concurrent.atomic.AtomicInteger();
     private final Runnable leftLong = () -> {
         if (!filmLeft) return;
         filmLong = true;
@@ -1730,6 +1739,13 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private void onDestroy() {
         FLog.d(TAG, "onDestroy: Service being destroyed...");
         destroyed = true;
+        if (filmLeft && !leftBehind) {
+            leftBehind = true;
+            LEFT_BEHIND.incrementAndGet();
+            CameraFilm f = leftFilm;
+            if (f != null) f.leaveBehind();
+            FLog.w(TAG, "The last film goes on being closed without this recorder");
+        }
 
         // Stop any active reconnection attempts
         stopReconnectionAttempts();
@@ -1893,6 +1909,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         // What this take opened, and nothing that comes after it.
         final CameraCaptureSession session = captureSession;
         final CameraFilm film = glRecordingPipeline;
+        final boolean watchOnly = com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode()
+                == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY;     // as it is now, not when the film is closed
         final java.util.concurrent.atomic.AtomicBoolean away = new java.util.concurrent.atomic.AtomicBoolean();
         final ParcelFileDescriptor[] left = new ParcelFileDescriptor[2];     // still written to by a film that will not close
         final Runnable tooLong = () -> {
@@ -1905,6 +1923,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             glRecordingPipeline = null;
             closeTheCamera();
             stamp.rest();
+            leftFilm = film;
             filmLeft = true;
             mainHandler.postDelayed(leftLong, LEFT_LONG_MS - PUT_AWAY_AT_MOST_MS);
             isStopping = false;
@@ -1968,16 +1987,14 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 final boolean kept = !(readFirst ? ending.removeWhenRead(this, pictures != 0) : ending.removeIfEmpty(this, pictures != 0)) && began;
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
-                if (fullMessage != 0) {
+                if (fullMessage != 0 && !leftBehind) {
                     final Context say = getApplicationContext();
                     com.fadcam.media.RecorderSays.warn(say, kept ? fullMessage : R.string.record_stopped_nothing_kept);
                 }
 
                 // Delete temporary file if in STREAM_ONLY mode
                 if (currentSegmentFile != null && currentSegmentFile.exists()) {
-                    com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode = 
-                        com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode();
-                    if (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY) {
+                    if (watchOnly) {
                         boolean deleted = currentSegmentFile.delete();
                         if (deleted) {
                             FLog.i(TAG, "🗑️ STREAM_ONLY: Deleted temporary file: " + currentSegmentFile.getName());
@@ -2078,7 +2095,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         }
     }
 
-    private int leftWords() { return filmLong ? R.string.capture_ui_saving_long : R.string.capture_ui_still_saving; }
+    private int leftWords() { return mayBeLeft() ? R.string.capture_ui_saving_long : R.string.capture_ui_still_saving; }
 
     /** While a film is being closed the notification says so, without buttons; a person's own words for it stay. */
     private void showSaving() {
@@ -2102,6 +2119,13 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     /** The last take is closed: the camera is free, and the picture between takes comes if it was asked for. Main thread. */
     private void putAway(boolean kept) {
+        if (leftBehind) {       // all else is another's; the Library looks again, and a page with a take on it hears nothing
+            LEFT_BEHIND.decrementAndGet();
+            FLog.i(TAG, "The film left behind is closed" + (kept ? "" : ", and nothing of it was kept"));
+            sendBroadcast(new Intent(Constants.ACTION_RECORDING_COMPLETE).putExtra(Constants.EXTRA_RECORDING_SUCCESS, true)
+                    .setPackage(getPackageName()));
+            return;
+        }
         // Release wake lock if held
         if (recordingWakeLock != null && recordingWakeLock.isHeld()) {
             try {
@@ -2140,6 +2164,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             isStopping = false;
             puttingAway = false;
             filmLeft = filmLong = false;
+            leftFilm = null;
             mainHandler.removeCallbacks(leftLong);
             endNotice();
         }
@@ -4818,7 +4843,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         broadcastIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, began);
         broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
         broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LEFT, filmLeft);
-        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LONG, filmLong);
+        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LONG, mayBeLeft());
         sendBroadcast(broadcastIntent.setPackage(getPackageName()));
         FLog.d(TAG, "Broadcasted: BROADCAST_ON_RECORDING_STOPPED");
     }
@@ -4843,7 +4868,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         broadcastIntent.putExtra(Constants.EXTRA_PREVIEW_ONLY_ACTIVE, previewOnlyActive);
         broadcastIntent.putExtra(RecordingService.EXTRA_CLOSING, puttingAway);
         broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LEFT, filmLeft);
-        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LONG, filmLong);
+        broadcastIntent.putExtra(RecordingService.EXTRA_FILM_LONG, mayBeLeft());
         // Include start time so late joiners (e.g., fragment after orientation change) can restore elapsed timer
         if (recordingState == RecordingState.IN_PROGRESS || recordingState == RecordingState.PAUSED) {
             broadcastIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, recordingStartTime);
@@ -6604,6 +6629,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
 
     /** The file takes no more (its card is out, or it is as big as the card allows): on in a new one, unless the phone is full. */
     private void fileGone() {
+        if (leftBehind) return;     // the last film, closed late: what it says is not of the take that runs now
         com.fadcam.opengl.CameraFilm p = glRecordingPipeline;
         long free = freeBytesWhereRecording();
         if (recordingState != RecordingState.IN_PROGRESS || isStopping || p == null || p.picturesWritten() < 60

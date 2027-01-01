@@ -121,6 +121,12 @@ public interface CameraFilm {
     /** Waits until the film is whole and in its file. */
     void stopRecording();
 
+    /**
+     * {@link #stopRecording} has not come back and another take begins: the phone's microphone is given back now, not when that one
+     * has it, and Remote's page gets no more of this film. Its file goes on. Never waits.
+     */
+    void leaveBehind();
+
     /** The page shows the camera, nothing is kept. */
     void startPreviewOnlyRendering();
 

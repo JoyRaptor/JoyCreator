@@ -47,7 +47,8 @@ final class PiecedFilm implements FilmFile {
 
     // What the film is, told before it starts.
     private int turn, pictureTrack = -1, soundTrack = -1;
-    private boolean goesOn, follows, remote;
+    private boolean goesOn, follows;
+    private volatile boolean remote;
     @Nullable private TakeZero.Shared shared;
 
     private State state = State.GETTING_READY;
@@ -98,6 +99,8 @@ final class PiecedFilm implements FilmFile {
     }
 
     @Override public void showOnRemote() { remote = true; }
+
+    @Override public void offRemote() { remote = false; }
 
     @Override public void setOrientationHint(int degrees) {
         synchronized (lock) {

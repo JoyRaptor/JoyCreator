@@ -224,6 +224,7 @@ public final class StateWalkReorderStripTest {
     /** {places the playhead was seen at, drawer written and tool tiles written while the finger was down, both after the lift} and the changes of clip. */
     private static int[] drag(StateWalkMaskHand h, StateWalkFilmHand f, long cut) {
         h.playhead(cut);
+        Look.sleep(1500);   // a tap or a roll just before would take the finger for its own
         android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
         int[] now = {0, 0};
         android.text.TextWatcher[] w = {counts(now, 0), counts(now, 1)};

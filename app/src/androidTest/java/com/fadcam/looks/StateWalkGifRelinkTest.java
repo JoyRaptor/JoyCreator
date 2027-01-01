@@ -194,10 +194,11 @@ public final class StateWalkGifRelinkTest {
         } finally { found.delete(); }
     }
 
-    /** With a layer chosen, and with nothing: that stays so, the playhead stays, and nothing opens. */
+    /** With a layer chosen, and with nothing, the playhead on the first clip and on a later one: that stays so, and nothing opens. */
     @Test public void whatIsChosenStays() throws Exception {
-        for (boolean layer : new boolean[]{true, false}) {
-            String group = "walk-gif-relink-" + (layer ? "layer" : "nothing");
+        for (String which : new String[]{"layer", "nothing", "nothing-later"}) {
+            boolean layer = which.equals("layer"), later = which.equals("nothing-later");
+            String group = "walk-gif-relink-" + which;
             File found = gif(group, 320, 180, 3, EACH);
             try (StateWalkMaskHand hand = new StateWalkMaskHand(group)) {
                 h = hand;
@@ -206,7 +207,7 @@ public final class StateWalkGifRelinkTest {
                 String id = p.getTimeline().getTextOverlays().get(0).getId();
                 h.open(p);
                 h.letGo();
-                h.playhead(1000);
+                h.playhead(later ? BEFORE + 600 : 1000);
                 if (layer) Look.main(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) Look.get(h.a, "editorTimeline")).selectLayerItemById(id));
                 else Look.call(h.a, "selectSegment", -1);
                 Look.sleep(1000);
@@ -225,6 +226,7 @@ public final class StateWalkGifRelinkTest {
                     com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
                     if (d != null && d.isShowing()) throw new AssertionError("a drawer opened");
                 });
+                if (later) h.look.step("the-gif-is-seen", () -> shows("with nothing chosen", false, COLOURS[1]));
                 h.end();
             } finally { found.delete(); }
         }

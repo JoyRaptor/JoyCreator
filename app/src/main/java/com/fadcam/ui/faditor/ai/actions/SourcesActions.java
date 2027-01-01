@@ -262,7 +262,10 @@ final class SourcesActions {
         assignOverlayClipToFreeLane(tl, overlay, overlay.getOverlayStartMs(),
                 overlay.getOverlayStartMs() + Math.max(0, dur));
         com.fadcam.ui.faditor.model.AddedAtEnd.video(tl, overlay);
-        overlay.setAudioMuted(true);
+        // Its own sound comes along, as with one added by hand.
+        boolean sound = cc.joycreator.sound.SoundCopy.hasSound(ctx.app, stored);
+        overlay.setOverlayAudioEnabled(sound);
+        overlay.setAudioMuted(!sound);
         KeyframeSet kf = new KeyframeSet();
         kf.getOrCreate(KeyframeSet.X).put(0L, 0.5f, Easing.LINEAR);
         kf.getOrCreate(KeyframeSet.Y).put(0L, 0.5f, Easing.LINEAR);

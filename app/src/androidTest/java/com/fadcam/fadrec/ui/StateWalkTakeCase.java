@@ -369,7 +369,8 @@ abstract class StateWalkTakeCase extends CameraRoomCase {
         if (heard && picture / 1000f - sound > SOUND_NEAR) {
             wrong("the film's sound is shorter than its picture: " + Math.round(sound * 10) / 10f + " s of " + Math.round(picture / 100f) / 10f + " s");
         }
-        assertTrue("pictures in the film: " + pictures, pictures > few);
+        assertTrue("no picture in the film", pictures > 0);
+        if (pictures <= few) wrong("pictures in the film: " + pictures);     // told at the end too: what comes after this film is walked all the same
         measured(film, ms);
         if (Math.abs(ms / 1000f - stop.pill) > PILL_NEAR) wrong("the film lasts " + ms + " ms and the clock said " + stop.pill + " s at the finger");
         if (Math.abs(ms / 1000f - stop.app) > APP_NEAR) wrong("the film lasts " + ms + " ms and the app had counted " + stop.app + " s at Stop");

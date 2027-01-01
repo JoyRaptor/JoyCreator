@@ -16,8 +16,8 @@ public class PlayingSeekTest {
 
     /** One player and the playhead over it, 16 ms a tick. Opening takes {@code opens} ms, each sending {@code loads}. */
     static final class Film {
-        final PlayingSeek seek = new PlayingSeek(150);
-        final long end;
+        PlayingSeek seek = new PlayingSeek(150);
+        long end;
         float speed, has;
         long opens, loads, now = 1000, from = 1000, readyAt;
         double want, pos;
@@ -168,6 +168,35 @@ public class PlayingSeekTest {
             f.speed = 0.5f;
             f.run(8000);
             check("...and slower again", f.has == 0.5f && Math.abs(f.late) <= 150, f.toString());
+        }
+        {   // undone and cut in the middle of catching up
+            for (long by : new long[]{-1500, -400, 400, 1500}) {
+                Film f = new Film(1200, 300, 60_000, 1);
+                f.want = f.pos = 2000;
+                f.run(2000);
+                boolean fast = f.has > 1;
+                f.want += by;       // its move is undone: the same moment is another place in its file
+                f.run(6000);
+                check("a move of " + -by + " ms undone in the middle of catching up: sent there once, its own speed in the end", fast && f.sent == 1 && f.has == 1 && Math.abs(f.late) <= 150, f.toString());
+            }
+            Film f = new Film(1200, 300, 60_000, 1);
+            f.run(2000);
+            f.end = 2500;           // cut: the piece it plays ends sooner
+            f.run(480);
+            check("cut in the middle of catching up: the first piece plays on to its end", f.sent == 0 && f.stood == 0 && f.has > 1, f.toString());
+            f.seek = new PlayingSeek(150);      // the second piece is loaded into the same player
+            f.end = 60_000;
+            f.pos = f.want;
+            f.readyAt = f.now + 300;
+            f.tick();
+            check("...the second piece begins at its own speed", f.has == 1, f.toString());
+            f.run(4000);
+            check("...and is level at its own speed", f.sent == 0 && f.has == 1 && Math.abs(f.late) <= 150, f.toString());
+            Film g = new Film(1200, 300, 60_000, 1);
+            g.run(2000);
+            g.end = 30_000;         // cut further on, the same player goes on
+            g.run(4000);
+            check("cut further on: nothing of it is seen, its own speed in the end", g.sent == 0 && g.stood == 0 && g.has == 1 && Math.abs(g.late) <= 150, g.toString());
         }
         {   // the film under it hangs
             Film f = new Film(60, 60, 60_000, 1);

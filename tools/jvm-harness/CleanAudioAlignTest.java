@@ -47,6 +47,7 @@ public class CleanAudioAlignTest {
         } else {
             for (int rate : new int[]{48000, 44100}) measured(dir, rate);
             shortTrack(dir);
+            holes(dir);
         }
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
@@ -130,6 +131,93 @@ public class CleanAudioAlignTest {
                 check(worst <= 2.0, String.format(Locale.US, "%s: the sound that is there stays in place (worst %.2f ms)", label, worst));
             }
         }
+    }
+
+    static final int FILM_S = 60;
+
+    /**
+     * STU-cleanholes: a film whose sound has holes. A recorder on a busy phone left out blocks of 8 pieces (171 ms); the file says so
+     * in the pieces' times. A click each second has to stay where it was, whatever is cleaned, with silence where the sound is missing.
+     * The older recorder also stamped its pieces eight at a time, hardly apart: that is no hole, and nothing may be put in there.
+     */
+    static void holes(File dir, String... chains) throws Exception {
+        File raw = new File(dir, "holes.s16"), whole = new File(dir, "holes-whole.mp4"), holed = new File(dir, "holes-holed.mp4"),
+                batched = new File(dir, "holes-batched.mp4"), both = new File(dir, "holes-both.mp4");
+        ByteArrayOutputStream pcm = new ByteArrayOutputStream(FILM_S * 96000);
+        for (int i = 0; i < FILM_S * 48000; i++) {
+            double t = i / 48000.0, v = 1500 * Math.sin(2 * Math.PI * 300 * t);
+            if (t >= 0.5 && t % 1 < 0.03) v += 16000 * Math.sin(2 * Math.PI * 1000 * t);
+            pcm.write((int) v & 255);
+            pcm.write((int) v >> 8 & 255);
+        }
+        Files.write(raw.toPath(), pcm.toByteArray());
+        boolean made = run("-y", "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", raw.getPath(), "-c:a", "aac", "-b:a", "160k", whole.getPath()) == 0
+                // 8 pieces of every 94 (2 s) left out, between two clicks
+                && run("-y", "-i", whole.getPath(), "-c", "copy", "-bsf:a", "noise=drop='gte(mod(n\\,94)\\,70)*lt(mod(n\\,94)\\,78)'", holed.getPath()) == 0
+                && run("-y", "-i", whole.getPath(), "-c", "copy", "-bsf:a", "setts=ts='floor(N/8)*8192+mod(N\\,8)*128'", batched.getPath()) == 0
+                && run("-y", "-i", holed.getPath(), "-c", "copy", "-bsf:a", "setts=ts='floor(PTS/8192)*8192+mod(PTS\\,8192)/8'", both.getPath()) == 0;
+        check(made, "the films with holes are made");
+        if (!made) return;
+        for (long[] span : new long[][]{{0, 60000}, {20000, 50000}}) {
+            if (span[0] > 0 && Boolean.getBoolean("holes.whole")) continue;
+            for (String chain : chains.length > 0 ? chains : new String[]{"afftdn", "fix", "voice"}) {
+                clicks(dir, whole, "whole film", chain, span);
+                clicks(dir, holed, "holes of 171 ms", chain, span);
+                clicks(dir, batched, "whole, stamped in eights", chain, span);
+                clicks(dir, both, "holes, stamped in eights", chain, span);
+            }
+        }
+    }
+
+    static void clicks(File dir, File film, String what, String chain, long[] span) throws Exception {
+        boolean voice = chain.equals("voice");
+        Object r = request.newInstance(null, span[0], span[1], voice ? "afftdn" : chain);
+        File out = new File(dir, voice ? "holes-out.f32" : "holes-out.m4a");
+        out.delete();
+        int rc;
+        if (voice) {   // what the voice clean-ups are given: raw sound from the clip's start
+            Method m = Class.forName("com.fadcam.ui.faditor.audio.VoiceCleanBake").getDeclaredMethod("extract", String.class, r.getClass(), File.class, String[].class);
+            m.setAccessible(true);
+            rc = run((String[]) m.invoke(null, film.getPath(), r, out, new String[]{"-ac", "1"}));
+        } else rc = ffmpeg((String) bakeCommand.invoke(null, film.getPath(), r, chainOf.invoke(null, chain), out));
+        String label = what + ", " + chain + ", " + span[0] / 1000 + "-" + span[1] / 1000 + " s";
+        if (rc != 0 || !out.isFile()) { check(false, label + ": made (rc " + rc + ")"); return; }
+        short[] s = voice ? floats(out) : decode(out);
+        long from = voice ? span[0] : 0, first = Math.max(1, span[0] / 1000 + 1), last = span[1] / 1000 - 1;
+        List<Double> off = new ArrayList<>();
+        int top = 0;
+        for (int i = s.length / 10; i < s.length; i++) top = Math.max(top, Math.abs(s[i]));
+        for (int i = (int) ((first * 1000 - 500 - from) * 48); i < s.length && off.size() <= last - first; i++) {
+            if (Math.abs(s[i]) < top / 2) continue;
+            off.add(i / 48.0 + from - (first + off.size()) * 1000);
+            i += 24000;
+        }
+        double worst = 0;
+        for (double d : off) worst = Math.max(worst, Math.abs(d));
+        int n = off.size();
+        // stamped in eights, where a click stands is known to one such block
+        check(n == last - first + 1 && worst <= (what.contains("eights") ? 150 : 3), String.format(Locale.US,
+                "%s: every click in its place: %d of %d; off by %.0f at the start, %.0f in the middle, %.0f at the end", label, n, last - first + 1,
+                n == 0 ? 0 : off.get(0), n == 0 ? 0 : off.get(n / 2), n == 0 ? 0 : off.get(n - 1)));
+        check(Math.abs(s.length / 48.0 + from - span[1]) <= 40, label + ": it ends at the out-point");
+    }
+
+    static short[] floats(File f) throws IOException {
+        java.nio.FloatBuffer b = java.nio.ByteBuffer.wrap(Files.readAllBytes(f.toPath())).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+        short[] s = new short[b.remaining()];
+        for (int i = 0; i < s.length; i++) s[i] = (short) Math.max(-32768, Math.min(32767, b.get(i) * 32767));
+        return s;
+    }
+
+    static int run(String... args) throws Exception {
+        List<String> a = new ArrayList<>(Arrays.asList("ffmpeg", "-nostdin", "-v", "error"));
+        a.addAll(Arrays.asList(args));
+        Process p = new ProcessBuilder(a).redirectErrorStream(true).start();
+        p.getOutputStream().close();
+        String log = new String(p.getInputStream().readAllBytes());
+        int rc = p.waitFor();
+        if (rc != 0) System.out.println("      ffmpeg: " + log.trim());
+        return rc;
     }
 
     /** Noise floor plus 400 ms 1 kHz bursts starting exactly at ONSETS. */

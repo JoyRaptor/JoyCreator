@@ -96,7 +96,8 @@ public class ExportOnceMoreHolesTest extends ExportWalk {
         return own;
     }
 
-    /** Everything in the app's own folders that is a sound or a film in the making. */    private TreeSet<String> halfMade() {
+    /** Everything in the app's own folders that is a sound or a film in the making. */
+    private TreeSet<String> halfMade() {
         TreeSet<String> all = new TreeSet<>();
         for (File d : new File[]{app.getCacheDir(), app.getFilesDir(), app.getExternalFilesDir(null), app.getExternalCacheDir()}) walk(d, all, 0);
         return all;

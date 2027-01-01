@@ -61,6 +61,7 @@ foreach ($l in ($log | Where-Object { $_ -match "once-more holes" })) { Add-Resu
 $said = $o -join "`n"
 if ($said -match "SKIPPED") { Add-Result "SKIPPED the film in parts: not an ARM phone" }
 elseif ($said -match "OK \(2 tests\)") { Add-Result "PASS a film with sound holes after a second try, in one piece and in parts" }
-else { Add-Result "FAIL see instrument-holes.txt" }Invoke-Sh "am force-stop $pkg" | Out-Null
+else { Add-Result "FAIL see instrument-holes.txt" }
+Invoke-Sh "am force-stop $pkg" | Out-Null
 & $ph key 3 | Out-Null
 exit 0

@@ -264,6 +264,24 @@ public class EditBracketTest {
         EditBracket.Report zero = EditBracket.check("trim", tl, before);
         check(zero.problems.stream().anyMatch(p -> p.contains("no length")), "check: a clip with no length is reported");
 
+        // A clip's own start dragged in: what lies over it goes with its footage, and that is right.
+        project("ripple");
+        r = press("trim", () -> tl.getClip(0).setInPointMs(1_500));
+        eq(early.getStartMs(), 500, "start dragged in: the text over the clip went with its footage");
+        check(r.ok(), "start dragged in: nothing reported (" + r.line() + ")");
+        r = press("trim", () -> tl.getClip(0).setInPointMs(3_000));
+        eq(early.getStartMs(), 0, "start dragged past it: the text begins with the clip");
+        check(r.ok(), "start dragged past it: nothing reported (" + r.line() + ")");
+        r = press("trim", () -> tl.getClip(0).setInPointMs(0));
+        eq(early.getStartMs(), 2_000, "start dragged out again: the text is where it was");
+        check(r.ok(), "start dragged out again: nothing reported (" + r.line() + ")");
+        before = EditBracket.Timing.capture(tl);
+        Map<String, Long> still = tl.beginStructural();
+        tl.getClip(0).setInPointMs(1_500);
+        tl.endStructural(still);
+        early.setTimeRange(2_000, 4_000);                 // as it was before: left behind by its footage
+        check(!EditBracket.check("trim", tl, before).ok(), "start dragged in: a text left behind is reported");
+
         project("gap");
         r = press("trim", () -> tl.getClip(0).setOutPointMs(6_000));
         eq(floating.getStartMs(), 14_000, "gap project: the floating text stays at its time");

@@ -164,6 +164,13 @@ final class StateWalkMaskHand implements AutoCloseable {
         open(id);
     }
 
+    /** Studio goes out of sight, as behind another app, and comes back: its players are let go of and made anew. */
+    void awayAndBack() {
+        scene.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+        Look.sleep(2000);
+        scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+        Look.sleep(3000);
+    }
     FaditorProject project() { return (FaditorProject) Look.get(a, "project"); }
 
     TextOverlayItem item(String name) {

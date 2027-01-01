@@ -91,7 +91,8 @@ fn place(id: &str, path: PathBuf) -> Place {
 fn explore(tree: &Tree) -> (Explore, Told, Arc<Phone>) {
     let told: Told = Arc::default();
     let keep = told.clone();
-    let volume = tree.at("drive");
+    // Another way to write the same storage.
+    let volume = tree.at("drive/System").join("..");
     let phone = Arc::new(Phone(
         OwnBin::new(Box::new(move || vec![volume.clone()])),
         Mutex::default(),
@@ -436,6 +437,25 @@ fn a_note_that_was_changed_by_another_program_leads_nowhere_new() {
             .join("a.txt")
             .is_file()
     );
+}
+
+#[test]
+fn a_folder_of_another_device_is_never_taken_for_one_here() {
+    let tree = Tree::new("far");
+    let a = tree.write("drive/loose/a.txt", b"first");
+    let (explore, told, _) = explore(&tree);
+    let to = tree.text("drive/home/chosen");
+    for args in [
+        json!({"from": [a], "to": {"device": "other", "path": to}}),
+        json!({"from": [{"device": "other", "path": a}], "to": to}),
+    ] {
+        assert_eq!(
+            call(&explore, "files_put", args).unwrap_err(),
+            "That device is not this one"
+        );
+    }
+    let here = json!({"from": [{"device": "me", "path": a}], "to": {"device": "here", "path": to}});
+    assert_eq!(put(&explore, &told, here)["state"], "done");
 }
 
 fn heard(told: &Told, dir: &str) -> usize {

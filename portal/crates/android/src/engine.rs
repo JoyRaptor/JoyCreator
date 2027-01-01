@@ -370,7 +370,9 @@ mod tests {
     #[test]
     fn the_phones_own_files_are_shown_changed_and_brought_back() {
         let (slot, dir, vault) = (Slot::new(), tempfile::tempdir().unwrap(), Memory::default());
-        let top = std::fs::canonicalize(dir.path()).unwrap().join("storage");
+        // Without the `\\?\` that Windows puts in front, as the explorer tells paths.
+        let real = std::fs::canonicalize(dir.path()).unwrap();
+        let top = PathBuf::from(real.to_str().unwrap().trim_start_matches(r"\\?\")).join("storage");
         for name in ["DCIM/Camera", "Download", "Android/data/other.app", "Android/media/other.app"] {
             std::fs::create_dir_all(top.join(name)).unwrap();
         }

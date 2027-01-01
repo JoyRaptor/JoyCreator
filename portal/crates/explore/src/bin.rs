@@ -47,6 +47,8 @@ impl OwnBin {
     pub fn bin(&self, path: &Path) -> io::Result<String> {
         let top = (self.0)()
             .into_iter()
+            // The same storage can be written in more than one way.
+            .filter_map(|top| RealDisk.real(&top).ok())
             .filter(|top| path.starts_with(top) && path != top)
             .max_by_key(|top| top.as_os_str().len())
             .ok_or(io::ErrorKind::Unsupported)?;

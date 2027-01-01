@@ -199,7 +199,7 @@ fn reaches(inner: &Inner, args: &Value, answer: &mut Value) {
     let (mut ids, mut names) = (vec![hex(&inner.me.0)], Vec::new());
     for (id, p) in lock(&inner.door).peers().filter(|(id, _)| with.contains(&crate::folders::number(id))) {
         ids.push(hex(&id.0));
-        names.push(p.name.clone());
+        names.push(p.name.as_str().to_owned());
     }
     answer["in_kept"] = (!with.is_empty()).into();
     answer["reaches"] = ids.into();

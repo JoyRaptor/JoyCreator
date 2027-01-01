@@ -47,8 +47,9 @@ public final class OtherMics {
     @Nullable public final String stop;
     /** What goes along, by id. */
     @NonNull public final Set<String> along = new LinkedHashSet<>();
-    /** For his answer: what was cut along, left as music, left as it is. Begins with a space, or is empty. */
-    @NonNull public String said = "";
+    /** The names of those, and what is said of the sounds that were never to be cut. */
+    private final Map<String, String> names = new HashMap<>();
+    private String rest = "";
 
     private OtherMics(@Nullable FaditorProject project, @Nullable String stop) {
         this.project = project;
@@ -162,19 +163,30 @@ public final class OtherMics {
                     + "leave that one as it is and cut the rest? If they say leave it, make the same call again with \"" + LEAVE + "\":[\"" + id + "\"].");
         }
         OtherMics m = new OtherMics(p, null);
-        Set<String> cut = new LinkedHashSet<>(), music = new LinkedHashSet<>(), left = new LinkedHashSet<>();
+        m.names.putAll(names);
+        Set<String> music = new LinkedHashSet<>(), left = new LinkedHashSet<>();
         for (AudioClip a : across) {
             String id = pips.idOf(a);
             if (leave.contains(id)) left.add(names.get(id));
-            else if (mics.contains(a)) {
-                m.along.add(id);
-                cut.add(names.get(id));
-            } else music.add(names.get(id));
+            else if (mics.contains(a)) m.along.add(id);
+            else music.add(names.get(id));
         }
-        if (!cut.isEmpty()) m.said += " Cut at the same places, so " + (cut.size() == 1 ? "it stays" : "they stay") + " in step: " + String.join(", ", cut) + ".";
-        if (!music.isEmpty()) m.said += " Left whole, as music or room sound: " + String.join(", ", music) + ".";
-        if (!left.isEmpty()) m.said += " Left as " + (left.size() == 1 ? "it is, so it is" : "they are, so they are") + " out of step with the film from the first cut on: " + String.join(", ", left) + ".";
+        if (!music.isEmpty()) m.rest += " Left whole, as music or room sound: " + String.join(", ", music) + ".";
+        if (!left.isEmpty()) m.rest += " Left as " + (left.size() == 1 ? "it is, so it is" : "they are, so they are") + " out of step with the film from the first cut on: " + String.join(", ", left) + ".";
         return m;
+    }
+
+    /**
+     * For his answer, once the edit is made: what really was cut along, what could not be, what was left as music, left as it is.
+     * Begins with a space, or is empty.
+     */
+    @NonNull
+    public String said(@NonNull Timeline after) {
+        Set<String> cut = new LinkedHashSet<>(), whole = new LinkedHashSet<>();
+        for (String id : along) (after.wentAlong().contains(id) ? cut : whole).add(names.get(id));
+        return (cut.isEmpty() ? "" : " Cut at the same places, so " + (cut.size() == 1 ? "it stays" : "they stay") + " in step: " + String.join(", ", cut) + ".")
+                + (whole.isEmpty() ? "" : " Could not be cut along and " + (whole.size() == 1 ? "is" : "are") + " whole, so out of step with the film from the first cut on (tell the person): "
+                        + String.join(", ", whole) + ".") + rest;
     }
 
     @NonNull

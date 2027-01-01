@@ -782,7 +782,7 @@ public class AIToolExecutor {
                 storage.save(proj);
                 // The script's description becomes the undo-history label for this step.
                 AIChatState.signalModified(projectId, script.getDescription());
-                return "Applied " + result.appliedCount + " operations successfully." + mics.said;
+                return "Applied " + result.appliedCount + " operations successfully." + mics.said(proj.getTimeline());
             } else {
                 return "Apply failed: " + result.error;
             }
@@ -3402,11 +3402,11 @@ public class AIToolExecutor {
             com.fadcam.ui.faditor.ai.actions.OtherMics mics = com.fadcam.ui.faditor.ai.actions.OtherMics.of(context, () -> storage.load(projectId), script, args);
             if (mics.stop != null || mics.project == null) return "Error: " + mics.stop;
             proj = mics.project;
-            said = mics.said;
             EditScriptApplier applier = new EditScriptApplier();
             applier.setAlongWithFilm(mics.along);
             EditScriptApplier.Result result = applier.apply(proj, script);
             if (!result.success) return "Error: " + result.error;
+            said = mics.said(proj.getTimeline());
         } catch (Exception e) {
             return "Error: " + e.getMessage();
         }

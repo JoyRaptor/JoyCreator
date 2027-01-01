@@ -174,7 +174,8 @@ abstract class StateWalkRelinkHand {
         // A pause goes back to the frame last drawn, on a slow machine most of a second.
         for (int k = 0; k < 3000 && e.s.head() < past + 1000; k++) Look.sleep(10);
         h.look.info(when + ": played to " + e.s.head());
-        if (rolls(play)) Look.main(play::performClick);
+        // Asked and pressed in one turn: a film that ran out in between would be played again from the start.
+        Look.main(() -> { if ("pause".contentEquals(((TextView) play).getText())) play.performClick(); });
         Look.sleep(2000);
         if (e.s.head() < past) throw new AssertionError(when + ": the playhead stayed at " + e.s.head());
         seen(when);

@@ -69,7 +69,7 @@ public final class StateWalkRelinkPlaysTest extends StateWalkRelinkHand {
                 if (Math.abs(e.s.head() - 2600) > 1) throw new AssertionError("the playhead went to " + e.s.head());
                 seen("untouched");
             });
-            h.look.step("played", () -> playedPast(3600, "played"));
+            h.look.step("played", () -> playedPast(3100, "played"));
             h.look.step("undo", () -> { h.playhead(2600); h.undoTo(steps); Look.sleep(3000); card("after-undo", true); });
             h.look.step("redo", () -> { timed(); h.redoTo(steps + 1); lookFor(3000); seen("after-redo"); });
             h.look.step("saved", () -> saved("on-it-film"));

@@ -2,6 +2,8 @@ package com.fadcam.looks;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.ui.faditor.model.AddedAtEnd;
+import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.project.RelinkIndex;
 
 import org.junit.Test;
@@ -66,17 +68,21 @@ public final class StateWalkRelinkLengthTest extends StateWalkRelinkHand {
         } finally { longer.delete(); }
     }
 
-    /** A small film that reached past the film's end is found shorter: the black under it, the clock and the playhead go with it. */
+    /** A small film added at the film's end, which the film lasts as long as, is found shorter: the black under it, the clock and the playhead go with it. */
     @Test public void aShorterSmallFilmPastTheEnd() throws Exception {
-        walk("walk-relink-shorter-small", "A4000", 1500, (p, gone) -> p.getTimeline().addOverlayClip(small(gone, 3000)), (found, steps) -> {
-            h.playhead(5500);
+        walk("walk-relink-shorter-small", "A4000", 1500, (p, gone) -> {
+            Clip last = small(gone, 4000);
+            AddedAtEnd.video(p.getTimeline(), last);
+            p.getTimeline().addOverlayClip(last);
+        }, (found, steps) -> {
+            h.playhead(6500);
             Look.call(h.a, "selectSegment", -1);
             Look.sleep(1500);
-            h.look.step("before", () -> lasts("before", 6000, 5500));
+            h.look.step("before", () -> lasts("before", 7000, 6500));
             replace(found, RelinkIndex.ofLayerFilm(0), () -> e.s.timeline().getOverlayClips().get(0).getSourceUri());
             closeCatalog();
-            h.look.step("untouched", () -> { card("untouched", false); lasts("untouched", 4500, 4500); });
-            h.look.step("undo", () -> { h.undoTo(steps); Look.sleep(3000); lasts("after-undo", 6000, 4500); });
+            h.look.step("untouched", () -> { card("untouched", false); lasts("untouched", 5500, 5500); });
+            h.look.step("undo", () -> { h.undoTo(steps); Look.sleep(3000); lasts("after-undo", 7000, 5500); });
         });
     }
 

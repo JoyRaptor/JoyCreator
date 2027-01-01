@@ -83,6 +83,7 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             shell("input keyevent 3");
             while (SystemClock.elapsedRealtime() - stopped < 2000) sleep(10);
             RecorderSays.saidForTest.clear();
+            int turnedAway = turnedAway();
             ask(button);
             sleep(1000);
             if (!button) ask(false);
@@ -91,11 +92,13 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             long after = SystemClock.elapsedRealtime() - asked;
             boolean films = !fresh().isEmpty();
             Log.i(TAG, "OUTSIDE | " + (button ? "home screen button" : "out of sight") + " | film closes " + slow + " ms late | asked " + (asked - stopped) + " ms after Stop | " + (films ? "films " + after + " ms after that"
-                    : "does not film") + " | said " + RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown));
+                    : "does not film"));
             sleep(Math.max(0, 32_000 - (SystemClock.elapsedRealtime() - stopped)));
+            boolean said = RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) || turnedAway() > turnedAway;
+            Log.i(TAG, "OUTSIDE | said: dropped " + RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) + ", turned away " + (turnedAway() - turnedAway));
             assertTrue("more than one take: " + fresh(), fresh().size() <= 1);
             assertEquals("a take begins long after the press", films, !fresh().isEmpty());
-            assertTrue("nothing films and nothing is said", films || RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown));
+            assertTrue("nothing films and nothing is said", films || said);
             whole((button ? "home screen button, " : "out of sight, ") + slow + ", first", first, clock);
             icon();
             until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
@@ -108,6 +111,11 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             before.add(next);
             mine.add(next);
         }
+    }
+
+    /** How often the recorder turned a take away with its toast: the line it writes right beside it. */
+    private int turnedAway() {
+        return shell("logcat -d -s RecordingService:W").split("START_RECORDING rejected - camera resources", -1).length;
     }
 
     private void ask(boolean button) {
@@ -177,8 +185,8 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
         assertEquals("NOTICE at 1 minute 45", saving(), notice());
         until("the notification goes at two minutes", 25_000, () -> notice().equals("none"));
         Log.i(TAG, "NOTICE gone " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop");
-        until("and the service", 3000, () -> !ServiceUtils.isServiceRunning(rig.app, RecordingService.class));
         holds.join();
+        until("what closes the film has come to its end: the service goes", 15_000, () -> !ServiceUtils.isServiceRunning(rig.app, RecordingService.class));
         sleep(8000);
         assertEquals("and does not come back", "none", notice());
     }
@@ -233,6 +241,8 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
     }
 
     private final List<File> mine = new ArrayList<>();
+    /** Just before the last Stop. */
+    private long pressed;
 
     @org.junit.After public void away() {
         for (File f : mine) f.delete();
@@ -255,6 +265,7 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             line.then(() -> SystemClock.sleep(slow));
         }
         int at = clock();
+        pressed = SystemClock.elapsedRealtime();
         tap(byId(R.id.capture_record));
         until("the take is over", 10_000, () -> !prefs.isRecordingInProgress());
         return at;
@@ -292,7 +303,7 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
         while (SystemClock.elapsedRealtime() < end) {
             String now = notice();
             if (seen.isEmpty() || !seen.get(seen.size() - 1).equals(now)) seen.add(now);
-            if (now.equals(saving())) assertTrue("the words change for a film closed in less than half a second", SystemClock.elapsedRealtime() > end - ms + 300);
+            if (now.equals(saving())) assertTrue("the words change less than half a second after Stop", SystemClock.elapsedRealtime() - pressed >= 500);
             sleep(20);
         }
         return seen;

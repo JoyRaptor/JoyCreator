@@ -9,11 +9,10 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
-import com.fadcam.data.VideoIndexRepository;
+import com.fadcam.ui.faditor.assetbrowser.AssetItem;
 import com.fadcam.ui.faditor.gif.GifEncoder;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.utils.RecordingStoragePaths;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -30,7 +29,6 @@ import java.util.List;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkGifTrackTest {
-    private static final String NAME = "TEST walk moving";
     private static final int[] COLOURS = {0xFFE02020, 0xFF20C040, 0xFF2040E0};
     private static final int EACH = 400;
 
@@ -134,22 +132,12 @@ public final class StateWalkGifTrackTest {
         }
     }
 
-    /** The app's own media browser, a tap on the GIF's card. */
-    @Test public void fromTheMediaBrowser() throws Exception {
-        File f = new File(RecordingStoragePaths.getInternalCategoryDir(Look.app(), RecordingStoragePaths.Category.SHOT, true), NAME + ".gif");
+    /** As the media browser hands over a picture of a pinned folder. (Its list of the app's own takes has no GIFs.) */
+    @Test public void fromAPinnedFolder() throws Exception {
+        File f = new File(Look.app().getCacheDir(), "walk-gif-folder.gif");
         Files.write(f.toPath(), gif(3));
-        VideoIndexRepository.getInstance(Look.app()).invalidateIndex();
-        try {
-            walk("walk-gif-browser", 3, () -> {
-                h.look.tap(h.a.findViewById(R.id.btn_asset_browser));
-                View card = h.look.wantPart(NAME, 20_000);
-                h.look.shot("the-persons-own");
-                h.press(card);
-            });
-        } finally {
-            f.delete();
-            VideoIndexRepository.getInstance(Look.app()).invalidateIndex();
-        }
+        walk("walk-gif-folder", 3, () -> Look.call(h.a, "insertAssetAtPlayhead",
+                new AssetItem(Uri.fromFile(f), f.getName(), AssetItem.Type.IMAGE, "image/gif")));
     }
 
     /** As the phone's own chooser hands a picture over for the film. */

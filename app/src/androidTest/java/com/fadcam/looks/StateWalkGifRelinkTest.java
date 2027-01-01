@@ -3,6 +3,7 @@ package com.fadcam.looks;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -98,6 +99,10 @@ public final class StateWalkGifRelinkTest {
             for (int i = 0; i < 60 && lost.equals(t.getClip(3).getSourceUri()); i++) Look.sleep(500);
             Look.sleep(3000);
             h.look.shot("replaced");
+            View[] catalog = {null};   // it comes back with what is found now
+            Look.main(() -> catalog[0] = Look.first(v -> Look.says(v, "Done", true)));
+            if (catalog[0] != null) h.look.tap(catalog[0]);
+            Look.sleep(1500);
             for (int i = 1; i <= 3; i++) {
                 int piece = i;
                 h.look.step("piece-" + i, () -> {

@@ -12,6 +12,7 @@ import androidx.annotation.WorkerThread;
 import com.fadcam.FLog;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Locale;
@@ -110,13 +111,8 @@ public final class AacIndex {
                 int n = pts != null ? pts.length : 0;
                 if (pts == null) {
                     ex.selectTrack(i);
-                    pts = new long[4096];
-                    long t;
-                    while ((t = ex.getSampleTime()) >= 0) {
-                        if (n == pts.length) pts = Arrays.copyOf(pts, n * 2);
-                        pts[n++] = t;
-                        if (!ex.advance()) break;
-                    }
+                    pts = walk(ex);
+                    n = pts.length;
                 }
                 if (n >= 2 && rate > 0) {
                     pts = Arrays.copyOf(pts, n);
@@ -142,7 +138,7 @@ public final class AacIndex {
     private static BunchReader.Times bunch(MediaExtractor ex, int track, long[] pts, int rate) {
         long[] right = SoundStamps.right(pts, rate);
         if (right == pts) return null;
-        // The sample table does not say when the sound begins later than the picture; Android's reader does.
+        // Where the sample table and Android's reader disagree about the sound's start, the reader is right: the pieces come by its times.
         ex.selectTrack(track);
         ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
         long first = ex.getSampleTime(), late = first < 0 ? 0 : first - pts[0];
@@ -153,5 +149,28 @@ public final class AacIndex {
             right[k] += late;
         }
         return new BunchReader.Times(file, right);
+    }
+
+    /** So many pieces at one and the same time, and the reader does not get on: no recorder gives a tenth of that at once. */
+    private static final int STILL = 1000;
+
+    /**
+     * When each piece of the chosen track plays, by Android's reader. It says itself when there are no more: a time is no sign of that,
+     * as in many films from elsewhere the first piece plays a little before 0, and up to 2027-01-01 such a film had no times at all
+     * (STU-aacindex: its holes were closed and its clock not evened out, so the sound ran away from the picture).
+     */
+    @NonNull
+    static long[] walk(@NonNull MediaExtractor ex) throws IOException {
+        long[] pts = new long[4096];
+        int n = 0, still = 0;
+        while (ex.getSampleTrackIndex() >= 0) {
+            long t = ex.getSampleTime();
+            still = n > 0 && t == pts[n - 1] ? still + 1 : 0;
+            if (still >= STILL) throw new IOException("the reader stands still at " + t + " us");
+            if (n == pts.length) pts = Arrays.copyOf(pts, n * 2);
+            pts[n++] = t;
+            if (!ex.advance()) break;
+        }
+        return Arrays.copyOf(pts, n);
     }
 }

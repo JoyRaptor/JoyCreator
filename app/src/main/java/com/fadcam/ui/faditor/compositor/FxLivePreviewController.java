@@ -494,6 +494,7 @@ public final class FxLivePreviewController {
             // P010: a BENT video PiP routes too. Only this chain can bend it (the sibling View
             // tier is a rectangle), and the export bends it in GlPipFrameOverlay.
             if (PipBend.bends(c)) { objectFx = true; break; }
+            if (com.fadcam.ui.faditor.effects.LookTablePass.Look.of(c.getEffectStack()) != null) { objectFx = true; break; }   // only this chain draws its look
         }
         // A MASTER (spine) clip's OWN FxStack routes too. This loop walked getOverlayClips()
         // only, so a spine clip's stack reached no renderer at all in the editor while
@@ -2008,6 +2009,7 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            sb.append(tto.getWrapEm()).append(tto.isFitWidth()).append('|');
             // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
             if (com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing())) {
                 com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);

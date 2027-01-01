@@ -9,6 +9,7 @@ import com.fadcam.joyfolder.FileJoyFs
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Versions
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +50,10 @@ class DeletedInFolderTest {
         File(dir, "library.json").writeText(JSONObject().put("drawings", entries).toString())
         look()
     }
+
+    /** The screen that has the drawing open in a case; gone with it, also when the case fails. */
+    private val screen = Any()
+    @After fun itCloses() = DrawingLibrary.held(screen, null)
 
     private fun chooseFolder(name: String) {
         folder = temp.newFolder(name)
@@ -232,7 +237,6 @@ class DeletedInFolderTest {
     }
 
     @Test fun openOnTheScreenItIsLeftAlone() {
-        val screen = Any()
         DrawingLibrary.held(screen, dino)
         away("Dino.joybrush")
         look()
@@ -244,7 +248,6 @@ class DeletedInFolderTest {
 
     /** It went to the Trash at the look before, was open then, and is opened again while its versions are taken to the folder. */
     @Test fun openedWhileItsVersionsAreTakenAway_itStaysWithItsNameAndVersions() {
-        val screen = Any()
         val version = { at: Long -> File(DrawingVersions.directory(File(dir, dino)).apply { mkdirs() }, "$at-x.joybrush").writeText("earlier $at") }
         val open = { DrawingLibrary.held(screen, dino) }
         version(1_765_000_000_000L)

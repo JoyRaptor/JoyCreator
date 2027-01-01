@@ -1,0 +1,191 @@
+package com.fadcam.looks;
+
+import android.app.UiAutomation;
+import android.graphics.Rect;
+import android.view.View;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.model.FaditorProject;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/**
+ * STATE walk, STU-reorderstrip: while the Reorder window lies over the timeline the tools under it are out of sight and take no tap; they
+ * are back after every way out of it (Cancel, Done, Android's Back, an Undo that leaves one clip, the phone turned meanwhile). The timeline
+ * keeps its height, so nothing jumps. And the Move drawer's buttons say what can be done after Undo and Redo too.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StateWalkReorderStripTest {
+    private static final int[] MOVES = {R.id.move_clip_start, R.id.move_clip_left, R.id.move_clip_right, R.id.move_clip_end};
+
+    @Test public void goneWhileOpenAndBackAfterCancelAndDone() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("reorder strip"));
+            for (boolean done : new boolean[] {false, true}) {
+                String way = done ? "done" : "cancel";
+                h.look.step(way, () -> {
+                    int high = f.strip().getHeight();
+                    window(h, f);
+                    h.look.shot(way + "-open");
+                    tools(h, false, "the window is open");
+                    if (f.strip().getHeight() != high) throw new AssertionError("the timeline jumped from " + high + " to " + f.strip().getHeight() + " px");
+                    bar(f, done);
+                    h.look.shot(way + "-after");
+                    shut(h, f, way);
+                });
+            }
+            h.end();
+        }
+    }
+
+    /** One Back closes the window as Cancel does, a tile already moved: the order as it was, no Undo step, Studio and the drawer still there. */
+    @Test public void backClosesIt() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-back")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("reorder strip back"));
+            h.look.step("back", () -> {
+                int steps = h.steps();
+                window(h, f);
+                Rect on = Look.placeNow(f.strip());
+                float[] last = f.strip().reorderTile(1), first = f.strip().reorderTile(0);
+                Look.swipe(on.left + last[0], on.top + last[1], on.left + first[0] - 0.3f * first[2], on.top + first[1], 900);
+                Look.sleep(900);
+                String[] order = {null};
+                Look.main(() -> order[0] = String.valueOf(Look.get(Look.get(f.strip(), "reorder"), "order")));
+                if (!"[1, 0]".equals(order[0])) throw new AssertionError("NOTHING PROVEN: the tiles stand " + order[0] + " after the move");
+                h.look.shot("moved");
+                Look.back();
+                Look.sleep(1500);
+                h.look.shot("after-back");
+                if (h.a.isFinishing()) throw new AssertionError("Back left Studio");
+                shut(h, f, "Back");
+                f.order("after Back", "AB");
+                if (h.steps() != steps) throw new AssertionError("Back left " + (h.steps() - steps) + " Undo steps");
+                if (!shown(h.a.findViewById(R.id.move_clip_reorder_all))) throw new AssertionError("the same Back closed the Move drawer too");
+            });
+            h.end();
+        }
+    }
+
+    /** Undo leaves one clip: the window goes, the tools are back, and the drawer's four buttons have nothing to do. Redo: they have again. */
+    @Test public void undoLeavesOneClip() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-one")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            FaditorProject p = StateWalkFilmHand.project("reorder strip one");
+            p.getTimeline().removeClip(1);
+            h.open(p);
+            int none = h.steps();
+            f.split(2000, 0);
+            int cut = h.steps();
+            h.look.step("undo", () -> {
+                window(h, f);
+                tools(h, false, "the window is open");
+                h.undoTo(none);
+                Look.sleep(1000);
+                h.look.shot("one-left");
+                shut(h, f, "Undo");
+                if (usable(h) != 0) throw new AssertionError(usable(h) + " of the four Move buttons look usable with one clip");
+            });
+            h.look.step("redo", () -> {
+                h.redoTo(cut);
+                Look.sleep(1000);
+                h.look.shot("two-again");
+                if (usable(h) != 2) throw new AssertionError(usable(h) + " of the four Move buttons are usable with two clips, not 2");
+            });
+            h.end();
+        }
+    }
+
+    /** The phone turned while the window is open, and the window opened on a turned phone. */
+    @Test public void turned() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-turned")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("reorder strip turned"));
+            try {
+                h.look.step("turned-while-open", () -> {
+                    window(h, f);
+                    turn(UiAutomation.ROTATION_FREEZE_90);
+                    h.look.shot("turned");
+                    tools(h, !open(f), "the phone was turned, the window " + (open(f) ? "stayed" : "went"));
+                    if (open(f)) bar(f, false);
+                    h.look.shot("turned-after");
+                    shut(h, f, "Cancel on the turned phone");
+                });
+                h.look.step("opened-while-turned", () -> {
+                    window(h, f);
+                    h.look.shot("turned-open");
+                    tools(h, false, "the window is open on a turned phone");
+                    turn(UiAutomation.ROTATION_FREEZE_0);
+                    tools(h, !open(f), "turned back");
+                    if (open(f)) bar(f, true);
+                    h.look.shot("turned-back");
+                    shut(h, f, "Done after turning back");
+                });
+            } finally { Look.ins().getUiAutomation().setRotation(UiAutomation.ROTATION_UNFREEZE); }
+            h.end();
+        }
+    }
+
+    // ── the hand ─────────────────────────────────────────────────────────
+
+    private static void turn(int how) {
+        Look.ins().getUiAutomation().setRotation(how);
+        Look.sleep(4000);
+    }
+
+    /** The Move drawer (still open from before, or by its tool) and its button for all clips. */
+    private static void window(StateWalkMaskHand h, StateWalkFilmHand f) {
+        View all = h.a.findViewById(R.id.move_clip_reorder_all);
+        if (!shown(all)) {
+            f.tapClip(0, 700);
+            Look.sleep(1500);
+            h.press(h.a.findViewById(R.id.tool_move));
+            Look.sleep(900);
+        }
+        h.look.tap(all);
+        Look.sleep(900);
+        if (!open(f)) throw new AssertionError("NOTHING PROVEN: the Reorder window did not open");
+    }
+
+    /** Cancel or Done, in the window's own bar. */
+    private static void bar(StateWalkFilmHand f, boolean done) {
+        Rect on = Look.placeNow(f.strip());
+        float dp = f.strip().getResources().getDisplayMetrics().density;
+        Look.tapAt(done ? on.right - 28 * dp : on.left + 28 * dp, on.top + 18 * dp);
+        Look.sleep(2000);
+    }
+
+    // ── the eye ──────────────────────────────────────────────────────────
+
+    private static boolean shown(View v) {
+        boolean[] is = {false};
+        Look.main(() -> is[0] = v != null && v.isShown());
+        return is[0];
+    }
+
+    private static boolean open(StateWalkFilmHand f) {
+        boolean[] is = {false};
+        Look.main(() -> is[0] = f.strip().isReorderMode());
+        return is[0];
+    }
+
+    private static void tools(StateWalkMaskHand h, boolean there, String when) {
+        if (shown(h.a.findViewById(R.id.faditor_tools_overlay)) != there)
+            throw new AssertionError("the tools under the timeline are " + (there ? "gone" : "in sight") + ": " + when);
+    }
+
+    private static void shut(StateWalkMaskHand h, StateWalkFilmHand f, String way) {
+        if (open(f)) throw new AssertionError("the Reorder window is still open after " + way);
+        tools(h, true, "after " + way);
+    }
+
+    private static int usable(StateWalkMaskHand h) {
+        int[] n = {0};
+        Look.main(() -> { for (int id : MOVES) if (h.a.findViewById(id).isEnabled()) n[0]++; });
+        return n[0];
+    }
+}

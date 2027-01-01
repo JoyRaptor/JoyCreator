@@ -375,6 +375,9 @@ final class OldTwoCameraTake extends android.content.ContextWrapper implements T
         useBlackFrameFallback = false;
         isCapturingSnapshot = false;
 
+        if (openTake != null && recordingStartTime > 0) {
+            openTake.ended(this, (pauseStartedAt > 0 ? pauseStartedAt : SystemClock.elapsedRealtime()) - recordingStartTime - accumulatedPausedDurationMs);
+        }
         // Stop pipeline first (drains encoders, finalises muxer)
         if (recordingPipeline != null) {
             try {

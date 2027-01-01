@@ -294,8 +294,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 @Override public void onStarted() {
                     exportUiOnStarted();
                 }
+                @Override public void onOnceMore() { exportUiOnOnceMore(); }
+                @Override public void onSecondTry() { if (exportTitle != null) exportTitle.setText(R.string.faditor_export_once_more); }
                 @Override public void onProgress(float progress, int item, int items, long bytes,
                                                  long etaMs, @Nullable String phase) {
+                    if (progress > 0f) previewBackAfterRest();
                     exportUiOnProgressDetailed(progress, item, items, bytes, etaMs, phase);
                 }
                 @Override public void onFinalizing() {
@@ -4074,6 +4077,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (markerPopup != null) markerPopup.dismiss();
         if (project != null) com.fadcam.joyfolder.studio.ShareInbox.clearOpenProject(project.getId());
         playheadHandler.removeCallbacks(playheadUpdater);
+        playheadHandler.removeCallbacks(previewAfterRest);
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         com.fadcam.vislab.studio.StudioVis.releasePreviewIfRunning();   // VisLab looks' renderers
         cc.joycreator.textlab.StudioTextLab.releasePreviewIfRunning();  // TextLab title looks' renderers
@@ -5091,23 +5095,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onReorderModeChanged(boolean entering) {
-                // Hide/show bottom toolbar during reorder mode
-                // Skip timeline_scroll (first HorizontalScrollView) — target the bottom toolbar
-                HorizontalScrollView toolbar = null;
-                LinearLayout controlsSection = findViewById(R.id.controls_section);
-                if (controlsSection != null) {
-                    for (int i = 0; i < controlsSection.getChildCount(); i++) {
-                        View child = controlsSection.getChildAt(i);
-                        if (child instanceof HorizontalScrollView
-                                && child.getId() != R.id.timeline_scroll) {
-                            toolbar = (HorizontalScrollView) child;
-                            break;
-                        }
-                    }
-                }
-                if (toolbar != null) {
-                    toolbar.setVisibility(entering ? View.GONE : View.VISIBLE);
-                }
+                // Out of sight, not gone: the timeline above keeps its height, so nothing jumps (STU-reorderstrip).
+                View tools = findViewById(R.id.faditor_tools_overlay);
+                if (tools != null) tools.setVisibility(entering ? View.INVISIBLE : View.VISIBLE);
             }
 
             @Override
@@ -6098,6 +6088,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Project is already set from saved data, refresh time display
         refreshTotalTimeDisplay();
         repairEarlyBakes();
+        earlyClean.opened();
         if (stretchCards != null) stretchCards.opened();
         stepBack.edited();
         updateEditorTitle();
@@ -9528,6 +9519,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         };
     }
 
+    /** STU-cleanholes: cleaned sound that runs early: one line, and one button that puts it right. */
+    private final com.fadcam.ui.faditor.tools.sound.EarlyCleanLine earlyClean = new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine(this,
+            new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine.Host() {
+        @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+        @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
+        @Override public void copiesChanged(@NonNull List<com.fadcam.ui.faditor.model.AudioParams> of) {
+            // after the swap, its undo and its redo: EarlyCleanLine records the one step for them all
+            for (com.fadcam.ui.faditor.model.AudioParams p : of) {
+                if (p instanceof AudioClip) com.fadcam.ui.faditor.audio.SourceWaveform.refresh(FaditorEditorActivity.this, (AudioClip) p, () -> {
+                    if (editorTimeline != null) editorTimeline.invalidate();
+                });
+                else if (((Clip) p).isOverlayClip()) { if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx(); }
+                else if (playerManager != null) playerManager.refreshCleanSound((Clip) p);
+            }
+            syncTimelineOverlays();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            prepareAudioPlayer();
+            scheduleAutoSave();
+        }
+    });
+
     /** The same refresh a history step gets: layers moved in time, sound lanes included. */
     private void showLayerTimes(@NonNull Runnable change) {
         captureAudioStateForUndoRefresh();
@@ -9944,6 +9956,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
+            if (previewRests) { sayPreviewRests(); return; }
             if (recordingVoice() && !voiceRollsFilm) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
@@ -13874,6 +13887,44 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
+     * STU-exportretry: the phone's encoder stopped and the export begins again after a short rest. The bar starts again and
+     * the words say why; the preview lets its decoders go until the second try's first progress, then it is back by itself
+     * where the playhead stands, paused. A voice take is not stopped for it: then the preview stays.
+     */
+    private void exportUiOnOnceMore() {
+        lastUiProgress = -1f;
+        exportTimeLeft = new com.fadcam.ui.faditor.export.ExportTimeLeft();
+        if (exportTitle != null) exportTitle.setText(R.string.faditor_export_once_more);
+        if (exportProgressText != null) exportProgressText.setText("");
+        if (exportProgressPercent != null) exportProgressPercent.setText("–");
+        if (exportProgressBar != null) exportProgressBar.setIndeterminate(true);
+        if (exportProgressStripe != null) exportProgressStripe.setProgress(0f);
+        if (playerManager == null || recordingVoice()) return;
+        if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+        previewRests = true;
+        playerManager.lendForExport();
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
+        if (angleStrip != null) angleStrip.release();
+        if (!previewReleasedForExport) sayPreviewRests();
+        playheadHandler.removeCallbacks(previewAfterRest);
+        playheadHandler.postDelayed(previewAfterRest, 20_000L);   // no progress ever comes: back all the same
+    }
+
+    /** Between the encoder's stop and the second try's first progress. */
+    private boolean previewRests;
+    private final Runnable previewAfterRest = this::previewBackAfterRest;
+
+    private void sayPreviewRests() { JoyToast.warn(this, R.string.studio_export_once_more_preview, Toast.LENGTH_LONG).show(); }
+
+    private void previewBackAfterRest() {
+        if (!previewRests) return;
+        previewRests = false;
+        playheadHandler.removeCallbacks(previewAfterRest);
+        if (previewReleasedForExport || !givePreviewBack()) return;   // under the export screen it stays let go until that closes
+        seekForTheEditor(editorTimeline.getPlayheadPositionMs());   // where a drag left it meanwhile
+    }
+
+    /**
      * Hand the preview its decoders back once the exporter is finished with them.
      *
      * <p>Deliberately a no-op beyond a resync: {@code OverlayVideoPreviewView} builds players
@@ -13881,6 +13932,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * and avoids guessing which of them were up before the export began.</p>
      */
     private void restorePreviewAfterExport() {
+        previewBackAfterRest();
         try {
             syncTimelineOverlays();
         } catch (RuntimeException e) {
@@ -14288,6 +14340,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     cropTool.close(false);
                     return;
                 }
+
+                // The Reorder window lies over the timeline: Back is its Cancel.
+                if (editorTimeline != null && editorTimeline.cancelReorder()) return;
 
                 // An open top drawer closes on back before the editor does.
                 if (volumeDrawerOpen) {
@@ -18341,7 +18396,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void prepareMemoryForExport() {
         if (editorTimeline != null) editorTimeline.releaseThumbnailMemory();
-        if (playerManager != null) playerManager.releaseForExport();
+        if (playerManager != null) playerManager.lendForExport();   // STU-exportback: kept so when the person leaves the app and comes back
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
         previewReleasedForExport = true;
         System.gc();
@@ -18357,9 +18413,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void reacquirePreviewIfReleased() {
         if (previewReleasedForExport && playerManager != null) {
-            playerManager.reacquireAfterExport();
             previewReleasedForExport = false;
+            if (!previewRests) givePreviewBack();   // else when the rest is over
         }
+    }
+
+    /** With the app in the back nothing is built: the return to it does that, at the playhead, as ever. */
+    private boolean givePreviewBack() {
+        boolean here = getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
+        playerManager.takeBackFromExport(here);
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
+        if (here) syncTimelineOverlays();   // the films above it too
+        return here;
     }
 
     /**
@@ -18429,9 +18494,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         // Pre-flight check for missing media
-        if (stopForMissingMedia(() -> startOutOfProcessExport(audioOnly))) return;
+        if (stopForMissingMedia(() -> exportAfterEarlyClean(audioOnly))) return;
 
-        startOutOfProcessExport(audioOnly);
+        exportAfterEarlyClean(audioOnly);
+    }
+
+    /** STU-cleanholes: cleaned sound that runs early is said before the film is made. What was asked for is kept meanwhile. */
+    private void exportAfterEarlyClean(boolean audioOnly) {
+        final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions = pendingMarkerExportRegions;
+        final boolean stems = pendingStemExport;
+        final long from = pendingRangeStartMs, to = pendingRangeEndMs;
+        pendingMarkerExportRegions = null;
+        pendingStemExport = false;
+        pendingRangeStartMs = pendingRangeEndMs = -1L;
+        earlyClean.beforeExport(() -> {
+            pendingMarkerExportRegions = regions;
+            pendingStemExport = stems;
+            pendingRangeStartMs = from;
+            pendingRangeEndMs = to;
+            startOutOfProcessExport(audioOnly);
+        });
     }
 
     /** Actually start the actual export start (called after user confirms) */
@@ -19227,6 +19309,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (compSession != null) compSession.goOnFromHere();   // before a drawer is built anew
         if (textSession != null) textSession.goOnFromHere();
         refreshEditorAfterUndoRedo();
+        refreshMoveDrawer();   // another number of clips: other buttons can be used
         showTextDrawerAgainIfChanged(titleWas);
         resumeOpenDrawers();
     }
@@ -46513,12 +46596,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildTextTransformTab(item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));   // STU-8v
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.DOCUMENT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
@@ -46566,12 +46651,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24, ctx -> buildTextTransformTab(item)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(overlayMaskTab(name, item));
         tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
         drawer.setOnTabChanged(null);
         textDrawerItemId = null;
         proxyDrawerItemId = null;
         drawer.show(tabs, overlayToggles(item), false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.CARD, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
     }

@@ -42,6 +42,7 @@ prefs | fadcam_ai_jobs | stays | a job that runs now
 prefs | faditor_export | stays | an export that runs now, and where the last one went
 prefs | faditor_export_asked | stays | an export asked for on this phone, and when
 prefs | open_take | stays | a take that runs now
+prefs | late_take | stays | a take whose film this phone was still writing when its recorder let go
 prefs | handoff | stays | a hand-over between rooms that runs now
 prefs | joybot_carried_ask | stays | a question on its way between rooms
 prefs | fadrec_screenshot_shortcut | stays | a capture that waits

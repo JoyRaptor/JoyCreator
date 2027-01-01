@@ -128,19 +128,19 @@ public class ExportSnapshotFailTest {
     }
 
     /** All words on screen, one text per line. */
-    private static String screenText() {
+    static String screenText() {
         StringBuilder sb = new StringBuilder();
         for (AccessibilityNodeInfo r : roots()) collect(r, sb, 0);
         return sb.toString();
     }
 
-    private static boolean hasLine(String text, String line) {
+    static boolean hasLine(String text, String line) {
         for (String l : text.split("\n")) if (l.trim().equalsIgnoreCase(line)) return true;
         return false;
     }
 
     /** The first node on screen whose text is exactly {@code label} (any case), or null. */
-    private static AccessibilityNodeInfo node(String label) {
+    static AccessibilityNodeInfo node(String label) {
         for (AccessibilityNodeInfo r : roots()) {
             AccessibilityNodeInfo hit = find(r, label, 0);
             if (hit != null) return hit;

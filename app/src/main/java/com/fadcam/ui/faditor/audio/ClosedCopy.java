@@ -1,6 +1,10 @@
 package com.fadcam.ui.faditor.audio;
 
+import android.content.Context;
+import android.net.Uri;
+
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.arthenica.ffmpegkit.FFmpegKit;
@@ -17,14 +21,46 @@ import java.util.Locale;
  * stood as silence at the end, so the cleaned voice ran earlier and earlier. The silence is laid into a second copy where it belongs;
  * the clean-up itself, a quarter of an hour's work for a long film, is not done again. The old copy stays.
  */
-final class ClosedCopy {
+public final class ClosedCopy {
     private static final String TAG = "ClosedCopy";
     /** Room left where a file lies; a test sets another. */
     static java.util.function.ToLongFunction<File> free = File::getUsableSpace;
 
-    enum End { MADE, /** The phone is too full. */ NO_ROOM, FAILED }
+    public enum End { MADE, /** The phone is too full. */ NO_ROOM, FAILED }
 
     private ClosedCopy() {}
+
+    /** Where the right copy of {@code old} goes, and lies if it has been made: beside it. */
+    @NonNull
+    public static File right(@NonNull File old) {
+        String n = old.getName(), un = "unlevelled-";
+        return new File(old.getParentFile(), n.startsWith(un) ? un + CleanSpan.IN_TIME + n.substring(un.length()) : CleanSpan.IN_TIME + n);
+    }
+
+    /** The holes that are closed in the copy at {@code path}; null when it is right, is no such copy, or cannot be looked at. */
+    @Nullable
+    @WorkerThread
+    public static SoundHoles closed(@NonNull Context context, @NonNull Uri film, @NonNull String path) {
+        CleanSpan span = CleanSpan.of(path);
+        if (span == null || CleanSpan.inTime(path) || !new File(path).isFile()) return null;
+        SoundHoles holes = com.fadcam.ui.faditor.export.AacIndex.holes(context, film);
+        return holes == null || holes.of(span.startMs, span.endMs).none() ? null : holes;
+    }
+
+    /** Whether a clip that plays {@code old} until {@code outMs} of the film runs early anywhere. */
+    public static boolean early(@NonNull SoundHoles holes, @NonNull String old, long outMs) {
+        CleanSpan span = CleanSpan.of(old);
+        return span != null && !holes.of(span.startMs, Math.max(span.startMs + 1, Math.min(span.endMs, outMs))).none();
+    }
+
+    /** Makes the right copy of {@code old}, unless it lies there from an earlier time. */
+    @NonNull
+    @WorkerThread
+    public static End make(@NonNull File old, @NonNull SoundHoles holes) {
+        CleanSpan span = CleanSpan.of(old.getPath());
+        File to = right(old);
+        return span == null ? End.FAILED : to.isFile() && to.length() > 0 ? End.MADE : fill(old, to, holes, span.startMs, span.endMs);
+    }
 
     /** What FFmpeg is told. */
     @NonNull

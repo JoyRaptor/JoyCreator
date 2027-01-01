@@ -40,6 +40,12 @@ public final class DocItemDraw {
         if (drawer != null) {
             if (drawer.page() != page) drawer.setDocument(page);
             drawer.draw(c, w.scroll, w.viewH);
+            float end = drawer.stripsEnd() - w.scroll;
+            if (end < w.viewH) {                    // a short page in a tall box: its colour goes on to the bottom, as in the film
+                Paint rest = new Paint();
+                rest.setColor(page.look.background);
+                c.drawRect(0f, end, page.layout.width, w.viewH, rest);
+            }
         } else {
             c.translate(0f, -w.scroll);
             c.clipRect(w.x0, w.scroll, w.x0 + w.viewW, w.scroll + w.viewH);

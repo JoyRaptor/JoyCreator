@@ -1274,6 +1274,10 @@ public final class StudioMirror {
                 return owes(app, id) ? null : seenOf(app, id);
             }
 
+            @Override public boolean saveWaits(String id) {
+                return owes(app, id);
+            }
+
             @Override public String says(JsonObject folderForm) {
                 return contentHash(folderForm);
             }

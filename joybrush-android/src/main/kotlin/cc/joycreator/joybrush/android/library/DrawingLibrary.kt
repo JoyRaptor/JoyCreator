@@ -929,8 +929,15 @@ object DrawingLibrary {
                 val e = entries.getJSONObject(k)
                 // The once-shared id says nothing about which drawing a file is: those are known by their contents.
                 Shelf.Thing(k, e.optString("docId").takeIf { it.isNotEmpty() && FolderAdoption.identifies(it) },
-                    e.optString("folderPath").ifEmpty { null })
+                    placeHere(jf, e))
             }.toList()
+        }
+
+        /** Where its copy is in this very folder: the place kept with it is the one in the folder it was last copied to. */
+        private fun placeHere(jf: JoyFolder, e: JSONObject): String? {
+            val seen = Seen.fromJson(e.optString(SEEN, ""))
+            val here = if (seen != null) seen.isAbout(jf) else jf.name.isNotEmpty() && jf.name == jf.nameless
+            return if (here) e.optString("folderPath").ifEmpty { null } else seen?.here(jf)?.place
         }
 
         override fun holds(path: String) = FileKind.of(Placement.nameOf(path)) == FileKind.DRAWING
@@ -949,8 +956,13 @@ object DrawingLibrary {
             return Shelf.Step(seen.hash, seen.hash)
         }
 
-        override fun copiedAt(t: Shelf.Thing): Long =
-            Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.takeIf { it.place == t.place }?.modified ?: -1L
+        override fun copiedAt(jf: JoyFolder, t: Shelf.Thing): Long =
+            Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.here(jf)?.takeIf { it.place == t.place }?.modified ?: -1L
+
+        override fun changedSinceCopy(jf: JoyFolder, t: Shelf.Thing): Boolean {
+            val copy = Seen.fromJson(entry(t.key)?.optString(SEEN, "") ?: "")?.here(jf)?.hash ?: return false
+            return says(t) != copy
+        }
 
         /** Only a drawing that was copied since its last save, and still says what the copy said. */
         override fun before(jf: JoyFolder, t: Shelf.Thing): Shelf.Before? {

@@ -73,7 +73,7 @@ public final class SharedCopy {
         public Seen here(JoyFolder jf) {
             if (jf == null) return this;
             String about = in == null ? jf.nameless : in;
-            if (!jf.name.isEmpty() && jf.name.equals(about)) return in != null ? this : new Seen(place, size, modified, hash, saves, past, about, elsewhere);
+            if (isAbout(jf)) return in != null ? this : new Seen(place, size, modified, hash, saves, past, about, elsewhere);
             List<Seen> others = new ArrayList<>();
             others.add(new Seen(place, size, modified, hash, saves, null, about == null ? "" : about, null));
             List<String> known = new ArrayList<>();
@@ -87,6 +87,11 @@ public final class SharedCopy {
             }
             return was != null ? new Seen(was.place, -1, was.modified, was.hash, was.saves, known, jf.name, others)
                     : new Seen(null, -1, -1, null, allSaves(others), known, jf.name, others);
+        }
+
+        /** Is this note about the folder {@code jf}, for sure? */
+        public boolean isAbout(JoyFolder jf) {
+            return !jf.name.isEmpty() && jf.name.equals(in == null ? jf.nameless : in);
         }
 
         /** Everything this device had of anybody's saves, in any folder. */

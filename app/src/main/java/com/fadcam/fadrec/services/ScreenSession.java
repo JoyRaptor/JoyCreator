@@ -452,6 +452,9 @@ final class ScreenSession implements ScreenWork {
 
     /** Ending it broke. What was filmed is closed if it was not yet, and everybody is told that nothing records. */
     private void broken(boolean began) {
+        room.cancel();
+        watch.cancel();
+        quietly("the webcam's film", this::webcamClosed);
         ScreenFilm f = film;
         film = null;
         if (f != null) quietly("the film", f::stopRecording);

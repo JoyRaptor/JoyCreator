@@ -141,6 +141,33 @@ public class PausedFrameTest {
                 PausedFrame.behindTheCutMs(3_133_333L, at0, new long[]{-1L, 2_000_000L}, 1, 946L) == PausedFrame.UNKNOWN);
         check("in the first clip there is none before", PausedFrame.behindTheCutMs(3_133_333L, at0, len25, 0, 946L) == PausedFrame.UNKNOWN);
 
+        // ── STU-pauseshift: the exact seek's own frame tells the clock. One recording, 0 to 2.5 s, then from 3 s (0.5 s out) ──
+        long[] one = {0L, 3_000_000L}, len = {2_500_000L, 2_000_000L};
+        long told = 3_800_000L;   // the frame 1300 ms into the second clip, counted on the first one's clock
+        check("CONTROL: as it came it reads 800, half a second early, and seems true at 1290", PausedFrame.positionMs(told, one[1]) == 800L
+                && PausedFrame.restAt(1290L, 800L) == 800L);
+        long[] shifts = PausedFrame.shiftsUs(one, len, 1, one[1]);
+        long shift = PausedFrame.shiftUs(told, one[1], shifts, 0L, 1290L);
+        check("sought at 1290, it is 1300", PausedFrame.positionMs(told - shift, one[1]) == 1300L);
+        check("the next frames keep that clock", PausedFrame.positionMs(3_833_334L - shift, one[1]) == 1333L);
+        check("a second seek there keeps it too", PausedFrame.shiftUs(3_000_000L, one[1], shifts, shift, 490L) == shift);
+        check("once the frames tell their own time, that is seen", PausedFrame.shiftUs(3_500_000L, one[1], shifts, shift, 490L) == 0L);
+        check("a frame that tells its own time is not moved", PausedFrame.shiftUs(4_300_000L, one[1], shifts, 0L, 1290L) == 0L);
+        check("a frame from before the seek tells nothing", PausedFrame.shiftUs(2_466_667L, one[1], shifts, 0L, 136L) == PausedFrame.NO_SHIFT);
+        check("two cuts behind", PausedFrame.shiftUs(3_300_000L, 0L, PausedFrame.shiftsUs(new long[]{0L, 5_000_000L, 0L},
+                new long[]{1_000_000L, 2_000_000L, 4_000_000L}, 2, 0L), 0L, 290L) == 3_000_000L);
+        check("a clip before of unknown length: only its own time is left",
+                PausedFrame.shiftsUs(one, new long[]{-1L, 2_000_000L}, 1, one[1]).length == 1);
+
+        // - a seek to the very end shows the last frame, which began before that place -
+        long lastTold = 4_466_667L;   // the frame 1966 ms into the second clip (2 s long), on the first one's clock
+        check("CONTROL: taken as at or after 1999, the last frame tells nothing", PausedFrame.shiftUs(lastTold, one[1], shifts, 0L, 1999L) == PausedFrame.NO_SHIFT);
+        check("sought at 1999 of 2000, it is 1966", PausedFrame.positionMs(lastTold
+                - PausedFrame.shiftUs(lastTold, one[1], shifts, 0L, PausedFrame.soughtMs(1999L, 2000L)), one[1]) == 1966L);
+        check("the last frame that tells its own time is not moved", PausedFrame.shiftUs(4_966_667L, one[1], shifts, 0L, PausedFrame.soughtMs(1999L, 2000L)) == 0L);
+        check("a place before the end stays as it is", PausedFrame.soughtMs(1290L, 2000L) == 1290L);
+        check("a very short clip starts at 0, an unknown length changes nothing", PausedFrame.soughtMs(60L, 80L) == 0L && PausedFrame.soughtMs(60L, -1L) == 60L);
+
         // ── whole milliseconds, rounded DOWN ───────────────────────────────────────────────
         check("a frame at 4404.4 ms is position 4404", PausedFrame.positionMs(4_404_400L, 0L) == 4404L);
         check("a frame at 4404.6 ms is position 4404 too, not 4405", PausedFrame.positionMs(4_404_600L, 0L) == 4404L);

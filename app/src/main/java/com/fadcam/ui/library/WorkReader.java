@@ -40,7 +40,7 @@ final class WorkReader {
         for (ProjectStorage.ProjectSummary p : summaries) {
             ProjectFacts.Facts known = ProjectFacts.known(p);
             LibraryItem it = new LibraryItem("project:" + p.id, LibraryKind.PROJECTS, nameOf(c, p),
-                    p.lastModified, known != null ? known.bytes : -1, false);
+                    p.usedAt, known != null ? known.bytes : -1, false);
             it.fileKind = FileKind.PROJECT;
             it.searchAlias = p.name;   // the stored name, even when the card shows the video's file name
             it.projectId = p.id;

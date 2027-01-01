@@ -27,6 +27,8 @@ public class RecordingService extends Service {
     public static final String EXTRA_CLOSING = "CLOSING";
     /** With it: that film takes longer than a minute; the camera is free for the picture and photos, not yet for a take. */
     public static final String EXTRA_FILM_LEFT = "FILM_LEFT";
+    /** With it: two minutes after Stop it is still not closed. */
+    public static final String EXTRA_FILM_LONG = "FILM_LONG";
 
     @Nullable private CameraWork work;
 

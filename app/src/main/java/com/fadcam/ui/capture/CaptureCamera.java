@@ -64,6 +64,8 @@ final class CaptureCamera {
     long closingSince;
     /** That film takes very long: the picture and photos are free again, Record is not yet. */
     boolean filmLeft;
+    /** Two minutes and more: the words say what a person can do. */
+    boolean filmLong;
 
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
@@ -172,11 +174,12 @@ final class CaptureCamera {
                     ended();
                     closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
                     filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
+                    filmLong = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LONG, false);
                     break;
                 case Constants.ACTION_RECORDING_COMPLETE:
                     if (!intent.hasExtra(RecordingService.EXTRA_CLOSING)) return;       // a photo was kept, or another recorder's
                     closing(false);
-                    filmLeft = false;
+                    filmLeft = filmLong = false;
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -186,6 +189,7 @@ final class CaptureCamera {
                     else startedAt = pauseStartedAt = pausedTotal = 0L;
                     closing(intent.getBooleanExtra(RecordingService.EXTRA_CLOSING, false));
                     filmLeft = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LEFT, false);
+                    filmLong = intent.getBooleanExtra(RecordingService.EXTRA_FILM_LONG, false);
                     break;
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
@@ -225,9 +229,11 @@ final class CaptureCamera {
         closing = is;
     }
 
+    int leftWords() { return filmLong ? R.string.capture_ui_saving_long : R.string.capture_ui_still_saving; }
+
     /** A recorder that went without a word has closed its film, or never will: nobody waits for it. */
     void lookAtClosing(@NonNull Context c) {
-        if ((closing || filmLeft) && !serviceRunning(c)) closing = filmLeft = false;
+        if ((closing || filmLeft) && !serviceRunning(c)) closing = filmLeft = filmLong = false;
     }
 
     /** A phone that runs one camera at a time has just said so (the recorder told the person): film with the big one. */
@@ -328,7 +334,7 @@ final class CaptureCamera {
         if (!serviceRunning(c)) {
             previewOnly = false;
             ended();
-            closing = filmLeft = false;
+            closing = filmLeft = filmLong = false;
             listener.onCameraChanged();
             return;
         }

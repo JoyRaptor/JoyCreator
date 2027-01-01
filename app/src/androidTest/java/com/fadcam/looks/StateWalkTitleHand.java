@@ -113,9 +113,7 @@ final class StateWalkTitleHand {
         if (!opens()) h.touchPicture(x, y);
         for (int go = 1; go <= 3 && !opens(); go++) {
             by = "double tap " + go;
-            h.touchPicture(x, y);
-            Look.sleep(90);
-            h.touchPicture(x, y);
+            h.touchPictureTwice(x, y);
         }
         h.look.info("the drawer of \"" + o.getName() + "\" " + (drawerUp() ? "opened by " + by : "did not open"));
         if (!drawerUp()) { h.look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }

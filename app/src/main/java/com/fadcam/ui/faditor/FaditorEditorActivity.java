@@ -55357,6 +55357,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             transcriptReopenTab.setVisibility(View.GONE);
             transcriptReopenTab.setTranslationX(0f);
             updateTranscriptBreakButton();
+            if (transcriptView != null) transcriptView.ask(() -> new com.fadcam.ui.faditor.transcript.WordsQuestion(this, transcriptView, () -> project, () -> transcriptClipId, () -> playerManager != null && playerManager.isPlaying(), undoManager, () -> { refreshAfterUndoRedoAtPlayhead(); scheduleAutoSave(); }));
         } else {
             transcriptPanelOpen = false;
             if (soundDesk != null) soundDesk.placeCloseUp();

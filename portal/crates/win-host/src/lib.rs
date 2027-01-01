@@ -23,6 +23,7 @@ pub mod media;
 pub mod programs;
 pub mod taskbar;
 pub mod wallpaper;
+pub mod websearch;
 pub mod zbrush;
 
 /// What can go wrong.

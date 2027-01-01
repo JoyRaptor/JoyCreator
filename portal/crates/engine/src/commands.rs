@@ -229,6 +229,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?, args["by"].as_str().unwrap_or(""))),
         },
         "brushes" | "brush_pics" | "brush_pick" => crate::brushes::command(inner, online(inner, args, "to")?, cmd, args),
+        "web_search" => crate::websearch::command(inner, online(inner, args, "to")?, args),
         "media" => media(inner, args),
         "plays" => {
             // A page that shows them is open: look once.

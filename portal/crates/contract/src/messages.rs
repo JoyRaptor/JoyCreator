@@ -1129,6 +1129,26 @@ messages! {
         png: Bytes<32768>,
     };
 
+    /// Look for something on a site, on that computer. Since 1.25.
+    0x0225 WebFind (Talk, Does(Right::Control), 600) {
+        /// Names the request.
+        req: Id,
+        /// Which site, by the name the computer knows it by; never an address.
+        site: Line<32>,
+        /// What to look for.
+        words: Private<400>,
+    };
+
+    /// How that went.
+    0x0226 WebFound (Talk, Answer, 300) {
+        /// The request.
+        req: Id,
+        /// In the window that showed the site; else one was opened.
+        here: bool,
+        /// Why not, in plain words; empty when it went well.
+        error: Line<256>,
+    };
+
     /// Which app on which machine I am, for the device that hears it alone: the same again after a reinstall, when my
     /// key is a new one. CONTRACT.md, "Installed again". Since 1.22.
     0x021C MachineMark (Talk, Own, 32) {
@@ -1830,6 +1850,7 @@ impl Kind {
             Kind::PadIs => 11,
             Kind::FilesAsk | Kind::FilesSaid | Kind::FilesBytes => 25,
             Kind::PadWhole | Kind::BrushAsk | Kind::BrushSaid | Kind::BrushPicture => 25,
+            Kind::WebFind | Kind::WebFound => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,
@@ -1865,6 +1886,7 @@ impl Kind {
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
+            Kind::WebFind => &[Kind::WebFound, Kind::Failed],
             Kind::BrushAsk => &[Kind::BrushSaid, Kind::BrushPicture, Kind::Failed],
             Kind::BarWatch => &[Kind::BarNow, Kind::BarIcon, Kind::BarSaid, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1940,6 +1962,8 @@ impl Message {
             Message::BarNow(m) => m.req,
             Message::BarIcon(m) => m.req,
             Message::BarSaid(m) => m.req,
+            Message::WebFind(m) => m.req,
+            Message::WebFound(m) => m.req,
             Message::BrushAsk(m) => m.req,
             Message::BrushSaid(m) => m.req,
             Message::BrushPicture(m) => m.req,

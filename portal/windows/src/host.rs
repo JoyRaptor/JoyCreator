@@ -398,6 +398,14 @@ impl Host for WinHost {
         win_host::zbrush::pick(id).map_err(said)
     }
 
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        // Only that something came, never what.
+        if self.would("web_search") {
+            return Ok(true);
+        }
+        win_host::websearch::search(site, words, &mut self.keys()).map_err(said)
+    }
+
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         if self.would("start_program") {
             return Ok(());

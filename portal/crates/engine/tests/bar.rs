@@ -326,7 +326,9 @@ fn programs_of_pads_are_told_shown_once_and_started_by_name() {
     ["krita", "blender", "media center"].into_iter().for_each(|a| drop(icon(a)));
     settle();
     let ask = |app: &str| t.input(json!([{"t": "bar", "do": "launch", "app": app}]));
+    // Each starts on its own, so that a slow one holds up nobody: one after the other here.
     ask("krita");
+    t.did(&["start C:\\K\\krita.exe"]);
     ask("blender");
     t.did(&["start C:\\K\\krita.exe", "start C:\\B\\blender.exeB.Blender!B"]);
     ask("vlc");
@@ -394,4 +396,28 @@ fn a_pad_gets_the_brushes_and_keeps_their_pictures() {
     };
     assert!(no("brush_pics", json!({"to": t.to, "ids": "all"})).contains("not right"));
     assert!(no("brush_pick", json!({"to": t.to})).contains("not a brush"));
+}
+
+#[test]
+fn a_search_reaches_the_computer_and_its_answer_comes_back() {
+    let t = two();
+    let ask = |site: &str, words: &str| {
+        t.nb.events.lock().unwrap().clear();
+        t.nb.ok("web_search", json!({"to": t.to, "site": site, "words": words}));
+    };
+    let answer = || t.nb.event("web_search", |_| true);
+    ask("youtube", " Garfield & friends ");
+    assert_eq!(answer()["how"], "here");
+    t.did(&["search Garfield & friends"]);
+    ask("youtube", "new");
+    assert_eq!(answer()["how"], "opened");
+    ask("elsewhere", "x");
+    assert_eq!(answer()["error"], "That site cannot be searched from here.");
+    for words in ["  ".to_owned(), "x".repeat(401)] {
+        let no = t.nb.ask("web_search", json!({"to": t.to, "site": "youtube", "words": words}));
+        assert!(no["ok"] == false && no.to_string().contains("few words"), "{no}");
+    }
+    *t.desk.shell.locked.lock().unwrap() = Some(true);
+    ask("youtube", "Garfield");
+    assert_eq!(answer()["error"], "That computer is locked.");
 }

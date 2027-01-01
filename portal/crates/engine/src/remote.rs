@@ -537,6 +537,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::BarNow(m) => crate::bar::now_came(inner, peer, &m),
         Message::BarIcon(m) => crate::bar::icon_came(inner, peer, &m),
         Message::BarSaid(m) => crate::bar::said_came(inner, peer, &m),
+        Message::WebFind(m) => crate::websearch::asked(inner, talk, m),
+        Message::WebFound(m) => crate::websearch::came(inner, peer, &m),
         Message::BrushAsk(m) => crate::brushes::asked(inner, talk, m),
         Message::BrushSaid(m) => crate::brushes::said_came(inner, peer, &m),
         Message::BrushPicture(m) => crate::brushes::picture_came(inner, peer, &m),
@@ -684,6 +686,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::texts::ended(inner, m.req)
                 && !crate::bar::ended(inner, m.req, Some(m.why))
                 && !crate::brushes::ended(inner, m.req, Some(m.why))
+                && !crate::websearch::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
                 && !crate::feel::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
@@ -715,6 +718,7 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::texts::ended(inner, req)
                 && !crate::bar::ended(inner, req, None)
                 && !crate::brushes::ended(inner, req, None)
+                && !crate::websearch::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
                 && !crate::feel::ended(inner, req)
                 && !crate::dropping::ended(inner, req)

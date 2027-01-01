@@ -41,7 +41,7 @@ const SITES: [&str; 12] = [
 ];
 
 /// The site a browser's window title ends in, as "… - YouTube - Mozilla Firefox" does.
-fn site_of(id: &str, title: &str) -> &'static str {
+pub(crate) fn site_of(id: &str, title: &str) -> &'static str {
     if !BROWSERS.contains(&id) {
         return "";
     }

@@ -270,6 +270,13 @@ impl Host for Shell {
         }
         self.note(format!("front {window}"))
     }
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        if site != "youtube" {
+            return Err("That site cannot be searched from here.".into());
+        }
+        self.note(format!("search {words}"))?;
+        Ok(words != "new")
+    }
     fn store_id(&self, window: u64) -> Result<String, String> {
         Ok(if window == 7 { "Shop.App!Main".into() } else { String::new() })
     }

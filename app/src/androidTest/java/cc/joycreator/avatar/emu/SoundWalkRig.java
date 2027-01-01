@@ -27,6 +27,8 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import cc.joycreator.fingers.FingerTime;
+
 import com.fadcam.R;
 import com.fadcam.looks.StateWalkFilmMaker;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
@@ -448,9 +450,12 @@ final class SoundWalkRig {
 
     void tap(String what) throws Exception { tap(see(what, 8000)); }
 
-    private static void send(long downAt, int action, float x, float y, boolean wait) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait, null); }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait, FingerTime told) {
+        MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (told != null) told.sending(e);
         Emu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
@@ -462,15 +467,26 @@ final class SoundWalkRig {
         send(t, MotionEvent.ACTION_UP, x, y, true);
     }
 
-    /** Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. */
+    /**
+     * Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. Each touch bears
+     * the finger's own time: on a busy tablet the test itself got round to the second lift so late that the two were over 320 ms apart.
+     */
     static void doubleTapAt(float x, float y) {
-        for (int i = 0; i < 2; i++) {
-            long t = SystemClock.uptimeMillis();
-            send(t, MotionEvent.ACTION_DOWN, x, y, false);
-            SystemClock.sleep(50);
-            send(t, MotionEvent.ACTION_UP, x, y, false);
-            SystemClock.sleep(80);
+        FingerTime told = new FingerTime("SoundWalkRig double tap");
+        long first = SystemClock.uptimeMillis();
+        for (long t = first; t <= first + 130; t += 130) {
+            until(t);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false, told);
+            until(t + 50);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false, told);
         }
+        told.done();
+        SystemClock.sleep(80);
+    }
+
+    private static void until(long at) {
+        long left = at - SystemClock.uptimeMillis();
+        if (left > 0) SystemClock.sleep(left);
     }
 
     /** Words put into the text field a touch has opened, and OK. */

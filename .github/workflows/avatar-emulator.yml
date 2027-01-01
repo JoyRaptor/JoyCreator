@@ -73,8 +73,8 @@ on:
     paths:
       - .github/workflows/avatar-emulator.yml
   schedule:
-    # every six hours on joy-creator's newest commit: "all", eight parts
-    - cron: '17 */6 * * *'
+    # once a night (UTC; GitHub may start it hours late) on joy-creator's newest commit: "all", eight parts
+    - cron: '17 6 * * *'
 
 run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
 

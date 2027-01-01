@@ -164,7 +164,7 @@
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
       C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: its ? '' : signOf(d, p, o), hot,
       on: p.alt ? .5 : o.on || p.mode && (st.mode || its && 'q') === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
-      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
+      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p) || p.does === 'search' && !finds(),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
     if (!mini) el.named = !!name;
@@ -296,6 +296,40 @@
   const rests = q => { const { o, el } = q; if (!q.known) { delete o.v; return; } setTimeout(() => { if (Object.values(at).some(k => k.o === o)) return; delete o.v; if (el.isConnected) ink(el); }, 900); };
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide') && (!p.brush || p.brush === 'key' || broad(d) || (p.brush === 'new') === brushed());
+  // ---------- searching YouTube. He types on the phone; only the finished words go over, so it does not matter what is in front there.
+  // `can` of files_home says whether that computer knows how; each is asked once while it stays.
+  const cans = {}, drafts = {}, tubes = d => !!d && ((d.sites || []).includes('YouTube') || book(d) === 'youtube'), finds = () => (cans[on.id] || on.can || []).includes('web_search');
+  let seek = null;
+  function askCan() {
+    const id = on.id, d = cur();
+    if (!id || api.hub || !tubes(d)) return;
+    if (cans[id]) { offer(d); return; }
+    if (cans[id] === null) return;
+    cans[id] = null;
+    portal.cmd('files_home', { device: id, count: 1 }).then(r => { cans[id] = r && r.can || []; if (on.id !== id) return; if (S.mode === 'use') { if (fingers) S.late = 1; else draw(); } offer(cur()); }, () => { delete cans[id]; });
+  }
+  // A pad of his own is never changed for him. He is told once, and the key is put there by his own tap, to be placed where he wants it.
+  function offer(d) {
+    if (!d || !d.id || d.stale || S.mode !== 'use' || !tubes(d) || !finds() || d.parts.some(p => p.does === 'search') || S.toast || S.ask) return;
+    try { if (localStorage.getItem('portalSearchTold')) return; localStorage.setItem('portalSearchTold', '1'); } catch (e) { return; }
+    toast('YouTube can be searched from this pad now.', 'Add the key', () => { build(d, S.lay); act.new('btn'); S.rec = null; const o = S.pad.parts[S.sel]; if (o.wide) o.wide = PP.room(S.pad, o, .16); setJob('search'); bd.note('Put it where you like it, then tap the check'); });
+  }
+  function unseek() { if (!seek) return false; const e = seek; seek = null; e.querySelector('input').blur(); e.remove(); return true; }
+  function search(d) {
+    const to = { id: on.id, name: on.name }; unseek();
+    if (!finds()) { if (!cans[to.id]) askCan(); toast(cans[to.id] ? `${to.name} needs the newest Joy Portal to search from here.` : `${to.name} has not answered yet. Try again in a moment.`); return; }
+    const e = seek = document.createElement('div'), C = colorOf(d, { t: 'btn' }); e.className = 'seek'; e.style.cssText = `--c1:${C[0]};--c2:${C[C.length - 1]}`;
+    e.innerHTML = `<button type="button" class="veil bare" aria-label="Close"></button><form action="#"><p role="alert" hidden></p><label>${ic('find', 22)}<input type="search" enterkeyhint="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search YouTube" aria-label="Search YouTube on ${X(to.name)}"></label><button class="go" aria-label="Search"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
+    const box = e.querySelector('input'), p = e.querySelector('p'), form = e.querySelector('form'); box.value = drafts[to.id] || '';
+    box.oninput = () => { drafts[to.id] = box.value; p.hidden = true; }; e.querySelector('.veil').onclick = unseek;
+    form.onsubmit = async q => {
+      q.preventDefault(); const words = box.value.trim(); if (!words || e.classList.contains('busy')) return;
+      e.classList.add('busy'); p.hidden = true;
+      try { await portal.cmd('web_search', { device: to.id, site: 'youtube', words }); delete drafts[to.id]; if (seek === e) unseek(); } catch (x) { e.classList.remove('busy'); if (seek === e) { p.textContent = x.message; p.hidden = false; box.focus(); } else toast(x.message); }
+    };
+    // In the tap itself, or the phone's keyboard stays down.
+    e.to = to.id; root.append(e); box.focus(); box.select();
+  }
   // Whether that computer can say which brushes its ZBrush has (padbrush.js). Until it does, the keys for it stand there.
   const brushed = () => !!window.PadBrushes && window.PadBrushes.knows(on.id);
   // A page lies wide in a layout of its own when each of its parts has a place there; else it is opened like a book (sideways).
@@ -395,7 +429,7 @@
       + (S.extra ? (o.rep || o.latch ? '' : slot(b, 'dbl', 'Double tap does', L('dbl'))) + swRow('rep', 'Repeats while I hold it', o.rep) + (o.rep ? `<label class="row slim rate"><input type="range" id="rate" min="2" max="20" value="${rate(o)}" aria-label="How often"><span>${rate(o)} a second</span></label>` : '') + swRow('latch', 'Stays down until I tap again', o.latch) : '') + deep(d, o, b) + (o.more ? manyHtml(o, b) : '') : '');
     else if (o.t === 'scr') body = scrubHtml(d, o, b);
     else if (o.t === 'mod') body = `<p class="way">While your finger is on it, it holds:</p><div class="sets">${Object.entries(MODKEY).map(([k, w]) => `<button type="button" data-act="mod:${k}" aria-pressed="${o.keys === k}">${w}</button>`).join('')}<button type="button" data-act="mod:any" aria-pressed="${!o.keys}">Any key</button></div>${o.keys ? '' : slot(b, 's', 'Holds', L('s'), true)}`;
-    else if (o.does) body = '<p class="way">It belongs to the 3D handle.</p>';
+    else if (o.does) body = `<p class="way">${o.does === 'search' ? 'A tap opens the keyboard. Enter shows the results on that computer.' : 'It belongs to the 3D handle.'}</p>`;
     else if (o.t === 'ribbon' || o.t === 'tips' || o.abs) body = manyHtml(o, b);
     else if (/^(loop|half)$/.test(o.t)) body = o.plug ? '<p class="way">It turns what is selected, as you see it.</p>' : o.button ? `<p class="way">It drags the mouse there: ${X(o.job || 'Turn view')}.</p><button type="button" class="quiet" data-act="job:Any shortcut">Use keys instead</button>` : WAYS[o.t].map(([k, w]) => slot(b, k, w, L(k))).join('');
     else if (o.t === 'ball') body = `<p class="way">Dragging it turns the model, with this mouse button held:</p><div class="sets">${['left', 'middle', 'right'].map(k => `<button type="button" data-act="mb:${k}" aria-pressed="${(o.button || 'right') === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>${lettersHtml(d, o, b)}`;
@@ -446,6 +480,7 @@
   const toastHtml = () => `<div class="toast" role="status"><span style="flex:1">${X(S.toast.t)}</span>${S.toast.b ? `<button type="button" data-act="back">${X(S.toast.b)}</button>` : ''}</div>`;
   function draw(fresh) {
     if (!shown) return;
+    if (S.mode === 'use') Promise.resolve().then(askCan);
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
@@ -595,7 +630,7 @@
   // The jobs offered for a part: [what it is, its name, its sign, whether it has it now].
   function jobsFor(o) {
     const d = S.pad, b = book(d);
-    if (o.t === 'btn' && !o.does) { const L = B.jobsOf(b), now = o.s.length === 1 && L.some(j => j[0] === o.s[0]) ? o.s[0] : ''; return (now || !o.s.length ? [] : [['', label(b, o) || 'Keys', signOf(d, o, o) || 'keys', 1]]).concat(L.map(([s, n, i]) => [s, n, i, s === now]), [ANYKEYS]); }
+    if (o.t === 'btn' && (!o.does || o.does === 'search')) { const L = B.jobsOf(b), now = o.s.length === 1 && L.some(j => j[0] === o.s[0]) ? o.s[0] : ''; const S_ = tubes(d) ? [['search', 'Search', 'find', o.does === 'search']] : []; return S_.concat(now || !o.s.length ? [] : [['', label(b, o) || 'Keys', signOf(d, o, o) || 'keys', 1]]).concat(L.map(([s, n, i]) => [s, n, i, s === now]), [ANYKEYS]); }
     if (o.t === 'brushes') return [['Last five', 'Last five', 'brushes', o.job !== 'My five'], ['My five', 'My five', 'pin', o.job === 'My five']];
     if (o.t === 'mod') return Object.entries(MODKEY).map(([k, n]) => [k, n, k === 'shift' ? 'shift' : '', o.keys === k]).concat([[...ANYKEYS, !o.keys]]);
     if (o.t === 'scr') return PP.SCRUBS.filter(r => r[0] === 'Any shortcut' || PP.jobIn(b, r[0])).map(r => [r[0], r[0], r[1], (o.job || '') === r[0]]);
@@ -610,7 +645,7 @@
     if (o.t === 'brushes') { mark(); if (id === 'My five') o.job = id; else delete o.job; draw(); bd.note(o.job ? 'On the pad, hold a brush to put another in its place' : 'A brush you take from All comes first'); return; }
     if (o.t === 'mod') act.mod(id); else if (o.t === 'scr') act.job(id); else if (id === 'any') { act.rec(o.t === 'btn' ? 's' : 'up'); S.rec.fresh = 1; } else if (o.t === 'stick' || o.t === 'cross') act.set(id); else {
       mark();
-      if (o.t === 'btn') { for (const k of ['l', 'ic', 'mode', 'opens', 'role', 'more', 'needs', 'guess', 'rep', 'turns', 'at', 'when', 'times', 'every', 'hold', 'dbl']) delete o[k]; o.s = [id]; if (/^ctrl\+(shift\+)?z$/.test(id)) o.rep = 8; }
+      if (o.t === 'btn') { for (const k of ['l', 'ic', 'mode', 'opens', 'role', 'more', 'needs', 'guess', 'rep', 'turns', 'at', 'when', 'times', 'every', 'hold', 'dbl', 'does']) delete o[k]; if (id === 'search') Object.assign(o, { s: [], does: 'search', l: 'Search', ic: 'find' }); else o.s = [id]; if (/^ctrl\+(shift\+)?z$/.test(id)) o.rep = 8; }
       else if (o.t === 'ball') { if (!PP.setJob(o, b, id)) o.button = DRAGS[id][1]; } else setRun(o, id, runs(d, o, id));
     }
     draw();
@@ -1243,7 +1278,7 @@
       if (p.t === 'mod') { frees(q); return ends(); }
       if (q.br) { window.PadBrushes.up(q, up); return ends(); }
       if (q.play) { stops(q, up, e); return ends(); }
-      if (p.does) { if (up) { if (p.does === 'snap') window.PadHandle.snap(!window.PadHandle.snap()); else { S.sheet = 'axes'; S.late = 1; } } el.classList.remove('dn'); ink(el); return ends(); }
+      if (p.does) { if (up) { if (p.does === 'search') search(q.d); else if (p.does === 'snap') window.PadHandle.snap(!window.PadHandle.snap()); else { S.sheet = 'axes'; S.late = 1; } } el.classList.remove('dn'); ink(el); return ends(); }
       if (PP.turns(p)) { if (q.pull) pulled(q, up); if (q.btn) { out.button(q.btn, false); q.keys.reverse().forEach(keyUp); } else if (q.dim && up) lacks(q.d, q.i, { l: q.dim }); }
       else if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
       if (p.t === 'btn') { lifted(q, up); if (up) took_(q); } else clearInterval(q.t);
@@ -1280,6 +1315,7 @@
       if (on.id !== computer.id) apps = [];
       on = computer; out = way; front = now || { app: '', title: '' }; pointing();
       if (!shown) { shown = true; host.style.display = ''; if (S.mode !== 'edit') S.mode = 'use'; S.sheet = ''; S.ask = null; S.layer = 0; }
+      if (seek && on.id !== seek.to) unseek();
       settle();
       draw(true);
       load().catch(bad);
@@ -1297,7 +1333,7 @@
       draw(true);
     },
     // It goes back into its place in the home: nothing stays held, nothing more is pressed.
-    shut() { if (S.shut) return; drop(); letgo(); S.shut = true; S.ask = null; S.sheet = ''; $('#phone').classList.add('shut'); draw(); },
+    shut() { if (S.shut) return; unseek(); drop(); letgo(); S.shut = true; S.ask = null; S.sheet = ''; $('#phone').classList.add('shut'); draw(); },
     // His name for the pad that is changed is being typed (controls.js).
     typing(yes) { S.typing = yes; $('#phone').classList.toggle('typing', !!yes && building()); },
     // Its program is not open: the parts are there but dim and take no finger; controls.js says why.
@@ -1343,6 +1379,7 @@
     // One level up inside this room; false when there is none.
     up() {
       if (!shown) return false;
+      if (unseek()) return true;
       if (S.ask) S.ask = null; else if (S.rec) act.norec(); else if (S.sheet) S.sheet = ''; else if (building()) { if (bd.back()) return true; act.done(); } else if (S.mode === 'add' || S.mode === 'shape') act.cancel();
       else if (S.mode === 'edit') { if (S.sel >= 0) act.unsel(); else if (S.plus) S.plus = false; else if (S.layer) act.layer(); else act.done(); } else return false;
       draw();

@@ -178,3 +178,9 @@ test('his pad for a program stands for the ready one', () => {
   assert.equal(B.standsFor([{ ...B.ready('youtube'), id: 'y' }], B.ready('youtube')).length, 1);
   assert.equal(B.standsFor([], r).length, 0);
 });
+
+test('the search key is the page\'s own: it is kept with the pad and holds no steps', () => {
+  const pad = B.toPad(B.ready('youtube')), key = pad.parts.filter(p => p.own && p.own.does === 'search');
+  assert.strictEqual(key.length, 1); assert.deepStrictEqual(key[0].steps, []);
+  assert.strictEqual(B.fromPad(JSON.parse(JSON.stringify(pad))).parts.filter(p => p.does === 'search').length, 1);
+});

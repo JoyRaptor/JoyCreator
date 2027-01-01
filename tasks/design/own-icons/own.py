@@ -53,8 +53,10 @@ PAW = (G('<ellipse cx="0" cy="0" rx="2.1" ry="2.9" fill="currentColor"/>', 'tran
 FOLDER = 'M2.2 6 Q2.2 3.8 4.4 3.8 H8.6 Q9.6 3.8 10.2 4.6 L11.4 6.2 H19.6 Q21.8 6.2 21.8 8.4'
 CORNER = S('M3.6 8.8 V6 Q3.6 3.6 6 3.6 H8.8', 2.8)
 OUT = S('M9.2 9.2 L4.4 4.4', 2.6) + P('M3 3 H9.4 L3 9.4Z', soft=1)
-CLAP = (turn(R(2.2, 3.6, 19.6, 4.6, 1.3) + ''.join(P('M%g 3 L%g 8.8 H%g L%g 3Z' % (x + 2.4, x, x + 2, x + 4.4), True, 0) for x in (4.4, 9.8, 15.2)), -7, 2.2, 8)
-        + R(2.2, 9.9, 19.6, 11.6, 2.8))
+# The clapper: always OPEN, its arm deep and round at the hinge, thick stripes leaning back (owner, 2027-01-01).
+ARM = (P('M4.6 4.2 H21 Q21.9 4.2 21.9 5.1 V8.1 Q21.9 9 21 9 H4.2 Q1.8 9 1.8 6.8 Q1.8 4.2 4.6 4.2Z', soft=0)
+       + ''.join(P('M%g 3.6 H%g L%g 9.6 H%gZ' % (x, x + 2.2, x + 5.4, x + 3.2), True, 0) for x in (4.5, 9.9, 15.3)))
+CLAP = turn(ARM, -9, 2, 9) + R(1.8, 10.3, 20.2, 11.3, 2.8)
 HOME = P('M12 3.6 L20.8 11.2 H18.8 V19.2 Q18.8 20.4 17.6 20.4 H6.4 Q5.2 20.4 5.2 19.2 V11.2 H3.2Z', soft=1.8)
 COG = ''.join(turn(R(9.8, 1.6, 4.4, 20.8, 1.5), a) for a in (0, 45, 90, 135)) + C(12, 12, 7.9) + C(12, 12, 3.3, True)
 TXT = [(4.2, 18), (9.2, 11), (14.2, 18), (19.2, 11)]
@@ -136,15 +138,80 @@ ICONS = {
     'ic_giftbox': R(2.2, 7.2, 19.6, 4.4, 1.3) + P('M3.8 13.2 H20.2 V19.4 Q20.2 21.6 18 21.6 H6 Q3.8 21.6 3.8 19.4Z', soft=.4) + R(11.1, 7, 1.8, 15, 0, True) + S('M12 7 Q6.4 6.8 6.8 4 Q7.6 1.6 12 7 Q16.4 1.6 17.2 4 Q17.6 6.8 12 7', 2),
     'ic_navigation': C(12, 12, 10) + P('M16.6 7.4 L13.6 13.6 L7.4 16.6 L10.4 10.4Z', True, .8) + C(12, 12, 1.2),
 }
+SLIDE = (R(2, 6, 20, 2.8, 1.4) + R(2, 15.2, 20, 2.8, 1.4) + C(14.6, 7.4, 5, True) + C(14.6, 7.4, 3.5)
+         + C(9.4, 16.6, 5, True) + C(9.4, 16.6, 3.5))
+LEG = S('M7 10.4 L3.2 8.2 M6.6 14 H2.4 M7.2 17 L3.8 19.8', 2)
+RAY = R(11, 1.2, 2, 2.8, 1)
+TURN = S('M19.9 9.4 A8.3 8.3 0 0 0 5.2 7.4', 2.8) + P('M3.4 3.6 L4.2 9.9 L10 7.6Z', soft=1)
+ICONS.update({
+    'ic_avc': R(1.8, 3.8, 20.4, 16.4, 3) + ''.join(R(x, y, 2.3, 2.1, .6, True) for x in (4.1, 8.6, 13.1, 17.6) for y in (5.5, 16.4)) + P('M10 9.8 L14.6 12 L10 14.2Z', True, 1),
+    'ic_bitrate': SLIDE,
+    'ic_custom_location': P('M1.8 6 Q1.8 3.8 4 3.8 H8.6 Q9.6 3.8 10.2 4.6 L11.4 6.2 H20 Q22.2 6.2 22.2 8.4 V18 Q22.2 20.2 20 20.2 H4 Q1.8 20.2 1.8 18Z', soft=.2)
+        + P('M12 18.4 Q7.8 14.6 7.8 12 A4.2 4.2 0 0 1 16.2 12 Q16.2 14.6 12 18.4Z', True, .4) + C(12, 12, 1.5),
+    'ic_debug': LEG + flip(LEG) + S('M8.6 4.6 L7.2 2.6 M15.4 4.6 L16.8 2.6', 1.9) + P('M7.6 7.6 Q7.8 3.8 12 3.8 Q16.2 3.8 16.4 7.6Z', soft=.4)
+        + P('M6.6 9.2 H17.4 V15 Q17.4 21.6 12 21.6 Q6.6 21.6 6.6 15Z', soft=.6) + R(11.1, 11.4, 1.8, 10.6, .9, True),
+    'ic_email': R(1.8, 4, 20.4, 16, 3.2) + S('M5 8 L12 13.4 L19 8', 2.1, True),
+    'ic_format_background': R(2.2, 2.2, 19.6, 19.6, 4) + S('M7.2 17.4 L12 6.4 L16.8 17.4 M9 13.8 H15', 2.4, True),
+    'ic_format_bold': S('M7.4 4.6 H12.4 Q16.2 4.6 16.2 8.1 Q16.2 11.6 12.4 11.6 H7.4 M7.4 11.6 H13.4 Q17.6 11.6 17.6 15.5 Q17.6 19.4 13.4 19.4 H7.4 V4.6', 3.7),
+    'ic_format_italic': S('M10.4 4.4 H18 M6 19.6 H13.6 M14.2 4.4 L9.8 19.6', 3),
+    'ic_fps': R(1.8, 7.6, 2.3, 8.8, 1.1) + R(5.7, 5.8, 2.5, 12.4, 1.2) + R(9.8, 3.8, 12.4, 16.4, 2.8) + P('M14 8.9 L19 12 L14 15.1Z', True, 1),
+    'ic_github': S('M7.4 6.2 L2.6 12 L7.4 17.8 M16.6 6.2 L21.4 12 L16.6 17.8', 2.9) + S('M13.7 4.6 L10.3 19.4', 2.6),
+    'ic_language': C(12, 12, 10.2) + G('<ellipse cx="12" cy="12" rx="4.4" ry="10.2" fill="none" stroke="#000" stroke-width="1.6"/>', '') + R(0, 8.1, 24, 1.6, 0, True) + R(0, 14.3, 24, 1.6, 0, True),
+    'ic_lens': C(12, 12, 10.2) + C(12, 12, 7.3, True) + C(12, 12, 5.6) + C(9.9, 9.9, 1.6, True),
+    'ic_lightbulb': P('M12 5 Q17.2 5.2 17.2 10.4 Q17.2 13 15.4 14.6 Q14.8 15.2 14.8 16.4 H9.2 Q9.2 15.2 8.6 14.6 Q6.8 13 6.8 10.4 Q6.8 5.2 12 5Z', soft=.6) + R(9, 18, 6, 1.9, .95) + R(10, 20.9, 4, 1.8, .9)
+        + ''.join(turn(RAY, a, 12, 10.6) for a in (-100, -50, 0, 50, 100)),
+    'ic_location': P('M12 22 Q4 15.4 4 9.8 A8 8 0 0 1 20 9.8 Q20 15.4 12 22Z', soft=.6) + C(12, 9.9, 3.2, True),
+    'ic_screen_rotation': turn(R(8.5, 5.4, 7, 13.2, 2) + R(10.8, 15.4, 2.4, 1.3, .65, True), 45) + S('M13 2.8 Q20.2 2.6 21.2 9.6', 2.3) + P('M18.4 8.4 L23 7.9 L21.3 12Z', soft=.4) + S('M11 21.2 Q3.8 21.4 2.8 14.4', 2.3) + P('M5.6 15.6 L1 16.1 L2.7 12Z', soft=.4),
+    'ic_split_file': R(1.8, 5, 7.6, 14, 2.4) + R(14.6, 5, 7.6, 14, 2.4) + ''.join(R(11, y, 2, 3.6, 1) for y in (2.4, 7.6, 12.8, 18)),
+    'ic_update': TURN + turn(TURN, 180),
+    'ic_vid_cam': ICONS['ic_chip_videocam'],
+    'ic_watermark': R(1.8, 3.6, 20.4, 16.8, 3.2) + sparkle(16.6, 14.2, 4.4, True) + R(5, 15.2, 5.4, 1.9, .95, True),
+    # the app's own sign in the status bar: Joybot's face, in the drawing the rooms' icons already use
+    'ic_stat_notification': G('<ellipse cx="6" cy="5" rx="3.9" ry="4.5" fill="currentColor"/><rect x="1" y="3.5" width="1.4" height="3" rx=".7" fill="currentColor"/>'
+        '<rect x="9.6" y="3.5" width="1.4" height="3" rx=".7" fill="currentColor"/><circle cx="4.25" cy="4.3" r="1.55" fill="#000"/><circle cx="7.75" cy="4.3" r="1.55" fill="#000"/><circle cx="4.25" cy="4.3" r=".75" fill="currentColor"/><circle cx="7.75" cy="4.3" r=".75" fill="currentColor"/>'
+        '<path d="M4.7 7 Q6 8.3 7.3 7" fill="none" stroke="#000" stroke-width=".8" stroke-linecap="round"/>', 'translate(-.84 1.3) scale(2.14)'),
+})
 ICONS['ic_arrow_down'] = ICONS['ic_expand_more']
-ICONS['ic_home'] = ICONS['ic_house']
-ICONS['ic_home_hamburger'] = ICONS['ic_two_line_hamburger']
-ICONS['ic_nav_settings'] = COG
-ICONS['ic_chip_photo_camera'] = ICONS['ic_camera']
-ICONS['ic_forensics_vehicle'] = CAR
 for n in ('ic_pause', 'ic_pause_24', 'ic_notification_pause'):
     ICONS[n] = ICONS['pause_rounded']
 for n in ('ic_stop', 'ic_notification_stop'):
     ICONS[n] = ICONS['stop_rounded']
-for n in ('ic_delete_red', 'ic_delete_white'):
-    ICONS[n] = ICONS['ic_delete']
+
+# After the outside look: bigger holes, fewer pieces, nothing that fills in at 18 units.
+ARCS = S('M7.4 7.2 Q5 12 7.4 16.8', 2.4) + S('M3.9 4.4 Q.7 12 3.9 19.6', 2.4)
+SPIN = S('M2.9 10 Q3.2 3.4 9.4 3.1', 2.5) + P('M9 1.3 L13 3.2 L9.2 5.4Z', soft=.8)
+PALETTE = 'M 11.6 2.8 C 15.8 2.2 20.6 4.6 21.2 9 C 21.6 11.6 20.2 13.2 18.2 13.6 C 16.4 14 15.4 15 15.6 16.8 C 15.9 19.4 14 21.2 11.2 21.3 C 6.6 21.4 2.8 17.8 2.7 12.8 C 2.6 7.6 6.4 3.5 11.6 2.8 Z M 5.64 16.02 A 3 2.3 -35 1 0 10.56 12.58 A 3 2.3 -35 1 0 5.64 16.02 Z'
+SHINE = R(10.9, .9, 2.2, 3.6, 1.1)
+ICONS.update({
+    'ic_export_video': CLAP + S('M7.4 15.9 L10.6 18.9 L16.6 12.9', 2.5, True),
+    'ic_video_placeholder': CLAP + P('M9.3 12.6 L15.4 16 L9.3 19.3Z', True, 1.2),
+    'ic_avc': R(1.8, 3.2, 20.4, 17.6, 3.2) + ''.join(R(x, y, 3.4, 2.3, .8, True) for x in (4.2, 10.3, 16.4) for y in (4.9, 16.8)) + P('M9.6 9.3 L14.9 12 L9.6 14.7Z', True, 1),
+    'ic_focus_target': C(12, 12, 3.3) + ARCS + flip(ARCS),
+    'ic_watermark': R(1.8, 3.6, 20.4, 16.8, 3.2) + P('M5.4 7 L9.4 9.3 L5.4 11.6Z', True, 1) + sparkle(16.2, 13.8, 4.9, True),
+    'ic_screen_rotation': turn(R(7.7, 4.4, 8.6, 15.2, 2.6), 45) + SPIN + turn(SPIN, 180),
+    'ic_rewind_15s_24': S('M6.3 5.7 A8.8 8.8 0 1 1 3.2 13.6', 2.2) + P('M7.9 1.5 V7.9 L2.8 5.8Z', soft=.8) + S('M8 10.9 L9.4 10 V16.6', 1.9) + S('M15.9 10 H12.7 V12.6 Q16.2 12 16.2 14.3 Q16.2 16.8 12.4 16.4', 1.9),
+    'ic_navigation': VCAM + P('M8.8 16.9 Q5 13.6 5 10.9 A3.8 3.8 0 0 1 12.6 10.9 Q12.6 13.6 8.8 16.9Z', True, .3) + C(8.8, 10.9, 1.5),
+    'ic_bitrate': R(1.8, 5.8, 10.6, 3.2, 1.6) + C(17.6, 7.4, 4.1) + R(11.6, 15, 10.6, 3.2, 1.6) + C(6.4, 16.6, 4.1),
+    'ic_edit_cut': S('M8.3 14.8 L17.8 3.2 M15.7 14.8 L6.2 3.2', 3.2) + C(5.9, 17.6, 4.3) + C(18.1, 17.6, 4.3) + C(5.9, 17.6, 1.9, True) + C(18.1, 17.6, 1.9, True),
+    'ic_split_file': R(1.6, 4.6, 7.4, 14.8, 2.4) + R(15, 4.6, 7.4, 14.8, 2.4) + ''.join(R(10.8, y, 2.4, 4.8, 1.2) for y in (1.6, 9.6, 17.6)),
+    'ic_format_italic': S('M10.2 4.3 H18.4 M5.6 19.7 H13.8 M14.3 4.3 L9.7 19.7', 3.6),
+    'ic_format_bold': S('M7 4.3 H12.4 Q16.5 4.3 16.5 7.9 Q16.5 11.5 12.4 11.5 H7 M7 11.5 H13.4 Q17.9 11.5 17.9 15.6 Q17.9 19.7 13.4 19.7 H7 V4.3', 3.7),
+    'ic_mic': R(7.8, 1.6, 8.4, 12.8, 4.2) + S('M4.4 11 Q4.4 17.6 12 17.6 Q19.6 17.6 19.6 11', 2.5) + S('M12 17.6 V20.8 M8 21 H16', 2.5),
+    'ic_flashlight_on': SHINE + turn(SHINE, -32, 12, 11) + turn(SHINE, 32, 12, 11) + R(5.4, 6.4, 13.2, 3, 1.2) + P('M5.8 11 H18.2 L15.4 14.4 V21 Q15.4 22.2 14.2 22.2 H9.8 Q8.6 22.2 8.6 21 V14.4Z', soft=.6),
+    # the paint app's own palette (ic_jb_palette), with holes for the paint (owner, 2027-01-01)
+    'ic_theme': '<path d="%s" fill="currentColor" fill-rule="evenodd"/>' % PALETTE + C(6.1, 9.6, 1.6, True) + C(10.3, 6, 1.6, True) + C(15.4, 6, 1.6, True) + C(18.7, 9.6, 1.6, True),
+    'ic_language': C(12, 12, 10.2) + '<ellipse cx="12" cy="12" rx="5" ry="11" fill="none" stroke="#000" stroke-width="2"/>' + R(0, 11, 24, 2, 0, True),
+})
+
+# Where the rooms already have the picture, that one is used again, letter for letter.
+OURS = {
+    'ic_settings': 'ic_nav_setup', 'ic_home': 'ic_room_lobby', 'ic_speed_24': 'ic_fx_speed',
+    'ic_broadcast_on_personal_24': 'ic_nav_remote', 'ic_notification_icon': 'ic_room_capture',
+}
+# The rooms' two clappers wear the same arm. Written into studiokit by build.py.
+KIT = {
+    'ic_room_studio': CLAP + P('M10.2 12 L14.8 14.4 L10.2 16.8Z', True, 1) + ''.join(R(x, 18.1, 3.4, 2, .7, True) for x in (4.2, 10.2, 16.2)),
+    'ic_send_to_studio': CLAP + R(0, 14.9, 13, 2.2, 0, True) + S('M12.4 12.7 L16.4 16 L12.4 19.3', 2.2, True) + R(10, 14.9, 5.6, 2.2, 0, True),
+}
+# Names still used by a screen that stays. The rest of the 128 leave with their screens and are not drawn.
+# ic_close and ic_draw_edit are in the floating recorder: a branch of their own.

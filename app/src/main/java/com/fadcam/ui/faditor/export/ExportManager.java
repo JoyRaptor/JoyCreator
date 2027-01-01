@@ -290,7 +290,7 @@ public class ExportManager {
     @Nullable
     static volatile Boolean decRateForTiming = null;
 
-    static volatile int encoderStopsAtForTest = 0;
+    static volatile long partMsForTest = 0L;
 
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
@@ -1635,7 +1635,7 @@ public class ExportManager {
         for (int i = 0; i < n; i++) {
             long dur = Math.max(1L, timeline.getClip(i).getTrimmedDurationMs());
             boolean isLast = (i == n - 1);
-            boolean atTarget = acc + dur >= CHUNK_TARGET_MS;
+            boolean atTarget = acc + dur >= (partMsForTest > 0L ? partMsForTest : CHUNK_TARGET_MS);
             // Never cut right after clip i if a transition straddles seam i→i+1.
             boolean seamClean = isLast || findTransitionAtSeam(timeline, i) == null;
             if (!isLast && !(atTarget && seamClean && i > start)) {
@@ -1655,7 +1655,7 @@ public class ExportManager {
             for (int i = last[0]; i < last[1]; i++) {
                 lastDur += Math.max(1L, timeline.getClip(i).getTrimmedDurationMs());
             }
-            if (lastDur < 60_000L) {
+            if (lastDur < (partMsForTest > 0L ? partMsForTest / 5L : 60_000L)) {
                 int[] prev = ranges.get(ranges.size() - 2);
                 ranges.set(ranges.size() - 2, new int[]{prev[0], last[1]});
                 ranges.remove(ranges.size() - 1);
@@ -2388,7 +2388,7 @@ public class ExportManager {
 
     /** Is this export made in parts (which look at the room themselves, once they know which parts exist)? */
     static boolean madeInParts(@NonNull FaditorProject project, boolean audioOnly, boolean ranged) {
-        return !audioOnly && (ranged || project.getTimeline().getTotalDurationMs() >= CHUNKED_THRESHOLD_MS);
+        return !audioOnly && (ranged || project.getTimeline().getTotalDurationMs() >= (partMsForTest > 0L ? 2L * partMsForTest : CHUNKED_THRESHOLD_MS));
     }
 
     private long stillNeeded(@NonNull ChunkRun run) {
@@ -6665,7 +6665,7 @@ public class ExportManager {
         VideoEncoderSettings timed = "media3".equals(perf) ? null : withTimingPerf(video, perf);
         if (timed != null) video = timed;
         if (video != null) b.setRequestedVideoEncoderSettings(video);
-        return new OnTimeEncoders(context, b.build(), soundBitrate, mixDown);
+        return new OnTimeEncoders(context, b.build(), soundBitrate, mixDown, chunkVideoOnly ? chunkClipStart : -1);
     }
 
     /**

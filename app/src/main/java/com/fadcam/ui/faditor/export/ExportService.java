@@ -96,6 +96,8 @@ public class ExportService extends Service {
     public static final String EXTRA_DEBUG_DEC_RATE = "debug_dec_rate";
     public static final String EXTRA_DEBUG_ENCODER_FAILS = "debug_encoder_fails";
     public static final String EXTRA_DEBUG_ENCODER_FAILS_ONCE = "debug_encoder_fails_once";
+    public static final String EXTRA_DEBUG_ENCODER_FAILS_PARTS = "debug_encoder_fails_parts";
+    public static final String EXTRA_DEBUG_PART_MS = "debug_part_ms";
     /** Optional extension-free output basename for this export job. */
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
@@ -439,7 +441,8 @@ public class ExportService extends Service {
                     ? new long[]{rangeStart, rangeEnd} : null;
             ExportManager.copyAfterForTiming = intent.getBooleanExtra(EXTRA_DEBUG_COPY_AFTER, false);
             ExportManager.encPerfForTiming = intent.getStringExtra(EXTRA_DEBUG_ENC_PERF);
-            ExportManager.encoderStopsAtForTest = intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0);
+            StoppingEncoder.ask(intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0), intent.getStringExtra(EXTRA_DEBUG_ENCODER_FAILS_PARTS));
+            ExportManager.partMsForTest = intent.getLongExtra(EXTRA_DEBUG_PART_MS, 0L);
             String decRate = intent.getStringExtra(EXTRA_DEBUG_DEC_RATE);
             ExportManager.decRateForTiming = decRate == null ? null : "on".equals(decRate);
             // STU-8j: Android handing the same start request again (the process died) is told apart

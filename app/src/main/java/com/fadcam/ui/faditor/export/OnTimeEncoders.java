@@ -21,10 +21,13 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
     private final int bitrate;
     /** Where the finished mix is written down as well, or null. */
     @Nullable private final MixTap.Mix mix;
+    /** A long film's part: its first clip; -1 = made in one piece (tests only). */
+    private final int part;
 
     /** @param bitrate the sound's, as {@code real} was told it */
-    OnTimeEncoders(@NonNull Context context, @NonNull DefaultEncoderFactory real, int bitrate, @Nullable MixTap.Mix mix) {
+    OnTimeEncoders(@NonNull Context context, @NonNull DefaultEncoderFactory real, int bitrate, @Nullable MixTap.Mix mix, int part) {
         this.mix = mix;
+        this.part = part;
         app = context.getApplicationContext();
         this.real = real;
         this.bitrate = bitrate;
@@ -62,9 +65,7 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
     @NonNull
     @Override
     public Codec createForVideoEncoding(@NonNull Format format, @Nullable android.media.metrics.LogSessionId session) throws ExportException {
-        Codec c = real.createForVideoEncoding(format, session);
-        int stopsAt = com.fadcam.BuildConfig.DEBUG ? ExportManager.encoderStopsAtForTest : 0;
-        return stopsAt > 0 ? new StoppingEncoder(c, stopsAt) : c;
+        return StoppingEncoder.maybe(real.createForVideoEncoding(format, session), part);
     }
 
     @Override public boolean audioNeedsEncoding() { return real.audioNeedsEncoding(); }

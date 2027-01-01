@@ -78,8 +78,9 @@ public class RecordingService extends Service {
         String what = asked == null ? null : asked.getAction();
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
         if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what)) forgetNext();
-        if (going || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
-            if (going || !take || onScreen()) return afresh(asked, take);
+        boolean unseen = take && closing != null && !onScreen();
+        if (going || unseen || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
+            if (!unseen || going) return afresh(asked, take);
             if (next == null) main.postDelayed(tooLate, WAITS_AT_MOST_MS);     // pressed twice it is still one take
             next = asked;           // out of sight Android may not let another service begin: this one goes on when the film is closed
             answer();

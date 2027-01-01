@@ -2030,6 +2030,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
             } catch (Exception e) {
                 FLog.e(TAG, "Error in stopRecording cleanup thread", e);
                 mainHandler.post(() -> {
+                    checkIfServiceCanStop();        // else it stays, with the camera and the wake lock
                     isStopping = false;
                     puttingAway = false;
                     pendingStartRecording = false;

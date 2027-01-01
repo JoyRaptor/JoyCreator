@@ -3000,6 +3000,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     FLog.i(TAG, "raised the stretch bound on " + freed
                             + " still(s) that were pinned at their creation length");
                 }
+                turnOldGifs(project, true);   // before anything asks whether its films are there
                 // Why did we die last time? Reads the OS's own post-mortem (PSS/RSS + the ANR
                 // trace) and saves it where it survives. The long-file ANR has been "root-cause
                 // owed" since 2026-07-16 purely because nobody was holding a cable when it fired.
@@ -5014,6 +5015,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // release instead of at pull-up.
                 if (project == null) return;
                 if (segmentIndex < 0 || segmentIndex >= project.getTimeline().getClipCount()) return;
+                if (gifLiftFirst(segmentIndex, () -> onClipCarriedToLayer(segmentIndex, atMs, laneId, trimToMs, newLane))) return;
                 selectSegment(segmentIndex);
                 String id = moveSelectedClipToLayer();
                 if (id == null) return;
@@ -5066,6 +5068,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // mid-drag); this is the authority, and it is idempotent, so calling it here costs
                 // nothing when the drop was already clean.
                 enforceLaneInvariantUndoably();
+                gifOnLayer(id);
                 syncTimelineOverlays();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 saveProjectNow();
@@ -9089,6 +9092,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return demoted.getId();
     }
 
+    /** A GIF lifted off the film lets the film show through (STU-giflift). */
+    @Nullable private com.fadcam.ui.faditor.util.GifLift gifLift;
+
+    /** Whether the clip is a GIF not ready for a layer yet: it is made ready behind a card with Cancel, and then {@code again} runs. */
+    private boolean gifLiftFirst(int index, @NonNull Runnable again) {
+        if (project == null || projectStorage == null) return false;
+        return gifLift().first(() -> project, index, again);
+    }
+
+    private com.fadcam.ui.faditor.util.GifLift gifLift() {
+        if (gifLift == null) gifLift = new com.fadcam.ui.faditor.util.GifLift(this, assetImportExecutor, projectStorage);
+        return gifLift;
+    }
+
+    /** The lifted clip {@code id}, if it is such a GIF, becomes a sprite where it lies. Part of the move's one Undo step. */
+    private void gifOnLayer(@Nullable String id) {
+        Runnable[] step = gifLift == null || project == null ? null
+                : gifLift.onLayer(project, id, () -> exportManager == null ? null : exportManager.filmSize(project));
+        if (step == null) return;
+        EditActions.LambdaAction swap = new EditActions.LambdaAction(getString(R.string.faditor_m12_undo_to_layer),
+                () -> { step[0].run(); syncTimelineOverlays(); saveProjectNow(); },
+                () -> { step[1].run(); syncTimelineOverlays(); });
+        swap.execute();
+        undoManager.amendOrRecord(swap);
+    }
+
     /**
      * Drop the SELECTED FLOATING CLIP into the main track at the spine position matching its own
      * time, pushing later clips right. ONE undo step.
@@ -9356,6 +9385,25 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             shortenSoon(p, films);
             runOnUiThread(() -> openingFilmsRead = false);
         }, "film-lengths").start();
+    }
+
+    /** GIFs that still are clips themselves get the film they play in the finished film, in a quiet moment (STU-gifopen). */
+    private void turnOldGifs(@NonNull FaditorProject p, boolean read) {
+        com.fadcam.ui.faditor.util.GifOpened.turn(this, projectStorage, p, read, new com.fadcam.ui.faditor.util.GifOpened.Editor() {
+            @Override public FaditorProject project() { return isFinishing() || isDestroyed() || editorTimeline == null ? null : project; }
+            @Override public int version() { return undoManager.getHistoryVersion(); }
+            @Override public int[] filmSize() { return exportManager == null ? null : exportManager.filmSize(p); }
+            @Override public boolean waits() { return openingOverlayPending || openingFilmsRead || editorTouchDown; }
+            @Override public boolean plays() {
+                return imagePlaybackActive || audioTailActive || playerManager != null && playerManager.getPlayWhenReady()
+                        || exportManager != null && exportManager.isExporting();
+            }
+            @Override public boolean busy() { return !editorOnScreen || waits() || plays(); }
+            @Override public void show(@NonNull Runnable change) {
+                showLayerTimes(() -> { change.run(); resolvableCache.clear(); });
+                undoManager.resetBaseline();
+            }
+        });
     }
 
     /** The opening's own check of every film is not done yet: it cuts them all in one go, so nothing else does meanwhile. */
@@ -11762,7 +11810,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // CLIP keeps the promote/demote pair, which is symmetric and meaningful for a clip.
         moveLayerUp.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(true)) return;
-            moveSelectedClipToLayer();
+            if (gifLiftFirst(selectedClipIndex, () -> gifOnLayer(moveSelectedClipToLayer()))) return;
+            gifOnLayer(moveSelectedClipToLayer());
         });
         moveLayerDown.setOnClickListener(v -> {
             if (nudgeSelectedObjectLane(false)) return;
@@ -19849,6 +19898,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         this.project = restored;
+        turnOldGifs(restored, false);
         // Load canonical markers first: old history has no payload, and unreadable/newer
         // sidecars must remain authoritative even if an older history entry contains v1 marks.
         wireBookmarks();
@@ -33049,7 +33099,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return hit == null ? null : idOf.get(hit);
     }
 
-    private void onImageAsNewLayerPicked(@NonNull Uri pickedUri) {
+    private void onImageAsNewLayerPicked(@NonNull Uri picked) {
+        if (!gifAsNewLayer(picked)) pictureAsNewLayer(picked);
+    }
+
+    /** A GIF as a new layer moves (STU-gifpaste): a sprite where the picture would be. One that stands still, or is too big, is a picture. */
+    private boolean gifAsNewLayer(@NonNull Uri picked) {
+        if (project == null || projectStorage == null) return false;
+        return gifLift().add(() -> project, picked, gif -> {
+            if (gif.sheet() == null) {
+                pictureAsNewLayer(picked);
+                if (gif.note() != 0) JoyToast.warn(this, gif.note(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            project.getSpriteSheets().add(gif.sheet());
+            com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = placeSpriteOnVideo(gif.sheet(), gif.sheet());
+            if (item == null) return;
+            gif.onto(item, getCanvasWHForImagePreset());
+            syncTimelineOverlays();
+            JoyToast.done(this, R.string.studio_toast_image_added_as_new_layer, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void pictureAsNewLayer(@NonNull Uri pickedUri) {
         if (project == null) return;
         try {
             getContentResolver().takePersistableUriPermission(

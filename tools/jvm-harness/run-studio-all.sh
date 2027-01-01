@@ -67,6 +67,7 @@ STUDIO_SUITES="$STUDIO_SUITES sounddrawer" # AUD-1 sound drawer (SoundDrawerTest
 STUDIO_SUITES="$STUDIO_SUITES blendsound" # STU-transfade both clips heard under a transition (BlendSoundTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES blendfollow" # STU-transfade the preview keeps the second clip's sound beside the film (BlendFollowTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES clippan" # AUD-1b video/PiP sound pan (ClipPanTest; own line so the list above merges cleanly)
+STUDIO_SUITES="$STUDIO_SUITES gifcarried" # STU-giflift which GIF may become a sprite (GifCarriedTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES docobject" # DOC-1j/k/s Studio document object: model, keys, save/reopen, copy, DocWindow
 STUDIO_SUITES="$STUDIO_SUITES cleansound" # AUD-1c clean-up copy of a video clip's / PiP's sound: model, save/reopen, card On/Off/x/Undo
 STUDIO_SUITES="$STUDIO_SUITES pippuppet" # P010 stage 2 pins on a video PiP (PipPuppetFrameTest; own line so the list above merges cleanly)

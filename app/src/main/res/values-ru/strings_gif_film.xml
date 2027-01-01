@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">Готовлю GIF</string>
+    <string name="gif_film_stands">Этот GIF слишком большой, чтобы двигаться здесь. Вместо него добавлена его первая картинка.</string>
+    <string name="gif_film_unreadable">Этот GIF не читается.</string>
+    <string name="gif_film_none_added">Ничего не добавлено.</string>
+    <string name="gif_film_none_replaced">Ничего не заменено.</string>
+    <string name="gif_film_left_out">GIF пропущен. Всё остальное добавлено.</string>
+    <string name="gif_film_export_phase">Готовлю GIF, %1$d%%</string>
+    <string name="gif_film_export_stands">Не двигается в этом фильме: %1$s (GIF не удалось проиграть)</string>
+    <string name="gif_lift_stays">Этот GIF сохраняет свой фон на слое.</string>
+    <string name="gif_lift_too_big">Этот GIF слишком большой, чтобы убрать его фон на слое.</string>
+</resources>

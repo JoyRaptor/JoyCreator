@@ -264,12 +264,6 @@ public class BakedAudioCache {
                 + (VoiceCleanChains.handles(chain) ? "|" + VoiceCleanChains.VERSION : "");
     }
 
-    /** Whether the finished copy of this name was made from that film. */
-    static boolean isOf(@NonNull String name, @NonNull Uri film) {
-        CleanSpan s = CleanSpan.of(name);
-        return s != null && name.endsWith("-" + digest(keyFor(film, s.startMs, s.endMs, s.chain)) + ".m4a");
-    }
-
     /** The bake location for a request (may not exist yet). Caller owns projectDir. */
     @NonNull
     public File bakedFileFor(@NonNull File projectDir, @NonNull Uri sourceUri,
@@ -288,8 +282,24 @@ public class BakedAudioCache {
     @NonNull
     public File fileFor(@NonNull File projectDir, @NonNull Request r) {
         File f = bakedFileFor(projectDir, r.sourceUri, r.startMs, r.endMs, r.chain);
+        // Made in seconds, so none from before the holes were kept is used again, whether its film has any or not.
+        if (r.stretch || r.previewFromMs >= 0) f = filled(f, r);
         if (r.stretch) return new File(f.getParentFile(), "s" + r.previewFromMs + "-" + f.getName().replace(".m4a", ".wav"));
         return r.previewFromMs < 0 ? f : new File(f.getParentFile(), "p" + r.previewFromMs + "-" + f.getName());
+    }
+
+    /** Where the copy goes when the film's sound has holes in this stretch: a name of its own, as one from before has them closed. */
+    @NonNull
+    static File filled(@NonNull File out, @NonNull Request r) {
+        String key = keyFor(r.sourceUri, r.startMs, r.endMs, r.chain);
+        return new File(out.getParentFile(), out.getName().replace(digest(key), digest(key + "|holes")));
+    }
+
+    /** The one or the other, once it is known whether there are holes. */
+    @NonNull
+    private static File target(@NonNull File out, @NonNull Request r) {
+        com.fadcam.ui.faditor.export.SoundHoles h = r.holes;
+        return r.stretch || r.previewFromMs >= 0 || h == null || h.of(r.startMs, r.endMs).none() ? out : filled(out, r);
     }
 
     /** 16 hex characters of the key's SHA-1: stable, file-safe, and unique enough per project. */
@@ -445,14 +455,22 @@ public class BakedAudioCache {
     /** @return what can stop it, or null when it cannot be stopped (or is over already). */
     @Nullable
     private VoiceCleanBake.Job startBake(File projectDir, Request request, ProgressListener progress, BakeCallback callback) {
-        File out = fileFor(projectDir, request);
-        if (whole(out)) {
-            FLog.d(TAG, "Cache HIT: " + out.getName());
-            new Thread(() -> {      // one from before, of a film with holes, is mended first
-                ClosedCopies.End end = ClosedCopies.mend(context, out.getPath(), request.sourceUri);
-                if (end == ClosedCopies.End.NO_ROOM) fail(callback, outTmp(out), plainVoiceError("Not enough free space"));
-                else if (end == ClosedCopies.End.FAILED) failPlain(callback, outTmp(out), "the kept copy could not be filled");
-                else callback.onComplete(result(request, out), null);
+        File out = fileFor(projectDir, request), filled = filled(out, request);
+        boolean whole = request.previewFromMs < 0 && !request.stretch;
+        File kept = whole && whole(filled) ? filled : out;
+        if (whole(kept)) {
+            FLog.d(TAG, "Cache HIT: " + kept.getName());
+            if (!whole || kept == filled) {
+                callback.onComplete(result(request, kept), null);
+                return null;
+            }
+            new Thread(() -> {      // of a film with holes it is one from before, and they were closed: they are filled, in seconds
+                com.fadcam.ui.faditor.export.SoundHoles holes = com.fadcam.ui.faditor.export.AacIndex.holes(context, request.sourceUri);
+                request.holes = holes;
+                File to = target(out, request);
+                ClosedCopy.End end = to.equals(out) ? ClosedCopy.End.MADE : ClosedCopy.fill(out, to, holes, request.startMs, request.endMs);
+                if (end == ClosedCopy.End.MADE) callback.onComplete(result(request, to), null);
+                else callback.onComplete(null, plainVoiceError(end == ClosedCopy.End.NO_ROOM ? "Not enough free space" : "the kept copy could not be filled"));
             }, "kept-copy").start();
             return null;
         }
@@ -510,7 +528,7 @@ public class BakedAudioCache {
                 if (hooks != null) hooks.end();
                 // One that could not be levelled is kept under a name of its own, so asking again measures again
                 // instead of being handed this one as if it were done.
-                File made = levelled ? out : new File(out.getParentFile(), "unlevelled-" + out.getName());
+                File named = target(out, request), made = levelled ? named : new File(out.getParentFile(), "unlevelled-" + named.getName());
                 if (error == null && tmp.exists() && tmp.length() >= MIN_VALID_BAKE_BYTES
                         && validAudio(tmp, request.endMs) && commit(tmp, made)) {
                     FLog.i(TAG, "Bake OK: " + made.getName() + (found != null ? " (" + found + ")" : ""));
@@ -528,8 +546,9 @@ public class BakedAudioCache {
     }
 
     /** The clean-ups FFmpeg does alone. Reads the film's index first, so off the main thread. */
-    private void filter(File out, Request request, String input, File tmp, ProgressListener progress, BakeCallback callback, long spanMs, long writtenMs) {
+    private void filter(File plain, Request request, String input, File tmp, ProgressListener progress, BakeCallback callback, long spanMs, long writtenMs) {
         request.holes = com.fadcam.ui.faditor.export.AacIndex.holes(context, request.sourceUri);
+        final File out = target(plain, request);
         if (CHAIN_LOUDNORM.equals(request.chain)) {
             String measureCmd = measureCommand(input, request);
             FLog.d(TAG, "async loudnorm pass1: ffmpeg " + measureCmd);
@@ -680,7 +699,7 @@ public class BakedAudioCache {
     static String bakeCommand(@NonNull String input, @NonNull Request request,
                               @NonNull String chain, @NonNull File tmp) {
         return spanInput(input, request) + " -af \"" + spanTrim(request) + "," + chain + sourceClock(request.startMs)
-                + "\" " + encodeOutput(tmp.getAbsolutePath(), request.holes != null);
+                + "\" " + encodeOutput(tmp.getAbsolutePath());
     }
 
     /**
@@ -735,11 +754,11 @@ public class BakedAudioCache {
     }
 
     @NonNull
-    private static String encodeOutput(@NonNull String path, boolean filled) {
+    private static String encodeOutput(@NonNull String path) {
         // The bake writes to "<name>.m4a.tmp" and renames on success, and ffmpeg picks the
         // container from the extension: ".tmp" gave "Unable to find a suitable output format"
         // (Note 9, 10-28). Say it outright.
-        return "-c:a aac -b:a 192k " + (filled ? "-metadata comment=" + ClosedCopies.MARK + " " : "") + "-f mp4 \"" + path + "\"";
+        return "-c:a aac -b:a 192k -f mp4 \"" + path + "\"";
     }
 
     /** Pass-1 measurement invocation of loudnorm (targets only, no measured_* params). */
@@ -866,21 +885,6 @@ public class BakedAudioCache {
             return false;
         } finally {
             try { metadata.release(); } catch (Exception ignored) { }
-        }
-    }
-
-    /** How long a file's sound is; -1 when it cannot be read. */
-    static long durationMs(@NonNull File f) {
-        if (!f.isFile()) return -1;
-        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-        try {
-            r.setDataSource(f.getAbsolutePath());
-            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-            return d == null ? -1 : Long.parseLong(d);
-        } catch (Exception e) {
-            return -1;
-        } finally {
-            try { r.release(); } catch (Exception ignored) { }
         }
     }
 

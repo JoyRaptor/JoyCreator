@@ -55493,9 +55493,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * STU-B4: audio clips still playing an old-style (before 11-10) Fix/Clean file, which started
      * at 0 and so played early on a trimmed or split clip, get correctly timed sound back (see
      * EarlyBakeRepair). The file lengths are read off the main thread.
-     *
-     * <p>STU-cleanholes: and a cleaned copy whose film's sound has holes gets its silence where it belongs (ClosedCopies). The file
-     * is put right under its own name: nothing of the project changes, so there is no Undo step and nothing to save.</p>
      */
     private void repairEarlyBakes() {
         if (project == null) return;
@@ -55503,8 +55500,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new java.util.ArrayList<>(project.getTimeline().getAudioClips());
         final java.io.File projectDir = projectStorage.projectDir(project.getId());
         final android.content.Context app = getApplicationContext();
-        final java.util.Map<String, Uri> copies = com.fadcam.ui.faditor.audio.ProjectCopies.in(project.getTimeline());
-        final java.util.Set<Uri> films = com.fadcam.ui.faditor.audio.ProjectCopies.films(project.getTimeline());
         new Thread(() -> {
             com.fadcam.ui.faditor.audio.BakedAudioCache.sweepLeftovers(app, projectDir);
             // VOX-1g: a voice clean-up the app was stopped in the middle of (closed, or killed by the phone) is said
@@ -55516,7 +55511,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             android.widget.Toast.LENGTH_LONG).show();
                 });
             }
-            fillClosedCopies(app, com.fadcam.ui.faditor.audio.ProjectCopies.withKept(copies, films, projectDir));
             for (AudioClip c : clips) {
                 try {
                     if (!com.fadcam.ui.faditor.audio.EarlyBakeRepair.isEarly(c)) continue;
@@ -55535,26 +55529,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 });
             }
         }, "EarlyBakeRepair").start();
-    }
-
-    @androidx.annotation.WorkerThread
-    private void fillClosedCopies(@NonNull android.content.Context app, @NonNull java.util.Map<String, Uri> copies) {
-        boolean mended = false, noRoom = false;
-        for (java.util.Map.Entry<String, Uri> e : copies.entrySet()) {
-            com.fadcam.ui.faditor.audio.ClosedCopies.End end = com.fadcam.ui.faditor.audio.ClosedCopies.mend(app, e.getKey(), e.getValue());
-            mended |= end == com.fadcam.ui.faditor.audio.ClosedCopies.End.MENDED;
-            noRoom |= end == com.fadcam.ui.faditor.audio.ClosedCopies.End.NO_ROOM;
-        }
-        if (!mended && !noRoom) return;
-        final boolean full = noRoom, changed = mended;
-        runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed() || project == null) return;
-            if (full) JoyToast.warn(this, getString(R.string.clean_copy_no_room), android.widget.Toast.LENGTH_LONG).show();
-            if (!changed) return;
-            for (Clip c : project.getTimeline().getClips()) if (c.getCleanSoundFile() != null && playerManager != null) playerManager.refreshCleanSound(c);
-            prepareAudioPlayer();
-            if (editorTimeline != null) editorTimeline.invalidate();
-        });
     }
 
     /** The audio clip the timeline has selected, or null (nothing, or something else). */

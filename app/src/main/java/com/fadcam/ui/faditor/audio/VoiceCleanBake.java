@@ -230,8 +230,6 @@ final class VoiceCleanBake {
             long t1 = System.nanoTime();
             way.next(StepCosts.SAVE + request.chain, now());
             run(job, request.stretch ? rawInput(sound, "-af", filters + align, "-c:a", "pcm_s16le", "-f", "wav", tmp.getPath())
-                            : request.holes != null ? rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k",
-                                    "-metadata", "comment=" + ClosedCopies.MARK, "-f", "mp4", tmp.getPath())
                             : rawInput(sound, "-af", filters + align, "-c:a", "aac", "-b:a", "192k", "-f", "mp4", tmp.getPath()),
                     part, BakedAudioCache.writtenEndMs(request));
             way.done(now());

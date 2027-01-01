@@ -1104,8 +1104,6 @@
     <string name="faditor_export_note_still">Held still frame</string>
     <string name="faditor_export_note_sound">Sound</string>
     <string name="faditor_export_note_pip_sound">Picture-in-picture sound</string>
-    <string name="faditor_export_note_clean">The clean-up of a sound</string>
-    <string name="faditor_export_mending_clean">Putting cleaned sound in time with its film…</string>
     <string name="faditor_export_needs_app_open">The next export could not start in the background. Open Joy Creator and export again; your project is safe.</string>
     <string name="faditor_export_time_limit">Android stopped the export after its daily time limit. Open Joy Creator and export again: the finished parts of a long film are kept, so it carries on from there. Your project is safe.</string>
     <string name="faditor_font_picker_title">Font</string>

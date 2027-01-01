@@ -48,7 +48,7 @@ public class CleanAudioAlignTest {
             for (int rate : new int[]{48000, 44100}) measured(dir, rate);
             shortTrack(dir);
             holes(dir);
-            mends(dir);
+            presses(dir);
         }
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
@@ -174,93 +174,109 @@ public class CleanAudioAlignTest {
         }
     }
 
-    static Object closed(String name, Object... a) throws Exception {
-        for (Method m : Class.forName("com.fadcam.ui.faditor.audio.ClosedCopies").getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == a.length) {
-            m.setAccessible(true);
-            return m.invoke(null, a);
-        }
-        throw new NoSuchMethodException(name);
-    }
-
     static java.lang.reflect.Field field(String type, String name) throws Exception {
         java.lang.reflect.Field f = Class.forName(type).getDeclaredField(name);
         f.setAccessible(true);
         return f;
     }
 
-    /** The old copy stays until the new one is whole: a full phone, a clean-up that fails, one killed in the middle; and it is done once. */
-    static void mends(File dir) throws Exception {
-        File film = new File(dir, "holes-holed.mp4"), place = new File(dir, "copies"), copy = new File(place, "fix-0-60000-0123456789abcdef.m4a");
-        place.mkdirs();
-        check(run("-y", "-i", film.getPath(), "-c:a", "aac", "-b:a", "192k", copy.getPath()) == 0, "mending: an old copy is made");
-        byte[] old = Files.readAllBytes(copy.toPath());
-        Object r = request.newInstance(null, 0L, 60000L, "fix"), uri = Class.forName("android.net.Uri").getConstructor().newInstance();
+    /** Clean is pressed: {the file the clip gets, or null; what the person is told, or null}. */
+    static Object[] pressed(Object bakes, File project, Object r) throws Exception {
+        Class<?> call = Class.forName("com.fadcam.ui.faditor.audio.BakedAudioCache$BakeCallback");
+        java.util.concurrent.CompletableFuture<Object[]> end = new java.util.concurrent.CompletableFuture<>();
+        Object back = java.lang.reflect.Proxy.newProxyInstance(call.getClassLoader(), new Class<?>[]{call}, (p, m, a) -> {
+            if (m.getName().equals("onComplete")) end.complete(a);
+            return null;
+        });
+        for (Method m : cache.getMethods()) if (m.getName().equals("bakeAsync")) m.invoke(bakes, project, r, null, back);
+        Object[] a = end.get(120, java.util.concurrent.TimeUnit.SECONDS);
+        return new Object[]{a[0] == null ? null : field("com.fadcam.ui.faditor.audio.BakedAudioCache$Result", "bakedFile").get(a[0]), a[1]};
+    }
+
+    /**
+     * Clean is pressed on a film with holes: the copy comes out right, under a name of its own. Where one from before lies, it is made
+     * from that in one short pass, and the old one stays: a full phone, a pass that fails, one killed in the middle, two at once.
+     */
+    static void presses(File dir) throws Exception {
+        File film = new File(dir, "holes-holed.mp4"), project = new File(dir, "copies");
+        project.mkdirs();
+        Object uri = Class.forName("android.net.Uri").getConstructor().newInstance();
+        field("android.net.Uri", "path").set(null, film.getPath());
+        Object bakes = cache.getConstructors()[0].newInstance(Class.forName("android.content.Context").getConstructor().newInstance());
+        Object r = request.newInstance(uri, 0L, 60000L, "fix");
         knows(r, film);
-        field("com.fadcam.ui.faditor.export.AacIndex", "give").set(null, field("com.fadcam.ui.faditor.audio.BakedAudioCache$Request", "holes").get(r));
+        java.lang.reflect.Field holes = field("com.fadcam.ui.faditor.audio.BakedAudioCache$Request", "holes"), index = field("com.fadcam.ui.faditor.export.AacIndex", "give"),
+                kit = field("com.arthenica.ffmpegkit.FFmpegKit", "run"), line = field("com.arthenica.ffmpegkit.FFmpegKit", "runLine"), free = field("com.fadcam.ui.faditor.audio.ClosedCopy", "free");
+        Object film1 = holes.get(r), room = free.get(null);
         field("android.media.MediaMetadataRetriever", "length").set(null, "60000");
-        java.lang.reflect.Field kit = field("com.arthenica.ffmpegkit.FFmpegKit", "run"), free = field("com.fadcam.ui.faditor.audio.ClosedCopies", "free");
-        int[] runs = {0}, told = {0};
-        java.util.function.ToIntFunction<String[]> real = a -> {
+        Method named = cache.getMethod("fileFor", File.class, r.getClass());
+        File old = (File) named.invoke(bakes, project, r), bakeDir = old.getParentFile();
+        bakeDir.mkdirs();
+        int[] runs = {0, 0};
+        java.util.function.ToIntFunction<String> clean = c -> {
             runs[0]++;
+            try { return ffmpeg(c); } catch (Exception e) { return 1; }
+        };
+        java.util.function.ToIntFunction<String[]> fill = a -> {
+            runs[1]++;
             try { return run(a); } catch (Exception e) { return 1; }
         };
-        Runnable begins = () -> told[0]++;
-        Object room = free.get(null);
+        line.set(null, clean);
+        kit.set(null, fill);
 
-        kit.set(null, real);
+        // no holes: as it was, and it is found again
+        index.set(null, null);
+        File whole = (File) pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0];
+        check(old.equals(whole) && runs[0] == 1, "pressed, no holes: cleaned, under the name as always");
+        whole = (File) pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0];
+        check(old.equals(whole) && runs[0] == 1 && runs[1] == 0, "pressed again, no holes: the same copy, nothing done");
+        byte[] was = Files.readAllBytes(old.toPath());      // and for a film with holes this is just what one from before is
+
+        index.set(null, film1);
         free.set(null, (java.util.function.ToLongFunction<File>) f -> 1000);
-        check("NO_ROOM".equals("" + closed("mend", null, copy.getPath(), uri, begins)) && runs[0] == 0 && java.util.Arrays.equals(old, Files.readAllBytes(copy.toPath())),
-                "mending: a phone too full keeps the old copy and says so");
+        Object[] end = pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"));
+        check(end[0] == null && ("" + end[1]).contains("short of free space") && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())), "pressed, an old copy, the phone full: told, the old one stays");
         free.set(null, room);
-
-        kit.set(null, (java.util.function.ToIntFunction<String[]>) a -> {        // half of it written, then it fails
-            try { Files.write(new File(a[a.length - 1]).toPath(), new byte[5000]); } catch (Exception e) { return 1; }
-            return 1;
-        });
-        check("FAILED".equals("" + closed("mend", null, copy.getPath(), uri, begins)) && java.util.Arrays.equals(old, Files.readAllBytes(copy.toPath())) && place.list().length == 1,
-                "mending: one that fails leaves the old copy and nothing else");
-        kit.set(null, (java.util.function.ToIntFunction<String[]>) a -> {        // says it is done, but the end of the file is missing
-            try { Files.write(new File(a[a.length - 1]).toPath(), new byte[5000]); } catch (Exception e) { return 1; }
-            return 0;
-        });
-        check("FAILED".equals("" + closed("mend", null, copy.getPath(), uri, begins)) && java.util.Arrays.equals(old, Files.readAllBytes(copy.toPath())),
-                "mending: a half file is never taken for a whole one");
-
-        File half = new File(place, copy.getName() + ".01234567-89ab-cdef-0123-456789abcdef.tmp");      // what a kill leaves behind
-        Files.write(half.toPath(), new byte[5000]);
-        kit.set(null, real);
-        told[0] = 0;
-        // two clips, or two projects, that share it ask at the same moment
-        Object[] end = new Object[2];
+        for (int rc = 0; rc < 2; rc++) {
+            int says = rc;
+            kit.set(null, (java.util.function.ToIntFunction<String[]>) a -> {        // half of it written; once it even says it is done
+                try { Files.write(new File(a[a.length - 1]).toPath(), new byte[500]); } catch (Exception e) { return 1; }
+                return says;
+            });
+            if (rc == 0) field("android.media.MediaMetadataRetriever", "length").set(null, null);      // Android cannot read such a file
+            end = pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"));
+            field("android.media.MediaMetadataRetriever", "length").set(null, "60000");
+            check(end[0] == null && end[1] != null && bakeDir.list().length == 1 && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())), "pressed, an old copy, the pass " + (rc == 0 ? "leaves half a file" : "fails") + ": told, only the old one is there");
+        }
+        kit.set(null, fill);
+        Files.write(new File(bakeDir, old.getName() + ".01234567-89ab-cdef-0123-456789abcdef.tmp").toPath(), new byte[5000]);      // what a kill leaves behind
+        Object[] got = new Object[2];
         Thread[] both = new Thread[2];
         for (int i = 0; i < 2; i++) {
             int at = i;
-            both[i] = new Thread(() -> { try { end[at] = closed("mend", null, copy.getPath(), uri, begins); } catch (Exception e) { end[at] = e; } });
+            both[i] = new Thread(() -> { try { got[at] = pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0]; } catch (Exception e) { got[at] = e; } });
             both[i].start();
         }
         for (Thread t : both) t.join();
-        String ends = end[0] + " " + end[1];
-        check((ends.equals("MENDED RIGHT") || ends.equals("RIGHT MENDED")) && runs[0] == 1 && told[0] == 1, "mending: begun again after a kill, and once for two who share it: " + ends + ", " + runs[0] + " time");
-        check((Boolean) closed("marked", copy) && copy.length() > 100000, "mending: the copy keeps its name and says that it is right");
-        check("RIGHT".equals("" + closed("mend", null, copy.getPath(), uri, begins)) && runs[0] == 1, "mending: never a second time");
-        half.delete();
-        File early = new File(place, "fix-20000-50000-0123456789abcdef.m4a");
-        Files.write(early.toPath(), old);
-        field("android.media.MediaMetadataRetriever", "length").set(null, "30000");
-        check("RIGHT".equals("" + closed("mend", null, early.getPath(), uri, begins)) && runs[0] == 1, "mending: a copy from before 2026-11-10, which begins at 0, is left to its own repair");
-        field("android.media.MediaMetadataRetriever", "length").set(null, "60000");
-        Method isOf = cache.getDeclaredMethod("isOf", String.class, uri.getClass()), at = cache.getMethod("bakedFileFor", File.class, uri.getClass(), long.class, long.class, String.class);
-        isOf.setAccessible(true);
-        Object bakes = cache.getConstructors()[0].newInstance(Class.forName("android.content.Context").getConstructor().newInstance());
-        String name = ((File) at.invoke(bakes, place, uri, 1000L, 9000L, "fix")).getName();
-        check((Boolean) isOf.invoke(null, name, uri) && !(Boolean) isOf.invoke(null, early.getName(), uri), "mending: a copy only an Undo step names is known by its film");
-        File wholeCopy = new File(place, "fix-0-60000-fedcba9876543210.m4a");
-        Files.write(wholeCopy.toPath(), old);
-        field("com.fadcam.ui.faditor.export.AacIndex", "give").set(null, null);
-        check("RIGHT".equals("" + closed("mend", null, wholeCopy.getPath(), uri, begins)) && runs[0] == 1 && java.util.Arrays.equals(old, Files.readAllBytes(wholeCopy.toPath())),
-                "mending: the copy of a film without holes is not touched");
+        File filled = got[0] instanceof File ? (File) got[0] : old;
+        check(!filled.equals(old) && filled.equals(got[1]) && filled.isFile() && runs[0] == 1 && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())),
+                "pressed for two clips at once, an old copy: a new one under its own name, made from it without cleaning again, the old one stays (" + runs[1] + " pass)");
+        places(filled, "made from the old copy");
+        int before = runs[1];
+        check(filled.equals(pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0]) && runs[0] == 1 && runs[1] == before, "pressed again: the right copy at once");
+        check(filled.delete() && old.delete(), "both copies taken away");
+        File fresh = (File) pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0];
+        check(filled.equals(fresh) && runs[0] == 2 && runs[1] == before && !old.exists(), "pressed, no copy yet: cleaned, under the same name of its own");
+        places(fresh, "cleaned anew");
+        check(fresh.getName().matches("fix-0-60000-[0-9a-f]{16}\\.m4a"), "the new name still says which stretch it holds (CleanSpan): " + fresh.getName());
     }
 
+    static void places(File copy, String what) throws Exception {
+        List<Integer> at = bursts(decode(copy), new long[]{0, 60000});
+        double worst = 0;
+        for (int i = 0; i < at.size(); i++) worst = Math.max(worst, Math.abs(at.get(i) / 48.0 - 1000 * (i + 1)));
+        check(at.size() == 59 && worst <= 3, String.format(Locale.US, "%s: %d clicks of 59 in their places, at most %.1f ms off", what, at.size(), worst));
+    }
     /** A copy from before, its holes closed, mended; and the same cleaned anew. Each click of the one where the other has it. */
     static void moved(File dir, File film, String what, String chain, long[] span) throws Exception {
         File old = new File(dir, chain + "-" + span[0] + "-" + span[1] + "-0123456789abcdef.m4a"), fresh = new File(dir, "holes-fresh.m4a"), to = new File(dir, "holes-moved.m4a");
@@ -268,17 +284,15 @@ public class CleanAudioAlignTest {
         int rc = ffmpeg((String) bakeCommand.invoke(null, film.getPath(), r, chainOf.invoke(null, chain), old));     // knows of no holes: as it was
         knows(r, film);
         rc |= ffmpeg((String) bakeCommand.invoke(null, film.getPath(), r, chainOf.invoke(null, chain), fresh));
-        Class<?> closed = Class.forName("com.fadcam.ui.faditor.audio.ClosedCopies"), h = Class.forName("com.fadcam.ui.faditor.export.SoundHoles");
-        Method command = closed.getDeclaredMethod("command", File.class, File.class, h, long.class, long.class), marked = closed.getDeclaredMethod("marked", File.class);
+        Class<?> closed = Class.forName("com.fadcam.ui.faditor.audio.ClosedCopy"), h = Class.forName("com.fadcam.ui.faditor.export.SoundHoles");
+        Method command = closed.getDeclaredMethod("command", File.class, File.class, h, long.class, long.class);
         command.setAccessible(true);
-        marked.setAccessible(true);
         java.lang.reflect.Field f = r.getClass().getDeclaredField("holes");
         f.setAccessible(true);
         String[] args = (String[]) command.invoke(null, old, to, f.get(r), span[0], span[1]);
         rc |= run(args);
         String label = "moved, " + what + ", " + chain + ", " + span[0] / 1000 + "-" + span[1] / 1000 + " s";
         if (rc != 0) { check(false, label + ": made (rc " + rc + ")"); return; }
-        check(!(Boolean) marked.invoke(null, old) && (Boolean) marked.invoke(null, to) && (Boolean) marked.invoke(null, fresh), label + ": the old copy is known, the mended and the new one say they are right");
         short[] a = decode(to), b = decode(fresh);
         List<Integer> x = bursts(a, span), y = bursts(b, span);
         // Each against the nearest of the other: a click on the very edge can be in one alone.

@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.audio;
 
 import android.content.Context;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
@@ -42,7 +43,7 @@ public final class EarlyBakeRepair {
     public static boolean isEarly(@NonNull AudioClip clip) {
         if (!clip.isBakedSource() || clip.getBakedFromFile() == null) return false;
         if (clip.getInPointMs() <= IN_POINT_SLACK_MS) return false;
-        long dur = BakedAudioCache.durationMs(new File(clip.getBakedFromFile()));
+        long dur = durationMs(new File(clip.getBakedFromFile()));
         // An aligned bake reaches the out-point; an old one stops at (out - in).
         return dur > 0 && dur < clip.getOutPointMs() - IN_POINT_SLACK_MS;
     }
@@ -98,5 +99,19 @@ public final class EarlyBakeRepair {
                         listener.onClipChanged(clip);
                     }));
         });
+    }
+
+    private static long durationMs(@NonNull File f) {
+        if (!f.isFile()) return -1;
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getAbsolutePath());
+            String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            return d == null ? -1 : Long.parseLong(d);
+        } catch (Exception e) {
+            return -1;
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
     }
 }

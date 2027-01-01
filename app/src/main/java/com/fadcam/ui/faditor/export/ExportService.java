@@ -862,8 +862,7 @@ public class ExportService extends Service {
         // (PcmSidecar) first, or the first seconds would draw deaf (VISLAB_SPEC section 7).
         final boolean needsVisLab = !audioOnly && com.fadcam.vislab.studio.StudioVisExport
                 .needsWarm(this, exportProject.getTimeline());
-        final boolean cleaned = frameTimeMs == null && !com.fadcam.ui.faditor.audio.ProjectCopies.in(exportProject.getTimeline()).isEmpty();
-        if (!audioOnly && frameTimeMs == null && !needsVisLab && !cleaned
+        if (!audioOnly && frameTimeMs == null && !needsVisLab
                 && needsRemux.isEmpty() && needsReverse.isEmpty() && needsPreTrim.isEmpty()) {
             // Common case: nothing to warm — behave exactly as before. (Video exports
             // always warm: the decode probe is cheap insurance even with zero bakes.)
@@ -906,12 +905,6 @@ public class ExportService extends Service {
                     unpreparable.add(f.getName());
                 }
             }
-            // STU-cleanholes: a cleaned copy from before whose holes were closed is mended first, and the export waits for it, also when
-            // the editor is at it. One that cannot be is left out: the film's own sound plays, in time, and that is told.
-            if (cleaned && com.fadcam.ui.faditor.audio.ProjectCopies.beforeExport(ExportService.this, exportProject.getTimeline(), () ->
-                    notices.showRunning(getString(R.string.faditor_export_mending_clean), 0, true, tapToOpen(false))))
-                ExportNotes.current().add(ExportNotes.Kind.LEFT_OUT, getString(R.string.faditor_export_note_clean));
-            if (gen != exportGeneration) return;
             // Reverse bakes AFTER remuxing, so a raw-fMP4 ping-pong source reverses from its
             // now-cached seekable copy (accurate fast-seek), mirroring the preview input choice.
             for (Clip c : needsReverse) {

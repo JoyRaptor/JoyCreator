@@ -589,9 +589,20 @@ public final class StudioOnlineLibraryTest {
     }
 
     private static void touch(float x, float y) {
-        long t = android.os.SystemClock.uptimeMillis();
-        finger(t, android.view.MotionEvent.ACTION_DOWN, x, y);
-        finger(t, android.view.MotionEvent.ACTION_UP, x, y);
+        long down = android.os.SystemClock.uptimeMillis();
+        long[] sent = touch(down, x, y, true);
+        cc.joycreator.fingers.FingerTime.line("online library tap", down, down + 50, sent[0], sent[1], android.os.SystemClock.uptimeMillis());
+    }
+
+    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. When the two were sent. */
+    private static long[] touch(long down, float x, float y, boolean wait) {
+        android.os.SystemClock.sleep(Math.max(0, down - android.os.SystemClock.uptimeMillis()));
+        long[] sent = {android.os.SystemClock.uptimeMillis(), 0};
+        finger(down, down, android.view.MotionEvent.ACTION_DOWN, x, y, false);
+        android.os.SystemClock.sleep(Math.max(0, down + 50 - android.os.SystemClock.uptimeMillis()));
+        sent[1] = android.os.SystemClock.uptimeMillis();
+        finger(down, down + 50, android.view.MotionEvent.ACTION_UP, x, y, wait);
+        return sent;
     }
 
     /** A touch as the app got it. */
@@ -647,11 +658,15 @@ public final class StudioOnlineLibraryTest {
      */
     private static boolean twice(FaditorEditorActivity a, float x, float y) throws Exception {
         watch(a);
-        touch(x, y);
-        Thread.sleep(60);
-        touch(x, y);
+        long first = android.os.SystemClock.uptimeMillis();
+        long[][] sent = {touch(first, x, y, false), touch(first + 130, x, y, true)};
         boolean[] counts = {true};
         onMain(() -> {
+            for (int i = 0; i < 2; i++) {
+                long down = first + i * 130, through = 0;
+                for (Came c : toWindow) if (c.what == android.view.MotionEvent.ACTION_UP && c.began == down) through = c.handled;
+                cc.joycreator.fingers.FingerTime.line("online library tap " + (i + 1) + " of 2", down, down + 50, sent[i][0], sent[i][1], through);
+            }
             List<Came> downs = new ArrayList<>();
             Came up = null;
             for (Came c : toWindow) {
@@ -710,10 +725,12 @@ public final class StudioOnlineLibraryTest {
         finger(t, android.view.MotionEvent.ACTION_UP, at[0] + 120, at[1] + 120);
     }
 
-    private static void finger(long from, int what, float x, float y) {
-        android.view.MotionEvent e = android.view.MotionEvent.obtain(from, android.os.SystemClock.uptimeMillis(), what, x, y, 0);
+    private static void finger(long from, int what, float x, float y) { finger(from, android.os.SystemClock.uptimeMillis(), what, x, y, true); }
+
+    private static void finger(long from, long at, int what, float x, float y, boolean wait) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(from, at, what, x, y, 0);
         e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
-        MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+        MotionEmu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
     /** A full-screen card in the preview, and no film made of it: FFmpeg's ARM code crashes this kind of emulator. */

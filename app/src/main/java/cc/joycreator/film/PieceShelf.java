@@ -37,7 +37,7 @@ import java.util.concurrent.Future;
 final class PieceShelf {
 
     private static final String TAG = "Fmp4IndexCache";
-    private static final int MAGIC = 0x464D3435;   // "FM45": raise the last digit when the layout, or how it is measured, changes
+    private static final int MAGIC = 0x464D3436;   // "FM46": raise the last digit when the layout, or how it is measured, changes
     private static final int KEPT_IN_MEMORY = 8;
     private static final int KEPT_ON_DISK = 64;
 

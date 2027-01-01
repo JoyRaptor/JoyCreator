@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 486 points**
+**Total open: 488 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
+| Studio | 130 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 97 |
+| FadCam freedom | 98 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **486** |
+| **Total** | **488** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (130)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -143,8 +143,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
-| STU-cutskip | While playing over a cut the playhead can skip a whole clip when the player is about 150 ms late: followPlayerPosition measures the old clip's position against the new clip's length and forces one advance too many (2166 to 4000 in the red run), so clip 2's film plays under clip 3's look. Seen on the emulator in two runs; a slow phone could do it. One helper with STU-pauseshift; red walk first | 3 | Surface, 12-31 | Surface |
-| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut | 2 | Surface, 12-31 | Surface |
+| STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
+| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut. SHOWN 1-1 on plain joy-creator (53067635017): a picture at a cut can take the new look's colour table with the old look's sliders, a look nobody asked for; mended first, alone, on surface/stu-lookhalf (both handed over as one value) | 2 | Surface, 12-31 | Surface |
+| STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
+| STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS. Added 12-31: a faint seam in the underline of small capitals where the size changes; the title drawer's Done chip is teal at the first opening and purple later (one colour) | 2 | Surface, 12-31 | Surface |
@@ -304,7 +306,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (97)
+## FadCam freedom (98)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -345,12 +347,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | CAP-savednotice | MENDED and landed 12-31: after a screen take "Screen recording saved." stands above the Library's rows (it lay on Recordings, Screen and Search, and a tap on Screen pressed its "Show in Library"). Left: a phone; with many films the notice lies over film cards for its 8 s; the take walks with the new clock limits (pill 3 s, the app's own time 1 s) and the screen walk not run yet; once a Stop tap became a long press and was swallowed | 1 | Surface Capture walk, 12-31 | worker |
-| CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length | 3 | Surface Capture walk, 12-31 | worker |
+| CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length. 12-31: a film of 43 s held 33.4 s though every sound out of the encoder was written, so it is lost BEFORE the encoder; CAP-shortlost does not cure it | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-stillafter | OUR recorder, emulator, every run that walked it (older head af4a7c6bb0): after a take Capture's picture stands still, another lens is refused and the photo button does nothing. See it again on the newest head first. Before our recorder becomes the default | 3 | Surface, Capture walk 2 | Surface |
 | CAP-pauseclock | OUR recorder: a screen take paused from the notification, and Capture's own clock runs on. See it again on the newest head first | 1 | Surface, Capture walk 2 | Surface |
-| CAP-motionmark | Motion Lab at "How easily" 100 draws its mark at 0.08 while filming needs 0.12 (MotionPolicy): "Something moves" shows and nothing films. The mark and the filming use one number | 1 | Surface, Capture walk 2 | Surface |
-| CAP-dualchip | Films made with two cameras never stand under the Library's Dual chip | 1 | Surface, Capture walk 2 | Surface |
+| CAP-motionmark | MENDED and landed 12-31: one number for the mark, the start and the going on, so movement that reaches the mark films at every setting. Left: a phone in a still, dim room at 96 to 100 (a noisy picture can keep a take going that ended by itself before; it comes set to 80), and a slow wave just to the mark | 1 | Surface, Capture walk 2 | Surface |
 | CAP-notifpause | OUR recorder: a camera take's notification has no Pause (the screen take's has) | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
@@ -359,9 +360,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-widgetmid | Half sure, from code and one log: the hover widget switched on in the MIDDLE of a screen take does not know of it and offers no Pause or Stop until the next change (AnnotationService 135, 3635-3676). See it by a check first; the hover contract before and after, with a line for it | 1 | Surface, 12-31 | Surface |
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
 | CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
-| CAP-lengthlie | FIRST OF ALL: when a recording's last piece holds a single picture, PieceScan reads its sound part by the picture's clock and the app reads a wrong length (the file is right), in films of BOTH recorders. Read too short by over 0.5 s, holdClipsToTheirFilms (each time a project opens) and correctDurationFromPlayer cut that clip's end in the project, only a log line. Ruled 12-31: right clock, kept lists marked anew, a clip is shortened only if a second reading agrees, told and undoable; look for a way back for projects already cut | 3 | Surface, 12-31 | Surface |
+| CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
+| CAP-lengthback | A project whose clip was ALREADY cut short by the old fault is asked once, when opened: "The end of a film in this project was cut off by a mistake of the app. 15 s can come back." Put it back / Leave it; one Undo; reusing the STU-1tl question | 2 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | FIRST, beside CAP-lengthlie, alone on its branch: the recorder in use does not count the pictures it writes while a take closes (GLRecordingPipeline.drainEncoderUntilEos), so a short take whose first pictures come out only then is "0 pictures" to the older rule and its file is deleted unread, without a word (seen once, a 4.4 s take, 53052136876). Count them, and never delete on a count: only a closed file that, read, holds no picture and at most a second of sound | 2 | Surface, 12-31 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
+| CAP-lostpress | TODAY'S app, old SCREEN recorder: Pause pressed on its notification never reaches the recorder, 3 of 10 presses on slow emulators (53055479698, 53061002134); the app's own button always took, ours lost none. Likely the notification is rebuilt every second and the button swapped under the finger (OldScreenWork 1848-1858), so Stop could be lost too. Let Android count the time and send the notice only when its state changes; the other old notices looked at for the same; the hover contract. Right after CAP-stillafter's neighbour (ii) | 2 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1553,3 +1556,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 STU-tapebehind mended, 3 to 1. Total 486
 - 2026-12-31 APP-popbars mended, 3 to 1; new APP-popbars2 +2. Total 486
 - 2026-12-31 CAP-soundkeep mended, 3 to 1; new CAP-deadcard +1, CAP-widgetmid +1. Total 486
+- 2026-12-31 CAP-dualchip closed, CAP-motionmark mended (1 left for a phone); new CAP-lostpress +2, STU-opensaves +1. Total 488
+- 2027-01-01 CAP-lengthlie 3 to 1, STU-cutskip 3 to 1; new CAP-lengthback +2, STU-savecost +2. Total 488

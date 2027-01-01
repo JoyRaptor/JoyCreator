@@ -1182,6 +1182,15 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /**
+     * Id of the clip the player is IN: its picture on screen and {@link #getCurrentPosition()} are that clip's. Late over a cut it
+     * is still the clip before the one under the playhead (STU-cutskip).
+     */
+    @Nullable
+    public String getPlayingClipId() {
+        return gapless() ? gaplessEngine.getCurrentClipId() : getLoadedClipId();
+    }
+
+    /**
      * Seek to an absolute position in the source video.
      * Used for live scrub/trim preview where the position is already
      * in absolute terms (not relative to trim start).

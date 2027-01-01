@@ -60,11 +60,16 @@ public class DurationCorrectionTargetTest {
         check(!getter.isEmpty(), "FaditorPlayerManager.getLoadedClipId found");
         check(getter.contains("currentClip"), "the loaded clip id is the player's current clip");
 
-        int trimFrom = fix.indexOf("editorTimeline.setTrimFromClip(");
-        check(trimFrom >= 0, "the timeline block is refreshed after a correction");
-        String guard = trimFrom >= 0 ? fix.substring(Math.max(0, trimFrom - 120), trimFrom) : "";
-        check(guard.contains("getSelectedClip()"),
-                "the selected block is refreshed from the corrected clip only when it IS the selected clip (setTrimFromClip writes the selected block)");
+        check(!fix.contains("setOutPointMs(") && !fix.contains("setSourceDurationMs("), "the correction cuts nothing by itself (CAP-lengthlie)");
+        check(fix.contains("SureFilmLength.of("), "a second reader is asked first");
+        String hold = body(act, "private void holdClipsToTheirFilms(");
+        check(hold.contains("SureFilmLength.of("), "the check at the opening asks it too");
+        String soon = body(act, "private void shortenSoon(");
+        check(soon.contains("keepCopy(") && soon.contains("copy == null"), "without a copy of the project nothing is cut");
+        String end = body(act, "private void shortenToFilms(");
+        check(end.contains("recordAction(") && end.contains("showLayerTimes(") && !end.contains("saveProjectNow(") && !end.contains("scheduleAutoSave("),
+                "the cut has its Undo step, shows itself and does not save");
+        check(!end.contains("getSelectedClip()") && !end.contains("clipUnderPlayhead()"), "it goes by each clip's own film, not by what is selected");
 
         // The same mix-up in the playing playhead (emulator run 48845690186, after the fix above): in the overlap after a
         // blend the playhead tick took clip A's source length with B's player position, so B's playhead ran at half

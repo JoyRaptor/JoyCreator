@@ -20,7 +20,7 @@ use crate::hands::{Hands, Shell};
 use crate::places::{self, Fault};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -366,8 +366,9 @@ pub(crate) fn far_of(work: &Work, id: &str) -> Option<(String, String)> {
 }
 
 /// Ends a job that is no [`Run`] any more.
-pub(crate) fn close(work: &Work, id: &str, state: &str) {
-    let _ = add_line(&diary_file(work, id), &json!({"k": "end", "state": state}));
+/// `left`: how much of it could not be done.
+pub(crate) fn close(work: &Work, id: &str, state: &str, left: usize) {
+    let _ = add_line(&diary_file(work, id), &json!({"k": "end", "state": state, "left": left}));
 }
 
 /// Whether this line is in a job's diary.
@@ -381,15 +382,134 @@ pub(crate) fn note(work: &Work, id: &str, k: &str) -> Result<(), Fault> {
         .map_err(|_| "The step could not be written down".into())
 }
 
-/// Notes what a job is about, to tell him should it be cut: the first thing's name, how many, and where they go.
-pub(crate) fn about(work: &Work, id: &str, sources: &[PathBuf], to: &Value) {
-    let first = sources
-        .first()
-        .and_then(|p| p.file_name())
+/// What a job is about: enough to tell him should it be cut, and to carry it on.
+pub(crate) struct About {
+    /// The things, in their order, as their own device writes them.
+    pub from: Vec<String>,
+    /// How many of them, the first ones, were dropped in from outside his folders.
+    pub outside: usize,
+    /// Where they go.
+    pub to: Value,
+    /// The device they are on, if it is another.
+    pub of: Option<String>,
+}
+
+pub(crate) fn about(work: &Work, id: &str, about: &About) -> Result<(), Fault> {
+    let first = about.from.first().map_or("", String::as_str);
+    let first = first.rsplit(['/', '\\']).next().unwrap_or_default();
+    let line = json!({"k": "about", "first": first, "count": about.from.len(), "to": about.to, "from": about.from,
+        "outside": about.outside, "of": about.of});
+    add_line(&diary_file(work, id), &line)
+        .map_err(|_| "The step could not be written down".into())
+}
+
+/// The job this one was carried on as, and that one in its turn.
+pub(crate) fn latest(work: &Work, id: &str) -> String {
+    let mut id = id.to_string();
+    for _ in 0..100 {
+        let next = is_id(&id)
+            .then(|| lines(&diary_file(work, &id)))
+            .into_iter()
+            .flatten()
+            .find(|l| l["k"] == "on")
+            .and_then(|l| l["job"].as_str().map(String::from));
+        match next.filter(|n| is_id(n)) {
+            Some(next) => id = next,
+            None => break,
+        }
+    }
+    id
+}
+
+/// A job that is over, was not taken back, and was not carried on: what it is about, and its way.
+pub(crate) fn over(work: &Work, id: &str) -> Result<(How, About), Fault> {
+    let gone = || "That cannot be carried on any more".to_string();
+    let all = is_id(id)
+        .then(|| lines(&diary_file(work, id)))
         .unwrap_or_default();
-    let line =
-        json!({"k": "about", "first": first.to_string_lossy(), "count": sources.len(), "to": to});
-    let _ = add_line(&diary_file(work, id), &line);
+    let has = |k: &str| all.iter().any(|l| l["k"] == k);
+    if has("undone") || has("on") {
+        return Err(gone());
+    }
+    let about = all.iter().find(|l| l["k"] == "about").ok_or_else(gone)?;
+    let how = all[0]["what"].as_str().and_then(How::of).ok_or_else(gone)?;
+    let Some(end) = all.iter().find(|l| l["k"] == "end") else {
+        return Err("That is still under way".into());
+    };
+    if end["state"] == "done" && end["left"].as_u64().unwrap_or(0) == 0 {
+        return Err("Nothing of that is left to do".into());
+    }
+    let from: Vec<String> = about["from"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| f.as_str().map(String::from))
+        .collect();
+    if from.is_empty() {
+        return Err(gone());
+    }
+    Ok((
+        how,
+        About {
+            from,
+            outside: usize::try_from(about["outside"].as_u64().unwrap_or(0)).unwrap_or(0),
+            to: about["to"].clone(),
+            of: about["of"].as_str().map(String::from),
+        },
+    ))
+}
+
+/// The new job takes over what the old one did: it goes on from there, and taking it back takes back both. `names`
+/// says how the sources were called then, and how they are now.
+pub(crate) fn carry(
+    work: &Work,
+    old: &str,
+    new: &str,
+    names: Option<(&str, &str)>,
+) -> Result<(), Fault> {
+    let mut all = String::new();
+    for mut line in lines(&diary_file(work, old)) {
+        if !["did", "made", "dir"].iter().any(|k| line["k"] == *k) {
+            continue;
+        }
+        if let (Some((was, is)), Some(from)) = (names, line["from"].as_str())
+            && let Some(rest) = from.strip_prefix(was)
+        {
+            line["from"] = format!("{is}{rest}").into();
+        }
+        all.push_str(&format!("{line}\n"));
+    }
+    std::fs::OpenOptions::new()
+        .append(true)
+        .open(diary_file(work, new))
+        .and_then(|mut file| {
+            file.write_all(all.as_bytes())?;
+            file.sync_data()
+        })
+        .map_err(|_| "The step could not be written down".into())
+}
+
+/// The old job is carried on as the new one.
+pub(crate) fn went_on(work: &Work, old: &str, new: &str) {
+    let _ = add_line(&diary_file(work, old), &json!({"k": "on", "job": new}));
+}
+
+/// The things a job is done with: each was put there, moved or binned.
+pub(crate) fn done_with(work: &Work, id: &str) -> HashSet<String> {
+    lines(&diary_file(work, id))
+        .iter()
+        .filter(|l| l["k"] == "did")
+        .filter_map(|l| l["from"].as_str().map(String::from))
+        .collect()
+}
+
+/// What the job that is carried on had put there, by its sources.
+#[derive(Default)]
+struct Before {
+    /// Whole files: where, the source's size and time then, and the sum of both.
+    made: HashMap<String, (PathBuf, u64, i64, String)>,
+    /// Folders that were being filled.
+    dirs: HashMap<String, PathBuf>,
 }
 
 /// The jobs that were cut by an ending of the program and that he was not told of yet, the last one first.
@@ -412,7 +532,8 @@ pub(crate) fn unfinished(work: &Work) -> Vec<Value> {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned();
-        if !cut || has("told") || has("undone") || !is_id(&id) {
+        // What another device asked for is that one's to tell.
+        if !cut || ["told", "undone", "on", "asked"].iter().any(|k| has(k)) || !is_id(&id) {
             continue;
         }
         let when = file
@@ -420,6 +541,19 @@ pub(crate) fn unfinished(work: &Work) -> Vec<Value> {
             .and_then(|m| m.modified())
             .unwrap_or(std::time::UNIX_EPOCH);
         let mut one = json!({"id": id, "what": lines[0]["what"], "first": about["first"], "count": about["count"], "to": about["to"]});
+        let far = !about["of"].is_null();
+        if far {
+            one["from"] = json!({"device": about["of"]});
+        }
+        // Whether it can be carried on: whether the things are still there, as far as that can be seen from here.
+        one["again"] = (far
+            || about["from"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .any(|p| work.disk.seen(Path::new(p)).is_ok()))
+        .into();
         // Something of it may be there already, and can be taken back.
         if has("did") || has("far") {
             one["undo"] = one["id"].clone();
@@ -503,6 +637,10 @@ pub struct Run<'a> {
     pub sums: Option<Vec<(PathBuf, u64, String)>>,
     /// What it did so far.
     pub report: Report,
+    /// What was there when it was carried on.
+    before: Before,
+    /// It is filling a folder that was begun before.
+    onward: bool,
 }
 
 #[derive(Default)]
@@ -547,7 +685,82 @@ impl<'a> Run<'a> {
             copied: None,
             sums: None,
             report: Report::default(),
+            before: Before::default(),
+            onward: false,
         }
+    }
+
+    /// Takes up what [`carry`] wrote into its diary.
+    pub(crate) fn take_up(&mut self) {
+        for line in lines(&self.diary) {
+            let (Some(from), Some(to)) = (line["from"].as_str(), line["p"].as_str()) else {
+                continue;
+            };
+            if line["k"] == "dir" {
+                self.before.dirs.insert(from.into(), to.into());
+            } else if let ("made", Some(size), Some(at), Some(sum)) = (
+                line["k"].as_str().unwrap_or_default(),
+                line["size"].as_u64(),
+                line["at"].as_i64(),
+                line["sum"].as_str(),
+            ) {
+                let made = (to.into(), size, at, sum.to_string());
+                self.before.made.insert(from.into(), made);
+            }
+        }
+    }
+
+    /// The copy of this file that an earlier try made in `dir`, if the source is as it was then and the copy, read
+    /// once more, still is what it was.
+    fn arrived(&mut self, src: &Path, seen: &Seen, dir: &Path) -> Result<Option<PathBuf>, Halt> {
+        let Some((to, size, at, sum)) = self.before.made.get(&text(src)).cloned() else {
+            return Ok(None);
+        };
+        let disk = self.work.disk.clone();
+        if (size, at) != (seen.size, seen.at)
+            || to.parent() != Some(dir)
+            || !disk.seen(&to).is_ok_and(|s| !s.dir && !s.link && !s.away && s.size == size)
+        {
+            return Ok(None);
+        }
+        let (mut hash, mut read) = (Sha256::new(), 0u64);
+        loop {
+            if self.stop.load(Ordering::Relaxed) {
+                return Err(Halt::Stopped);
+            }
+            let bytes = disk.read(&to, read, CHUNK)?;
+            if bytes.is_empty() {
+                break;
+            }
+            hash.update(&bytes);
+            read += bytes.len() as u64;
+        }
+        if read != size || hex(&hash.finalize()) != sum {
+            return Ok(None);
+        }
+        if let Some(sums) = &mut self.sums {
+            sums.push((src.to_path_buf(), size, sum));
+        }
+        (self.tick)(&seen.name, size);
+        Ok(Some(to))
+    }
+
+    /// The folder to fill: the one an earlier try began, or a new one.
+    fn dir_for(&mut self, src: &Path, dest: &Path, name: &str, exact: bool) -> Result<(PathBuf, bool), Halt> {
+        let begun = self.before.dirs.get(&text(src)).cloned().filter(|to| {
+            to.parent() == Some(dest) && self.work.disk.seen(to).is_ok_and(|s| s.dir && !s.link)
+        });
+        self.onward = begun.is_some();
+        let (to, both) = match begun {
+            Some(to) => (to, false),
+            None => self.claim(dest, name, true, exact)?,
+        };
+        if let Err(halt) = self.note(json!({"k": "dir", "from": text(src), "p": text(&to)})) {
+            // Only while it is empty.
+            let _ = self.work.hands.remove_dir(&to);
+            return Err(halt);
+        }
+        Ok((to, both))
     }
 
     /// Ends the job: its diary is closed, and it can be taken back from now on.
@@ -557,7 +770,7 @@ impl<'a> Run<'a> {
         } else {
             "done"
         };
-        let _ = add_line(&self.diary, &json!({"k": "end", "state": state}));
+        let _ = add_line(&self.diary, &json!({"k": "end", "state": state, "left": self.report.failed.len()}));
         self.report
     }
 
@@ -713,7 +926,7 @@ impl<'a> Run<'a> {
                 self.did("link", src, &to)
             }
             How::Copy if seen.dir => {
-                let (to, both) = self.claim(dest, &name, true, exact)?;
+                let (to, both) = self.dir_for(src, dest, &name, exact)?;
                 let filled = self.fill_dir(src, &to, 0);
                 self.both(both, &to);
                 // Also when he stopped it: what is whole stays, and can be taken back.
@@ -760,7 +973,7 @@ impl<'a> Run<'a> {
                 self.did("move", src, &to)
             }
             How::Move if seen.dir => {
-                let (to, both) = self.claim(dest, &name, true, exact)?;
+                let (to, both) = self.dir_for(src, dest, &name, exact)?;
                 self.copied = Some(Copied::default());
                 let filled = self.fill_dir(src, &to, 0);
                 let copied = self.copied.take().unwrap_or_default();
@@ -862,14 +1075,20 @@ impl<'a> Run<'a> {
         if seen.away {
             return Err("It lies only in the cloud; fetch it first".into());
         }
+        if let Some(to) = self.arrived(src, seen, dir)? {
+            return Ok((to, false));
+        }
         let hands = self.work.hands.clone();
         self.parts += 1;
         let part = dir.join(format!(".{}-{}.joypart", self.id, self.parts));
         self.note(json!({"k": "part", "p": text(&part)}))?;
-        if let Err(halt) = self.fill(src, seen, &part) {
-            let _ = hands.remove_file(&part);
-            return Err(halt);
-        }
+        let sum = match self.fill(src, seen, &part) {
+            Ok(sum) => sum,
+            Err(halt) => {
+                let _ = hands.remove_file(&part);
+                return Err(halt);
+            }
+        };
         let (to, both) = match self.claim(dir, name, false, exact) {
             Ok(claimed) => claimed,
             Err(halt) => {
@@ -883,13 +1102,13 @@ impl<'a> Run<'a> {
             return Err(e.into());
         }
         // From here on the file under that name is a whole copy, however small.
-        let _ = self.note(json!({"k": "made", "p": text(&to)}));
+        let _ = self.note(json!({"k": "made", "p": text(&to), "from": text(src), "size": seen.size, "at": seen.at, "sum": sum}));
         Ok((to, both))
     }
 
     /// Writes `part` from `src` and checks it: as long as the original, the
     /// original unchanged meanwhile, and the same bytes when read back.
-    fn fill(&mut self, src: &Path, seen: &Seen, part: &Path) -> Result<(), Halt> {
+    fn fill(&mut self, src: &Path, seen: &Seen, part: &Path) -> Result<String, Halt> {
         let disk = self.work.disk.clone();
         let mut sink = self.work.hands.new_file(part)?;
         let mut hash = Sha256::new();
@@ -930,10 +1149,11 @@ impl<'a> Run<'a> {
         if read != at || sum != hash.finalize() {
             return Err("The copy did not come out the same".into());
         }
+        let sum = hex(&sum);
         if let Some(sums) = &mut self.sums {
-            sums.push((src.to_path_buf(), read, hex(&sum)));
+            sums.push((src.to_path_buf(), read, sum.clone()));
         }
-        Ok(())
+        Ok(sum)
     }
 
     /// Copies what is in `src` into the new folder `to`. `true`: all of it.
@@ -972,6 +1192,14 @@ impl<'a> Run<'a> {
             } else if seen.dir {
                 match hands.new_dir(&into) {
                     Ok(()) => self.fill_dir(&from, &into, depth + 1),
+                    // Begun before. Nothing in it is replaced: a name that is taken there is a failure.
+                    Err(e)
+                        if self.onward
+                            && e.kind() == io::ErrorKind::AlreadyExists
+                            && disk.seen(&into).is_ok_and(|s| s.dir && !s.link) =>
+                    {
+                        self.fill_dir(&from, &into, depth + 1)
+                    }
                     Err(e) => Err(e.into()),
                 }
             } else {
@@ -1066,12 +1294,20 @@ pub fn undo(work: &Work, id: &str) -> Result<Value, Fault> {
     if all.iter().any(|l| l["k"] == "undone") {
         return Err("That was already taken back".into());
     }
+    if all.iter().any(|l| l["k"] == "on") {
+        return Err(gone());
+    }
     add_line(&file, &json!({"k": "undone"})).map_err(|_| gone())?;
     let stop = AtomicBool::new(false);
     let mut quiet = |_: &str, _: u64| {};
     let mut run = Run::begin(work, &fresh_id(), "undo", &stop, &mut quiet)?;
     let (mut back, mut stayed) = (0u32, Vec::new());
+    let mut seen = HashSet::new();
     for line in all.iter().rev().filter(|l| l["k"] == "did") {
+        // Of a thing that was carried on, the last word counts.
+        if line["how"] != "bin" && !seen.insert(line["to"].as_str().unwrap_or_default()) {
+            continue;
+        }
         let from = PathBuf::from(line["from"].as_str().unwrap_or_default());
         let to = PathBuf::from(line["to"].as_str().unwrap_or_default());
         if line["how"] == "bin" {
@@ -1177,6 +1413,18 @@ pub fn recover(work: &Work) -> u32 {
                     .is_ok_and(|s| !s.dir && !s.link && s.size == 0)
             {
                 let _ = work.hands.remove_file(&held);
+            }
+        }
+        // A folder that was being filled can be taken back as it is now, like one that he stopped.
+        for (n, line) in all.iter().enumerate().filter(|(_, l)| l["k"] == "dir") {
+            let to = PathBuf::from(line["p"].as_str().unwrap_or_default());
+            let told = all[n..].iter().any(|l| l["k"] == "did" && l["to"] == line["p"]);
+            if !told && work.disk.seen(&to).is_ok_and(|s| s.dir && !s.link) {
+                let stamp = stamp(&*work.disk, &to);
+                let _ = add_line(
+                    &file,
+                    &json!({"k": "did", "how": "copy", "from": line["from"], "to": line["p"], "stamp": stamp}),
+                );
             }
         }
         let _ = add_line(&file, &json!({"k": "end", "state": "stopped", "cut": true}));

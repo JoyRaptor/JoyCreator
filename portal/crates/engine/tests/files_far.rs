@@ -276,7 +276,8 @@ fn a_move_that_was_cut_by_closing_the_app_is_told_once() {
     // Until he was told, also after another start; and then no more.
     drop(na);
     let na = a.start();
-    assert_eq!(na.ok("files_home", json!({}))["unfinished"], cut);
+    let still = na.ok("files_home", json!({}))["unfinished"].clone();
+    assert_eq!((&still[0]["id"], &still[0]["undo"]), (&put["job"], &put["job"]));
     assert_eq!(na.ok("files_unfinished", json!({"seen": [put["job"]]}))["unfinished"], json!([]));
     assert!(na.ok("files_home", json!({}))["unfinished"].is_null());
 }
@@ -443,6 +444,97 @@ fn either_device_started_anew_in_the_middle_leaves_the_original() {
     assert_eq!((&cut[0]["first"], &cut[0]["what"], &cut[0]["undo"]), (&json!("Claude test.mp4"), &json!("move"), &put["job"]), "{cut}");
     half_gone();
     assert!(film.exists());
+}
+
+#[test]
+fn a_move_cut_by_closing_either_app_is_carried_on_from_where_it_was() {
+    // Either way, and either one closed: the one that began it, or the other.
+    for (fetch, mine_closed) in [(false, true), (false, false), (true, true), (true, false)] {
+        let what = format!("fetch {fetch}, his own closed {mine_closed}");
+        let (a, b) = (device("Phone"), device("Desk"));
+        let (pa, pb) = (resolved(&a.shell.share), resolved(&b.shell.share));
+        let (from, to) = if fetch { (&pb, &pa) } else { (&pa, &pb) };
+        let trip = from.join("Claude test");
+        fs::create_dir_all(trip.join("deep")).unwrap();
+        let first = write_random(&trip.join("a first.mp4"), 40 << 20);
+        let large = write_random(&trip.join("large.mp4"), 160 << 20);
+        let last = write_random(&trip.join("z.txt"), 3000);
+        fs::write(trip.join("deep/one.txt"), "1").unwrap();
+        let (mut na, mut nb) = (a.start(), b.start());
+        pair(&na, &nb);
+        mine(&na, &nb);
+        let put = if fetch { na.ok("files_put", want(&na, &[&trip], to, "move")) } else { begin(&na, &[&trip], to, "move") };
+        // The first file is there, and it is at the large one.
+        na.event("files_job", |j| j["job"] == put["job"] && j["done"].as_u64().unwrap() > 45 << 20);
+        let id = if mine_closed {
+            drop(na);
+            na = a.start();
+            na.other();
+            let cut = until("it can be carried on", || {
+                let cut = na.ok("files_home", json!({}))["unfinished"].clone();
+                (cut[0]["again"] == true).then_some(cut)
+            });
+            cut[0]["id"].clone()
+        } else {
+            drop(nb);
+            nb = b.start();
+            let done = end(&na, &put);
+            assert_eq!((&done["state"], &done["again"]), (&json!("failed"), &put["job"]), "{what}: {done}");
+            na.other();
+            done["again"].clone()
+        };
+        assert!(trip.join("a first.mp4").exists() && trip.join("large.mp4").exists(), "{what}");
+        let wrote = fs::metadata(to.join("Claude test/a first.mp4")).unwrap().created().unwrap();
+        let again = until("it goes on", || {
+            let said = na.ask("files_again", json!({"id": id}));
+            (said["ok"] == true).then(|| said["data"].clone())
+        });
+        let done = end(&na, &again);
+        assert_eq!((&done["state"], &done["failed"]), (&json!("done"), &json!([])), "{what}: {done}");
+        let got = to.join("Claude test");
+        assert_eq!(there(to), ["Claude test"], "{what}");
+        assert_eq!(there(&got), ["a first.mp4", "deep", "large.mp4", "z.txt"], "{what}");
+        assert_eq!(fs::metadata(got.join("a first.mp4")).unwrap().created().unwrap(), wrote, "{what}: sent twice");
+        for (name, bytes) in [("a first.mp4", &first), ("large.mp4", &large), ("z.txt", &last)] {
+            assert!(fs::read(got.join(name)).unwrap() == *bytes, "{what}: {name}");
+        }
+        assert!(!trip.exists(), "{what}");
+        na.refused("files_again", json!({"id": id}));
+        assert!(na.ok("files_home", json!({}))["unfinished"].is_null(), "{what}");
+        // One step for both tries.
+        let back = na.ok("files_undo", json!({"undo": done["undo"]}));
+        assert_eq!(back["stayed"], json!([]), "{what}");
+        assert!(fs::read(trip.join("large.mp4")).unwrap() == large && trip.join("deep/one.txt").exists(), "{what}");
+        assert!(there(to).is_empty(), "{what}");
+        drop(nb);
+    }
+}
+
+#[test]
+fn what_was_cut_cannot_go_on_while_the_other_device_is_away() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let film = resolved(&a.shell.share).join("Claude test.mp4");
+    write_random(&film, 160 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let put = begin(&na, &[&film], &resolved(&b.shell.share), "move");
+    na.event("files_job", |j| j["job"] == put["job"] && j["done"].as_u64().unwrap() > 0);
+    drop((na, nb));
+    let na = a.start();
+    let cut = || na.ok("files_home", json!({}))["unfinished"].clone();
+    assert_eq!((&cut()[0]["id"], &cut()[0]["again"]), (&put["job"], &json!(false)));
+    na.refused("files_again", json!({"id": put["job"]}));
+    for bad in ["", "..", "0123456789abcdef"] {
+        na.refused("files_again", json!({"id": bad}));
+    }
+    // It is there again, but what was to go is not.
+    let _nb = b.start();
+    na.other();
+    until("it can go on", || (cut()[0]["again"] == true).then_some(()));
+    fs::remove_file(&film).unwrap();
+    assert_eq!(cut()[0]["again"], false);
+    na.refused("files_again", json!({"id": put["job"]}));
 }
 
 /// Not a check but a clock: `cargo test --test files_far -- --ignored --nocapture clock`.

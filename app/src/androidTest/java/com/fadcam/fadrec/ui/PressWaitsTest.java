@@ -141,7 +141,7 @@ public final class PressWaitsTest extends LeftAndBackCase {
             android.os.ParcelFileDescriptor file = (android.os.ParcelFileDescriptor) field(work, "safRecordingPfd");
             org.junit.Assert.assertNotNull("the film is not in the chosen folder", file);
             boolean held = awake != null && awake.isHeld();
-            int clock = end(12_000);
+            int clock = end(14_000);       // counted from a moment before the Stop
             long stopped = SystemClock.elapsedRealtime();
             String wrong = null;
             int stops = 0;
@@ -228,12 +228,13 @@ public final class PressWaitsTest extends LeftAndBackCase {
         });
     }
 
-    /** The same, and Stop right after the press went on to the next service. */
-    @Test public void t_stopRightAfterCaptureWasOpened() throws Exception {
+    /** The same, and then Stop. */
+    @Test public void t_stopAfterCaptureWasOpened() throws Exception {
         waits("Capture opened, then Stop", false, null, () -> { }, () -> {
             boolean waited = com.fadcam.services.RecordingService.takeWaits();
             icon();
-            until("the press went on", 15_000, () -> !com.fadcam.services.RecordingService.takeWaits());
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            sleep(300);
             rig.app.startService(new android.content.Intent(rig.app, com.fadcam.services.RecordingService.class).setAction(com.fadcam.Constants.INTENT_ACTION_STOP_RECORDING));
             return waited ? null : "no press waited";
         });
@@ -251,6 +252,113 @@ public final class PressWaitsTest extends LeftAndBackCase {
             return waited ? null : "no press waited";
         });
         assertEquals("takes made by two presses", 1, fresh().size());
+    }
+
+    /** Away for a moment and back, so that Capture asks for its picture again. */
+    private void covered() {
+        shell("input keyevent 3");
+        sleep(1200);
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+    }
+
+    private static boolean closes(Object work) { return main(() -> (Boolean) field(work, "puttingAway")); }
+
+    interface Look { String wrong(); }
+
+    /** Looks again and again until the film is closed; what went wrong first, or null. */
+    private String whileItCloses(Object work, long stopped, Look look) {
+        String wrong = null;
+        int looks = 0;
+        while (closes(work)) {
+            assertTrue("the film is never closed", SystemClock.elapsedRealtime() - stopped < 50_000);
+            String now = look.wrong();
+            if (wrong == null && now != null && closes(work)) wrong = now + ", " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop, and the film was not closed yet";
+            looks++;
+            sleep(200);
+        }
+        android.util.Log.i(TAG, "COVERED | closed " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop | looked " + looks + " times | wrong: " + wrong);
+        assertTrue("the film was closed too soon for this case: " + looks, looks > 10);
+        return wrong;
+    }
+
+    /** Covered for a moment and then left for good: the film that closes stays looked after, and its picture is there when Capture is seen again. */
+    @Test public void v_coveredAndLeftWhileItCloses() throws Exception {
+        begin();
+        Object work = work();
+        android.os.PowerManager.WakeLock awake = (android.os.PowerManager.WakeLock) field(work, "recordingWakeLock");
+        assertTrue("no wake lock in the take", awake != null && awake.isHeld());
+        int clock = end(22_000);
+        long stopped = SystemClock.elapsedRealtime();
+        java.io.File film = only();
+        mine.add(film);
+        covered();
+        sleep(3000);
+        shell("input keyevent 3");
+        sleep(700);
+        String wrong = whileItCloses(work, stopped, () -> {
+            if (main(() -> (Boolean) field(work, "puttingAway") && !awake.isHeld())) return "the wake lock was let go";
+            String says = notice();
+            return says.equals(saving()) ? null : "the notification says: " + says;
+        });
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        until("the camera's picture", 20_000, CameraRoomCase::live);
+        whole("covered and left", film, clock);
+        assertEquals("nothing went wrong on the way", null, wrong);
+    }
+
+    /** Covered for a moment while it closes, and Capture stays open: its picture comes back by itself. */
+    @Test public void w_thePictureComesBackByItself() throws Exception {
+        begin();
+        Object work = work();
+        int clock = end(10_000);
+        java.io.File film = only();
+        mine.add(film);
+        covered();
+        until("the film is closed", 30_000, () -> !closes(work));
+        long closed = SystemClock.elapsedRealtime();
+        until("the camera's picture", 20_000, CameraRoomCase::live);
+        android.util.Log.i(TAG, "COVERED | the picture is back " + (SystemClock.elapsedRealtime() - closed) + " ms after the film was closed");
+        whole("covered, and Capture stays", film, clock);
+    }
+
+    /** Record by finger while the film before it closes: does it film, is that film whole, and is the app looked after till it is closed. */
+    @Test public void x_recordByFingerWhileItCloses() throws Exception { byFinger(false); }
+
+    private void byFinger(boolean shortTake) throws Exception {
+        String how = shortTake ? "by finger, short" : "by finger";
+        begin();
+        Object work = work();
+        int clock = end(25_000);
+        long stopped = SystemClock.elapsedRealtime();
+        java.io.File first = only();
+        before.add(first);
+        mine.add(first);
+        covered();
+        sleep(1000);
+        tap(byId(com.fadcam.R.id.capture_record));
+        long pressed = SystemClock.elapsedRealtime();
+        until("the second films", 40_000, () -> prefs.isRecordingInProgress() && !fresh().isEmpty());
+        android.util.Log.i(TAG, "BY FINGER | pressed " + (pressed - stopped) + " ms after Stop | films " + (SystemClock.elapsedRealtime() - pressed) + " ms after that | the first still closes " + closes(work));
+        sleep(4000);
+        int second = -1;
+        if (shortTake) {
+            second = end(0);
+            shell("input keyevent 3");
+        }
+        String wrong = whileItCloses(work, stopped, () -> !com.fadcam.utils.ServiceUtils.isServiceRunning(rig.app, com.fadcam.services.RecordingService.class) ? "no service"
+                : notice().equals("none") ? "no notification" : null);
+        if (shortTake) {
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        } else second = end(0);
+        sleep(15_000);
+        mine.addAll(fresh());
+        assertEquals("takes made by the finger", 1, fresh().size());
+        whole(how + ", first", first, clock);
+        whole(how + ", second", fresh().iterator().next(), second);
+        assertEquals("nothing went wrong on the way", null, wrong);
     }
 
     private static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {

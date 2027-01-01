@@ -89,7 +89,9 @@ public class RecordingService extends Service {
         // The take that waits is meant; the film before it goes on closing. The work hears it too: it may be about to start its own take again.
         if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) takeBack();
         boolean unseen = take && closing != null && !onScreen();
-        if (going || unseen || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
+        // Only the closing film still needs this service, and a new one would leave it alone: no picture till it is closed, Capture asks again.
+        if (!going && closing != null && ends && Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what)) return START_STICKY;
+        if (going || unseen || closing != null && ends && take) {
             if (!unseen || going) return afresh(asked, take);
             if (next == null) main.postDelayed(tooLate, WAITS_AT_MOST_MS);     // pressed twice it is still one take
             wasOpen = open();
@@ -186,7 +188,7 @@ public class RecordingService extends Service {
         if (n == null || next == null) return n;
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = Notification.Builder.recoverBuilder(this, n).addAction(new Notification.Action.Builder(
+        Notification.Builder b = Notification.Builder.recoverBuilder(this, n.clone()).addAction(new Notification.Action.Builder(
                 Icon.createWithResource(this, R.drawable.stop_rounded), getString(R.string.button_stop), stop).build());
         // Somebody who gave the notification other words keeps them.
         if (SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(SharedPreferencesManager.getInstance(this).getNotificationPreset())) {
@@ -204,11 +206,6 @@ public class RecordingService extends Service {
     /** Somebody is back while the film closes: this service ends and a new one films, as it is after every take that was left. */
     private int afresh(@Nullable Intent asked, boolean take) {
         if (!going) {
-            if (!take && next != null && wasOpen && !open()) dropNext(R.string.record_next_dark);
-            if (!take && next != null) {        // Capture wants its picture while a take waits: one start, the take with that place to draw in
-                asked = new Intent(next).putExtras(asked);
-                take = true;
-            }
             forgetNext();
             if (take) answer();
             going = true;

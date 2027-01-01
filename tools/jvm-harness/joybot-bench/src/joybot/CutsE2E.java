@@ -398,16 +398,74 @@ public final class CutsE2E {
     /** What the bench hears: a name with "mic" is somebody talking, half of it quiet; "gone" can't be read; all else is music. */
     private static void ears() {
         com.fadcam.ui.faditor.ai.actions.EarsDoor.put(new com.fadcam.ui.faditor.ai.actions.EarsDoor.Hears() {
-            @Override public int[] levels(String s, long from, long to) { return new int[0]; }
+            @Override public int[] levels(String s, long from, long to) throws Exception {
+                if (s.contains("gone")) throw new java.io.FileNotFoundException(s);
+                int[] l = new int[(int) ((to - from) / 10)];
+                for (int i = 0; i < l.length; i++) {
+                    long t = from + i * 10L;
+                    boolean film = t % 15_000 < 9000, guest = t % 15_000 >= 10_000 || s.contains("guest") && t >= 1900 && t < 2450;
+                    l[i] = s.endsWith("/a.mp4") ? (film ? 1000 : guest ? 250 : 5) : guest ? 1000 : film ? s.contains("near") ? 600 : 250 : 5;
+                }
+                return l;
+            }
             @Override public File clean(String s, String chain) { return new File("none"); }
             @Override public List<long[]> notQuiet(String s, long from, long to) throws Exception {
                 if (s.contains("gone")) throw new java.io.FileNotFoundException(s);
                 List<long[]> l = new ArrayList<>();
+                if (s.endsWith("/a.mp4") && filmQuiet) { l.add(new long[]{from, 20_000}); l.add(new long[]{22_000, 30_000}); l.add(new long[]{33_000, to}); return l; }
+                if (s.contains("mic talks")) { l.add(new long[]{5000, 9000}); l.add(new long[]{19_000, 23_000}); return l; }
                 if (!s.contains("mic")) l.add(new long[]{from, to});
                 else for (long t = from; t < to; t += 1000) l.add(new long[]{t, Math.min(to, t + 500)});
                 return l;
             }
         });
+    }
+
+    private static boolean filmQuiet;
+
+    /** What is cut out of the film's first clip, and his answer. */
+    private static String[] ownJudgement(String tool, String args, String... mics) throws Exception {
+        fresh();
+        FaditorProject p = st.load(PID);
+        for (String m : mics) mic(p.getTimeline(), m.replace("!", ""), 1f, 0, 44_000).setMuted(m.endsWith("!"));
+        st.save(p);
+        String said = new com.fadcam.ui.faditor.ai.AIToolExecutor(ctx, PID, null).executeTool(tool, new org.json.JSONObject(args));
+        StringBuilder b = new StringBuilder();
+        for (long[] g : st.load(PID).getTimeline().getClip(0).getRemovedSpans()) b.append(g[0]).append('-').append(g[1]).append(' ');
+        System.out.println("     " + tool + " " + Arrays.toString(mics) + " he says: " + said);
+        return new String[]{b.toString().trim(), said};
+    }
+
+    /** Ums and quiet places he finds himself: what somebody says in another microphone stays, and he says so. */
+    private static void othersTalk() throws Exception {
+        String um = "cut_all_fillers", quiet = "remove_silence", a = "{\"clipId\":\"a\"}";
+        String all = ownJudgement(um, a)[0];
+        check("five ums without another microphone", all.split(" ").length == 5, all);
+        for (String m : new String[]{"mic host room", "mic near", "music", "mic guest!"}) {
+            String[] r = ownJudgement(um, a, m);
+            check("ums with " + m + ": all five go", r[0].equals(all) && !r[1].contains("Left"), r[0]);
+        }
+        String[] r = ownJudgement(um, a, "mic guest", "music");
+        check("the um the guest talks over stays, the four others go", r[0].equals(all.replaceFirst(" \\S+", "")), r[0]);
+        check("he says which microphone", r[1].contains("Left 1 in") && r[1].contains("mic guest") && !r[1].contains("music"), r[1]);
+        r = ownJudgement(um, a, "mic gone");
+        check("a microphone he can't hear: nothing is cut and he names it", r[0].isEmpty() && r[1].startsWith("Error") && r[1].toLowerCase().contains("mic gone"), r[1]);
+        com.fadcam.ui.faditor.ai.joybot.his.CutAsk card = com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(PID);
+        check("and the card says what it is about", card != null && card.why == com.fadcam.ui.faditor.ai.joybot.his.CutAsk.Why.MAY_TALK, "no card, or another");
+        filmQuiet = true;
+        try {
+            for (String tool : new String[]{quiet, "detect_silence"}) {
+                String with = tool.equals(quiet) ? a : "{\"clipId\":\"a\",\"cut\":true}";
+                r = ownJudgement(tool, with);
+                check(tool + ": both quiet places go", r[0].equals("20000-22000 30000-33000"), r[0]);
+                r = ownJudgement(tool, with, "music");
+                check(tool + ": music holds nothing back", r[0].equals("20000-22000 30000-33000"), r[0]);
+                r = ownJudgement(tool, with, "mic talks");
+                check(tool + ": where the other one talks it stays", r[0].equals("30000-33000") && r[1].contains("Left 1 in") && r[1].contains("mic talks"), r[0] + " / " + r[1]);
+            }
+        } finally {
+            filmQuiet = false;
+        }
     }
 
     private static AudioClip mic(Timeline tl, String name, float speed, long from, long to) {
@@ -509,8 +567,8 @@ public final class CutsE2E {
             System.out.println("     " + bad + ": " + r.error);
             check("a microphone that is " + bad + " stops the cut and is named", r.error != null && r.error.contains("mic " + bad) && r.error.contains("leaveAsIs"), r.error);
             com.fadcam.ui.faditor.ai.joybot.his.CutAsk ask = com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(PID);
-            check("a microphone that is " + bad + ": the ways on are buttons, once", ask != null && ask.locked == bad.equals("locked") && ask.title().contains("ic " + bad)
-                    && ask.leaveWords().contains("leaveAsIs") && ask.locked == ask.onWords().startsWith("Unlock ")
+            check("a microphone that is " + bad + ": the ways on are buttons, once", ask != null && (ask.why == com.fadcam.ui.faditor.ai.joybot.his.CutAsk.Why.LOCKED) == bad.equals("locked") && ask.title().contains("ic " + bad)
+                    && ask.leaveWords().contains("leaveAsIs") && bad.equals("locked") == ask.onWords().startsWith("Unlock ")
                     && com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(PID) == null, ask == null ? "none" : ask.title() + " | " + ask.onWords());
             check("a microphone that is " + bad + ": nothing was changed", was.equals(DoItE2E.json()), "something was");
             r = cut(leaving("mic " + bad));
@@ -603,6 +661,7 @@ public final class CutsE2E {
         otherEdits(2f, false);
         otherEdits(0.5f, false);
         otherEdits(1f, true);
+        othersTalk();
         joybot("Joybot, cut the fillers", Collections.singletonList(Idea.Step.of("cut_all_fillers", "clipId", "a")));
         check("five fillers are skipped", CutJumps.of(st.load(PID).getTimeline()).count() == 0, "his Undo left some");
         System.out.println("\n" + pass + " passed, " + fail + " failed");

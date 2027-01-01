@@ -266,8 +266,8 @@ public class AIToolExecutor {
                  args: {"clipId":"...", "anchors":[{"word":"in","timeMs":6000},{"index":5,"timeMs":15000}], "distribute":"even"}
             21. synthesize_transcript — Merge Vosk timing + Whisper words + silence data into a "best of both" transcript. Filler words (um/uh) are detected via silence cross-checking and pre-marked as [CUT]. Requires both Vosk and Whisper transcripts to exist.
                 args: {"clipId":"...", "runSilence":true, "sensitivity":0.5}
-            22. cut_all_fillers — Cut every filler word from a clip: words marked [CUT] plus plain um/uh sounds. If it finds none, synthesize_transcript can find hidden ones.
-                args: {"clipId":"..."}
+            22. cut_all_fillers — Cut every filler word from a clip: words marked [CUT] plus plain um/uh sounds. An um somebody talks over in another microphone stays, and it says so. If it finds none, synthesize_transcript can find hidden ones.
+                args: {"clipId":"..."}, optional "leaveAsIs":["soundId"]: cut whatever is said in that sound, only when the person says so
             23. merge_transcripts — Merge Vosk + Whisper transcripts algorithmically (LCS alignment, picks better word per position)
                 args: {"clipId":"..."}
             24. ai_enhance — One-button enhance: generates missing transcripts, detects silence, synthesizes, and cuts fillers for ALL clips
@@ -378,8 +378,8 @@ public class AIToolExecutor {
                 args: {"audioClipId":"...", "volume":0.5} or {"clipId":"...", "volume":0.5}
             40. set_audio_fade — Set fade in/out for an audio clip (ms). 0 removes the fade. Use for "fade in the music".
                 args: {"audioClipId":"...", "fadeInMs":500, "fadeOutMs":500}
-            41. remove_silence — FIND and CUT the silent stretches of a film clip (each cut can be tapped back) or of a sound (what follows closes up) in one go. Use for "remove silences", "tighten the pauses".
-                args: {"clipId":"...", "sensitivity":0.5}
+            41. remove_silence — FIND and CUT the silent stretches of a film clip (each cut can be tapped back) or of a sound (what follows closes up) in one go. Where somebody talks in another microphone it stays, and it says so. Use for "remove silences", "tighten the pauses".
+                args: {"clipId":"...", "sensitivity":0.5}, optional "leaveAsIs":["soundId"] (see cut_all_fillers)
             42c. set_fades — FADE HANDLES on clips and layers: fade in from black (or from nothing, for a layer) at an item's start, fade out at its end. Not transitions. Use for "fade every clip in and out over 2 seconds", "remove the fades on my clips" (fadeInMs/fadeOutMs 0).
                 args: {"which":"clips|layers|audio|everything", "fadeInMs":2000, "fadeOutMs":2000} or {"ids":["..."], "fadeOutMs":1000}
             42d. remove_transitions — Remove TRANSITIONS (the effects BETWEEN two clips, incl. FADE_*_BLACK at a seam). kind "fades" removes only the fade-type ones.
@@ -657,7 +657,7 @@ public class AIToolExecutor {
     private String toolDetectSilence(@NonNull JSONObject args) {
         String clipId = args.optString("clipId", "");
         float sensitivity = (float) args.optDouble("sensitivity", 0.5);
-        final boolean cutNow = args.optBoolean("cut", false);
+        if (args.optBoolean("cut", false)) return cutSilences(clipId, sensitivity, args);
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
         Clip clip = findClip(proj, clipId);
@@ -696,31 +696,6 @@ public class AIToolExecutor {
                                 || target.getOutPointMs() != clip.getOutPointMs()) {
                             resultRef.set("Error: that clip was removed or changed while it was being"
                                     + " checked for silences, so nothing was saved. Run it again if it's still wanted.");
-                            latch.countDown();
-                            return;
-                        }
-                        if (cutNow) {
-                            // P002: cut them in this same save. Found spans are not written with the project, so a
-                            // separate remove_silence call afterwards (a new load) would find nothing to cut.
-                            List<long[]> spans = new ArrayList<>(target.getRemovedSpans());
-                            int cut = 0;
-                            long cutMs = 0;
-                            for (long[] g : silenceSpans) {
-                                if (g[1] <= g[0] || com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(g[0], g[1], spans)) continue;
-                                spans.add(new long[]{g[0], g[1]});
-                                cut++;
-                                cutMs += g[1] - g[0];
-                            }
-                            if (cut > 0) {
-                                target.setRemovedSpans(mergeSpans(spans));
-                                storage.save(fresh);
-                                AIChatState.signalModified(projectId, "Remove " + cut + " silences");
-                            }
-                            resultRef.set(String.format(java.util.Locale.US, cut == 0
-                                    ? "No silences to cut in clip %3$s."
-                                    : "Cut %1$d silent spans (%2$.1fs) from clip %3$s. Each cut can be tapped back on the timeline.",
-                                    cut, cutMs / 1000.0, clipId));
-                            notifyProgress("Silences cut", 100);
                             latch.countDown();
                             return;
                         }
@@ -2731,36 +2706,47 @@ public class AIToolExecutor {
             }
             return "Error: clip not found: " + clipId;
         }
-        java.util.List<long[]> gaps = clip.getSilenceCandidates();
-        if (gaps == null || gaps.isEmpty()) {
-            // Found stretches are not kept with the project, so a second tool never saw them: find and cut in one save.
+        return cutSilences(clipId, (float) args.optDouble("sensitivity", 0.5), args);
+    }
+
+    /**
+     * Finds and cuts the quiet places of a film clip in one save: found stretches are not kept with the project, so a second tool never
+     * saw them. The same move as tapping a yellow silence band in the editor: each becomes a cut that can be tapped back.
+     */
+    private String cutSilences(@NonNull String clipId, float sensitivity, @NonNull JSONObject args) {
+        notifyProgress("Detecting silence", 0);
+        com.fadcam.ui.faditor.ai.actions.OthersTalk others = new com.fadcam.ui.faditor.ai.actions.OthersTalk(context);
+        for (int go = 1; go <= 3; go++) {   // the person may have edited while he listened: then what was heard is laid on the project as it is now
+            FaditorProject proj = storage.load(projectId);
+            Clip clip = proj == null ? null : findClip(proj, clipId);
+            if (clip == null) return "Error: that clip was removed while it was being checked for silences, so nothing was saved.";
+            com.fadcam.ui.faditor.ai.actions.OthersTalk.Answer a;
             try {
-                return toolDetectSilence(new JSONObject().put("clipId", clipId).put("sensitivity", args.optDouble("sensitivity", 0.5)).put("cut", true));
-            } catch (org.json.JSONException e) {
-                return "Error: the silences couldn't be looked for. Nothing changed.";
+                a = others.gaps(proj, proj.getTimeline().getClips().indexOf(clip), sensitivity, args);
+            } catch (com.fadcam.ui.faditor.ai.actions.ActionError e) {
+                return "Error: " + e.getMessage();
             }
+            if (others.heardNew()) continue;
+            if (a.stop != null) return "Error: " + a.stop;
+            List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
+            int cut = 0;
+            long cutMs = 0;
+            for (long[] g : a.go) {
+                if (g[1] <= g[0] || com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(g[0], g[1], spans)) continue;
+                spans.add(new long[]{g[0], g[1]});
+                cut++;
+                cutMs += g[1] - g[0];
+            }
+            notifyProgress("Silences cut", 100);
+            if (cut == 0) return "No silences to cut in clip " + clipId + "." + a.said();
+            clip.setRemovedSpans(mergeSpans(spans));
+            clip.setSilenceCandidates(new ArrayList<>());
+            storage.save(proj);
+            AIChatState.signalModified(projectId, "Remove " + cut + " silences");
+            return String.format(java.util.Locale.US, "Cut %d silent spans (%.1fs) from clip %s. Each cut can be tapped back on the timeline.",
+                    cut, cutMs / 1000.0, clipId) + a.said();
         }
-        // The same move as tapping a yellow silence band in the editor: each candidate becomes a
-        // non-destructive cut (removed span) and stops being a candidate. Every cut can be tapped
-        // back on the timeline. This used to only LIST the gaps and cut nothing.
-        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
-        int cut = 0;
-        long cutMs = 0;
-        for (long[] g : gaps) {
-            if (g == null || g.length < 2 || g[1] <= g[0]) continue;
-            if (com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(g[0], g[1], spans)) continue;
-            spans.add(new long[]{g[0], g[1]});
-            cut++;
-            cutMs += g[1] - g[0];
-        }
-        if (cut == 0) return "All " + gaps.size() + " silent spans on this clip are already cut.";
-        clip.setRemovedSpans(mergeSpans(spans));
-        clip.setSilenceCandidates(new ArrayList<>());
-        storage.save(proj);
-        AIChatState.signalModified(projectId, "Remove " + cut + " silences");
-        return String.format(java.util.Locale.US,
-                "Cut %d silent spans (%.1fs) from clip %s. Each cut can be tapped back on the timeline.",
-                cut, cutMs / 1000.0, clipId);
+        return "Error: the project kept changing while it was listened to, so nothing was cut. Try again.";
     }
 
     /** Sort and merge touching/overlapping spans, the way the editor stores removed spans. */
@@ -3919,6 +3905,17 @@ public class AIToolExecutor {
 
     private String toolCutAllFillers(@NonNull JSONObject args) {
         String clipId = args.optString("clipId", "");
+        com.fadcam.ui.faditor.ai.actions.OthersTalk others = new com.fadcam.ui.faditor.ai.actions.OthersTalk(context);
+        for (int go = 1; go <= 3; go++) {
+            String did = cutFillers(clipId, others, args);
+            if (did != null) return did;
+        }
+        return "Error: the project kept changing while its sounds were listened to, so nothing was cut. Try again.";
+    }
+
+    /** Null when something was listened to meanwhile: the project may be another by now, so once more. */
+    @Nullable
+    private String cutFillers(@NonNull String clipId, @NonNull com.fadcam.ui.faditor.ai.actions.OthersTalk others, @NonNull JSONObject args) {
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
         Clip clip = findClip(proj, clipId);
@@ -3945,16 +3942,34 @@ public class AIToolExecutor {
         List<long[]> spans = new ArrayList<>(clip.getRemovedSpans()), over = new ArrayList<>();
         long in = clip.getInPointMs(), out = clip.getOutPointMs(), was = clip.getEffectiveDurationMs();
         int cutCount = 0;
+        // Words marked beforehand are the person's wish; of the ums he finds himself, those somebody talks over stay.
+        List<long[]> found = new ArrayList<>();
+        for (var w : target.transcript.words) {
+            if (w.endMs <= in || w.startMs >= out || w.struck || w.endMs <= w.startMs || !com.fadcam.ui.faditor.ai.joybot.Fillers.isFiller(w.text)
+                    || com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(w.startMs, w.endMs, spans)) continue;
+            found.add(new long[]{w.startMs, w.endMs});
+        }
+        String left = "";
+        java.util.Set<Long> go = new java.util.HashSet<>();
+        if (!found.isEmpty()) {
+            com.fadcam.ui.faditor.ai.actions.OthersTalk.Answer a = others.ums(proj, proj.getTimeline().getClips().indexOf(clip), found, args);
+            if (others.heardNew()) return null;
+            if (a.stop != null) return "Error: " + a.stop;
+            for (long[] s : a.go) go.add(s[0]);
+            left = a.said();
+        }
         for (var w : target.transcript.words) {
             if (w.endMs <= in || w.startMs >= out) continue;   // a clip keeps the words of its whole recording
             boolean filler = w.struck || com.fadcam.ui.faditor.ai.joybot.Fillers.isFiller(w.text);
             if (!filler || w.endMs <= w.startMs) continue;
             if (com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(w.startMs, w.endMs, spans)) continue;
+            if (!w.struck && !go.contains(w.startMs)) continue;   // somebody talks over it
             w.struck = true;
             // By hand a word over the clip's edge stays; of an um, what the clip plays of it goes.
             if (w.startMs < in || w.endMs > out) over.add(new long[]{w.startMs, w.endMs});
             cutCount++;
         }
+        if (cutCount == 0 && !left.isEmpty()) return "Nothing was cut." + left;
         if (cutCount == 0) {
             return "No filler words left to cut. (Speech engines often drop ums; synthesize_transcript"
                     + " finds hidden ones by comparing two transcriptions.)";
@@ -3969,7 +3984,7 @@ public class AIToolExecutor {
         AIChatState.signalModified(projectId, cut);
         notifyProgress("Filler cuts saved", 100);
         return cut + " from clip " + clipId
-                + ". The cuts are non-destructive — tap them in the timeline to undo.";
+                + ". The cuts are non-destructive — tap them in the timeline to undo." + left;
     }
 
     /**

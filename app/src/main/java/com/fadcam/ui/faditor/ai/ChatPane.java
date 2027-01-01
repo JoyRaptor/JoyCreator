@@ -2931,8 +2931,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         retireCutAsk();
         final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, ask.title(), null);
         cutAskCard = card;
-        card.buttons.addView(primaryCardButton(ask.onLabel(), "The sound stays in step with the film", v -> answerCutAsk(card, ask, ask.onLabel(), ask.onWords())));
-        card.buttons.addView(JoybotChatViews.cardButton(this, ask.leaveLabel(), "The sound is out of step from the cut on",
+        card.buttons.addView(primaryCardButton(ask.onLabel(), ask.onHint(), v -> answerCutAsk(card, ask, ask.onLabel(), ask.onWords())));
+        card.buttons.addView(JoybotChatViews.cardButton(this, ask.leaveLabel(), ask.leaveHint(),
                 v -> answerCutAsk(card, ask, ask.leaveLabel(), ask.leaveWords())));
         messagesContainer.addView(card.root);
         messageViews.add(card.root);

@@ -71,7 +71,7 @@ public final class OtherMics {
     }
 
     @NonNull
-    private static Set<String> left(@NonNull JSONObject args) {
+    static Set<String> left(@NonNull JSONObject args) {
         Set<String> out = new LinkedHashSet<>();
         Object v = args.opt(LEAVE);
         if (v instanceof JSONArray) for (int i = 0; i < ((JSONArray) v).length(); i++) out.add(((JSONArray) v).optString(i));
@@ -159,7 +159,7 @@ public final class OtherMics {
                     : mics.contains(a) && ItemLocks.lockedName(tl, id) != null ? "is locked" : null;
             if (why == null) continue;
             boolean locked = why.equals("is locked");
-            CutAsk.ask(p.getId(), id, names.get(id), locked);
+            CutAsk.ask(p.getId(), id, names.get(id), locked ? CutAsk.Why.LOCKED : CutAsk.Why.UNHEARD);
             return new OtherMics(p, upper(names.get(id)) + " plays across the cut and " + why + ", so nothing was cut: left whole, a second microphone is out of step with the"
                     + " picture from the cut on.\nAsk the person, and stop there: " + (locked ? "unlock it (set_layer_flags locked=false), or " : "")
                     + "leave that one as it is and cut the rest? If they say leave it, make the same call again with \"" + LEAVE + "\":[\"" + id + "\"].");

@@ -110,8 +110,12 @@ public class JoyBrushWalkFilmTest extends JoyBrushWalkHand {
             List<String> says = new ArrayList<>();
             seen(v -> { if (v.getContentDescription() != null) says.add(v.getContentDescription().toString()); return false; });
             log.append("on the screen: ").append(says).append('\n');
+            check(seen("Animation, ") != null, "the board's icon is there to open it with");
+            press("Tools — ");                                                              // (the other way to it, which is always there)
+            press("Boards…");
+            Emu.clickText("=Animation", 10_000);
+            Emu.sleep(2500);
             for (int i = 0; i < 3; i++) {
-                if (seen("Frame 1.") == null) press("Animation, ");                         // (the board's own tab: it is not selected after it is opened)
                 frame(i + 1);
                 same(page[i], page("10-reopened" + (i + 1)), 6, "opened again, frame " + (i + 1) + " is as it was");
             }

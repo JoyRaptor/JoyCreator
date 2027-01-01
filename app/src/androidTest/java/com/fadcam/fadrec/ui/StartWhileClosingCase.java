@@ -64,6 +64,12 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         rig.app.startActivity(rig.app.getPackageManager().getLaunchIntentForPackage(rig.app.getPackageName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        sleep(1000);
+        main(() -> {            // its icon opens the lobby
+            activity().switchFragment(0, false);
+            return null;
+        });
+        until("Capture again", 15_000, () -> main(() -> byIdHere(R.id.capture_info) != null) && shown(byId(R.id.capture_record)));
         sleep(1500);
         capture("Capture, come back to,");
         rig.shot(shot("capture"));

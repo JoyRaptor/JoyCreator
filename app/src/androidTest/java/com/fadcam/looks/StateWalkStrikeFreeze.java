@@ -44,10 +44,16 @@ abstract class StateWalkStrikeFreeze {
         return c;
     }
 
-    final void walk(String name, boolean webcam, long[][] cuts, Cut cut) throws Exception {
+    final void walk(String name, boolean webcam, long[][] cuts, Cut cut) throws Exception { walk(name, webcam, true, cuts, cut); }
+
+    /** @param trueOrder false: a film from before layers were drawn in their true order, which goes another way through the export */
+    final void walk(String name, boolean webcam, boolean trueOrder, long[][] cuts, Cut cut) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand(name)) {
             StateWalkFilmHand f = new StateWalkFilmHand(h);
-            h.open(project(name, webcam, cuts));
+            FaditorProject p = project(name, webcam, cuts);
+            p.setTrueLayerOrder(trueOrder);
+            h.open(p);
+            if (h.project().isTrueLayerOrder() != trueOrder) throw new AssertionError("NOTHING PROVEN: opened, the film's layers are in " + (trueOrder ? "the old" : "true") + " order");
             f.ownFilms();
             cut.go(h, f, cuts);
             Look.sleep(2000);
@@ -110,13 +116,15 @@ abstract class StateWalkStrikeFreeze {
         h.press(apply[0]);
     }
 
-    /** From the last to the first, so what is still to be cut stays where it was. */
+    /** From the first to the last; what is cut already has moved the rest to the left. */
     static void blade(StateWalkMaskHand h, StateWalkFilmHand f, long[][] cuts) {
-        for (int i = cuts.length - 1; i >= 0; i--) {
-            f.split(cuts[i][1], 0);
-            f.split(cuts[i][0], 0);
-            f.tapClip(1, 60);
+        long gone = 0;
+        for (int i = 0; i < cuts.length; i++) {
+            f.split(cuts[i][0] - gone, i);
+            f.split(cuts[i][1] - gone, i + 1);
+            f.tapClip(i + 1, 100);
             h.tool("Delete");
+            gone += cuts[i][1] - cuts[i][0];
         }
         closed(f, cuts);
     }
@@ -155,6 +163,7 @@ abstract class StateWalkStrikeFreeze {
             double stands = 0, worst = 0, first = -1;
             int n = 0, bad = 0;
             boolean still = true;
+            List<Double> late = new ArrayList<>();
             for (int i = 0; i < seen.size(); i++) {
                 double t = at.get(i);
                 if (t < starts - 1 || t >= ends - 1) continue;
@@ -164,12 +173,16 @@ abstract class StateWalkStrikeFreeze {
                 if (first < 0) first = s.frame;
                 still &= s.film == 'A' && Math.abs(s.frame - first) < 0.6;
                 if (still) stands = t - starts;
+                if (s.film == 'A') late.add(want - s.frame);
                 if (s.film != 'A' || Math.abs(s.frame - want) > BY) { bad++; worst = Math.max(worst, s.film == 'A' ? Math.abs(s.frame - want) : 999); }
             }
             String line = "piece " + (k + 1) + ", film A " + Math.round(in) + "-" + Math.round(out) + " at " + Math.round(starts) + " ms: " + n + " pictures, "
                     + bad + " not the one due, at most " + Math.round(worst) + " off; the first one stands for " + Math.round(stands) + " ms";
+            Collections.sort(late);
+            double usual = late.isEmpty() ? 0 : late.get(late.size() / 2);
+            line += String.format(java.util.Locale.US, "; most come %.1f pictures (%.0f ms) late", usual, usual * 1000 / StateWalkFilmHand.FPS);
             h.look.info(line);
-            if (bad > 0 || n == 0) { off += bad; wrong.append(line).append("; "); }
+            if (bad > 0 || n == 0 || usual > 0.6) { off += bad; wrong.append(line).append("; "); }
             starts = ends;
         }
         if (wrong.length() > 0) throw new AssertionError(off + " pictures of the film are not the one due: " + wrong);

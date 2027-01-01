@@ -17,7 +17,6 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.CompositingSpec;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.MotionShutter;
-import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 
 import org.junit.Test;
@@ -37,7 +36,7 @@ import java.util.Locale;
 public final class StateWalkPipLookTest {
     private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H, MS = 1000, AT = 500;
     /** Few to a film: every small video is a pass over the whole film, and the emulator draws them by software. */
-    private static final String[] FIRST = {"none", "film", "still", "keyed"}, SECOND = {"keyed-still", "masked", "bent", "half"}, THIRD = {"blurred", "blurred-keyed", "cards"};
+    static final String[] FIRST = {"none", "film", "still", "keyed"}, SECOND = {"keyed-still", "masked", "bent", "half"}, THIRD = {"blurred", "blurred-keyed", "cards"};
     private static final int ORANGE = 0xF09018, GREEN = 0xFF20C040;
     /** Of 255 on the average point of the small video: how far the film may lie from the preview, unless it lay further without a look. */
     private static final double NEAR = 6;
@@ -52,7 +51,7 @@ public final class StateWalkPipLookTest {
         return p;
     }
 
-    private static void small(FaditorProject p, String as, long from, boolean look) throws Exception {
+    static void small(FaditorProject p, String as, long from, boolean look) throws Exception {
         Clip c = as.endsWith("still") ? still() : StateWalkShapeHand.clip('A', MS);
         c.setOutPointMs(MS);
         c.setAudioMuted(true);
@@ -95,7 +94,7 @@ public final class StateWalkPipLookTest {
         p.getTimeline().getOrCreateTrackFlags("small").zIndex = 9;
     }
 
-    private static void warm(Clip c) {
+    static void warm(Clip c) {
         EffectStack s = c.getEffectStack();
         s.setLutEnabled(true);
         s.setLutId(LutManager.BUILTIN_WARM);
@@ -160,7 +159,7 @@ public final class StateWalkPipLookTest {
     private static boolean inside(int x, int y) { return x > W * 0.26 && x < W * 0.74 && y > H * 0.26 && y < H * 0.74; }
 
     /** The change that the table should make, and how much of it is there; {@code back} is what stands behind the small video. */
-    private void shows(StateWalkMaskHand h, String name, String as, Bitmap plain, Bitmap looked, int back) {
+    void shows(StateWalkMaskHand h, String name, String as, Bitmap plain, Bitmap looked, int back) {
         double along = 0, all = 0, should = 0;
         int n = 0;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
@@ -216,7 +215,7 @@ public final class StateWalkPipLookTest {
     }
 
     /** The film's look lies as near to the preview's as the two lay without one. */
-    private void alike(StateWalkMaskHand h, String name, Bitmap film, Bitmap seen, Bitmap plainFilm, Bitmap plainSeen) {
+    void alike(StateWalkMaskHand h, String name, Bitmap film, Bitmap seen, Bitmap plainFilm, Bitmap plainSeen) {
         double is = apart(film, seen), was = apart(plainFilm, plainSeen);
         String line = String.format(Locale.ROOT, "%s: film against preview %.1f of 255 apart on the average point, without a look %.1f", name, is, was);
         h.look.info(line);
@@ -240,7 +239,7 @@ public final class StateWalkPipLookTest {
         if (Math.max(Math.abs(red), Math.abs(blue)) / n > 4) throw new AssertionError(line);
     }
 
-    private static Bitmap[] frames(StateWalkMaskHand h, String film, String name, long[] at) throws Exception {
+    static Bitmap[] frames(StateWalkMaskHand h, String film, String name, long[] at) throws Exception {
         android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
         try {
             if (film.startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(film));
@@ -274,9 +273,7 @@ public final class StateWalkPipLookTest {
 
     @Test public void maskedBentAndHalfSeen() throws Exception { looks("walk-small-looks-2", SECOND); }
 
-    @Test public void movingWithBlurAndCards() throws Exception { looks("walk-small-looks-3", THIRD); }
-
-    private void looks(String group, String[] cases) throws Exception {
+    void looks(String group, String[] cases) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand(group)) {
             StateWalkEditHand e = new StateWalkEditHand(h);
             e.s.ownFilms();
@@ -309,73 +306,6 @@ public final class StateWalkPipLookTest {
                     clean(h, as + ", film", plainFilm[k], film[k], StateWalkMaskHand.BLUE);
                 });
             }
-            h.end();
-        }
-    }
-
-    /**
-     * What a look costs while the film plays: a small masked video, which the GL preview draws either way, without a look, with Warm, and with Warm on the main clip in its place. Told, not
-     * judged: how many frames a second that preview drew and how long one took it. Each is played twice, in turns.
-     */
-    @Test public void whatALookCostsWhilePlaying() throws Exception {
-        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-look-cost")) {
-            StateWalkEditHand e = new StateWalkEditHand(h);
-            e.s.ownFilms();
-            for (int round = 1; round <= 2; round++) for (String on : new String[]{"none", "small", "main"}) {
-                FaditorProject p = StateWalkMaskHand.film("look cost " + on, 4000);
-                small(p, "masked", 0, on.equals("small"));
-                if (on.equals("main")) warm(p.getTimeline().getClip(0));
-                Clip c = p.getTimeline().getOverlayClips().get(0);
-                c.setOutPointMs(4000);
-                h.open(p);
-                e.see(200, "cost-" + on + "-" + round);
-                com.fadcam.ui.faditor.compositor.FxPreviewTextureView v = h.a.findViewById(com.fadcam.R.id.fx_preview_view);
-                android.view.View play = h.a.findViewById(com.fadcam.R.id.btn_play_pause);
-                Look.main(play::performClick);
-                Look.sleep(1000);
-                long frames = v.getPilotFrameCount(), from = System.nanoTime(), ns = ((Number) Look.get(v, "pilotTotalFrameNs")).longValue();
-                Look.sleep(2500);
-                long drew = v.getPilotFrameCount() - frames, took = ((Number) Look.get(v, "pilotTotalFrameNs")).longValue() - ns;
-                double s = (System.nanoTime() - from) / 1e9;
-                Look.main(play::performClick);
-                h.look.info(String.format(Locale.ROOT, "cost, round %d, Warm on %s: %.1f frames a second, %.1f ms to draw one (%d frames)", round, on, drew / s, took / 1e6 / Math.max(1, drew), drew));
-                if (drew < 2) throw new AssertionError("NOT TRIED: the preview drew " + drew + " frames in " + s + " seconds");
-            }
-            h.end();
-        }
-    }
-
-    /** A clip of the main track that has a look is lifted onto a layer: the look goes with it, saved and opened anew too. */
-    @Test public void aLiftedClipKeepsItsLook() throws Exception {
-        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-lifted-look")) {
-            StateWalkEditHand e = new StateWalkEditHand(h);
-            e.s.ownFilms();
-            Bitmap[] seen = new Bitmap[2], film = new Bitmap[2];
-            for (int i = 0; i < 2; i++) {
-                FaditorProject p = StateWalkMaskHand.film("lifted " + i, 3000);
-                Clip c = StateWalkShapeHand.clip('A', 2000);
-                if (i == 1) warm(c);
-                p.getTimeline().addClip(c);
-                h.open(p);
-                Look.call(h.a, "selectSegment", 1);
-                Look.sleep(1200);
-                Look.call(h.a, "moveSelectedClipToLayer");
-                Look.sleep(1500);
-                if (h.project().getTimeline().getOverlayClips().size() != 1) throw new AssertionError("the clip was not lifted");
-                Clip up = h.project().getTimeline().getOverlayClips().get(0);
-                h.look.info("lifted, it starts at " + up.getOverlayStartMs() + " ms, look " + up.getEffectStack().getLutId());
-                Look.main(() -> up.moveOverlayTo(500));      // over the blue film, where the film cannot end under it
-                Look.call(h.a, "refreshOverlayPreview");
-                Look.call(h.a, "scheduleAutoSave");
-                Look.sleep(3000);
-                h.open(new ProjectStorage(Look.app()).load(p.getId()));
-                seen[i] = e.see(1500, i == 0 ? "0-plain" : "1-warm");
-                film[i] = frames(h, h.export(), i == 0 ? "0-plain" : "1-warm", new long[]{1500})[0];
-                Look.sleep(8000);
-            }
-            h.look.step("in-the-preview", () -> shows(h, "lifted, preview", "lifted", seen[0], seen[1], StateWalkMaskHand.BLUE));
-            h.look.step("in-the-film", () -> shows(h, "lifted, film", "lifted", film[0], film[1], StateWalkMaskHand.BLUE));
-            h.look.step("alike", () -> alike(h, "lifted", film[1], seen[1], film[0], seen[0]));
             h.end();
         }
     }

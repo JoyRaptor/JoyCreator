@@ -98,6 +98,28 @@ public class ExportNotesTest {
         ExportNotes.current().clear();
         check("clear: the process-wide set empties", ExportNotes.current().isEmpty());
 
+        // STU-partolddoc: which parts of a film were made without something
+        ExportNotes gone = new ExportNotes();
+        gone.add(Kind.LEFT_OUT, "broken.gif");
+        List<ExportNotes.Note> before = gone.all();
+        check("kept: told before a part was begun, the same in every film", !gone.leftOutIn(0, 5000, before));
+        gone.add(Kind.SIMPLER, "Beat bars");
+        check("kept: drawn in a simpler way is not missing", !gone.leftOutIn(0, 5000, before));
+        gone.leftOut("Talw.md", 6000, 9000);
+        gone.leftOut("Talw.md", 6000, 9000);
+        check("kept: the part before it", !gone.leftOutIn(0, 5000, before));
+        check("not kept: the part that should show it", gone.leftOutIn(5000, 10000, before));
+        check("kept: the part after it", !gone.leftOutIn(9500, 15000, before));
+        for (long ms = 20000; ms < 20400; ms += 33) gone.leftOut("Captions", ms, ms);
+        check("not kept: the part with the moments it was missing in", gone.leftOutIn(20300, 25000, before) && !gone.leftOutIn(21000, 25000, before));
+        gone.leftOut("Endless.md", 30000, Long.MAX_VALUE);
+        check("not kept: to the end is every part after it", gone.leftOutIn(900000, 905000, before) && !gone.leftOutIn(25000, 29000, before));
+        check("once in the list", gone.subjects(Kind.LEFT_OUT).size() == 4);
+        gone.add(Kind.LEFT_OUT, "Still");
+        check("not kept: nobody can say where", gone.leftOutIn(0, 5000, before));
+        gone.clear();
+        check("clear: the places too", !gone.leftOutIn(0, Long.MAX_VALUE, before));
+
         // Thread safety: many threads add overlapping notes
         final ExportNotes t = new ExportNotes();
         Thread[] ts = new Thread[8];

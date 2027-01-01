@@ -1275,6 +1275,7 @@ public class ExportService extends Service {
         preparing = true;
         new Thread(() -> {
             try {
+                if (!audioOnly) DocStamps.ready(this, project.getTimeline());
                 m.readAudioClocks(project.getTimeline());
             } catch (Throwable e) {
                 FLog.w(TAG, "The times of the sound could not all be read; the export goes on", e);

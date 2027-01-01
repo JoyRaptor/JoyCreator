@@ -651,8 +651,8 @@ public final class SoundWalkBlendTest {
                     double want = in1 ? (5 - x[0]) / 3 : in2 ? (9 - x[0]) / 3 : 1;
                     if (in1 && x[2] > 0) one++;
                     if (in2 && x[2] > 0) two++;
-                    // a second sound that is not ready yet leaves the first at full
-                    boolean near = Math.abs(x[1] - want) <= 0.15 || (in1 || in2) && x[2] == 0 && Math.abs(x[1] - 1) <= 0.02;
+                    // a second sound that is not ready yet leaves the first at full, and then it slides down
+                    boolean near = Math.abs(x[1] - want) <= 0.15 || (in1 || in2) && x[2] == 0 && x[1] >= want && x[1] <= 1.02;
                     ok &= near;
                     if (!near) s.append(String.format(Locale.US, " %.2f s: %.2f (should be %.2f);", x[0], x[1], want));
                 }

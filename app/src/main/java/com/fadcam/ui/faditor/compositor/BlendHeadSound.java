@@ -38,6 +38,8 @@ public final class BlendHeadSound {
     private static final long LEAD_MS = 150, MOST_LEAD_MS = 1200;
     /** The playhead ticks twenty times a second: whether the clip was changed is not asked each time. */
     private static final long LOOK_MS = 250;
+    /** Ready only in the middle of a transition, the clip before it goes down to its share in this time, not at a stroke. */
+    private static final float SLIDE_MS = 100;
     /** Reads the films' openings: a long film's would hold up the picture on the main thread. */
     private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "blend-sound-read");
@@ -54,6 +56,7 @@ public final class BlendHeadSound {
     @Nullable private String madeFor;
     @Nullable private Clip lookedAt;
     private long lookedMs;
+    private long heardSinceMs;
     private Supplier<Float> level = () -> 1f;
     private boolean playing;
     private long jumpedAt;
@@ -92,12 +95,18 @@ public final class BlendHeadSound {
         player = made;
         READER.execute(() -> {
             long readNs = System.nanoTime();
-            made.readSource();
+            try {
+                made.readSource();
+            } catch (RuntimeException e) {   // the film is gone, or its link is dead: no second sound
+                FLog.w("BlendHeadSound", "the incoming clip's film could not be read", e);
+                return;
+            }
             long readMs = (System.nanoTime() - readNs) / 1_000_000;
             main.post(() -> {
                 if (player != made || !made.foundSound()) return;   // let go meanwhile, or nothing to hear
                 long makeNs = System.nanoTime();
                 made.prepareAsync();
+                heardSinceMs = SystemClock.uptimeMillis();
                 FLog.i("PreviewTiming", "blend-sound read=" + readMs + " ms on its own thread, made=" + (System.nanoTime() - makeNs) / 1000
                         + " us and looked=" + keyUs + " us on the main thread");
             });
@@ -106,6 +115,11 @@ public final class BlendHeadSound {
 
     /** Whether there is a second sound to hear under the transition, now. */
     public boolean isHeard() { return player != null && player.hasSoundTrack() && level.get() > 0f; }
+
+    /** What the clip before it is turned down by, where the curve says {@code down}. */
+    public float crossing(float down) {
+        return 1f - (1f - down) * Math.min(1f, (SystemClock.uptimeMillis() - heardSinceMs) / SLIDE_MS);
+    }
 
     /**
      * Where the film is, and whether it plays.

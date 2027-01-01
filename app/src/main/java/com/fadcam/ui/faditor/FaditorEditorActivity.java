@@ -16838,7 +16838,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (t == null || transitionPlaybackSeam >= tl.getClipCount() || tl.getClip(transitionPlaybackSeam) != clip) return 1f;
         com.fadcam.ui.faditor.model.SoundHandOver curve = com.fadcam.ui.faditor.model.BlendSound.first(clip,
                 com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(tl, t, transitionPlaybackSeam), true);
-        float down = curve == null ? 1f : curve.at(clipMs);
+        float down = curve == null ? 1f : blendHead.crossing(curve.at(clipMs));
         if (down < 1f) blendTurnedDown = true;
         return down;
     }

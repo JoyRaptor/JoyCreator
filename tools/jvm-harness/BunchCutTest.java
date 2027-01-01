@@ -136,6 +136,7 @@ public final class BunchCutTest {
         same(ExportHolesTest.source("", 0.001, 1, 9, none), "times uneven by 9 ms either way");
         same(ExportHolesTest.source("", 0, 2, 0, none), "two at once, as today's recorders could be");
         same(ExportHolesTest.source("", 0, 1, 15, none), "times uneven by 15 ms either way");
+        for (int other : new int[]{4, 5, 6, 10, 12, 16, 24, 48}) same(ExportHolesTest.source("", 0, other, 0, none), other + " at once, which no recorder of ours wrote");
         Random random = new Random(7);
         for (int i = 0; i < 200; i++) {
             double[] ms = new double[2000];

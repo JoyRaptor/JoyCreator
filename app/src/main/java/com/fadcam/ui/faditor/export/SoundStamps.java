@@ -6,7 +6,7 @@ import java.util.Arrays;
 
 /**
  * When each piece of a film's sound is really heard (STU-bunchcut). Our recorders from before 2026-12-24 read the microphone in large
- * blocks (cameras 32 pieces, screen and webcam 8) and every piece of a block was stamped the moment the block was handed over: a bunch
+ * blocks (cameras 32 pieces, 64 with one channel; screen and webcam 8) and every piece of a block was stamped the moment the block was handed over: a bunch
  * within a few ms, then a jump. Only the first of a bunch has its right time. Whoever goes by the stamps throws the whole bunch away
  * at a cut, and the clip's voice runs up to that much ahead of the picture.
  *
@@ -59,6 +59,8 @@ final class SoundStamps {
         int[] byLength = length.clone();
         Arrays.sort(byLength);
         int usual = byLength[m / 2], alike = 0;
+        // Only runs as long as our recorders' blocks were: a film from elsewhere with a pattern of its own stays as it is.
+        if (Math.abs(usual - 8) > 1 && Math.abs(usual - 32) > 1 && Math.abs(usual - 64) > 1) return false;
         for (int l : length) if (Math.abs(l - usual) <= 1) alike++;
         if (alike < 0.8 * m) return false;
         Arrays.sort(filled);

@@ -56,6 +56,14 @@ final class StrikesE2E {
 
     private static void is(String what, String got, String want) { TroubleE2E.check(what, got.equals(want), "cut out: " + got + "; by hand: " + want); }
 
+    /** His tool's last answer alone: the talk before it is in there too. */
+    private static String last(TroubleE2E.Told t) {
+        String all = EffectsE2E.answer(t);
+        all = all.substring(Math.max(0, all.lastIndexOf("\"role\":\"tool\"")));
+        int end = all.indexOf("\"max_tokens\"");   // what he may do next is told after it
+        return end < 0 ? all : all.substring(0, end);
+    }
+
     public static void main(String[] a) throws Exception {
         File dir = new File("tools/jvm-harness/out-joybot-runs/strikes");
         TroubleE2E.wipe(dir);
@@ -80,10 +88,10 @@ final class StrikesE2E {
         EffectsE2E.person(p, x -> x.getTimeline().getClip(0).setOutPointMs(1700));
         TroubleE2E.Told t = EffectsE2E.ask(p, "strike old house", "strike_words", "{\"words\":\"old house\"}");
         is("a word over the edge of the clip stays", cuts(p, false), "730-1250 3000-3300");
-        TroubleE2E.check("and he says it is still heard", EffectsE2E.answer(t).contains("Still heard") && EffectsE2E.answer(t).contains("house"), EffectsE2E.answer(t));
+        TroubleE2E.check("and he says it is still heard", last(t).contains("Still heard") && last(t).contains("house"), last(t));
         EffectsE2E.person(p, x -> x.getTimeline().getClip(0).getTranscript().setStruckRange(3, 3, false));
         t = EffectsE2E.ask(p, "strike house", "strike_words", "{\"words\":\"house\"}");
-        TroubleE2E.check("only that word: he does not say it is skipped", !EffectsE2E.answer(t).contains("skipped") && EffectsE2E.answer(t).contains("still heard"), EffectsE2E.answer(t));
+        TroubleE2E.check("only that word: he does not say it is skipped", !last(t).contains("skipped") && last(t).contains("still heard"), last(t));
         for (String f : TroubleE2E.failed) System.out.println("FAILED: " + f);
         System.out.println("\n" + TroubleE2E.pass + " passed, " + TroubleE2E.fail + " failed");
         System.exit(TroubleE2E.fail == 0 ? 0 : 1);

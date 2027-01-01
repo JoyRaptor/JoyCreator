@@ -240,6 +240,22 @@ public final class StateWalkStrikeUndoTest {
         });
     }
 
+    /** STU-botstrike: words Joybot strikes are out of the film as the hand's are. */
+    @Test public void joybotStrikesWords() throws Exception {
+        walk("walk-strike-by-joybot", () -> {
+            int before = h.steps();
+            words(0);
+            String film = f.timeline().getClip(0).getId();
+            joybot("walk-strike-by-joybot", Idea.Step.of("strike_words", "on", film, "words", "um", "each", true));
+            h.look.step("1-struck", () -> agree("struck by Joybot", 5));
+            f.tapClip(1, 1500);
+            thereAndBack("2", before, 0, 5);
+            h.redoTo(before + 1);
+            joybot("walk-strike-by-joybot-back", Idea.Step.of("strike_words", "on", film, "words", "um", "which", 2, "restore", true));
+            h.look.step("3-one-back", () -> agree("one brought back", 4));
+        });
+    }
+
     /** Nothing is worked out again after an Undo: so each other edit must bring words and cuts back by itself. */
     @Test public void everyOtherEdit() throws Exception {
         walk("walk-strike-other-edits", () -> {

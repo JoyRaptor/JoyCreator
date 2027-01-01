@@ -53,7 +53,7 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
     private volatile boolean onRemote;
     private final Object muxerLock = new Object();
     private boolean started = false;
-    private boolean released = false;
+    private volatile boolean released = false;
     private int orientationHint = 0;
     private int sampleCountDebug = 0;  // For limiting debug log spam
     
@@ -467,7 +467,11 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
         if (out == null || to == null) return;       // it did not open, and whoever films was told
         try {
             if (!out.getFD().valid()) {
-                FLog.e(TAG, "The recording file was closed before it was finished");      // the write fails then, and that is told
+                FLog.e(TAG, "The recording file was closed before it was finished");
+                if (released) {
+                    to.shut();
+                    return;
+                }       // it still films into this one: the write fails, as on a full storage
             }
         } catch (IOException e) {
             FLog.e(TAG, "The recording file cannot be told", e);

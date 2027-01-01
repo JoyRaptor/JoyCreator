@@ -2,6 +2,10 @@ package com.fadcam.media;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -23,6 +27,8 @@ public final class FileLine {
     /** Steps asked for and not yet done, of every take there is, by their number: more than none, and some file may still be being written. */
     private static final ConcurrentSkipListSet<Long> undone = new ConcurrentSkipListSet<>();
     private static final AtomicLong asked = new AtomicLong();
+    /** Files in a chosen folder that are let go of once the storage has written up to that number. */
+    private static final Map<Closeable, Long> held = new IdentityHashMap<>();
 
     private final ThreadPoolExecutor line;
     private volatile Thread at;
@@ -56,16 +62,32 @@ public final class FileLine {
             close(file);
             return;
         }
-        Thread t = new Thread(() -> {
-            try {
-                while (!written(upTo)) Thread.sleep(200);
-            } catch (InterruptedException e) {
-                return;      // nobody does that; an open file loses nothing
+        synchronized (held) {
+            held.put(file, upTo);
+            if (held.size() > 1) return;      // one thread looks after them all, however long the storage takes
+            Thread t = new Thread(FileLine::closeHeld, "late-file");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    private static void closeHeld() {
+        while (true) {
+            List<Closeable> done = new ArrayList<>();
+            synchronized (held) {
+                for (Map.Entry<Closeable, Long> e : held.entrySet()) if (written(e.getValue())) done.add(e.getKey());
             }
-            close(file);
-        }, "late-file");
-        t.setDaemon(true);
-        t.start();
+            for (Closeable file : done) close(file);
+            synchronized (held) {
+                for (Closeable file : done) held.remove(file);
+                if (held.isEmpty()) return;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                // nobody does that, and the files still wait
+            }
+        }
     }
 
     private static void close(Closeable file) {

@@ -111,6 +111,29 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         return androidx.documentfile.provider.DocumentFile.fromTreeUri(rig.app, tree);
     }
 
+    /** Opened from the folder as any player does, and played to its end. */
+    private void played(android.net.Uri film) throws Exception {
+        java.util.concurrent.CountDownLatch end = new java.util.concurrent.CountDownLatch(1);
+        int[] broke = {0};
+        android.media.MediaPlayer p = new android.media.MediaPlayer();
+        try {
+            p.setDataSource(rig.app, film);
+            p.setOnErrorListener((m, what, more) -> {
+                broke[0] = what;
+                end.countDown();
+                return true;
+            });
+            p.setOnCompletionListener(m -> end.countDown());
+            p.prepare();
+            p.start();
+            boolean over = end.await(90, java.util.concurrent.TimeUnit.SECONDS);
+            Log.i(TAG, "STUCK | a chosen folder | played " + p.getDuration() + " ms, to its end " + over + ", error " + broke[0]);
+            assertTrue("it does not play to its end, error " + broke[0], over && broke[0] == 0);
+        } finally {
+            p.release();
+        }
+    }
+
     /** As {@link #stoodStill}, for a film in the chosen folder. */
     void stoodStillIn(androidx.documentfile.provider.DocumentFile root, List<android.net.Uri> there, int clock) throws Exception {
         while (SystemClock.elapsedRealtime() - stopped < 45_000) sleep(200);
@@ -126,6 +149,7 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
             Log.i(TAG, "STUCK | a chosen folder | " + in.getStatSize() + " bytes");
             whole("stuck in a chosen folder", null, in.getFileDescriptor(), clock);
         }
+        played(made.get(0));
         once("a chosen folder");
     }
 

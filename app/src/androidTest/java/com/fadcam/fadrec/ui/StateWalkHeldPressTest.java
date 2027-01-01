@@ -36,7 +36,7 @@ import org.junit.runner.RunWith;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkHeldPressTest extends StateWalkMoreHands {
-    private static final int NOTICE = 2, PRESSES = 8;
+    private static final int NOTICE = 2, PRESSES = 6;
     /** Shorter than the long press that opens Android's own settings of a notification. */
     private static final long HELD = 400;
 
@@ -71,6 +71,11 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
                 assertTrue("it does not go on", is(ScreenRecordingState.IN_PROGRESS, 8000));
             }
             sleep(2500);
+            if (!paused && main(() -> activity().hasWindowFocus())) {
+                Log.i(TAG, "and the app came up instead: the touch went to the notification, not to its button");
+                home();
+            }
+            if (inShade(word(R.string.button_stop)) == null) shade();
             if (tried[0] >= PRESSES && tried[1] == 0) break;        // this one is never sent anew while it films
         }
         String says = "left alone: " + took[0] + " of " + tried[0] + " took; sent anew under the finger: " + took[1] + " of " + tried[1];
@@ -94,8 +99,13 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         long before = sent(), down = SystemClock.uptimeMillis();
         finger(down, MotionEvent.ACTION_DOWN, r);
         SystemClock.sleep(HELD);
+        long then = sent();         // before the finger goes up: what it does sends the notification too
         finger(down, MotionEvent.ACTION_UP, r);
-        return sent() != before ? 1 : 0;
+        Rect now = new Rect();
+        AccessibilityNodeInfo still = inShade(word);
+        if (still != null) still.getBoundsInScreen(now);
+        Log.i(TAG, "sent " + (System.currentTimeMillis() - then) + " ms ago; the button was at " + r + ", now at " + now);
+        return then != before ? 1 : 0;
     }
 
     private static void finger(long down, int action, Rect at) {

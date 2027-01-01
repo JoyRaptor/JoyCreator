@@ -3,9 +3,11 @@ take them from DecodedSound. The production DecodedSound and SoundHoles, with th
 recorder lost blocks of its sound: is each second's click where the film has it, and what becomes of waves made before?
 Usage: python -B tools/jvm-harness/run-holesread.py"""
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = ROOT / "app/src/main/java/com/fadcam"
@@ -102,6 +104,14 @@ public class HolesReadTest {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 1) {       // the chain a Clean of a film with a hole in every second gets
+            List<Long> pts = new ArrayList<>();
+            for (long k = 0; k < 600 * 48000L / 1024; k++) if (k * 1024 % 48000 < 24000 || k * 1024 % 48000 >= 32000) pts.add(k * 1024 * 1_000_000 / 48000);
+            SoundHoles h = SoundHoles.in(pts.stream().mapToLong(x -> x).toArray(), 48000);
+            java.nio.file.Files.writeString(java.nio.file.Path.of(args[1]), h.filling(0, 600_000));
+            System.out.println(h.count());
+            return;
+        }
         clicks("no holes", film(k -> false), 0, 1, 1, true);
         boolean plain = holds(2, 3, 1) && holds(1, 3, 1) && holds(3, 3, 1) && !holds(0, 3, 1) && !holds(4, 3, 1);
         check(plain, "no holes: a wave made before goes on being used");
@@ -125,6 +135,40 @@ public class HolesReadTest {
 """
 
 
+def many(work: Path) -> int:
+    """Ten minutes with a hole in every second, through the real FFmpeg: a chain of hundreds of parts."""
+    if not shutil.which("ffmpeg"):
+        print("NOT RUN: a film with hundreds of holes: no ffmpeg on this machine")
+        return 0
+    chain = work / "chain.txt"
+    count = int(subprocess.run(["java", "-cp", str(work / "out"), "com.fadcam.ui.faditor.waveform.HolesReadTest", "chain", str(chain)],
+                               capture_output=True, text=True, check=True).stdout)
+    second = b"\x00\x40" * 1440 + bytes(2 * (48000 - 1440))
+    whole = second * 600
+    closed = b"".join(whole[k * 2048:(k + 1) * 2048] for k in range(600 * 48000 // 1024) if not 24000 <= k * 1024 % 48000 < 32000)
+    (work / "closed.pcm").write_bytes(closed)
+    raw = ["-f", "s16le", "-ar", "48000", "-ac", "1"]
+    began = time.time()
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *raw, "-i", str(work / "closed.pcm"), "-filter_script:a" if old_ffmpeg() else "-/af", str(chain),
+                    *raw, str(work / "filled.pcm")], check=True, timeout=300)
+    took, out = time.time() - began, (work / "filled.pcm").read_bytes()
+    off = []
+    for s in range(600):
+        at = out.find(b"\x00\x40", max(0, s * 96000 - 24000))
+        while at >= 0 and at % 2:
+            at = out.find(b"\x00\x40", at + 1)
+        off.append(1000.0 if at < 0 else abs(at / 96 - s * 1000))
+    ok = count > 500 and max(off) <= 1 and abs(len(out) / 96 - 600_000) < 200
+    print(f"{'PASS' if ok else 'FAIL'}  {count} holes in ten minutes: a chain of {chain.stat().st_size} letters, {took:.1f} s; 600 clicks, off by at most {max(off):.2f} ms")
+    return 0 if ok else 1
+
+
+def old_ffmpeg() -> bool:
+    """Before 7 a chain from a file had an option of its own."""
+    said = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split()[2].lstrip("n")
+    return said.split(".")[0].isdigit() and int(said.split(".")[0]) < 7
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -139,7 +183,8 @@ def main() -> int:
         if r.returncode:
             print(r.stdout + r.stderr)
             return 1
-        return subprocess.run(["java", "-cp", str(work / "out"), "com.fadcam.ui.faditor.waveform.HolesReadTest", *sys.argv[1:]]).returncode
+        bad = subprocess.run(["java", "-cp", str(work / "out"), "com.fadcam.ui.faditor.waveform.HolesReadTest", *sys.argv[1:2]]).returncode
+        return bad or many(work)
 
 
 if __name__ == "__main__":

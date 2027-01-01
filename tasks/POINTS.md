@@ -416,7 +416,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
-| APP-popbars | Every pop-up over a full-screen room brings the system's bars back: in Studio the clock lies over the top bar and back/home/recents over the tool row while "Export failed", "Rename project", the Export window or the "Film shape" sheet is open, gone about 3 s after it closes (StateWalkWindowBarsTest, run 52957528501). A pop-up is its own window and never asks for full screen. Mend: a pop-up over a full-screen screen asks for the same, one helper from dialogkit/JoyDialog plus the sheets | 3 | Surface, 12-31 | owner |
+| APP-popbars | MENDED and landed 12-31 for the kit's pop-ups and sheets: over a full-screen room the clock and the lower buttons stay away while one is open (the clock bar stayed behind a closed one and took the taps on Studio's top arrow). Left: a phone (open and close Export ten times: does the clock stay, tap the arrow); the bar still came for one look twice between two windows; Android below 11 not run | 1 | Surface, 12-31 | Surface |
+| APP-popbars2 | Seventeen pop-ups OUTSIDE the kit can still raise the bars (by search, not opened: five in FaditorEditorActivity, LookSlidersSheet, ColorPickerDialog twice, BoardExportCoordinator, UnibrushProfileDialogs, ExportSheetParts, and the ease, image preset, Studio, text animation, blend and pivot pickers): the same one line each, or onto the kit | 2 | Surface, 12-31 | Surface |
 | APP-glasswall | On glass, a pop-up that has just opened can keep the solid card's wall over the blurred picture, without the glass tint; the tint comes only when the card is drawn anew, so the wall changes look when the card grows or comes back (by reading: JoyDialogCard.setBehind redraws the card but not its tint view). Seen in one cloud run's pictures (52964446736); repeat it before mending | 1 | Surface, 12-31 | Surface |
 
 ## Play build (3)
@@ -1548,3 +1549,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new STU-looklag +2, CAP-camerasave +1. Total 485
 - 2026-12-31 new CAP-shortlost +2, CAP-noteorder +1. Total 488
 - 2026-12-31 STU-tapebehind mended, 3 to 1. Total 486
+- 2026-12-31 APP-popbars mended, 3 to 1; new APP-popbars2 +2. Total 486

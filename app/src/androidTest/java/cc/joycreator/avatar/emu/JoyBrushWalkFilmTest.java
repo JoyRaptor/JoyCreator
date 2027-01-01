@@ -105,7 +105,7 @@ public class JoyBrushWalkFilmTest extends JoyBrushWalkHand {
             leaveAndReopen();
             check(frames() == 3, "the board has its three frames: " + frames());
             for (int i = 0; i < 3; i++) {
-                if (seen("Frame 1.") == null) press("=Animation");                          // (the board is not selected after it is opened)
+                if (seen("Frame 1.") == null) press("Animation, ");                         // (the board's own tab: it is not selected after it is opened)
                 frame(i + 1);
                 same(page[i], page("10-reopened" + (i + 1)), 6, "opened again, frame " + (i + 1) + " is as it was");
             }

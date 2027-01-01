@@ -21,6 +21,7 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.MotionShutter;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -51,6 +52,36 @@ public final class MotionFootageTrailTest {
     private static final long CAPTURE_US = 1_200_000;
     /** Eight frames, trailing: the block's last 64 px of travel. */
     private static final int TRAIL = 8 * 360;
+
+    /** How the warm-up's export and its preview ended: null when they got through. */
+    private static Throwable warmExport, warmPreview;
+
+    /**
+     * 01-01: one short trail export and one short trail preview before anything is measured. In two of the cloud's runs
+     * the first trail export of a just started emulator broke off: its software encoder gave up waiting for a picture the
+     * emulator was still drawing ("Timed out waiting on input fence"). And the first preview read back was often the one with
+     * the fewest earlier frames. Neither is counted, but neither is hidden: {@link #theWarmUpGetsThrough} fails by name.
+     */
+    @BeforeClass public static void warmUp() {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
+        warmExport = warmPreview = null;
+        try {
+            MotionFootageTransitionTest.film(film);
+            MotionFootageTransitionTest.render(app, project(film, TRAIL, true), 401);
+        } catch (Throwable t) { warmExport = t; }
+        MotionEmu.log("footage-trail warm-up export: " + (warmExport == null ? "got through" : "BROKE OFF: " + warmExport));
+        try {
+            playedFrame(app, project(film, TRAIL, true), 300, 500_000);
+        } catch (Throwable t) { warmPreview = t; }
+        MotionEmu.log("footage-trail warm-up preview: " + (warmPreview == null ? "got through" : "BROKE OFF: " + warmPreview));
+    }
+
+    /** The warm-up is not measured, but an export that breaks off in it is a broken export. */
+    @Test public void theWarmUpGetsThrough() {
+        if (warmExport != null) throw new AssertionError("the warm-up's own trail export broke off: " + warmExport, warmExport);
+        if (warmPreview != null) throw new AssertionError("the warm-up's own trail preview broke off: " + warmPreview, warmPreview);
+    }
 
     @Test public void aFootageTrailReachesItsEarlierFramesInPreviewAndExport() throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
@@ -165,7 +196,26 @@ public final class MotionFootageTrailTest {
     private static void previewParity(Context app, File dir, String label, File film,
                                       java.util.function.Consumer<Clip> variant, long seekMs, long captureUs)
             throws Exception {
-        FaditorProject p = project(film, TRAIL, true, variant);
+        File captured = playedFrame(app, project(film, TRAIL, true, variant), seekMs, captureUs);
+        long previewUs = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
+        Bitmap preview = small(BitmapFactory.decodeFile(captured.getPath()));
+        long at = previewUs / 1000 + 1;
+        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at));
+        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true, variant), at));
+        MotionEmu.save(preview, new File(dir, "preview-playing.png"));
+        MotionEmu.save(trailAt, new File(dir, "export-trail-at-preview.png"));
+        MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
+        double mismatch = MotionFootageTransitionTest.differs(preview, trailAt);
+        double againstOne = MotionFootageTransitionTest.differs(preview, oneAt);
+        String parity = "footage-trail " + label + "preview at " + previewUs + " us: vs trail export " + pct(mismatch)
+                + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(parity);
+        assertTrue("the playing preview draws the trail the export draws: " + parity,
+                mismatch < 0.03 && mismatch < againstOne);
+    }
+
+    /** Plays {@code p} in the real editor from {@code seekMs}: the first playing preview frame at or after {@code captureUs}. */
+    private static File playedFrame(Context app, FaditorProject p, long seekMs, long captureUs) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
         // The readback is armed after a warm-up play (below), not from the intent: on the cloud
@@ -200,21 +250,7 @@ public final class MotionFootageTrailTest {
             Thread.sleep(500);   // the PNG is written on its own thread; let it finish
         }
         assertNotNull("the playing preview was read back at or after " + captureUs + " us", captured);
-        long previewUs = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
-        Bitmap preview = small(BitmapFactory.decodeFile(captured.getPath()));
-        long at = previewUs / 1000 + 1;
-        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at));
-        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true, variant), at));
-        MotionEmu.save(preview, new File(dir, "preview-playing.png"));
-        MotionEmu.save(trailAt, new File(dir, "export-trail-at-preview.png"));
-        MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
-        double mismatch = MotionFootageTransitionTest.differs(preview, trailAt);
-        double againstOne = MotionFootageTransitionTest.differs(preview, oneAt);
-        String parity = "footage-trail " + label + "preview at " + previewUs + " us: vs trail export " + pct(mismatch)
-                + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + ")";
-        MotionEmu.log(parity);
-        assertTrue("the playing preview draws the trail the export draws: " + parity,
-                mismatch < 0.03 && mismatch < againstOne);
+        return captured;
     }
 
     /**

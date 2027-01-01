@@ -208,7 +208,7 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
             long most = held(() -> {
                 if (!said[0] && SystemClock.uptimeMillis() - from > 600 && seen("Select — looking for that colour") != null) {
                     said[0] = true;
-                    shot("2-looking");
+                    try { shot("2-looking"); } catch (Exception e) { throw new AssertionError(e); }
                 }
                 return looking() && SystemClock.uptimeMillis() - from < 120_000;
             });

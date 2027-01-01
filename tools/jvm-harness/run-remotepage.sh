@@ -7,6 +7,7 @@ python tools/check_remote_page.py --selftest | grep -q "NOT CAUGHT" && { echo "F
 bash tools/remote-page-tests/run-trend.sh | grep -q "NOT caught\|FAIL" && { echo "FAIL remotepage (trend)"; exit 1; }
 node tools/remote-page-tests/live.test.js || { echo "FAIL remotepage (live picture)"; exit 1; }
 node tools/remote-page-tests/quality.test.js || { echo "FAIL remotepage (quality)"; exit 1; }
+node tools/remote-page-tests/record-button.test.js || { echo "FAIL remotepage (record button)"; exit 1; }
 # The code box stays away until the page can use it: sent earlier, the page reloads and the code is lost (a real phone, 12-23).
 grep -q '<section id="login" hidden>' app/src/main/assets/web/index.html || { echo "FAIL remotepage (the code box shows before it works)"; exit 1; }
 echo "PASS remotepage"

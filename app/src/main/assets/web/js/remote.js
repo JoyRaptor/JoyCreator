@@ -99,12 +99,13 @@
     function render() {
         const s = status;
         const rec = !!s.isRecording, paused = !!s.isPaused;
+        const waits = !rec && !!s.startWaits;       // asked for, and begins when the last film is saved
         const bat = s.batteryDetails || {};
         const stor = Trend.parseUsage(s.storage);
         const parts = [];
         const since = startAsked ? Date.now() - startAsked : 0;
         if (rec || since > 30000) startAsked = 0;
-        else if (since > 8000) parts.push(T('status.nostart'));
+        else if (since > 8000 && !waits) parts.push(T('status.nostart'));
         parts.push(rec ? (paused ? T('status.paused') : '<span class="rec">' + T('status.rec') + '</span>') : T('status.idle'));
         renderWait(rec, since);
         if (bat.percent >= 0) parts.push(T('status.battery', { percent: bat.percent }));
@@ -112,9 +113,9 @@
         if (s.activeConnections != null) parts.push(T('status.watchers', { n: s.activeConnections }));
         $('band').innerHTML = parts.join(' &middot; ');
         const r = $('rec');
-        r.classList.toggle('on', rec);
+        r.classList.toggle('on', rec || waits);
         r.classList.toggle('paused', rec && paused);
-        const label = T(rec ? 'rec.stop_menu' : 'rec.start');
+        const label = T(rec ? 'rec.stop_menu' : waits ? 'rec.stop' : 'rec.start');
         r.title = label; r.setAttribute('aria-label', label);
         if (!rec) $('recmenu').hidden = true;
         $('lenses').style.opacity = rec ? '.4' : ''; // lenses cannot change mid-take
@@ -183,6 +184,7 @@
     // ---- record button: tap starts; while recording a tap opens Pause and Stop ----
     $('rec').addEventListener('click', async () => {
         if (status && status.isRecording) { $('recmenu').hidden = !$('recmenu').hidden; return; }
+        if (status && status.startWaits) { $('stop').click(); return; }
         startAsked = Date.now() - 1;
         if (live) live.hurry();
         if (status) render();

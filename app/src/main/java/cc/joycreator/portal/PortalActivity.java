@@ -304,6 +304,9 @@ public final class PortalActivity extends AppCompatActivity {
                     break;
                 case "app_live":              // the page is, or stops, controlling a computer
                     live = args.getBoolean("on");
+                    if (live && engine instanceof RustPortalEngine) {
+                        ((RustPortalEngine) engine).used(args.optString("to"), args.optString("name"));
+                    }
                     if (loud != null) loud.to(live ? args.optString("to") : "", args.optString("name"));
                     watchForCall();
                     break;

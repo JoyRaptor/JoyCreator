@@ -23,6 +23,7 @@ final class RustPortalEngine implements PortalEngine {
     private final List<Listener> listeners = new CopyOnWriteArrayList<>();
     /** One object for the life of the process: the engine holds on to it. */
     private final PortalNative.Events events = json -> {
+        if (PortalLobby.matters(json)) lobby(l -> l.heard(json));
         for (Listener l : listeners) {
             try {
                 l.onEvent(json);
@@ -49,6 +50,40 @@ final class RustPortalEngine implements PortalEngine {
         } catch (UnsatisfiedLinkError e) {
             FLog.w("Portal", "this engine has no file pages yet");
         }
+    }
+
+    /** The lobby's Portal panel: made and asked on a thread of its own, which goes when there is nothing to write. */
+    private final java.util.concurrent.ThreadPoolExecutor lobbyWork = new java.util.concurrent.ThreadPoolExecutor(1, 1, 5,
+            java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(), r -> new Thread(r, "portal-lobby"));
+    { lobbyWork.allowCoreThreadTimeOut(true); }
+    private PortalLobby lobby;
+
+    private void lobby(java.util.function.Consumer<PortalLobby> what) {
+        lobbyWork.execute(() -> {
+            if (lobby == null) {
+                lobby = new PortalLobby(new File(base(), "lobby"), new PortalLobby.Out() {
+                    @Override public void seen(String name, String jpeg) {
+                        byte[] picture = null;
+                        try {
+                            picture = android.util.Base64.decode(jpeg, android.util.Base64.DEFAULT);
+                        } catch (IllegalArgumentException e) {
+                            FLog.w("Portal", "a computer's picture could not be read");
+                        }
+                        com.fadcam.ui.lobby.comic.ComicPortal.seen(app, name, picture);
+                    }
+
+                    @Override public void forget() {
+                        com.fadcam.ui.lobby.comic.ComicPortal.forget(app);
+                    }
+                });
+            }
+            what.accept(lobby);
+        });
+    }
+
+    /** He opened this computer's room, screen or typing: the lobby shows it from now on. Any thread. */
+    void used(String id, String name) {
+        lobby(l -> l.used(id, name, commandIfRunning("{\"cmd\":\"wallpaper\",\"args\":{\"to\":" + JSONObject.quote(id) + "}}")));
     }
 
     /** Engine data and vault: neither is ever backed up. */

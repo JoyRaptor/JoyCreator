@@ -200,6 +200,7 @@ public final class PortalScreenActivity extends AppCompatActivity
             return;
         }
         hub = PortalHub.of(this);
+        if (!phone && hub.engine instanceof RustPortalEngine) ((RustPortalEngine) hub.engine).used(to, computer);
         hub.acquire();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);

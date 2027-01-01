@@ -140,6 +140,7 @@ STUDIO_SUITES="$STUDIO_SUITES tapeclip" # STU-tapeclip: where a sound is over th
 STUDIO_SUITES="$STUDIO_SUITES tapelook" # STU-tapeproj: a tape's settings as text, kept in a project and pasted into another (own line)
 STUDIO_SUITES="$STUDIO_SUITES tapegrowth" # STU-tapefirst: a long sound's tape while it is read, the stretch in sight first (own line)
 STUDIO_SUITES="$STUDIO_SUITES heardtape" # STU-tapeheard: the tape of a sound as it is heard, over the recording's own (own line)
+STUDIO_SUITES="$STUDIO_SUITES halftape" # STU-tapebehind: what is read of a long sound's tape so far is kept through a close and a kill (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedframe" # STU-8c: a paused film rests on the frame on screen; picture, exact seek and one-frame export are one frame (own line)
 STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets the exact frame while it scrubs, one exact seek at a time; the last position is always exact (own line)
 STUDIO_SUITES="$STUDIO_SUITES blendrest" # STU-8d: a film stopped inside a blend rests on the blend moment on screen; play goes on from there (own line)

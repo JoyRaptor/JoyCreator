@@ -242,6 +242,89 @@ public final class StateWalkPipOpensTest {
         }
     }
 
+    /** The brightest point where the title stands: half see-through on blue, and brighter where it lies there twice. */
+    private static int brightest(Bitmap quarter, Rect c) {
+        int top = 0;
+        for (int y = c.top / 4 + 1; y < (c.top + c.height() * 0.24) / 4; y++) for (int x = (int) (c.left + c.width() * 0.35) / 4; x < (c.left + c.width() * 0.65) / 4; x++) top = Math.max(top, Color.red(quarter.getPixel(x, y)));
+        return top;
+    }
+
+    /** A half see-through title over a small film: there on every screen as the project opens. On how many it lies there twice is told. */
+    @Test public void aHalfSeenTitleStays() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-half-title")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            halfTitle(h, "film", "half title", () -> { });
+            h.end();
+        }
+    }
+
+    /**
+     * The same where the preview draws slowly, as on a small phone: between two of its frames lie at least 400 ms, so a title that is
+     * nowhere until the next one is seen missing every time, not by luck.
+     */
+    @Test public void aHalfSeenTitleStaysWhereThePreviewIsSlow() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-slow")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            for (String as : new String[]{"film", "film-bent", "card"}) {
+                java.util.concurrent.atomic.AtomicBoolean end = new java.util.concurrent.atomic.AtomicBoolean();
+                java.util.concurrent.atomic.AtomicInteger held = new java.util.concurrent.atomic.AtomicInteger();
+                try {
+                    halfTitle(h, as, "slow " + as + " title", () -> slow(h.a, end, held));
+                } finally {
+                    end.set(true);
+                }
+                h.look.info("slow " + as + ": the preview's drawing thread was held " + held.get() + " times");
+                if (held.get() < 3) throw new AssertionError("NOT TRIED: the preview was not slowed");
+                Look.sleep(1000);
+            }
+            h.end();
+        }
+    }
+
+    /** From the next Studio's first moment on its preview's drawing thread rests 400 ms after each thing it does. */
+    private static void slow(FaditorEditorActivity before, java.util.concurrent.atomic.AtomicBoolean end, java.util.concurrent.atomic.AtomicInteger held) {
+        new Thread(() -> {
+            android.os.Handler gl = null;
+            while (gl == null && !end.get()) {
+                android.app.Activity now = Look.resumed();
+                View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
+                if (v != null) gl = (android.os.Handler) Look.get(v, "glHandler");
+                if (gl == null) Look.sleep(2);
+            }
+            if (gl == null) return;
+            android.os.Handler on = gl;
+            on.post(new Runnable() {
+                @Override public void run() {
+                    if (end.get()) return;
+                    Look.sleep(400);
+                    held.incrementAndGet();
+                    on.post(this);
+                }
+            });
+        }).start();
+    }
+
+    private static void halfTitle(StateWalkMaskHand h, String as, String name, Runnable first) throws Exception {
+        h.open(StateWalkMaskHand.film("nothing small", 1000));
+        FaditorProject p = project(as, 1000, 0, 1000);
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : p.getTimeline().getTextOverlays()) o.setColorInt(0x80FFFFFF);
+        first.run();
+        List<Bitmap> all = during(14_000, () -> h.open(p));
+        Rect c = h.canvas();
+        List<Bitmap> shots = opened(all, c);
+        int rest = brightest(shots.get(shots.size() - 1), c), twice = 0, most = 0;
+        StringBuilder line = new StringBuilder();
+        for (Bitmap b : shots) {
+            int is = brightest(b, c);
+            if (is > rest + 12) twice++;
+            most = Math.max(most, is);
+            line.append(is).append(' ');
+        }
+        h.look.info(name + ": at rest " + rest + " of 255, denser on " + twice + " of " + shots.size() + " screens, " + most + " at the most: " + line);
+        if (rest < 60) throw new AssertionError("NOT TRIED: the title is not seen at rest, " + rest);
+        h.look.step(name.replace(' ', '-') + "-stays", () -> once(h, name, shots, b -> brightest(b, c) > rest * 2 / 3, false));
+    }
+
     @Test public void leftWhileItOpenedAndPlayedAcross() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-played")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
@@ -276,30 +359,52 @@ public final class StateWalkPipOpensTest {
     @Test public void aPreviewThatCannotDrawLeavesIt() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-never-drawn")) {
             h.open(StateWalkMaskHand.film("small never drawn", 1000));
-            @SuppressWarnings("unchecked") java.util.Map<String, Integer> programs = (java.util.Map<String, Integer>) Look.get(composite(h), "pipPrograms");
-            Clip c = small("card", 0, 1000);
-            Look.main(() -> h.project().getTimeline().addOverlayClip(c));
-            Look.call(h.a, "refreshOverlayPreview");
-            boolean taken = false;
-            // Noted as FxPreviewTextureView.pipProgramFor notes a refused program; again and again, for the composite forgets it as it starts.
-            for (int i = 0; i < 400 && !taken; i++) {
-                programs.put(REFUSED, 0);
-                if (i == 200) h.playhead(200);
-                Look.sleep(50);
-                taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
-            }
-            programs.put(REFUSED, 0);
-            Look.sleep(4000);
-            if (!taken || !Integer.valueOf(0).equals(programs.get(REFUSED))) throw new AssertionError("the composite did not take the picture, or drew after all: " + programs);
-            for (int i = 0; i < 2; i++) {
-                if (i == 1) h.playhead(500);
-                Look.sleep(1500);
-                Bitmap b = h.glance();
-                h.save(b, "never-drawn-" + i);
-                int at = b.getPixel((int) (W * 0.42), (int) (H * 0.6));
-                h.look.step("never-drawn-" + i, () -> { if (far(at, StateWalkMaskHand.BLUE) < 40) throw new AssertionError("the picture is gone, refused programs " + programs); });
+            FaditorEditorActivity before = h.a;
+            java.util.concurrent.atomic.AtomicBoolean end = new java.util.concurrent.atomic.AtomicBoolean(), drew = new java.util.concurrent.atomic.AtomicBoolean();
+            // Noted as FxPreviewTextureView.pipProgramFor notes a refused program, from Studio's first moment on: the composite forgets it as it starts.
+            Thread refuses = new Thread(() -> {
+                java.util.Map<String, Integer> programs = null;
+                while (!end.get()) {
+                    if (programs == null) {
+                        android.app.Activity now = Look.resumed();
+                        View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
+                        if (v == null) { Look.sleep(5); continue; }
+                        programs = programs(v);
+                    }
+                    Integer is = programs.get(REFUSED);
+                    if (is == null) programs.put(REFUSED, 0); else if (is != 0) drew.set(true);
+                    Look.sleep(1);
+                }
+            });
+            refuses.start();
+            try {
+                h.open(project("card", 1000, 0, 1000));
+                Look.sleep(4000);
+                boolean atOnce = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
+                if (!atOnce) {
+                    h.playhead(250);
+                    Look.sleep(1500);
+                }
+                boolean taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
+                h.look.info("never drawn: the composite took the picture " + (atOnce ? "as the project opened" : "after the playhead was moved"));
+                h.look.info("never drawn: the composite has the picture: " + taken + ", it was quicker than the refusal: " + drew.get() + ", programs " + programs((View) composite(h)));
+                if (!taken || drew.get()) throw new AssertionError("NOT TRIED: the composite did not take the picture, or drew it before it was refused");
+                for (int i = 0; i < 2; i++) {
+                    if (i == 1) h.playhead(500);
+                    Look.sleep(1500);
+                    Bitmap b = h.glance();
+                    h.save(b, "never-drawn-" + i);
+                    int at = b.getPixel((int) (W * 0.42), (int) (H * 0.6));
+                    h.look.step("never-drawn-" + i, () -> { if (far(at, StateWalkMaskHand.BLUE) < 40) throw new AssertionError("the picture is gone"); });
+                }
+            } finally {
+                end.set(true);
+                refuses.join(5000);
             }
             h.end();
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, Integer> programs(View composite) { return (java.util.Map<String, Integer>) Look.get(composite, "pipPrograms"); }
 }

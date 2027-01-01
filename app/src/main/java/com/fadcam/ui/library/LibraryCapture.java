@@ -40,7 +40,7 @@ final class LibraryCapture {
         if (it.kind != LibraryKind.RECORDINGS) return null;
         if (it.captureCategory != null) {
             switch (it.captureCategory) {
-                case "CAMERA": return Source.CAMERA;
+                case "CAMERA": return LibraryClassifier.ofTwoCameras(it.fileName, it.uri) ? Source.DUAL : Source.CAMERA;
                 case "SCREEN": return Source.SCREEN;
                 case "STREAM": return Source.STREAM;
                 case "DUAL":   return Source.DUAL;
@@ -61,6 +61,7 @@ final class LibraryCapture {
         }
         if (file.startsWith(com.fadcam.Constants.RECORDING_FILE_PREFIX_FADREC)) return Source.SCREEN;
         if (file.startsWith("Stream_")) return Source.STREAM;
+        if (LibraryClassifier.ofTwoCameras(file, null)) return Source.DUAL;
         return null;
     }
 }

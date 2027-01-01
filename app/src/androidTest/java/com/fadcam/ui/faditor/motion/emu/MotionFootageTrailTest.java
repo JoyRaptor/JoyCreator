@@ -242,6 +242,8 @@ public final class MotionFootageTrailTest {
                 tries.add(new Try(us, small(BitmapFactory.decodeFile(captured.getPath())), oldest(us)));
                 MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());   // paused again
             }
+        } finally {
+            new ProjectStorage(app).delete(p.getId());   // this test's own: on a phone it would stay in the person's list
         }
         return tries;
     }

@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 496 points**
+**Total open: 503 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 132 |
+| Studio | 136 |
 | JoyBrush | 88 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 98 |
+| FadCam freedom | 101 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **496** |
+| **Total** | **503** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (132)
+## Studio (136)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -154,7 +154,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-longtitle | One letter typed into a title of 5,000 letters takes 50 to 220 ms since STU-titleedge (emulator; 1 to 6 ms at 50 and 500): the fonts stand as spans in the text and Android lays all of it out anew. First step written (15 to 39 ms); second: the fonts are handed out by our own view of the text | 1 | Surface, 1-1 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
-| STU-joybotcuts | Joybot's cut script with several cuts of the SAME clip in one go, the first from its beginning: titles, sounds and bookmarks past the second cut are off by that cut's length (by reading). Silences and words struck by hand are jumps and move nothing (by reading, being shown). Right after STU-startdrag | 1 | Surface, 1-1 | Surface |
+| STU-joybotcuts | MEASURED 1-1: ONE cut by Joybot inside a clip is enough: titles and sounds later in the same clip stand off their word by the length cut out (five cuts: 4.7 s); bookmarks and the next clip are right, cuts by hand (struck words, Clean) and "cut the fillers" too. Mend written: the same map as Clean. Right after STU-startdrag | 2 | Surface, 1-1 | Surface |
+| STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
+| STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
@@ -315,7 +317,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (98)
+## FadCam freedom (101)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -367,11 +369,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
 | CAP-widgetmid | Half sure, from code and one log: the hover widget switched on in the MIDDLE of a screen take does not know of it and offers no Pause or Stop until the next change (AnnotationService 135, 3635-3676). See it by a check first; the hover contract before and after, with a line for it | 1 | Surface, 12-31 | Surface |
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
-| CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
+| CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on. NOTE 1-1: CAP-stillafter changes OUR recorder only; the old one keeps today's road, so no words or limit there yet | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
 | CAP-lengthback | BUILT and landed 1-1: asked once at opening, Put it back / Leave it, one Undo, bookmarks and regions move along (full run 53094241059). A piece of a split clip whose end was deleted is not offered. Left, a phone: an hour's film in a project opened for the first time after the update, is the screen still for longer than usual | 1 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | MENDED in the recorder IN USE and landed 1-1: a film goes only if, read to its end, it holds no picture and at most a second of sound (before: 9 of 10 such takes deleted, after: 0 of 10). Left: ours the same way (piece 2, surface/cap-shortlost-ours) and, on a phone, five quick takes | 1 | Surface, 12-31 | Surface |
 | CAP-oursshort | OUR recorder: a take that waited and is carried on begins with its first picture, so what is said 0.8 to 2 s before is not in it while the clock counts it (emulator). The clock should begin at the first picture; under 0.3 s on a phone: closed | 1 | Surface, 1-1 | Surface |
+| CAP-leaveclose | GROUP A. Recorder IN USE: at Stop the service gives up its foreground notice while the film is still closing (0.4 to 1.2 s, about 11 s in some emulator runs); leave the app then and Android may end it: a long film loses about its last 2 s, a take ended before its first part is written is gone whole (by reading, red running). The notice "Saving your recording" stays until the film is closed; old screen and two-camera takes the same. Design for more: tasks/specs/CAP_HANDOVER.md | 2 | Surface, 1-1 | Surface |
+| CAP-stillscreen | GROUP A. A screen take WITHOUT sound writes its pictures only at the next whole picture, 36 s on a still screen (seen after the sound broke); Stop writes all, an app killed before loses them. Ask the encoder for a whole picture after 2 s, or let it repeat the last frame | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
 | CAP-lostpress | TODAY'S app, old SCREEN recorder: Pause pressed on its notification never reaches the recorder, 3 of 10 presses on slow emulators (53055479698, 53061002134); the app's own button always took, ours lost none. Likely the notification is rebuilt every second and the button swapped under the finger (OldScreenWork 1848-1858), so Stop could be lost too. Let Android count the time and send the notice only when its state changes; the other old notices looked at for the same; the hover contract. Right after CAP-stillafter's neighbour (ii) | 2 | Surface, 12-31 | Surface |
@@ -1577,3 +1581,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-lengthback 2 to 1. Total 491
 - 2027-01-01 STU-lookhalf landed as the first part of STU-looklag; new STU-longtitle +1. Total 492
 - 2027-01-01 new STU-exportretry +2, CAP-latesound +2. Total 496
+- 2027-01-01 STU-joybotcuts 1 to 2; new STU-botwebcam +1, STU-cleanwebcam +2, CAP-leaveclose +2, CAP-stillscreen +1. Total 503

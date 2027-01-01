@@ -4602,6 +4602,7 @@
     <string name="button_state_tint_title">لون الزر العائم أثناء التسجيل</string>
     <string name="record_no_room_to_start">لا توجد مساحة كافية على هذا الهاتف للتسجيل. حرّر بعض المساحة وحاول مرة أخرى.</string>
     <string name="record_stopped_low_space">الهاتف شبه ممتلئ، فتوقف التسجيل. كل ما سُجّل حتى الآن محفوظ.</string>
+    <string name="record_saving">جارٍ حفظ التسجيل</string>
     <string name="record_stopped_write_problem">تعذر حفظ التسجيل بعد الآن فتوقف. كل ما سُجّل حتى تلك اللحظة محفوظ.</string>
     <string name="faditor_m12_select_clip_first">اختر مقطعًا على المسار الرئيسي أولًا</string>
     <string name="faditor_m12_select_object_first">اختر عنصرًا على طبقة أولًا</string>

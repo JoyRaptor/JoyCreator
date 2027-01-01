@@ -77,7 +77,7 @@ class DrawingVersionsTest {
         val at = 1_700_000_000_000L
         val ours = DrawingRecovery.mark(saved(at, 1))
         movedOnto(at, 2)
-        org.junit.Assume.assumeTrue(DrawingRecovery.identity(drawing) != null)
+        org.junit.Assume.assumeTrue("Windows does not say which file it is", DrawingRecovery.identity(drawing) != null)
         saves(3)
         DrawingVersions.keepOthers(drawing, ours)
         assertContentEquals(whole(3), drawing.readBytes())

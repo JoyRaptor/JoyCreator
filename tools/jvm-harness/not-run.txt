@@ -1,7 +1,7 @@
 # The places where a test may leave work out. Each prints, at the start of a line,  NOT RUN: <what>: <why>  with the words below,
 # and then counts as "not run" or "partly run", never as passed. tools/check_no_silent_skips.py holds the scripts and this list
 # to each other: a place that is not here fails, and so does a line here whose place is gone.
-# (The two Kotlin files use JUnit's own skip, which cannot print our line; tools/cloud/junit_summary.py names those tests.)
+# (The Kotlin files use JUnit's own skip, which cannot print our line; tools/cloud/junit_summary.py names those tests.)
 # file | what | why | on GitHub (read from the workflow files on 12-29, not from a run's log)
 tools/jvm-harness/run-loudness.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/CleanAudioAlignTest.java | the alignment with a real ffmpeg | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
@@ -31,6 +31,7 @@ tools/cloud/run-tests.sh | a whole runner | this branch does not have it | runs,
 tools/cloud/run-tests.sh | the shader checks | this branch does not have them | runs when jb-gl is asked for, unless the branch is older
 joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/brush/imports/AbrRealFilesTest.kt | 4 tests of real brush files | testdata-local, or JOYBRUSH_TESTDATA, is not there | NEVER runs: the brush files are not in the repository
 joybrush-android/src/test/kotlin/cc/joycreator/joybrush/android/library/TwoPhonesTest.kt | 6 tests | Windows does not rename onto a file that is there | runs: Linux does
+joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/DrawingVersionsTest.kt | another drawing of the same second and size, 1 test | Windows does not say which file it is | runs: Linux does
 tools/jvm-harness/run-latefilm.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-latefilm.sh | the whole suite | no built Media3 on this machine | not checked: whether the cloud has the patched Media3 built when the Studio list runs
 tools/jvm-harness/run-gifnote.sh | an older app opening the same project | GIFNOTE_BASE is not set | NEVER runs: it needs the older commits, which the GitHub checkout does not have; by hand: GIFNOTE_BASE=<git rev>

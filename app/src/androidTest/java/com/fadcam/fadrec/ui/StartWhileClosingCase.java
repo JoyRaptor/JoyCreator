@@ -18,6 +18,8 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.fadrec.MediaProjectionHelper;
 import com.fadcam.ui.capture.CaptureChoice;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
 
 import org.junit.After;
 import org.junit.Before;
@@ -56,6 +58,7 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         take.filming();
         stopped();
         capture("Capture, left open,");
+        if (LiveStrip.JOBS.isLive(LiveJobs.Kind.RECORDING)) take.wrong("the strip says recording while the film is closed");
         shell("input keyevent 3");
         sleep(1200);
         rig.app.startActivity(rig.app.getPackageManager().getLaunchIntentForPackage(rig.app.getPackageName())
@@ -69,6 +72,10 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         take.arrived(n);
         take.letGo();
         take.filmsAfterwards();
+        LiveJobs.Job done = main(() -> LiveStrip.JOBS.lead(android.os.SystemClock.elapsedRealtime()));
+        if (done == null || done.kind != LiveJobs.Kind.RECORDING || done.state != LiveJobs.State.DONE) {
+            take.wrong("the strip does not say that it is saved");
+        }
         take.nothingWrong();
     }
 
@@ -197,6 +204,7 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         sleep(8000);
         if (!take.told.contains("NONE")) take.wrong("stopping broke and nobody was told that nothing records: " + take.told);
         take.nobodyFilms(2, "after stopping broke");
+        take.brokeAndKept();
         take.nothingWrong();
     }
 }

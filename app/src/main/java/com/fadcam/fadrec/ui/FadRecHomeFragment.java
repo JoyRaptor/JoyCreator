@@ -1401,10 +1401,10 @@ public class FadRecHomeFragment extends HomeFragment {
                             if (stateName != null) {
                                 try {
                                     ScreenRecordingState callbackState = ScreenRecordingState.valueOf(stateName);
-                                    if (callbackState != ScreenRecordingState.STOPPING) {
-                                        screenRecordingState = callbackState;
-                                    }
-                                    persistRecordingState(screenRecordingState);
+                                    // While its film is closed nothing records: Start is there again, and the recorder keeps the press.
+                                    screenRecordingState = callbackState == ScreenRecordingState.STOPPING
+                                            ? ScreenRecordingState.NONE : callbackState;
+                                    persistRecordingState(callbackState);
                                 } catch (IllegalArgumentException ignored) {
                                 }
                             }

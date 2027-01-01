@@ -69,7 +69,16 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     @Override public void command(@NonNull Intent asked) { onStartCommand(asked); }
 
+    @Override public boolean leaving() { return recordingState == ScreenRecordingState.STOPPING; }
+
     @Override public void over() { onDestroy(); }
+
+    /** Nothing is filmed and nothing stays ready; a Start that waits begins anew. On the main thread. */
+    private void leave() {
+        onDestroy();
+        if (!host.waits()) stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        host.done(this, false);
+    }
 
     private void stopSelf() { host.stopSelf(); }
 
@@ -118,7 +127,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
     private FloatingWebcamService.OverlayLifecycleListener webcamOverlayListener;
     
     // State management
-    private ScreenRecordingState recordingState = ScreenRecordingState.NONE;
+    private volatile ScreenRecordingState recordingState = ScreenRecordingState.NONE;
     private long recordingStartTime;
     private long pauseStartTime; // Track when pause started
     private long totalPausedTime; // Accumulate total paused duration
@@ -445,8 +454,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                         handleStopRecording();
                     } else {
                         releaseProjectionIfIdle();
-                        stopForeground(Service.STOP_FOREGROUND_REMOVE);
-                        stopSelf();
+                        mainHandler.post(OldScreenWork.this::leave);
                     }
                 }
             };
@@ -541,10 +549,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
     /** "Turn off" in the notification, or the setting. A take that is running goes on. */
     private void endReady() {
         if (recordingState != ScreenRecordingState.NONE) return;
-        forgetReady();
-        releaseProjectionIfIdle();
-        stopForeground(Service.STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        leave();
     }
 
     private Notification readyNotification() {
@@ -1371,6 +1376,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState == ScreenRecordingState.STOPPING) return;
 
         recordingState = ScreenRecordingState.STOPPING;
+        new ScreenNotice(host).show(ScreenRecordingState.STOPPING, 0L);      // the film may take a moment to be whole
+        handleQueryRecordingState();
 
         Handler h = backgroundHandler;
         if (h != null) h.post(this::stopScreenRecording);
@@ -1392,11 +1399,20 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         try {
             // Finalize the raw-webcam file first so its final drain still sees a
             // live audio tap / shared clock before the screen pipeline tears down.
-            stopDualStreamWebcam();
+            try {
+                ScreenRecordingService.mayBreak("webcam");
+                stopDualStreamWebcam();
+            } catch (RuntimeException e) {
+                host.broke("the webcam's film", e);
+            }
 
             // "Stay ready": the capture is set aside before the take is finished, which would close it
             if (recordingPipeline != null && !projectionGone && MediaProjectionHelper.stayReady(this)) {
-                restingDisplay = recordingPipeline.giveUpDisplay();
+                try {
+                    restingDisplay = recordingPipeline.giveUpDisplay();
+                } catch (RuntimeException e) {      // then it does not stay ready; the film is closed all the same
+                    host.broke("handing over the screen", e);
+                }
             }
 
             // Stop recording pipeline
@@ -1428,27 +1444,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
             // Update UI on main thread
             mainHandler.post(() -> {
-                // Release WakeLock
-                releaseWakeLock();
-                
-                // Broadcast recording stopped (sends STOPPING state)
-                broadcastRecordingStopped();
-
-                // Save state
-                sharedPreferencesManager.setScreenRecordingInProgress(false);
-                recordingState = ScreenRecordingState.NONE;
-                sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
-
-                // CRITICAL: Broadcast the NONE state so AnnotationService can update
-                // its in-memory recordingState from STOPPING to NONE.
-                // Without this, the overlay recording button stays stuck on STOPPING
-                // and never allows a new recording to start.
-                handleQueryRecordingState();
-                
-                // Clear recording start time
-                sharedPreferencesManager.sharedPreferences.edit()
-                    .remove("screen_recording_start_time")
-                    .apply();
+                tellItIsOver();
 
                 // Show completion notification and broadcast (for both internal and SAF storage)
                 boolean recordingSuccessful = (outputFile != null && outputFile.exists()) || (safRecordingUri != null);
@@ -1483,23 +1479,31 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 safRecordingUri = null;
                 if (restingDisplay != null && !projectionGone) {
                     beginReady();
+                    host.done(this, true);
                     return;
                 }
-                forgetReady();
-                releaseProjectionIfIdle();
-
-                // Stop service
-                stopForeground(Service.STOP_FOREGROUND_REMOVE);
-                stopSelf();
+                leave();
             });
             
         } catch (Exception e) {
-            FLog.e(TAG, "Error stopping screen recording", e);
-            sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
-            recordingState = ScreenRecordingState.NONE;
-            releaseProjectionIfIdle();
-            mainHandler.post(() -> stopSelf());
+            host.broke("the take", e instanceof RuntimeException ? (RuntimeException) e : new RuntimeException(e));
+            mainHandler.post(() -> {
+                tellItIsOver();
+                leave();
+            });
         }
+    }
+
+    /** Nothing records any more, however it ended: everybody is told. */
+    private void tellItIsOver() {
+        releaseWakeLock();
+        sharedPreferencesManager.setScreenRecordingInProgress(false);
+        recordingState = ScreenRecordingState.NONE;
+        sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
+        broadcastRecordingStopped();
+        sharedPreferencesManager.sharedPreferences.edit()
+            .remove("screen_recording_start_time")
+            .apply();
     }
 
     /**

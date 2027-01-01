@@ -30,6 +30,7 @@ public interface ScreenFilm {
         boolean fill;
         /** One of Constants.AUDIO_SOURCE_…, or null for a film without sound. */
         @Nullable String sound;
+        @Nullable Runnable beforeMic;
         @Nullable String path;
         @Nullable FileDescriptor fd;
         long most;
@@ -55,6 +56,12 @@ public interface ScreenFilm {
 
         @NonNull public Plan sound(@Nullable String source) {
             sound = source;
+            return this;
+        }
+
+        /** @param say run each time before the sound is opened: Android gives it only to a service that has said it uses it */
+        @NonNull public Plan beforeMic(@Nullable Runnable say) {
+            beforeMic = say;
             return this;
         }
 

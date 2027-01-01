@@ -334,7 +334,8 @@
       if (!t) {
         t = el('fx-t'); const [stem] = parts(f);
         t.innerHTML = `<button type="button" class="fx-tb"><span class="fx-v">${this.ico(f, 64)}${f.length_ms ? `<time>${length(f.length_ms)}</time>` : ''}</span><span class="fx-n"><span></span></span></button><button type="button" class="ck" data-ring aria-pressed="false"></button>`;
-        t.querySelector('.fx-n span').textContent = stem; t.title = f.name; this.tiles.set(f.path, t);
+        // Names differ most at their end: what has no room goes from the middle.
+        const n = t.querySelector('.fx-n span'), all = [...stem], end = all.length > 12 ? all.splice(-6).join('') : ''; n.textContent = all.join(''); if (end) { const e = document.createElement('span'); e.textContent = end; n.after(e); } t.title = f.name; this.tiles.set(f.path, t);
       }
       t.f = f; this.ring(t); return t;
     }

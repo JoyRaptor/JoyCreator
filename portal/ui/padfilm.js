@@ -21,7 +21,7 @@
 
   const art = el('cine'), now_ = el('', ''), css = document.createElement('link');
   bg.after(art); css.rel = 'stylesheet'; css.href = 'padfilm.css'; now_.id = 'film'; H.root.append(css, now_);
-  const light = document.createElement('style'); light.textContent = '.cine{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}.cine i{position:absolute;inset:0;background:center 22%/cover no-repeat;opacity:0;transition:opacity .9s}.cine i.on{opacity:1}.cine:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#05030c99,#05030c5c 45%,#05030c1a 80%)}'; document.head.append(light);
+  const light = document.createElement('style'); light.textContent = '#stage:has(>#padroom.hunting)>:not(#bg):not(#padroom),body:has(#padroom.hunting)>#scr{visibility:hidden!important}.cine{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}.cine i{position:absolute;inset:0;background:center 22%/cover no-repeat;opacity:0;transition:opacity .9s}.cine i.on{opacity:1}.cine:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#05030c99,#05030c5c 45%,#05030c1a 80%)}'; document.head.append(light);
 
   const films = {}, knows = new Set(), refused = new Set();
   let watched = '', drag = null, drawn = '', shownArt = null, seek = null, ticking = 0;

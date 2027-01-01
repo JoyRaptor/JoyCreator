@@ -1,6 +1,10 @@
 package com.fadcam.looks;
 
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.view.PixelCopy;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -41,14 +45,30 @@ public final class StateWalkRawFramesTest {
 
     private static void never(StateWalkMaskHand h, String name, String id, long rest, Does does) {
         h.look.step(name, () -> {
-            StateWalkTitleFramesTest.Frames f = new StateWalkTitleFramesTest.Frames(h, id, 1, 0f, 0f).start();
+            StateWalkTitleFramesTest.Frames f = new StateWalkTitleFramesTest.Frames(h, id, 1, 0f, 0f);
+            View all = h.a.getWindow().getDecorView();
+            Bitmap[] raw = {null};
+            f.whenOwn = () -> {
+                raw[0] = Bitmap.createBitmap(all.getWidth(), all.getHeight(), Bitmap.Config.ARGB_8888);
+                PixelCopy.request(h.a.getWindow(), raw[0], done -> h.look.info(name + ": the raw frame's picture: " + done), new Handler(Looper.getMainLooper()));
+            };
+            f.start();
             does.run();
             Look.sleep(rest);
             f.stop(h, name);
+            if (raw[0] != null) h.save(raw[0], name + "-raw");
             h.save(h.glance(), name);
             if (!chainHas(h, id)) throw new AssertionError("NOT TRIED: the chain does not have it");
             if (f.own + f.both > 0) throw new AssertionError("its own view was seen in " + (f.own + f.both) + " frames: " + f.said);
         });
+    }
+
+    /** Studio asks first. */
+    private static void delete(StateWalkMaskHand h) {
+        int before = h.steps();
+        h.tool("Delete");
+        if (h.steps() == before) h.look.tap(h.look.waitFor("Remove", v -> Look.says(v, "Remove", true), 5000));
+        Look.sleep(3000);
     }
 
     private static void play(StateWalkMaskHand h) {
@@ -69,7 +89,7 @@ public final class StateWalkRawFramesTest {
             h.playhead(500);
             never(h, "2-playhead-put-on-it", id, 5000, () -> h.playhead(3000));
             h.choose(h.item("plain").getId(), 0.5f, 0.1f);
-            h.tool("Delete");
+            delete(h);
             h.look.step("3-changed", () -> { if (h.steps() == 0) throw new AssertionError("NOT TRIED: nothing was changed"); });
             h.look.tap(h.a.findViewById(R.id.btn_undo));
             Look.sleep(3000);
@@ -88,8 +108,7 @@ public final class StateWalkRawFramesTest {
             String id = h.item("keyed").getId();
             h.playhead(3000);
             h.choose(id, 0.5f, 0.5f);
-            h.tool("Delete");
-            Look.sleep(3000);
+            delete(h);
             h.look.step("1-deleted", () -> { if (chainHas(h, id)) throw new AssertionError("NOT TRIED: it is still there"); });
             never(h, "2-undo", id, 6000, () -> h.look.tap(h.a.findViewById(R.id.btn_undo)));
             h.end();
@@ -117,8 +136,8 @@ public final class StateWalkRawFramesTest {
             Look.sleep(4000);
             never(h, "2-redo-gives-the-mask-back", id, 6000, () -> h.redoTo(masked));
             h.choose(id, 0.5f, 0.5f);
-            h.tool("Delete");
-            Look.sleep(3000);
+            delete(h);
+            h.look.step("3-deleted", () -> { if (chainHas(h, id)) throw new AssertionError("NOT TRIED: it is still there"); });
             never(h, "3-undo-brings-it-back", id, 6000, () -> h.look.tap(h.a.findViewById(R.id.btn_undo)));
             h.end();
         }

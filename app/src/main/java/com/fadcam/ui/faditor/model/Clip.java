@@ -104,6 +104,9 @@ public class Clip implements AudioParams, MotionBlurItem {
      */
     private boolean overlayAudioEnabled = false;
 
+    /** OVERLAY clips: it was added at the film's very end, so the film lasts as long as it does ({@link AddedAtEnd}). */
+    private boolean holdsFilm = false;
+
     /** 0 is silence, 1 as filmed, 2 twice as loud. */
     private float volumeLevel = 1.0f;
 
@@ -656,6 +659,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.pitchCompensation = other.pitchCompensation;
         this.audioMuted = other.audioMuted;
         this.overlayAudioEnabled = other.overlayAudioEnabled;
+        this.holdsFilm = other.holdsFilm;
         this.voiceFxEnabled = other.voiceFxEnabled;
         this.pan = other.pan;
         this.channelMode = other.channelMode;
@@ -880,6 +884,10 @@ public class Clip implements AudioParams, MotionBlurItem {
     public void setOverlayAudioEnabled(boolean enabled) {
         this.overlayAudioEnabled = enabled;
     }
+
+    /** OVERLAY clips: does the film last as long as this one does? See {@link AddedAtEnd}. */
+    public boolean isHoldsFilm() { return holdsFilm; }
+    public void setHoldsFilm(boolean holds) { this.holdsFilm = holds; }
 
     public float getVolumeLevel() { return volumeLevel; }
     public int getRotationDegrees() { return rotationDegrees; }

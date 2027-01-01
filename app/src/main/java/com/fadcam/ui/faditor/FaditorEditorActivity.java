@@ -9554,8 +9554,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            // A new speed moves the layers over the clip itself too, not only those after it.
-            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            // A new speed, or the clip's start dragged, moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || (("speed".equals(where) || "trim".equals(where)) && check.changeMs != 0);
             if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
@@ -15554,10 +15554,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     advanceToSegment(nextIndex, true);
                 } else {
                     playerManager.pause();
-                    pauseAudioPlayer();
-                    updatePlayPauseButton(false);
-                    long totalMs = timeline.getTotalDurationMs();
-                    timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                    restAtFilmsEnd();
                 }
                 return;
             }
@@ -15702,9 +15699,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 soundsGoOn();
             } else {
                 playerManager.pause();
-                pauseAudioPlayer();
-                updatePlayPauseButton(false);
-                timeCurrent.setText(TimeFormatter.formatAuto(timeline.getTotalDurationMs()));
+                restAtFilmsEnd();
             }
             return;
         }
@@ -15829,10 +15824,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 + " timelineEnd=" + timelineEndMs);
                     } else {
                         playerManager.pause();
-                        pauseAudioPlayer();
-                        updatePlayPauseButton(false);
-                        long totalMs = timeline.getTotalDurationMs();
-                        timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
+                        restAtFilmsEnd();
                         FLog.d(TAG, "Playback stopped at last segment end");
                     }
                 }
@@ -15967,6 +15959,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void restOnPicture() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
         if (transitionPlaybackActive || audioTailActive || userDragging || selectedClipIndex < 0) return;
+        if (atFilmsEnd(editorTimeline.getPlayheadPositionMs())) {
+            seekExactAtPlayhead();   // the playhead stays at the end: its picture is the last frame, which begins earlier
+            return;
+        }
         Clip clip = clipUnderPlayhead();
         if (clip == null) return;
         final boolean drawn;
@@ -16019,6 +16015,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (filmWantsToPlay() || userDragging || editorTimeline.getPlayheadPositionMs() != pictureAwaitedAtMs) return;
         if (playerManager.restFrameDrawn()) restOnPicture();
         else if (android.os.SystemClock.uptimeMillis() - pictureAwaitedSince < 10_000L) playheadHandler.postDelayed(pictureCheck, 30L);
+    }
+
+    /**
+     * STU-pauseshift: the film has run out. The playhead stands at its end and the picture is its last frame. The end is told up
+     * to 150 ms early, so both stood short of it, not always at the same place, with the clock at the end already.
+     */
+    private void restAtFilmsEnd() {
+        pauseAudioPlayer();
+        updatePlayPauseButton(false);
+        final long end = totalEffectiveMs();
+        editorTimeline.setPlayheadPositionMs(end);
+        updateCurrentTimeDisplay(segmentRelativeForAbsolute(end));
+        seekExactAtPlayhead();
+    }
+
+    private boolean atFilmsEnd(long ms) {
+        return ms > 0L && ms == totalEffectiveMs();
+    }
+
+    /** The moment the effect layers are asked for: at the film's very end its last one, as they alone do not count their own end. */
+    private long drawnMoment(long ms) {
+        return project != null && atFilmsEnd(ms) ? ms - 1L : ms;
     }
 
     /** STU-8c: which kind of seek each move of the scrubbing finger gets. */
@@ -19757,7 +19775,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clipMembershipChanged) {
             Timeline film = project.getTimeline();
             long end = totalEffectiveMs(), head = Math.max(0L, lastPlayheadAbsoluteMs);
-            if (end > 0 && head >= end) lastPlayheadAbsoluteMs = head = end - 1;   // redo of a delete: past the new end
+            if (end > 0 && head > end) lastPlayheadAbsoluteMs = head = end;   // redo of a delete: past the new end
             int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(film, head));
             Clip under = film.getClip(at);
             boolean still = under.isImageClip() || under.isGeneratedSlide();
@@ -19882,7 +19900,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean staysPast = playheadPastFilm && lastPlayheadAbsoluteMs > undoEndMs
                 && lastPlayheadAbsoluteMs <= Math.max(markerDurationMs(), editorTimeline.getTimelineEndMs());
         if (!staysPast && undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
-            lastPlayheadAbsoluteMs = undoEndMs - 1;
+            lastPlayheadAbsoluteMs = undoEndMs;
             seekForTheEditor(lastPlayheadAbsoluteMs);
         }
         if (staysPast) goPastFilm(lastPlayheadAbsoluteMs);
@@ -32803,6 +32821,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 overlay.setOverlayStartMs(Math.max(0, lastPlayheadAbsoluteMs));
                 assignOverlayClipToFreeLane(overlay, overlay.getOverlayStartMs(),
                         overlay.getOverlayStartMs() + Math.max(0, finalDuration));
+                com.fadcam.ui.faditor.model.AddedAtEnd.video(project.getTimeline(), overlay);
                 // Owner 2026-12-13: a PiP must NOT arrive muted. It carries its own sound (included and
                 // unmuted) when the source has an audio track; only a silent source stays muted.
                 overlay.setOverlayAudioEnabled(finalHasSound);
@@ -36980,7 +36999,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // one surface over. Inside the master track this is the identical number, so nothing
         // that exists today changes by one frame; the correction only takes over exactly where
         // the clamp lies. (setTextOverlayPlayhead corrects its own input the same way.)
-        absoluteMs = overlayClockMs(absoluteMs);
+        absoluteMs = drawnMoment(overlayClockMs(absoluteMs));
         try {
             syncGlAdjustmentPreview(absoluteMs);
         } catch (RuntimeException e) {
@@ -37048,24 +37067,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
 
+    /** Whether the composite had a picture on the screen when it last told its set. */
+    private boolean compositeWasUp;
+    /** While the composite's next plan is being made: what it tells then is that plan's. */
+    private boolean compositePlanning;
+
     /**
-     * What the composite takes is hidden here at once. What it gives back it still shows until its next frame, so its own view
-     * waits for that one: a title changed in its open drawer stood there twice, the old words under the new (STU-casedouble).
+     * What the composite gives back it still shows until its next frame, so its own view waits for that one: a title changed in its
+     * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes is hidden here at once; only in a
+     * project nobody has changed since it opened are both drawings surely the same, and there its own view stays until the composite
+     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). The composite's
+     * very first frame too: it can be one of the plan before the one that has the title.
      */
     private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
                                   @NonNull java.util.Set<String> ids) {
-        boolean told = compositeOverlays.equals(ids);
+        boolean told = compositeOverlays.equals(ids), up = composite.isPresented(), first = up && !compositeWasUp;
         compositeOverlays = new java.util.HashSet<>(ids);
-        if (!composite.isPresented() || ids.containsAll(hiddenOverlays)) {
+        compositeWasUp = up;
+        boolean same = !undoManager.hasChangedSinceOpen() && (objectDrawer == null || !objectDrawer.isShowing());
+        if (!up || !same && (first || ids.containsAll(hiddenOverlays))) {
+            composite.whenTaken(null, false);
             hideOverlays(ids);
             return;
         }
         if (told) return;       // on its way
-        java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
-        both.addAll(ids);
-        hideOverlays(both);
+        if (!same) {
+            java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
+            both.addAll(ids);
+            hideOverlays(both);
+        }
         // The composite is given its new plan later in this same turn: that plan's first frame is the one to wait for.
-        composite.whenDrawn(() -> hideOverlays(compositeOverlays));
+        composite.whenDrawn(() -> {
+            java.util.Set<String> still = new java.util.HashSet<>(hiddenOverlays);
+            still.retainAll(compositeOverlays);
+            hideOverlays(still);
+        });
+        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays), compositePlanning);
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */
@@ -37346,7 +37383,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
-        fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        compositePlanning = true;
+        try {
+            fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        } finally {
+            compositePlanning = false;
+        }
     }
 
     /**
@@ -52247,7 +52289,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         } else {
             item.getFrameTrack().put(
                     com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, firstEnabledCell(sheet)));
-            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), Long.MAX_VALUE);
+            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), com.fadcam.ui.faditor.model.AddedAtEnd.spriteEndMs(
+                    project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs), IMAGE_CLIP_DURATION_MS));
         }
         assignSpriteToFreeLane(item);   // STU-8t
         project.getTimeline().addSpriteOverlay(item);

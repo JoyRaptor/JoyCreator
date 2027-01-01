@@ -30,6 +30,9 @@ public final class RiderPositions {
     /** Its lane: a layer pushed onto another in its lane goes to a lane of its own, and Undo brings it back (12-24). */
     private final Map<String, String> lanes = new HashMap<>();
 
+    /** Bookmarks and regions: a region a cut took away comes back whole. */
+    @Nullable private com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks;
+
     private RiderPositions() { }
 
     @NonNull
@@ -61,6 +64,7 @@ public final class RiderPositions {
             p.times.put(w.getId(), new long[]{w.getStartMs(), w.getEndMs(), 0L});
         }
         for (AudioCrossfade x : tl.getAudioCrossfades()) p.times.put(x.getId(), new long[]{x.getStartMs(), x.getEndMs(), 0L});
+        if (tl.marks().state() != null) p.marks = tl.marks().state().copy();
         return p;
     }
 
@@ -121,6 +125,7 @@ public final class RiderPositions {
         }
         if (moved > 0) tl.rebaselineLinkOffsets();
         restoreLanes(tl);
+        FilmMarks.putBack(tl.marks().state(), marks);
         return moved;
     }
 

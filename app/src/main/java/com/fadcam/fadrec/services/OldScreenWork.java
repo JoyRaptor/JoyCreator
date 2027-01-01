@@ -269,6 +269,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             Constants.EXTRA_SCREEN_PREVIEW_ENABLED,
             currentPreviewSurface != null && currentPreviewSurface.isValid()
         );
+        stateIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, recordingStartTime);
+        stateIntent.putExtra(Constants.INTENT_EXTRA_RECORDING_PAUSE_STARTED_AT, pauseStartTime);
         LocalBroadcastManager.getInstance(this).sendBroadcast(stateIntent);
     }
 

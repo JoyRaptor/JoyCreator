@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToLongFunction;
 
+import cc.joycreator.film.OldFilmLength;
 import cc.joycreator.film.RealFilmLength;
 
 /**
@@ -352,6 +353,153 @@ public class FilmEndTest extends EdgeChecks {
             close(a);
             second(null);
         });
+    }
+
+    // ---- CAP-lengthback: the end that was cut off before the mend
+
+    /** What the app read, before the mend, of a take of 5.2 s that stopped on one picture (emulator run 53055874730). */
+    private static final long SHORT = 4468;
+    private static final String ASKS = "The end of a film was cut off", BACK = "Put it back", LEAVE = "Leave it";
+
+    /** A project with both faults: one question; closed unanswered it comes again; the ends come back, what follows moves along, one Undo. */
+    @Test public void eTheEndComesBack() {
+        step("put back", () -> {
+            File take = film(true, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
+            long wrong = SHORT, wrong2 = wrong(other), real = RealFilmLength.of(app, take, Uri.fromFile(take)), real2 = really(other);
+            check(wrong(take) == SHORT, "the app knows what it once read: " + wrong(take));
+            check(real - wrong > 500 && wrong2 > 0 && real2 - wrong2 > 500, "both were read short before: " + wrong + " of " + real + " ms, " + wrong2 + " of " + real2);
+            String id = keep(cut(take, wrong, other, wrong2));
+
+            FaditorEditorActivity a = editor(id);
+            check(Emu.find(ASKS, 60_000) != null, "it asks");
+            shot("back-asks");
+            back();
+            Emu.sleep(1500);
+            check(Emu.find(ASKS, 5000) == null, "it asks once for both");
+            close(a);
+            Clip c = new ProjectStorage(app).load(id).getTimeline().getClip(0);
+            check(c.getSourceDurationMs() == wrong && c.getOutPointMs() == wrong, "opened and saved without an answer, the wrong length is still there to be found: " + c.getSourceDurationMs());
+
+            a = editor(id);
+            Timeline t = timeline(a);
+            long title = starts(t), one = t.getAudioClips().get(0).getOffsetMs(), two = t.getAudioClips().get(1).getOffsetMs();
+            Emu.tapText(BACK, 60_000);
+            Emu.sleep(5000);
+            shot("back-put");
+            long more = real - wrong + real2 - wrong2;
+            check(t.getClip(0).getOutPointMs() == real && t.getClip(1).getOutPointMs() == real2, "both end where their films do: " + t.getClip(0).getOutPointMs() + ", " + t.getClip(1).getOutPointMs());
+            check(t.getClip(2).getOutPointMs() == 2000, "one trimmed by hand keeps its end: " + t.getClip(2).getOutPointMs());
+            check(starts(t) == title + more, "the title after them went along by " + more + ": " + title + " to " + starts(t));
+            check(t.getAudioClips().size() == 2 && t.getAudioClips().get(0).getOffsetMs() == one + real - wrong && t.getAudioClips().get(1).getOffsetMs() == two + more
+                    && t.getAudioClips().get(0).getOffsetMs() + 1500 <= t.getAudioClips().get(1).getOffsetMs(), "the sound laid right after the cut, and the last one, went with their clips: "
+                    + t.getAudioClips().get(0).getOffsetMs() + ", " + t.getAudioClips().get(1).getOffsetMs());
+            Object undo = get(a, "undoManager");
+            check(((Number) call(undo, "getUndoCount")).intValue() == 1, "one Undo step: " + call(undo, "getUndoCount"));
+            FaditorEditorActivity on = a;
+            ui(() -> call(on, "performUndo"));
+            Emu.sleep(3000);
+            check(t.getClip(0).getOutPointMs() == wrong && t.getClip(1).getOutPointMs() == wrong2 && starts(t) == title
+                    && t.getAudioClips().get(0).getOffsetMs() == one && t.getAudioClips().get(1).getOffsetMs() == two, "one Undo takes it back");
+            close(a);
+        });
+    }
+
+    /** "Leave it" is kept in the project's own file: read anew, it does not ask again. */
+    @Test public void fLeftIsLeft() {
+        step("left", () -> {
+            File take = film(false, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
+            long wrong = SHORT, wrong2 = wrong(other);
+            String id = keep(cut(take, wrong, other, wrong2));
+            FaditorEditorActivity a = editor(id);
+            Emu.tapText(LEAVE, 60_000);
+            Emu.sleep(2000);
+            close(a);
+            check(end(id, 0) == wrong && end(id, 1) == wrong2, "left as it was: " + end(id, 0) + ", " + end(id, 1));
+            a = editor(id);
+            check(Emu.find(ASKS, 25_000) == null, "it does not ask again");
+            shot("left");
+            check(timeline(a).getClip(0).getOutPointMs() == wrong, "and the end is where it was left: " + timeline(a).getClip(0).getOutPointMs());
+            close(a);
+        });
+    }
+
+    /** A clip that ran past its film's end: cut, put back by Undo, cut again at the next opening. Nothing of the film is missing, so nobody offers to put an end back. */
+    @Test public void iNoEndToPutBack() {
+        step("no end to put back", () -> {
+            File take = film(true, 50, 0, 5.2, 3.5);        // one that was read short before, so the question knows the film
+            check(wrong(take) == SHORT, "it was read short before: " + wrong(take));
+            FaditorProject p = new FaditorProject("TEST film end none to put back");
+            p.getTimeline().addClip(new Clip(Uri.fromFile(take), 8200));
+            second(u -> 5200);
+            String id = keep(p);
+            for (int visit = 1; visit <= 2; visit++) {
+                FaditorEditorActivity a = editor(id);
+                check(until(60_000, () -> {
+                    try { return ui(() -> timeline(a).getClip(0).getOutPointMs() == 5200); } catch (Exception e) { return false; }
+                }), "visit " + visit + ": it is cut to its film");
+                check(Emu.find(ASKS, 20_000) == null, "visit " + visit + ": nobody offers to put an end back");
+                ui(() -> call(a, "performUndo"));
+                Emu.sleep(2000);
+                close(a);
+                check(end(id, 0) == 8200, "visit " + visit + ": Undo is what was saved: " + end(id, 0));
+            }
+            FaditorEditorActivity a = editor(id);
+            check(Emu.find(ASKS, 20_000) == null, "left cut: nobody offers to put an end back");
+            close(a);
+            FaditorEditorActivity b = editor(id);
+            check(Emu.find(ASKS, 20_000) == null, "opened with the cut saved: nobody offers it either");
+            check(timeline(b).getClip(0).getOutPointMs() == 5200, "and it ends where its film does: " + timeline(b).getClip(0).getOutPointMs());
+            close(b);
+            second(null);
+        });
+    }
+
+    /** Both clips cut by the fault, one of the first film trimmed by hand, and a last one with a title and a sound; a sound stands right after the first cut. */
+    private FaditorProject cut(File take, long wrong, File other, long wrong2) {
+        FaditorProject p = new FaditorProject("TEST film end back");
+        Timeline t = p.getTimeline();
+        t.addClip(new Clip(Uri.fromFile(take), wrong));
+        t.addClip(new Clip("TEST-other", Uri.fromFile(other), wrong2 - 4000, wrong2, wrong2));
+        t.addClip(new Clip("TEST-trimmed", Uri.fromFile(take), 0, 2000, wrong));
+        Clip still = new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 3000);
+        still.setSourceDurationMs(3_600_000L);
+        still.setImageClip(true);
+        t.addClip(still);
+        TextOverlayItem title = new TextOverlayItem("over the last", 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+        title.setTimeRange(wrong + 6300, wrong + 7800);
+        t.addTextOverlay(title);
+        for (long at : new long[]{wrong, wrong + 6400}) {
+            AudioClip s = new AudioClip(Uri.fromFile(take), 1500);
+            s.setLabel("TEST " + at);
+            s.setOffsetMs(at);
+            s.setLayerId("audio");
+            t.addAudioClip(s, false);
+        }
+        return p;
+    }
+
+    private File asset(String name) throws Exception {
+        File f = new File(app.getFilesDir(), "TEST-film-end-" + files.size() + "-pieces.mp4");
+        files.add(f);
+        noCopy(f);
+        try (java.io.InputStream in = Emu.ins().getContext().getAssets().open(name); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
+            byte[] some = new byte[1 << 16];
+            for (int n; (n = in.read(some)) > 0; ) o.write(some, 0, n);
+        }
+        f.setLastModified(System.currentTimeMillis() - 600_000);
+        return f;
+    }
+
+    /** What the app said of it when it was wrong, 0 when it never was. */
+    private long wrong(File f) throws Exception {
+        OldFilmLength l = OldFilmLength.of(app, f, Uri.fromFile(f));
+        for (long ms = 1; l != null && ms < l.trueMs; ms++) if (l.cut(ms)) return ms + 2;     // it is known to within 2 ms
+        return 0;
+    }
+
+    private long really(File f) throws Exception {
+        OldFilmLength l = OldFilmLength.of(app, f, Uri.fromFile(f));
+        return l == null ? 0 : l.trueMs;
     }
 
     // ---- helpers

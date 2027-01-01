@@ -102,6 +102,7 @@ STUDIO_SUITES="$STUDIO_SUITES oldtaketimes" # AUD-old: screen recordings from be
 STUDIO_SUITES="$STUDIO_SUITES oldfilm" # AUD-old: the repair of an old recording, stopped, out of room, on a film in many pieces (own line)
 STUDIO_SUITES="$STUDIO_SUITES voicesides" # voice clean-up: a voice on one side, sides that cancel out, nothing over full scale into the de-esser (own line)
 STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pauses, when a sound was heard, one 0 for pictures and sound (own line)
+STUDIO_SUITES="$STUDIO_SUITES screensound" # CAP-screensound: 54 minutes of a screen recording's sound, no click lost or out of its place (own line)
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
 STUDIO_SUITES="$STUDIO_SUITES stretch longtalk" # W1-P014: cutting a recording and putting pieces back; a 20 minute talk in 300 pieces saves within 512 MB (own line)

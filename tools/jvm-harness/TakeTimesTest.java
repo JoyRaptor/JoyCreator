@@ -393,6 +393,12 @@ public final class TakeTimesTest {
         feed(z, 700_000, 90, 0, 170, 0, 30);
         check(f.picture(0) == 0 && f.sound(33) == 33 * 21_333 - 700_000 && f.sound(32) == -1, "sound began 0.7 s before the picture: the film begins with the picture, and they stay together");
         check(f.forward() && f.pictures.size() == 90, "every picture is there, in order");
+        check(z.hasSound(), "that film has sound");
+        f = new File();
+        z = new TakeZero(true, f);
+        feed(z, 400_000, 30, 0, 16, 0, 30);
+        z.finish();
+        check(f.sounds.isEmpty() && f.pictures.size() == 30 && !z.hasSound(), "all its sound came before the first picture: a film without sound, and it knows");
         f = new File();
         z = new TakeZero(true, f);
         feed(z, 100_000, 90, 400_000, 100, 0, 30);
@@ -415,7 +421,7 @@ public final class TakeTimesTest {
         z = new TakeZero(true, f);
         z.add(true, 0, id(0), 9_000_000, 0, true, 0);
         z.finish();
-        check(f.picture(0) == 0, "one picture and no sound: a film");
+        check(f.picture(0) == 0 && !z.hasSound(), "one picture and no sound: a film");
         f = new File();
         z = new TakeZero(false, f);
         z.add(true, 0, id(0), 9_000_000, 0, true, 0);

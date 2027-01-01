@@ -38,6 +38,8 @@ final class FragmentedMp4MuxerWrapper implements FilmFile {
 
     @Override public void stop() { }
 
+    @Override public boolean hasSound() { return false; }
+
     @Override public void release() { }
 
     @Override public void releaseLater() { }

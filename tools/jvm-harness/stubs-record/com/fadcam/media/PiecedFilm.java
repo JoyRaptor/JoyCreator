@@ -80,6 +80,8 @@ final class PiecedFilm implements FilmFile {
 
     @Override public void stop() { stopped = true; }
 
+    @Override public boolean hasSound() { return false; }
+
     @Override public void release() { released = true; }
 
     @Override public void releaseLater() {

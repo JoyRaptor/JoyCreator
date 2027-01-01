@@ -528,6 +528,7 @@ public class ProjectStorage {
     /** The project, from its newest save that can be read; null when there is none. */
     @Nullable
     public FaditorProject load(@NonNull String projectId) {
+        com.fadcam.ui.faditor.gif.HalfFilms.sweep(new File(getProjectDir(projectId), "assets"));
         return loadFromDisk(projectId, true);
     }
 
@@ -1795,6 +1796,7 @@ public class ProjectStorage {
         JsonObject clipJson = new JsonObject();
         clipJson.addProperty("id", clip.getId());
         clipJson.addProperty("sourceUri", toStorageUri(projectDir, clip.getSourceUri().toString()));
+        if (clip.getGif() != null) clipJson.addProperty("gif", toStorageUri(projectDir, clip.getGif().toString()));
         clipJson.addProperty("imageClip", clip.isImageClip());
         clipJson.addProperty("inPointMs", clip.getInPointMs());
         clipJson.addProperty("outPointMs", clip.getOutPointMs());
@@ -2327,6 +2329,7 @@ public class ProjectStorage {
         if (hasValue(clipObj, "imageClip")) {
             clip.setImageClip(clipObj.get("imageClip").getAsBoolean());
         }
+        if (hasValue(clipObj, "gif")) clip.setGif(fromStorageUri(projectDir, clipObj.get("gif").getAsString()));
         // STU-5c (code review D11): a saved end past the film's real length (an older save, a source that turned out
         // shorter) played that extra stretch in the editor while the export cut the clip at the film's end, so
         // everything after it ran early in the file. Hold the end to the film here, exactly as the export does.

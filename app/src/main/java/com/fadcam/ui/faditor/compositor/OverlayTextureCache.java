@@ -93,6 +93,7 @@ public final class OverlayTextureCache {
         sb.append(t.isBold()).append(',').append(t.isItalic()).append(',').append(t.isUnderline()).append('|');
         sb.append(t.getTextCase()).append('|');
         sb.append(t.getTextAlign()).append('|');
+        sb.append(t.getWrapEm()).append(t.isFitWidth()).append('|');
         sb.append(t.getColorInt()).append('|');
         sb.append(t.getStrokeColorInt()).append('|');
         sb.append(t.getShadowColorInt()).append('|');

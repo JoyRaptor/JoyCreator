@@ -314,14 +314,19 @@ abstract class StateWalkManyCuts {
         long behind = 0, behindUnder = 0;
         if (due < 50) throw new AssertionError("NOTHING PROVEN: only " + due + " white points in the title's own picture");
         StringBuilder wrong = new StringBuilder();
-        for (int go = 0; go < 5 && (on < 2 || before < 2); go++) {
+        for (int go = 0; go < 6 && (on < 2 || before < 2); go++) {
+            // Each look costs an emulator half a second, in which its film falls further behind: so once enough is seen before the title,
+            // it plays over the last jump unwatched and is then looked at once in a while.
+            boolean seldom = before >= 2;
             h.letGo();
             h.playhead(go % 2 == 0 ? 0 : 2100);
             Look.sleep(1500);
             View play = h.a.findViewById(R.id.btn_play_pause);
             Look.main(play::performClick);
             try {
+                for (int i = 0; i < 150 && seldom && head() < TITLE + 1000; i++) Look.sleep(100);
                 for (int i = 0; i < 80; i++) {
+                    if (seldom && i > 0) Look.sleep(900);
                     long head = head();
                     if (head > filmA - 50) break;
                     Bitmap b = h.glance();

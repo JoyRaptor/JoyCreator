@@ -1316,16 +1316,24 @@ public class FxPreviewTextureView extends TextureView
     private final Handler main = new Handler(android.os.Looper.getMainLooper());
 
     /**
-     * The z-ordered composite plan — every visible PiP and adjustment layer, interleaved.
-     * Immutable, so a plain volatile handoff to the GL thread is enough; null when the chain
-     * composites nothing (the staged video, plus any grade, still renders — the passthrough a
-     * plain project sees).
+     * The look of the clip under the playhead: its colour table (STU-lookprev: Warm, Cool, a pack's grade) and its sliders, null
+     * where it has none. Its effect cards are in the plan; a look chosen in the Filter sheet has its sliders there too.
      */
-    @Nullable private volatile CompositePlan plan;
-    /** The clip grade, or null when the clip under the playhead has none. */
-    @Nullable private volatile Grade grade;
-    /** STU-lookprev: the colour table of the playhead clip's look, or null; see {@link #setLook}. */
-    @Nullable private volatile com.fadcam.ui.faditor.effects.LookTablePass.Look look;
+    public record ClipLook(@NonNull String clipId, @Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look table,
+                           @Nullable Grade grade) {}
+
+    /**
+     * The z-ordered composite plan — every visible PiP and adjustment layer, interleaved; null when the chain composites
+     * nothing (the staged video, plus any grade, still renders — the passthrough a plain project sees) — and the clip's look.
+     */
+    private record Scene(@Nullable CompositePlan plan, @Nullable ClipLook look) {}
+
+    /**
+     * What the next frame is composed of. ONE value (STU-lookhalf): table and cards handed over one after the other, a frame drawn
+     * in between had the new clip's table under the old clip's sliders, a colour of neither look. So it is written in one place and
+     * {@link #drawFrame} reads it once. Immutable, so a plain volatile handoff to the GL thread is enough.
+     */
+    @NonNull private volatile Scene scene = new Scene(null, null);
     /** GL thread: its table and shader, made at the first look. */
     @Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
     /**
@@ -1671,11 +1679,15 @@ public class FxPreviewTextureView extends TextureView
      * <p>Safe from the main thread at any time; push every tick rather than on change. Resolving
      * is cheap, and gating it on "did anything change" is how a keyframed parameter quietly stops
      * animating.</p>
+     *
+     * @param look the look of the clip under the playhead, null without a clip. It runs BEFORE the adjustment layers, which is
+     *             where the export chain puts it (ExportManager:2560 against :2789): a layer grades what the clip's look already
+     *             produced. The table is drawn before the sliders and the clip's effect cards, the one order the film has.
      */
-    public void setCompositePlan(@Nullable CompositePlan next) {
+    public void setCompositePlan(@Nullable CompositePlan next, @Nullable ClipLook look) {
         plansSet++;
         if (next != null) next.number = plansSet;
-        plan = next;
+        scene = new Scene(next, look);
         requestFrame();
     }
 
@@ -1709,25 +1721,6 @@ public class FxPreviewTextureView extends TextureView
         requestFrame();   // the inputs are built on the GL thread, inside the next draw
     }
 
-    /**
-     * The colour grade for the clip under the playhead, or null for none.
-     *
-     * <p>Runs BEFORE the adjustment layers, which is where the export chain puts it
-     * (ExportManager:2560 against :2789) — a layer grades what the clip grade already produced,
-     * not the raw decode.</p>
-     */
-    public void setGrade(@Nullable Grade g) {
-        grade = g;
-        requestFrame();
-    }
-
-    /**
-     * STU-lookprev: the colour table of the look on the clip under the playhead (Warm, Cool, a pack's grade), or null for
-     * none. Drawn before {@link #setGrade}'s sliders and the clip's effect cards, the one order the film has:
-     * the table, then the cards, and the sliders are cards there. Asks for no frame: the editor says it just before the sync that
-     * gives the grade, and that one does.
-     */
-    public void setLook(@Nullable com.fadcam.ui.faditor.effects.LookTablePass.Look l) { look = l; }
 
     /**
      * The crop the chain must apply to the base frame, or null for none.
@@ -2508,14 +2501,16 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
+            final Scene now = scene;   // once for the whole frame: its plan and its look are of one moment
+            final CompositePlan cp = now.plan();
             // A playing frame works at the size it is shown at, a playing blurred frame at the
             // STU-7j gate, a paused one at the source's; see PreviewWorkSize.
             boolean shutterPlaying = motionPlaying && motionClockActive && motionFrame != null
-                    && drawsShutter(plan);
+                    && drawsShutter(cp);
             // Footage motion blur keeps its trail rings at the source's size, so its playing
             // trail and the resting trail it leaves on pause stay one picture.
             int[] work = PreviewWorkSize.choose(vw, vh, surfaceW, surfaceH, previewPlaying,
-                    shutterPlaying, degraded || motionReadback != null || remembersFrames(plan)
+                    shutterPlaying, degraded || motionReadback != null || remembersFrames(cp)
                             || fastFootage != null);
             int pairPass = sizePairPass;
             if (com.fadcam.BuildConfig.DEBUG && pairPass != 0) {
@@ -2536,7 +2531,6 @@ public class FxPreviewTextureView extends TextureView
 
             // 1 — OES into an ordinary 2D texture, decoder transform applied once.
             FastFootageExposure footage = fastFootage;
-            CompositePlan cp = plan;
             AvatarShutter avatar = cp != null && cp.rungs.size() == 1 ? cp.rungs.get(0).avatar : null;
             boolean avatarBase = !degraded && motionFrame != null && footage == null
                     && avatar != null && avatar.nativeBase()
@@ -2558,8 +2552,8 @@ public class FxPreviewTextureView extends TextureView
 
             // 2 — the CLIP grade, before any composited item, exactly as the export chain
             //     orders them (ExportManager:2560 against the PiP block at :2714).
-            Grade g = grade;
-            var table = look;
+            Grade g = now.look() == null ? null : now.look().grade();
+            var table = now.look() == null ? null : now.look().table();
             boolean graded = !degraded && g != null && g.rendersAnything();
             boolean looked = !degraded && table != null && lookReady(table);
             if (looked) {

@@ -62,6 +62,8 @@ public final class BlendHeadSound {
     private long jumpedAt;
     /** Where it waits for the film, in ms from the clip's start, or -1. */
     private long waitsAt = -1;
+    /** Where the film was when it last played here: somewhere else now means that the playhead was moved. */
+    private long lastInMs = Integer.MIN_VALUE;
     /** Grows by what it was late: some phones are slower. */
     private long leadMs = LEAD_MS;
     /** Twice as much after each jump in one transition: where the phone cannot keep up, a sound a little late is better than one in pieces. */
@@ -144,6 +146,8 @@ public final class BlendHeadSound {
         float speed = sound.getSpeed();
         long lengthMs = PreviewClock.editorSpan(speed, sound.getOutPointMs() - sound.getInPointMs());
         if (inMs >= lengthMs) return;   // it ends there by itself
+        boolean moved = !playing && waitsAt < 0 && Math.abs(inMs - lastInMs) > OFF_MS;
+        lastInMs = inMs;
         if (playing && !player.isPlaying()) return;   // it is filling up, or through
         long now = SystemClock.uptimeMillis();
         if (waitsAt >= 0) {
@@ -170,7 +174,9 @@ public final class BlendHeadSound {
             }
             halt();
             long ahead = Math.min(inMs + leadMs, lengthMs - 1);
-            player.seekTo(sound.getInPointMs() + PreviewClock.mediaSpan(speed, ahead));
+            // Too far on, it waits in its place for the film: sent back, it would say those words a second time.
+            if (!moved && wasOffMs > 0 && wasOffMs <= MOST_LEAD_MS) ahead = inMs + wasOffMs;
+            else player.seekTo(sound.getInPointMs() + PreviewClock.mediaSpan(speed, ahead));
             jumpedAt = now;
             waitsAt = ahead;
         } else if (!playing) {

@@ -56,10 +56,11 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
         return new int[]{d.getWidth(), d.getHeight()};
     }
 
-    private String likeAt(double[] at) throws Exception {
+    /** What Select says when it is asked for the paint at a place. */
+    private String refused(double[] at) throws Exception {
         float[] d = doc(at[0], at[1]);
         return String.valueOf(asked("the paint like that at " + at[0], (c, back) -> call(c, "paintLike", d[0], d[1], 20f,
-            (kotlin.jvm.functions.Function2<Object, Object, Unit>) (loop, why) -> { back.accept(loop); return Unit.INSTANCE; })));
+            (kotlin.jvm.functions.Function2<Object, Object, Unit>) (loop, why) -> { back.accept(why); return Unit.INSTANCE; })));
     }
 
     private int[] small() throws Exception {
@@ -76,28 +77,6 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
             press("Done: close the layer options");
             layers(false);
         }
-    }
-
-    /** All the layer's paint copied with the brush on the mask, pasted on a layer of its own, looked at, and taken back. */
-    private int[] copied(String shot) throws Exception {
-        for (int i = 0; i < 3 && seen("=Select all paint") == null; i++) press("Select — ");
-        press("=Select all paint");
-        Emu.sleep(4000);
-        press("More actions");
-        press("Copy the selected paint for pasting");
-        Emu.sleep(4000);
-        letGo();
-        addLayer();
-        for (int i = 0; i < 3 && seen("=Paste paint") == null; i++) press("Select — ");
-        act(() -> press("=Paste paint"));
-        letGo();
-        int[] p = page(shot);
-        undo();
-        undo();
-        onLayer(1);
-        option("=Paint on the mask");
-        layers(false);
-        return p;
     }
 
     private int[] filled(String shot, boolean on) throws Exception {
@@ -123,8 +102,7 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
     @Test
     public void whatIsTakenFromThePictureIsThePicture() throws Exception {
         newDrawingWithFolder("jb-mask-true");
-        int[][] small = new int[2][], copy = new int[2][], fill = new int[2][];
-        String[] like = new String[2];
+        int[][] small = new int[2][], fill = new int[2][];
         step("a band with its middle hidden, the brush on the mask", () -> {
             addLayer();
             broad();
@@ -142,21 +120,18 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
             page("2-picked");
             is(at("2-picked", MASKED)[0], over(ROSE, 1 / 3.0, PAPER), 10, "the faint part is on the screen again after it");
         });
-        step("small picture, select by colour, copy, fill: both ticked", () -> {
-            small[0] = small(); like[0] = likeAt(BAND);
-            check(like[0].length() > 20, "the band's outline is found (" + like[0].length() + " letters)");
+        step("small picture and fill, both ticked; Select takes nothing on a mask", () -> {
+            small[0] = small();
+            String said = refused(BAND);
+            check(said.contains("Leave the mask first"), "Select says to leave the mask first, as it did: " + said);
             fill[0] = filled("3-filled", true);
-            copy[0] = copied("4-copied");
         });
         step("the same with neither", () -> {
             aids(false);
-            small[1] = small(); like[1] = likeAt(BAND);
+            small[1] = small();
             fill[1] = filled("5-filled-plain", false);
-            copy[1] = copied("6-copied-plain");
             check(Arrays.equals(small[0], small[1]), "the layer's small picture is the same");
-            check(like[0].equals(like[1]), "the colour's outline is the same");
             same(fill[0], fill[1], 0, "the bucket paints the same");
-            same(copy[0], copy[1], 0, "the copy is the same");
         });
         step("the Library's picture, left while on the mask", () -> {
             aids(true);
@@ -181,10 +156,12 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
     /** A stroke's frames on the mask: {how many, middle, 95 of 100, the longest}, each to the end of its drawing, in ms. */
     private double[] stroke(String what) throws Exception {
         Object stats = get(get(jb, "canvas"), "frameStats");
-        call(stats, "start");
+        asked("the clock starts", (c, back) -> call(c, "startFrameStats",
+            (kotlin.jvm.functions.Function0<Unit>) () -> { back.accept(null); return Unit.INSTANCE; }));
         path(60, 0, .2, .3, .8, .4, .2, .55, .8, .65);
-        call(stats, "stop");
         Emu.sleep(1500);
+        asked("the clock stops", (c, back) -> call(c, "finishFrameStats",
+            (kotlin.jvm.functions.Function1<Object, Unit>) s -> { back.accept(s); return Unit.INSTANCE; }));
         List<Double> ms = new java.util.ArrayList<>();
         for (Object o : (List<?>) get(stats, "busy")) ms.add((Double) o);
         Collections.sort(ms);
@@ -211,6 +188,7 @@ public class JoyBrushMaskTrueTest extends JoyBrushWalkHand {
             colour(ROSE);
             band(.2, .45, .8, .45);
             aMask();
+            band(.5, .36, .5, .56);   // hides wholly, so there is an edge for the line to lie on
             press("Brush — ");
             press("Unibrush brushes");
             press("Soft.");

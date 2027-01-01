@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 529 points**
+**Total open: 526 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 152 |
+| Studio | 149 |
 | JoyBrush | 90 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **529** |
+| **Total** | **526** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (152)
+## Studio (149)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -149,7 +149,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
-| STU-undotitle | GROUP B. SEEN 1-1 on the landed app (53112554219): paused with the title's drawer open, after Undo the title is not drawn on the picture, its words are right; a short title does it. Not known: Redo, drawer closed, seek, play, EXPORT, since when. Likely the GL preview's hand-over that STU-openlook changes. Up if the film lacks it, 1 if the first touch brings it back | 2 | Surface, 1-1 | Surface |
+| STU-undotitle | GROUP B. Undo with the keyboard up: the title is nowhere on the PREVIEW for 0.4 to 3 s on emulators and comes back by itself; the exported film has it every time (53116805516, 53116173043). Cause: handOverOverlays hides its own view before the GL preview has drawn it. Mend written: a plain title or picture keeps its own view until then; what has a key, mask, blend or effect is hidden at once, also in a project just opened (there STU-openlook may show it raw, by reading). Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
 | STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
 | STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes | 2 | Surface, 1-1 | Surface |
 | STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
@@ -164,8 +164,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-startdrag | MENDED and landed 1-1 (ec08bf1761): a film clip's start dragged in, titles, sounds, bookmarks and regions over it stay on their picture; Leave them is offered; one Undo. Left, Note 9: the same with a title, a sound and a bookmark over the clip, one Undo, in and out again; while playing | 1 | Surface, 12-31 | Surface |
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
 | STU-longtitle | STEP ONE LANDED 1-1 (f8dc05681d: only the fonts that changed are put back). Since STU-titleedge a letter typed into a long title is slow; now 500 letters in small capitals 233 ms (551 before step one), 50 letters 5.5, one font 0.55 (emulator). Left: step two, no fonts kept in the text. StateWalkTitleEdgeTest#aLetterInALongTitle (5,000 letters with line breaks, limit 16 ms: 15.0 to 39.2) is red now and then until then | 2 | Surface, 1-1 | Surface |
-| STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
-| STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
+| STU-endadd | MENDED and landed 1-1 (4443d6155a) with STU-botsound: a small video or one-picture sprite added at the film's very end is in the exported film, one Undo takes back both; Joybot's too, his small video with its sound. Left, Note 9: a small video at the very end, export, watch to the end, one Undo; the same with a sprite; Joybot's with sound, by ear. (One begun before the end and reaching past it is cut there, as ruled; an older app drops the mark at its next save) | 1 | Surface, 12-31 | Surface |
 | STU-joybotcuts | MEASURED 1-1: ONE cut by Joybot inside a clip is enough: titles and sounds later in the same clip stand off their word by the length cut out (five cuts: 4.7 s); bookmarks and the next clip are right, cuts by hand (struck words, Clean) and "cut the fillers" too. Mend written: the same map as Clean. Right after STU-startdrag | 2 | Surface, 1-1 | Surface |
 | STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
@@ -1611,3 +1610,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-opensaves landed, stays 1 for the Note 9. Total 528
 - 2027-01-01 STU-startdrag landed, 2 to 1; new STU-bunchcut +1, STU-missingback +1. Total 529
 - 2027-01-01 STU-pipfilter landed with openlook, 3 to 1; new STU-holesread +2. Total 529
+- 2027-01-01 STU-endadd landed, 2 to 1, STU-botsound closed into it -1; STU-undotitle 2 to 1. Total 526

@@ -477,7 +477,8 @@ const HandKeys = (() => {
   function far(name, a) {
     const to = a && a.device; if (!to || to === 'here') return ask(name, a);
     // The drawer may ask for the places before the page has heard that this device is an older one.
-    if (!older.has(to)) return ask(name, a).then(r => name === 'files_home' && r ? { ...r, can: [...new Set([...(r.can || []), 'get'])] } : r).catch(e => { if (name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
+    // One that only could not answer just now is not older: it is asked again. And an older one may have been brought up to date since.
+    if (!older.has(to) || name === 'files_home') return ask(name, a).then(r => { older.delete(to); return r; }).then(r => name === 'files_home' && r ? { ...r, can: [...new Set([...(r.can || []), 'get'])] } : r).catch(e => { if (root.PortalExplorer.rules.soon(e.message) || name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
     return simple(to, name, a);
   }
   // Getting still goes by the names of the folders a device shares. A file the explorer shows by its full path is looked up there, and

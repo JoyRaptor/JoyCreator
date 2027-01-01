@@ -99,6 +99,8 @@
   // The steps back that are left when these cut jobs are carried on: theirs are dead, the new jobs bring their own.
   const kept = (undo, cuts) => [].concat(undo || []).filter(u => !cuts.some(c => c.undo === u));
   // No to carrying on, for now only: it may be asked again.
+  // A device that only does not answer at this moment: its way changes, or it wakes. What is shown of it stays, and it is asked again.
+  const soon = why => /cannot be reached right now|does not answer|is busy/.test(why || '');
   const later = why => /cannot be reached right now|still under way/.test(why || '');
   // What lies in Recently deleted goes by itself: when.
   const left = (until, now) => { const n = Math.ceil((until - now) / 864e5); return n < 1 ? 'goes today' : n === 1 ? '1 day left' : `${n} days left`; };
@@ -117,7 +119,7 @@
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { bunched, worded, groups, absent, joined, undoes, may, brings, shares, middle, left, cutoff, kept, later, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, unshared, size, when, length, shape, rows, ended };
+  const rules = { soon, bunched, worded, groups, absent, joined, undoes, may, brings, shares, middle, left, cutoff, kept, later, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, unshared, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -246,10 +248,11 @@
           const [d, t] = await Promise.all([this.call('files_list', { path, count }), this.call('files_folders', { path })]);
           if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: this.own(d.folders), levels: t.levels }); this.under.set(path, t.folders);
         } else { const d = await this.call('files_home', { count }), top = this.touch ? await this.kids('') : []; if (turn !== this.turn) return; this.took(d, top); }
-        this.draw(quiet); this.news(); if (at === 'here' && (this.trash || !path && !find)) this.swept();
+        this.tries = 0; this.draw(quiet); this.news(); if (at === 'here' && (this.trash || !path && !find)) this.swept();
       } catch (e) {
         if (turn !== this.turn) return;
-        if (!quiet) this.say(e.message); else if (path) { this.path = ''; this.load(); return; }   // the folder he was in has gone
+        if (quiet && at !== 'here' && soon(e.message) && (this.tries = (this.tries || 0) + 1) < 8) { clearTimeout(this.rl); this.rl = setTimeout(() => turn === this.turn && this.load(true), 1500); return; }
+        this.tries = 0; if (!quiet) this.say(e.message); else if (path) { this.path = ''; this.load(); return; }   // the folder he was in has gone
         if (at !== 'here' && !path && !this.air) { this.to('here'); this.host.redraw(); this.draw(); this.load(true); }   // a device that does not answer is not a page to stand on
       } finally { clearTimeout(slow); if (turn === this.turn) this.el.classList.remove('fx-slow'); }
     }

@@ -192,3 +192,8 @@ test('a tile without a name does not stop the list, and a folder tile has its na
   const src = fs.readFileSync(path.join(__dirname, '../windows/ui/explorer.js'), 'utf8');
   assert.match(src.slice(src.indexOf('    bunch(f) {'), src.indexOf('    ring(t) {')), /t\.stem = /);
 });
+
+test('a device that does not answer at this moment is not an older one, and its folder has not gone', () => {
+  for (const w of ['That device cannot be reached right now.', 'That device is busy. Try again in a moment.', 'GUN does not answer right now.']) assert.ok(R.soon(w), w);
+  for (const w of ['The Joy Portal on that device is too old for this.', 'That device does not count this one as yours.', 'That folder is no longer there', '', undefined]) assert.ok(!R.soon(w), String(w));
+});

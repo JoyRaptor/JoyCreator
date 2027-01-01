@@ -126,4 +126,6 @@
     <string name="studio_toast_slide_updated_re_rendering_in_background">سلاید تازه شو — په شاتني ډول بیا جوړېږي</string>
     <string name="studio_toast_couldn_t_apply_the_slide_edit">د سلاید سمون پلي نه شو</string>
     <string name="studio_toast_linked_pair_deleted">تړلې جوړه ړنګه شوه</string>
+    <string name="studio_reorder_all_clips">ټول کلیپونه بیا ترتیب کړئ</string>
+    <string name="studio_toast_reorder_needs_two_clips">د بیا ترتیبولو لپاره دویم کلیپ زیات کړئ</string>
 </resources>

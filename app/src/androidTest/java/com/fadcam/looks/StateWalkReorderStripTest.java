@@ -100,6 +100,41 @@ public final class StateWalkReorderStripTest {
         }
     }
 
+    /** One clip: the button for all clips is grey and says why, held and tapped. With a second clip, by Redo, it is as it was; Undo: grey. */
+    @Test public void oneClipIsGreyAndSaysWhy() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-grey")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            FaditorProject p = StateWalkFilmHand.project("reorder strip grey");
+            p.getTimeline().removeClip(1);
+            h.open(p);
+            int none = h.steps();
+            f.split(2000, 0);
+            int cut = h.steps();
+            String all = h.a.getString(R.string.studio_reorder_all_clips), why = h.a.getString(R.string.studio_toast_reorder_needs_two_clips);
+            f.tapClip(0, 700);
+            Look.sleep(1500);
+            h.press(h.a.findViewById(R.id.tool_move));
+            Look.sleep(900);
+            h.look.step("two-clips", () -> { h.look.shot("two"); reorderAll(h, false, all); });
+            h.look.step("one-clip", () -> { h.undoTo(none); Look.sleep(1000); h.look.shot("one"); reorderAll(h, true, why); });
+            h.look.step("held", () -> h.look.hold(h.a.findViewById(R.id.move_clip_reorder_all), 1200, () -> {
+                h.look.shot("held");
+                if (!written(why)) throw new AssertionError("the held button does not say '" + why + "'");
+            }));
+            h.look.step("tapped", () -> {
+                Look.sleep(4000);   // the held button's words are gone again
+                if (written(why)) throw new AssertionError("NOTHING PROVEN: the words of the held button are still there");
+                h.look.tap(h.a.findViewById(R.id.move_clip_reorder_all));
+                h.look.shot("tapped");
+                if (open(f)) throw new AssertionError("the Reorder window opened with one clip");
+                if (!written(why)) throw new AssertionError("the tapped button does not say '" + why + "'");
+            });
+            h.look.step("two-again", () -> { h.redoTo(cut); Look.sleep(1000); h.look.shot("two-again"); reorderAll(h, false, all); });
+            h.look.step("one-again", () -> { h.undoTo(none); Look.sleep(1000); reorderAll(h, true, why); });
+            h.end();
+        }
+    }
+
     /** The phone turned while the window is open, and the window opened on a turned phone. */
     @Test public void turned() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-turned")) {
@@ -181,6 +216,24 @@ public final class StateWalkReorderStripTest {
     private static void shut(StateWalkMaskHand h, StateWalkFilmHand f, String way) {
         if (open(f)) throw new AssertionError("the Reorder window is still open after " + way);
         tools(h, true, "after " + way);
+    }
+
+    /** The button for all clips: grey or not, and what it is called on hold and by a screen reader. */
+    private static void reorderAll(StateWalkMaskHand h, boolean grey, String name) {
+        View all = h.a.findViewById(R.id.move_clip_reorder_all);
+        String[] is = {null, null};
+        float[] alpha = {0};
+        Look.main(() -> { is[0] = String.valueOf(all.getTooltipText()); is[1] = String.valueOf(all.getContentDescription()); alpha[0] = all.getAlpha(); });
+        if (alpha[0] < 0.5f != grey) throw new AssertionError("the button for all clips is " + (grey ? "not grey" : "grey") + ", alpha " + alpha[0]);
+        if (!name.equals(is[0]) || !name.equals(is[1]))
+            throw new AssertionError("the button for all clips is called '" + is[0] + "' on hold and '" + is[1] + "' by a screen reader, not '" + name + "'");
+    }
+
+    /** Words in sight, not a button's spoken name. */
+    private static boolean written(String words) {
+        View[] hit = {null};
+        Look.main(() -> hit[0] = Look.first(v -> v instanceof android.widget.TextView && words.contentEquals(((android.widget.TextView) v).getText())));
+        return hit[0] != null;
     }
 
     private static int usable(StateWalkMaskHand h) {

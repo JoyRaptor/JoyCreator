@@ -1,0 +1,134 @@
+package com.fadcam.fadrec.ui;
+
+import static com.fadcam.fadrec.ui.HoverRig.byId;
+import static com.fadcam.fadrec.ui.HoverRig.shell;
+import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.os.SystemClock;
+import android.util.Log;
+
+import com.fadcam.Constants;
+import com.fadcam.R;
+import com.fadcam.media.FileLine;
+import com.fadcam.media.FragmentFileWriter;
+import com.fadcam.media.RecorderSays;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
+
+import org.junit.After;
+import org.junit.Before;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/** CAP-savedtoosoon: what {@link SavedTooSoonTest} and {@link SavedTooSoonScreenTest} share: it hears each time the strip begins to say "saved". */
+abstract class SavedTooSoonCase extends LeftAndBackCase {
+    private static final int SOON = 1, IN_TIME = 0;
+    /** Each time the strip began to say it: whether a film was still being written then. */
+    final List<Integer> said = Collections.synchronizedList(new java.util.ArrayList<>());
+    private volatile boolean stands;
+    long stopped;
+
+    private final LiveJobs.Listener hears = () -> {
+        LiveJobs.Job j = LiveStrip.JOBS.lead(SystemClock.elapsedRealtime());
+        boolean now = j != null && j.kind == LiveJobs.Kind.RECORDING && j.state == LiveJobs.State.DONE;
+        if (now && !stands) {
+            said.add(FileLine.allWritten() ? IN_TIME : SOON);
+            Log.i(TAG, "SAID SAVED | " + (stopped == 0 ? "before any Stop" : (SystemClock.elapsedRealtime() - stopped) + " ms after Stop") + " | all written " + FileLine.allWritten());
+        }
+        stands = now;
+    };
+
+    @Before public void listen() { LiveStrip.JOBS.addListener(hears); }
+
+    @After public void listenNoMore() {
+        LiveStrip.JOBS.removeListener(hears);
+        FragmentFileWriter.fullAfterForTest = -1;
+    }
+
+    void shortened() {
+        sleep(4000);
+        int told = Collections.frequency(RecorderSays.saidForTest, R.string.record_stopped_write_problem);
+        boolean card = says(word(R.string.library_recording_saved)) != null;
+        Log.i(TAG, "SHORTENED | told " + told + " | saved " + said + " | the card " + card + " | files " + fresh());
+        rig.shot(shot("shortened"));
+        assertEquals("called saved", "[]", said.toString());
+        assertTrue("the card says it is saved", !card);
+        assertEquals("told that it is shorter", 1, told);
+    }
+
+    int stop(int slow) throws Exception {
+        said.clear();
+        stopped = SystemClock.elapsedRealtime();
+        return end(slow);
+    }
+
+    void written(long ms) {
+        until("all is written", ms, FileLine::allWritten);
+        Log.i(TAG, "ALL WRITTEN | " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop | said so far " + said);
+    }
+
+    void once(String how) {
+        long end = SystemClock.elapsedRealtime() + 8000;
+        while (said.isEmpty() && SystemClock.elapsedRealtime() < end) sleep(100);
+        sleep(2000);
+        assertEquals(how + ": called saved (1 = while it was still being written, 0 = when it was)", "[0]", said.toString());
+    }
+
+    File mineToo() {
+        File f = only();
+        before.add(f);
+        mine.add(f);
+        return f;
+    }
+
+    void next() {
+        covered();
+        sleep(700);
+        tap(byId(R.id.capture_record));
+        until("the next take films", 40_000, () -> prefs.isRecordingInProgress() && !fresh().isEmpty());
+    }
+
+    void toScreen() {
+        Log.i(TAG, "SKIPPED: Android's question before a take of the screen: it is allowed beforehand, a script never answers it");
+        shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
+        walkIn();
+        mode(R.string.capture_ui_mode_screen_hint);
+    }
+
+    void screen() {
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        prefs.setScreenRecordingMuted(false);
+        toScreen();
+        hit(R.id.capture_record);
+        until("filming", 30_000, () -> prefs.isScreenRecordingInProgress() && clock() >= 5);
+    }
+
+    static Object work(Class<?> service) throws Exception {
+        Object thread = Class.forName("android.app.ActivityThread").getMethod("currentActivityThread").invoke(null);
+        for (Object s : ((Map<?, ?>) field(thread, "mServices")).values()) if (service.isInstance(s)) return field(s, "work");
+        throw new AssertionError("no " + service.getSimpleName());
+    }
+
+    /** Each recorder keeps it somewhere else. */
+    static FileLine line(Object in, int deep) throws Exception {
+        if (in instanceof FileLine) return (FileLine) in;
+        if (in == null || deep == 0) return null;
+        for (Class<?> c = in.getClass(); c != null && (c.getName().startsWith("com.fadcam") || c.getName().startsWith("cc.joycreator")); c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (f.getType().isPrimitive() || Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                FileLine found = line(f.get(in), deep - 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+}

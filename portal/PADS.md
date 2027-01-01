@@ -81,6 +81,16 @@ brought forward or opened from here.
 - AutoX brings nothing forward.
 - "Opens by itself with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
 
+**Films** (Kodi's pad, `padfilm.js`; asked of the engine, not built there yet). The page asks only while the pad is seen. An error to the first
+`film` means an older computer: the pad is then a plain remote. Kodi answers programs on its own computer by JSON-RPC without any setting.
+- `film {to, watch:true|false}` gives the event `film {to, title, sub, at, length, playing, wide, logo}` at once and whenever one of them changes
+  (`at` and `length` in ms, `at` also after a jump); nothing running: `film {to}` alone. `wide` is the fan art, `logo` the title art with a
+  clear ground (may be empty). Pictures are names in the phone's `/preview/`, as from `files_preview`; `wide` about 1080 wide.
+- `film {to, do:"seek", at}` (`Player.Seek`), `film {to, do:"play", id}` (`Player.Open`).
+- `film_find {to, words}` gives the event `film_find {to, words, items:[{id, name, sub, art}], error?}`: films and shows with the words in
+  their name, at most 60, `words` as they were asked; without words what was added last. `art` is the poster, about 360 wide.
+- Words, titles and pictures are never logged.
+
 **ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
 and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;
 the phone's engine keeps them in `brush-pictures/`, so they cross once. `brush_pick {to, id}` gives `brush_now`. In the computer
@@ -179,8 +189,8 @@ handle scrubs, `iflost` is on: a computer that loses the phone in the middle giv
   baseline, F, Tab, Ctrl+Tab, Ctrl+Alt+Shift+S, and R held to turn the view. Ctrl+/ and Ctrl+, are on the list of the web version only. Digits set
   a layer's opacity only while the Move tool or a selection tool is on.
 - *ZBrush:* turning with the right button needs right-click navigation switched on. Power (intensity) has no key.
-- *Kodi:* keys from its own `system/keymaps/keyboard.xml`. Escape leaves the library at once, Backspace goes up one folder. Search has no key;
-  its JSON-RPC (`GUI.ActivateWindow`, `Input.SendText`) could do it. Not tried with a real Kodi yet.
+- *Kodi:* keys from its own `system/keymaps/keyboard.xml`. Escape leaves the library at once, Backspace goes up one folder. The joystick
+  (`rush`) taps an arrow again and again, faster the further it leans; a tap on it is Enter. Not tried with a real Kodi yet.
 - *VLC:* A–B repeat has no key. *Media Center:* Repeat has none.
 - *After Effects:* Alt+Shift+P, S and R, and P, S and R alone, are from memory. *Krita:* so are Space, Ctrl+Space and Shift+Space with the mouse.
 

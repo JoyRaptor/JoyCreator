@@ -214,7 +214,7 @@
   const inkAll = () => { settleParts(); root.querySelectorAll('.p').forEach(ink); root.querySelectorAll('#pad .p.num').forEach(seat); };
 
   // ---------- parts
-  const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], ball: [], shift: [], ring: [], giz: [], txt: [], num: [], touch: [], mb: [],
+  const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right'], ['s', 'Tap does']], ball: [], shift: [], ring: [], giz: [], txt: [], num: [], touch: [], mb: [],
     loop: [['up', 'Turning right'], ['down', 'Turning left']], half: [['up', 'Sliding up'], ['down', 'Sliding down']], vol: [['up', 'Louder'], ['down', 'Quieter'], ['s', 'Tapping the speaker']], word: [['up', 'Sliding right'], ['down', 'Sliding left']], scr: [['up', 'Sliding right'], ['down', 'Sliding left'], ['s', 'Tap does']], mod: [['s', 'Holds']], ribbon: [], tips: [], brushes: [['s', 'Tapping a brush']], cross: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']],
     pile: [['up', 'The layer above'], ['down', 'The layer below'], ['right', 'Up, with Ctrl held'], ['left', 'Down, with Ctrl held']] };
   // The 3D handle is offered only where a program has a plug. Its keys ask once for each computer, like a pad's.
@@ -1033,6 +1033,16 @@
     } else { turn(q, d); if (p.sec) { q.sum += d / .04; const n = Math.trunc(q.sum) * p.sec, t = `${n < 0 ? '\u2212' : '+'}${Math.abs(n) >= 60 ? Math.floor(Math.abs(n) / 60) + ':' + String(Math.round(Math.abs(n) % 60)).padStart(2, '0') : +Math.abs(n).toFixed(2) + ' s'}`; if (p.t === 'half') q.el.say = t; else note(q, t); } }
   }
   const undrags = (q, keep) => { if (q.hear) q.hear({ handle: 'turn', axis: 'view', phase: keep ? 'keep' : 'undo', by: q.by || 0 }); if (q.dragging) { out.button(q.p.button, false); q.dragging.reverse().forEach(keyUp); q.dragging = null; } };
+  // One step at once, then again and again: near the middle two a second, at the edge fourteen. Another way begins anew.
+  function rushes(q) {
+    const a = Math.abs(q.u), b = Math.abs(q.v), m = Math.hypot(q.u, q.v), way = m < .3 ? '' : q.way && m > .3 && Math.abs(a - b) < .18 ? q.way : a > b ? q.u > 0 ? 'right' : 'left' : q.v > 0 ? 'down' : 'up';
+    if (way === (q.way || '')) return;
+    clearTimeout(q.t); q.way = way;
+    if (!way || !(q.p[way] || []).length) return;
+    q.ran = 1;
+    const go = first => { does(q, way); q.t = setTimeout(go, Math.max(first === true ? 260 : 0, 480 - 410 * Math.min(1, Math.max(0, (Math.hypot(q.u, q.v) - .3) / .65)))); };
+    go(true);
+  }
   // A cross repeats, as an arrow key on a keyboard does.
   function leans(q, e) {
     const R = q.b.width / 2, u = (e.clientX - q.b.left - R) / R, v = (e.clientY - q.b.top - q.b.height / 2) / (q.b.height / 2), m = Math.max(1, Math.hypot(u, v)), way = Math.hypot(u, v) < .25 ? '' : Math.abs(u) > Math.abs(v) ? u > 0 ? 'right' : 'left' : v > 0 ? 'down' : 'up';
@@ -1253,7 +1263,7 @@
     if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = clicked(q, 'er', Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a))); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
     if (p.t === 'giz') window.PadHandle.move(q, e);
     if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; q.says(i); [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }
-    if (p.t === 'stick') { const R = q.b.width / 2, m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (!p.mouse) lean(q, q.u, q.v); }
+    if (p.t === 'stick') { const R = Math.min(q.b.width, q.b.height) / (p.rush ? 3.2 : 2), m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (p.rush) rushes(q); else if (!p.mouse) lean(q, q.u, q.v); }
   });
   function lift(e) {
     if (building() && e.clientX != null) { bd.up(e); return; }
@@ -1281,7 +1291,7 @@
       else if (p.t === 'giz') { window.PadHandle.up(q, up); el.classList.remove('oh'); }
       if (p.t === 'btn') { lifted(q, up); if (up) took_(q); } else clearInterval(q.t);
       if (p.t === 'mb') out.button(p.button || 'left', false);
-      if (p.t === 'stick' && !p.mouse) lean(q, 0, 0);
+      if (p.rush) { clearTimeout(q.t); if (up && !q.way && !q.ran && !q.moved && p.s.length) does(q, 'steps'); } else if (p.t === 'stick' && !p.mouse) lean(q, 0, 0);
       if (p.t === 'shift' && p.stay) { /* it stays as it is */ }
       else if (p.t === 'shift') { if (up && !q.used && !q.was && Date.now() - q.since < 280) shift(1, 1); else shift(0); }
       else { for (const k in at) if (at[k].p && at[k].p.t === 'shift') at[k].used = 1; if (S.once && p.t === 'btn') shift(0); }

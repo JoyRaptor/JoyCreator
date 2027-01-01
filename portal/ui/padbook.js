@@ -37,7 +37,9 @@
     // taper, clicks, and which ball or handle.
     'n', 'tk', 'tp', 'len', 'turn', 'sn', 'kind',
     // ZBrush's brushes: `new` stands there when its computer tells them, `old` when not, and the `key` wears the one he has.
-    'brush'];
+    'brush',
+    // A joystick that taps its key again and again, the further it leans the faster; `s` is a tap on it at rest.
+    'rush'];
   const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial', touch: 'touch', mb: 'mouse', num: 'number' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
   // Fields this page does not change yet: they are carried through as they came.
   const OTHER = ['id'];
@@ -348,12 +350,12 @@
     const say = { 0: 'Shift Line,Ctrl Move,Alt pipette,Space Pan', 1: 'Shift Add,Ctrl Move,Alt Subtract,AltShift Intersect,Space Pan', 2: 'Shift Several,Ctrl Pick it,Alt Copy,Space Pan', 3: 'Shift Line,Ctrl Move,Alt Reset,Space Pan', 4: 'Shift Select,Ctrl Move,Alt Fine,Space Pan', 5: 'Shift Line,Ctrl Move,Alt Out,Space Pan', Transform: 'Shift Stretch,Ctrl Distort,Alt Center,AltShift Both,AltCtrlShift Perspective,Space Pan' };
     return { tabs: ['Paint', 'Select', 'Layers', 'Adjust', 'Type', 'View'], parts: join(tall, wide).concat(every), own: { ...Object.fromEntries(['brush', 'marquee', 'layer', 'hue', 'text', 'eye'].map((ic, i) => ['tab.' + i, ic])), ...Object.fromEntries(Object.entries(say).flatMap(([t, l]) => l.split(',').map(q => [t + '.' + q.split(' ')[0], q.split(' ').slice(1).join(' ')]))) } };
   })();
-  // The remote of a home theater: arrows round OK, what a thumb wants next at its corners, then the film, then the places.
+  // The remote of a home theater: a joystick whose tap is OK, what a thumb wants next at its corners, then the film, then the places.
   const KODI = (() => {
-    const ring = (x, y, w, h, r) => [P('cross', x, y, w, h, [], { up: ['up'], down: ['down'], left: ['left'], right: ['right'] }), P('btn', x + w * (.5 - r), y + h * (.5 - r), w * r * 2, h * r * 2, ['enter'], { lit: 1, look: { shape: 'round' } }), ...HUG(x, y, w, h, ['backspace', 'i', 'esc', 'c'])];
+    const ring = (x, y, w, h) => [P('stick', x, y, w, h, ['enter'], { rush: 1, up: ['up'], down: ['down'], left: ['left'], right: ['right'] }), ...HUG(x, y, w, h, ['backspace', 'i', 'esc', 'c'])];
     const vol = (x, y, w, h) => P('vol', x, y, w, h, SOUND.s, { up: SOUND.up, down: SOUND.down, l: SOUND.l }), K = [['media back', { l: 'Last', ic: 'prev' }], ['space'], ['media next'], ['x'], ['t', LAG], ['tab', SEA], ['ctrl+e', MIA], ['ctrl+m', MIA], ['s', SUN]];
     const nine = (x, y, w, h, kw, kh) => K.map(([s, more], i) => P('btn', x + (w - kw) / 2 * (i % 3), y + (h - kh) / 2 * Math.floor(i / 3), kw, kh, [s], more || {}));
-    return join([...ring(0, 0, .8, .5, .19), vol(.83, .01, .17, .48), ...nine(0, .54, 1, .455, .32, .14)], [...ring(0, 0, .5, 1, .19), vol(.52, 0, .1, 1), ...nine(.645, 0, .355, 1, .112, .32)]);
+    return join([...ring(0, 0, .8, .5), vol(.83, .01, .17, .48), ...nine(0, .54, 1, .455, .32, .14)], [...ring(0, 0, .5, 1), vol(.52, 0, .1, 1), ...nine(.645, 0, .355, 1, .112, .32)]);
   })();
   const READY = {
     // A touchpad is a pad like any other, and the one for everything that has none of its own.
@@ -401,7 +403,7 @@
   // A ready pad for a program or site, as a new one of his own.
   // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
   // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
-  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', kodi: '1nckhgi', afterfx: '2iw0pl 621m3d'};
+  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', kodi: '12gy38s', afterfx: '2iw0pl 621m3d'};
   // A pad made from a ready one that was saved without its places being written down (another device, an older version): its round things
   // still stand exactly where the ready pad has them, all in one place, and are laid out as there. bake() moves every one of them or says `fit`.
   function unlaid(d, key) {

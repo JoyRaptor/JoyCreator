@@ -92,6 +92,23 @@ final class StrikesE2E {
         EffectsE2E.person(p, x -> x.getTimeline().getClip(0).getTranscript().setStruckRange(3, 3, false));
         t = EffectsE2E.ask(p, "strike house", "strike_words", "{\"words\":\"house\"}");
         TroubleE2E.check("only that word: he does not say it is skipped", !last(t).contains("skipped") && last(t).contains("still heard"), last(t));
+        // STU-botretime: words he sets to other times keep what they were, and a struck one takes its cut along.
+        p = spoken(false);
+        EffectsE2E.person(p, x -> {
+            Transcript w = x.getTimeline().getClip(0).getTranscript();
+            for (int i : new int[]{5, 6}) w.words.set(i, new TranscriptWord(w.words.get(i).text, w.words.get(i).startMs, w.words.get(i).endMs, false, true, true));
+        });
+        EffectsE2E.ask(p, "strike um", "strike_words", "{\"words\":\"um\"}");
+        is("um struck", cuts(p, false), "2030-2450 3000-3300");
+        for (String how : new String[]{"by-length", "even"}) {
+            t = EffectsE2E.ask(p, "the um is at 2.2", "retime_words", "{\"clipId\":\"c-beach\",\"distribute\":\"" + how + "\",\"anchors\":[{\"index\":4,\"timeMs\":2200},{\"index\":6,\"timeMs\":3800}]}");
+            List<TranscriptWord> now = EffectsE2E.clip(p, "c-beach").getTranscript().words;
+            TroubleE2E.check("NOTHING PROVEN unless um is at 2200, " + how, now.get(4).startMs == 2200 && now.get(4).struck, now.get(4).startMs + "");
+            is("um set to another time, " + how, cuts(p, false), "2130-2550 3000-3300");
+            TroubleE2E.check("bold words stay bold, " + how, now.get(5).bold && now.get(6).bold, now.get(5).bold + ", " + now.get(6).bold);
+            TroubleE2E.check("and their line ends stay, " + how, now.get(5).forceLineBreakAfter && now.get(6).forceLineBreakAfter, "");
+            TroubleE2E.check("one Undo takes it back, " + how, com.fadcam.ui.faditor.ai.joybot.DirectRunner.undo(TroubleE2E.ctx, p) && TroubleE2E.json(p).equals(t.before), cuts(p, false));
+        }
         for (String f : TroubleE2E.failed) System.out.println("FAILED: " + f);
         System.out.println("\n" + TroubleE2E.pass + " passed, " + TroubleE2E.fail + " failed");
         System.exit(TroubleE2E.fail == 0 ? 0 : 1);

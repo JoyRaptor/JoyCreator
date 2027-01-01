@@ -69,6 +69,11 @@
   const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || ['move', 'bin'].every(w => (here || []).includes(w)));
   // May these, of one other device whose `can` is `there`, come into a folder of this one?
   const brings = (l, here, there, way) => l.length > 0 && !!l[0].dev && l.every(f => f.dev === l[0].dev) && (here || []).includes('fetch') && (there || []).includes(way === 'move' ? 'move_out' : 'copy_out');
+  // What he gathered from several places, by the device it lies on; and what of it does not lie in that folder already.
+  const groups = l => { const m = new Map(); for (const f of l) { const d = f.dev || 'here'; m.has(d) ? m.get(d).push(f) : m.set(d, [f]); } return [...m.values()]; };
+  const absent = (l, dir, at) => l.filter(f => (f.dev || 'here') !== at || !same(up(f.path), dir));
+  // Several jobs that were one deed of his: one line, one step back.
+  const joined = l => ({ ...l[0], state: l.some(d => d.state === 'stopped') ? 'stopped' : l.some(d => d.state === 'done') ? 'done' : 'failed', count: l.reduce((n, d) => n + (d.count || 0), 0), failed: l.flatMap(d => d.failed || []), kept_both: l.flatMap(d => d.kept_both || []), undo: (u => u.length > 1 ? u : u[0])(l.map(d => d.undo).filter(Boolean)) });
   // What lies in Recently deleted goes by itself: when.
   const left = (until, now) => { const n = Math.ceil((until - now) / 864e5); return n < 1 ? 'goes today' : n === 1 ? '1 day left' : `${n} days left`; };
   // A copy or move that the closing of the app cut off.
@@ -84,7 +89,7 @@
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { undoes, may, brings, left, cutoff, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { groups, absent, joined, undoes, may, brings, left, cutoff, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -446,15 +451,31 @@
     }
     lit() { const e = this.$tray; if (!e) return; e.dataset.on = this.copyMove; for (const b of e.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === this.copyMove); }
     // What may be done with these at all, wherever they end up.
-    may_(l) { const d = l[0]?.dev, here = this.cans.here || [], any = w => d ? brings(l, here, this.cans[d], w) : l.every(f => !f.dev) && here.includes(w); return { move: any('move'), copy: any('copy') || !!d && !!this.takes(l, 'here'), only: !!d && !any('copy') }; }
+    may_(l) {
+      const here = this.cans.here || [], g = groups(l), any = w => g.every(q => q[0].dev ? brings(q, here, this.cans[q[0].dev], w) : here.includes(w)), copy = any('copy');
+      return { move: any('move'), copy: copy || !!l[0]?.dev && !!this.takes(l, 'here'), only: !!l[0]?.dev && !copy };
+    }
+    // Everything he holds, wherever it came from, into this folder.
+    lands(l, dir, way) {
+      const go = absent(l, dir, this.at); return go.length > 0 && groups(go).every(q => { const d = q[0].dev || 'here'; return d === this.at ? d === 'here' && this.can.includes(way) && sense(q.map(f => f.path), dir, 'move') : this.across(q, way); });
+    }
+    async putAll(l, dir, way, at = this.at) {
+      const all = absent(l, dir, at), g = groups(all), batch = g.length > 1 ? { n: g.length, got: [] } : null; for (const f of l) if (!all.includes(f)) this.picked.delete(key(f));
+      for (const q of g) await this.put(q.map(loc), dir, way, { first: parts(q[0])[0], at, batch });
+    }
     rest() {
-      const l = this.air.l, can = this.may_(l), e = this.$tray = el('fx-tray fx-rest', `<span>Set ${l.length > 1 ? 'them' : 'it'} down here<br>if you like</span>${['move', 'copy'].map(w => `<button type="button" class="fx-do" data-way="${w}" ${can[w] ? '' : 'disabled'}>${WAYS[w][1]}<small>${WAYS[w][0]}</small></button>`).join('')}`); this.was_ = this.copyMove; this.shelf(e); this.lit();
+      const l = this.air.l, can = this.may_(l), had = [...this.picked.values()].filter(f => !l.includes(f)), e = this.$tray = el('fx-tray fx-rest', `${had.length ? '<i class="fx-one"></i>' : ''}<span>${had.length ? `Add ${l.length > 1 ? 'them' : 'it'} to<br>the ${had.length > 1 ? `other ${had.length}` : 'other one'}` : `Set ${l.length > 1 ? 'them' : 'it'} down here<br>if you like`}</span>${['move', 'copy'].map(w => `<button type="button" class="fx-do" data-way="${w}" ${can[w] ? '' : 'disabled'}>${WAYS[w][1]}<small>${WAYS[w][0]}</small></button>`).join('')}`); this.was_ = this.copyMove; if (had.length) this.pile(e.querySelector('.fx-one'), had); this.shelf(e); this.lit();
+    }
+    // What he holds, lying on each other: the last three as they look, the newest in front.
+    pile(box, l) {
+      const t = l.slice(-3); box.style.setProperty('--n', t.length); box.innerHTML = t.map(f => `<i>${this.ico(f, f.dir ? 28 : 24)}</i>`).join('');
+      t.forEach((f, i) => this.picture(f, 240).then(u => { const q = box.children[i]; if (u && q) { q.innerHTML = ''; q.style.backgroundImage = `url(${u})`; } }));
     }
     hand() {
-      const l = [...this.picked.values()], files = l.filter(f => !f.dir), dirs = l.filter(f => f.dir), can = this.may_(l), far = this.cross(l), from = l.map(f => f.path), here = this.q == null && this.path && !can.only, ok = w => !!here && can[w] && (far ? this.across(l, w) : this.can.includes(w) && sense(from, this.path, 'move')), last_ = files[files.length - 1];
+      const l = [...this.picked.values()], files = l.filter(f => !f.dir), dirs = l.filter(f => f.dir), can = this.may_(l), here = this.q == null && this.path && !can.only, ok = w => !!here && can[w] && this.lands(l, this.path, w), last_ = files[files.length - 1];
       const act = (k, name, icon, c = '', off) => `<button type="button" class="fx-do ${c}" data-do="${k}" ${off ? 'disabled' : ''}>${icon}<small>${name}</small></button>`, way = w => act(ok(w) ? w === 'move' ? 'put' : 'copy' : w === 'copy' && can.only ? 'take' : 'to' + w, `${WAYS[w][0]}${ok(w) ? ' here' : ''}`, WAYS[w][1], ok(w) ? w : '', !can[w]);
-      const e = this.$tray = el('fx-tray fx-hand', `${this.spread && l.length > 1 ? `<div class="fx-hold">${l.map((f, i) => `<button type="button" data-held="${i}" aria-label="Leave ${X(f.name)} out">${this.ico(f, 30)}</button>`).join('')}</div>` : ''}<div class="fx-have"><button type="button" class="fx-x" data-do="none" aria-label="Never mind"><i>${I.x}</i></button>${last_ ? `<button type="button" class="fx-do" data-do="spread" data-stack aria-label="${files.length} chosen"><i class="fx-one ${files.length > 1 ? 'many' : ''}">${this.ico(last_, 30)}</i><small>${files.length > 1 ? `${files.length} items` : '1 item'}</small></button>` : ''}${dirs.length ? `<button type="button" class="fx-do" data-do="spread" data-stack><i class="fx-one">${this.ico(dirs[0], 34)}</i><small>${dirs.length > 1 ? `${dirs.length} folders` : '1 folder'}</small></button>` : ''}</div>${way('move')}${way('copy')}${l.every(f => !f.dev) && (this.cans.here || []).includes('bin') ? act('binall', 'Delete', I.bin_) : ''}${act('more', 'More', I.more, 'slim')}`);
-      const q = [...e.querySelectorAll('[data-stack]')]; if (q[0]) q[0].f = last_ || dirs[0]; if (q[1]) q[1].f = dirs[0]; if (last_) this.picture(last_, 240).then(u => { const i = e.querySelector('.fx-one'); if (u && i) { i.innerHTML = ''; i.style.backgroundImage = `url(${u})`; i.classList.add('pic'); } });
+      const e = this.$tray = el('fx-tray fx-hand', `${this.spread && l.length > 1 ? `<div class="fx-hold">${l.map((f, i) => `<button type="button" data-held="${i}" aria-label="Leave ${X(f.name)} out">${this.ico(f, 30)}</button>`).join('')}</div>` : ''}<div class="fx-have"><button type="button" class="fx-x" data-do="none" aria-label="Never mind"><i>${I.x}</i></button>${last_ ? `<button type="button" class="fx-do" data-do="spread" data-stack aria-label="${files.length} chosen"><i class="fx-one"></i><small>${files.length > 1 ? `${files.length} items` : '1 item'}</small></button>` : ''}${dirs.length ? `<button type="button" class="fx-do" data-do="spread" data-stack><i class="fx-dir">${this.ico(dirs[0], 36)}</i><small>${dirs.length > 1 ? `${dirs.length} folders` : '1 folder'}</small></button>` : ''}</div>${way('move')}${way('copy')}${l.every(f => !f.dev) && (this.cans.here || []).includes('bin') ? act('binall', 'Delete', I.bin_) : ''}${act('more', 'More', I.more, 'slim')}`);
+      const q = [...e.querySelectorAll('[data-stack]')]; if (q[0]) q[0].f = last_ || dirs[0]; if (q[1]) q[1].f = dirs[0]; if (last_) this.pile(e.querySelector('.fx-one'), files); if (l.length > (this.had_ || 0)) e.classList.add('more'); this.had_ = l.length;
       [...e.querySelectorAll('[data-held]')].forEach((b, i) => { b.f = l[i]; this.picture(l[i], 240).then(u => { if (u) { b.innerHTML = ''; b.style.backgroundImage = `url(${u})`; b.style.width = clamp(shape(l[i]), .75, 1.5) * 46 + 'px'; } }); });
       this.shelf(e);
     }
@@ -466,7 +487,7 @@
       m.style.setProperty('--up', this.$tray.offsetHeight + 'px'); m.onclick = this.click; document.body.append(m);
     }
     unmenu() { this.$menu?.remove(); this.$menu = null; }
-    let_go() { this.spread = false; this.picked.clear(); this.only.clear(); this.draw(true); }
+    let_go() { this.spread = false; this.had_ = 0; this.picked.clear(); this.only.clear(); this.draw(true); }
     bar() { this.tray(); this.sign(); this.toastAt(); }
     tray() {
       this.$tray?.remove(); this.$tray = null; this.unmenu(); if (this.touch && this.air?.l) return this.rest(); const l = [...this.picked.values()]; this.el.classList.toggle('fx-holds', l.length > 0); this.host.holds(l.length > 0); if (this.trash) return this.binTray(); if (!l.length || this.air) return this.toastAt(); if (this.touch) return this.hand();
@@ -480,8 +501,8 @@
     // ---------- putting down, and taking it back
     async put(from, to, way, more = {}) {
       const at = more.at || this.at, dev = q => q?.device || 'here', cross = from.some(q => dev(q) !== at), far = at !== 'here' || cross, held = from.map(q => q.path != null ? `${q.device}|${q.path}` : q), args = far ? { from: from.map(q => ({ device: dev(q), path: bare(q) })), to: { device: at, path: to } } : { from, to }, on = cross ? this.called(at) : '', src = cross ? this.called(dev(from[0])) : from.length ? last(up(bare(from[0]))) : 'Windows'; from = from.map(bare);
-      const first = more.first || last(from[0] || ''); try { const d = await this.host.cmd('files_put', { ...args, ...(way ? { how: way } : {}), ...more.args }); const j = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...j, first, src, on, at, names: from.map(last), from, dir: to }); for (const p of held) this.picked.delete(p); this.only.clear(); this.bar(); if (j.end) this.finish(j.end); }
-      catch (e) { this.say(e.message); }
+      const first = more.first || last(from[0] || ''); try { const d = await this.host.cmd('files_put', { ...args, ...(way ? { how: way } : {}), ...more.args }); const j = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...j, batch: more.batch, first, src, on, at, names: from.map(last), from, dir: to }); for (const p of held) this.picked.delete(p); this.only.clear(); this.bar(); if (j.end) this.finish(j.end); }
+      catch (e) { const b = more.batch; if (!b) return this.say(e.message); b.n--; if (b.n && b.got.length === b.n) this.whole(b); else if (!b.n) this.say(e.message); b.bad = e.message; }
     }
     job(d) {
       const j = this.jobs.get(d.job); if (d.state !== 'moving') { if (j?.first) this.finish(d); else this.jobs.set(d.job, { ...j, end: d }); return; }
@@ -492,6 +513,11 @@
     way_(id, from, to, p, stop) { if (this.$toast?.dataset.job !== String(id)) this.toast('', null, String(id), `<span class="fx-ride"><b>${X(from)}</b><i></i><b>${X(to)}</b></span>${stop ? '<button type="button" data-stop>Stop</button>' : ''}`); this.$toast.style.setProperty('--p', p); this.$toast.querySelector('i').setAttribute('aria-label', `${Math.round(p * 100)} percent`); }
     finish(d) {
       const j = this.jobs.get(d.job); this.jobs.delete(d.job); if (d.state !== 'failed') for (const n of j.names || []) this.fresh.add(key(this.own([{ path: join(j.dir, n) }], j.at)[0]).toLowerCase());
+      if (j.batch) { const b = j.batch; b.got.push(d); b.j = j; return b.got.length === b.n ? this.whole(b) : undefined; }
+      this.told_(d, j);
+    }
+    whole(b) { const d = joined(b.got); if (b.bad) d.failed.push({ why: b.bad }); this.told_(d, b.j); }
+    told_(d, j) {
       this.undid(d.undo); this.toast(ended({ ...d, first: j.first, on: j.on }), d.undo, '', null, null, { ...undoes(d, j.first), go: this.touch && d.count && !(j.at === this.at && same(j.dir, this.path)) ? { at: j.at, path: j.dir } : null }); this.under.clear(); for (const p of this.per.values()) p.under.clear();
       // The folder he stands in was moved: he goes along with it.
       const on = d.what === 'move' && d.state === 'done' && !j.on && j.at === this.at && this.path && (j.from || []).find(p => within(this.path, p)); if (on) this.path = this.follow(this.path, on, bare(d.to));
@@ -506,7 +532,7 @@
     // The last thing first, as often as he likes, also when its line has gone: Put back and Ctrl+Z are the same.
     async back(u = this.undos[this.undos.length - 1]) {
       if (!u) return; const was = this.undos, w = this.told.get(u); this.undos = this.undos.filter(q => q !== u);
-      try { const d = await this.host.cmd('files_undo', { undo: u }); const s = d.stayed || []; this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : w?.did || 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); }
+      try { const s = []; if (Array.isArray(u)) while (u.length) { s.push(...(await this.host.cmd('files_undo', { undo: u[u.length - 1] })).stayed || []); u.pop(); } else s.push(...(await this.host.cmd('files_undo', { undo: u })).stayed || []); this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : w?.did || 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); }
       // The other device is away: the step stays, for when it is back.
       catch (e) { if (!/cannot be reached right now/.test(e.message)) return this.say(e.message); this.undos = was; this.toast(e.message, u, '', null, null, { ...w, go: null }); }
       this.last();
@@ -545,9 +571,9 @@
     float(x, y, k) {
       const a = this.air; if (!a) return; Object.assign(a, { x, y, k }); if (this.touch) this.over(a); const t = this.aim(x, y); this.$tray?.classList.toggle('on', !!t?.rest);
       if (t?.rest) { clearTimeout(a.wait); clearTimeout(a.pull); Object.assign(a, { goal: t, key: '', edge: '' }); for (const q of document.querySelectorAll('.fx-drop,.fx-soon')) q.classList.remove('fx-drop', 'fx-soon'); return this.tell({ ...a, goal: null }); }
-      const from = a.l ? a.l.map(f => f.path) : null, far = !!a.l && this.cross(a.l), way = !t || t.dev ? '' : this.touch && from ? far && this.copyMove === 'move' && !this.across(a.l, 'move') ? 'copy' : this.copyMove : from && !far ? how(from, t.dir, k) : 'copy';
+      const from = a.l ? a.l.map(f => f.path) : null, far = !!a.l && this.cross(a.l), way = !t || t.dev ? '' : this.touch && from ? this.copyMove === 'move' && !this.lands(a.l, t.dir, 'move') && this.lands(a.l, t.dir, 'copy') ? 'copy' : this.copyMove : from && !far ? how(from, t.dir, k) : 'copy';
       for (const q of document.querySelectorAll('.fx-drop,.fx-soon')) if (q !== t?.e) q.classList.remove('fx-drop', 'fx-soon');
-      a.goal = !t ? null : t.dev ? from && this.takes(a.l, t.dev) : far ? this.across(a.l, way) ? { dir: t.dir, way, tree: t.tree } : null : !from || sense(from, t.dir, this.touch ? 'move' : way) && this.can.includes(way) ? { dir: t.dir, way, tree: t.tree } : null;
+      a.goal = !t ? null : t.dev ? from && this.takes(a.l, t.dev) : this.touch && from ? this.lands(a.l, t.dir, way) ? { dir: t.dir, way, tree: t.tree } : null : far ? this.across(a.l, way) ? { dir: t.dir, way, tree: t.tree } : null : !from || sense(from, t.dir, this.touch ? 'move' : way) && this.can.includes(way) ? { dir: t.dir, way, tree: t.tree } : null;
       if (t && !t.page) t.e.classList.toggle('fx-drop', !!a.goal || !t.dev || this.touch && t.dev !== this.at && this.opens(t.dev)); this.tell(a); if (this.touch) this.edge(a);
       const key = !t || t.page ? '' : t.dev ? this.touch ? 'v' + t.dev : '' : (t.tree ? 't' : 'g') + t.dir; if (a.far && Math.hypot(x - a.far[0], y - a.far[1]) < 14) return; a.far = null; if (key === a.key) return; a.key = key; clearTimeout(a.wait);
       const shut = key && (t.dev ? t.dev !== this.at && this.opens(t.dev) : (t.tree ? !this.open.has(cut(t.dir).toLowerCase()) && [...this.under.values()].flat().some(f => same(f.path, t.dir) && f.inside) : !same(t.dir, this.path)) && !(from && !far && from.some(p => within(t.dir, p))));
@@ -594,8 +620,8 @@
       const off = () => { clearTimeout(fin?.t); fin = null; }, grip = e => { try { document.body.setPointerCapture(e.pointerId); } catch { /* it has let go already */ } };
       const press = (e, f, now) => {
         off(); if (!e.isPrimary) return; const me = fin = { f, x: e.clientX, y: e.clientY, id: e.pointerId }; e.target.addEventListener('touchmove', q => { if (me.live && q.cancelable) q.preventDefault(); }, { passive: false });
-        if (now) { dg = { f, x: me.x, y: me.y, by: me }; return; }
-        me.t = setTimeout(() => { if (fin !== me || this.air) return; me.live = true; held = 1; me.had = this.picked.has(key(f)); if (!me.had) this.pick(f); navigator.vibrate?.(12); grip(e); dg = { f, x: me.x, y: me.y, by: me }; }, 420);
+        if (now) { me.solo = now === 'one'; dg = { f, x: me.x, y: me.y, by: me }; return; }
+        me.t = setTimeout(() => { if (fin !== me || this.air) return; me.live = true; held = 1; me.had = this.picked.has(key(f)); me.solo = !me.had; if (!me.had) this.pick(f); navigator.vibrate?.(12); grip(e); dg = { f, x: me.x, y: me.y, by: me }; }, 420);
       };
       const reach = d => Math.hypot(d[0].clientX - d[1].clientX, d[0].clientY - d[1].clientY);
       if (this.touch) {
@@ -629,15 +655,15 @@
         if (e.target.closest('.fx-grip')) { const x0 = e.clientX, w0 = this.tw, mv = q => { this.tw = clamp(w0 + q.clientX - x0, 170, 420); R.style.setProperty('--tw', this.tw + 'px'); }; e.preventDefault(); addEventListener('pointermove', mv); addEventListener('pointerup', () => { removeEventListener('pointermove', mv); this.keep(); }, { once: true }); return; }
         const t = e.target.closest('.fx-t,.fx-pile,.fx-tr'); held = 0; if (e.pointerType !== 'mouse' && this.touch) { if (t?.f && !e.target.closest('.fx-tf') && !e.target.isContentEditable) press(e, t.f); return; } if (e.button === 0 && t?.f && !e.target.closest('.ck,.fx-tf') && !e.target.isContentEditable) { e.preventDefault(); dg = { f: t.f, x: e.clientX, y: e.clientY }; }
       });
-      this.grab = e => { const b = e.target.closest('[data-held],[data-stack]'); if (b && e.button === 0) { held = 0; if (e.pointerType !== 'mouse' && this.touch) return press(e, b.f, true); dg = { f: b.f, x: e.clientX, y: e.clientY }; } };
+      this.grab = e => { const b = e.target.closest('[data-held],[data-stack]'); if (b && e.button === 0) { held = 0; if (e.pointerType !== 'mouse' && this.touch) return press(e, b.f, 'held' in b.dataset ? 'one' : 'all'); dg = { f: b.f, x: e.clientX, y: e.clientY }; } };
       const end = (e, ok) => {
         const was = fin; off(); if (was?.live) setTimeout(() => { held = 0; }, 350); if (!dg) return; const d = dg; dg = null; if (!d.on) { if (ok && was?.had) this.pick(d.f); return; } d.on.remove(); held = 1; setTimeout(() => { held = 0; }, was ? 350 : 0); if (ok) this.float(e.clientX, e.clientY, e); const g = this.land(ok); if (!g) return; if (g.rest) { for (const f of d.l) this.picked.set(key(f), f); this.only.clear(); this.copyMove = this.was_; this.keep(); this.draw(true); return; } const from = d.l.map(loc);
-        if (g.dev && this.touch) { g.dev === 'here' ? this.fetch(d.l) : this.give(g.dev, d.l); for (const f of d.l) this.picked.delete(key(f)); this.bar(); this.draw(true); } else if (g.dev) { this.host.send(g.dev, from, d.l.length > 1 ? `${d.l.length} files` : d.l[0].name); for (const p of from) this.picked.delete(p); this.bar(); } else this.put(from, g.dir, g.way, { first: parts(d.l[0])[0], at: g.at });
+        if (g.dev && this.touch) { g.dev === 'here' ? this.fetch(d.l) : this.give(g.dev, d.l); for (const f of d.l) this.picked.delete(key(f)); this.bar(); this.draw(true); } else if (g.dev) { this.host.send(g.dev, from, d.l.length > 1 ? `${d.l.length} files` : d.l[0].name); for (const p of from) this.picked.delete(p); this.bar(); } else if (this.touch) this.putAll(d.l, g.dir, g.way, g.at); else this.put(from, g.dir, g.way, { first: parts(d.l[0])[0], at: g.at });
       };
       addEventListener('pointerup', e => end(e, true)); addEventListener('pointercancel', e => end(e, false)); addEventListener('blur', () => dg?.on && end({}, false));
       addEventListener('pointermove', e => {
         if (fin && !fin.live && !dg && Math.hypot(e.clientX - fin.x, e.clientY - fin.y) > 10) off(); if (!dg) return; if (!(e.buttons & 1)) return end(e, false); if (!dg.on) {
-          if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < 8) return; const l = this.act(); dg.l = this.picked.has(key(dg.f)) && l.some(f => key(f) === key(dg.f)) ? l : [dg.f]; if (dg.by) { dg.by.live = true; grip(e); } const t = this.tiles.get(dg.f.path)?.querySelector('.fx-v.has');
+          if (Math.hypot(e.clientX - dg.x, e.clientY - dg.y) < 8) return; const l = this.act(); dg.l = !dg.by?.solo && this.picked.has(key(dg.f)) && l.some(f => key(f) === key(dg.f)) ? l : [dg.f]; if (dg.by) { dg.by.live = true; grip(e); } const t = this.tiles.get(dg.f.path)?.querySelector('.fx-v.has');
           dg.on = document.body.appendChild(el('fx-ghost-pic', `${t ? '' : this.ico(dg.f, 38)}${dg.l.length > 1 ? `<b>${dg.l.length}</b>` : ''}`, 'i')); if (t) dg.on.style.backgroundImage = t.style.backgroundImage; this.lift(dg.l); this.roll();
         }
         // out of the window: Windows carries it on, but only what it may take (a file that arrived here)
@@ -664,7 +690,7 @@
       const f = this.look, redo = i => { if (i) { this.tiles.delete(f.path); this.look = i; this.see1(i); this.load(true); } };
       ({
         shut: () => this.shut(), open: () => f && this.can.includes('open') && this.call('files_open', { path: f.path }, f.dev || 'here').catch(e => this.say(e.message)), get: () => this.fetch([f]), take: () => { const l = this.act(); this.fetch(l); for (const q of l) this.picked.delete(key(q)); this.only.clear(); this.draw(true); }, name: () => this.write(this.$over.querySelector('h2'), f, redo), carry: () => { this.picked.set(key(f), f); this.shut(); this.draw(true); }, bin: () => this.bin([f]), binall: () => this.bin(this.act()), none: () => this.let_go(),
-        put: () => this.put(this.act().map(loc), this.path, 'move', { first: parts(this.act()[0])[0] }), copy: () => this.put(this.act().map(loc), this.path, 'copy', { first: parts(this.act()[0])[0] }),
+        put: () => this.touch ? this.putAll(this.act(), this.path, 'move') : this.put(this.act().map(loc), this.path, 'move', { first: parts(this.act()[0])[0] }), copy: () => this.touch ? this.putAll(this.act(), this.path, 'copy') : this.put(this.act().map(loc), this.path, 'copy', { first: parts(this.act()[0])[0] }),
         find: () => { if (this.look) this.shut(true); this.trash = null; this.q = ''; this.kind = ''; this.count = null; this.host.redraw(); this.draw(true); (this.$tools || this.$head).querySelector('input').focus(); this.load(true); }, nofind: () => { this.q = null; this.kind = ''; this.host.redraw(); this.head(); if (this.touch) this.draw(true); this.load(); },
         tree: () => { this.tree = !this.tree; this.keep(); this.head(); this.shape(); this.w = this.$grid.clientWidth; this.grid(); this.wire(); if (this.tree) this.branches(); },
         pin: () => { const has = this.pins.some(p => same(p, this.path)); this.pins = has ? this.pins.filter(p => !same(p, this.path)) : [...this.pins, this.path]; this.keep(); this.head(); this.branches(); },

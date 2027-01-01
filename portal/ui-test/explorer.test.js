@@ -135,3 +135,11 @@ test('what left Recently deleted by itself, and when the rest will', () => {
   assert.strictEqual(R.emptied({ old: { count: 2, bytes: 3e9 }, room: { count: 1, bytes: 2e9 } }), 'Recently deleted cleared 2 old files (3.0 GB) and 1 file to make room (2.0 GB).');
   assert.strictEqual(R.emptied({}), ''); assert.strictEqual(R.left(864e5, 0), '1 day left'); assert.strictEqual(R.left(0, 5), 'goes today'); assert.strictEqual(R.left(864e5 * 3.2, 0), '4 days left');
 });
+test('things gathered from several places go in one deed', () => {
+  const l = [{ path: '/a/1.jpg' }, { path: '/b/2.jpg' }, { dev: 'pc', path: 'C:\\x\\3.jpg' }];
+  assert.deepStrictEqual(R.groups(l).map(g => g.length), [2, 1]);
+  assert.deepStrictEqual(R.absent(l, '/a', 'here').map(f => f.path), ['/b/2.jpg', 'C:\\x\\3.jpg']);
+  const d = R.joined([{ what: 'move', state: 'done', count: 2, undo: 'a', failed: [] }, { what: 'move', state: 'failed', count: 0, failed: [{ why: 'x' }] }, { what: 'move', state: 'done', count: 1, undo: 'b' }]);
+  assert.strictEqual(d.count, 3); assert.strictEqual(d.state, 'done'); assert.deepStrictEqual(d.undo, ['a', 'b']); assert.strictEqual(d.failed.length, 1);
+  assert.strictEqual(R.joined([{ state: 'done', count: 1, undo: 'a' }]).undo, 'a');
+});

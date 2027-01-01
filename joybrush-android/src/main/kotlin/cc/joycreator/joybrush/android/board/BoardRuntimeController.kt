@@ -234,6 +234,11 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         refreshOnion()
         refreshTransform()
     }
+    /** The boards that [b] does not lie on (the page is one it lies on). */
+    private fun besides(b: Board, boards: List<Board>): List<Board> = boards.filter { o -> o.id != b.id &&
+        !(o.rect.x <= b.rect.x && o.rect.y <= b.rect.y && o.rect.x.toLong() + o.rect.w >= b.rect.x.toLong() + b.rect.w &&
+            o.rect.y.toLong() + o.rect.h >= b.rect.y.toLong() + b.rect.h) }
+
     private fun refreshOnion() = host.onion(session.selectedBoardId?.takeIf { active && it in onionBoards && playingBoard == null && allClips == null })
 
     /** Keep one stable stack across repeated taps, even though each selection comes to the front. */
@@ -479,7 +484,11 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 playingCell = if(spritePlaying == b.id) spritePlayingCell else spriteRolls[b.id]?.let { it.entries.getOrNull(it.cursor)?.cell },
                 liftedCell = spriteDrag?.takeIf { it.board.id == b.id }?.cell, targetCell = spriteTarget?.takeIf { spriteDrag?.board?.id == b.id },
                 liftedCellOffset = spriteLiftOffset, reducedMotion = reducedMotion, wiggleElapsedMs = now,
-                end=b.end,playingAll=allClips!=null,overlaps=overlaps,covers=covers,collapsed=b.doc?.collapsed == true)
+                end=b.end,playingAll=allClips!=null,overlaps=overlaps,covers=covers,
+                others=if (t.rotation != 0f || session.selectedBoardId == b.id) emptyList() else besides(b, current.boards).map {
+                    val x = t.panX + margin + it.rect.x * t.zoom; val y = t.panY + margin + it.rect.y * t.zoom
+                    Chrome.Rect(x, y, x + it.rect.w * t.zoom, y + it.rect.h * t.zoom) },
+                collapsed=b.doc?.collapsed == true)
             v.show(penFades.getOrPut(b.id) { BoardChromePenFade() }.apply(input, now))
             if (b.kind == BoardKind.ANIMATION && session.selectedBoardId == b.id)
                 requestArt(b, rect, input.screen, t.panX + margin, t.panY + margin, t.rotation, density)

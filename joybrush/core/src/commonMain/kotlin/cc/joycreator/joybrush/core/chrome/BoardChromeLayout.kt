@@ -60,7 +60,7 @@ object BoardChromeLayout {
         val collapsed: Boolean = false,
         /** JBW-6: where the tool strip and the layer column stand. A resting board's icon never lies under one. */
         val covers: List<Rect> = emptyList(),
-        /** The other boards beside this one, and their own icons: a resting board's icon is not put on them. */
+        /** The other boards this one does not lie on: a resting board's icon is put neither on them nor on their own icons. */
         val others: List<Rect> = emptyList())
 
     const val CHROME_ALPHA = .90f
@@ -126,6 +126,28 @@ object BoardChromeLayout {
             val w=if(folded)(if(current)2f else 1f)*d else ((film.cellWidth(n)/d)-4f)*d
             Rect(x,y,x+w,y+(if(folded)(if(current)12f else 6f) else 26f)*d)
         }
+    }
+
+    /** Where a resting board's icon stands when nothing is in its way: beside the board's upper left corner. */
+    fun usualTab(board: Rect, density: Float): Rect = tabAt(board.left-27*density,board.top+19*density,density)
+    private fun tabAt(x: Float, y: Float, d: Float)=Rect(x-9*d,y-9*d,x+9*d,y+9*d)
+
+    /**
+     * JB-boardicon: the usual place, or when the tool strip, the layer column or another board is there, the nearest free one
+     * right by the board: its other side, over it, under it. Never on the board's own drawing; null = there is no place.
+     */
+    private fun restingTab(i: Input, numbered: Boolean): Rect? {
+        val d=i.density; val b=i.board; val usual=usualTab(b,d)
+        val covered=i.covers.any { it.intersects(usual) }
+        if(!covered && i.others.none { it.intersects(usual) })return usual
+        val low=if(numbered)24*d else 9*d   // the frame's number stands under the icon
+        val over=b.top-18*d-low; val under=b.bottom+27*d; val first=b.left+9*d; val last=b.right-9*d
+        val places=listOf(b.right+27*d to b.top+19*d,first to over,last to over,first to under,last to under)
+        return places.map { (x,y)->tabAt(x,y,d) }.firstOrNull { t ->
+            val all=Rect(t.left,t.top,t.right,t.cy+low)
+            all.left>=i.screen.left && all.top>=i.screen.top && all.right<=i.screen.right && all.bottom<=i.screen.bottom &&
+                i.covers.none { it.intersects(all) } && i.others.none { it.intersects(all) || usualTab(it,d).intersects(all) }
+        } ?: usual.takeIf { !covered }
     }
 
     fun layout(i: Input): Layout {
@@ -237,10 +259,10 @@ object BoardChromeLayout {
                 add("bracket-$n-h",Rect(p.x,p.y,p.x+sx*14*d,p.y),Shape.LINE,Colour.PAPER,a,stroke=1f)
                 add("bracket-$n-v",Rect(p.x,p.y,p.x,p.y+sy*14*d),Shape.LINE,Colour.PAPER,a,stroke=1f)
             }
-            val tab=centre(b.left-27*d,b.top+19*d,18f,18f)
-            if(i.covers.any { it.intersects(tab) })return Layout(e,c,false,false,false)
+            val numbered=i.kind==BoardKind.ANIMATION && i.currentFrame!=1
+            val tab=restingTab(i,numbered) ?: return Layout(e,c,false,false,false)
             glyph("kind",tab,icon,tabTip,Colour.PAPER)
-            if(i.kind==BoardKind.ANIMATION && i.currentFrame!=1)text("rest-frame",b.left-33*d,b.top+31*d,12f,12f,"${i.currentFrame}",11f,Font.ARCHIVO,800)
+            if(numbered)text("rest-frame",tab.cx-6*d,tab.cy+12*d,12f,12f,"${i.currentFrame}",11f,Font.ARCHIVO,800)
             return Layout(e,c,false,false,false)
         }
         ring()

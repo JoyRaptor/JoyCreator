@@ -126,8 +126,8 @@ public final class StateWalkPauseTest {
                     Look.main(() -> rolls[0] = "pause".contentEquals(((android.widget.TextView) play).getText()));
                 }
                 Look.sleep(2500);
-                // Studio stops up to 120 ms before the end and the playhead keeps the last place it was told: seen at 4239 to 4343 here.
-                if (rolls[0] || e.s.head() < 4000) throw new AssertionError((rolls[0] ? "still playing at " : "stopped at ") + e.s.head() + " of 4500");
+                // Until STU-pauseshift the playhead kept the last place it was told: seen at 4239 to 4343 here.
+                if (rolls[0] || e.s.head() != 4500) throw new AssertionError((rolls[0] ? "still playing at " : "stopped at ") + e.s.head() + " of 4500");
                 h.look.shot("6-end");
                 h.look.info("6-end at " + e.s.head() + ": " + StateWalkShapeHand.read(e.s.now("6-end")));
             });

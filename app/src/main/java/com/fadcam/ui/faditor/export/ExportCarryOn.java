@@ -31,8 +31,8 @@ final class ExportCarryOn {
     static final int MOST_TRIES = 2;
     /** STU-exportretry, on a job's own entry: its one second try has begun. It goes along when the process dies. */
     static final String ONCE_MORE = "once_more";
-    /** With it: the part of a long film that stopped the first try (it has one try left). */
-    static final String ONCE_MORE_PART = "once_more_part";
+    /** With it, as "0,3": the parts of a long film that stopped in the first try (each has one try left). */
+    static final String ONCE_MORE_PARTS = "once_more_parts";
 
     private ExportCarryOn() { }
 
@@ -91,14 +91,14 @@ final class ExportCarryOn {
      * STU-exportretry: may this export be tried once more? True the first time only, and written down before it is
      * answered; false when it was asked before, the export is not on the list, or the list could not be written.
      */
-    static synchronized boolean onceMore(@NonNull Context c, @Nullable String snapshotPath, int part) {
+    static synchronized boolean onceMore(@NonNull Context c, @Nullable String snapshotPath, @NonNull String parts) {
         if (snapshotPath == null) return false;
         boolean marked = false;
         JSONArray all = new JSONArray();
         for (Intent i : jobs(c)) {
             if (snapshotPath.equals(snapshotOf(i))) {
                 if (i.getBooleanExtra(ONCE_MORE, false)) return false;
-                i.putExtra(ONCE_MORE, true).putExtra(ONCE_MORE_PART, part);
+                i.putExtra(ONCE_MORE, true).putExtra(ONCE_MORE_PARTS, parts);
                 marked = true;
             }
             all.put(i.toUri(0));

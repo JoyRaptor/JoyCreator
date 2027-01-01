@@ -339,13 +339,13 @@ public class ExportManager {
     @Nullable private volatile DirectFolderOutput dropped;
     @Nullable private volatile String discardedPath;
 
-    /** STU-exportretry, set before the export starts: the part that stopped the first try has one try left, not two; -1 = none. */
-    int partTriedBefore = -1;
-    /** The part of a long film that stopped this export, or -1; and whether that part has had its two tries. */
-    private int failedPart = -1;
+    /** STU-exportretry, set before a second try starts: "0,3", the parts that stopped once in the first one. They have one try left, not two. */
+    @Nullable String partsTriedBefore;
+    /** The parts of a long film that had stopped when this export failed, written the same way; and whether the one that ended it has had its two tries. */
+    private String triedParts = "";
     private boolean failedPartTwice = false;
 
-    int failedPart() { return failedPart; }
+    @NonNull String triedParts() { return triedParts; }
     boolean failedPartTwice() { return failedPartTwice; }
 
     /** STU-exportretry: is the failed export's half-written file gone? Waits for the folder; never on the main thread. */
@@ -2163,7 +2163,7 @@ public class ExportManager {
         ChunkRun run = new ChunkRun(project, finalOutputPath, manifest, ranges,
                 audioOnlyRange);
         if (rangeStartMs >= 0 && rangeEndMs > rangeStartMs) run.limitTo(rangeStartMs, rangeEndMs);
-        if (partTriedBefore >= 0) run.retried.add(partTriedBefore);
+        if (partsTriedBefore != null) for (String part : partsTriedBefore.split(",")) if (!part.isEmpty()) run.retried.add(Integer.parseInt(part));
         chunkRun = run;
         chunkWorkers.clear();
         long room = stillNeeded(run);
@@ -3012,8 +3012,11 @@ public class ExportManager {
                            @NonNull List<int[]> ranges, int step,
                            @NonNull Throwable error) {
         ChunkRun failedRun = chunkRun;
-        failedPart = failedRun != null && step < ranges.size() ? step : -1;
-        failedPartTwice = failedPart >= 0 && failedRun.retried.contains(step);
+        boolean aPart = failedRun != null && step < ranges.size();
+        failedPartTwice = aPart && failedRun.retried.contains(step);
+        java.util.Set<Integer> stopped = failedRun == null ? new java.util.TreeSet<>() : new java.util.TreeSet<>(failedRun.retried);
+        if (aPart) stopped.add(step);
+        triedParts = android.text.TextUtils.join(",", stopped);   // one that waited for its own second try counts too
         boolean full = ExportSpace.NoRoom.in(told(error, 0L, true)) != null;
         long needed = full && failedRun != null ? stillNeeded(failedRun) : 0L;
         boolean kept = false;

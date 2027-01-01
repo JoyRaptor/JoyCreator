@@ -23,12 +23,23 @@ final class StoppingEncoder implements Codec {
     /** The picture it stops at (0 = never), and for a film made in parts: the part's first clip, and how many more times it stops there. */
     private static int askedFor;
     private static java.util.Map<Integer, Integer> inParts;
+    /** A part's own picture to stop at, where it has one. */
+    private static final java.util.Map<Integer, Integer> PICTURES = new java.util.HashMap<>();
 
-    /** @param parts null = every video encoder; else "0:1,2:9": once in the part that begins with clip 0, nine times in clip 2's */
-    static synchronized void ask(int stopsAt, @Nullable String parts) {
+    /**
+     * @param parts null = every video encoder; else "0:1,2:9@80": once in the part that begins with clip 0, nine times in clip 2's, there at picture 80
+     * @param goOn the same film's second try: what a part has stopped already stays counted
+     */
+    static synchronized void ask(int stopsAt, @Nullable String parts, boolean goOn) {
         askedFor = com.fadcam.BuildConfig.DEBUG ? stopsAt : 0;
+        if (goOn && parts != null && inParts != null) return;
         inParts = parts == null ? null : new java.util.HashMap<>();
-        if (parts != null) for (String p : parts.split(",")) inParts.put(Integer.parseInt(p.split(":")[0]), Integer.parseInt(p.split(":")[1]));
+        PICTURES.clear();
+        if (parts != null) for (String p : parts.split(",")) {
+            String[] one = p.split("[:@]");
+            inParts.put(Integer.parseInt(one[0]), Integer.parseInt(one[1]));
+            if (one.length > 2) PICTURES.put(Integer.parseInt(one[0]), Integer.parseInt(one[2]));
+        }
     }
 
     /** {@code real}, or one that will stop if a test asked for it. @param part the part's first clip, -1 = a film made in one piece */
@@ -40,21 +51,25 @@ final class StoppingEncoder implements Codec {
             inParts.put(part, left - 1);
         }
         FLog.w("StoppingEncoder", "a stopping encoder for part " + part);
-        return new StoppingEncoder(real, askedFor);
+        Integer own = inParts == null ? null : PICTURES.get(part);
+        return new StoppingEncoder(real, own == null ? askedFor : own, part);
     }
 
     private final Codec real;
-    private final int stopsAt;
+    private final int stopsAt, part;
     private int given;
+    private boolean said;
 
-    private StoppingEncoder(@NonNull Codec real, int stopsAt) {
+    private StoppingEncoder(@NonNull Codec real, int stopsAt, int part) {
         this.real = real;
+        this.part = part;
         this.stopsAt = stopsAt;
     }
 
     private void stopHere() throws ExportException {
         if (given < stopsAt) return;
-        FLog.w("StoppingEncoder", "the test's encoder stops at picture " + given);
+        if (!said) FLog.w("StoppingEncoder", "the test's encoder stops at picture " + given + " of part " + part);
+        said = true;
         throw ExportException.createForCodec(new IllegalStateException("the test's encoder stopped"),
                 ExportException.ERROR_CODE_ENCODING_FAILED,
                 new ExportException.CodecInfo(real.getConfigurationFormat().toString(), true, false, real.getName()));

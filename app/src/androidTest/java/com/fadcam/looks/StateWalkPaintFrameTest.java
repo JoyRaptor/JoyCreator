@@ -27,8 +27,6 @@ import java.io.File;
 
 import cc.joycreator.joybrush.android.JoyBrushActivity;
 import cc.joycreator.joybrush.android.library.DrawingLibrary;
-import cc.joycreator.joybrush.androidkit.io.JbArchive;
-import cc.joycreator.joybrush.core.doc.Layer;
 
 /**
  * STU-w-paintframe: Add, Add image, "Paint on this frame in JoyBrush". A red picture slides over a blue film. A few strokes across the
@@ -188,8 +186,17 @@ public final class StateWalkPaintFrameTest {
 
     /** What the drawing's own file holds on the layer that was painted on. */
     private static boolean keptAsDrawing(File drawing) throws Exception {
-        Layer on = JbArchive.INSTANCE.open(drawing, null).getDoc().getLayers().get(1);
-        return !on.getCels().get(0).getTiles().isEmpty() || !on.getCels().get(0).getSlabs().isEmpty() || !on.getCels().get(0).getLooks().isEmpty();
+        Class<?> files = Class.forName("cc.joycreator.joybrush.androidkit.io.JbArchive");   // the app's own classes cannot name JoyBrush's inner ones
+        Object read = null;
+        for (java.lang.reflect.Method m : files.getMethods()) {
+            if (m.getName().equals("open") && m.getParameterCount() == 2) read = m.invoke(files.getField("INSTANCE").get(null), drawing, null);
+        }
+        Object on = ((java.util.List<?>) Look.call(Look.call(read, "getDoc"), "getLayers")).get(1), cel = ((java.util.List<?>) Look.call(on, "getCels")).get(0);
+        for (String part : new String[]{"getTiles", "getSlabs", "getLooks"}) {
+            Object of = Look.call(cel, part);
+            if (of instanceof java.util.Map ? !((java.util.Map<?, ?>) of).isEmpty() : !((java.util.Collection<?>) of).isEmpty()) return true;
+        }
+        return false;
     }
 
     /**

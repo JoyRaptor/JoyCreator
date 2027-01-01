@@ -65,7 +65,7 @@ final class StateWalkFilmHand {
 
     Timeline timeline() { return h.project().getTimeline(); }
 
-    static boolean isA(Clip c) { return c.getSourceUri().toString().contains("film_A"); }
+    static boolean isA(Clip c) { return c.getSourceUri().toString().matches(".*walk_(film|shape)_A.*"); }
 
     /** How many clips there are without the black one Studio adds itself where something lasts longer than the film. */
     int clips() { return com.fadcam.ui.faditor.pick.FilmState.realCount(timeline()); }

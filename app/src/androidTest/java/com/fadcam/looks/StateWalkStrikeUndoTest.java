@@ -86,10 +86,11 @@ public final class StateWalkStrikeUndoTest {
                 NamedTranscript t = c.getActiveNamedTranscript();
                 if (t == null) continue;
                 for (TranscriptWord w : t.transcript.words) {
-                    if (w.startMs < c.getInPointMs() || w.endMs > c.getOutPointMs()) continue;
+                    long from = Math.max(w.startMs, c.getInPointMs()), to = Math.min(w.endMs, c.getOutPointMs());
+                    if (from >= to) continue;              // a word a cut went through is in both halves, and is out of both
                     boolean cut = false;
-                    for (long[] s : c.getRemovedSpans()) cut |= (w.startMs + w.endMs) / 2 >= s[0] && (w.startMs + w.endMs) / 2 < s[1];
-                    if (w.struck) n[0]++;
+                    for (long[] s : c.getRemovedSpans()) cut |= (from + to) / 2 >= s[0] && (from + to) / 2 < s[1];
+                    if (w.struck && from == w.startMs) n[0]++;
                     if (cut != w.struck) wrong.append("clip ").append(i).append(", ").append(w.text).append(" at ").append(w.startMs).append(w.struck ? " is struck and in the film; " : " is not struck and out of the film; ");
                 }
             }
@@ -300,7 +301,7 @@ public final class StateWalkStrikeUndoTest {
         int[] n = {0};
         Look.main(() -> {
             Clip c = f.timeline().getClip(0);
-            for (TranscriptWord w : c.getActiveNamedTranscript().transcript.words) if (w.struck && w.startMs >= c.getInPointMs() && w.endMs <= c.getOutPointMs()) n[0]++;
+            for (TranscriptWord w : c.getActiveNamedTranscript().transcript.words) if (w.struck && w.startMs >= c.getInPointMs() && w.startMs < c.getOutPointMs()) n[0]++;
         });
         return n[0];
     }

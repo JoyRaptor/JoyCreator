@@ -11,18 +11,14 @@ import android.media.MediaMuxer;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.media3.common.C;
-import androidx.media3.common.audio.BaseAudioProcessor;
 import androidx.media3.transformer.ExportResult;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.looks.StateWalkFilmMaker;
-import com.fadcam.ui.faditor.compositor.MasterPlaybackEngine;
 import com.fadcam.ui.faditor.export.ExportManager;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -30,15 +26,12 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -51,12 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkHolesTest {
-    private static final int RATE = 48000, PIECE = 1024, SECONDS = 20, FPS = 20;
+    static final int RATE = 48000, PIECE = 1024, SECONDS = 20, FPS = 20;
     /** A click may be off by this: about a piece and a half, or one picture where pictures are asked. */
-    private static final double MAY = 30;
+    static final double MAY = 30;
 
     /** A film and what is in it: for each piece it has, its number in the whole sound and its time. */
-    private static final class Made {
+    static final class Made {
         final String name;
         File file;
         final List<Integer> piece = new ArrayList<>();
@@ -70,7 +63,7 @@ public final class SoundWalkHolesTest {
     private static double pitch(int second) { return 1000 + 150 * second; }
 
     /** The whole sound, piece by piece: a quiet hum, and 30 ms of its own pitch at each second. */
-    private static MediaFormat sound(List<byte[]> pieces) throws Exception {
+    static MediaFormat sound(List<byte[]> pieces) throws Exception {
         MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, RATE, 1);
         f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         f.setInteger(MediaFormat.KEY_BIT_RATE, 128_000);
@@ -160,7 +153,7 @@ public final class SoundWalkHolesTest {
         return m;
     }
 
-    private static List<Made> films(SoundWalkRig w) throws Exception {
+    static List<Made> films(SoundWalkRig w) throws Exception {
         File silent = new File(w.app.getFilesDir(), "TEST_holes_silent.mp4");
         // the block stands left, and right for the first 0.2 s of each second
         StateWalkFilmMaker.make(silent, FPS, SECONDS * FPS, false, i -> i >= FPS && i % FPS < FPS / 5 ? 220 : 0);
@@ -175,7 +168,7 @@ public final class SoundWalkHolesTest {
     }
 
     /** Each click by its pitch: second -> sample it begins at. */
-    private static TreeMap<Integer, Integer> clicks(double[] x, int rate) {
+    static TreeMap<Integer, Integer> clicks(double[] x, int rate) {
         TreeMap<Integer, Integer> at = new TreeMap<>();
         int last = -rate;
         for (int i = 0; i < x.length; i++) {
@@ -199,9 +192,9 @@ public final class SoundWalkHolesTest {
         return at;
     }
 
-    private interface Way { void go(ExportManager m, ExportManager.ExportListener l); }
+    interface Way { void go(ExportManager m, ExportManager.ExportListener l); }
 
-    private static File made(SoundWalkRig w, String name, Way way) throws Exception {
+    static File made(SoundWalkRig w, String name, Way way) throws Exception {
         HandlerThread thread = new HandlerThread("holes-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);
@@ -235,7 +228,7 @@ public final class SoundWalkHolesTest {
         return cut ? project(w, m, speed, new long[][]{{0, 9500}, {12_500, SECONDS * 1000}}) : project(w, m, speed, new long[][]{{0, SECONDS * 1000}});
     }
 
-    private static FaditorProject project(SoundWalkRig w, Made m, float speed, long[][] parts) {
+    static FaditorProject project(SoundWalkRig w, Made m, float speed, long[][] parts) {
         FaditorProject p = new FaditorProject("TEST sound walk " + w.walk);
         for (long[] q : parts) {
             Clip c = new Clip(Uri.fromFile(m.file), SECONDS * 1000);
@@ -256,18 +249,20 @@ public final class SoundWalkHolesTest {
 
     private static void told(SoundWalkRig w, String who, TreeMap<Integer, Double> off, int wanted) { told(w, who, off, wanted, MAY); }
 
-    private static void told(SoundWalkRig w, String who, TreeMap<Integer, Double> off, int wanted, double may) {
+    static void told(SoundWalkRig w, String who, TreeMap<Integer, Double> off, int wanted, double may) {
         double worst = 0;
         for (double d : off.values()) worst = Math.max(worst, Math.abs(d));
         w.check(off.size() == wanted && worst <= may, who + ": " + off.size() + " of " + wanted + " clicks; off by " + three(off));
     }
 
     /** STU-exportholes: the exported film, and the sound alone, against the same of the film without holes. */
-    @Test public void films() throws Exception {
-        SoundWalkRig w = new SoundWalkRig("holes-films");
+    @Test public void films() throws Exception { films("holes-films", true, 1f); }
+
+    static void films(String walk, boolean pictures, float... speeds) throws Exception {
+        SoundWalkRig w = new SoundWalkRig(walk);
         w.step("the sound alone, every film", () -> {
             List<Made> all = films(w);
-            for (float speed : new float[]{1f, 1.5f, 0.5f}) for (boolean cut : new boolean[]{false, true}) {
+            for (float speed : speeds) for (boolean cut : new boolean[]{false, true}) {
                 TreeMap<Integer, Integer> right = null;
                 for (Made m : all) {
                     String who = String.format(Locale.US, "sound alone, %s, speed %.1f%s", m.name, speed, cut ? ", cut 9.5 to 12.5 s" : "");
@@ -291,7 +286,7 @@ public final class SoundWalkHolesTest {
                 }
             }
             // the whole film: the click against the picture that jumps with it
-            for (Made m : all.subList(0, 3)) {
+            if (pictures) for (Made m : all.subList(0, 3)) {
                 File f = made(w, "film.mp4", (x, l) -> x.export(project(w, m, 1f, false)));
                 SoundWalkRig.Film heard = new SoundWalkRig.Film(f, false);
                 TreeMap<Integer, Integer> at = clicks(heard.left, heard.rate);
@@ -333,102 +328,10 @@ public final class SoundWalkHolesTest {
         return Double.NaN;
     }
 
-    /** What the film's own player gives to the phone; a part begins wherever the player sets its clock anew. */
-    private static final class Tail extends BaseAudioProcessor {
-        final List<ByteArrayOutputStream> parts = new ArrayList<>();
-        int rate = RATE, sides = 1;
-
-        @Override protected AudioFormat onConfigure(AudioFormat in) {
-            rate = in.sampleRate;
-            sides = in.channelCount;
-            return in.encoding == C.ENCODING_PCM_16BIT ? in : AudioFormat.NOT_SET;
-        }
-
-        @Override public void queueInput(ByteBuffer in) {
-            byte[] x = new byte[in.remaining()];
-            if (x.length == 0) return;
-            in.get(x);
-            replaceOutputBuffer(x.length).put(x).flip();
-            synchronized (this) {
-                if (parts.isEmpty()) parts.add(new ByteArrayOutputStream());
-                parts.get(parts.size() - 1).write(x, 0, x.length);
-            }
-        }
-
-        @Override protected void onFlush() { synchronized (this) { parts.add(new ByteArrayOutputStream()); } }
-
-        synchronized List<double[]> heard() {
-            List<double[]> l = new ArrayList<>();
-            for (ByteArrayOutputStream p : parts) {
-                java.nio.ShortBuffer b = ByteBuffer.wrap(p.toByteArray()).order(ByteOrder.nativeOrder()).asShortBuffer();
-                double[] x = new double[b.remaining() / sides];
-                for (int i = 0; i < x.length; i++) x[i] = b.get(i * sides) / 32768.0;
-                l.add(x);
-            }
-            return l;
-        }
-    }
-
-    /**
-     * STU-exportholes, the preview beside it: where the playhead stands when a click comes out. The player's clock counts the sound
-     * it gave, from the time of the piece a part began with; it begins a new part when the pieces' own times are more than 0.2 s away.
-     * So: the click's place in its part, and the time of the part's first piece, both from what was really played.
-     */
-    @Test public void preview() throws Exception {
-        SoundWalkRig w = new SoundWalkRig("holes-preview");
-        w.step("played from the start", () -> {
-            List<Made> all = films(w);
-            double[] whole = new SoundWalkRig.Film(all.get(0).file, false).left;
-            TreeMap<Integer, Integer> inFile = clicks(whole, RATE);
-            w.check(inFile.size() == SECONDS - 1, "the whole sound has every click: " + inFile.size());
-            for (Made m : all) {
-                List<Tail> tails = new CopyOnWriteArrayList<>();
-                MasterPlaybackEngine.debugTail = () -> {
-                    Tail t = new Tail();
-                    tails.add(t);
-                    return t;
-                };
-                try {
-                    // split at 10 s, nothing taken out: a film of one clip plays in another player, which has no place to listen at
-                    w.open(project(w, m, 1f, new long[][]{{0, 10_000}, {10_000, SECONDS * 1000}}));
-                    SoundWalkRig.ui(() -> w.a.findViewById(R.id.btn_play_pause).performClick());
-                    long end = SystemClock.uptimeMillis() + 90_000;
-                    while (SystemClock.uptimeMillis() < end && SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs()) < SECONDS * 1000 - 400) SystemClock.sleep(200);
-                    long got = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs());
-                    w.check(got >= SECONDS * 1000 - 400, "preview, " + m.name + ": played to " + got + " ms");
-                } finally {
-                    MasterPlaybackEngine.debugTail = null;
-                }
-                TreeMap<Integer, Double> off = new TreeMap<>();
-                int began = 0;
-                for (Tail t : tails) for (double[] x : t.heard()) {
-                    TreeMap<Integer, Integer> at = clicks(x, t.rate);
-                    if (!at.isEmpty()) began++;
-                    for (int s : at.keySet()) {
-                        if (!inFile.containsKey(s)) continue;
-                        int piece = inFile.get(s) / PIECE, here = m.piece.indexOf(piece);
-                        int first = here - (int) Math.round((at.get(s) - inFile.get(s) % PIECE) / (double) PIECE);
-                        if (here < 0 || first < 0) { w.say("INFO  " + m.name + ": the click of " + s + " s cannot be placed"); continue; }
-                        double playhead = m.us.get(first) / 1000.0 + at.get(s) * 1000.0 / t.rate, right = piece * 1000.0 * PIECE / RATE + inFile.get(s) % PIECE * 1000.0 / RATE;
-                        off.put(s, playhead - right);
-                    }
-                }
-                // The player lets its clock run up to 0.2 s off before it sets it anew.
-                told(w, "preview, " + m.name + " (the player set its clock " + began + " times)", off, SECONDS - 1, 200 + MAY);
-                StringBuilder each = new StringBuilder();
-                for (int s : off.keySet()) each.append(String.format(Locale.US, " %d:%+.0f", s, off.get(s)));
-                w.say("INFO  preview, " + m.name + ", each click, s:ms" + each);
-                SoundWalkRig.ui(() -> { w.a.finish(); return null; });
-                Emu.sleep(1500);
-            }
-        });
-        w.end();
-    }
-
-    private interface Put { FaditorProject in(Made m) throws Exception; }
+    interface Put { FaditorProject in(Made m) throws Exception; }
 
     /** A sound made of one of the films, against the same made of the film without holes. */
-    private static void beside(SoundWalkRig w, String who, List<Made> all, int wanted, boolean gaps, Put put) throws Exception {
+    static void beside(SoundWalkRig w, String who, List<Made> all, int wanted, boolean gaps, Put put) throws Exception {
         TreeMap<Integer, Integer> right = null;
         for (Made m : all) {
             File to = new File(w.app.getCacheDir(), "TEST_holes.m4a");
@@ -469,103 +372,5 @@ public final class SoundWalkHolesTest {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < 8; i++) s.append(String.format("%02x", x[i]));
         return s.toString();
-    }
-
-    private static com.fadcam.ui.faditor.model.AudioClip lane(Made m, long at, long in, long out) {
-        com.fadcam.ui.faditor.model.AudioClip a = new com.fadcam.ui.faditor.model.AudioClip(Uri.fromFile(m.file), SECONDS * 1000);
-        a.setOutPointMs(out);
-        a.setInPointMs(in);
-        a.setLabel("taken out");
-        a.setLayerId("voice");
-        a.setOffsetMs(at);
-        return a;
-    }
-
-    /** STU-exportholes: the other ways such a film's sound comes into an export. */
-    @Test public void others() throws Exception {
-        SoundWalkRig w = new SoundWalkRig("holes-others");
-        w.step("every other way", () -> {
-            List<Made> all = films(w).subList(0, 3);
-            long end = SECONDS * 1000;
-            long[][] whole = {{0, end}};
-            beside(w, "sound taken out, its film muted", all, 19, false, m -> {
-                FaditorProject p = project(w, m, 1f, whole);
-                p.getTimeline().getClip(0).setAudioMuted(true);
-                p.getTimeline().addAudioClip(lane(m, 0, 0, end), false);
-                return p;
-            });
-            beside(w, "sound taken out, over its film, both heard", all, 19, false, m -> {
-                FaditorProject p = project(w, m, 1f, whole);
-                p.getTimeline().addAudioClip(lane(m, 0, 0, end), false);
-                return p;
-            });
-            beside(w, "sound taken out, laid at 3 s, a long film's pass", all, 16, true, m -> {
-                FaditorProject p = project(w, m, 1f, whole);
-                p.getTimeline().getClip(0).setAudioMuted(true);
-                p.getTimeline().addAudioClip(lane(m, 3000, 0, 17_000), false);
-                return p;
-            });
-            beside(w, "a small film over a still one", all, 19, false, m -> {
-                FaditorProject p = project(w, all.get(0), 1f, whole);
-                p.getTimeline().getClip(0).setAudioMuted(true);
-                Clip o = new Clip(Uri.fromFile(m.file), end);
-                o.setOutPointMs(end);
-                o.setLayerId("video");
-                o.setOverlayStartMs(0);
-                o.setOverlayAudioEnabled(true);
-                o.setAudioMuted(false);
-                p.getTimeline().addOverlayClip(o);
-                return p;
-            });
-            beside(w, "four clips of one film", all, 17, false, m -> project(w, m, 1f, new long[][]{{10_500, 15_500}, {0, 4300}, {4300, 9500}, {16_500, end}}));
-            // the large hole is 7.17 to 7.68 s: the first clip begins in it, and the second in the last small one
-            beside(w, "clips that begin in a hole", all, 12, false, m -> project(w, m, 1f, new long[][]{{7400, 14_350}, {14_400, end}}));
-            beside(w, "a blend of two clips", all, 18, false, m -> {
-                FaditorProject p = project(w, m, 1f, new long[][]{{0, 9500}, {10_500, end}});
-                p.getTimeline().addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 400, 0));
-                return p;
-            });
-            beside(w, "an effect on it", all, 19, false, m -> {
-                FaditorProject p = project(w, m, 1f, whole);
-                p.getTimeline().getClip(0).getOrCreateAudioFx().add("echo");
-                return p;
-            });
-        });
-        w.step("reading the index of a film of 54 minutes", () -> {
-            List<byte[]> pieces = new ArrayList<>();
-            MediaFormat f = sound(pieces);
-            File file = new File(w.app.getFilesDir(), "TEST_holes_long.mp4");
-            MediaMuxer mux = new MediaMuxer(file.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            int track = mux.addTrack(f);
-            mux.start();
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            int n = 0, lost = 0;
-            for (int k = 0; k < 54 * 60 * RATE / PIECE; k++) {
-                if ((k - k % 8) * (double) PIECE / RATE % 29 >= 7.3 && (k - k % 8) * (double) PIECE / RATE % 29 < 7.47) { lost++; continue; }
-                byte[] a = pieces.get(k % pieces.size());
-                info.set(0, a.length, k * (long) PIECE * 1_000_000L / RATE, MediaCodec.BUFFER_FLAG_KEY_FRAME);
-                mux.writeSampleData(track, ByteBuffer.wrap(a), info);
-                n++;
-            }
-            mux.stop();
-            mux.release();
-            Class<?> index = Class.forName("com.fadcam.ui.faditor.export.AacIndex");
-            long t0 = System.nanoTime();
-            index.getMethod("fit", android.content.Context.class, Uri.class, long.class, long.class).invoke(null, w.app, Uri.fromFile(file), 0L, 54 * 60_000L);
-            long t1 = System.nanoTime();
-            java.lang.reflect.Field read = index.getDeclaredField("READ");
-            read.setAccessible(true);
-            Object ix = ((java.util.Map<?, ?>) read.get(null)).get(Uri.fromFile(file).toString());
-            java.lang.reflect.Method holes = index.getDeclaredMethod("holes");
-            holes.setAccessible(true);
-            Object found = holes.invoke(ix);
-            long t2 = System.nanoTime();
-            java.lang.reflect.Method count = found.getClass().getMethod("count"), us = found.getClass().getMethod("missingUs");
-            long said = (Long) us.invoke(found) / 1000, real = Math.round(lost * 1000.0 * PIECE / RATE);
-            w.check(Math.abs(said - real) < 20, String.format(Locale.US, "54 minutes, %d pieces, %d MB: the index read in %d ms, its holes found in %d ms: %d holes, %d ms of %d",
-                    n, file.length() >> 20, (t1 - t0) / 1_000_000, (t2 - t1) / 1_000_000, (Integer) count.invoke(found), said, real));
-            file.delete();
-        });
-        w.end();
     }
 }

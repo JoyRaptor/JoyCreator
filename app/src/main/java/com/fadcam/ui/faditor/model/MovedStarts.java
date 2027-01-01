@@ -16,7 +16,7 @@ final class MovedStarts {
     private final long[] was, by;
     private final String[] ids;
     private final int size;
-    /** Some clip changed its speed too. */
+    /** Some clip changed its speed, or had its own start dragged, too. */
     final boolean retimed;
 
     MovedStarts(@NonNull Map<String, Long> before, @NonNull Map<String, Long> after, boolean retimed) {

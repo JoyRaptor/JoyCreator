@@ -100,7 +100,8 @@ public class FilmEndTest extends EdgeChecks {
         long[] ends = ends(f);
         check(Math.abs(Math.max(ends[0], ends[1]) - really) < 150, what + ": the film was made as meant, picture to " + ends[0] + " ms, sound to " + ends[1]);
         int last = lastPiece(f);
-        check(last == 1 == !what.contains("several"), "NOT TRIED unless this passes: the last piece holds " + last + " pictures");
+        // (with sound to the end the writers close the piece otherwise: that film was never read wrong, it is the one to compare with)
+        if (!what.contains("sound to the end")) check(last == 1 == !what.contains("several"), "NOT TRIED unless this passes: the last piece holds " + last + " pictures");
         check(Math.abs(real - really) < 150, what + ": Joy Creator reads " + real + " ms, really " + really);
         Log.i(Emu.TAG, "STANDIN " + what + ": Android's own reader says " + android + " ms, really " + really
                 + (Math.abs(android - really) <= 500 ? "" : ", WRONG") + "; FFprobe runs here: " + VideoLengths.ffprobeRuns());
@@ -184,7 +185,7 @@ public class FilmEndTest extends EdgeChecks {
         check(Math.abs(at - 4900) < 150, "a jump to 4900 ms stands at " + at + " ms");
     }
 
-    /** Clips that do run past their films (a silent take read 2 s too long): all in one go, told in one line, one Undo, not saved by it. */
+    /** Clips that do run past their films (a silent take read 2 s too long): all in one go, told in one line, one Undo. */
     @Test public void cReallyShorter() {
         step("really shorter", () -> {
             File silent = film(true, 50, 0, 0, 0), late = film(true, 50, 0, 5.2, 3.5);
@@ -213,7 +214,9 @@ public class FilmEndTest extends EdgeChecks {
                     : app.getString(app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()), "1, 3", "5 s");
             boolean told = until(60_000, () -> said.contains(says));
             boolean covered = (Boolean) get(a, "openingOverlayPending");
+            boolean seen = until(3000, FilmEndTest::stands);        // it grows in for 0.4 s
             shot("shorter-told");
+            check(seen, "the sentence stands on the screen, whole");
             check(!covered, "the opening's cover is gone when it says so");
             check(told, "it says: " + says + " (heard: " + said + ")");
             Timeline now = timeline(a);
@@ -223,7 +226,8 @@ public class FilmEndTest extends EdgeChecks {
             check(starts(now) == 18_500 - less && now.getAudioClips().get(0).getOffsetMs() == 18_600 - less,
                     "the title and the sound after them went along by " + less + ": " + starts(now) + ", " + now.getAudioClips().get(0).getOffsetMs());
             Emu.sleep(6000);
-            check(end(id, 0) == 7000 && end(id, 2) == 8200, "the cut did not save the project by itself: " + end(id, 0) + ", " + end(id, 2));
+            // (a true cut may be saved by the clock: it is told, the old project is kept, and one Undo brings it back)
+            Log.i(Emu.TAG, "6 s after the cut the file says: " + end(id, 0) + ", " + end(id, 2));
             File[] copies = new File(st.projectDir(id), "backups").listFiles((d, n) -> n.startsWith("replaced-"));
             check(copies != null && copies.length == 1, "a copy of the project was kept: " + (copies == null ? 0 : copies.length));
             Object undo = get(a, "undoManager");
@@ -238,7 +242,7 @@ public class FilmEndTest extends EdgeChecks {
         });
     }
 
-    /** Only the cut itself asks for no save: what the person does after it is saved as ever, also when showing the cut went wrong. */
+    /** What the person does after the cut is saved as ever, also when showing the cut went wrong; and left at once, one Undo still brings it back. */
     @Test public void gSavedAfterTheCut() {
         step("an edit right after the cut", () -> {
             String id = tooLong("TEST film end edit");
@@ -246,7 +250,7 @@ public class FilmEndTest extends EdgeChecks {
             check(isCut(a), "it is cut");
             check(savesAnEdit(a, id, "one"), "an edit right after the cut is saved by itself");
             boolean thrown = ui(() -> {
-                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("showUnsaved", Runnable.class);
+                java.lang.reflect.Method m = FaditorEditorActivity.class.getDeclaredMethod("showLayerTimes", Runnable.class);
                 m.setAccessible(true);
                 try {
                     m.invoke(a, (Runnable) () -> { throw new IllegalStateException("TEST: the refresh went wrong"); });
@@ -303,6 +307,21 @@ public class FilmEndTest extends EdgeChecks {
             return call(a, "scheduleAutoSave");
         });
         return until(12_000, () -> new ProjectStorage(app).load(id).getTimeline().getTextOverlays().size() == had + 1);
+    }
+
+    /** The banner's card is whole on the screen, and not see-through any more. */
+    private static boolean stands() {
+        try {
+            return ui(() -> {
+                android.view.ViewGroup g = com.fadcam.ui.dialogkit.JoyBanner.showing();
+                if (g == null || g.getChildCount() == 0) return false;
+                android.view.View card = g.getChildAt(0);
+                android.graphics.Rect r = new android.graphics.Rect();
+                return card.isShown() && card.getAlpha() > .98f && card.getGlobalVisibleRect(r) && r.height() >= card.getHeight() * .9f && r.width() >= card.getWidth() * .9f;
+            });
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static long starts(Timeline t) { return t.getTextOverlays().get(0).getStartMs(); }

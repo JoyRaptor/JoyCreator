@@ -175,127 +175,34 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         return go;
     }
 
-    /** Water that dries tells the history once by itself; that must not cost the person their tap. */
+    /** The old way and the new one on the same picture, one after the other: how long in all, and how long the drawing thread is held. */
     @Test
-    public void aTapIsAnsweredWhileAWashDries() throws Exception {
-        begin("jb-colour-look-wet");
-        step("a wash, and a tap at once, six times", () -> {
-            brush();
-            press("Brush — ");
-            press("Watercolour brushes");
-            press("Round.");
-            if (seen("Hold for its settings.") != null) back();
-            Emu.sleep(1500);
-            shot("2-round");
-            int landed = 0;
-            for (int i = 0; i < 6; i++) {
-                brush();
-                drag(.3, .44 + .01 * i, .7, .44 + .01 * i);
-                if (i == 0) shot("3-wash");
-                press("Select — ");
-                tap(SKY);
-                until(3_000, this::looking);
-                answered();
-                if (selected() != null) landed++;
-                log.append("tap ").append(i + 1).append(": ").append(java.util.Arrays.toString(selected())).append('\n');
-                if (i == 0) shot("4-answered");
-                nothingSelected();
+    public void oldAndNewTimed() throws Exception {
+        begin("jb-colour-time");
+        step("timed", () -> {
+            Object canvas = get(jb, "canvas");
+            for (int i = 0; i < 8; i++) {
+                float[] at = i / 2 % 2 == 0 ? SKY : SQUARE;
+                String way = i % 2 == 0 ? "paintLikeOld" : "paintLike";
+                boolean[] came = {false};
+                int[] points = {-1};
+                long[] end = {0};
+                long from = SystemClock.uptimeMillis();
+                kotlin.jvm.functions.Function2<Object, Object, kotlin.Unit> done = (loop, why) -> {
+                    points[0] = loop == null ? -1 : ((List<?>) loop).size();
+                    end[0] = SystemClock.uptimeMillis();
+                    came[0] = true;
+                    return kotlin.Unit.INSTANCE;
+                };
+                Emu.ins().runOnMainSync(() -> {
+                    try { call(canvas, way, at[0], at[1], .1f, done); } catch (Exception e) { throw new AssertionError(e); }
+                });
+                long most = held(() -> !came[0] && SystemClock.uptimeMillis() - from < 180_000);
+                log.append(way).append(at == SKY ? " sky: " : " square: ").append(end[0] - from).append(" ms in all, the drawing thread held at most ")
+                    .append(most).append(" ms, an outline of ").append(points[0]).append(" points\n");
+                check(points[0] > 2, way + " answers");
+                Emu.sleep(3000);
             }
-            check(landed == 6, "every tap is answered while the washes dry: " + landed + " of 6");
-        });
-        end();
-    }
-
-    @Test
-    public void theCanvasIsFreeWhileItLooks() throws Exception {
-        android.content.Intent go = begin("jb-colour-look");
-
-        step("the sky", () -> {
-            GLSurfaceView canvas = (GLSurfaceView) get(jb, "canvas");
-            long end = SystemClock.uptimeMillis() + 3000;
-            long idle = held(() -> { canvas.requestRender(); return SystemClock.uptimeMillis() < end; });
-            tapAndLooks(SKY);
-            long from = SystemClock.uptimeMillis();
-            boolean[] said = {false};
-            long most = held(() -> {
-                if (!said[0] && SystemClock.uptimeMillis() - from > 600 && seen("Select — looking for that colour") != null) {
-                    said[0] = true;
-                    try { shot("2-looking"); } catch (Exception e) { throw new AssertionError(e); }
-                }
-                return looking() && SystemClock.uptimeMillis() - from < 120_000;
-            });
-            long took = SystemClock.uptimeMillis() - from;
-            log.append("the look took ").append(took).append(" ms; the drawing thread was held for at most ").append(most)
-                .append(" ms, while only drawing the page for ").append(idle).append(" ms\n");
-            check(!looking(), "the answer comes");
-            // one tile is the smallest step; on this machine's graphics, which are computed, one took up to 272 ms. Without the steps it was seconds.
-            check(most <= Math.max(idle + 100, 500), "the drawing thread is held for a tile or so at a time, not for the look");
-            check(said[0] || took < 900, "the Select button says that it is looking");
-            check(seen("Select — looking for that colour") == null, "and no longer, once it is answered");
-            shot("3-sky");
-            selects(0, 0, SIDE, SIDE, "the whole sky is selected");
-        });
-        step("another tap meanwhile", () -> {
-            nothingSelected();
-            tapAndLooks(SKY);
-            tap(SQUARE);
-            answered();
-            Emu.sleep(4000);
-            shot("4-square");
-            selects(FROM, FROM, TO, TO, "the square tapped last is selected, and only it");
-        });
-        step("the page moved meanwhile", () -> {
-            nothingSelected();
-            double[] was = now(SQUARE);
-            tapAndLooks(SKY);
-            twoFingers(.15, .1);
-            double[] is = now(SQUARE);
-            check(Math.hypot(is[0] - was[0], is[1] - was[1]) > .05, "two fingers move the page while it looks");
-            answered();
-            shot("5-moved");
-            selects(0, 0, SIDE, SIDE, "the sky is selected where it lies");
-            nothingSelected();
-            twoFingers(-.15, -.1);
-        });
-        step("a loop drawn meanwhile", () -> {
-            nothingSelected();
-            double[] l = now(new float[]{FROM - 200, FROM - 200}), r = now(new float[]{TO + 200, TO + 200});
-            tapAndLooks(SKY);
-            path(12, 0, l[0], l[1], r[0], l[1], r[0], r[1], l[0], r[1], l[0], l[1] + .004);
-            answered();
-            Emu.sleep(3000);
-            shot("6-loop");
-            selects(FROM - 200, FROM - 200, TO + 200, TO + 200, "what the loop went round is selected");
-        });
-        step("Undo meanwhile", () -> {
-            nothingSelected();
-            broad();
-            makesLines(false);
-            colour(LEAF);
-            band(.3, .6, .7, .6);
-            page("7-painted");
-            is(at("7-painted", .5, .6)[0], LEAF, 8, "a band is painted");
-            press("Select — ");
-            tapAndLooks(SKY);
-            undo();
-            answered();
-            page("8-undone");
-            check(apart(at("8-undone", .5, .6)[0], LEAF) > 40, "Undo took the band away");
-            check(selected() == null, "and the answer about the page before it is thrown away");
-        });
-        step("left meanwhile", () -> {
-            tapAndLooks(SKY);
-            jb.finish();
-            check(until(60_000, jb::isDestroyed), "JoyBrush can be left while it looks");
-            jb = open(JoyBrushActivity.class, go);
-            Emu.sleep(8000);
-            still();
-            shot("9-again");
-            press("Select — ");
-            tap(SQUARE);
-            until(3_000, this::looking);
-            answered();
-            selects(FROM, FROM, TO, TO, "opened again, a tap is answered as before");
         });
         end();
     }

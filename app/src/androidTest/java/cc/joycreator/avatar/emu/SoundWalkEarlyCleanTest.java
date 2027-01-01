@@ -156,7 +156,8 @@ public final class SoundWalkEarlyCleanTest {
             Emu.sleep(6000);
             SoundWalkRig.ui(() -> { line(w).opened(); return null; });
             w.tap("Put it right");
-            w.check(SoundWalkRig.until(15_000, () -> play(w, made) == 3), "all three play the right copy: " + play(w, made));
+            for (int i = 0; i < 50 && play(w, made) < 3; i++) Emu.sleep(300);
+            w.check(play(w, made) == 3, "all three play the right copy: " + play(w, made));
             w.shot("put-right");
             w.check(Arrays.equals(was, Files.readAllBytes(old.toPath())), "the old copy is as it was");
             w.undo();

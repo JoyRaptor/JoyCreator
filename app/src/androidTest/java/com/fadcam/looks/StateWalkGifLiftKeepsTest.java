@@ -151,6 +151,44 @@ public final class StateWalkGifLiftKeepsTest {
         }));
     }
 
+    /**
+     * In a project of the old layer order, with an effect that changes all under it over the GIF: whichever of the two lies over the other
+     * once it is lifted, paused and in the finished film it is the same, and the effect still changes the film.
+     */
+    @Test public void inTheOldOrderUnderAnEffectTheFilmIsThePreview() throws Exception {
+        with("walk-gif-keeps-order", 320, 180, 3, 400, () -> {
+            Look.main(() -> {
+                h.project().setTrueLayerOrder(false);
+                com.fadcam.ui.faditor.model.AdjustmentLayer l = new com.fadcam.ui.faditor.model.AdjustmentLayer();
+                l.setLayerId("effect");
+                l.setStartMs(0);
+                l.setDurationMs(3000);
+                l.getFx().add("invert");
+                timeline().addAdjustmentLayer(l);
+                timeline().getOrCreateTrackFlags("effect").zIndex = 5;
+            });
+            Look.call(h.a, "syncTimelineOverlays");
+            Look.sleep(1500);
+            arrow();
+            for (int i = 0; i < 60 && timeline().getSpriteOverlays().isEmpty(); i++) Look.sleep(500);
+            Look.sleep(3000);
+            drawerAway();
+            h.look.step("lifted", () -> is(1, 0, 1));
+            long[] at = {200, 600, 1000};
+            android.graphics.Bitmap[] seen = h.previews("under-an-effect", at);
+            h.look.step("the-effect-changes-the-film", () -> {
+                for (int i = 0; i < at.length; i++) {
+                    int film = seen[i].getPixel(seen[i].getWidth() / 10, seen[i].getHeight() / 2);
+                    int gif = seen[i].getPixel(Math.round(seen[i].getWidth() * com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_X),
+                            Math.round(seen[i].getHeight() * com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_Y));
+                    h.look.info("at " + at[i] + " ms the film is #" + Integer.toHexString(film) + ", the GIF #" + Integer.toHexString(gif));
+                    if ((film >> 8 & 255) < 130) throw new AssertionError("at " + at[i] + " ms the effect does not change the film: #" + Integer.toHexString(film));
+                }
+            });
+            h.look.step("finished-film", () -> h.filmIsThePreview(h.export(), "under-an-effect", at, seen));
+        });
+    }
+
     /** A lane holds one sprite: the second GIF gets its own, just above. */
     @Test public void aSecondOneGetsItsOwnLaneAbove() throws Exception {
         with("walk-gif-keeps-two", 320, 180, 3, 400, () -> h.look.step("two", () -> {

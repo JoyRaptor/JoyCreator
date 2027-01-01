@@ -29,6 +29,8 @@ public final class FragmentFileWriter {
     /** Tests only: the storage is full once this many bytes are in; below 0 never. */
     public static volatile long fullAfterForTest = -1;
 
+    private static final java.util.concurrent.atomic.AtomicInteger failures = new java.util.concurrent.atomic.AtomicInteger();
+
     private final Target target;
     private final Runnable onFailure;
     private long good;
@@ -63,6 +65,7 @@ public final class FragmentFileWriter {
             return true;
         } catch (IOException | RuntimeException e) {
             failed = true;
+            failures.incrementAndGet();
             try {
                 target.truncate(good);   // back to the end of the last whole piece
             } catch (IOException | RuntimeException ignored) {
@@ -78,6 +81,9 @@ public final class FragmentFileWriter {
             return false;
         }
     }
+
+    /** How many files of any take could not be written to their end. */
+    public static int failures() { return failures.get(); }
 
     public synchronized boolean hasFailed() {
         return failed;

@@ -256,13 +256,13 @@ public final class SoundWalkHolesTest {
     }
 
     /** STU-exportholes: the exported film, and the sound alone, against the same of the film without holes. */
-    @Test public void films() throws Exception { films("holes-films", true, 1f); }
+    @Test public void films() throws Exception { films("holes-films", true, true, 1f); }
 
-    static void films(String walk, boolean pictures, float... speeds) throws Exception {
+    static void films(String walk, boolean alone, boolean pictures, float... speeds) throws Exception {
         SoundWalkRig w = new SoundWalkRig(walk);
-        w.step("the sound alone, every film", () -> {
+        w.step(alone ? "the sound alone, every film" : "the whole film", () -> {
             List<Made> all = films(w);
-            for (float speed : speeds) for (boolean cut : new boolean[]{false, true}) {
+            if (alone) for (float speed : speeds) for (boolean cut : new boolean[]{false, true}) {
                 TreeMap<Integer, Integer> right = null;
                 for (Made m : all) {
                     String who = String.format(Locale.US, "sound alone, %s, speed %.1f%s", m.name, speed, cut ? ", cut 9.5 to 12.5 s" : "");
@@ -286,25 +286,25 @@ public final class SoundWalkHolesTest {
                 }
             }
             // the whole film: the click against the picture that jumps with it
-            if (pictures) for (Made m : all.subList(0, 3)) {
-                File f = made(w, "film.mp4", (x, l) -> x.export(project(w, m, 1f, false)));
+            if (pictures) for (float speed : speeds) for (Made m : all.subList(0, 3)) {
+                File f = made(w, "film.mp4", (x, l) -> x.export(project(w, m, speed, false)));
                 SoundWalkRig.Film heard = new SoundWalkRig.Film(f, false);
                 TreeMap<Integer, Integer> at = clicks(heard.left, heard.rate);
                 TreeMap<Integer, Double> off = new TreeMap<>();
                 for (int s : new int[]{1, 9, 19}) {
-                    double seen = jumps(f, s);
+                    double seen = jumps(f, s / speed);
                     if (at.containsKey(s) && !Double.isNaN(seen)) off.put(s, at.get(s) * 1000.0 / heard.rate - seen);
                 }
                 double worst = 0;
                 for (double d : off.values()) worst = Math.max(worst, Math.abs(d));
-                w.check(off.size() == 3 && worst <= MAY + 1000.0 / FPS, "film, " + m.name + ": the click against its picture " + three(off) + " (" + heard + ")");
+                w.check(off.size() == 3 && worst <= MAY + 1000.0 / FPS, "film, " + m.name + ", speed " + speed + ": the click against its picture " + three(off) + " (" + heard + ")");
             }
         });
         w.end();
     }
 
-    /** When the block jumps to the right near this second of a film, ms; NaN when it is not seen. */
-    private static double jumps(File f, int second) throws Exception {
+    /** When the block jumps to the right near this moment of a film (s), ms; NaN when it is not seen. */
+    private static double jumps(File f, double second) throws Exception {
         List<Long> times = new ArrayList<>();
         MediaExtractor x = new MediaExtractor();
         x.setDataSource(f.getPath());

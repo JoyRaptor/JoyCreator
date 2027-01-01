@@ -3014,7 +3014,7 @@ public class ExportManager {
         ChunkRun failedRun = chunkRun;
         boolean aPart = failedRun != null && step < ranges.size();
         failedPartTwice = aPart && failedRun.retried.contains(step);
-        java.util.Set<Integer> stopped = failedRun == null ? new java.util.TreeSet<>() : new java.util.TreeSet<>(failedRun.retried);
+        java.util.Set<Integer> stopped = new java.util.TreeSet<>();   // RED: only the part that ended the try
         if (aPart) stopped.add(step);
         triedParts = android.text.TextUtils.join(",", stopped);   // one that waited for its own second try counts too
         boolean full = ExportSpace.NoRoom.in(told(error, 0L, true)) != null;

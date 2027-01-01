@@ -34,14 +34,16 @@ import java.util.Collections;
  * STATE walk (STU-joybotcuts): five words taken out of one clip in one go, the first from the clip's beginning and not. Film A is
  * 0-4000, film B 4000-7000; a title, a sound and a bookmark lie late over A, a second title over B. Each stays on the word it was put
  * on, in the preview and in the film, and one Undo brings all back. By hand the words are struck out in the transcript: a jump, so the
- * timeline keeps its length and the film skips them. By Joybot they are cut out for good, with Studio open; once only one of them, in
+ * timeline keeps its length and the film skips them; there film A is 8000 long. By Joybot they are cut out for good, with Studio open; once only one of them, in
  * the middle. There a title also lies over the last three cuts: it begins and ends on its words, as the same cut by hand (Clean) has it. (That cut
  * leaves nothing shorter than a second, or than it was: so this one is long enough to be over a second afterwards.)
  *
- * <p>Each walk exports a film, which takes an emulator minutes, and a class has 15 of them: so three classes walk it.</p>
+ * <p>Each walk exports a film, which takes an emulator minutes, and a class has 15 of them: so four classes walk it.</p>
  */
 abstract class StateWalkManyCuts {
-    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, NEXT = 4500, GONE = 1000, OVER = 1050, OVER_END = 2900;
+    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, GONE = 1000, OVER = 1050, OVER_END = 2900;
+    /** By hand film A is twice as long and its title stands four seconds: played, the picture must have time to catch up with the playhead. */
+    private int filmA = StateWalkFilmHand.A_MS, titleEnd = TITLE + 800, NEXT = filmA + 500;
 
     private StateWalkMaskHand h;
     private StateWalkFilmHand f;
@@ -105,10 +107,10 @@ abstract class StateWalkManyCuts {
     /** The film as said above, its words where the cuts are, open in Studio. */
     private void open(String name, boolean beginning) throws Exception {
         FaditorProject films = StateWalkFilmHand.project("films"), p = new FaditorProject("TEST walk " + name);
-        p.getTimeline().addClip(films.getTimeline().getClip(0));
+        p.getTimeline().addClip(filmA == StateWalkFilmHand.A_MS ? films.getTimeline().getClip(0) : StateWalkFilmHand.longA(filmA));
         p.getTimeline().addClip(films.getTimeline().getClip(1));
         p.setTrueLayerOrder(true);
-        title(p, "title", "WORD", 1, TITLE, TITLE + 800);
+        title(p, "title", "WORD", 1, TITLE, titleEnd);
         title(p, "next", "NEXT", 2, NEXT, NEXT + 800);
         if (over) title(p, "over", "OVER", 3, OVER, OVER_END);
         AudioClip s = new AudioClip("tone", tone(), 500);
@@ -197,6 +199,9 @@ abstract class StateWalkManyCuts {
         try (StateWalkMaskHand hand = new StateWalkMaskHand(walk)) {
             h = hand;
             f = new StateWalkFilmHand(h);
+            filmA = 8000;
+            titleEnd = TITLE + 4000;
+            NEXT = filmA + 500;
             open(walk, beginning);
             Bitmap word = f.preview("0-title", 1, TITLE + 200), next = f.preview("0-next", 1, NEXT + 200), mark = f.preview("0-bookmark", 1, MARK);
             f.tapClip(0, 700);
@@ -226,7 +231,8 @@ abstract class StateWalkManyCuts {
                 String film = made = h.export();
                 long is = StateWalkMaskHand.length(film);
                 h.look.info("the film is " + is + " ms");
-                if (Math.abs(is - (7000 - GONE)) > 150) throw new AssertionError("the film is " + is + " ms, not " + (7000 - GONE));
+                long due = filmA + StateWalkFilmHand.B_MS - GONE;
+                if (Math.abs(is - due) > 150) throw new AssertionError("the film is " + is + " ms, not " + due);
                 h.same("the title's word in the film", bare(frame(film, "3-title", TITLE + 200 - GONE)), bare(word));
                 h.same("the next title's picture in the film", bare(frame(film, "3-next", NEXT + 200 - GONE)), bare(next));
                 // The film has no bookmarks: what is asked is that its moment is still the same picture there.
@@ -305,6 +311,7 @@ abstract class StateWalkManyCuts {
     /** Played over the five jumps: the title is up when film A shows its word and not before, and the playhead is where the picture is. */
     private void playing(Bitmap word) throws Exception {
         int due = letters(word), on = 0, before = 0, late = 0;
+        long behind = 0, behindUnder = 0;
         if (due < 50) throw new AssertionError("NOTHING PROVEN: only " + due + " white points in the title's own picture");
         StringBuilder wrong = new StringBuilder();
         for (int go = 0; go < 5 && (on < 2 || before < 2); go++) {
@@ -314,17 +321,19 @@ abstract class StateWalkManyCuts {
             View play = h.a.findViewById(R.id.btn_play_pause);
             Look.main(play::performClick);
             try {
-                for (int i = 0; i < 40; i++) {
+                for (int i = 0; i < 80; i++) {
                     long head = head();
-                    if (head > 3950) break;
+                    if (head > filmA - 50) break;
                     Bitmap b = h.glance();
                     long after = head();
                     StateWalkFilmHand.Seen s = StateWalkFilmHand.read(b);
                     if (s.film != 'A') continue;
                     long ms = Math.round(s.frame * 1000 / StateWalkFilmHand.FPS);
-                    boolean up = letters(b) > due / 2, should = ms >= TITLE && ms < TITLE + 800;
+                    boolean up = letters(b) > due / 2, should = ms >= TITLE && ms < titleEnd;
                     h.look.info("playing: film A at " + ms + " ms, the playhead " + head + " to " + after + ", the title is " + (up ? "up" : "not up"));
-                    if (Math.abs(ms - TITLE) < 120 || ms > TITLE + 680) continue;   // a picture on the edge says nothing
+                    behind = Math.max(behind, head - ms);
+                    if (head >= TITLE + 2500) behindUnder = Math.max(behindUnder, head - ms);
+                    if (Math.abs(ms - TITLE) < 120 || ms > titleEnd - 120) continue;   // a picture on the edge says nothing
                     // After each jump an emulator shows the old picture for a second or more while it looks for the new one: that is the
                     // machine, and says nothing about the title. How long a phone stands there is for a phone to tell.
                     if (ms < head - 250 || ms > after + 250) { late++; continue; }
@@ -335,7 +344,8 @@ abstract class StateWalkManyCuts {
                 Look.main(() -> { if (((com.fadcam.ui.faditor.player.FaditorPlayerManager) Look.get(h.a, "playerManager")).isPlaying()) play.performClick(); });
             }
         }
-        h.look.info("playing: " + before + " pictures before the title, " + on + " under it, " + late + " stood still and were left out");
+        h.look.info("playing: " + before + " pictures before the title, " + on + " under it, " + late + " stood still and were left out; the film's picture was up to "
+                + behind + " ms behind the playhead, and from three seconds after the last jump on up to " + behindUnder + " ms");
         if (wrong.length() > 0) throw new AssertionError(wrong.toString());
         if (on < 2 || before < 2) throw new AssertionError("NOTHING PROVEN: seen " + before + " times before the title and " + on + " times under it");
     }

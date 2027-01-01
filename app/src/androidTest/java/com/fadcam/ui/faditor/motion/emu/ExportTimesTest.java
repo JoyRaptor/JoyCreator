@@ -51,9 +51,12 @@ public class ExportTimesTest extends ExportWalk {
         return p;
     }
 
+    /** A new one each time: the export's process lives on between two exports, and what it has read once it knows. */
     private File longFilm() throws Exception {
+        File[] old = app.getFilesDir().listFiles((d, n) -> n.startsWith("TEST_latesound_hours"));
+        if (old != null) for (File f : old) f.delete();
         long t0 = SystemClock.uptimeMillis();
-        File f = PiecedSound.make(app, "hours", HOURS * 60, true);
+        File f = PiecedSound.make(app, "hours" + t0, HOURS * 60, true);
         MotionEmu.log("export-times: " + HOURS + " hours in pieces, " + f.length() / 1024 + " KB, made in " + (SystemClock.uptimeMillis() - t0) + " ms");
         return f;
     }

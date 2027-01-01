@@ -18,12 +18,13 @@ import org.junit.runner.RunWith;
 /**
  * STATE walk, STU-maskwhere piece 1: in the film a look with a mask is laid in as a cut picture, one without by the look's own GPU
  * pass. Both must give the same picture: for a look that fills its box ("hypno") and for a see-through one with soft glows
- * ("neon-bars"), the sound steady. What the other road costs in time: {@link StateWalkMaskVisualizerTimeTest}.
+ * ("neon-bars", {@link StateWalkMaskVisualizerRoadsGlowTest}), the sound steady. What the other road costs in time: {@link StateWalkMaskVisualizerTimeTest}.
  *
- * <p>The two roads are compared with a mask as large as the film, in the film's own whole frames (one is packed by itself, those after
- * it only by what changed). Between them the packing leaves grains that are not the same twice in the fine pattern of "hypno": half a
- * second from a whole frame 10.7 and 4.9 % of the points, at one 0.1 %, and after a blur of one point 0.0 % at all three (run
- * 53184729811). So in between the strict measure is held against the blurred pictures, and the raw figures are told. A film also differs from the preview that way with no mask at all: 16 to 22 % for "hypno", 4 to
+ * <p>The two roads are compared with a mask as large as the film, in the film's one whole frame, its first: every later one is packed by
+ * what changed since. In those the packing leaves grains that are not the same twice in the fine pattern of "hypno": 10.7, 0.1 and 4.9 %
+ * of the points, and after a blur of one point 0.0 % at all three (runs 53184729811 and 53192560266). So there the strict measure is
+ * held against the blurred pictures, and the raw figures are told. A film also differs from the preview that way with no mask at all:
+ * 16 to 22 % for "hypno", 4 to
  * 6 % for "neon-bars". So there the mask may not make it worse, and the figures are told.</p>
  */
 @RunWith(AndroidJUnit4.class)
@@ -44,9 +45,7 @@ public final class StateWalkMaskVisualizerRoadsTest {
 
     @Test public void aLookThatFillsItsBox() throws Exception { roads("walk-mask-roads-full", "hypno", false); }
 
-    @Test public void aSeeThroughLook() throws Exception { roads("walk-mask-roads-glow", "neon-bars", true); }
-
-    private static void roads(String group, String look, boolean tones) throws Exception {
+    static void roads(String group, String look, boolean tones) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand(group)) {
             h.open(film("nothing", null, tones, 4, 0, 0));
             Bitmap[] nothing = StateWalkMaskVisualizerTest.previews(h, "0-nothing");
@@ -61,7 +60,7 @@ public final class StateWalkMaskVisualizerRoadsTest {
             String other = h.export();
             Bitmap[] otherRoad = StateWalkMaskVisualizerTest.frames(h, other, "3-other-road");
             StateWalkMaskVisualizerTest.judge(h, "4-preview-with-against-without", cut, whole, nothing);
-            alike(h, "5-the-two-roads", wholeFrames(h, other, "3-other-road"), wholeFrames(h, plain, "1-whole"), null, null);
+            alike(h, "5-the-two-roads", wholeFrame(h, other, "3-other-road"), wholeFrame(h, plain, "1-whole"), null, null);
             for (int i = 0; i < otherRoad.length; i++) apart(h, "5-in-between-raw-" + i, otherRoad[i], wholeFilm[i]);   // told only
             alike(h, "5-in-between", blurred(otherRoad), blurred(wholeFilm), null, null);
             for (int i = 0; i < cutFilm.length; i++) apart(h, "6-small-mask-against-none-" + i, cutFilm[i], wholeFilm[i]);   // told only
@@ -70,20 +69,17 @@ public final class StateWalkMaskVisualizerRoadsTest {
         }
     }
 
-    /** Those packed by themselves that lie nearest to each whole second. */
-    private static Bitmap[] wholeFrames(StateWalkMaskHand h, String film, String name) throws Exception {
-        Bitmap[] b = new Bitmap[3];
+    /** The film's first frame, the one that is packed by itself. */
+    private static Bitmap[] wholeFrame(StateWalkMaskHand h, String film, String name) throws Exception {
         try (MediaMetadataRetriever r = new MediaMetadataRetriever()) {
             if (film.startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(film));
             else r.setDataSource(film.startsWith("file:") ? Uri.parse(film).getPath() : film);
-            for (int i = 0; i < b.length; i++) {
-                Bitmap f = r.getFrameAtTime((i + 1) * 1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                if (f == null) throw new AssertionError("no whole frame near second " + (i + 1) + " in " + name);
-                b[i] = Bitmap.createScaledBitmap(f.copy(Bitmap.Config.ARGB_8888, false), StateWalkMaskHand.W, StateWalkMaskHand.H, true);
-                h.save(b[i], name + "-whole-frame-" + (i + 1));
-            }
+            Bitmap f = r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (f == null) throw new AssertionError("no whole frame in " + name);
+            Bitmap b = Bitmap.createScaledBitmap(f.copy(Bitmap.Config.ARGB_8888, false), StateWalkMaskHand.W, StateWalkMaskHand.H, true);
+            h.save(b, name + "-whole-frame");
+            return new Bitmap[]{b};
         }
-        return b;
     }
 
     /** Each point the mean of itself and the eight about it. */

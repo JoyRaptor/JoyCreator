@@ -19892,13 +19892,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (boundAudioCaption != null) {
             bindAudioCaptionData(boundAudioCaption);
         }
-        // S6: transcript strikes — recompute skip-list and refresh the rail so undo/redo
-        // of a strike set is visible immediately. syncRemovedSpansFromTranscript also
-        // refreshes lastTranscriptStrikesSnapshot, so the next strike has a correct before.
+        // Every step brings its own strikes and cuts back (TranscriptStrikesAction; a saved copy holds both): nothing is worked
+        // out again here. What was struck now is what the next strike starts from.
         if (currentTranscript != null) {
-            syncRemovedSpansFromTranscript();
+            lastTranscriptStrikesSnapshot = captureTranscriptStrikes();
             if (transcriptView != null) transcriptView.invalidate();
         }
+        if (soundDesk != null) soundDesk.wordsChanged();
+        editorTimeline.invalidate();
         refreshPreviewSurfaceAfterUndoRedo();
     }
 
@@ -49143,6 +49144,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : captureTranscriptStrikes();
                 // Live, non-destructive: update the clip's skip-list so preview
                 // skips it and the timeline shows it immediately.
+                java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
                 syncRemovedSpansAsEdit();
                 java.util.List<Boolean> after = captureTranscriptStrikes();
                 boolean changed = false;
@@ -49151,7 +49153,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (changed || before.size() != after.size()) {
                     if (undoManager != null && currentTranscript != null) {
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                                currentTranscript, before, after));
+                                currentTranscript, before, after, project.getTimeline(), transcriptClipId, cuts));
                     }
                     lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
                 }
@@ -55281,6 +55283,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void strikeWords(@NonNull com.fadcam.ui.faditor.transcript.Transcript of, @NonNull List<Integer> which) {
         if (of != currentTranscript) return;   // another sound's words were opened meanwhile
         java.util.List<Boolean> before = captureTranscriptStrikes();
+        java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
         for (int i : which) of.setStruck(i, true);
         if (transcriptView != null) transcriptView.invalidate();
         syncRemovedSpansAsEdit();
@@ -55288,7 +55291,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!before.equals(after)) {
             if (undoManager != null) {
                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                        of, before, after));
+                        of, before, after, project.getTimeline(), transcriptClipId, cuts));
             }
             lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
         }
@@ -55298,9 +55301,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * STU-8 C-3: the person struck, unstruck or edited words: the cut spans change through the one edit bracket.
      * A struck word is a jump (STU-B3), so the clip keeps its length and no layer moves; the bracket's check confirms
-     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller. Undo and Redo
-     * call {@link #syncRemovedSpansFromTranscript} directly, outside any bracket: they restore every layer from its
-     * own record afterwards.
+     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller.
      */
     private void syncRemovedSpansAsEdit() {
         if (project == null) { syncRemovedSpansFromTranscript(); return; }
@@ -55314,7 +55315,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void syncRemovedSpansFromTranscript() {
         if (currentTranscript == null) return;
-        Clip clip = getSelectedClip();
+        Clip clip = transcriptClipId == null ? null : findClipById(transcriptClipId);   // whose words these are, whatever is chosen
         com.fadcam.ui.faditor.model.AudioClip ac = null;
         boolean isAudio = false;
         if (clip != null && clip.getId().equals(transcriptClipId)) {
@@ -55376,23 +55377,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) out.add(w.struck);
         }
         return out;
-    }
-
-    private void recordTranscriptStrikesIfChanged(@NonNull java.util.List<Boolean> before) {
-        if (currentTranscript == null) return;
-        java.util.List<Boolean> after = captureTranscriptStrikes();
-        if (before.size() != after.size()) {
-            // Size changed (words added/removed) — treat as distinct edit, still one undo step
-        }
-        boolean changed = false;
-        int n = Math.min(before.size(), after.size());
-        for (int i = 0; i < n; i++) if (!before.get(i).equals(after.get(i))) { changed = true; break; }
-        if (!changed && before.size() == after.size()) return;
-        if (undoManager != null) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                    currentTranscript, before, after));
-        }
-        lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
     }
 
     /**

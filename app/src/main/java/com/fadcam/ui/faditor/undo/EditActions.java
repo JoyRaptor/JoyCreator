@@ -850,30 +850,59 @@ public final class EditActions {
         }
     }
 
-    /** Transcript word-strikes (S6) — one button press = one undo step, however many words. */
+    /**
+     * Transcript word-strikes (S6): one button press = one undo step, however many words. A struck word is out of the film, so the
+     * step keeps the cuts of its own clip or sound beside the strikes and puts both back, whatever is chosen or open by then
+     * (STU-strikeundo: with another clip chosen, Undo put the words back on the page and left them cut out of the film).
+     */
     public static final class TranscriptStrikesAction implements EditAction {
         @NonNull private final com.fadcam.ui.faditor.transcript.Transcript transcript;
-        @NonNull private final java.util.List<Boolean> beforeStrikes;
-        @NonNull private final java.util.List<Boolean> afterStrikes;
+        @NonNull private final java.util.List<Boolean> beforeStrikes, afterStrikes;
+        @NonNull private final Timeline timeline;
+        /** The film clip or the sound that says these words. */
+        @Nullable private final String ownerId;
+        @NonNull private final java.util.List<long[]> beforeCuts, afterCuts;
 
+        /** To be made right after the strike: the cuts as they are now are what Redo puts back. */
         public TranscriptStrikesAction(@NonNull com.fadcam.ui.faditor.transcript.Transcript transcript,
                                        @NonNull java.util.List<Boolean> before,
-                                       @NonNull java.util.List<Boolean> after) {
+                                       @NonNull java.util.List<Boolean> after,
+                                       @NonNull Timeline timeline, @Nullable String ownerId,
+                                       @NonNull java.util.List<long[]> cutsBefore) {
             this.transcript = transcript;
-            // Defensive copy — see S2; the caller reuses/mutates its list after recordAction
+            // Defensive copy: see S2; the caller reuses/mutates its list after recordAction
             this.beforeStrikes = new java.util.ArrayList<>(before);
             this.afterStrikes = new java.util.ArrayList<>(after);
+            this.timeline = timeline;
+            this.ownerId = ownerId;
+            this.beforeCuts = copy(cutsBefore);
+            this.afterCuts = cutsOf(timeline, ownerId);
         }
 
-        private void apply(@NonNull java.util.List<Boolean> strikes) {
+        /** What is cut out of that clip or sound now; empty when it is not there. */
+        @NonNull
+        public static java.util.List<long[]> cutsOf(@NonNull Timeline tl, @Nullable String ownerId) {
+            for (int i = 0; i < tl.getClipCount(); i++) if (tl.getClip(i).getId().equals(ownerId)) return copy(tl.getClip(i).getRemovedSpans());
+            for (AudioClip a : tl.getAudioClips()) if (a.getId().equals(ownerId)) return copy(a.getRemovedSpans());
+            return new java.util.ArrayList<>();
+        }
+
+        @NonNull
+        private static java.util.List<long[]> copy(@NonNull java.util.List<long[]> of) {
+            java.util.List<long[]> out = new java.util.ArrayList<>();
+            for (long[] s : of) out.add(s.clone());
+            return out;
+        }
+
+        private void apply(@NonNull java.util.List<Boolean> strikes, @NonNull java.util.List<long[]> cuts) {
             int n = Math.min(strikes.size(), transcript.words.size());
-            for (int i = 0; i < n; i++) {
-                transcript.words.get(i).struck = strikes.get(i);
-            }
+            for (int i = 0; i < n; i++) transcript.words.get(i).struck = strikes.get(i);
+            for (int i = 0; i < timeline.getClipCount(); i++) if (timeline.getClip(i).getId().equals(ownerId)) timeline.getClip(i).setRemovedSpans(copy(cuts));
+            for (AudioClip a : timeline.getAudioClips()) if (a.getId().equals(ownerId)) a.setRemovedSpans(copy(cuts));
         }
 
-        @Override public void execute() { apply(afterStrikes); }
-        @Override public void undo() { apply(beforeStrikes); }
+        @Override public void execute() { apply(afterStrikes, afterCuts); }
+        @Override public void undo() { apply(beforeStrikes, beforeCuts); }
         @NonNull @Override public String getDescription() {
             int changed = 0;
             int m = Math.min(beforeStrikes.size(), afterStrikes.size());

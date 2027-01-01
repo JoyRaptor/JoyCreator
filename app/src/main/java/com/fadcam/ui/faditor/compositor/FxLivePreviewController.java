@@ -2007,6 +2007,7 @@ public final class FxLivePreviewController {
             sb.append(tto.getFontFamily()).append(',');
             sb.append(tto.isBold()).append(',').append(tto.isItalic()).append(',').append(tto.isUnderline()).append(',');
             sb.append(tto.getTextAlign()).append(',').append(tto.getTextCase()).append('|');
+            sb.append(tto.getWrapEm()).append(tto.isFitWidth()).append('|');
             // STU-maskwhere: the mask as it stands now (its keys, and its ride on the title) is part of the picture.
             if (com.fadcam.ui.faditor.model.CompositingSpec.masked(tto.getCompositing())) {
                 com.fadcam.ui.faditor.model.CompositingSpec cut = tto.compositingAt(playheadMs, videoW, videoH);

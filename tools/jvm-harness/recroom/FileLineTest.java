@@ -21,6 +21,7 @@ public final class FileLineTest {
         line.then(() -> { try { open.await(); } catch (InterruptedException e) { seen.add(-1); } });
         for (int i = 0; i < 50; i++) { int n = i; line.bytes(1 << 20, () -> seen.add(n)); }
         check((System.nanoTime() - t) / 1_000_000 < 1000 && seen.isEmpty(), "filming goes on while the next file does not open");
+        check(!FileLine.allWritten(), "and it is known that a file is not written yet");
         check(!line.settle(200), "a storage that does not answer is not waited for for ever");
 
         Thread films = new Thread(() -> { for (int i = 50; i < 80; i++) { int n = i; line.bytes(1 << 20, () -> seen.add(n)); } });
@@ -42,6 +43,9 @@ public final class FileLineTest {
         line.bytes(10, () -> { throw new IllegalStateException("a step that fails, on purpose"); });
         line.bytes(10, () -> seen.add(100));
         check(line.settle(5000) && seen.get(81) == 100, "a step that fails does not stop the rest");
+        check(FileLine.allWritten(), "nor does it leave a file unwritten for ever");
+        line.then(() -> { throw new StackOverflowError("one that fails badly, on purpose"); });
+        check(line.settle(5000) && FileLine.allWritten(), "nor does one that fails badly");
         Thread.currentThread().interrupt();
         line.then(() -> { try { Thread.sleep(200); } catch (InterruptedException e) { } seen.add(101); });
         check(line.settle(5000) && Thread.interrupted() && seen.get(82) == 101, "a stop that interrupts still waits for the file");

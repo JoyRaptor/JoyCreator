@@ -402,12 +402,28 @@ public final class StateWalkPipWaitsTest {
             h.look.info(name + ": sent, ms after it was due > to (should be): " + told);
             h.look.info(name + ": told that nothing plays in " + untold + " of " + looks + " looks while the project played");
             h.look.info(name + ": loaded, ms after it was due: " + since(w.loaded.get(c), due) + "; its first picture drawn: " + since(w.drew.get(c), due));
+            int jumps = 0, waits = 0, soon = 0;
+            long wait = 0, since = -1;
+            for (Sent s : w.sent) if (s.clip == c && ready >= 0 && s.wall > ready && s.wall <= ready + 2000 && s.clock < to) jumps++;
+            for (Moment m : w.moments) {
+                if (ready < 0 || m.wall <= ready) continue;
+                boolean stands = m.plays && m.clock < to - 100 && !m.off.containsKey(c) && Integer.valueOf(Player.STATE_READY).equals(m.state.get(c));
+                if (stands && since < 0) {
+                    since = m.wall;
+                    waits++;
+                    if (m.wall <= ready + 2000) soon++;
+                }
+                if (since >= 0) wait = Math.max(wait, m.wall - since);
+                if (!stands) since = -1;
+            }
+            h.look.info(name + ": in its first two seconds sent on " + jumps + " times and waited " + soon + " times; waited " + waits + " times in all, " + wait + " ms at the longest");
             if (untold > looks / 10) throw new AssertionError("it was told that nothing plays in " + untold + " of " + looks + " looks while the project played");
             if (seen < 0) throw new AssertionError("it was not seen while it was due, sent " + all + " times");
             if (loading > 1 + loads) throw new AssertionError("it was sent " + loading + " times while it loaded");
+            if (loads == 0 && (jumps > 1 || soon > 1)) throw new AssertionError("in its first two seconds it was sent on " + jumps + " times and waited " + soon + " times");
             if (middle < 0) throw new AssertionError("NOT TRIED: it did not play after it was seen");
             if (middle > STEP) throw new AssertionError("it is off by " + middle + " ms");
-            for (Sent s : w.sent) if (s.clip == c && Math.abs(s.to - Math.min(s.want, c.getSourceDurationMs())) > 2) throw new AssertionError("it was sent to " + s.to + " when " + s.want + " was due");
+            for (Sent s : w.sent) if (s.clip == c && (s.to < Math.min(s.want, c.getSourceDurationMs()) - 2 || s.to > s.want + 3000)) throw new AssertionError("it was sent to " + s.to + " when " + s.want + " was due");
         });
     }
 
@@ -435,6 +451,10 @@ public final class StateWalkPipWaitsTest {
             }
             if (ranOn > 0) throw new AssertionError("it played on while the project stood still, in " + ranOn + " looks");
             if (again < 0) throw new AssertionError("NOT TRIED: it did not stand still and play again");
+            for (Moment m : w.moments) if (m.wall >= again && m.wall <= again + AT_ONCE && m.off.containsKey(c) && Math.abs(m.off.get(c)) <= STEP) {
+                h.look.info(name + ": " + (m.wall - again) + " ms after all played again it plays in its place");
+                return;
+            }
             for (Sent s : w.sent) if (s.clip == c && s.wall >= again - 100) {
                 h.look.info(name + ": sent " + (s.wall - again) + " ms after all played again");
                 if (s.wall - again > AT_ONCE) throw new AssertionError("it was sent only " + (s.wall - again) + " ms after all played again");

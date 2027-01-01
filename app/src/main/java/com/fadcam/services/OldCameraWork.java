@@ -1816,6 +1816,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         // First update the state to prevent any new operations
         final boolean began = recordingState != RecordingState.STARTING;
         final EmptyTake ending = emptyTake;     // this take's own file, whatever starts next
+        if (ending != null) ending.ended(this, getEffectiveTimelineMs());
         puttingAway = true;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
@@ -6659,6 +6660,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                         && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY);
                 if (isStreamOnlySaf) {
                     streamOnlySafUris.add(safUri.toString());
+                    emptyTake.notMissed(this);
                     FLog.i(TAG, "📺 STREAM_ONLY (SAF): Tracking temp URI for cleanup: " + safUri);
                 }
                 // -----
@@ -6728,6 +6730,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 // Track initial segment file for streaming
                 emptyTake = new EmptyTake();
                 emptyTake.made(this, outputFile, null);
+                if (isStreamOnly) emptyTake.notMissed(this);
                 currentSegmentFile = outputFile;
                 currentSegmentPath = outputFile.getAbsolutePath();
                 currentSegmentUriString = Uri.fromFile(outputFile).toString();

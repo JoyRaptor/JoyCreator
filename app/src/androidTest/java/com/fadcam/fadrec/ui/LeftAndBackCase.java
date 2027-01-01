@@ -64,12 +64,12 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
             Log.i(TAG, "OUTSIDE | " + (button ? "home screen button" : "out of sight") + " | film closes " + slow + " ms late | asked " + (asked - stopped) + " ms after Stop | " + (films ? "films " + after + " ms after that"
                     : "does not film"));
             sleep(Math.max(0, 32_000 - (SystemClock.elapsedRealtime() - stopped)));
-            boolean said = RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) || turnedAway() > turnedAway;
-            Log.i(TAG, "OUTSIDE | said: dropped " + RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) + ", turned away " + (turnedAway() - turnedAway));
+            boolean said = RecorderSays.saidForTest.contains(R.string.record_refused_still_saving) || turnedAway() > turnedAway;
+            Log.i(TAG, "OUTSIDE | said: dropped " + RecorderSays.saidForTest.contains(R.string.record_refused_still_saving) + ", turned away " + (turnedAway() - turnedAway));
             assertTrue("more than one take: " + fresh(), fresh().size() <= 1);
             assertEquals("a take begins long after the press", films, !fresh().isEmpty());
             assertTrue("nothing films and nothing is said", films || said);
-            if (RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown)) {
+            if (RecorderSays.saidForTest.contains(R.string.record_refused_still_saving)) {
                 notFilming("after the press was dropped");
                 assertTrue("the word stands in no notification", toldInANotification());
                 shade("press_dropped");
@@ -173,7 +173,7 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
 
     boolean toldInANotification() {
         for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
-            if (rig.app.getString(R.string.camera_resources_cooldown).contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
+            if (rig.app.getString(R.string.record_refused_still_saving).contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
         }
         return false;
     }

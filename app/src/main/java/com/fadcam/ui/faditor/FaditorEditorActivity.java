@@ -12338,6 +12338,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void refreshToolRow() {
         refreshToolTiles();
         if (volumeDrawerOpen) refreshVolumeDrawer();
+        refreshMoveDrawer();
         queueDrawerSync();
     }
 

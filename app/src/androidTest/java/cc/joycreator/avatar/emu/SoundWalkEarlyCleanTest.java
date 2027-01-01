@@ -145,6 +145,8 @@ public final class SoundWalkEarlyCleanTest {
                 SoundWalkRig.ui(() -> { line(w).opened(); return null; });
                 w.check(up(w, SAYS, 5000) != null, "it says how many");
                 w.shot("line");
+                Emu.sleep(6000);      // a picture takes seconds here, and the line stays up for five: shown anew, then tapped at once
+                SoundWalkRig.ui(() -> { line(w).opened(); return null; });
                 w.tap("=Put it right");
                 w.check(up(w, "The phone is too full", 8000) != null, "the phone full: told");
                 w.shot("full");

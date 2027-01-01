@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Ulangi: %1$s</string>
     <string name="textlab_redo_none">Tidak ada yang bisa diulangi</string>
     <string name="textlab_no_tilt">Ponsel ini tidak punya sensor kemiringan: hanya Diam dan Bergoyang.</string>
-    <string name="textlab_studio_closed">Studio sudah ditutup, jadi tampilan tidak bisa kembali ke judulnya. Simpan saja sebagai tampilan.</string>
+    <string name="textlab_studio_closed">Studio sudah ditutup. Perubahanmu disimpan dan akan ditawarkan saat kamu membuka judul ini lagi. Kamu juga bisa menyimpannya sebagai tampilan.</string>
     <string name="textlab_save_first_rename">Simpan dulu sebagai tampilanmu sendiri; setelah itu bisa diganti namanya.</string>
     <string name="textlab_save_as_title">Simpan sebagai tampilan baru</string>
     <string name="textlab_saved">Tersimpan</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Tampilan ini tidak bisa digambar di ponsel ini. Coba tampilan lain; judulmu tetap tampil sebagai kata polos.</string>
     <string name="textlab_draft_title">Perubahanmu yang belum disimpan</string>
     <string name="textlab_draft_body">Perubahanmu pada %1$s belum disimpan terakhir kali. Kembalikan?</string>
+    <string name="textlab_draft_title_changed">Judul ini sudah diubah sejak itu.</string>
     <string name="textlab_draft_bring">Kembalikan</string>
     <string name="textlab_draft_let_go">Biarkan</string>
 </resources>

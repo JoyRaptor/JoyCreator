@@ -1,0 +1,249 @@
+package com.fadcam.services;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Intent;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.os.SystemClock;
+import android.util.Log;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.Constants;
+import com.fadcam.media.MicReader;
+import com.fadcam.opengl.EngineWait;
+
+import cc.joycreator.record.TakeTimes;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.List;
+
+/**
+ * CAP-shortlost: a take so short, or an encoder so slow, that every picture comes out only while the take is being closed.
+ * The old recorder wrote them, counted none, and the file was deleted unread. The film has to be there, open, begin at its
+ * first picture and have its length.
+ */
+@RunWith(AndroidJUnit4.class)
+public class ShortTakeTest {
+    private static final String TAG = "ShortTakeTest";
+    /** The film against the time it filmed: this near, in seconds. */
+    private static final double NEAR = 1;
+    /**
+     * Between two pictures where they wait for longer than a second. An encoder nobody empties is full after four, and then
+     * the old recorder's drawing thread stands still, and the sound with it; the app itself empties it after every picture.
+     */
+    private static final long FEW = 800;
+    private TakeTrouble t;
+
+    @Before public void ready() {
+        t = new TakeTrouble();
+        EngineWait.picturesLateForTest = true;
+        EngineWait.slowForTestMs = 200;         // few pictures: an encoder nobody empties takes only so many
+    }
+
+    @After public void back() {
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        if (t != null) t.back();
+    }
+
+    @Test public void byHandOld() throws Exception { byHand(true); }
+
+    @Test public void carriedOnOld() throws Exception { carriedOn(true); }
+
+    /** The person wants no sound. */
+    @Test public void withoutSoundOld() throws Exception { withoutSound(true); }
+
+    /** Sound was wanted and the microphone gives none: the file never begins until the end. */
+    @Test public void soundNeverComesOld() throws Exception { soundNeverComes(true); }
+
+    /** Nothing slowed down: five takes of a second or two, five films. */
+    @Test public void fiveQuickTakesOld() throws Exception { fiveQuickTakes(true); }
+
+    /** The camera's first picture reaches the film late, while the microphone already hears: 2.5 s, as at a carry-on. */
+    @Test public void firstPictureLateOld() throws Exception { firstPictureLate(true); }
+
+    /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
+    @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
+
+    /** Our camera recorder as it is today: what it counted no picture in goes, with seconds of sound in the file. */
+    @Test public void noPictureEndsInTimeOurs() throws Exception { noPictureEndsInTime(false); }
+
+    /** The old recorder: no piece of sound goes missing between its encoder and the file, in a short take and a long one. */
+    @Test public void everySoundIsWrittenOrNamed() throws Exception {
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        t.rig.recorder.want(true);
+        for (int s : new int[]{1, 30}) {
+            begin();
+            long from = drawn();
+            SystemClock.sleep(s * 1000L);
+            Object film = TakeTrouble.film(true);
+            stop(from);
+            long out = (long) TakeTrouble.field(film, "soundsOut"), written = (long) TakeTrouble.field(film, "audioSamplesWritten"),
+                    dropped = (long) TakeTrouble.field(film, "soundsDropped");
+            Log.i(TAG, s + " s: sound out " + out + ", written " + written + ", dropped " + dropped);
+            assertTrue("no sound at all", out > 0);
+            assertEquals("sound is missing in a take of " + s + " s", out, written + dropped);
+        }
+        t.kept();       // for the log: how long the sound is beside the picture
+    }
+
+    private void byHand(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        double filmed = take(1000);
+        TakeTrouble.Piece p = film("by hand", filmed);
+        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
+        assertTrue("of " + filmed + " s there is less picture: " + p, p.pictureTo > filmed - 0.7);
+        assertTrue("of " + filmed + " s there is less sound: " + p, p.soundTo > filmed - 0.7);
+    }
+
+    private void firstPictureLate(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        EngineWait.slowForTestMs = FEW;
+        begin();
+        long from = drawn();
+        SystemClock.sleep(2500);
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        SystemClock.sleep(6000);
+        double filmed = stop(from);
+        TakeTrouble.Piece p = film("the first picture late", filmed);
+        assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
+        assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
+        assertTrue("the sound ends before the picture: " + p, p.soundTo > p.pictureTo - 1);
+    }
+
+    private void noPictureEndsInTime(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        com.fadcam.media.FilmWatch.filmlessForTest.set(1);
+        begin();
+        SystemClock.sleep(3000);
+        long stopped = SystemClock.elapsedRealtime();
+        t.go(true, false);
+        boolean gone = t.until(20, () -> t.rig.fresh().isEmpty());
+        long ms = SystemClock.elapsedRealtime() - stopped;
+        Log.i(TAG, "no picture: over after " + ms + " ms, file gone " + gone);
+        assertTrue("a file with nothing in it stays", gone);
+        assertTrue("it took " + ms + " ms to end", ms < 8000);
+    }
+
+    private void carriedOn(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        EngineWait.slowForTestMs = FEW;
+        begin();
+        tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
+        SystemClock.sleep(3000);
+        tell(Constants.INTENT_ACTION_RESUME_RECORDING);
+        long from = drawn();
+        SystemClock.sleep(2000);
+        double filmed = (SystemClock.elapsedRealtime() - from) / 1000.0;
+        tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
+        SystemClock.sleep(1500);
+        stop(from);
+        film("carried on", filmed);
+    }
+
+    private void withoutSound(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        t.rig.sound(false);
+        TakeTrouble.Piece p = film("without sound", take(1000));
+        assertEquals("a sound track nobody asked for: " + p, 0, p.sounds);
+    }
+
+    private void soundNeverComes(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        MicReader.forTest = MicReader.DEAD;
+        film("no sound comes", take(1000));
+    }
+
+    private void fiveQuickTakes(boolean old) throws Exception {
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        t.rig.recorder.want(old);
+        for (int i = 0; i < 5; i++) take(i % 2 == 0 ? 1000 : 2000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertEquals("five takes, five films: " + all, 5, all.size());
+        for (TakeTrouble.Piece p : all) assertTrue("no picture in " + p, p.pictures > 0);
+    }
+
+    /** Record, so long from the first picture on, Stop, and time to close it. How long it filmed, in seconds. */
+    private double take(long ms) throws Exception {
+        begin();
+        long from = drawn();
+        SystemClock.sleep(ms);
+        return stop(from);
+    }
+
+    private double stop(long from) {
+        double filmed = (SystemClock.elapsedRealtime() - from) / 1000.0;
+        t.go(true, false);
+        SystemClock.sleep(12_000);
+        return filmed;
+    }
+
+    /**
+     * When the first picture was given to the encoder. An emulator's camera needs up to two seconds for it, and what lies
+     * before is not in a film: a take stopped before it rightly holds nothing.
+     */
+    private static long drawn() {
+        long end = SystemClock.elapsedRealtime() + 20_000;
+        while (TakeTimes.at("first picture drawn into the film") < 0) {
+            assertTrue("no picture ever reached the encoder", SystemClock.elapsedRealtime() < end);
+            SystemClock.sleep(20);
+        }
+        return SystemClock.elapsedRealtime();
+    }
+
+    private void begin() throws Exception {
+        t.go(true, true);
+        assertTrue("the take never began", t.until(40, () -> t.rig.prefs.isRecordingInProgress() && began() > 0));
+    }
+
+    private long began() { return t.rig.prefs.sharedPreferences.getLong(Constants.PREF_RECORDING_START_TIME, 0); }
+
+    private void tell(String action) {
+        t.rig.app.startService(new Intent(t.rig.app, RecordingService.class).setAction(action));
+    }
+
+    private TakeTrouble.Piece film(String what, double filmed) throws Exception {
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, what + ": filmed " + filmed + " s, kept " + all);
+        assertEquals(what + ": the app filmed " + filmed + " s and kept " + all, 1, all.size());
+        TakeTrouble.Piece p = all.get(0);
+        assertTrue(what + ": no picture in it: " + p, p.pictures > 0);
+        assertEquals(what + ": it does not begin with its first picture: " + p, 0, p.pictureFrom, 0.01);
+        assertTrue(what + ": " + filmed + " s were filmed: " + p, Math.abs(p.length() - filmed) <= NEAR);
+        inOrder(t.rig.take());
+        return p;
+    }
+
+    /** Each picture and each sound comes after the one before it. */
+    private static void inOrder(File f) throws Exception {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(f.getAbsolutePath());
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                x.selectTrack(i);
+                long last = -1;
+                do {
+                    long at = x.getSampleTime();
+                    if (at < 0) break;
+                    assertTrue(x.getTrackFormat(i).getString(MediaFormat.KEY_MIME) + " goes back from " + last + " to " + at, at > last);
+                    last = at;
+                } while (x.advance());
+                x.unselectTrack(i);
+                x.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            }
+        } finally {
+            x.release();
+        }
+    }
+}

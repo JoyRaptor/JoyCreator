@@ -120,6 +120,24 @@ public class TranscriptPanelView extends View {
 
     @Nullable private Runnable onWords;
 
+    @Nullable private WordsQuestion question;
+    /** The words its line is about, marked while it stands. */
+    private final java.util.Set<Integer> asked = new java.util.HashSet<>();
+
+    /** Asks about words the page and the film disagree on; made once, when words are first opened. */
+    public void ask(@NonNull java.util.function.Supplier<WordsQuestion> q) {
+        if (question == null) question = q.get();
+        question.opened();
+    }
+
+    void setAsked(@NonNull java.util.List<Integer> words) {
+        if (words.isEmpty() && asked.isEmpty()) return;
+        asked.clear();
+        asked.addAll(words);
+        if (!words.isEmpty()) scrollToWordCentered(words.get(0));
+        invalidate();
+    }
+
     private void tellWords() { if (onWords != null) onWords.run(); }
 
     /** What is picked or marked changed; {@code laidOut}: the gaps too. */
@@ -316,6 +334,8 @@ public class TranscriptPanelView extends View {
     public void setTranscript(@Nullable Transcript t) {
         // Another piece of the same recording has its own copy of the words: the page stays where it was.
         boolean same = sound != null && transcript != null && t != null && t.words.size() == transcript.words.size();
+        if (t != transcript) setAsked(java.util.Collections.emptyList());
+        if (question != null) question.opened();
         this.transcript = t;
         this.paragraphData = TranscriptParagraphs.of(t);
         this.selectedParagraph = -1;
@@ -760,7 +780,8 @@ public class TranscriptPanelView extends View {
                         isCurrent ? searchCurrentPaint : searchPaint);
             }
 
-            boolean filled = look == SoundMode.PICKED || look == SoundMode.GOING;
+            boolean inQuestion = asked.contains(i);
+            boolean filled = inQuestion || look == SoundMode.PICKED || look == SoundMode.GOING;
             if (filled) {
                 playing = false;
                 breakFill.setColor(look == SoundMode.PICKED ? Studio.ARMED : Studio.CAREFUL);

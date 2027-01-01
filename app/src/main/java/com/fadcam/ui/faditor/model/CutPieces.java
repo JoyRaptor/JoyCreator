@@ -176,7 +176,7 @@ final class CutPieces extends SoundCutRipple {
      * film went. One whose pieces would lie over each other (the clips were put in another order too), or of which nothing is left, stays whole.
      */
     @NonNull
-    private List<AudioClip> soundsAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone) {
+    private List<AudioClip> soundsAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone, @NonNull Set<String> went) {
         List<AudioClip> laid = new ArrayList<>();
         for (AudioClip a : new ArrayList<>(tl.getAudioClips())) {
             List<AudioClip> pieces = along.contains(a.getId()) ? com.fadcam.ui.faditor.audio.QuietTogether.without(a, gone) : null;
@@ -193,18 +193,21 @@ final class CutPieces extends SoundCutRipple {
             tl.insertAudioClips(at, pieces);
             for (AudioClip p : pieces) tl.carryLinks(a.getId(), p.getId());
             laid.addAll(pieces);
+            went.add(a.getId());
         }
         return laid;
     }
 
     /** The same for floating videos that talk. */
     @NonNull
-    private List<Clip> picturesAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone) {
+    private List<Clip> picturesAlong(@NonNull Timeline tl, @NonNull Set<String> along, @NonNull List<long[]> gone, @NonNull Set<String> went) {
+        List<Clip> were = new ArrayList<>(tl.getOverlayClips());
         com.fadcam.ui.faditor.audio.PipsAlong pips = com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, false);
         List<AudioClip> with = new ArrayList<>();
         for (AudioClip a : pips.sounds()) if (along.contains(pips.idOf(a))) with.add(a);
         com.fadcam.ui.faditor.audio.PipsAlong.Swap cut = pips.cut(tl, with, gone);
         cut.in(tl);
+        for (Clip c : were) if (along.contains(c.getId()) && !tl.getOverlayClips().contains(c)) went.add(c.getId());
         for (Clip p : cut.made) {
             for (AudioClip a : pips.sounds()) {
                 if (!a.getSourceUri().equals(p.getSourceUri()) || !("pip:" + p.getLayerId()).equals(a.getLayerId())
@@ -220,8 +223,10 @@ final class CutPieces extends SoundCutRipple {
      * Every layer, bookmark and region goes with its film.
      *
      * @param along the other microphones of the talk, by id
+     * @return those of them that were cut
      */
-    void follow(@NonNull Timeline tl, @NonNull Timeline.AnchorShiftResult told, @NonNull Set<String> along) {
+    @NonNull
+    Set<String> follow(@NonNull Timeline tl, @NonNull Timeline.AnchorShiftResult told, @NonNull Set<String> along) {
         RippleAnswer.Times was = RippleAnswer.capture(tl);
         // A visualizer that rode the clip keeps its time by this map, as by hand: the first piece alone is not its clip.
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) if (cuts.containsKey(w.getAttachedClipId())) w.setAttachedClipId(null);
@@ -230,10 +235,11 @@ final class CutPieces extends SoundCutRipple {
         Map<AudioCrossfade, long[]> fades = new HashMap<>();
         for (AudioCrossfade x : tl.getAudioCrossfades()) if (FadesAlong.freeOfFilm(tl, x)) fades.put(x, new long[]{x.getStartMs(), x.getEndMs()});
         List<Clip> pictures = new ArrayList<>(filmedWith(tl));
+        Set<String> went = new HashSet<>();
         if (!along.isEmpty()) {
             List<long[]> gone = gone();
-            free.addAll(soundsAlong(tl, along, gone));
-            pictures.addAll(picturesAlong(tl, along, gone));
+            free.addAll(soundsAlong(tl, along, gone, went));
+            pictures.addAll(picturesAlong(tl, along, gone, went));
         }
         move(tl, free, pictures);
         for (Map.Entry<AudioCrossfade, long[]> e : fades.entrySet()) e.getKey().setTimeRange(e.getValue()[0], e.getValue()[1]);
@@ -245,5 +251,6 @@ final class CutPieces extends SoundCutRipple {
             if (now == null || now[0] != e.getValue()[0] || !e.getKey().startsWith("p:") && !e.getKey().startsWith("a:") && now[1] != e.getValue()[1]) moved.add(e.getKey());
         }
         for (String key : moved) (key.startsWith("t:") ? told.movedOverlayIds : told.movedObjectIds).add(key.substring(2));
+        return went;
     }
 }

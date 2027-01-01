@@ -496,6 +496,24 @@ public final class CutsE2E {
         System.out.println("     he says: " + said);
         check("he names the microphone he cut and the music he left", said.contains("in step: the sound “mic one”") && said.contains("music or room sound: the sound “music”"), said);
 
+        // The end of the first clip goes and the second is put before it: the microphone's two pieces would lie over each other, so it stays
+        // whole. He says what was done, not what he meant to do.
+        fresh();
+        p = st.load(PID);
+        mic(p.getTimeline(), "mic one", 1f, 0, 44_000);
+        mic(p.getTimeline(), "mic short", 1f, 0, 39_000);
+        st.save(p);
+        said = new com.fadcam.ui.faditor.ai.AIToolExecutor(ctx, PID, null).executeTool("apply_edit_script", new org.json.JSONObject(HistoryE2E.args("script",
+                "{\"version\":1,\"description\":\"Cut and change places\",\"operations\":[{\"type\":\"REMOVE_SPAN\",\"clipId\":\"a\",\"startMs\":38000,\"endMs\":40000},"
+                        + "{\"type\":\"REORDER_CLIPS\",\"newOrder\":[\"b\",\"a\"]}]}")));
+        System.out.println("     he says: " + said);
+        String whole = pieces(st.load(PID).getTimeline(), "mic one"), cutOne = pieces(st.load(PID).getTimeline(), "mic short");
+        check("changed places: the one microphone is whole, the other cut", whole.split(" ").length == 1 && whole.split("-").length == 2
+                && Long.parseLong(whole.split("-")[1]) - Long.parseLong(whole.split("-")[0]) == 44_000 && !cutOne.isEmpty()
+                && Long.parseLong(cutOne.split("-")[1]) - Long.parseLong(cutOne.split("-")[0]) == 38_000, whole + " / " + cutOne);
+        check("changed places: he doesn't say the whole one was cut, and names it as out of step", said.contains("in step: the sound “mic short”.")
+                && said.contains("Could not be cut along") && said.indexOf("“mic one”") > said.indexOf("Could not be cut along"), said);
+
         for (String bad : new String[]{"locked", "gone"}) {
             fresh();
             p = st.load(PID);

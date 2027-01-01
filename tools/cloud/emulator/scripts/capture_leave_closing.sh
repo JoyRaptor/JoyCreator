@@ -102,7 +102,8 @@ def filmed(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=F
         j.sh("logcat -c"); capture(); time.sleep(6)
         told = "record_cut_short" in log() or "RecorderSays" in log()
         j.shot(name + "_opened_again")
-        j.say("INFO", "%s: opened again: the person is told: %s" % (name, told))
+        words = re.findall(r"android\.bigText=\w+ \((.*)\)", j.sh("dumpsys notification --noredact", 60))
+        j.say("INFO", "%s: opened again: the person is told: %s %s" % (name, told, words))
         j.check(len(films()) > 0, name + ": the film is still there after the next start")
     return True
 time.sleep(1)

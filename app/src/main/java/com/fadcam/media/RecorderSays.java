@@ -21,18 +21,21 @@ public final class RecorderSays {
 
     private RecorderSays() { }
 
-    public static void warn(@NonNull Context c, int words) { say(c, words, true); }
+    /** @param with what goes into the words, if they have room for something */
+    public static void warn(@NonNull Context c, int words, Object... with) { say(c, words, true, with); }
 
     public static void tell(@NonNull Context c, int words) { say(c, words, false); }
 
-    private static void say(Context c, int words, boolean warn) {
+    private static void say(Context c, int words, boolean warn, Object... with) {
         Context app = c.getApplicationContext();
+        String said = with.length == 0 ? app.getString(words) : app.getString(words, with);
         FLog.i("RecorderSays", app.getResources().getResourceEntryName(words));
         if (saidForTest.size() < 50) saidForTest.add(words);
-        if (warn) notice(app, words);
+        if (warn) notice(app, words, said);
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
-                (warn ? JoyToast.warn(app, words, JoyToast.LENGTH_LONG) : JoyToast.makeText(app, words, JoyToast.LENGTH_LONG)).show();
+                (with.length > 0 ? JoyToast.warn(app, said, JoyToast.LENGTH_LONG) : warn ? JoyToast.warn(app, words, JoyToast.LENGTH_LONG)
+                        : JoyToast.makeText(app, words, JoyToast.LENGTH_LONG)).show();
             } catch (RuntimeException e) {
                 FLog.w("RecorderSays", "could not be shown", e);
             }
@@ -41,7 +44,7 @@ public final class RecorderSays {
 
     private static final String CHANNEL = "recorder_says";
 
-    private static void notice(Context app, int words) {
+    private static void notice(Context app, int words, String said) {
         try {
             android.app.NotificationManager m = (android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (m == null) return;
@@ -55,7 +58,6 @@ public final class RecorderSays {
                 c.enableVibration(false);
                 m.createNotificationChannel(c);
             }
-            String said = app.getString(words);
             android.content.Intent open = new android.content.Intent(app, com.fadcam.MainActivity.class)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
             m.notify(CHANNEL, words, new androidx.core.app.NotificationCompat.Builder(app, CHANNEL)

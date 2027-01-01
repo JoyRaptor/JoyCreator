@@ -440,8 +440,9 @@ final class ScreenSession implements ScreenWork {
     /** @param why it never began; null for a take that is over */
     private void end(@Nullable Integer why) {
         if (state != State.OPENING && !live()) return;
-        boolean began = live();
+        boolean began = live(), rests = state == State.RESTING;
         state = State.FINISHING;
+        if (began && empty != null) empty.ended(service, (rests ? restingSince : SystemClock.elapsedRealtime()) - startedAt);
         if (began) {        // its film may take a moment to be whole; the time stands still from here on
             service.now(ScreenRecordingState.STOPPING);
             notice.show(ScreenRecordingState.STOPPING, startedAt);

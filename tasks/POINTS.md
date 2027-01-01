@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 534 points**
+**Total open: 531 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 153 |
+| Studio | 150 |
 | JoyBrush | 88 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **534** |
+| **Total** | **531** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (153)
+## Studio (150)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -151,9 +151,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
 | STU-undotitle | MENDED and landed 1-1 (57686651b8): after Undo the title stands in every frame (nowhere for 0.4 to 3.8 s before), and a green screen no longer shows raw as it comes in, which STU-openlook had brought. Left: Redo's picture up to 2.2 s late on a slow machine (own cause); the finger on the words right after Undo not seen yet; one raw frame after Undo of a DELETED green screen, as ever. Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
-| STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
+| STU-cleanholes | PART 1 LANDED 1-1 (2fcd5d671a): a new Clean keeps the holes, 0 ms off (real ffmpeg on a PC; on the emulator the right copy is chosen; the phone's ffmpeg has the filters). Left: part 2, "Put it right" for sound cleaned before (an ordinary edit, one Undo; walk green 53136987457, full run under way); Note 9: a Clean of a recording with holes | 1 | Surface, 1-1 | Surface |
 | STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes. REVERSED pieces are wrong, measured with FFmpeg on a PC: 20 s with 171 ms holes come out 18.3 s long, sound up to 1.7 s early at the end: right behind STU-cleanholes. Quick edit's filters keep the holes. Studio Voice copies and cleaned stretches kept as .wav are not put right either | 3 | Surface, 1-1 | Surface |
-| STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
+| STU-exportholes | LANDED 1-1 (2fcd5d671a): where a recorder lost bits of sound the export lays the silence where it is missing, so the voice stays with the picture: +21 ms at 1, 9 and 19 s, as a film without holes (before -149, -832, -1685), at 1.5x and 0.5x, muted, small films, blends and echo too; films without holes sound as before. Preview still up to 171 ms early with many small holes, not growing. Left, Note 9: a real old recording exported, the voice against the picture at its end; the owner's ear | 1 | Surface, 1-1 | Surface |
 | STU-bunchcut | Films whose sound is stamped in bunches (our old recorders) are up to one bunch off at a CUT, 129 to 156 ms in the tests, with or without holes. Behind STU-exportholes | 1 | Surface, 1-1 | Surface |
 | STU-missingback | A lost file put back outside the app keeps its MISSING card until the catalog is opened, a relink or an export: onResume does not ask again (by reading) | 1 | Surface, 1-1 | Surface |
 | STU-strikeundo | GROUP A. SEEN 1-1 in a run: strike words, another clip becomes the chosen one, Undo: the words are back on the page but still cut out of the film. Striking by hand with another clip chosen is apart the same way. The step keeps its clip and cuts; rest: on opening such a clip's words, one line with Put back and Keep | 2 | Surface, 1-1 | Surface |
@@ -1629,3 +1629,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-undotitle landed (1 stays for the Note 9 and Redo); found: STU-botretime +1, STU-relinkplays +1. Total 531
 - 2027-01-01 STU-giftrack landed, 3 to 1; found: CAP-homestart +2, STU-docpage +1, STU-soundtaken +1, STU-lettercost +1. Total 534
 - 2027-01-01 JB-undohidden landed (cfc6176b13) and closed -1 (not seen: layers inside animation frames); new STU-gifroom +1. Total 534
+- 2027-01-01 STU-exportholes landed, 3 to 1, and STU-cleanholes part 1, 2 to 1. Total 531

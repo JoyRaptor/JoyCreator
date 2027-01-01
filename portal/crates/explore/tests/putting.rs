@@ -1515,3 +1515,44 @@ fn what_an_ending_of_the_program_cut_at_any_step_goes_on() {
         }
     }
 }
+
+#[test]
+fn the_newest_follow_what_was_done_here_without_waiting_for_their_age() {
+    let tree = Tree::new("follows");
+    tree.write("shown/a.txt", b"a");
+    let (explore, told) = explore(&tree);
+    // So old an index that it would never be made anew for its age.
+    let explore = explore.behind(i64::MAX);
+    let paths = |explore: &Explore| -> Vec<String> {
+        let home = call(explore, "files_home", json!({})).unwrap();
+        let mut all: Vec<String> = home["recent"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["path"].as_str().unwrap().to_string())
+            .collect();
+        all.sort();
+        all
+    };
+    let settled = |explore: &Explore| {
+        let _ = paths(explore);
+        for _ in 0..500 {
+            if !explore.walking() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        paths(explore)
+    };
+    let before = settled(&explore);
+    let end = put(
+        &explore,
+        &told,
+        json!({"from": [text(&tree.at("shown/a.txt"))], "to": text(&tree.at("shown/sub")), "how": "move"}),
+    );
+    let moved = settled(&explore);
+    assert_ne!(moved, before);
+    assert!(moved.contains(&text(&tree.at("shown/sub/a.txt"))), "{moved:?}");
+    call(&explore, "files_undo", json!({"undo": end["undo"]})).unwrap();
+    assert_eq!(settled(&explore), before);
+}

@@ -942,6 +942,7 @@ impl Explore {
             return Ok(Vec::new());
         }
         let answer = put::undo(&work, id)?;
+        self.inner.touched.store(true, std::sync::atomic::Ordering::SeqCst);
         let stayed: Vec<String> = answer["stayed"]
             .as_array()
             .into_iter()

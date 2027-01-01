@@ -77,6 +77,8 @@ struct Inner {
     /// anew behind the answer.
     behind: RwLock<Option<i64>>,
     walking: AtomicBool,
+    /// Something was changed from here since the last walk began: the index is old, whatever its age.
+    touched: AtomicBool,
     /// Shapes and lengths already read, by path, size and time of change.
     shapes: Mutex<HashMap<(PathBuf, u64, i64), Option<Shape>>>,
     previews: RwLock<Option<Arc<Previews>>>,
@@ -189,6 +191,7 @@ impl Explore {
                 tell: RwLock::new(None),
                 behind: RwLock::new(None),
                 walking: AtomicBool::new(false),
+                touched: AtomicBool::new(false),
                 shapes: Mutex::default(),
                 previews: RwLock::new(None),
                 work: RwLock::new(None),
@@ -456,10 +459,17 @@ impl Inner {
         let have = read(&self.index).filter(|i| i.fits(&places));
         match (have, read(&self.behind)) {
             (Some(index), Some(fresh)) => {
-                if now_ms() - index.as_of > fresh && !self.walking.swap(true, Ordering::SeqCst) {
+                let old = self.touched.load(Ordering::SeqCst) || now_ms() - index.as_of > fresh;
+                if old && !self.walking.swap(true, Ordering::SeqCst) {
                     let me = me.clone();
                     std::thread::spawn(move || {
-                        me.refresh();
+                        loop {
+                            me.touched.store(false, Ordering::SeqCst);
+                            me.refresh();
+                            if !me.touched.load(Ordering::SeqCst) {
+                                break;
+                            }
+                        }
                         me.walking.store(false, Ordering::SeqCst);
                     });
                 }
@@ -538,7 +548,9 @@ impl Inner {
             "files_drag" => self.drag(args, &places),
             "files_undo" => {
                 let work = self.work()?;
-                put::undo(&work, args["undo"].as_str().unwrap_or_default())
+                let back = put::undo(&work, args["undo"].as_str().unwrap_or_default());
+                self.touched.store(true, Ordering::SeqCst);
+                back
             }
             "files_cancel" => {
                 let running = self.running.lock().unwrap_or_else(|e| e.into_inner());
@@ -1098,6 +1110,7 @@ impl Inner {
     }
 
     fn changed(&self, dir: &Path) {
+        self.touched.store(true, Ordering::SeqCst);
         if let Some(tell) = read(&self.tell) {
             tell(
                 "files_changed",

@@ -12,7 +12,8 @@ import java.io.File
  * DOOR-4: Studio to JoyBrush and back. Studio's "Paint on this frame in JoyBrush" hands over the frame it shows; it
  * becomes a new Library drawing (the frame on the bottom layer, an empty layer on top) that remembers the Studio
  * project it came from. JoyBrush's own "Send to Studio" then says "Back to Studio" and puts the paint, without the
- * frame, into that project as a new layer, with no question; so do its home button and Android's Back.
+ * frame, into that project as a new layer, with no question; so does its home button, and Android's Back
+ * too when a whole frame was painted on (a single picture would be replaced, so there Back only leaves).
  */
 object StudioReturn {
     /** On JoyBrush's intent: the Studio project this drawing goes back to. */

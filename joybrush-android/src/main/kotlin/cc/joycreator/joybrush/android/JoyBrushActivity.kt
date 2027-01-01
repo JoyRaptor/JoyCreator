@@ -879,7 +879,9 @@ open class JoyBrushActivity : Activity() {
     private var exportsOwed = 0
     /** Home or Back was pressed during one: the screen goes once it has said how it ended. */
     private var leaveAfterExport = false
-    private val leaveNow = Runnable { goHome() }
+    private val leaveNow = Runnable { if (leavingByHome) goHome() else goBack() }
+    /** The last way out asked for was the home button, not Android's Back. */
+    private var leavingByHome = false
     /** STU-w-paintframe: painted since it came from Studio, and not sent back yet. */
     private var owedToStudio = false
     /** It is on its way there. */
@@ -945,7 +947,7 @@ open class JoyBrushActivity : Activity() {
     @Deprecated("Back on a plain Activity")
     override fun onBackPressed() {
         if (closeOneOver()) return                                  // the chat, then a menu (Android 12 and older)
-        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || sendsToStudio()) { goHome(); return }
+        if (workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends()) { goBack(); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
@@ -1524,7 +1526,7 @@ open class JoyBrushActivity : Activity() {
         if (studioReturn != null) {   // STU-w-paintframe: from Studio, home is Studio, and the button says so
             androidx.core.content.ContextCompat.getDrawable(this, com.fadcam.studiokit.R.drawable.ic_send_to_studio)?.mutate()?.let { home.faces = it to it }
             kit.label(home, "Back to Studio")
-            home.setOnClickListener { goHome() }
+            home.setOnClickListener { leavingByHome = true; goHome() }
         }
         undoBtn = TopButton(kit, JbIcon.UNDO, "Undo (or tap with two fingers)").apply { setOnClickListener { canvas.undo() } }
         redoBtn = TopButton(kit, JbIcon.REDO, "Redo (or tap with three fingers)").apply { setOnClickListener { canvas.redo() } }
@@ -2191,8 +2193,8 @@ open class JoyBrushActivity : Activity() {
      */
     private val backWatch: cc.joycreator.joybrush.android.chrome.BackWatch by lazy {
         cc.joycreator.joybrush.android.chrome.BackWatch(
-            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || sendsToStudio() },
-            closeOne = { closeOneOver() || run { goHome(); true } },
+            anyOpen = { brushDock != null || settingsDock != null || (chatMade && roomChat?.isOpen() == true) || popovers.isOpen || workingSaveNotice.unsaved || owesASave() || exportsOwed > 0 || backSends() },
+            closeOne = { closeOneOver() || run { goBack(); true } },
             register = register@{ step ->
                 if (android.os.Build.VERSION.SDK_INT < 33) return@register null
                 val cb = android.window.OnBackInvokedCallback { step() }
@@ -2213,7 +2215,15 @@ open class JoyBrushActivity : Activity() {
     /** STU-w-paintframe: Studio waits for what was painted on its picture. */
     private fun sendsToStudio(): Boolean = studioReturn != null && !studioRefused && (owedToStudio || goingToStudio)
 
-    /** The home button and Android's Back: a drawing that came from Studio takes what was painted back there first. */
+    /** Back sends the paint over a frame. One picture of Studio's would be REPLACED, so there only the button that says so sends. */
+    private fun backSends(): Boolean = studioItem == null && sendsToStudio()
+
+    private fun goBack() {
+        leavingByHome = false
+        if (studioItem == null) goHome() else leave()
+    }
+
+    /** A drawing that came from Studio takes what was painted back there first. */
     private fun goHome() {
         if (goingToStudio) return
         val doc = canvas.boardDocument

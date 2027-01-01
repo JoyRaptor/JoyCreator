@@ -188,7 +188,7 @@ public final class StateWalkPipWaitsTest {
         boolean plays, told;    // the project plays; the small films were told so
         final Map<Clip, Long> off = new IdentityHashMap<>();    // playing small films: their place less the one they should have
         final Map<Clip, Integer> state = new IdentityHashMap<>(), voices = new IdentityHashMap<>();    // how many players sound it now
-        final Map<Clip, Float> loud = new IdentityHashMap<>();
+        final Map<Clip, Float> loud = new IdentityHashMap<>(), pace = new IdentityHashMap<>();    // its player's speed
     }
 
     static final class Shot {
@@ -275,6 +275,7 @@ public final class StateWalkPipWaitsTest {
             }
             heard(p, c, m);
             m.state.put(c, p.getPlaybackState());
+            m.pace.put(c, p.getPlaybackParameters().speed);
             if (p.isPlaying()) m.off.put(c, p.getCurrentPosition() - c.overlaySourceMsAt(m.clock));
         }
 
@@ -361,7 +362,8 @@ public final class StateWalkPipWaitsTest {
     static Clip its(StateWalkMaskHand h, int n) { return h.project().getTimeline().getOverlayClips().get(n); }
 
     /**
-     * From {@code after} on: seen while due, sent at most once while it loads, in step once it is there.
+     * From {@code after} on: it plays from the moment it has loaded, without a stop, is seen while due, and comes nearer to its place
+     * until it is there. Level from the start is not asked: that took a second loading, longer than some small films are.
      * {@code loads}: sendings while loading that a pause or a jump of the playhead asks for.
      */
     static void judge(StateWalkMaskHand h, Watch w, String name, int n, boolean orange, long after, int loads) {
@@ -389,14 +391,30 @@ public final class StateWalkPipWaitsTest {
                 all++;
                 if (s.loading) loading++;
             }
-            List<Long> off = new ArrayList<>();
-            for (Moment m : w.moments) if (seen >= 0 && m.wall > seen + 500 && m.plays && m.clock < to && m.off.containsKey(c)) off.add(Math.abs(m.off.get(c)));
-            Collections.sort(off);
-            long middle = off.isEmpty() ? -1 : off.get(off.size() / 2), worst = off.isEmpty() ? -1 : off.get(off.size() - 1);
+            // How late, in ms of the film: as it begins, and in its last half second. And what it plays of the time it is there for.
+            List<Long> first = new ArrayList<>(), last = new ArrayList<>();
+            int there = 0, goes = 0;
+            long began = -1, ends = -1;
+            float fastest = 0, paceAtEnd = 0;
+            for (Moment m : w.moments) {
+                if (ready < 0 || m.wall < ready || !m.plays || m.clock >= to) continue;
+                ends = m.wall;
+                there++;
+                if (!m.off.containsKey(c)) continue;
+                if (began < 0) began = m.wall;
+                goes++;
+                if (m.wall <= began + 200) first.add(Math.round(Math.abs(m.off.get(c)) / (double) c.getSpeedMultiplier()));
+                fastest = Math.max(fastest, m.pace.get(c));
+                paceAtEnd = m.pace.get(c);
+            }
+            for (Moment m : w.moments) if (ready >= 0 && m.wall >= Math.max(ready, ends - 500) && m.wall <= ends && m.plays && m.clock < to && m.off.containsKey(c)) last.add(Math.round(Math.abs(m.off.get(c)) / (double) c.getSpeedMultiplier()));
+            Collections.sort(first);
+            Collections.sort(last);
+            long began0 = first.isEmpty() ? -1 : first.get(first.size() / 2), middle = last.isEmpty() ? -1 : last.get(last.size() / 2), had = ends - began;
             StringBuilder line = new StringBuilder();
             for (Shot s : w.shots) if (s.clock >= start - 300 && s.clock < to + 600) line.append(s.clock).append(s.a && s.b ? "ab " : s.a ? "a " : s.b ? "b " : ". ");
             h.look.info(name + ": plays after " + (ready < 0 ? "never" : ready - due + " ms") + ", first seen after " + (seen < 0 ? "never" : seen - due + " ms, at " + seenAt)
-                    + "; sent " + all + " times, " + loading + " while it loaded; then off by " + middle + " ms in the middle, " + worst + " at the most, of " + off.size() + " looks; screens: " + line);
+                    + "; sent " + all + " times, " + loading + " while it loaded; plays in " + goes + " of " + there + " looks; off by " + began0 + " ms as it begins, by " + middle + " in its last half second, " + had + " ms later; speed up to " + fastest + ", at its end " + paceAtEnd + "; screens: " + line);
             StringBuilder told = new StringBuilder();
             for (Sent s : w.sent) if (s.clip == c && told.length() < 1500) told.append(s.wall - due).append(s.loading ? "L" : "").append(">").append(s.to).append("(").append(s.want).append(") ");
             h.look.info(name + ": sent, ms after it was due > to (should be): " + told);
@@ -422,7 +440,10 @@ public final class StateWalkPipWaitsTest {
             if (loading > 1 + loads) throw new AssertionError("it was sent " + loading + " times while it loaded");
             if (loads == 0 && (jumps > 1 || soon > 1)) throw new AssertionError("in its first two seconds it was sent on " + jumps + " times and waited " + soon + " times");
             if (middle < 0) throw new AssertionError("NOT TRIED: it did not play after it was seen");
-            if (middle > STEP) throw new AssertionError("it is off by " + middle + " ms");
+            if (goes < there * 9 / 10) throw new AssertionError("once there, it plays in " + goes + " of " + there + " looks only");
+            if (middle > Math.max(STEP, began0 + 50)) throw new AssertionError("it falls behind: off by " + began0 + " ms as it began, by " + middle + " at its end");
+            // A quarter faster makes up 250 ms in a second.
+            if (had > began0 * 4 + 1000 && middle > STEP) throw new AssertionError("it had " + had + " ms to make up " + began0 + " and is off by " + middle + " ms");
             for (Sent s : w.sent) if (s.clip == c && (s.to < Math.min(s.want, c.getSourceDurationMs()) - 2 || s.to > s.want + 3000)) throw new AssertionError("it was sent to " + s.to + " when " + s.want + " was due");
         });
     }
@@ -453,6 +474,10 @@ public final class StateWalkPipWaitsTest {
             if (again < 0) throw new AssertionError("NOT TRIED: it did not stand still and play again");
             for (Moment m : w.moments) if (m.wall >= again && m.wall <= again + AT_ONCE && m.off.containsKey(c) && Math.abs(m.off.get(c)) <= STEP) {
                 h.look.info(name + ": " + (m.wall - again) + " ms after all played again it plays in its place");
+                return;
+            }
+            for (Sent s : w.sent) if (s.clip == c && s.wall >= from && s.wall < again && Math.abs(s.to - s.want) <= STEP) {
+                h.look.info(name + ": sent there " + (again - s.wall) + " ms before all played again");
                 return;
             }
             for (Sent s : w.sent) if (s.clip == c && s.wall >= again - 100) {
@@ -577,6 +602,56 @@ public final class StateWalkPipWaitsTest {
             });
             judge(h, w, "looped-inside", 0, true, when[0], 1);
             atOnce(h, w, "looped-inside", 0, when[0]);
+            h.end();
+        }
+    }
+
+    /** Paused while it still makes up its time: the picture is the one of that place, and played on it has its own speed again. */
+    @Test public void pausedWhileItCatchesUp() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-waits-faster")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            FaditorProject p = film("faster");
+            small(p, 'A', "first", 0.5f, FROM, TO, 1);
+            long[] at = {-1, -1, -1};
+            Watch w = play(h, p, 9000, x -> {
+                Clip c = its(h, 0);
+                for (long t = SystemClock.uptimeMillis(); at[0] < 0; Look.sleep(2)) {
+                    Moment m = x.last();
+                    if (m != null && m.plays && m.off.containsKey(c) && m.pace.get(c) > 1) at[0] = m.wall;
+                    else if (SystemClock.uptimeMillis() - t > 12_000) throw new AssertionError("NOT TRIED: it never ran faster than its own speed");
+                }
+                press(h);
+                at[1] = SystemClock.uptimeMillis();
+                Look.sleep(6000);
+                at[2] = SystemClock.uptimeMillis();
+                press(h);
+            });
+            Clip c = its(h, 0);
+            h.look.step("paused-in-its-place", () -> {
+                if (at[2] < 0) throw new AssertionError("NOT TRIED: it was not paused while it caught up");
+                Moment m = w.at(at[2] - 50);
+                Sent s = null;
+                for (Sent one : w.sent) if (one.clip == c && one.wall >= at[0] && one.wall < at[2]) s = one;
+                long should = c.overlaySourceMsAt(m.clock);
+                h.look.info("faster: paused at " + m.clock + ", sent " + (s == null ? "nowhere" : "to " + s.to) + ", should be " + should + "; its speed " + m.pace.get(c));
+                if (m.plays) throw new AssertionError("NOT TRIED: the pause did not take");
+                if (s == null || Math.abs(s.to - should) > 34) throw new AssertionError("the paused picture is not the one of its place");
+                if (m.pace.get(c) != 1) throw new AssertionError("paused, it keeps the speed " + m.pace.get(c));
+            });
+            h.look.step("played-on-at-its-own-speed", () -> {
+                long on = -1, off = -1;
+                float fastest = 0, end = 0;
+                for (Moment m : w.moments) {
+                    if (at[2] < 0 || m.wall < at[2] || !m.plays || m.clock >= TO || !m.off.containsKey(c)) continue;
+                    if (on < 0) { on = m.wall; off = m.off.get(c); }
+                    if (m.wall <= on + 200) fastest = Math.max(fastest, m.pace.get(c));
+                    end = m.pace.get(c);
+                }
+                h.look.info("faster: played on " + (on - at[2]) + " ms after the press, off by " + off + " ms, speed up to " + fastest + " in its first 200 ms, at its end " + end);
+                if (on < 0) throw new AssertionError("NOT TRIED: it did not play on");
+                if (Math.abs(off) <= STEP && fastest != 1) throw new AssertionError("in its place, it has the speed " + fastest);
+                if (Math.abs(off) > STEP) throw new AssertionError("it is off by " + off + " ms as it plays on");
+            });
             h.end();
         }
     }

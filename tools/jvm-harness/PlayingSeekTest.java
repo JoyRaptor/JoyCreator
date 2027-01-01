@@ -1,7 +1,8 @@
 import com.fadcam.ui.faditor.compositor.PlayingSeek;
 
 /**
- * STU-pipwaits: a small film that plays is sent once, left to load, mended once, and waits when it is ahead.
+ * STU-pipwaits: a small film that plays is left to load, plays from the moment it is there, and runs a little faster until it is level.
+ * The app's rule before it is the control: sent on every tick while it loads or is 150 ms off.
  *
  *   bash tools/jvm-harness/run-playingseek.sh
  */
@@ -13,22 +14,23 @@ public class PlayingSeekTest {
         else { fail++; System.out.println("FAIL " + name + "  " + detail); }
     }
 
-    /** One player and the playhead over it, 16 ms a tick. A sending takes {@code loads} ms before anything plays. */
+    /** One player and the playhead over it, 16 ms a tick. Opening takes {@code opens} ms, each sending {@code loads}. */
     static final class Film {
         final PlayingSeek seek = new PlayingSeek(150);
         final long end;
-        final float speed;
-        long opens, loads;
-        long now = 1000, want, pos, readyAt;
-        boolean plays, clockRuns = true, old;
-        int sent, whileLoading, waited;
-        long heard, late, lateMost, firstPlay = -1, aheadMost;
+        float speed, has;
+        long opens, loads, now = 1000, from = 1000, readyAt;
+        double want, pos;
+        boolean plays, clockRuns = true, old, refuses;
+        int sent, whileLoading, waited, changes;
+        long heard, due, late, lateMost, firstPlay = -1, aheadMost, level = -1, stood, offAfterLevel;
+        float fastest;
 
         Film(long opens, long loads, long end, float speed) {
             this.opens = opens;
             this.loads = loads;
             this.end = end;
-            this.speed = speed;
+            this.speed = has = speed;
             readyAt = now + opens;
         }
 
@@ -43,115 +45,155 @@ public class PlayingSeekTest {
 
         void tick() {
             now += 16;
-            if (clockRuns) want += Math.round(16 * speed);
+            if (clockRuns) want += 16 * speed;
+            if (want < end) due += 16;
             if (plays && !loading() && pos < end) {
-                pos += Math.round(16 * speed);
-                heard += 16;
+                pos += 16 * has;
+                if (want < end) heard += 16;
                 if (firstPlay < 0) firstPlay = now;
-            }
+            } else if (firstPlay >= 0 && want < end) stood += 16;
             if (old) {
                 plays = true;
-                if (loading() || Math.abs(pos - want) > 150) send(want);
+                if (loading() || Math.abs(pos - want) > 150) send((long) want);
                 return;
             }
             boolean before = plays;
-            long to = seek.tick(now, want, pos, loading(), pos >= end, end, speed);
+            long to = seek.tick(now, (long) want, (long) pos, loading(), pos >= end, end, speed);
             if (to != PlayingSeek.STAY) send(to);
+            float is = seek.speed(speed, has);
+            if (is != has) { changes++; has = refuses ? speed : is; }
+            fastest = Math.max(fastest, has);
             plays = seek.plays();
             if (before && !plays) waited++;
             if (!loading()) {
-                late = want - pos;
+                late = Math.round((want - pos) / speed);
                 lateMost = Math.max(lateMost, late);
                 aheadMost = Math.max(aheadMost, -late);
+                if (level < 0 && Math.abs(late) <= 34) level = now;
+                if (level >= 0) offAfterLevel = Math.max(offAfterLevel, Math.abs(late));
             }
         }
 
         void run(long ms) { for (long t = 0; t < ms; t += 16) tick(); }
 
-        /** As the host does it: the exact place once, and no more. */
+        /** As the host does it: the exact place once, its own speed, and no more. */
         void pause() {
             seek.rest();
             plays = false;
+            has = speed;
             pos = want;
             readyAt = now + loads;
         }
 
         public String toString() {
-            return "sent " + sent + ", " + whileLoading + " while loading, waited " + waited + ", late by " + late + ", first played after " + (firstPlay - 1000) + " ms";
+            return "sent " + sent + ", " + whileLoading + " while loading, waited " + waited + ", late by " + late + ", first played after " + (firstPlay - from) + " ms, level after "
+                    + (level < 0 ? "never" : level - from + "") + ", stood " + stood + ", speed changed " + changes + " times, fastest " + fastest + ", now " + has;
         }
     }
 
     public static void main(String[] a) {
+        // What the emulators took (53148485516, 53143683001): opening, one exact jump, and how long the small film is due.
+        long[][] measured = {{1253, 3674, 4000}, {789, 3128, 4000}, {1390, 5069, 4000}, {1340, 4469, 4000}, {1005, 4940, 4000}, {1443, 5121, 4000}, {608, 1500, 2000}, {393, 1745, 3000}, {232, 1870, 3000}};
+        for (long[] m : measured) {
+            Film was = new Film(m[0], m[1], m[2], 1), is = new Film(m[0], m[1], m[2], 1);
+            was.old = true;
+            was.run(m[2]);
+            is.run(m[2]);
+            check("as measured, opens in " + m[0] + ", jumps in " + m[1] + ", due " + m[2] + ": plays from when it is there to the end, more than by the old rule (" + was.heard + ")",
+                    is.sent == 0 && is.stood == 0 && is.heard >= m[2] - m[0] - 48 && is.heard > was.heard, "played " + is.heard + "; " + is);
+        }
         {
             Film f = new Film(700, 700, 60_000, 1);
             f.old = true;
             f.run(5000);
             check("CONTROL: the old rule sends it on every tick and it never plays", f.firstPlay < 0 && f.sent > 250, f.toString());
         }
-        for (long opens : new long[]{30, 200, 700, 1500, 3000}) for (long loads : new long[]{30, 200, 700}) for (float speed : new float[]{0.5f, 1, 2, 4}) {
-            if (loads > opens) continue;
-            Film f = new Film(opens, loads, 60_000, speed);
-            f.run(12_000);
-            check("opens in " + opens + ", loads in " + loads + ", speed " + speed + ": comes at once, one or two corrections, in step at the end",
-                    f.firstPlay >= 0 && f.firstPlay - 1000 <= opens + 32 && f.whileLoading == 0 && f.sent <= 3 && Math.abs(f.late) <= 150 && f.waited <= 1, f.toString());
+        for (long opens : new long[]{30, 200, 300, 700, 1500, 2900}) for (float speed : new float[]{0.25f, 0.5f, 1, 2, 3}) {
+            Film f = new Film(opens, 700, 120_000, speed);
+            f.run(30_000);
+            check("opens in " + opens + ", speed " + speed + ": comes at once, never sent, never stands, level at last and at its own speed",
+                    f.firstPlay - f.from <= opens + 32 && f.sent == 0 && f.waited == 0 && f.stood <= 16 && Math.abs(f.late) <= 150 && f.has == speed && f.changes <= 4 && f.fastest <= 4.01f, f.toString());
         }
-        {
-            Film f = new Film(60, 60, 60_000, 1);
-            f.run(60_000);
-            check("in step: never sent, never waits", f.sent == 0 && f.waited == 0, f.toString());
+        {   // the commonest: a phone, a film with the face in the corner
+            Film f = new Film(300, 120, 60_000, 1);
+            f.run(5000);
+            check("a phone that opens it in 0.3 s: level about a second after that", f.level >= 0 && f.level - f.firstPlay <= 1100 && f.stood == 0, f.toString());
+            Film g = new Film(60, 60, 60_000, 1);
+            g.run(60_000);
+            check("there from the start: never sent, never another speed", g.sent == 0 && g.waited == 0 && g.changes == 0, g.toString());
         }
-        {
-            Film f = new Film(700, 200, 60_000, 1);
-            f.want = 5000;
-            f.run(3000);
-            check("begun in its middle: sent once to there, then mended once", f.sent == 2 && f.whileLoading == 1 && Math.abs(f.late) <= 150, f.toString());
-        }
-        {   // whole frames 10 s apart on a slow machine: a loading takes 2.5 s, now more, now less
-            Film f = new Film(3000, 2500, 120_000, 1);
-            java.util.Random r = new java.util.Random(4);
-            for (int i = 0; i < 60; i++) {
-                f.loads = 1500 + r.nextInt(2500);
-                f.run(1000);
-            }
-            check("a minute with loadings of 1.5 to 4 s: it plays most of the time, and is sent seldom",
-                    f.heard > 40_000 && f.sent <= 8 && f.whileLoading == 0, f + ", played " + f.heard + " of 60000 ms");
-        }
-        {   // a machine that cannot keep up at all: each picture takes longer than it lasts
-            Film f = new Film(500, 400, 600_000, 1);
-            long played = 0;
-            for (int i = 0; i < 3750; i++) {
+        {   // no to and fro: what the player says of its place jumps by 20 ms
+            Film f = new Film(900, 300, 120_000, 1);
+            java.util.Random r = new java.util.Random(7);
+            for (int i = 0; i < 6000; i++) {
+                double shake = r.nextInt(41) - 20;
+                f.pos += shake;
                 f.tick();
-                if (i % 2 == 0 && f.plays && !f.loading()) f.pos -= 16;     // at half its speed
-                if (!f.loading()) played += 16;
+                f.pos -= shake;
             }
-            check("a player at half its speed for a minute: sent at most 7 times, plays late", f.sent <= 7 && played > 50_000, f + ", played " + played);
+            check("its place told 20 ms wrong to and fro, 96 s: the speed changes three times and no more", f.changes == 3 && f.has == 1 && Math.abs(f.late) <= 60, f.toString());
+        }
+        {   // too fast to be run faster
+            Film f = new Film(900, 300, 600_000, 4);
+            f.run(20_000);
+            check("at four times its speed it is not run faster still: it plays on, late", f.changes == 0 && f.fastest == 4 && f.sent == 0 && f.stood == 0, f.toString());
+            Film g = new Film(900, 300, 600_000, 0.1f);
+            g.run(20_000);
+            check("at a tenth it catches up too", g.sent == 0 && Math.abs(g.late) <= 150 && g.has == 0.1f, g.toString());
+        }
+        {   // the phone cannot
+            Film f = new Film(900, 300, 60_000, 1);
+            f.refuses = true;
+            f.run(20_000);
+            check("the phone keeps its speed when asked for another: asked once, plays on, never sent", f.changes == 1 && f.sent == 0 && f.stood == 0 && f.has == 1, f.toString());
+        }
+        {   // paused in the middle of catching up
+            Film f = new Film(1200, 300, 60_000, 1);
+            f.run(2000);
+            check("in the middle of catching up it is fast", f.has == 1.5f, f.toString());
+            f.pause();
+            f.now += 2000;
+            f.tick();
+            check("paused there and played on: its own speed again, in its place", f.has == 1 && f.sent == 0 && Math.abs(f.late) <= 16, f.toString());
+            f.run(3000);
+            check("...and so it stays", f.has == 1 && f.sent == 0 && Math.abs(f.late) <= 150, f.toString());
+        }
+        {   // the person changes its speed in the middle of catching up
+            Film f = new Film(1200, 300, 120_000, 1);
+            f.run(2000);
+            f.speed = 2;
+            f.want *= 2;     // the same moment of the film is another place in the file now
+            f.run(8000);
+            check("its speed is changed in the middle of catching up: to there, and at the new speed in the end", f.has == 2 && f.sent == 1 && Math.abs(f.late) <= 150, f.toString());
+            f.speed = 0.5f;
+            f.run(8000);
+            check("...and slower again", f.has == 0.5f && Math.abs(f.late) <= 150, f.toString());
         }
         {   // the film under it hangs
             Film f = new Film(60, 60, 60_000, 1);
             f.run(2000);
             f.clockRuns = false;
-            long at = f.pos, heard = f.heard;
+            double at = f.pos;
             f.run(3000);
-            check("the playhead stands for 3 s: it stands within half a second too", f.heard - heard <= 300 && f.pos - at <= 300 && !f.plays && f.sent == 0,
-                    "ran on " + (f.pos - at) + " ms");
+            check("the playhead stands for 3 s: it stands after half a second too", f.pos - at <= 500 && !f.plays && f.sent == 0, "ran on " + (f.pos - at) + " ms; " + f);
             f.clockRuns = true;
             f.run(3000);
-            check("...and goes on with the playhead, not sent anew", f.plays && f.sent == 0 && f.waited == 1 && Math.abs(f.late) <= 150, f.toString());
+            check("...and goes on with the playhead, not sent anew, at its own speed", f.plays && f.sent == 0 && f.waited == 1 && f.has == 1 && Math.abs(f.late) <= 150, f.toString());
         }
         {   // moved while it loads, and while it plays
             for (long by : new long[]{-900, 4000, -200, 700}) for (long after : new long[]{400, 4000}) {
                 Film f = new Film(1000, 300, 60_000, 1);
-                f.want = 3000;
+                f.want = f.pos = 3000;
                 f.run(after);
                 int sent = f.sent;
                 f.want += by;
                 f.tick();
                 check("the playhead is moved by " + by + " after " + after + " ms: sent at once", f.sent == sent + 1, f.toString());
                 f.run(6000);
-                check("...and in step after it", Math.abs(f.late) <= 150 && f.sent <= sent + 3, f.toString());
+                check("...and in step after it, sent no more", Math.abs(f.late) <= 150 && f.sent == sent + 1 && f.has == 1, f.toString());
             }
         }
-        {   // far ahead
+        {   // ahead
             Film f = new Film(60, 60, 60_000, 1);
             f.run(1000);
             f.pos = f.want + 2000;
@@ -162,25 +204,31 @@ public class PlayingSeekTest {
             f.tick();
             check("1 s ahead: it waits", f.sent == 1 && !f.plays, f.toString());
             f.run(2000);
-            check("...and goes on", f.plays && Math.abs(f.late) <= 150, f.toString());
+            check("...and goes on", f.plays && Math.abs(f.late) <= 150 && f.has == 1, f.toString());
+            int waited = f.waited;
+            f.pos = f.want + 300;
+            f.tick();
+            check("0.3 s ahead: it runs slower and does not stop", f.plays && f.has == 0.8f, f.toString());
+            f.run(3000);
+            check("...until it is level", f.waited == waited && f.has == 1 && Math.abs(f.late) <= 40, f.toString());
         }
-        {   // paused and played on, in step and while loading
-            Film f = new Film(800, 300, 60_000, 1);
-            f.run(3000);
-            int sent = f.sent;
-            f.pause();
-            f.now += 2000;
-            f.run(2000);
-            check("played on from a pause: it is in its place, not sent again", f.sent == sent && Math.abs(f.late) <= 150, f.toString());
-            f.pause();
-            f.now += 100;       // the pause's own place still loads
-            f.run(3000);
-            check("played on at once, the pause's place still loading: not sent while it loads", f.whileLoading == 0 && Math.abs(f.late) <= 350, f.toString());
-            f.pause();
-            f.want += 5000;
-            f.now += 2000;
-            f.run(3000);
-            check("dragged while paused, then played on: sent to there", Math.abs(f.late) <= 150, f.toString());
+        {   // seconds late
+            Film f = new Film(3800, 300, 60_000, 1);
+            f.run(8000);
+            check("3.8 s late and much of it left: one jump, then level", f.sent == 1 && Math.abs(f.late) <= 150 && f.has == 1, f.toString());
+            Film g = new Film(3800, 3000, 8000, 1);
+            g.run(8000);
+            check("3.8 s late and little of it left: it plays on", g.sent == 0 && g.stood == 0, g.toString());
+        }
+        {   // a machine that cannot keep up at all: each picture takes longer than it lasts
+            Film f = new Film(500, 400, 600_000, 1);
+            long played = 0;
+            for (int i = 0; i < 3750; i++) {
+                f.tick();
+                if (f.plays && !f.loading()) f.pos -= 16 * f.has / 2;     // at half its speed
+                if (!f.loading()) played += 16;
+            }
+            check("a player at half its speed for a minute: sent at most 7 times, plays late", f.sent <= 7 && played > 50_000, f + ", played " + played);
         }
         {   // the end of the file
             Film f = new Film(60, 60, 3000, 1);
@@ -188,10 +236,7 @@ public class PlayingSeekTest {
             check("at the end of its file it is not sent again", f.sent == 0, f.toString());
             f.want = 0;
             f.run(1000);
-            check("...but from the front again when the film loops", f.sent == 1 && f.plays && Math.abs(f.late) <= 150, f.toString());
-            Film g = new Film(1500, 700, 2000, 1);
-            g.run(4000);
-            check("a short one that loads long is left to play late: a correction would end it", g.sent == 0 && g.heard >= 1900, g + ", played " + g.heard);
+            check("...but from the front again when the film loops", f.sent == 1 && f.plays && f.has == 1 && Math.abs(f.late) <= 150, f.toString());
         }
         System.out.println((fail == 0 ? "PASS " : "FAIL ") + pass + "/" + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);

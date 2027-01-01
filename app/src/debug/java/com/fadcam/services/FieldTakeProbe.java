@@ -91,6 +91,7 @@ public final class FieldTakeProbe {
                 Object line = null;
                 while (line == null) { SystemClock.sleep(100); line = lineOfTheTake(); }
                 say("slow-storage: the take's line is found");
+                while (after >= 0 && !filmBegan()) SystemClock.sleep(5);
                 long began = SystemClock.elapsedRealtime();
                 while (after < 0 ? p.isRecordingInProgress() : SystemClock.elapsedRealtime() - began < after) SystemClock.sleep(5);
                 ((com.fadcam.media.FileLine) line).then(() -> SystemClock.sleep(ms));
@@ -101,15 +102,25 @@ public final class FieldTakeProbe {
         }, "slow-storage").start();
     }
 
+    /** The file has its tracks: from here on film goes into it. */
+    private static boolean filmBegan() throws Exception {
+        Object file = fileOfTheTake();
+        return file != null && (boolean) of(com.fadcam.media.FragmentedMp4MuxerWrapper.class, file, "started");
+    }
+
     private static Object lineOfTheTake() throws Exception {
+        Object file = fileOfTheTake();
+        return file == null ? null : of(com.fadcam.media.FragmentedMp4MuxerWrapper.class, file, "line");
+    }
+
+    private static Object fileOfTheTake() throws Exception {
         Class<?> at = Class.forName("android.app.ActivityThread");
         Object services = of(at, at.getMethod("currentActivityThread").invoke(null), "mServices");
         for (Object s : ((Map<?, ?>) services).values()) {
             if (!(s instanceof RecordingService)) continue;
             Object work = of(RecordingService.class, s, "work");
             Object film = work == null ? null : of(OldCameraWork.class, work, "glRecordingPipeline");
-            Object file = film == null ? null : of(com.fadcam.opengl.GLRecordingPipeline.class, film, "mediaMuxer");
-            return file == null ? null : of(com.fadcam.media.FragmentedMp4MuxerWrapper.class, file, "line");
+            return film == null ? null : of(com.fadcam.opengl.GLRecordingPipeline.class, film, "mediaMuxer");
         }
         return null;
     }

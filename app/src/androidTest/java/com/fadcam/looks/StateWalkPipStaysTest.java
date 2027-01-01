@@ -93,6 +93,41 @@ public final class StateWalkPipStaysTest {
         h.same(name, is, bare);
     }
 
+    /**
+     * Nothing plays: the playhead is put into a small film, past it, and into it again, one place at a time. It is seen both times, and
+     * where it should be as it slides, not where it was a step before: the same as when the preview is planned once more.
+     */
+    @Test public void steppedIntoAgainItIsThere() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-again")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            h.open(project("pip again bare", LONG, false));
+            Bitmap bare = h.preview(4000, "bare");
+            FaditorProject p = project("pip again", LONG, true);
+            Clip c = p.getTimeline().getOverlayClips().get(0);
+            c.setOutPointMs(2000);
+            c.getOverlayTransform().getOrCreate(KeyframeSet.X).put(FROM, 0.3f, Easing.LINEAR);
+            c.getOverlayTransform().getOrCreate(KeyframeSet.X).put(3000, 0.7f, Easing.LINEAR);
+            h.open(p);
+            long[] at = {1200, 4000, 1200, 2600};
+            for (int i = 0; i < at.length; i++) {
+                long ms = at[i];
+                String name = "step-" + (i + 1) + "-to-" + ms;
+                h.look.step(name, () -> {
+                    Bitmap is = h.preview(ms, name);
+                    Look.call(h.a, "syncAdjustmentPreview", ms);
+                    Look.sleep(2500);
+                    Bitmap again = h.glance();
+                    h.save(again, name + "-planned-again");
+                    double there = StateWalkMaskHand.off(is, bare), then = StateWalkMaskHand.off(again, bare);
+                    h.look.info(name + ": it covers " + there + ", planned again " + then + "; the two differ on " + StateWalkMaskHand.off(is, again));
+                    if (ms == 4000 ? then > StateWalkMaskHand.SAME : then < 0.1) throw new AssertionError("NOT TRIED: planned again it covers " + then);
+                    h.same(name, is, again);
+                });
+            }
+            h.end();
+        }
+    }
+
     @Test public void itIsGoneAfterItsEnd() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-stays")) {
             new StateWalkEditHand(h).s.ownFilms();

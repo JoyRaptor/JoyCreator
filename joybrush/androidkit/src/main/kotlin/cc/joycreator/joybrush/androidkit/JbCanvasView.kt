@@ -6268,7 +6268,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * DAY-9: the paint of the layer in the hand round a point, in close to its colour, as an outline. UI thread.
      *
      * On a large layer this holds the drawing thread for most of a second. Looked at on a thread of its own, the tiles read in
-     * small turns, it took two and a half times as long (measured 2027-01-01), so it stays in one go and the tool shows that it works.
+     * small turns, it took more than twice as long again (measured 2027-01-01), so it stays in one go and the tool shows that it works.
      */
     fun paintLike(docX: Float, docY: Float, reach: Float, done: (List<cc.joycreator.joybrush.core.shape.Pt>?, String?) -> Unit) {
         val mine = ++paintLooks

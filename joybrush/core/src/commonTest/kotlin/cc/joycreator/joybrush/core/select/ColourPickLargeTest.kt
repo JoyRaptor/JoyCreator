@@ -5,7 +5,11 @@ import cc.joycreator.joybrush.core.fill.FillOptions
 import cc.joycreator.joybrush.core.fill.FloodFill
 import cc.joycreator.joybrush.core.paint.Tiles
 import cc.joycreator.joybrush.core.shape.Pt
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -102,6 +106,68 @@ class ColourPickLargeTest {
             if (got.isNotEmpty()) picked++
         }
         assertTrue(picked > 6, "$picked pieces compared")
+    }
+
+    /** What the first look at every fourth pixel finds is what the look at every pixel finds, point for point. */
+    private fun sameAsTheFullLook(what: String, x: Float, y: Float, area: RectPx = RectPx(0, 0, 768, 768), colour: (Int, Int) -> Int): List<Pt> {
+        val made = layer(colour); val kept = HashMap<Long, ByteArray?>()
+        val read = { key: Long -> kept.getOrPut(key) { made(key) } }
+        val full = ColourPick.near(area, x, y, ColourPick.REACH, 0, whole = Long.MAX_VALUE, read = read).orEmpty()
+        assertEquals(full, ColourPick.near(area, x, y, ColourPick.REACH, 0, whole = 0, read = read).orEmpty(), what)
+        return full
+    }
+
+    @Test fun aLineOfOnePixelIsTheSameAtAnyAngle() {
+        for (degrees in 0 until 180 step 5) for (half in listOf(60, 200, 2000)) {
+            val dx = cos(degrees * PI / 180); val dy = sin(degrees * PI / 180)
+            val flat = abs(dx) >= abs(dy)
+            val on = HashSet<Long>()
+            for (i in -half..half) {
+                val x = 383 + if (flat) i else (i * dx / dy).roundToInt(); val y = 390 + if (flat) (i * dy / dx).roundToInt() else i
+                on += Tiles.key(x, y)
+            }
+            val line = { x: Int, y: Int -> if (Tiles.key(x, y) in on) ink else sky }
+            sameAsTheFullLook("the line at $degrees, $half", 383.5f, 390.5f, colour = line)
+            // it parts the sky, or only lies in it
+            val one = sameAsTheFullLook("the sky round it at $degrees, $half", 20.5f, 60.5f, colour = line)
+            assertTrue(one.isNotEmpty(), "the sky at $degrees")
+        }
+    }
+
+    @Test fun aDotOfOneOrTwoPixelsChangesNothing() {
+        for (ox in 0 until 8) for (oy in 0 until 8) for ((w, h) in listOf(1 to 1, 2 to 1, 1 to 2, 2 to 2)) {
+            val dot = { x: Int, y: Int -> if (x - 296 - ox in 0 until w && y - 344 - oy in 0 until h) ink else sky }
+            sameAsTheFullLook("the sky with a dot $w x $h at $ox, $oy", 20.5f, 20.5f, RectPx(0, 0, 512, 512), dot)
+            sameAsTheFullLook("the dot itself $w x $h at $ox, $oy", 296.5f + ox, 344.5f + oy, RectPx(0, 0, 512, 512), dot)
+        }
+    }
+
+    @Test fun aGapOfOnePixelLetsTheColourThrough() {
+        // a wall across the page, thin or thick, with one pixel open: straight, and as a crooked path through a thick one
+        for (at in 296 until 304) for (thick in listOf(1, 8, 9, 40)) {
+            fun open(x: Int, y: Int) = if (thick < 40) x == at else x == at && y <= 350 || y == 350 && x in at..at + 30 || x == at + 30 && y >= 350
+            val wall = { x: Int, y: Int -> if (y in 336 until 336 + thick && !open(x, y)) ink else sky }
+            val loop = sameAsTheFullLook("a wall of $thick, open at $at", 20.5f, 20.5f, colour = wall)
+            assertTrue(loop.maxOf { it.y } > 700, "the other side is reached: $thick at $at")
+            val shut = { x: Int, y: Int -> if (y in 336 until 336 + thick) ink else sky }
+            assertTrue(sameAsTheFullLook("a shut wall of $thick", 20.5f, 20.5f, colour = shut).maxOf { it.y } < 340, "and a shut one holds: $thick")
+        }
+    }
+
+    /** The same drawing on a page just small enough for the full look, and on one just too large for it. */
+    @Test fun thePagesOnBothSidesOfTheLimitGiveTheSame() {
+        val under = RectPx(0, 0, 2048, 2048); val over = RectPx(0, 0, 2049, 2048)
+        assertTrue(under.w.toLong() * under.h <= ColourPick.WHOLE && over.w.toLong() * over.h > ColourPick.WHOLE)
+        val drawing = { x: Int, y: Int ->
+            val d = (x - 1000) * (x - 1000) + (y - 900) * (y - 900)
+            if (d > 800 * 800) 0 else if (d > 797 * 797) ink
+            else if (x == 1100 || y - 900 == (x - 1000) / 3 || (x * 31 + y * 17 + x * y / 9) % 97 == 0) ink else sky
+        }
+        for ((x, y) in listOf(700 to 600, 1100 to 300, 1400 to 1200, 1000 to 1500, 203 to 900)) {
+            val small = ColourPick.loop(under, x + .5f, y + .5f, ColourPick.REACH, read = layer(drawing))
+            assertEquals(small, ColourPick.loop(over, x + .5f, y + .5f, ColourPick.REACH, read = layer(drawing)), "at $x, $y")
+            assertNotNull(small, "at $x, $y")
+        }
     }
 
     @Test fun aWholePageIsLookedAtInTime() {

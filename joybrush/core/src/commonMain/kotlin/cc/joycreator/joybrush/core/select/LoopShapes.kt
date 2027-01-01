@@ -52,16 +52,55 @@ object LoopShapes {
     }
 
     /** The outline of what [mask] covers by at least half, strung. */
-    fun trace(mask: SelectionMask, near: Double = NEAR, speck: Double = SPECK): List<Pt> = strung(outlines(mask, near, speck))
+    fun trace(mask: SelectionMask, near: Double = NEAR, speck: Double = SPECK): List<Pt> = traced(rings(mask), near, speck)
+
+    /** The same of contours found before ([rings], [Edges.rings]). */
+    internal fun traced(rings: List<List<IntArray>>, near: Double, speck: Double): List<Pt> = strung(shaped(rings, near, speck))
 
     // A corner's four edges out of it: right, down, left, up. The inside is on the right hand of each.
     private const val E = 1; private const val S = 2; private const val W = 4; private const val N = 8
 
-    private fun outlines(mask: SelectionMask, near: Double, speck: Double): List<List<Pt>> {
+    private fun corner(x: Int, y: Int) = (x.toLong() shl 32) or (y.toLong() and 0xFFFFFFFFL)
+
+    /** The sides of taken pixels that have nothing taken beyond them. */
+    internal class Edges {
+        private val edges = HashMap<Long, Int>()
+        private fun put(x: Int, y: Int, way: Int) { val k = corner(x, y); edges[k] = (edges[k] ?: 0) or way }
+        fun above(px: Int, py: Int) = put(px, py, E)
+        fun rightOf(px: Int, py: Int) = put(px + 1, py, S)
+        fun below(px: Int, py: Int) = put(px + 1, py + 1, W)
+        fun leftOf(px: Int, py: Int) = put(px, py + 1, N)
+
+        /** The contours they make, pixel step by pixel step. Uses the edges up. */
+        fun rings(): List<List<IntArray>> {
+            val found = ArrayList<List<IntArray>>()
+            // Every contour has a corner an edge leaves to the right from; the edges come in no order, so starts are sorted.
+            for (start in edges.keys.sortedWith(compareBy<Long> { it.toInt() }.thenBy { (it shr 32).toInt() })) {
+                while ((edges[start] ?: 0) != 0) {
+                    var x = (start shr 32).toInt(); var y = start.toInt()
+                    val ring = ArrayList<IntArray>()
+                    var way = 0
+                    do {
+                        val here = corner(x, y)
+                        val out = edges.getValue(here)
+                        // Two ways out where two pixels meet at a point: turn right, which keeps them apart.
+                        val next = if (way == 0) out and -out else turns(way).first { out and it != 0 }
+                        edges[here] = out and next.inv()
+                        if (next != way) ring += intArrayOf(x, y)
+                        way = next
+                        when (way) { E -> x++; S -> y++; W -> x--; else -> y-- }
+                    } while (corner(x, y) != start)
+                    found += ring
+                }
+            }
+            return found
+        }
+    }
+
+    /** The contours of what [mask] covers by at least half. */
+    internal fun rings(mask: SelectionMask): List<List<IntArray>> {
         val s = Tiles.SIZE
-        val edges = HashMap<Long, Int>()
-        fun corner(x: Int, y: Int) = (x.toLong() shl 32) or (y.toLong() and 0xFFFFFFFFL)
-        fun put(x: Int, y: Int, way: Int) { val k = corner(x, y); edges[k] = (edges[k] ?: 0) or way }
+        val edges = Edges()
         for ((key, t) in mask.tiles) {
             val ox = Tiles.tx(key) * s; val oy = Tiles.ty(key) * s
             for (y in 0 until s) for (x in 0 until s) {
@@ -71,32 +110,18 @@ object LoopShapes {
                     val nx = x + dx; val ny = y + dy
                     return if (nx in 0 until s && ny in 0 until s) t[ny * s + nx] >= 0 else mask.coverage(px + dx, py + dy) < 128
                 }
-                if (open(0, -1)) put(px, py, E)
-                if (open(1, 0)) put(px + 1, py, S)
-                if (open(0, 1)) put(px + 1, py + 1, W)
-                if (open(-1, 0)) put(px, py + 1, N)
+                if (open(0, -1)) edges.above(px, py)
+                if (open(1, 0)) edges.rightOf(px, py)
+                if (open(0, 1)) edges.below(px, py)
+                if (open(-1, 0)) edges.leftOf(px, py)
             }
         }
+        return edges.rings()
+    }
+
+    private fun shaped(rings: List<List<IntArray>>, near: Double, speck: Double): List<List<Pt>> {
         val found = ArrayList<List<Pt>>()
-        // Every contour has a corner an edge leaves to the right from; tiles come in no order, so starts are sorted.
-        for (start in edges.keys.sortedWith(compareBy<Long> { it.toInt() }.thenBy { (it shr 32).toInt() })) {
-            while ((edges[start] ?: 0) != 0) {
-                var x = (start shr 32).toInt(); var y = start.toInt()
-                val ring = ArrayList<IntArray>()
-                var way = 0
-                do {
-                    val here = corner(x, y)
-                    val out = edges.getValue(here)
-                    // Two ways out where two pixels meet at a point: turn right, which keeps them apart.
-                    val next = if (way == 0) out and -out else turns(way).first { out and it != 0 }
-                    edges[here] = out and next.inv()
-                    if (next != way) ring += intArrayOf(x, y)
-                    way = next
-                    when (way) { E -> x++; S -> y++; W -> x--; else -> y-- }
-                } while (corner(x, y) != start)
-                if (abs(area(ring)) >= speck) found += simplified(ring, near)
-            }
-        }
+        for (ring in rings) if (abs(area(ring)) >= speck) found += simplified(ring, near)
         // the largest first: it is the one the rest hang from
         return found.sortedByDescending { abs(areaOf(it)) }
     }

@@ -46,6 +46,16 @@ public final class FileLineTest {
         check(FileLine.allWritten(), "nor does it leave a file unwritten for ever");
         line.then(() -> { throw new StackOverflowError("one that fails badly, on purpose"); });
         check(line.settle(5000) && FileLine.allWritten(), "nor does one that fails badly");
+        CountDownLatch first = new CountDownLatch(1), second = new CountDownLatch(1);
+        line.then(() -> { try { first.await(); } catch (InterruptedException e) { } });
+        long upTo = FileLine.asked();
+        FileLine next = new FileLine();
+        next.then(() -> { try { second.await(); } catch (InterruptedException e) { } });
+        check(!FileLine.written(upTo), "a film that is not written yet is known as such");
+        first.countDown();
+        check(line.settle(5000) && FileLine.written(upTo) && !FileLine.allWritten(), "and as written when it is, though the next take still writes");
+        second.countDown();
+        check(next.settle(5000) && FileLine.allWritten(), "then that one is written too");
         Thread.currentThread().interrupt();
         line.then(() -> { try { Thread.sleep(200); } catch (InterruptedException e) { } seen.add(101); });
         check(line.settle(5000) && Thread.interrupted() && seen.get(82) == 101, "a stop that interrupts still waits for the file");

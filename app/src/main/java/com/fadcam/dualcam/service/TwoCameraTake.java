@@ -464,6 +464,7 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
         turns = null;
         // Counted before and after the film is put away: the old film part forgets its count, ours gets the last ones in.
         long sofar = film == null ? 1 : film.picturesWritten();
+        if (began) empty.ended(service, (restingSince > 0 ? restingSince : SystemClock.elapsedRealtime()) - startedAt - rested);
         quietly("the film", () -> {
             if (film != null) film.stopRecording();
         });

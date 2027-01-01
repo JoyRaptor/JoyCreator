@@ -339,12 +339,33 @@ public final class CutsE2E {
         Timeline tl = st.load(PID).getTimeline();
         MarkerWorkspace.State m = MarkBook.load(dir());
         tl.marks().set(m);
-        AudioClip in = FilmGapCut.standIn(tl, 0);
+        cutByHand(tl, 0, cuts);
+        mark[0] = m.points.get(0).timeMs;
+        return tl;
+    }
+
+    /** The same cuts by hand, Clean pressed anew for each. */
+    private static Map<String, String> byHandOneByOne(float speed, long[][] cuts) {
+        layers(speed);
+        Timeline tl = st.load(PID).getTimeline();
+        MarkerWorkspace.State m = MarkBook.load(dir());
+        tl.marks().set(m);
+        for (long[] c : cuts) {
+            int i = 0;
+            while (tl.getClip(i).getOutPointMs() < c[1]) i++;   // its pieces lie in the order of the film
+            cutByHand(tl, i, new long[][]{c});
+        }
+        return places(tl, m.points.get(0).timeMs);
+    }
+
+    private static void cutByHand(Timeline tl, int clip, long[][] cuts) {
+        long end = tl.getClip(clip).getOutPointMs();
+        AudioClip in = FilmGapCut.standIn(tl, clip);
         List<AudioClip> pieces = new ArrayList<>();
-        long from = 0;
+        long from = tl.getClip(clip).getInPointMs();
         for (long[] c : cuts) { if (c[0] > from) pieces.add(piece(in, from, c[0])); from = c[1]; }
-        pieces.add(piece(in, from, LONG));
-        FilmGapCut cut = new FilmGapCut(tl, 0, in, pieces);
+        pieces.add(piece(in, from, end));
+        FilmGapCut cut = new FilmGapCut(tl, clip, in, pieces);
         // A webcam filmed with the clip: the editor's Clean asks PipsAlong, which knows only those that are heard.
         com.fadcam.ui.faditor.audio.PipsAlong pips = com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, true);
         List<long[]> spans = new ArrayList<>();
@@ -353,8 +374,6 @@ public final class CutsE2E {
         cut.swapIn();
         pictures.in(tl);
         cut.close(Collections.emptyList(), pictures.made);
-        mark[0] = m.points.get(0).timeMs;
-        return tl;
     }
 
     private static void asByHand(String what, float speed, long[][] cuts) {
@@ -399,6 +418,17 @@ public final class CutsE2E {
         long[][] twenty = new long[20][];
         for (int i = 0; i < 20; i++) twenty[i] = new long[]{1001 + 1900 * i, 1338 + 1900 * i + i};
         asByHand("twenty cuts at speed 1.5", 1.5f, twenty);   // the millisecond must not grow with the number of cuts
+        Map<String, String> once = byHand(1.5f, twenty), singly = byHandOneByOne(1.5f, twenty);
+        worst = 0;
+        rounded = 100;
+        for (Map.Entry<String, String> e : once.entrySet()) same(e.getValue(), singly.get(e.getKey()));
+        System.out.println("     by hand, twenty cuts at speed 1.5 one by one: at most " + worst + " ms from the same cuts in one go");
+        layers(1.5f);
+        worst = 0;
+        rounded = 1;
+        compare("twenty cuts at speed 1.5, his one by one against the hand's one by one", singly, each(twenty));
+        System.out.println("     his one by one against the hand's one by one: at most " + worst + " ms");
+        rounded = 0;
         for (webcam = 1; webcam < 3; webcam++) {
             String with = webcam == 1 ? ", with its silent webcam" : ", with its webcam that is heard";
             asByHand("one cut" + with, 1f, single);

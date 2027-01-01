@@ -168,4 +168,23 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         nothingKept(2);
         assertTrue("the older film's empty file is still there", !one.exists());
     }
+
+    /** The storage stands still for longer than the recorder waits, and then it writes everything: nothing of the film may go. */
+    @Test public void o_stuckAndThenItWritesEverything() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        int clock = stuck();
+        stoodStill("the camera");
+        whole("stuck", mineToo(), clock);
+    }
+
+    /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */
+    private int stuck() throws Exception {
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        standsStill(line(field(work(), "glRecordingPipeline"), 4), -1);
+        until("filming", 30_000, () -> clock() >= 6);
+        return stop(0);
+    }
 }

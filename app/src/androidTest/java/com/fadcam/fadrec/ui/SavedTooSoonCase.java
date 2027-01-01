@@ -56,18 +56,44 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
     private volatile boolean over;
 
     /** The storage stands still, and once the take is over (say {@link #fullNow}) it takes nothing more. */
-    void fullOnceStopped(FileLine line) {
+    void fullOnceStopped(FileLine line) { standsStill(line, 1); }
+
+    /** The storage stands still until {@link #fullNow} or {@link #goesOn}; {@code full}: so many bytes it takes after that, below 0 all. */
+    void standsStill(FileLine line, long full) {
         org.junit.Assert.assertNotNull("the film's own file line", line);
         over = false;
         line.then(() -> {
             long end = SystemClock.elapsedRealtime() + 150_000;
             while (!over && SystemClock.elapsedRealtime() < end) SystemClock.sleep(20);
-            FragmentFileWriter.fullAfterForTest = 1;
+            FragmentFileWriter.fullAfterForTest = full;
         });
         RecorderSays.saidForTest.clear();
     }
 
     void fullNow() { over = true; }
+
+    void goesOn() { over = true; }
+
+    /** Stop was pressed. Nothing is written for 45 s, and then everything: the film is there, called saved once, and no other word is said. */
+    void stoodStill(String how) {
+        while (SystemClock.elapsedRealtime() - stopped < 38_000) sleep(200);
+        assertTrue("the storage did not stand still", !FileLine.allWritten());
+        Log.i(TAG, "STUCK | " + how + " | 38 s after Stop | files " + fresh() + " | said " + said + " " + RecorderSays.saidForTest);
+        com.fadcam.services.EmptyTake.onAppStart(rig.app);      // another part of the app starts: the film is not taken for a lost one
+        while (SystemClock.elapsedRealtime() - stopped < 45_000) sleep(200);
+        goesOn();
+        written(40_000);
+        sleep(2000);
+        Log.i(TAG, "STUCK | " + how + " | written | files " + fresh() + " | said " + said + " " + RecorderSays.saidForTest);
+        assertEquals(how + ": the film is there", 1, fresh().size());
+        once(how);
+        for (int id : RecorderSays.saidForTest) {
+            assertTrue(how + ": told " + rig.app.getResources().getResourceEntryName(id), id != R.string.record_stopped_nothing_kept
+                    && id != R.string.record_stopped_write_problem && id != R.string.record_maybe_saved && id != R.string.record_lost
+                    && id != R.string.record_lost_long && id != R.string.record_cut_short);
+        }
+        assertEquals("and told again at the next start", "", nextStart());
+    }
 
     /** Some of the film is on the card, so that it is kept. */
     void somethingWritten() { until("a piece of the film is on the card", 60_000, () -> !fresh().isEmpty() && only().length() > 5000); }

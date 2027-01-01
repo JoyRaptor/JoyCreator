@@ -286,10 +286,18 @@ public class CleanAudioAlignTest {
         check("MADE".equals("" + make.invoke(null, old, holes)) && runs[1] == had, "made before: taken, nothing done");
         byte[] was = Files.readAllBytes(old.toPath());
         check(filled.delete(), "taken away");
+        int left = old.getParentFile().list().length;
         free.set(null, (java.util.function.ToLongFunction<File>) f -> 1000);
         check("NO_ROOM".equals("" + make.invoke(null, old, holes)) && !filled.exists(), "put right, the phone full: said, nothing made");
         free.set(null, room);
         check("FAILED".equals("" + make.invoke(null, new File(old.getParentFile(), "fix-0-60000-ffffffffffffffff.m4a"), holes)), "put right, the copy is gone: said");
+        Class<?> waits = Class.forName("com.fadcam.ui.faditor.audio.ClosedCopy$Waits");
+        Method watched = closed.getMethod("make", File.class, h, waits);
+        for (int asked = 0; asked < 3; asked++) {      // Cancel before it runs, while it runs, and as it ends
+            int[] n = {asked};
+            Object who = java.lang.reflect.Proxy.newProxyInstance(waits.getClassLoader(), new Class<?>[]{waits}, (p, m, a) -> m.getName().equals("stopped") ? (Object) (n[0]-- <= 0) : null);
+            check("FAILED".equals("" + watched.invoke(null, old, holes, who)) && !filled.exists() && old.getParentFile().list().length == left, "cancelled, " + (asked == 0 ? "before it runs" : asked == 1 ? "while it runs" : "as it ends") + ": nothing is left of it");
+        }
         check("MADE".equals("" + make.invoke(null, old, holes)) && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())), "put right: made, the old one as it was");
         places(filled, "put right");
     }

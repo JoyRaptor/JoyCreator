@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="other">Suara bersih dari %1$d klip terlalu cepat.</item>
+    </plurals>
+    <string name="early_clean_put_right">Perbaiki</string>
+    <string name="early_clean_export">Suara mendahului gambar. Anda bisa memperbaikinya dulu, atau mengekspor apa adanya.</string>
+    <string name="early_clean_looking">Memeriksa suara bersih</string>
+    <string name="early_clean_making">Memperbaiki suara bersih</string>
+    <plurals name="early_clean_done">
+        <item quantity="other">Suara bersih dari %1$d klip kini tepat waktu.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="other">Suara bersih dari %1$d klip kini tepat waktu. Tekan Ekspor lagi.</item>
+    </plurals>
+    <string name="early_clean_undo">Perbaiki suara bersih</string>
+    <string name="early_clean_no_room">Ponsel terlalu penuh untuk memperbaiki suara bersih. Tidak ada yang diubah. Kosongkan sedikit ruang lalu coba lagi.</string>
+    <string name="early_clean_failed">Suara bersih tidak bisa diperbaiki. Tidak ada yang diubah.</string>
+    <string name="early_clean_cancelled">Tidak ada yang diubah.</string>
+</resources>

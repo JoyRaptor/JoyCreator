@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="other">%1$d 个片段的净化声音偏早。</item>
+    </plurals>
+    <string name="early_clean_put_right">校正</string>
+    <string name="early_clean_export">人声跑到了画面前面。你可以先校正，也可以照原样导出。</string>
+    <string name="early_clean_looking">正在检查净化后的声音</string>
+    <string name="early_clean_making">正在校正净化后的声音</string>
+    <plurals name="early_clean_done">
+        <item quantity="other">%1$d 个片段的净化声音现在已对上画面。</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="other">%1$d 个片段的净化声音现在已对上画面。 请再次点按“导出”。</item>
+    </plurals>
+    <string name="early_clean_undo">校正净化后的声音</string>
+    <string name="early_clean_no_room">手机空间不足，无法校正净化后的声音。没有做任何更改。请腾出一些空间后重试。</string>
+    <string name="early_clean_failed">无法校正净化后的声音。没有做任何更改。</string>
+    <string name="early_clean_cancelled">没有做任何更改。</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">%1$d klibin temizlenmiş sesi erken geliyor.</item>
+        <item quantity="other">%1$d klibin temizlenmiş sesi erken geliyor.</item>
+    </plurals>
+    <string name="early_clean_put_right">Düzelt</string>
+    <string name="early_clean_export">Ses görüntünün önüne geçiyor. Önce düzeltebilir ya da olduğu gibi dışa aktarabilirsin.</string>
+    <string name="early_clean_looking">Temizlenmiş sese bakılıyor</string>
+    <string name="early_clean_making">Temizlenmiş ses düzeltiliyor</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">%1$d klibin temizlenmiş sesi artık zamanında.</item>
+        <item quantity="other">%1$d klibin temizlenmiş sesi artık zamanında.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">%1$d klibin temizlenmiş sesi artık zamanında. Yeniden Dışa aktar\'a bas.</item>
+        <item quantity="other">%1$d klibin temizlenmiş sesi artık zamanında. Yeniden Dışa aktar\'a bas.</item>
+    </plurals>
+    <string name="early_clean_undo">Temizlenmiş sesi düzelt</string>
+    <string name="early_clean_no_room">Telefon, temizlenmiş sesi düzeltmek için fazla dolu. Hiçbir şey değişmedi. Biraz yer aç ve yeniden dene.</string>
+    <string name="early_clean_failed">Temizlenmiş ses düzeltilemedi. Hiçbir şey değişmedi.</string>
+    <string name="early_clean_cancelled">Hiçbir şey değişmedi.</string>
+</resources>

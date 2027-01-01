@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">Der bereinigte Ton von %1$d Clip läuft zu früh.</item>
+        <item quantity="other">Der bereinigte Ton von %1$d Clips läuft zu früh.</item>
+    </plurals>
+    <string name="early_clean_put_right">Richtigstellen</string>
+    <string name="early_clean_export">Die Stimme eilt dem Bild voraus. Du kannst das erst richtigstellen oder so exportieren, wie es ist.</string>
+    <string name="early_clean_looking">Der bereinigte Ton wird geprüft</string>
+    <string name="early_clean_making">Der bereinigte Ton wird richtiggestellt</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">Der bereinigte Ton von %1$d Clip passt jetzt zum Bild.</item>
+        <item quantity="other">Der bereinigte Ton von %1$d Clips passt jetzt zum Bild.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">Der bereinigte Ton von %1$d Clip passt jetzt zum Bild. Tippe noch einmal auf Exportieren.</item>
+        <item quantity="other">Der bereinigte Ton von %1$d Clips passt jetzt zum Bild. Tippe noch einmal auf Exportieren.</item>
+    </plurals>
+    <string name="early_clean_undo">Bereinigten Ton richtigstellen</string>
+    <string name="early_clean_no_room">Auf dem Handy ist zu wenig Platz, um den bereinigten Ton richtigzustellen. Nichts wurde geändert. Schaffe etwas Platz und versuche es noch einmal.</string>
+    <string name="early_clean_failed">Der bereinigte Ton konnte nicht richtiggestellt werden. Nichts wurde geändert.</string>
+    <string name="early_clean_cancelled">Nichts wurde geändert.</string>
+</resources>

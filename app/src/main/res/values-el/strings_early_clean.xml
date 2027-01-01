@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">Ο καθαρισμένος ήχος %1$d κλιπ προηγείται.</item>
+        <item quantity="other">Ο καθαρισμένος ήχος %1$d κλιπ προηγείται.</item>
+    </plurals>
+    <string name="early_clean_put_right">Διόρθωση</string>
+    <string name="early_clean_export">Η φωνή προηγείται της εικόνας. Μπορείς να το διορθώσεις πρώτα ή να κάνεις εξαγωγή όπως είναι.</string>
+    <string name="early_clean_looking">Έλεγχος του καθαρισμένου ήχου</string>
+    <string name="early_clean_making">Διόρθωση του καθαρισμένου ήχου</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">Ο καθαρισμένος ήχος %1$d κλιπ είναι πλέον στην ώρα του.</item>
+        <item quantity="other">Ο καθαρισμένος ήχος %1$d κλιπ είναι πλέον στην ώρα του.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">Ο καθαρισμένος ήχος %1$d κλιπ είναι πλέον στην ώρα του. Πάτησε ξανά Εξαγωγή.</item>
+        <item quantity="other">Ο καθαρισμένος ήχος %1$d κλιπ είναι πλέον στην ώρα του. Πάτησε ξανά Εξαγωγή.</item>
+    </plurals>
+    <string name="early_clean_undo">Διόρθωση καθαρισμένου ήχου</string>
+    <string name="early_clean_no_room">Το τηλέφωνο είναι πολύ γεμάτο για να διορθωθεί ο καθαρισμένος ήχος. Δεν άλλαξε τίποτα. Ελευθέρωσε λίγο χώρο και δοκίμασε ξανά.</string>
+    <string name="early_clean_failed">Ο καθαρισμένος ήχος δεν μπόρεσε να διορθωθεί. Δεν άλλαξε τίποτα.</string>
+    <string name="early_clean_cancelled">Δεν άλλαξε τίποτα.</string>
+</resources>

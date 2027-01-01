@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="zero">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+        <item quantity="one">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+        <item quantity="two">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+        <item quantity="few">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+        <item quantity="many">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+        <item quantity="other">الصوت المنقّى في %1$d من المقاطع يسبق الصورة.</item>
+    </plurals>
+    <string name="early_clean_put_right">صحّحه</string>
+    <string name="early_clean_export">الصوت يسبق الصورة. يمكنك تصحيحه أولًا، أو التصدير كما هو.</string>
+    <string name="early_clean_looking">جارٍ فحص الصوت المنقّى</string>
+    <string name="early_clean_making">جارٍ تصحيح الصوت المنقّى</string>
+    <plurals name="early_clean_done">
+        <item quantity="zero">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+        <item quantity="one">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+        <item quantity="two">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+        <item quantity="few">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+        <item quantity="many">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+        <item quantity="other">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="zero">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+        <item quantity="one">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+        <item quantity="two">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+        <item quantity="few">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+        <item quantity="many">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+        <item quantity="other">الصوت المنقّى في %1$d من المقاطع أصبح في وقته الآن. اضغط على تصدير مرة أخرى.</item>
+    </plurals>
+    <string name="early_clean_undo">تصحيح الصوت المنقّى</string>
+    <string name="early_clean_no_room">الهاتف ممتلئ جدًا لتصحيح الصوت المنقّى. لم يتغيّر شيء. أفرغ بعض المساحة ثم حاول مرة أخرى.</string>
+    <string name="early_clean_failed">تعذّر تصحيح الصوت المنقّى. لم يتغيّر شيء.</string>
+    <string name="early_clean_cancelled">لم يتغيّر شيء.</string>
+</resources>

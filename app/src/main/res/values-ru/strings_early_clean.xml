@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">Очищенный звук %1$d клипа спешит.</item>
+        <item quantity="few">Очищенный звук %1$d клипов спешит.</item>
+        <item quantity="many">Очищенный звук %1$d клипов спешит.</item>
+        <item quantity="other">Очищенный звук %1$d клипа спешит.</item>
+    </plurals>
+    <string name="early_clean_put_right">Исправить</string>
+    <string name="early_clean_export">Голос опережает картинку. Можно сначала исправить это или экспортировать как есть.</string>
+    <string name="early_clean_looking">Проверяем очищенный звук</string>
+    <string name="early_clean_making">Исправляем очищенный звук</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">Очищенный звук %1$d клипа теперь идёт вовремя.</item>
+        <item quantity="few">Очищенный звук %1$d клипов теперь идёт вовремя.</item>
+        <item quantity="many">Очищенный звук %1$d клипов теперь идёт вовремя.</item>
+        <item quantity="other">Очищенный звук %1$d клипа теперь идёт вовремя.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">Очищенный звук %1$d клипа теперь идёт вовремя. Нажмите «Экспорт» ещё раз.</item>
+        <item quantity="few">Очищенный звук %1$d клипов теперь идёт вовремя. Нажмите «Экспорт» ещё раз.</item>
+        <item quantity="many">Очищенный звук %1$d клипов теперь идёт вовремя. Нажмите «Экспорт» ещё раз.</item>
+        <item quantity="other">Очищенный звук %1$d клипа теперь идёт вовремя. Нажмите «Экспорт» ещё раз.</item>
+    </plurals>
+    <string name="early_clean_undo">Исправить очищенный звук</string>
+    <string name="early_clean_no_room">На телефоне слишком мало места, чтобы исправить очищенный звук. Ничего не изменилось. Освободите место и попробуйте снова.</string>
+    <string name="early_clean_failed">Не удалось исправить очищенный звук. Ничего не изменилось.</string>
+    <string name="early_clean_cancelled">Ничего не изменилось.</string>
+</resources>

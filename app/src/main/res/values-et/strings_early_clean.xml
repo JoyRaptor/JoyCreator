@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">%1$d klipi puhastatud heli jookseb ette.</item>
+        <item quantity="other">%1$d klipi puhastatud heli jookseb ette.</item>
+    </plurals>
+    <string name="early_clean_put_right">Paranda</string>
+    <string name="early_clean_export">Hääl jõuab pildist ette. Võid selle enne parandada või eksportida nii, nagu on.</string>
+    <string name="early_clean_looking">Puhastatud heli vaadatakse üle</string>
+    <string name="early_clean_making">Puhastatud heli parandatakse</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">%1$d klipi puhastatud heli on nüüd õigel ajal.</item>
+        <item quantity="other">%1$d klipi puhastatud heli on nüüd õigel ajal.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">%1$d klipi puhastatud heli on nüüd õigel ajal. Vajuta uuesti Ekspordi.</item>
+        <item quantity="other">%1$d klipi puhastatud heli on nüüd õigel ajal. Vajuta uuesti Ekspordi.</item>
+    </plurals>
+    <string name="early_clean_undo">Puhastatud heli parandamine</string>
+    <string name="early_clean_no_room">Telefon on puhastatud heli parandamiseks liiga täis. Midagi ei muudetud. Vabasta ruumi ja proovi uuesti.</string>
+    <string name="early_clean_failed">Puhastatud heli ei õnnestunud parandada. Midagi ei muudetud.</string>
+    <string name="early_clean_cancelled">Midagi ei muudetud.</string>
+</resources>

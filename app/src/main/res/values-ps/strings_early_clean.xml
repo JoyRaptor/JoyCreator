@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">د %1$d کلیپ پاک شوی غږ مخکې ځي.</item>
+        <item quantity="other">د %1$d کلیپونو پاک شوی غږ مخکې ځي.</item>
+    </plurals>
+    <string name="early_clean_put_right">سم یې کړئ</string>
+    <string name="early_clean_export">غږ له انځور څخه مخکې ځي. لومړی یې سمولی شئ، یا یې همداسې صادرولی شئ.</string>
+    <string name="early_clean_looking">پاک شوی غږ کتل کېږي</string>
+    <string name="early_clean_making">پاک شوی غږ سمېږي</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">د %1$d کلیپ پاک شوی غږ اوس پر خپل وخت دی.</item>
+        <item quantity="other">د %1$d کلیپونو پاک شوی غږ اوس پر خپل وخت دی.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">د %1$d کلیپ پاک شوی غږ اوس پر خپل وخت دی. بیا صادرول کېکاږئ.</item>
+        <item quantity="other">د %1$d کلیپونو پاک شوی غږ اوس پر خپل وخت دی. بیا صادرول کېکاږئ.</item>
+    </plurals>
+    <string name="early_clean_undo">پاک شوی غږ سمول</string>
+    <string name="early_clean_no_room">تلیفون د پاک شوي غږ د سمولو لپاره ډېر ډک دی. هېڅ نه دي بدل شوي. لږ ځای خالي کړئ او بیا هڅه وکړئ.</string>
+    <string name="early_clean_failed">پاک شوی غږ سم نه شو. هېڅ نه دي بدل شوي.</string>
+    <string name="early_clean_cancelled">هېڅ نه دي بدل شوي.</string>
+</resources>

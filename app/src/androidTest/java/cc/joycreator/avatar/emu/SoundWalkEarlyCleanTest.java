@@ -106,6 +106,16 @@ public final class SoundWalkEarlyCleanTest {
         return l;
     }
 
+    /** How often Android said that a screen of ours went and left a window behind. */
+    private static int leaks() throws Exception {
+        Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-s", "WindowManager:E"});
+        int n = 0;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
+            for (String l; (l = r.readLine()) != null; ) if (l.contains("has leaked window")) n++;
+        }
+        return n;
+    }
+
     private static View up(SoundWalkRig w, String what, long ms) throws Exception { return w.look(v -> v.isShown() && SoundWalkRig.says(v, what), ms); }
 
     /** Export asked of the line, without one being made: counts how often it would begin. */
@@ -174,17 +184,29 @@ public final class SoundWalkEarlyCleanTest {
             w.check(!lineWhile(w::leaveAndReopen) && play(w, made) == 3, "left and opened again: kept, and no line any more");
             SoundWalkRig.ui(() -> { w.a.finish(); return null; });
         });
-        w.step("closed in the middle", () -> {
+        w.step("Cancel, and closed in the middle", () -> {
             w.open(project(w, all.get(1), name, early));
             Files.copy(right.toPath(), ClosedCopy.right(old).toPath(), StandardCopyOption.REPLACE_EXISTING);
             Emu.sleep(6000);
             SoundWalkRig.ui(() -> { line(w).opened(); return null; });
-            w.see(SAYS, 5000);
             CountDownLatch held = hold("MAKES");
             w.tap("=Put it right");
+            w.check(up(w, "Putting the cleaned sound right", 5000) != null, "the card is up");
             w.shot("making");
+            w.tap("=Cancel");
+            held.countDown();
+            w.check(up(w, "Nothing was changed", 5000) != null && play(w, old) == 3, "Cancel: told, nothing changed: " + play(w, old) + " of 3 as before");
+
+            Emu.sleep(6000);
+            SoundWalkRig.ui(() -> { line(w).opened(); return null; });
+            held = hold("MAKES");
+            w.tap("=Put it right");
+            w.check(up(w, "Putting the cleaned sound right", 5000) != null, "the card is up again");
+            int leaks = leaks();
             SoundWalkRig.ui(() -> { w.a.finish(); return null; });
-            Emu.sleep(2000);
+            w.check(SoundWalkRig.until(10_000, () -> w.a.isDestroyed()), "the editor is gone");
+            Emu.sleep(1000);
+            w.check(leaks() == leaks, "and its card with it: Android names no leaked window");
             held.countDown();
             Emu.sleep(2000);
             w.check(lineWhile(w::again), "opened again: the line comes again");
@@ -206,6 +228,16 @@ public final class SoundWalkEarlyCleanTest {
             held.countDown();
             w.check(up(w, SAYS, 8000) != null && early1.get() == 0, "then it asks");
             w.tap("Export anyway");
+
+            // and Cancel while it waits
+            ((java.util.Map<?, ?>) SoundWalkRig.get(line(w), "seen")).clear();
+            held = hold("LOOKS");
+            AtomicInteger none = asked(w);
+            w.check(up(w, "Looking at the cleaned sound", 3000) != null, "it waits again");
+            w.tap("=Cancel");
+            held.countDown();
+            Emu.sleep(3000);
+            w.check(none.get() == 0 && up(w, "runs early", 500) == null, "Cancel: no question and no export");
 
             // a sound added since, cleaned before elsewhere
             AudioClip two = new AudioClip(w.sound("lane"));

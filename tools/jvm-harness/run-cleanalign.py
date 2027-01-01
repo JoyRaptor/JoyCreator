@@ -29,12 +29,12 @@ stubs = {
     "com.fadcam.ui.faditor.export.AacIndex": "public class AacIndex { public static SoundHoles give; public static SoundHoles holes(android.content.Context c,android.net.Uri u){return give;} }",
     "androidx.annotation.WorkerThread": "public @interface WorkerThread {}",
     "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return null;}"
-        " public static void ffmpegExecute(FFmpegSession s){} }",
+        " public static void ffmpegExecute(FFmpegSession s){ if(s.heard!=null) s.heard.accept(new Statistics()); s.rc=FFmpegKit.run.applyAsInt(s.args); } }",
     "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",
     "com.arthenica.ffmpegkit.Statistics": "public class Statistics { public long getTime(){return 0;} }",
     "com.arthenica.ffmpegkit.Log": "public class Log { public String getMessage(){return \"\";} }",
-    "com.arthenica.ffmpegkit.FFmpegSession": "public class FFmpegSession { public int getReturnCode(){return 0;} public String getAllLogsAsString(){return \"\";} public long getSessionId(){return 1;}"
-        " public static FFmpegSession create(String[] a,Object done,java.util.function.Consumer<Log> l,java.util.function.Consumer<Statistics> s){return new FFmpegSession();} }",
+    "com.arthenica.ffmpegkit.FFmpegSession": "public class FFmpegSession { public int rc; public String[] args; public java.util.function.Consumer<Statistics> heard; public int getReturnCode(){return rc;} public String getAllLogsAsString(){return \"\";} public long getSessionId(){return 1;}"
+        " public static FFmpegSession create(String[] a,Object done,java.util.function.Consumer<Log> l,java.util.function.Consumer<Statistics> s){FFmpegSession n=new FFmpegSession();n.args=a;n.heard=s;return n;} }",
     "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
     public class FFmpegKit {
         public static FFmpegSession execute(String c){return new FFmpegSession();}

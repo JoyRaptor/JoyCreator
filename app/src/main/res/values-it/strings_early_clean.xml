@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">L\'audio ripulito di %1$d clip è in anticipo.</item>
+        <item quantity="other">L\'audio ripulito di %1$d clip è in anticipo.</item>
+    </plurals>
+    <string name="early_clean_put_right">Correggi</string>
+    <string name="early_clean_export">La voce va più avanti dell\'immagine. Puoi prima correggerla, oppure esportare così com\'è.</string>
+    <string name="early_clean_looking">Controllo dell\'audio ripulito</string>
+    <string name="early_clean_making">Correzione dell\'audio ripulito</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">L\'audio ripulito di %1$d clip ora è a tempo.</item>
+        <item quantity="other">L\'audio ripulito di %1$d clip ora è a tempo.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">L\'audio ripulito di %1$d clip ora è a tempo. Premi di nuovo Esporta.</item>
+        <item quantity="other">L\'audio ripulito di %1$d clip ora è a tempo. Premi di nuovo Esporta.</item>
+    </plurals>
+    <string name="early_clean_undo">Correggi l\'audio ripulito</string>
+    <string name="early_clean_no_room">Il telefono è troppo pieno per correggere l\'audio ripulito. Non è stato cambiato nulla. Libera un po\' di spazio e riprova.</string>
+    <string name="early_clean_failed">Non è stato possibile correggere l\'audio ripulito. Non è stato cambiato nulla.</string>
+    <string name="early_clean_cancelled">Non è stato cambiato nulla.</string>
+</resources>

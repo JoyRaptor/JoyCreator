@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">Le son nettoyé de %1$d clip est en avance.</item>
+        <item quantity="other">Le son nettoyé de %1$d clips est en avance.</item>
+    </plurals>
+    <string name="early_clean_put_right">Corriger</string>
+    <string name="early_clean_export">La voix prend de l\'avance sur l\'image. Vous pouvez d\'abord corriger cela, ou exporter le film tel quel.</string>
+    <string name="early_clean_looking">Vérification du son nettoyé</string>
+    <string name="early_clean_making">Correction du son nettoyé</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">Le son nettoyé de %1$d clip est maintenant calé sur l\'image.</item>
+        <item quantity="other">Le son nettoyé de %1$d clips est maintenant calé sur l\'image.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">Le son nettoyé de %1$d clip est maintenant calé sur l\'image. Appuyez de nouveau sur Exporter.</item>
+        <item quantity="other">Le son nettoyé de %1$d clips est maintenant calé sur l\'image. Appuyez de nouveau sur Exporter.</item>
+    </plurals>
+    <string name="early_clean_undo">Corriger le son nettoyé</string>
+    <string name="early_clean_no_room">Le téléphone est trop plein pour corriger le son nettoyé. Rien n\'a été modifié. Libérez de la place et réessayez.</string>
+    <string name="early_clean_failed">Le son nettoyé n\'a pas pu être corrigé. Rien n\'a été modifié.</string>
+    <string name="early_clean_cancelled">Rien n\'a été modifié.</string>
+</resources>

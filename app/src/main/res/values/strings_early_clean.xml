@@ -7,8 +7,8 @@
     </plurals>
     <string name="early_clean_put_right">Put it right</string>
     <string name="early_clean_export">The voice gets ahead of the picture. You can put it right first, or export it as it is.</string>
-    <string name="early_clean_looking">Looking at the cleaned sound…</string>
-    <string name="early_clean_making">Putting the cleaned sound right…</string>
+    <string name="early_clean_looking">Looking at the cleaned sound</string>
+    <string name="early_clean_making">Putting the cleaned sound right</string>
     <plurals name="early_clean_done">
         <item quantity="one">The cleaned sound of %1$d clip is in time now.</item>
         <item quantity="other">The cleaned sound of %1$d clips is in time now.</item>
@@ -20,4 +20,5 @@
     <string name="early_clean_undo">Put cleaned sound right</string>
     <string name="early_clean_no_room">The phone is too full to put the cleaned sound right. Nothing was changed. Free some space and try again.</string>
     <string name="early_clean_failed">The cleaned sound could not be put right. Nothing was changed.</string>
+    <string name="early_clean_cancelled">Nothing was changed.</string>
 </resources>

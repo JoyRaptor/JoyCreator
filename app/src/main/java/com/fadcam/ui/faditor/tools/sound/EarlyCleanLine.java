@@ -1,12 +1,16 @@
 package com.fadcam.ui.faditor.tools.sound;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
@@ -20,6 +24,7 @@ import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.undo.EditActions;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -100,11 +105,11 @@ public final class EarlyCleanLine {
         List<One> open = new ArrayList<>();
         for (One o : cleaned()) if (!seen.containsKey(o.copy)) open.add(o);
         if (open.isEmpty()) { ask(go); return; }
-        android.app.Dialog busy = busy(R.string.early_clean_looking);
         AtomicBoolean over = new AtomicBoolean();
+        Wait wait = new Wait(R.string.early_clean_looking, () -> over.set(true));      // Cancel: no export
         Runnable on = () -> {
             if (over.getAndSet(true)) return;
-            close(busy);
+            wait.close();
             if (!gone()) ask(go);
         };
         look(open, on);
@@ -187,10 +192,14 @@ public final class EarlyCleanLine {
         if (all.isEmpty() || gone()) return;
         Map<String, SoundHoles> copies = new LinkedHashMap<>();
         for (One o : all) copies.put(o.copy, seen.get(o.copy).get());
-        android.app.Dialog busy = busy(R.string.early_clean_making);
-        make(copies, end -> {
-            close(busy);
+        Wait wait = new Wait(R.string.early_clean_making, () -> { });
+        make(copies, wait, end -> {
+            wait.close();
             if (gone() || host.timeline() != of) return;
+            if (wait.stopped) {      // also when the last copy was done just then; it lies there for another time
+                JoyToast.done(a, R.string.early_clean_cancelled, JoyToast.LENGTH_LONG).show();
+                return;
+            }
             if (end != ClosedCopy.End.MADE) {
                 int why = end == ClosedCopy.End.NO_ROOM ? R.string.early_clean_no_room : R.string.early_clean_failed;
                 JoyToast.error(a, why, JoyToast.LENGTH_LONG).show();
@@ -202,12 +211,17 @@ public final class EarlyCleanLine {
         });
     }
 
-    private void make(@NonNull Map<String, SoundHoles> copies, @NonNull Consumer<ClosedCopy.End> then) {
+    private void make(@NonNull Map<String, SoundHoles> copies, @NonNull Wait wait, @NonNull Consumer<ClosedCopy.End> then) {
         MAKES.execute(() -> {
             ClosedCopy.End end = ClosedCopy.End.MADE;
+            int nth = 0;
             for (Map.Entry<String, SoundHoles> e : copies.entrySet()) {
                 try {
-                    end = ClosedCopy.make(new File(e.getKey()), e.getValue());
+                    int before = nth++;
+                    end = ClosedCopy.make(new File(e.getKey()), e.getValue(), new ClosedCopy.Waits() {
+                        @Override public void at(float done) { wait.at((before + done) / copies.size()); }
+                        @Override public boolean stopped() { return wait.stopped; }
+                    });
                 } catch (Throwable t) {
                     FLog.w(TAG, "could not put right " + e.getKey(), t);
                     end = ClosedCopy.End.FAILED;
@@ -242,17 +256,45 @@ public final class EarlyCleanLine {
         return still.size();
     }
 
-    @NonNull
-    private android.app.Dialog busy(int words) {
-        android.app.ProgressDialog d = new android.app.ProgressDialog(a);
-        d.setMessage(a.getString(words));
-        d.setIndeterminate(true);
-        d.setCancelable(false);
-        d.show();
-        return d;
-    }
+    /** The house's card for work that takes a while, with a bar and Cancel. It goes with its screen. Main thread, but for {@link #at}. */
+    private final class Wait implements DefaultLifecycleObserver {
+        private final Dialog card;
+        private final LinearProgressIndicator bar = new LinearProgressIndicator(a);
+        private int shown;
+        volatile boolean stopped;
 
-    private static void close(@NonNull android.app.Dialog d) {
-        try { d.dismiss(); } catch (RuntimeException ignored) { }   // its screen is gone
+        Wait(int words, @NonNull Runnable cancel) {
+            bar.setMax(1000);
+            bar.setIndeterminate(true);      // until something is known
+            FrameLayout around = new FrameLayout(a);
+            int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
+            around.setPadding(pad, pad, pad, pad);
+            around.addView(bar, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+            card = StudioDialog.builder(a).kind(DialogKind.WORKING)
+                    .setTitle(words)
+                    .setView(around)
+                    .setNegativeButton(android.R.string.cancel, (d, w) -> { stopped = true; cancel.run(); })
+                    .setCancelable(false)
+                    .create();
+            card.show();
+            if (a instanceof LifecycleOwner) ((LifecycleOwner) a).getLifecycle().addObserver(this);
+        }
+
+        /** 0 to 1, from any thread. */
+        void at(float done) {
+            main.post(() -> {
+                int to = Math.round(1000 * done);
+                if (!card.isShowing() || to < shown + 10) return;
+                shown = to;
+                bar.setProgressCompat(to, false);
+            });
+        }
+
+        void close() {
+            if (a instanceof LifecycleOwner) ((LifecycleOwner) a).getLifecycle().removeObserver(this);
+            if (card.isShowing()) card.dismiss();
+        }
+
+        @Override public void onDestroy(@NonNull LifecycleOwner owner) { close(); }
     }
 }

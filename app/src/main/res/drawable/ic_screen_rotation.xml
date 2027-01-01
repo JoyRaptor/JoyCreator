@@ -1,5 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="#FFFFFF" android:viewportHeight="24" android:viewportWidth="24" android:width="24dp">
-      
-    <path android:fillColor="@android:color/white" android:pathData="M19,7H5C3.9,7 3,7.9 3,9v6c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V9C21,7.9 20.1,7 19,7zM19,15H5V9h14V15z"/>
-    
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn anew for Joy Creator, in the hand of the rooms' icons (tasks/design/own-icons/own.py, built by build.py beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M16.17,5.42L18.58,7.83C18.82,8.07 19.01,8.36 19.14,8.67C19.27,8.99 19.34,9.33 19.34,9.67C19.34,10.01 19.27,10.35 19.14,10.66C19.01,10.98 18.82,11.26 18.58,11.51L11.51,18.58C11.26,18.82 10.98,19.01 10.66,19.14C10.35,19.27 10.01,19.34 9.67,19.34C9.33,19.34 8.99,19.27 8.67,19.14C8.36,19.01 8.07,18.82 7.83,18.58L5.42,16.17C5.18,15.93 4.99,15.64 4.86,15.33C4.73,15.01 4.66,14.67 4.66,14.33C4.66,13.99 4.73,13.65 4.86,13.34C4.99,13.02 5.18,12.74 5.42,12.49L12.49,5.42C12.82,5.1 13.22,4.87 13.66,4.75C14.1,4.63 14.57,4.63 15.01,4.75C15.45,4.87 15.85,5.1 16.17,5.42ZM1.65,9.94Q1.99,2.59 8.63,1.9L8.6,1.32Q8.59,1.12 8.69,1.01Q8.78,0.91 8.98,0.9Q9.08,0.9 9.17,0.94L13.17,2.84Q13.35,2.92 13.4,3.06Q13.45,3.19 13.36,3.37Q13.31,3.48 13.2,3.55L9.4,5.75Q9.05,5.95 8.85,5.6Q8.81,5.52 8.8,5.42L8.75,4.41Q4.38,4.99 4.15,10.06Q4.12,10.68 3.79,10.98Q3.47,11.28 2.84,11.25Q1.59,11.19 1.65,9.94ZM22.35,14.06Q22.01,21.41 15.37,22.1L15.4,22.68Q15.42,23.08 15.02,23.1Q14.92,23.1 14.83,23.06L10.83,21.16Q10.47,20.99 10.64,20.63Q10.69,20.52 10.8,20.45L14.6,18.25Q14.95,18.05 15.15,18.4Q15.19,18.48 15.2,18.58L15.25,19.59Q19.62,19.01 19.85,13.94Q19.88,13.32 20.21,13.02Q20.53,12.72 21.16,12.75Q22.41,12.81 22.35,14.06Z" />
 </vector>

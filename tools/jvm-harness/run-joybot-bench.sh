@@ -19,6 +19,7 @@
 # --hunt (asked politely, with typos, in 22 languages, a name that fits two things, the person editing meanwhile, HuntE2E).
 # --longday (forty talks in every room, projects renamed and deleted between: the right memory, Undo and project, LongDayE2E).
 # --history (his own history: what each Undo is called, an older change taken back under newer work, HistoryE2E).
+# --filmmarks (STU-botmarks: bookmarks and regions go with the film he cuts, one Undo brings them back, FilmMarksE2E).
 # Live runs only ever use models whose id ends in ":free" (or openrouter/free) unless --allow-paid is
 # given, which needs the owner's OK. The key is read from the environment and never printed.
 # How it works and how to add tasks: tools/jvm-harness/joybot-bench/README.md
@@ -42,7 +43,7 @@ printf -- '-cp "%s"\n' "$CP" > "$OUT/cp.txt"
 javac -nowarn -encoding UTF-8 -d "$OUT/bench" @"$OUT/cp.txt" $(find tools/jvm-harness/joybot-bench/src -name '*.java') || exit 1
 
 MAIN=JoybotBench
-for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--talk" ] && MAIN=TalkE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; [ "$arg" = "--markerundo" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.MarkerUndoE2E; [ "$arg" = "--doit" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.DoItE2E; [ "$arg" = "--trouble" ] && MAIN=TroubleE2E; [ "$arg" = "--hunt" ] && MAIN=HuntE2E; [ "$arg" = "--longday" ] && MAIN=LongDayE2E; [ "$arg" = "--effects" ] && MAIN=EffectsE2E; [ "$arg" = "--rows" ] && MAIN=RowsE2E; [ "$arg" = "--history" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.HistoryE2E; done
+for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--talk" ] && MAIN=TalkE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; [ "$arg" = "--markerundo" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.MarkerUndoE2E; [ "$arg" = "--doit" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.DoItE2E; [ "$arg" = "--trouble" ] && MAIN=TroubleE2E; [ "$arg" = "--hunt" ] && MAIN=HuntE2E; [ "$arg" = "--longday" ] && MAIN=LongDayE2E; [ "$arg" = "--effects" ] && MAIN=EffectsE2E; [ "$arg" = "--rows" ] && MAIN=RowsE2E; [ "$arg" = "--history" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.HistoryE2E; [ "$arg" = "--filmmarks" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.FilmMarksE2E; done
 [ "$MAIN" != JoybotBench ] && set --
 # jdk.net.unixdomain.tmpdir: on this PC no AF_UNIX socket works under %LOCALAPPDATA%, so any JVM that
 # opens a selector (the fake service, OkHttp) dies with "Unable to establish loopback connection".

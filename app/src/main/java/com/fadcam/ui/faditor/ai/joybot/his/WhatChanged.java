@@ -32,6 +32,9 @@ final class WhatChanged {
         Set<String> pieces = cuts();
         boolean length = !found.isEmpty();   // the rest of the film moves along with a cut, a clip or a speed
         for (Op op : ops) if (op.list().equals("clips") && (op.path.size() == 3 && op.kind != Op.SET || op.last().equals("speedMultiplier"))) length = true;
+        boolean along = length;              // so do the bookmarks and regions, and a region whose film is gone goes with it
+        for (Op op : ops) if (op.list().equals("clips") && op.path.size() == 2 && op.kind == Op.ORDER) along = true;
+        if (along) for (Op op : ops) if (op.kind != Op.ADD && marks(op)) op.rides = true;
         for (Op op : ops) if (op.kind == Op.ADD && !op.derived()) added(op, pieces);
         for (Op op : ops) if (op.kind == Op.IN && op.last().equals(ProjectDelta.REFS) && !pieces.contains(op.thing())) count("transcript", 1, "", op.thing());
         for (Op op : ops) if (op.kind == Op.DEL && !op.derived()) deleted(op, pieces);
@@ -40,7 +43,7 @@ final class WhatChanged {
         for (Op op : ops) {
             String what = op.path.get(0).equals(ProjectDelta.PINS) ? "marker" : op.path.get(0).equals(ProjectDelta.REGIONS) ? "region" : null;
             if (what != null && op.path.size() == 2 && op.kind == Op.ADD) count(what, 1, "", op.thing());
-            if (what != null && op.path.size() == 2 && op.kind == Op.DEL) count(what + " delete", 1, "", op.thing());
+            if (what != null && op.path.size() == 2 && op.kind == Op.DEL && !op.rides) count(what + " delete", 1, "", op.thing());
         }
         for (Op op : ops) if (captionsOn(op) && !found.containsKey("captions")) count("captions", 1, "", null);
         for (Op op : ops) {
@@ -52,6 +55,11 @@ final class WhatChanged {
             if (noun != null) count(noun, 1, nameOf(op), op.thing());
         }
         return new ArrayList<>(found.values());
+    }
+
+    private static boolean marks(Op op) {
+        String in = op.path.get(0);
+        return in.equals(ProjectDelta.PINS) || in.equals(ProjectDelta.REGIONS) || in.equals(ProjectDelta.LOOP);
     }
 
     private void count(String noun, int n, String name, String id) {

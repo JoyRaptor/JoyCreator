@@ -27,6 +27,8 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import cc.joycreator.fingers.FingerTime;
+
 import com.fadcam.R;
 import com.fadcam.looks.StateWalkFilmMaker;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
@@ -448,11 +450,12 @@ final class SoundWalkRig {
 
     void tap(String what) throws Exception { tap(see(what, 8000)); }
 
-    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait); }
+    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait, null); }
 
-    private static void send(long downAt, long at, int action, float x, float y, boolean wait) {
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait, FingerTime told) {
         MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (told != null) told.sending(e);
         Emu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
@@ -469,13 +472,15 @@ final class SoundWalkRig {
      * the finger's own time: on a busy tablet the test itself got round to the second lift so late that the two were over 320 ms apart.
      */
     static void doubleTapAt(float x, float y) {
+        FingerTime told = new FingerTime("SoundWalkRig double tap");
         long first = SystemClock.uptimeMillis();
         for (long t = first; t <= first + 130; t += 130) {
             until(t);
-            send(t, t, MotionEvent.ACTION_DOWN, x, y, false);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false, told);
             until(t + 50);
-            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false, told);
         }
+        told.done();
         SystemClock.sleep(80);
     }
 

@@ -29,6 +29,11 @@ public final class SpeedSpan {
         return speed > 0d ? Math.round(timelineMs * speed) : Math.round(timelineMs);
     }
 
+    /** Film ms, not rounded: which of two clips cut at one frame a moment lies in. */
+    public static double mediaExact(double speed, double timelineMs) {
+        return speed > 0d ? timelineMs * speed : timelineMs;
+    }
+
     /** Timeline ms, rounded in double maths: {@code Math.round(mediaMs / (double) speed)}. */
     public static long editorRound(double speed, double mediaMs) {
         return speed > 0d ? Math.round(mediaMs / speed) : Math.round(mediaMs);

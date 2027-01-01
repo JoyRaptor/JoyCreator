@@ -8257,10 +8257,11 @@ class GlPaintEngine(
         }
         if(clipMovePreview != null) setClipMovePreview(null,null)
         if (framePreviews.isNotEmpty()) setFramePreviews(emptyMap())
+        val stood = s.stackBefore?.let { stack(null) }   // before its paint makes a layer that had gone anew, as a shown one
         s.changes.forEach { put(it.layerId, it.key, it.before, it.celId) }
         reconcileAgreements(s.changes, forward = false)
         reportMediaRestored(s.changes)
-        s.stackBefore?.let { restoreStack(it) }
+        s.stackBefore?.let { restoreStack(it, stood!!) }
         s.paperBefore?.let { setDocumentPaper(it) }
         restored?.let { setBoardDocument(it) }
         s.sheet?.let { mark ->
@@ -8338,10 +8339,11 @@ class GlPaintEngine(
         }
         if(clipMovePreview != null) setClipMovePreview(null,null)
         if (framePreviews.isNotEmpty()) setFramePreviews(emptyMap())
+        val stood = s.stackAfter?.let { stack(null) }   // as in [undoStep]
         s.changes.forEach { put(it.layerId, it.key, it.after, it.celId) }
         reconcileAgreements(s.changes, forward = true)
         reportMediaRestored(s.changes)
-        s.stackAfter?.let { restoreStack(it) }
+        s.stackAfter?.let { restoreStack(it, stood!!) }
         s.paperAfter?.let { setDocumentPaper(it) }
         restored?.let { setBoardDocument(it) }
         s.sheet?.let { onSheetHistory?.invoke(it, true) }
@@ -8849,9 +8851,12 @@ class GlPaintEngine(
         return snapshot
     }
 
-    /** Undo's half of a stack step: back to [target], every layer that survives keeping how it is shown or hidden. */
-    private fun restoreStack(target: LayerStack) {
-        applyStack(stack(null).restoring(target))
+    /**
+     * Undo's half of a stack step: back to [target], every layer that [stood] before the step keeping how it is shown or
+     * hidden; one that had gone comes back as it was (JB-undohidden).
+     */
+    private fun restoreStack(target: LayerStack, stood: LayerStack) {
+        applyStack(stood.restoring(target))
         activeHint = target.activeId
     }
 

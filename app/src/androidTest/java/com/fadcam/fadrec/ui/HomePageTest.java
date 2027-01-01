@@ -9,9 +9,12 @@ import static com.fadcam.fadrec.ui.HoverRig.until;
 import static com.fadcam.fadrec.ui.PageTouch.chip;
 import static com.fadcam.fadrec.ui.PageTouch.open;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.text.format.DateFormat;
 import android.view.View;
@@ -27,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.shortcuts.HomeShortcut;
+import com.fadcam.shortcuts.ShortcutsManager;
 import com.fadcam.shortcuts.ShortcutsPreferences;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.ShortcutsSettingsFragment;
@@ -176,5 +180,26 @@ public class HomePageTest extends CameraRoomCase {
         show(new ShortcutsSettingsFragment());          // FadCam's page, for the two side by side
         sleep(2500);
         rig.shot("home_page_before");
+    }
+
+    private int pictureOnThePhone(HomeShortcut s) {
+        return new ShortcutsManager(rig.app).buildShortcut(s.id, s.intent(rig.app), s.picture, "x").getIcon().getResId();
+    }
+
+    /** A picture's number in the app is another one after every update: kept as a number, a button gets a strange picture. */
+    @Test public void d_aPictureIsNoNumber() {
+        SharedPreferences kept = rig.app.getSharedPreferences("shortcuts_prefs", Context.MODE_PRIVATE);
+        String number = "iconRes_" + HomeShortcut.STOP.id;
+        kept.edit().putInt(number, R.drawable.ic_language).commit();        // what an older version left
+        assertEquals("its own picture, not whatever has that number now", HomeShortcut.STOP.picture, pictureOnThePhone(HomeShortcut.STOP));
+        page();
+        until("the number is cleared away", 15_000, () -> !kept.contains(number));
+        tap(button(HomeShortcut.STOP));
+        open(R.id.home_page_picture);
+        View joy = main(() -> described((View) byId(R.id.home_page), rig.app.getString(R.string.theme_joycreator)));
+        assertNotNull("Joy Creator's own picture", joy);
+        tap(joy);
+        until("its picture", 4000, () -> pictureOnThePhone(HomeShortcut.STOP) == R.mipmap.ic_launcher);
+        for (Object v : kept.getAll().values()) assertFalse("a number is kept: " + kept.getAll(), v instanceof Integer);
     }
 }

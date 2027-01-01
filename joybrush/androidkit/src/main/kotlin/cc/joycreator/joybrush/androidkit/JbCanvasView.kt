@@ -1727,7 +1727,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * mask (JB-2.23 Decision 9), never guessed from where the pen lands. Choosing another layer turns it off.
      */
     @Volatile var editingMask = false
-        private set(value) {
+        @JvmName("putEditingMask") private set(value) {   // its own name: [setEditingMask] is the person's tap
             if (field == value) return
             field = value
             requestRender()   // the aids below come and go with it

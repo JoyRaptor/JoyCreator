@@ -22,18 +22,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 155 |
+| Studio | 153 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 116 |
+| FadCam freedom | 117 |
 | Library/files/safety | 29 |
 | App-wide UI | 24 |
 | Play build | 3 |
-| Store and legal | 34 |
+| Store and legal | 35 |
 | Wave 1 | 12 |
 | **Total** | **551** |
 
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (155)
+## Studio (153)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -151,7 +151,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-fastfirst | Group B, by reading: the very first clip, sped up, whose sound begins late loses the late start times (1 - 1/speed) of its sound: 0.06 s at 0.17 s late, 0.83 s at 2.5 s late (1.5x). After STU-latesound | 1 | Surface, 1-1 | Surface |
 | EXP-stallwords | Group B, by reading: an export that stands still says nothing for 300 s, then stops with the advice to let the phone cool down, a guess that was wrong for STU-precut. Say something after 90 s, no advice that is a guess; Cancel in that state walked too, as it was only read | 1 | Surface, 1-1 | Surface |
 | DOC-onepixel | Group B, last in the line: DocDrawerTest.samePixelsTwiceAndStripsMatchDirect is one pixel off (y 2823, x 76, 263 rows below the seam, ab7f56 against a57549), with and without STU-docpage; green on the emulator 19 Dec and 0 pixels on a Note 9 on 10 Dec, so something changed since (53148845300) | 1 | Surface, 1-1 | Surface |
-| STU-exportback | By reading: coming back to the app in mid-export, the preview takes the phone's decoders again, which may make the export fail. The guard of STU-exportretry with one more state; own commit behind it | 1 | Surface, 1-1 | Surface |
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
@@ -183,7 +182,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
-| STU-gifroom | Group B, by reading: the look at free space before an export counts a GIF's film also when it is already made, so on a nearly full phone a second export may be refused though there is room; nothing is lost. Count only the GIFs still to be made; with the next piece that touches ExportService | 1 | Surface, 1-1 | Surface |
 
 ## JoyBrush (90)
 
@@ -346,7 +344,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (116)
+## FadCam freedom (117)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -417,6 +415,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-ownsoundrefused | Group B, by reading: if Android will not open the phone's OWN sound at all, a screen film is lost. Then: film on in silence, never with the microphone unasked, and say so once. On SCREENSOUND's head, red first | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-oldstill | Group B, seen once (53147683916, old camera recorder, storage held 15 s): after Stop the live picture stands still without a word and does not come back when the film has closed. No film lost. One case on known-red until mended; behind LOSTFILM | 1 | Surface, 1-1 | Surface |
+| CAP-openclose | GROUP A, by reading: Capture can fall with the whole app when it is closed just as it opens or is laid out anew (phone turned, fold opened): "CaptureFragment not attached to a context", placeRow, since 10 Dec, seen once in a test. Both recorders run in the same process, so a running take ends there; what was written stays. Guard: one condition, own commit, red first (a camera take runs, the page is laid out and closed in one go). With CAP-oldstill, but able to land alone | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
@@ -492,7 +491,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (34)
+## Store and legal (35)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -512,6 +511,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 | SH2-l | The owner, 1-1: Joy Creator leaves the GPL for a licence of its own (read, not reuse; nobody else sells it). Only possible once no FadCam code and no GPL library is left: until then LICENSE stays as it is. Left: the final text, a lawyer's look | 1 | owner, 1-1 | owner |
 | SH2-ffmpeg | Replace the GPL ffmpeg-kit (it holds x264) before any sale: our own build without x264, or Android's own tools, by [the plan](audits/FFMPEG_REPLACEMENT_PLAN.md); reverse and two fallbacks need another encoder first; a phone comparison before and after | 5 | owner, 1-1 | Surface |
+| SH2-iconcredit | The About page names Google's Material icons (Apache License 2.0) with the licence text, as it does the other works of others: the top of the clapperboards is after one of them (the four files say so), and check which other icons and the icon font of the app come from there. Before any release | 1 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 | SH2-o | A store page for each part of the app (owner, 12-26): the main page led by the sizzle, and nine more, each with its name, icon, words, pictures and a video that begins with that room and ends in the shared sizzle. Plan, names, search words and what each needs first: [PAGES](launch/store/PAGES.md). Pages are drafted per finished room; the owner enters them after the first release | 5 | [PAGES](launch/store/PAGES.md) | worker |
 | PORTAL-cams | Remote's cameras as a section in Joy Portal, and a button to it in Capture; the screens and the browser page stay as they are. Waits for the owner's yes and for Portal's merge | 2 | [PAGES](launch/store/PAGES.md) | worker |
@@ -1658,3 +1658,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-exportretry landed 2 to 1; JB-newersays pieces 1 and 1b landed 2 to 1; found: STU-precut +2, STU-latesound +2, CAP-oldstill +1. Total 546
 - 2027-01-01 a short document fills its page in the preview: STU-docpage closed, -1; CAP-lostfilm landed (a recording that could not be saved is told, once, with its length; it had no row, 0); found: FOLD-whichfolder +2, FOLD-oldfolder +2, FOLD-deletedagain +1, STU-fastfirst +1, EXP-stallwords +1, DOC-onepixel +1. Total 553
 - 2027-01-01 STU-holesread landed 3 to 1. Total 551
+- 2027-01-01 80 icons of our own landed (10da987e56), the clapperboards after the owner's sketch; the two of the hover widget wait for its contract; found: CAP-openclose +1, SH2-iconcredit +1. Total 553
+- 2027-01-01 STU-exportback and STU-gifroom landed and closed, -2 (96d7a91bcc: the preview keeps away from the decoders until the export is over, 6 of 6 on the emulator, full run 53145486797; no phone). ExportOnceMoreReturnTest may be red until its mended test lands (surface/stu-exportholes-oncemore). Total 551

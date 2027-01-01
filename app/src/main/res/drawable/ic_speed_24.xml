@@ -1,5 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="#000000" android:viewportHeight="24" android:viewportWidth="24" android:width="24dp">
-      
-    <path android:fillColor="@android:color/white" android:pathData="M20.38,8.57l-1.23,1.85a8,8 0,0 1,-0.22 7.58L5.07,18A8,8 0,0 1,15.58 6.85l1.85,-1.23A10,10 0,0 0,3.35 19a2,2 0,0 0,1.72 1h13.85a2,2 0,0 0,1.74 -1,10 10,0 0,0 -0.27,-10.44zM10.59,15.41a2,2 0,0 0,2.83 0l5.66,-8.49 -8.49,5.66a2,2 0,0 0,0 2.83z"/>
-    
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn anew for Joy Creator, in the hand of the rooms' icons (tasks/design/own-icons/own.py, built by build.py beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#000000">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M2.4,15.6Q2.4,13.03 3.69,10.8Q4.97,8.57 7.2,7.29Q9.43,6 12,6Q14.57,6 16.8,7.29Q19.03,8.57 20.31,10.8Q21.6,13.03 21.6,15.6L21.6,17.5Q21.6,17.88 21.41,18.2Q21.22,18.52 20.9,18.71Q20.58,18.9 20.2,18.9L3.8,18.9Q3.42,18.9 3.1,18.71Q2.78,18.52 2.59,18.2Q2.4,17.88 2.4,17.5ZM10,15.4C10,15.75 10.09,16.1 10.27,16.4C10.44,16.7 10.7,16.96 11,17.13C11.3,17.31 11.65,17.4 12,17.4C12.35,17.4 12.7,17.31 13,17.13C13.3,16.96 13.56,16.7 13.73,16.4C13.91,16.1 14,15.75 14,15.4C14,15.13 13.95,14.87 13.84,14.62L17.64,9.89Q18.24,9.15 17.49,8.56Q16.75,7.96 16.16,8.71L12.36,13.43C12.24,13.41 12.12,13.4 12,13.4C11.65,13.4 11.3,13.49 11,13.67C10.7,13.84 10.44,14.1 10.27,14.4C10.09,14.7 10,15.05 10,15.4Z" />
 </vector>

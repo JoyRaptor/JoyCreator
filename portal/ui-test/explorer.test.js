@@ -160,3 +160,29 @@ test('a device name breaks only where a word ends', () => {
   assert.deepStrictEqual(R.worded('GUN-SAMSUNG', 84).l, ['GUN-', 'SAMSUNG']); assert.strictEqual(R.worded('GUN-SAMSUNG', 84).stretch, 0);
   assert.deepStrictEqual(R.worded('JoyRoom', 84).l, ['Joy', 'Room']);
 });
+
+test('files go to another app only where every device they lie on says so, and no folder among them', () => {
+  const cans = { here: ['move', 'share'], a: ['copy', 'share'], b: ['copy', 'share'], old: ['copy'] }, f = (dev, dir) => ({ dev, dir, path: '/x' });
+  assert.ok(R.shares([f()], cans)); assert.ok(R.shares([f('a'), f('a')], cans)); assert.ok(R.shares([f(), f('a')], cans), 'from here and one other device');
+  assert.ok(!R.shares([f('a'), f('b')], cans), 'two other devices'); assert.ok(!R.shares([f(), f(undefined, true)], cans)); assert.ok(!R.shares([f('old')], cans)); assert.ok(!R.shares([], cans));
+  assert.ok(!R.shares([f()], { here: ['move', 'copy', 'bin'] }), 'Windows has no such sheet'); assert.ok(!R.shares([f('a')], { ...cans, here: ['move'] }));
+});
+
+test('nothing was shared: it says so, and why', () => {
+  assert.strictEqual(R.unshared({ failed: [{ path: 'C:\\a\\Sea.jpg', why: 'That device cannot be reached right now.' }] }), 'Nothing was shared. That device cannot be reached right now.');
+  assert.strictEqual(R.unshared({ failed: [{ path: 'C:\\a\\Sea.jpg', why: 'That is no longer there' }] }), 'Nothing was shared. Sea.jpg: That is no longer there.');
+  assert.strictEqual(R.unshared({ failed: [{ path: '', why: 'Not everything arrived, so nothing was shared' }] }), 'Not everything arrived, so nothing was shared.');
+  assert.strictEqual(R.unshared({}), 'Not everything arrived, so nothing was shared.');
+});
+
+test('a name without room keeps what tells it from its neighbours', () => {
+  const m = (n, r) => R.middle(n, r * 7, () => 7), shot = t => `Screenshot_20261231-${t}_Joy Portal`;
+  assert.strictEqual(m('IMG_2031', 8), 'IMG_2031');
+  for (const r of [7, 9, 12, 14, 20, 26, 40]) {
+    assert.notStrictEqual(m(shot('235959'), r), m(shot('235812'), r), `two screenshots, ${r} letters`);
+    for (const n of [shot('235959'), 'audio_1767250713618', 'Grandmas birthday song final mix', '2026 summer trip to the lake house']) assert.ok([...m(n, r)].length <= r, `${n} in ${r}`);
+  }
+  assert.match(m(shot('235959'), 26), /^Scre.*235959_Joy Portal$/); assert.match(m('audio_1767250713618', 12), /^au.*713618$/);
+  assert.match(m('Grandmas birthday song final mix', 20), /^Grandmas.*final mix$/);
+  assert.match(m('2026 summer trip to the lake house', 20), /^2026.*house$/, 'a year at the front is no number to end at');
+});

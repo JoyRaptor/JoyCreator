@@ -69,6 +69,16 @@
   const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || ['move', 'bin'].every(w => (here || []).includes(w)));
   // May these, of one other device whose `can` is `there`, come into a folder of this one?
   const brings = (l, here, there, way) => l.length > 0 && !!l[0].dev && l.every(f => f.dev === l[0].dev) && (here || []).includes('fetch') && (there || []).includes(way === 'move' ? 'move_out' : 'copy_out');
+  // A name with no room gives up its middle, never the part that tells it from its neighbours: its end, or the last long number in it
+  // (the time of a screenshot, after which the name of the app comes, the same on all). `wide` is how wide one letter is.
+  function middle(name, room, wide) {
+    const l = [...name], w = q => q.reduce((n, c) => n + wide(c), 0); if (w(l) <= room) return name;
+    const m = [...name.matchAll(/\d{4,}/g)].pop(), from = m ? [...name.slice(0, m.index)].length : 0, till = from + (m ? m[0].length : 0), key = from >= 4, put = (h, t, e) => [...l.slice(0, h), '…', ...l.slice(e - t, e), ...(e < l.length ? ['…'] : [])];
+    const end = key && w(put(4, l.length - from, l.length)) > room ? till : l.length, want = key ? end - from : Infinity, n = room * l.length / w(l), least = n < 9 ? 0 : Math.min(4, Math.floor(n / 5)); let h = key ? 0 : 1, t = 1;
+    for (;;) { const back = t < want && (key ? h >= least : t <= h), q = back ? [h, t + 1] : [h + 1, t]; if (q[0] + q[1] >= end || w(put(...q, end)) > room) return put(h, t, end).join(''); [h, t] = q; }
+  }
+  // May these go to another app? Files only, of one other device at most, and where each of them says so.
+  const shares = (l, cans) => { const far = [...new Set(l.map(f => f.dev).filter(Boolean))]; return l.length > 0 && l.every(f => !f.dir) && far.length < 2 && ['here', ...far].every(d => (cans[d] || []).includes('share')); };
   // What he gathered from several places, by the device it lies on; and what of it does not lie in that folder already.
   const groups = l => { const m = new Map(); for (const f of l) { const d = f.dev || 'here'; m.has(d) ? m.get(d).push(f) : m.set(d, [f]); } return [...m.values()]; };
   const absent = (l, dir, at) => l.filter(f => (f.dev || 'here') !== at || !same(up(f.path), dir));
@@ -96,6 +106,8 @@
     const n = u.count || 1, what = n > 1 ? `${u.first} and ${n - 1} more` : u.first;
     return `${what} ${u.count > 1 ? 'were' : 'was'} cut off on the way to ${last(bare(u.to))}${on ? ` on ${on}` : ''}.${u.undo ? '' : ' Nothing was changed.'}`;
   }
+  // Nothing was shared, and why.
+  const unshared = d => { const q = (d.failed || [])[0] || {}, name = last(q.path || ''), why = (q.why || '').replace(/\.?$/, ''); return !why || /^Not everything arrived/.test(why) ? 'Not everything arrived, so nothing was shared.' : `Nothing was shared. ${name && !later(why) ? `${name}: ` : ''}${why}.`; };
   // What went out of Recently deleted without him.
   function emptied(e) {
     const say = (q, old) => q && q.count ? `${q.count} ${old ? 'old ' : ''}${q.count > 1 ? 'files' : 'file'}${old ? '' : ' to make room'} (${size(q.bytes)})` : '', l = [say(e.old, true), say(e.room)].filter(Boolean);
@@ -104,7 +116,7 @@
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { bunched, worded, groups, absent, joined, undoes, may, brings, left, cutoff, kept, later, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { bunched, worded, groups, absent, joined, undoes, may, brings, shares, middle, left, cutoff, kept, later, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, unshared, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -122,7 +134,7 @@
     undo: line('M8.200 4.500 3.800 9l4.400 4.500M4.300 9h9.400a5.700 5.700 0 0 1 0 11.400H9.500', 2.1),
     back: line('M14.500 5 7.500 12l7 7', 2.2), next: line('M9.500 5l7 7-7 7', 2.2), find: line('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.400 15.400 20.500 20.500', 2.1), x: line('M6 6l12 12M18 6 6 18', 2),
     bin: '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500h16M9 6.300V4.200h6v2.100M6.200 6.500l1 13.300h9.600l1-13.300M10 10.500v5.500M14 10.500v5.500"/></svg>',
-    bin_: sign('<path d="M3.800 6.300h16.400M9 6V3.500h6V6M6 6.500l1.100 14h9.800l1.100-14M10 10.500v6M14 10.500v6"/>'), more: sign('<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="19" r="1.900"/></g>'),
+    bin_: sign('<path d="M3.800 6.300h16.400M9 6V3.500h6V6M6 6.500l1.100 14h9.800l1.100-14M10 10.500v6M14 10.500v6"/>'), share: sign('<path d="M8.300 10.700l7.400-4.200M8.300 13.300l7.400 4.200"/><circle cx="5.800" cy="12" r="2.900"/><circle cx="18.200" cy="5" r="2.900"/><circle cx="18.200" cy="19" r="2.900"/>'), more: sign('<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="19" r="1.900"/></g>'),
     trash: line('M4 6.500h16M9 6.300V4.200h6v2.100M6.200 6.500l1 13.300h9.600l1-13.300M10 10.500v5.500M14 10.500v5.500'), pen: line('M4 20l1.200-4.600L16.500 4.100l3.400 3.400L8.600 18.800zM14 6.600l3.400 3.400'),
     move: line('M3 7.500a2 2 0 0 1 2-2h4l2 2.300h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 14h6.500M13 11.300l2.700 2.700L13 16.700'),
     tree: line('M5 3v13.500a2.500 2.500 0 0 0 2.500 2.500H11M5 9.500a2.500 2.500 0 0 0 2.500 2.500H11M14.500 12H20M14.500 19H20M9.500 5H20'), pin: line('M9 3.500h6M10 3.500v5.800L7 13v1.700h10V13l-3-3.700V3.500M12 14.700v6')
@@ -327,6 +339,11 @@
       const l = newest.filter(f => !f.away).slice(0, 3); if (!l.length) return; const box = b.querySelector('.fx-stack');
       Promise.all(l.map(f => this.picture(f, 240))).then(all => { const ok = all.filter(Boolean); if (!ok.length) return; box.classList.add('has'); box.innerHTML = ok.reverse().map(u => `<i style="background-image:url(${u})"></i>`).join(''); });
     }
+    // How wide one letter of a name is. Measured once, and again when the page's own letters have come.
+    wide_(c) {
+      if (!this.letters) { this.letters = new Map(); if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { this.letters = null; for (const m of [this.tiles, ...[...this.per.values()].map(p => p.tiles)]) for (const t of m.values()) t.fit = 0; if (this.known) this.grid(); }); }
+      let w = this.letters.get(c); if (w == null) { const e = el('fx-n'); e.style.cssText = 'position:absolute;visibility:hidden;width:auto;padding:0;overflow:visible;white-space:pre'; e.textContent = c.repeat(10); this.el.append(e); w = e.getBoundingClientRect().width / 10; e.remove(); if (w) this.letters.set(c, w); } return w;
+    }
     tile(f) {
       if (f.bunch) return this.bunch(f);
       let t = this.tiles.get(f.path);
@@ -334,8 +351,7 @@
       if (!t) {
         t = el('fx-t'); const [stem] = parts(f);
         t.innerHTML = `<button type="button" class="fx-tb"><span class="fx-v">${this.ico(f, 64)}${f.length_ms ? `<time>${length(f.length_ms)}</time>` : ''}</span><span class="fx-n"><span></span></span></button><button type="button" class="ck" data-ring aria-pressed="false"></button>`;
-        // Names differ most at their end: what has no room goes from the middle.
-        const n = t.querySelector('.fx-n span'), all = [...stem], end = all.length > 12 ? all.splice(-6).join('') : ''; n.textContent = all.join(''); if (end) { const e = document.createElement('span'); e.textContent = end; n.after(e); } t.title = f.name; this.tiles.set(f.path, t);
+        t.stem = stem; t.querySelector('.fx-n span').textContent = stem; t.firstElementChild.setAttribute('aria-label', f.name); t.title = f.name; this.tiles.set(f.path, t);
       }
       t.f = f; this.ring(t); return t;
     }
@@ -348,7 +364,7 @@
     grid() {
       if (this.trash) return this.binned();
       const W = this.$grid.clientWidth; if (!W) return; const l = this.shown(), gap = this.wide ? 18 : 12; this.packed = l.some(f => f.bunch);
-      const out = rows(l.map(shape), W, this.wide ? this.H * 1.2 : this.H, gap).map(r => { const e = el('fx-row'); e.style.gap = gap + 'px'; const flat = r.w.every((w, i) => { const f = l[r.n + i], v = this.tiles.get(f.path); return plain(f) && !v?.querySelector('.fx-v.has'); }); e.tall = r.h; e.classList.toggle('flat', flat); e.style.setProperty('--h', (flat ? Math.min(r.h, 92) : r.h) + 'px'); r.w.forEach((w, i) => { const t = this.tile(l[r.n + i]); t.style.width = w + 'px'; t.classList.toggle('slim', w < 84); e.append(t); this.see.observe(t); if (t.f && this.fresh.delete(key(t.f).toLowerCase())) { t.classList.add('fresh'); setTimeout(() => t.classList.remove('fresh'), 2600); } }); return e; });
+      const out = rows(l.map(shape), W, this.wide ? this.H * 1.2 : this.H, gap).map(r => { const e = el('fx-row'); e.style.gap = gap + 'px'; const flat = r.w.every((w, i) => { const f = l[r.n + i], v = this.tiles.get(f.path); return plain(f) && !v?.querySelector('.fx-v.has'); }); e.tall = r.h; e.classList.toggle('flat', flat); e.style.setProperty('--h', (flat ? Math.min(r.h, 92) : r.h) + 'px'); r.w.forEach((w, i) => { const t = this.tile(l[r.n + i]); t.style.width = w + 'px'; const n = Math.floor(w) - 3; if (t.fit !== n) { t.fit = n; t.querySelector('.fx-n span').textContent = middle(t.stem, n, c => this.wide_(c)); } t.classList.toggle('slim', w < 84); e.append(t); this.see.observe(t); if (t.f && this.fresh.delete(key(t.f).toLowerCase())) { t.classList.add('fresh'); setTimeout(() => t.classList.remove('fresh'), 2600); } }); return e; });
       this.$grid.replaceChildren(...out); this.$grid.after(this.$none); setTimeout(() => this.nearly(), 60);
       this.$none.textContent = l.length ? '' : this.q != null ? this.q.trim() || this.kind ? `Nothing like that on ${this.touch ? this.called(this.at) : 'this PC'}.` : '' : this.path ? this.folders.length ? '' : 'Nothing in here yet.' : this.at === 'here' ? 'What your devices send you lands here.' : this.folders.length || this.el.classList.contains('fx-slow') ? '' : this.host.older?.(this.at) ? `${this.called(this.at)} needs the newest Joy Portal to show its files here.` : `${this.called(this.at)} shows no folders yet. Choose them in Joy Portal there.`;
       const have = new Set(l.map(f => f.path)); if (this.tiles.size > have.size + 400) for (const p of this.tiles.keys()) if (!have.has(p)) this.tiles.delete(p);
@@ -412,7 +428,7 @@
         <div class="fx-stage"><button type="button" class="fx-big" ${can('open') ? 'data-do="open" title="Open"' : 'tabindex="-1"'}>${this.ico(f, 130)}</button></div>
         <p class="fx-fact">${this.touch && this.items.length > 1 ? `<button type="button" class="fx-ib" data-step="-1" aria-label="The one before">${I.back}</button>` : ''}${this.ico(f, 18)}<span>${X([kind + (end ? ` (${end.slice(1).replace(/\..*$/, '').toUpperCase()})` : ''), f.length_ms ? length(f.length_ms) : '', size(f.size), when(f.at, Date.now())].filter(Boolean).join(', '))}</span>${this.touch && this.items.length > 1 ? `<button type="button" class="fx-ib" data-step="1" aria-label="The next one">${I.next}</button>` : ''}</p>${f.away ? '<p class="fx-hint">Its contents are only in the cloud. Opening it fetches it.</p>' : ''}
         ${this.touch ? `<svg class="fx-lw" aria-hidden="true"></svg><div class="fx-devs fx-to" role="group" aria-label="Where it is, and where it can go">${this.devices().map(d => this.dv(d, this.has(f, d.id) ? 'has' : 'not')).join('')}</div>${this.host.others() ? '<p class="fx-hint">Tap a device to send it there.</p>' : ''}` : this.host.others() ? '<p class="fx-hint">Click a device above to send it there.</p>' : ''}
-        <div class="fx-acts">${can('open') ? '<button type="button" class="fx-go" data-do="open">Open</button>' : ''}${can('get') ? `<button type="button" class="fx-go" data-do="get">Copy to ${X(this.called('here'))}</button>` : ''}${can('rename') ? `<button type="button" class="fx-qt" data-do="name">${I.pen}Rename</button>` : ''}${can('move') ? `<button type="button" class="fx-qt" data-do="carry">${WAYS.move[1]}Move</button>` : ''}${can('bin') ? `<button type="button" class="fx-qt" data-do="bin">${I.trash}Delete</button>` : ''}</div>`);
+        <div class="fx-acts">${can('open') ? '<button type="button" class="fx-go" data-do="open">Open</button>' : ''}${can('get') ? `<button type="button" class="fx-go" data-do="get">Copy to ${X(this.called('here'))}</button>` : ''}${can('rename') ? `<button type="button" class="fx-qt" data-do="name">${I.pen}Rename</button>` : ''}${can('move') ? `<button type="button" class="fx-qt" data-do="carry">${WAYS.move[1]}Move</button>` : ''}${this.touch && shares([f], this.cans) ? `<button type="button" class="fx-qt" data-do="share" ${this.sharing ? 'disabled' : ''}>${I.share}Share</button>` : ''}${can('bin') ? `<button type="button" class="fx-qt" data-do="bin">${I.trash}Delete</button>` : ''}</div>`);
       o.style.setProperty('--g', `linear-gradient(120deg,${g.join()})`); this.el.append(o); this.el.classList.add('fx-looking'); if (this.touch) this.shape(); else this.wire(); this.t0 = performance.now(); this.toastAt();
       let shown = 0; const big = o.querySelector('.fx-big'), fit = r => { shown = r; const st = o.querySelector('.fx-stage'), side = this.touch && this.wide, W = side ? st.clientWidth - 10 : o.clientWidth - 20, H = clamp(side ? this.el.clientHeight - 74 : this.touch ? this.el.clientHeight - [...o.children].reduce((n, q) => n + (q === st ? 0 : q.offsetHeight || 0), 0) - 66 : (this.el.closest('.panel')?.clientHeight || 400) - (o.scrollHeight - st.offsetHeight) - 66, 150, 620), w = Math.min(W, H * r); big.style.width = w + 'px'; big.style.height = w / r + 'px'; big.classList.add('has'); };
       // The page gives it more room a moment later, and again when he makes the window larger.
@@ -501,9 +517,9 @@
       t.forEach((f, i) => this.picture(f, 240).then(u => { const q = box.children[i]; if (u && q) { q.innerHTML = ''; q.style.backgroundImage = `url(${u})`; } }));
     }
     hand() {
-      const l = [...this.picked.values()], files = l.filter(f => !f.dir), dirs = l.filter(f => f.dir), can = this.may_(l), here = this.q == null && this.path && !can.only, ok = w => !!here && can[w] && this.lands(l, this.path, w), last_ = files[files.length - 1];
+      const l = [...this.picked.values()], files = l.filter(f => !f.dir), dirs = l.filter(f => f.dir), can = this.may_(l), here = this.q == null && this.path && !can.only, ok = w => !!here && can[w] && this.lands(l, this.path, w), last_ = files[files.length - 1], five = shares(l, this.cans);
       const act = (k, name, icon, c = '', off) => `<button type="button" class="fx-do ${c}" data-do="${k}" ${off ? 'disabled' : ''}>${icon}<small>${name}</small></button>`, way = w => act(ok(w) ? w === 'move' ? 'put' : 'copy' : w === 'copy' && can.only ? 'take' : 'to' + w, `${WAYS[w][0]}${ok(w) ? ' here' : ' to'}`, WAYS[w][1], ok(w) ? w : '', !can[w]);
-      const e = this.$tray = el('fx-tray fx-hand', `${this.spread && l.length > 1 ? `<div class="fx-hold">${l.map((f, i) => `<button type="button" data-held="${i}" aria-label="Leave ${X(f.name)} out">${this.ico(f, 30)}</button>`).join('')}</div>` : ''}<div class="fx-have"><button type="button" class="fx-x" data-do="none" aria-label="Never mind"><i>${I.x}</i></button>${last_ ? `<button type="button" class="fx-do" data-do="spread" data-stack aria-label="${files.length} chosen"><i class="fx-one"></i><small>${files.length > 1 ? `${files.length} items` : '1 item'}</small></button>` : ''}${dirs.length ? `<button type="button" class="fx-do" data-do="spread" data-stack><i class="fx-dir">${this.ico(dirs[0], 36)}</i><small>${dirs.length > 1 ? `${dirs.length} folders` : '1 folder'}</small></button>` : ''}</div>${way('move')}${way('copy')}${l.every(f => !f.dev) && (this.cans.here || []).includes('bin') ? act('binall', 'Delete', I.bin_) : ''}${act('more', 'More', I.more, 'slim')}`);
+      const e = this.$tray = el(`fx-tray fx-hand${five ? ' five' : ''}`, `${this.spread && l.length > 1 ? `<div class="fx-hold">${l.map((f, i) => `<button type="button" data-held="${i}" aria-label="Leave ${X(f.name)} out">${this.ico(f, 30)}</button>`).join('')}</div>` : ''}<div class="fx-have"><button type="button" class="fx-x" data-do="none" aria-label="Never mind"><i>${I.x}</i></button>${last_ ? `<button type="button" class="fx-do" data-do="spread" data-stack aria-label="${files.length} chosen"><i class="fx-one"></i><small>${files.length > 1 ? `${files.length} items` : '1 item'}</small></button>` : ''}${dirs.length ? `<button type="button" class="fx-do" data-do="spread" data-stack><i class="fx-dir">${this.ico(dirs[0], 36)}</i><small>${dirs.length > 1 ? `${dirs.length} folders` : '1 folder'}</small></button>` : ''}</div>${way('move')}${way('copy')}${five ? act('share', 'Share', I.share, '', this.sharing) : ''}${l.every(f => !f.dev) && (this.cans.here || []).includes('bin') ? act('binall', 'Delete', I.bin_) : ''}${act('more', 'More', I.more, 'slim')}`);
       const q = [...e.querySelectorAll('[data-stack]')]; if (q[0]) q[0].f = last_ || dirs[0]; if (q[1]) q[1].f = dirs[0]; if (last_) this.pile(e.querySelector('.fx-one'), files); if (l.length > (this.had_ || 0)) { e.classList.add('more'); this.onward(); } this.had_ = l.length;
       [...e.querySelectorAll('[data-held]')].forEach((b, i) => { b.f = l[i]; this.picture(l[i], 240).then(u => { if (u) { b.innerHTML = ''; b.style.backgroundImage = `url(${u})`; b.style.width = clamp(shape(l[i]), .75, 1.5) * 46 + 'px'; } }); });
       this.shelf(e);
@@ -533,7 +549,21 @@
       const first = more.first || last(from[0] || ''); try { const d = await this.host.cmd('files_put', { ...args, ...(way ? { how: way } : {}), ...more.args }); const j = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...j, batch: more.batch, first, src, on, at, names: from.map(last), from, dir: to }); for (const p of held) this.picked.delete(p); this.only.clear(); this.bar(); if (j.end) this.finish(j.end); }
       catch (e) { const b = more.batch; if (!b) return this.say(e.message); b.n--; if (b.n && b.got.length === b.n) this.whole(b); else if (!b.n) this.say(e.message); b.bad = e.message; }
     }
+    // To another app, by the phone's own sheet. What he chose stays chosen: he may still move or copy it. What lies on another
+    // device is fetched first, and its line says so; the sheet opens by itself at the end, unless he has left the app meanwhile.
+    async share(l, job) {
+      if (this.sharing) return; this.busy(true);
+      try { const d = await this.host.cmd('app_share_files', job ? { job } : { files: l.map(loc) }), was = d.job && this.jobs.get(d.job); if (!d.job) this.busy(false); else if (was?.end) this.shared(was.end); else { this.sharing = d.job; this.jobs.set(d.job, { ...was, share: true }); if (!this.$toast) this.way_(d.job, this.called(l.find(f => f.dev).dev), this.called('here'), 0, true); } }
+      catch (e) { this.busy(false); this.say(e.message); }
+    }
+    busy(on) { this.sharing = on; for (const b of document.querySelectorAll('.fx-tray [data-do=share],.fx-look [data-do=share]')) b.disabled = !!on; }
+    shared(d) {
+      const line = this.$toast?.dataset.job === String(d.job), n = d.count; this.jobs.delete(d.job); this.busy(false); if (line) { this.leaves(this.$toast); this.$toast = null; }
+      if (d.state === 'failed') return this.say(unshared(d)); if (d.state !== 'done' || d.shared) return;
+      const name = last(d.name || ''); this.toast('', null, `share${d.job}`, `<span role="status">${X(n > 1 ? `${n} files are` : name ? `${name} is` : 'It is')} ready to share.</span><button type="button" data-yes>Share</button><button type="button" class="fx-shut" data-no aria-label="Not now">${I.x}</button>`, () => this.share([], d.job));
+    }
     job(d) {
+      if (d.what === 'share') { const j = this.jobs.get(d.job); if (d.state === 'moving') { if (j?.share) this.way_(d.job, this.called(this.whose(d.from?.device || d.from)), this.called('here'), d.total ? clamp(d.done / d.total, 0, 1) : 0, true); return; } if (j?.share || this.sharing !== true) this.shared(d); else this.jobs.set(d.job, { end: d }); return; }
       const j = this.jobs.get(d.job); if (d.state !== 'moving') { if (j?.first) this.finish(d); else this.jobs.set(d.job, { ...j, end: d }); return; }
       if (!j?.first) return; j.now = d; if (!j.since) { j.since = Date.now(); return; } if (Date.now() - j.since < 500) return;   // a quick one needs no line
       const p = d.total ? clamp(d.done / d.total, 0, 1) : 0; this.way_(d.job, j.src, j.on || last(bare(d.to)), p, true);
@@ -740,7 +770,7 @@
     do(what) {
       const f = this.look, redo = i => { if (i) { this.tiles.delete(f.path); this.look = i; this.see1(i); this.load(true); } };
       ({
-        shut: () => this.shut(), open: () => f && this.can.includes('open') && this.call('files_open', { path: f.path }, f.dev || 'here').catch(e => this.say(e.message)), get: () => this.fetch([f]), take: () => { const l = this.act(); this.fetch(l); for (const q of l) this.picked.delete(key(q)); this.only.clear(); this.draw(true); }, name: () => this.write(this.$over.querySelector('h2'), f, redo), carry: () => { this.picked.set(key(f), f); this.shut(); this.draw(true); }, bin: () => this.bin([f]), binall: () => this.bin(this.act()), none: () => this.let_go(),
+        shut: () => this.shut(), open: () => f && this.can.includes('open') && this.call('files_open', { path: f.path }, f.dev || 'here').catch(e => this.say(e.message)), get: () => this.fetch([f]), take: () => { const l = this.act(); this.fetch(l); for (const q of l) this.picked.delete(key(q)); this.only.clear(); this.draw(true); }, name: () => this.write(this.$over.querySelector('h2'), f, redo), carry: () => { this.picked.set(key(f), f); this.shut(); this.draw(true); }, share: () => this.share(f ? [f] : this.act()), bin: () => this.bin([f]), binall: () => this.bin(this.act()), none: () => this.let_go(),
         put: () => this.touch ? this.putAll(this.act(), this.path, 'move') : this.put(this.act().map(loc), this.path, 'move', { first: parts(this.act()[0])[0] }), copy: () => this.touch ? this.putAll(this.act(), this.path, 'copy') : this.put(this.act().map(loc), this.path, 'copy', { first: parts(this.act()[0])[0] }),
         find: () => { if (this.look) this.shut(true); this.trash = null; this.q = ''; this.kind = ''; this.count = null; this.host.redraw(); this.draw(true); (this.$tools || this.$head).querySelector('input').focus(); this.load(true); }, nofind: () => { this.q = null; this.kind = ''; this.host.redraw(); this.head(); if (this.touch) this.draw(true); this.load(); },
         tree: () => { this.tree = !this.tree; this.keep(); this.head(); this.shape(); this.w = this.$grid.clientWidth; this.grid(); this.wire(); if (this.tree) this.branches(); },

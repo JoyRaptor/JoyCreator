@@ -1085,6 +1085,8 @@ public class CompositeExportOverlay extends BitmapOverlay {
         if (nothingToDrawAt(timelineMs)) return VisLookFrame.NOTHING;
         WaveformSlot ws = waveformSlots.get(0);
         if (!FilmMoment.shows(ws.instance, timelineMs)) return VisLookFrame.NOTHING;
+        // STU-maskwhere: the look's own GPU pass knows no mask; the Bitmap is cut by it.
+        if (com.fadcam.ui.faditor.model.CompositingSpec.masked(ws.instance.getCompositing())) return null;
         String json = visJsonAt(ws, timelineMs);
         if (json == null) return null;
         SlotPose pose = poseAt(ws, timelineMs);
@@ -1297,10 +1299,14 @@ public class CompositeExportOverlay extends BitmapOverlay {
                 wfPaint = hostOpacityPaint;
             }
             drawnWaveform++;
-            canvas.save();
-            canvas.rotate(rot, px + sw / 2f, py + sh / 2f);
-            canvas.drawBitmap(wfBmp, px, py, wfPaint);
-            canvas.restore();
+            final Bitmap picture = wfBmp;
+            final Paint strength = wfPaint;
+            com.fadcam.ui.faditor.waveform.MaskedVisualizer.draw(canvas, ws.instance, timelineMs, outW, outH, () -> {
+                canvas.save();
+                canvas.rotate(rot, px + sw / 2f, py + sh / 2f);
+                canvas.drawBitmap(picture, px, py, strength);
+                canvas.restore();
+            });
             wfBmp.recycle();
         }
         } catch (com.fadcam.vislab.studio.StudioVis.LookFailed e) {

@@ -277,8 +277,63 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.sizes.put("rev-", new int[] {640, 360, 0});
         cache.bakeSync(new Uri("file://" + exact.getPath()), exact, 0L, 1_900L);
         check(FFmpegKit.commands.isEmpty(), "a copy the clip's size is left as it is: " + FFmpegKit.commands);
+        before(cache, new File(a[0], "before.mp4"));
         System.out.println("ReverseBake: " + (ran - failed) + " passed, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    /** STU-holesread: a copy made before the holes were kept. Good and used on, or made anew; never touched while it is open. */
+    static void before(ReversedSegmentCache cache, File film) throws Exception {
+        java.nio.file.Files.write(film.toPath(), new byte[10]);
+        Uri u = new Uri("file://" + film.getPath());
+        java.lang.reflect.Method named = ReversedSegmentCache.class.getDeclaredMethod("fileFor", Uri.class, long.class, long.class, String.class);
+        named.setAccessible(true);
+        java.lang.reflect.Field kept = ReversedSegmentCache.class.getDeclaredField("KEPT");
+        kept.setAccessible(true);
+        long[] pts = new long[900];
+        for (int i = 0; i < pts.length; i++) pts[i] = (i + (i >= 200 ? 20 : 0)) * 1024 * 1_000_000L / 48000;      // 427 ms missing at 4.3 s
+        com.fadcam.ui.faditor.export.SoundHoles holes = com.fadcam.ui.faditor.export.SoundHoles.in(pts, 48000);
+        byte[] was = new byte[5000];
+        for (int end = 9000; end <= 9002; end++) java.nio.file.Files.write(((File) named.invoke(cache, u, 0L, (long) end, "v4")).toPath(), was);
+
+        // no holes, or an index that cannot be read (AacIndex says null for both)
+        File old = (File) named.invoke(cache, u, 0L, 9000L, "v4");
+        check(!cache.isCached(u, 0L, 9000L), "a copy from before is looked at first");
+        FFmpegKit.runs.clear();
+        com.fadcam.ui.faditor.export.AacIndex.give = null;
+        File used = cache.bakeSync(u, film, 0L, 9000L);
+        check(old.equals(used) && FFmpegKit.runs.isEmpty() && cache.isCached(u, 0L, 9000L) && old.equals(cache.fileFor(u, 0L, 9000L)), "no holes, or nothing known of them: it is used on, nothing is made");
+        ((java.util.Set<?>) kept.get(null)).clear();
+        int asked = com.fadcam.ui.faditor.export.AacIndex.asked;
+        check(cache.isCached(u, 0L, 9000L) && old.equals(cache.bakeSync(u, film, 0L, 9000L)) && com.fadcam.ui.faditor.export.AacIndex.asked == asked, "the other process, and the app opened again, know it without looking");
+
+        // the small file cannot be written: used all the same, and looked at another time
+        File old1 = (File) named.invoke(cache, u, 0L, 9001L, "v4"), full = new File(old1.getPath() + ".whole");
+        full.mkdir();
+        check(old1.equals(cache.bakeSync(u, film, 0L, 9001L)) && old1.equals(cache.fileFor(u, 0L, 9001L)), "that cannot be noted: used on in this sitting");
+        ((java.util.Set<?>) kept.get(null)).clear();
+        check(!cache.isCached(u, 0L, 9001L) && old1.equals(cache.bakeSync(u, film, 0L, 9001L)) && FFmpegKit.runs.isEmpty(), "and looked at again the next time");
+
+        // holes, while somebody reads it
+        com.fadcam.ui.faditor.export.AacIndex.give = holes;
+        File old2 = (File) named.invoke(cache, u, 0L, 9002L, "v4");
+        try (java.io.FileInputStream open = new java.io.FileInputStream(old2)) {
+            open.read(new byte[1000]);
+            FFmpegKit.runs.clear(); FFmpegKit.failRuns = 1000;
+            check(old2.equals(cache.bakeSync(u, film, 0L, 9002L)) && old2.equals(cache.fileFor(u, 0L, 9002L)), "holes, and no new one can be made: the old one goes on in this sitting");
+            ((java.util.Set<?>) kept.get(null)).clear();
+            check(!cache.isCached(u, 0L, 9002L), "and the next one tries again");
+            FFmpegKit.runs.clear(); FFmpegKit.failRuns = 0;
+            File made = cache.bakeSync(u, film, 0L, 9002L);
+            check(made != null && made.getName().startsWith("rev-v5-") && made.equals(cache.fileFor(u, 0L, 9002L)) && cache.isCached(u, 0L, 9002L), "holes: a new one under its own name");
+            check(open.readAllBytes().length == 4000 && old2.length() == 5000, "the old one lies there whole for whoever has it open");
+        }
+        String[] last = FFmpegKit.runs.get(FFmpegKit.runs.size() - 1);
+        check(String.join(" ", last).contains("apad=pad_len=20480"), "20 pieces of silence go in");
+        cache.bakeSync(u, film, 5000L, 9000L);
+        last = FFmpegKit.runs.get(FFmpegKit.runs.size() - 1);
+        check(String.join(" ", last).contains("-ss 5.000 -to 9.000") && String.join(" ", last).contains("-af areverse,asetpts=PTS-STARTPTS -c:v"), "a piece of it without a hole is read as ever");
+        com.fadcam.ui.faditor.export.AacIndex.give = null;
     }
 
     /** Real ffmpeg: bake each "film|inMs|outMs" and print where the copy went. */

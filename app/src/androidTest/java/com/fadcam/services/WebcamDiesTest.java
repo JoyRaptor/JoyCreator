@@ -4,10 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Intent;
+import android.graphics.SurfaceTexture;
 import android.media.MediaCodec;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.TextureView;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -90,21 +92,37 @@ public class WebcamDiesTest {
 
     @Test public void draggedOurs() throws Exception { dragged(false); }
 
+    @Test public void stoppedAtOnceOld() throws Exception { stoppedAtOnce(true); }
+
+    @Test public void stoppedAtOnceOurs() throws Exception { stoppedAtOnce(false); }
+
+    /** Nothing is broken here: Stop comes as soon as the webcam's film is there, while the camera is still getting its surface. */
+    private void stoppedAtOnce(boolean old) throws Exception {
+        webcam();
+        for (int i = 0; i < 3; i++) {
+            t.rig.recorder.want(old);
+            t.go(false, true);
+            assertTrue("the webcam's film never began, round " + i, soon(old) != null);
+            assertTrue("the take does not end, round " + i, t.until(30, () -> {     // a Stop that comes before the take has begun is lost
+                t.go(false, false);
+                return now(old) == null && !t.rig.prefs.isScreenRecordingInProgress();
+            }));
+            SystemClock.sleep(2000);
+            Log.i(TAG, (old ? "old" : "ours") + ", stopped at once, round " + i + ": " + t.kept() + ", said " + t.rig.heard());
+            assertEquals("the app would have closed, round " + i, null, closed);
+            moves();
+        }
+        again(old);
+    }
+
     /** Before its first picture: there is no film of the webcam, and no empty file is left of it either. */
     private void atOnce(boolean old) throws Exception {
         webcam();
         t.rig.recorder.want(old);
         t.go(false, true);
-        Object[] film = new Object[1];
-        long end = SystemClock.elapsedRealtime() + 40_000;
-        while (film[0] == null && SystemClock.elapsedRealtime() < end) {
-            try {
-                film[0] = webcamFilm(old);
-            } catch (AssertionError | NoSuchFieldException | NullPointerException notYet) { /* soon */ }
-            if (film[0] == null) SystemClock.sleep(5);
-        }
-        assertTrue("the webcam's film never began", film[0] != null);
-        breakIt(film[0]);
+        Object film = soon(old);
+        assertTrue("the webcam's film never began", film != null);
+        breakIt(film);
         t.filming();
         onAndEnd(old, 0, 1);
     }
@@ -214,6 +232,36 @@ public class WebcamDiesTest {
         return webcam == null ? null : TakeTrouble.field(webcam, "film");
     }
 
+    /** Null while there is none. */
+    private static Object now(boolean old) throws Exception {
+        try {
+            return webcamFilm(old);
+        } catch (AssertionError | NoSuchFieldException | NullPointerException none) {
+            return null;
+        }
+    }
+
+    private static Object soon(boolean old) throws Exception {
+        long end = SystemClock.elapsedRealtime() + 40_000;
+        Object film = null;
+        while (film == null && SystemClock.elapsedRealtime() < end) {
+            film = now(old);
+            if (film == null) SystemClock.sleep(5);
+        }
+        return film;
+    }
+
+    /** The person still sees the webcam live, not its last picture. */
+    private void moves() throws Exception {
+        SurfaceTexture shown = ((TextureView) TakeTrouble.field(page(), "previewView")).getSurfaceTexture();
+        long[] last = {shown.getTimestamp()};
+        for (int i = 1; i <= 3; i++) {
+            assertTrue("the webcam's picture stands still on the screen after " + (i - 1) + " more; the app would have been closed by " + closed,
+                    t.until(10, () -> shown.getTimestamp() != last[0]));
+            last[0] = shown.getTimestamp();
+        }
+    }
+
     /** CAP-webcamtail has another word for it. */
     private static boolean ending(Object film) throws Exception {
         if ((boolean) TakeTrouble.field(film, "isStopped")) return true;
@@ -238,8 +286,10 @@ public class WebcamDiesTest {
     private void onAndEnd(boolean old, double webcam, int told) throws Exception {
         boolean heard = told == 0 || t.until(3, () -> t.heard(WORDS));
         for (int i = 0; i < 4; i++) move();
+        moves();
         t.go(false, false);
         ended();
+        moves();
         assertTrue("nobody was told at once: " + t.rig.heard() + "; closed by " + closed + "; " + t.kept(), heard);
         look(old, webcam, told, true);
     }

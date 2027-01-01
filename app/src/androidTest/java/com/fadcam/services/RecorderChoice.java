@@ -31,6 +31,9 @@ final class RecorderChoice {
         want(false);
     }
 
+    /** For a person's own phone: a camera film made now is the old recorder's. Only looks, saves nothing. */
+    static boolean oldFilmsAsItIs() { return OldRecorder.camera(); }
+
     void want(boolean old) {
         wantOld = old;
         OldRecorder.set(app, old);

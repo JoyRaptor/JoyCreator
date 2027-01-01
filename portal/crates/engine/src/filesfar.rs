@@ -340,7 +340,10 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
         "put" => {
             let source = Fetch { inner: Arc::downgrade(inner), from: by, offer: text("offer").to_owned() };
             let sizes: Vec<Option<u64>> = what["sizes"].as_array().into_iter().flatten().map(Value::as_u64).collect();
-            let job = explore.receive(text("to"), &sizes, &hex(&by.0), Arc::new(source))?;
+            let gone: Vec<usize> =
+                what["gone"].as_array().into_iter().flatten().filter_map(|i| usize::try_from(i.as_u64()?).ok()).collect();
+            let again = what["again"].as_str().map(|old| (old, &gone[..]));
+            let job = explore.receive(text("to"), &sizes, &hex(&by.0), again, Arc::new(source))?;
             Ok(Answer::Words(json!({"job": job})))
         }
         "going" => Ok(Answer::Words(json!({"going": explore.receiving(text("job"))}))),
@@ -366,6 +369,11 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
                     lock(&inner.far).given.insert(of.clone(), (told, Instant::now()));
                 }
             });
+            if let Some(old) = what["again"].as_str() {
+                return give_again(inner, by, old, tell).map(Answer::Words).inspect_err(|_| {
+                    lock(&inner.far).given.remove(&key);
+                });
+            }
             // Only paths here, as its page got them from here.
             let from: Vec<&str> = what["from"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
             let args = json!({"from": from, "how": what["how"], "to": {"path": what["to"]}});
@@ -573,6 +581,20 @@ impl Source for Fetch {
 
 // ---------------------------------------------------------------- the pages' commands
 
+/// Whether what was cut can go on now: not while the other device is away, or is no longer his.
+pub(crate) fn mark_again(inner: &Inner, unfinished: &mut Value) {
+    for one in unfinished.as_array_mut().into_iter().flatten() {
+        let other = [&one["to"], &one["from"]].into_iter().find(|v| v["device"].is_string());
+        if let Some(Err(_) | Ok(None)) = other.map(|v| match named(inner, v) {
+            Some(Ok(id)) if here(inner, id) => Ok(Some(())),
+            Some(Err(why)) => Err(why),
+            _ => Ok(None),
+        }) {
+            one["again"] = false.into();
+        }
+    }
+}
+
 /// The other device a path or a call names.
 fn named(inner: &Inner, v: &Value) -> Option<Result<DeviceId, String>> {
     let id = v["device"].as_str().filter(|d| *d != "here" && *d != hex(&inner.me.0))?;
@@ -593,6 +615,16 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
         && let Some(to) = named(inner, &args["to"])
     {
         return Some(to.and_then(|to| put(inner, to, args, None)));
+    }
+    if cmd == "files_again" {
+        let explore = crate::explore::explorer(inner);
+        let id = args["id"].as_str().unwrap_or_default();
+        // One that is over for good says why itself, and so goes on below like one of this device alone.
+        let (device, there) = explore.cut_with(id)?;
+        let of = named(inner, &json!({"device": device}))?;
+        return Some(of.and_then(|of| {
+            if there { fetch_again(inner, of, id) } else { put_again(inner, of, id, None) }
+        }));
     }
     if cmd == "files_undo"
         && let Some(undo) = args["undo"].as_str()
@@ -714,15 +746,28 @@ fn fetch(inner: &Arc<Inner>, of: DeviceId, args: &Value) -> Result<Value, String
         inner.nudge(of);
         return Err(No::Cut.words());
     }
+    let wanted = crate::explore::explorer(inner).wanted(args, &hex(&of.0), &from)?;
+    bring(inner, of, wanted, &from, None)
+}
+
+fn fetch_again(inner: &Arc<Inner>, of: DeviceId, id: &str) -> Result<Value, String> {
+    if !here(inner, of) {
+        inner.nudge(of);
+        return Err(No::Cut.words());
+    }
+    let (wanted, from, far) = crate::explore::explorer(inner).wanted_again(id)?;
+    bring(inner, of, wanted, &from, far)
+}
+
+fn bring(inner: &Arc<Inner>, of: DeviceId, wanted: Wanted, from: &[String], again: Option<String>) -> Result<Value, String> {
     let explore = crate::explore::explorer(inner);
-    let wanted = explore.wanted(args, &from)?;
-    let what = json!({"do": "give", "key": wanted.id, "from": from, "how": wanted.how(), "to": wanted.to});
+    let what = json!({"do": "give", "key": wanted.id, "from": from, "how": wanted.how(), "to": wanted.to, "again": again});
     let said = match words(inner, of, &what) {
         Ok(said) => said,
         // It may be at it all the same: that is asked below.
         Err(No::Cut) => Value::Null,
         Err(no) => {
-            explore.wanted_over(&wanted, "failed");
+            explore.wanted_over(&wanted, "failed", 1);
             return Err(no.words());
         }
     };
@@ -734,7 +779,7 @@ fn fetch(inner: &Arc<Inner>, of: DeviceId, args: &Value) -> Result<Value, String
         if let Some(job) = job {
             let _ = words(inner, of, &json!({"do": "stop", "offer": job}));
         }
-        explore.wanted_over(&wanted, "failed");
+        explore.wanted_over(&wanted, "failed", 1);
         return Err("That could not be begun".into());
     }
     Ok(answer)
@@ -782,9 +827,13 @@ fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
                 if !now["undo"].is_null() {
                     now["undo"] = wanted.id.as_str().into();
                 }
+                if !now["again"].is_null() {
+                    now["again"] = wanted.id.as_str().into();
+                }
                 let over = now["state"] != "moving";
                 if over {
-                    explore.wanted_over(wanted, now["state"].as_str().unwrap_or("failed"));
+                    let left = now["failed"].as_array().map_or(0, Vec::len);
+                    explore.wanted_over(wanted, now["state"].as_str().unwrap_or("failed"), left);
                     inner.emit("files_changed", json!({"device": from, "path": ""}));
                 }
                 inner.emit("files_job", now);
@@ -811,7 +860,7 @@ fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
         lock(&inner.far).quit.insert(offer.clone());
     }
     let state = if wanted.stopped() { "stopped" } else { "failed" };
-    explore.wanted_over(wanted, state);
+    explore.wanted_over(wanted, state, 1);
     let mut told = json!({
         "job": wanted.id, "what": wanted.how(), "from": {"device": from}, "to": {"device": "here", "path": wanted.to},
         "name": "", "done": before["done"].as_u64().unwrap_or(0), "total": before["total"].as_u64().unwrap_or(0),
@@ -819,6 +868,9 @@ fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
     });
     if offer.is_some() {
         told["undo"] = wanted.id.as_str().into();
+    }
+    if !wanted.stopped() {
+        told["again"] = wanted.id.as_str().into();
     }
     inner.emit("files_job", told);
 }
@@ -831,9 +883,42 @@ fn put(inner: &Arc<Inner>, to: DeviceId, args: &Value, asked: Option<joyportal_e
     }
     let explore = crate::explore::explorer(inner);
     let offer = explore.offer(args, &hex(&to.0), dest, asked)?;
+    send(inner, to, explore, offer, None)
+}
+
+/// A cut job goes on: the other device knows by its own diary what it has.
+fn put_again(inner: &Arc<Inner>, to: DeviceId, id: &str, asked: Option<joyportal_explore::Tell>) -> Result<Value, String> {
+    if !here(inner, to) {
+        inner.nudge(to);
+        return Err(No::Cut.words());
+    }
+    let explore = crate::explore::explorer(inner);
+    let (offer, far) = explore.offer_again(id, asked)?;
+    send(inner, to, explore, offer, far)
+}
+
+/// What another device asked for here, and wants to go on: only for that one, and only its own.
+fn give_again(inner: &Arc<Inner>, by: DeviceId, old: &str, tell: joyportal_explore::Tell) -> Result<Value, String> {
+    if !crate::explore::explorer(inner).offer_asked(old, &hex(&by.0)) {
+        return Err("That cannot be carried on any more".into());
+    }
+    // This one may not have noticed yet that the other device began anew.
+    let begun = Instant::now();
+    loop {
+        let Some(still) = lock(&inner.far).offers.get(old).cloned() else { break };
+        still.offer.stop();
+        if begun.elapsed() > Duration::from_secs(20) || inner.stopping() {
+            return Err("That is still under way".into());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    put_again(inner, by, old, Some(tell))
+}
+
+fn send(inner: &Arc<Inner>, to: DeviceId, explore: Arc<Explore>, offer: Arc<Offer>, again: Option<String>) -> Result<Value, String> {
     let offering = Arc::new(Offering { offer: offer.clone(), taken: AtomicBool::new(false), ended: AtomicBool::new(false) });
     lock(&inner.far).offers.insert(offer.id.clone(), offering.clone());
-    let what = json!({"do": "put", "offer": offer.id, "sizes": offer.sizes(), "to": dest});
+    let what = json!({"do": "put", "offer": offer.id, "sizes": offer.sizes(), "to": offer.to, "again": again, "gone": offer.gone()});
     let job = words(inner, to, &what).map_err(No::words).and_then(|said| {
         let job = said["job"].as_str().ok_or("That device gave no answer that makes sense")?.to_owned();
         explore.offer_taken(&offer, &job)?;
@@ -888,7 +973,7 @@ fn guard(inner: &Arc<Inner>, to: DeviceId, explore: &Explore, offering: &Offerin
             continue;
         }
         away = None;
-        if looked.elapsed() > Duration::from_secs(5) {
+        if looked.elapsed() > Duration::from_secs(if offer.stopped() { 1 } else { 5 }) {
             looked = Instant::now();
             // Not going and not done: it was started anew. Asked twice, for the word that it is done may be on its way.
             let over_there = match words(inner, to, &json!({"do": "going", "job": job})) {

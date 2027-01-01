@@ -253,6 +253,11 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
         return Some(answer);
     }
     let mut answer = explorer(inner).command(cmd, args)?;
+    if let ("files_home" | "files_unfinished", Ok(answer)) = (cmd, &mut answer)
+        && answer.get("unfinished").is_some()
+    {
+        crate::filesfar::mark_again(inner, &mut answer["unfinished"]);
+    }
     if let (true, Ok(answer)) = (cmd.starts_with("files_bin"), &mut answer) {
         reaches(inner, args, answer);
     }

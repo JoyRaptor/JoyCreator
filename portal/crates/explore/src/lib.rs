@@ -512,6 +512,7 @@ impl Inner {
                 Ok(home)
             }
             "files_put" => self.put(args, &places, me),
+            "files_again" => self.again(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
             "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
             "files_unfinished" => {
@@ -1114,7 +1115,6 @@ impl Inner {
 
     /// What `files_put` names: paths in his folders, and what he dropped in from outside.
     fn given(&self, args: &Value, places: &Places) -> Result<Vec<PathBuf>, Fault> {
-        let disk = &*self.disk;
         let mut sources = Vec::new();
         if let Some(ticket) = args["ticket"].as_str() {
             let unknown = || "That drop is no longer known".to_string();
@@ -1128,28 +1128,14 @@ impl Inner {
                 return Err(unknown());
             }
             for path in paths {
-                if disk.seen(&path).is_ok_and(|seen| seen.link) {
-                    return Err("A link is left where it is".into());
-                }
-                let real = disk.real(&path).map_err(|_| "That is no longer there")?;
-                if real
-                    .file_name()
-                    .is_none_or(|n| places::ours(&n.to_string_lossy()))
-                {
-                    return Err("That cannot be brought in".into());
-                }
-                sources.push(real);
+                sources.push(self.dropped(&path)?);
             }
         }
         for from in args["from"].as_array().into_iter().flatten() {
             if self.far(from) {
                 return Err("That device is not this one".into());
             }
-            let (real, place) = self.changeable(places, &path_of(from))?;
-            if real == place.path {
-                return Err("A whole place cannot be moved or copied".into());
-            }
-            sources.push(real);
+            sources.push(self.source(places, &path_of(from))?);
         }
         if sources.is_empty() {
             return Err("Nothing was given to put there".into());
@@ -1158,6 +1144,78 @@ impl Inner {
             return Err("That is too many at once".into());
         }
         Ok(sources)
+    }
+
+    /// One thing that was dropped in from outside his folders.
+    fn dropped(&self, path: &Path) -> Result<PathBuf, Fault> {
+        if self.disk.seen(path).is_ok_and(|seen| seen.link) {
+            return Err("A link is left where it is".into());
+        }
+        let real = self
+            .disk
+            .real(path)
+            .map_err(|_| "That is no longer there")?;
+        if real
+            .file_name()
+            .is_none_or(|n| places::ours(&n.to_string_lossy()))
+        {
+            return Err("That cannot be brought in".into());
+        }
+        Ok(real)
+    }
+
+    /// One thing in his folders.
+    fn source(&self, places: &Places, path: &str) -> Result<PathBuf, Fault> {
+        let (real, place) = self.changeable(places, path)?;
+        if real == place.path {
+            return Err("A whole place cannot be moved or copied".into());
+        }
+        Ok(real)
+    }
+
+    /// The things of a job that is carried on, looked at anew with every refusal of the first time, each in its old
+    /// place in the list. `None`: it is not there any more.
+    fn given_again(&self, about: &put::About, places: &Places, how: How) -> Result<Vec<Option<PathBuf>>, Fault> {
+        let mut all = Vec::new();
+        for (n, path) in about.from.iter().enumerate() {
+            let there = match self.disk.seen(Path::new(path)) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                _ if n < about.outside => Some(self.dropped(Path::new(path))?),
+                _ => Some(self.source(places, path)?),
+            };
+            all.push(there);
+        }
+        let there: Vec<PathBuf> = all.iter().flatten().cloned().collect();
+        if there.is_empty() {
+            return Err("What was to go is no longer there".into());
+        }
+        self.may_go(&there, places, how)?;
+        Ok(all)
+    }
+
+    /// `files_again {id}`: a copy or move that was cut goes on with what has not arrived.
+    fn again(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let old = put::latest(&work, args["id"].as_str().unwrap_or_default());
+        let (how, about) = put::over(&work, &old)?;
+        let to = about.to.as_str().ok_or("That cannot be carried on any more")?;
+        let (dest, _) = places.resolve(&*self.disk, to)?;
+        if !self.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let done = put::done_with(&work, &old);
+        let sources = self
+            .given_again(&about, places, how)?
+            .into_iter()
+            .zip(&about.from)
+            // What is done with and gone from there is where it should be; what is only gone is said to be.
+            .filter_map(|(now, was)| match now {
+                Some(now) => Some(now),
+                None if done.contains(was) => None,
+                None => Some(was.into()),
+            })
+            .collect();
+        Ok(self.begin_put(work, sources, about.outside, dest, how, Some(old), me))
     }
 
     /// Nothing of the system goes along, and what the system needs stays where it is.
@@ -1193,6 +1251,22 @@ impl Inner {
         if how == How::Link && !work.shell.as_ref().is_some_and(|s| s.windows()) {
             return Err("Shortcuts cannot be made here yet".into());
         }
+        // The dropped ones come first.
+        let outside = sources.len() - args["from"].as_array().map_or(0, Vec::len);
+        Ok(self.begin_put(work, sources, outside, dest, how, None, me))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn begin_put(
+        &self,
+        work: Arc<Work>,
+        sources: Vec<PathBuf>,
+        outside: usize,
+        dest: PathBuf,
+        how: How,
+        old: Option<String>,
+        me: &Arc<Inner>,
+    ) -> Value {
         let id = put::fresh_id();
         let stop = Arc::new(AtomicBool::new(false));
         self.running
@@ -1200,18 +1274,23 @@ impl Inner {
             .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), stop.clone());
         let (me, job) = (me.clone(), id.clone());
-        std::thread::spawn(move || me.run_put(&work, &job, &sources, &dest, how, &stop));
-        Ok(json!({"job": id, "how": how.word()}))
+        std::thread::spawn(move || {
+            me.run_put(&work, &job, &sources, outside, &dest, how, old.as_deref(), &stop)
+        });
+        json!({"job": id, "how": how.word()})
     }
 
     /// The job itself, on its own thread: tells how far it is, and at its end what it did.
+    #[allow(clippy::too_many_arguments)]
     fn run_put(
         &self,
         work: &Work,
         id: &str,
         sources: &[PathBuf],
+        outside: usize,
         dest: &Path,
         how: How,
+        old: Option<&str>,
         stop: &AtomicBool,
     ) {
         let tell = read(&self.tell);
@@ -1238,7 +1317,7 @@ impl Inner {
                 told["count"] = report.done.into();
                 told["kept_both"] = json!(report.kept_both);
                 told["failed"] = failed.into();
-                if report.done > 0 {
+                if report.done > 0 || (old.is_some() && !put::done_with(work, id).is_empty()) {
                     told["undo"] = id.into();
                 }
             }
@@ -1255,9 +1334,24 @@ impl Inner {
         };
         let report = match Run::begin(work, id, how.word(), stop, &mut tick) {
             Ok(mut run) => {
-                put::about(work, id, sources, &dest.to_string_lossy().into());
-                for source in sources {
-                    run.one(source, dest, how, None, false);
+                let about = put::About {
+                    from: sources.iter().map(|s| s.to_string_lossy().into_owned()).collect(),
+                    outside,
+                    to: dest.to_string_lossy().into(),
+                    of: None,
+                };
+                let begun = put::about(work, id, &about).and_then(|()| match old {
+                    Some(old) => put::carry(work, old, id, None).map(|()| put::went_on(work, old, id)),
+                    None => Ok(()),
+                });
+                match begun {
+                    Ok(()) => {
+                        run.take_up();
+                        for source in sources {
+                            run.one(source, dest, how, None, false);
+                        }
+                    }
+                    Err(why) => run.report.failed.push((dest.to_string_lossy().into_owned(), why)),
                 }
                 run.end()
             }
@@ -1272,7 +1366,7 @@ impl Inner {
             .remove(id);
         let state = if report.stopped {
             "stopped"
-        } else if report.done == 0 {
+        } else if report.done == 0 && !(old.is_some() && report.failed.is_empty()) {
             "failed"
         } else {
             "done"

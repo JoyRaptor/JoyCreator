@@ -7,6 +7,7 @@ tools/jvm-harness/run-loudness.sh | the whole suite | no ffmpeg on this machine 
 tools/jvm-harness/CleanAudioAlignTest.java | the alignment with a real ffmpeg | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/JoinListTest.java | a real join, 2 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/OnTimeAudioTest.java | finding the run-up in a real AAC file, 18 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-holesread.py | a film with hundreds of holes | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-reversebake.py | real films, frame for frame | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-tledges.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
 tools/jvm-harness/run-tlgrow.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
@@ -30,7 +31,7 @@ tools/jvm-harness/run-tooltests.sh | the Avatar file format, both ways round | n
 tools/cloud/run-tests.sh | a whole runner | this branch does not have it | runs, unless the branch is older than the runner
 tools/cloud/run-tests.sh | the shader checks | this branch does not have them | runs when jb-gl is asked for, unless the branch is older
 joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/brush/imports/AbrRealFilesTest.kt | 4 tests of real brush files | testdata-local, or JOYBRUSH_TESTDATA, is not there | NEVER runs: the brush files are not in the repository
-joybrush-android/src/test/kotlin/cc/joycreator/joybrush/android/library/TwoPhonesTest.kt | 2 tests | Windows does not rename onto a file that is there | runs: Linux does
+joybrush-android/src/test/kotlin/cc/joycreator/joybrush/android/library/TwoPhonesTest.kt | 6 tests | Windows does not rename onto a file that is there | runs: Linux does
 tools/jvm-harness/run-latefilm.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-latefilm.sh | the whole suite | no built Media3 on this machine | not checked: whether the cloud has the patched Media3 built when the Studio list runs
 tools/jvm-harness/run-gifnote.sh | an older app opening the same project | GIFNOTE_BASE is not set | NEVER runs: it needs the older commits, which the GitHub checkout does not have; by hand: GIFNOTE_BASE=<git rev>

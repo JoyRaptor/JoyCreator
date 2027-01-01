@@ -85,7 +85,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private View root;
     private LinearLayout content, side, modes;
     private FrameLayout picture, voiceSlot;
-    private View cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
+    /** A film closed sooner than this says nothing: the words would only flicker. */
+    private static final long SAVING_AFTER_MS = 500;
+    private View saving, cameraAsk_, sleep, screenNote, recLine, focusRing, sideGap, row, whenSlot;
     private TextureView texture;
     private TextView eye, hint, fullHint, timePill, torch, flip, pause, photo;
     private TextView[] modeButtons;
@@ -192,6 +194,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         SheetKit.label(allow, getString(R.string.capture_ui_camera_allow_tip));
         allow.setOnClickListener(x -> cameraAsk.launch(Manifest.permission.CAMERA));
         recLine = v.findViewById(R.id.capture_rec_line);
+        saving = v.findViewById(R.id.capture_saving);
         focusRing = v.findViewById(R.id.capture_focus_ring);
         texture = v.findViewById(R.id.capture_texture);
         eye = v.findViewById(R.id.capture_eye);
@@ -1136,6 +1139,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         // D2 and I3.
         whenSlot.setVisibility(cam && !dualChosen() ? View.VISIBLE : View.GONE);   // two at once record straight away
         when.setTake(camera.live(), CaptureRule.waiting(triggeredTake, camera.live(), camera.paused()));
+        saving.setVisibility(cam && previewOn() && camera.closingFor(c, SAVING_AFTER_MS) ? View.VISIBLE : View.GONE);
         boolean marks = live && mode != Mode.AUDIO;
         recLine.setVisibility(marks ? View.VISIBLE : View.GONE);
         timePill.setVisibility(marks ? View.VISIBLE : View.GONE);

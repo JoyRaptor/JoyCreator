@@ -11,6 +11,15 @@ public enum ExportFailureCause {
     STORAGE_FULL("Not enough space to save the export. Free up some room and try again.", true),
     SOURCE_MISSING("One of the clips can't be found. It may have been moved or deleted.", false),
     CODEC_FAILURE("This video couldn't be encoded. Try a different quality setting.", false),
+    /** STU-exportretry: the phone's video encoder stopped while the film was made, and no second try was made. */
+    ENCODER_STOPPED("The phone stopped while making this film. Close other apps that play or record video,"
+            + " then try again. Your project is safe.", true),
+    /** STU-exportretry: it stopped in the second try as well. */
+    ENCODER_GAVE_UP("The phone stopped twice while making this film. Close other apps that play or record video,"
+            + " then try again. Your project is safe.", true),
+    /** STU-exportretry: it stopped once, and there was no second try because the first one's file would not go. */
+    HALF_FILE_STAYS("The phone stopped while making this film, and the unfinished file is still in the way."
+            + " Wait a moment, then try again. Your project is safe.", true),
     TRANSIENT_IO("The export was interrupted. Your project is safe.", true),
     /**
      * FIX-5 (2026-09-21): the app's own helper copy was lost mid-export (cache eviction
@@ -64,6 +73,10 @@ public enum ExportFailureCause {
     /** STU-8j: the classes the service reports for the two project-file failures above. */
     public static final String SNAPSHOT_UNREADABLE_CLASS = "ExportSnapshotUnreadable";
     public static final String SNAPSHOT_INTERRUPTED_CLASS = "ExportSnapshotInterrupted";
+    /** STU-exportretry: the classes the service reports for the three encoder endings above. */
+    public static final String ENCODER_STOPPED_CLASS = "ExportEncoderStopped";
+    public static final String ENCODER_GAVE_UP_CLASS = "ExportEncoderGaveUp";
+    public static final String HALF_FILE_STAYS_CLASS = "ExportHalfFileStays";
 
     @NonNull public final String userMessage;
     public final boolean retryable;
@@ -153,6 +166,9 @@ public enum ExportFailureCause {
         // STU-8j: by class first; the message carries a file's own error text that must not steer this.
         if (SNAPSHOT_UNREADABLE_CLASS.equals(className)) return SNAPSHOT_UNREADABLE;
         if (SNAPSHOT_INTERRUPTED_CLASS.equals(className)) return SNAPSHOT_INTERRUPTED;
+        if (ENCODER_STOPPED_CLASS.equals(className)) return ENCODER_STOPPED;
+        if (ENCODER_GAVE_UP_CLASS.equals(className)) return ENCODER_GAVE_UP;
+        if (HALF_FILE_STAYS_CLASS.equals(className)) return HALF_FILE_STAYS;
         if (lower.contains("no output sample written")) return SEAM_STALL;
         if (lowerClass.contains("windowprobefailure") || lower.contains("could not be read at"))
             return PREFLIGHT_UNREADABLE;

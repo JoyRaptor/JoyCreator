@@ -494,6 +494,7 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         care.stop();
         CameraFilm f = film;
         long pictures = f == null ? 0 : f.picturesWritten();
+        if (began) empty.ended(service, (restingSince > 0 ? restingSince : SystemClock.elapsedRealtime()) - startedAt - rested);
         quietly("the film", () -> {
             if (f != null) f.stopRecording();
         });

@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -55,7 +56,7 @@ public final class StateWalkTwoMicsCasesTest extends StateWalkTwoMics {
         }
     }
 
-    /** One second of a tone, one of silence, for ten minutes, as a phone's recorder writes it. */
+    /** One second of a tone, one of silence, for ten minutes, as a phone's recorder writes it: twenty seconds encoded, laid in thirty times. */
     private static void tenMinutes(File out) throws Exception {
         int rate = 48000;
         MediaFormat f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1);
@@ -66,7 +67,8 @@ public final class StateWalkTwoMicsCasesTest extends StateWalkTwoMics {
         try {
             c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             c.start();
-            long n = 0, all = rate * 600L;
+            long n = 0, all = rate * 20L, last = 0;
+            List<byte[]> pieces = new ArrayList<>();
             int track = -1;
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             for (boolean fed = false; ; ) {
@@ -86,10 +88,20 @@ public final class StateWalkTwoMicsCasesTest extends StateWalkTwoMics {
                     track = m.addTrack(c.getOutputFormat());
                     m.start();
                 } else if (o >= 0) {
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) m.writeSampleData(track, c.getOutputBuffer(o), info);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0) {
+                        byte[] piece = new byte[info.size];
+                        ByteBuffer b = c.getOutputBuffer(o);
+                        b.position(info.offset);
+                        b.get(piece);
+                        pieces.add(piece);
+                    }
                     c.releaseOutputBuffer(o, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
                 }
+            }
+            for (int round = 0; round < 30; round++) for (byte[] piece : pieces) {
+                info.set(0, piece.length, last++ * 1024 * 1_000_000 / rate, MediaCodec.BUFFER_FLAG_KEY_FRAME);
+                m.writeSampleData(track, ByteBuffer.wrap(piece), info);
             }
             m.stop();
         } finally {

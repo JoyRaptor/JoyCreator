@@ -21,7 +21,9 @@ import cc.joycreator.record.CameraWork;
 
 import com.fadcam.Constants;
 import com.fadcam.FLog;
+import com.fadcam.R;
 import com.fadcam.media.OldRecorder;
+import com.fadcam.media.RecorderSays;
 
 /**
  * Films with one camera, also with the app away. This is the service Android knows, under the name every screen, widget and
@@ -43,12 +45,16 @@ public class RecordingService extends Service {
     /** The recorder waits just under a minute at most for its encoders and the storage; what the storage still has then gets another. */
     private static final long CLOSES_AT_MOST_MS = 120_000;
 
+    /** A take asked for out of sight (Remote, another phone) waits this long for the film to be closed: later nobody expects it any more. */
+    private static final long WAITS_AT_MOST_MS = 10_000;
+
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable words = this::sayClosing;
     private final Runnable enough = () -> {
         FLog.w("RecordingService", "the film is not closed after two minutes: the service no longer waits for it");
         closed();
     };
+    private final Runnable tooLate = this::dropNext;
     @Nullable private CameraWork work;
     /** What is said while the last take's film is being closed; null when none is. Till then Android must not end the app. */
     @Nullable private volatile Notification closing;
@@ -71,9 +77,10 @@ public class RecordingService extends Service {
         last = id;
         String what = asked == null ? null : asked.getAction();
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
-        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what)) next = null;
+        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what)) forgetNext();
         if (going || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
             if (going || !take || onScreen()) return afresh(asked, take);
+            if (next == null) main.postDelayed(tooLate, WAITS_AT_MOST_MS);     // pressed twice it is still one take
             next = asked;           // out of sight Android may not let another service begin: this one goes on when the film is closed
             answer();
             return START_STICKY;
@@ -86,6 +93,7 @@ public class RecordingService extends Service {
 
     @Override public void onDestroy() {
         forgetClosing();
+        forgetNext();
         CameraWork w = work;
         work = null;
         if (w != null) w.over();
@@ -112,7 +120,7 @@ public class RecordingService extends Service {
         if (closing == null) return;
         forgetClosing();
         Intent asked = next;
-        next = null;
+        forgetNext();
         if (asked != null && work != null) {
             work.command(asked, 0, last);
             return;
@@ -137,6 +145,19 @@ public class RecordingService extends Service {
         closing = null;
         main.removeCallbacks(words);
         main.removeCallbacks(enough);
+    }
+
+    private void forgetNext() {
+        next = null;
+        main.removeCallbacks(tooLate);
+    }
+
+    private void dropNext() {
+        if (next == null) return;
+        forgetNext();
+        RecorderSays.warn(this, R.string.camera_resources_cooldown);
+        sendBroadcast(new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED).putExtra(Constants.EXTRA_RECORDING_SUCCESS, false)
+                .setPackage(getPackageName()));         // the button that asked is told that nothing films
     }
 
     private void sayClosing() {

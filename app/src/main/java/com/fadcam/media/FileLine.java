@@ -4,6 +4,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * What a take does with its files, in order, on a thread of its own: write, close the full one, open the next. On the thread
@@ -15,6 +16,9 @@ public final class FileLine {
     public static final long MOST_WAITING = 64L << 20;
     /** Tests only: opening the next file takes this much longer. */
     public static volatile long slowOpenForTest;
+
+    /** Steps asked for and not yet done, of every take there is: more than none, and some file may still be being written. */
+    private static final AtomicInteger undone = new AtomicInteger();
 
     private final ThreadPoolExecutor line;
     private volatile Thread at;
@@ -29,8 +33,12 @@ public final class FileLine {
         line.allowCoreThreadTimeOut(true);
     }
 
+    /** Whether every file was written and closed. Until then nobody can say from a file what is in it. */
+    public static boolean allWritten() { return undone.get() == 0; }
+
     /** After everything asked before. */
     public void then(Runnable step) {
+        undone.incrementAndGet();
         line.execute(() -> safely(step));
     }
 
@@ -47,6 +55,7 @@ public final class FileLine {
             }
             waiting += n;
         }
+        undone.incrementAndGet();
         line.execute(() -> {
             try {
                 safely(step);
@@ -65,6 +74,8 @@ public final class FileLine {
             step.run();
         } catch (RuntimeException e) {
             e.printStackTrace();
+        } finally {
+            undone.decrementAndGet();
         }
     }
 

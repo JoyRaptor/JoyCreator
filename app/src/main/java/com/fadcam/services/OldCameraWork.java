@@ -1882,8 +1882,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     }
                 }
 
-                // A file that got sound and not one picture is no take: it goes, and the person has been told.
-                final boolean kept = !ending.removeIfEmpty(this, pictures != 0) && began;
+                // A file that, read, holds no picture and hardly any sound is no take: it goes, and the person has been told.
+                final boolean kept = !ending.removeWhenRead(this, pictures != 0) && began;
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
                 if (fullMessage != 0) {

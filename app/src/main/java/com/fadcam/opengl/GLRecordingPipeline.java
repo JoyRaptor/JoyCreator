@@ -454,6 +454,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 glRenderer.setHold(hold);
                 glRenderer.setStamps(ns -> {
                     long us = getSynchronizedVideoTimestamp(ns);
+                    if (us >= 0) cc.joycreator.record.TakeTimes.mark("first picture drawn into the film");
                     return us < 0 ? -1 : us * 1000L;
                 });
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);
@@ -838,13 +839,20 @@ public class GLRecordingPipeline implements CameraFilm {
             } else if (outputBufferIndex >= 0) {
                 ByteBuffer encodedData = videoEncoder.getOutputBuffer(outputBufferIndex);
                 
-                if (encodedData != null && bufferInfo.size > 0 && muxerStarted && videoTrackIndex != -1) {
+                if (encodedData != null && bufferInfo.size > 0 && videoTrackIndex != -1) {
                     // Skip codec config data
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                        try {
+                        if (!muxerStarted) {
+                            // A take so short that its sound has not begun: held as while filming, or it would be lost.
+                            holdPicture(encodedData, bufferInfo);
+                        } else try {
                             encodedData.position(bufferInfo.offset);
                             encodedData.limit(bufferInfo.offset + bufferInfo.size);
                             writeSample(videoTrackIndex, encodedData, bufferInfo);
+                            // Counted like any other: of a short take these can be all there are.
+                            if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
+                            videoSamplesWritten++;
+                            lastVideoPts = bufferInfo.presentationTimeUs;
                         } catch (Exception e) {
                             FLog.e(TAG, "Error writing final video frame", e);
                         }
@@ -1419,7 +1427,7 @@ public class GLRecordingPipeline implements CameraFilm {
             FLog.d(TAG, "Muxer is null, skipping drainEncoder");
             return;
         }
-        if (filmless) return;
+        if (filmless || EngineWait.picturesLateForTest) return;
 
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         try {
@@ -1573,22 +1581,7 @@ public class GLRecordingPipeline implements CameraFilm {
                     } else if (bufferInfo.size > 0 && !muxerStarted) {
                         // Buffer the frame instead of dropping — will be flushed when muxer starts.
                         // Only buffer non-codec-config frames; discard codec config (not writeable to muxer after start).
-                        if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
-                                && preMuxerVideoFrameBuffer.size() < MAX_PRE_MUXER_BUFFER_FRAMES) {
-                            try {
-                                ByteBuffer copy = ByteBuffer.allocateDirect(bufferInfo.size);
-                                encodedData.position(bufferInfo.offset);
-                                encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                                copy.put(encodedData);
-                                copy.flip();
-                                MediaCodec.BufferInfo infoCopy = new MediaCodec.BufferInfo();
-                                infoCopy.set(0, bufferInfo.size, bufferInfo.presentationTimeUs, bufferInfo.flags);
-                                preMuxerVideoFrameBuffer.add(new PendingVideoFrame(copy, infoCopy));
-                                FLog.d(TAG, "Buffered pre-muxer video frame (total=" + preMuxerVideoFrameBuffer.size() + ", pts=" + bufferInfo.presentationTimeUs + ")");
-                            } catch (Exception e) {
-                                FLog.w(TAG, "Failed to buffer pre-muxer frame, will be lost", e);
-                            }
-                        }
+                        if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) holdPicture(encodedData, bufferInfo);
                     }
 
                     videoEncoder.releaseOutputBuffer(outputBufferIndex, false);
@@ -1604,6 +1597,24 @@ public class GLRecordingPipeline implements CameraFilm {
 
         } catch (Exception e) {
             FLog.e(TAG, "Error draining encoder", e);
+        }
+    }
+
+    /** The file has not begun: this picture waits for it, with its own time. No more than so many do. */
+    private void holdPicture(ByteBuffer encodedData, MediaCodec.BufferInfo bufferInfo) {
+        if (preMuxerVideoFrameBuffer.size() >= MAX_PRE_MUXER_BUFFER_FRAMES) return;
+        try {
+            ByteBuffer copy = ByteBuffer.allocateDirect(bufferInfo.size);
+            encodedData.position(bufferInfo.offset);
+            encodedData.limit(bufferInfo.offset + bufferInfo.size);
+            copy.put(encodedData);
+            copy.flip();
+            MediaCodec.BufferInfo infoCopy = new MediaCodec.BufferInfo();
+            infoCopy.set(0, bufferInfo.size, bufferInfo.presentationTimeUs, bufferInfo.flags);
+            preMuxerVideoFrameBuffer.add(new PendingVideoFrame(copy, infoCopy));
+            FLog.d(TAG, "Buffered pre-muxer video frame (total=" + preMuxerVideoFrameBuffer.size() + ", pts=" + bufferInfo.presentationTimeUs + ")");
+        } catch (Exception e) {
+            FLog.w(TAG, "Failed to buffer pre-muxer frame, will be lost", e);
         }
     }
 

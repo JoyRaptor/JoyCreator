@@ -129,7 +129,7 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
                 sleep(50);
             }
         } finally {
-            awake();
+            wakeUp();
         }
         int id = word == null ? 0 : rig.app.getResources().getIdentifier(word, "string", rig.app.getPackageName());
         boolean told = RecorderSays.saidForTest.contains(id);
@@ -150,7 +150,7 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
         whole(how + ", first", first, clock);
     }
 
-    static void awake() {
+    static void wakeUp() {
         shell("input keyevent 224");
         sleep(500);
         shell("wm dismiss-keyguard");

@@ -54,7 +54,7 @@ public final class PressWaitsTest extends LeftAndBackCase {
         waits("locked and back", true, null, () -> { }, () -> {
             shell("input keyevent 223");
             sleep(1000);
-            awake();
+            wakeUp();
             return null;
         });
     }

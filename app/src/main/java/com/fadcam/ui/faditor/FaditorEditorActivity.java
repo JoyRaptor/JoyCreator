@@ -6998,6 +6998,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             applyRelink(clip, film, name, made.ms);   // records the undo step; the picture layers below join it
             com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
             relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
+            if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
+            seatFilmAt(tl, editorTimeline.getPlayheadPositionMs(), false);   // the player still held the stand-ins of the lost pieces
+            int at = selectedClipIndex;
+            selectedClipIndex = -1;   // so it is loaded, and a MISSING card over it goes
+            selectSegment(at);
             syncTimelineOverlays();
             saveProjectNow();
         }, null);

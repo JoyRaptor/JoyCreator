@@ -99,6 +99,11 @@ public final class StateWalkGifRelinkTest {
             for (int i = 0; i < 60 && lost.equals(t.getClip(3).getSourceUri()); i++) Look.sleep(500);
             Look.sleep(3000);
             h.look.shot("replaced");
+            h.look.step("nothing-is-missing", () -> {
+                View[] row = {null};
+                Look.main(() -> row[0] = Look.first(v -> Look.says(v, "MISSING", false)));
+                if (row[0] != null) throw new AssertionError("the catalog still tells of a missing file");
+            });
             for (String card : new String[]{"Done", "Later"}) {   // the catalog comes back with what is found now, then an offer to gather the files
                 View[] on = {null};
                 Look.main(() -> on[0] = Look.first(v -> Look.says(v, card, true)));

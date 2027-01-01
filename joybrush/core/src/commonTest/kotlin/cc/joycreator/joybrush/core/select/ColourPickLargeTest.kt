@@ -63,6 +63,20 @@ class ColourPickLargeTest {
         assertTrue(SelectionMask.polygon(loop).coverage(1001, 500) > 127, "the line itself, not its soft rim")
     }
 
+    @Test fun aTapBetweenTwoLinesTakesTheNearer() {
+        // the right line is fainter, and still the one meant when the tap is nearer to it
+        val two = layer { x, y -> if (y !in 101..3000) 0 else if (x in 1000..1002) ink else if (x in 1020..1022) 0x60202020 else 0 }
+        fun at(x: Float) = SelectionMask.polygon(assertNotNull(ColourPick.near(page, x, 2000.5f, ColourPick.REACH, 24, read = two), "at $x"))
+        for (x in listOf(1006.5f, 1009.5f)) at(x).let { assertTrue(it.coverage(1001, 500) > 127 && it.coverage(1021, 500) == 0, "the left one at $x") }
+        for (x in listOf(1013.5f, 1016.5f, 1026.5f)) at(x).let { assertTrue(it.coverage(1021, 500) > 127 && it.coverage(1001, 500) == 0, "the right one at $x") }
+    }
+
+    @Test fun aTapOnBarePaperFarFromPaintStillTakesNothing() {
+        val line = layer { x, y -> if (x in 1000..1002 && y in 101..3000) ink else 0 }
+        for ((x, y) in listOf(970.5f to 2000.5f, 1040.5f to 2000.5f, 1001.5f to 60.5f, 3000.5f to 3900.5f, -40f to 2000f, 4200f to 10f))
+            assertNull(ColourPick.near(page, x, y, ColourPick.REACH, 24, read = line), "at $x, $y")
+    }
+
     /** The piece is the very one a fill would take, pixel for pixel: across tile edges, round blots, over bare places. */
     @Test fun itTakesWhatAFillTakes() {
         val area = RectPx(-300, -270, 700, 600)
@@ -84,18 +98,21 @@ class ColourPickLargeTest {
             while (want.size > ColourPick.MOST_POINTS && near < 6.0) { near *= 2; want = LoopShapes.trace(fill, near, 24.0 * near * near) }
             val got = ColourPick.loop(area, x + .5f, y + .5f, reach, read = layer(blots)).orEmpty()
             assertEquals(want.map { Pt(it.x + area.x, it.y + area.y) }.toSet(), got.toSet(), "at $x, $y within $reach")
+            assertEquals(got, ColourPick.near(area, x + .5f, y + .5f, reach, 24, read = layer(blots)).orEmpty(), "a tap on paint is not moved")
             if (got.isNotEmpty()) picked++
         }
         assertTrue(picked > 6, "$picked pieces compared")
     }
+
     @Test fun aWholePageIsLookedAtInTime() {
         val smooth = layer { x, y -> 0xFF000000.toInt() or (90 + x / 400 shl 16) or (150 + y / 400 shl 8) or 240 }
         val grain = layer { x, y -> if ((x * 7 + y * 3) % 5 == 0 && (x / 9 + y / 7) % 3 != 0) ink else sky }
-        for ((name, read) in listOf("a smooth page" to smooth, "a page of grain" to grain)) {
+        for ((name, read) in listOf("a page of one colour" to layer { _, _ -> sky }, "a smooth page" to smooth, "a page of grain" to grain)) {
             val tiles = HashMap<Long, ByteArray?>()
             for (ty in 0 until 16) for (tx in 0 until 16) Tiles.key(tx, ty).let { tiles[it] = read(it) }
             val (loop, took) = measureTimedValue { ColourPick.loop(page, 2f, 2f, ColourPick.REACH) { tiles[it] } }
-            println("DAY-13: $name of 16 megapixels: ${took.inWholeMilliseconds} ms, ${loop?.size} points")
+            val again = measureTimedValue { ColourPick.loop(page, 2f, 2f, ColourPick.REACH) { tiles[it] } }.duration
+            println("DAY-13: $name of 16 megapixels: ${took.inWholeMilliseconds} ms, the second time ${again.inWholeMilliseconds} ms, ${loop?.size} points")
             assertTrue(assertNotNull(loop, name).size <= ColourPick.MOST_POINTS, "$name: ${loop.size} points")
             assertTrue(took.inWholeSeconds < 30, "$name took $took")
         }

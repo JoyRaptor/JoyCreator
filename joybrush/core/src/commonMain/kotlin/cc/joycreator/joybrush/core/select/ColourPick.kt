@@ -46,7 +46,7 @@ object ColourPick {
     fun near(area: RectPx, docX: Float, docY: Float, reach: Float, slack: Int, most: Long = MOST_PIXELS, read: (Long) -> ByteArray?): List<Pt>? {
         val px = floor(docX).toInt(); val py = floor(docY).toInt()
         if (area.w <= 0 || area.h <= 0) return null
-        if (px < area.x || py < area.y || px >= area.x + area.w || py >= area.y + area.h) return null
+        if (px < area.x - slack || py < area.y - slack || px >= area.x + area.w + slack || py >= area.y + area.h + slack) return null
         val seed = tapped(area, px, py, slack, read) ?: return null
         val like = Like(area, seed.rgba, reach.coerceIn(REACHES), read)
         like.flood(seed.x, seed.y)
@@ -63,7 +63,7 @@ object ColourPick {
 
     private class Seed(val x: Int, val y: Int, val rgba: IntArray)
 
-    /** The pixel meant: the one tapped, or where that is bare the nearest solid one in reach, or the most solid there is. */
+    /** The pixel meant: the one tapped, or where that is bare the nearest painted one in reach, and from a line's soft rim up to the line itself. */
     private fun tapped(area: RectPx, px: Int, py: Int, slack: Int, read: (Long) -> ByteArray?): Seed? {
         val tiles = HashMap<Long, ByteArray?>()
         fun at(x: Int, y: Int, channel: Int): Int {
@@ -73,14 +73,20 @@ object ColourPick {
         }
         var x = px; var y = py
         if (at(px, py, 3) <= PaintExtent.SEEN) {
-            var solid = PaintExtent.SEEN; var far = Int.MAX_VALUE
+            var far = Int.MAX_VALUE
             for (ny in max(area.y, py - slack)..min(area.y + area.h - 1, py + slack)) for (nx in max(area.x, px - slack)..min(area.x + area.w - 1, px + slack)) {
                 val d = (nx - px) * (nx - px) + (ny - py) * (ny - py)
-                if (d > slack * slack) continue
-                val a = min(at(nx, ny, 3), SOLID)
-                if (a > solid || a == solid && a > PaintExtent.SEEN && d < far) { solid = a; far = d; x = nx; y = ny }
+                if (d <= slack * slack && d < far && at(nx, ny, 3) > PaintExtent.SEEN) { far = d; x = nx; y = ny }
             }
-            if (solid <= PaintExtent.SEEN) return null
+            if (far == Int.MAX_VALUE) return null
+            for (i in 0 until slack) {
+                var most = at(x, y, 3)
+                if (most >= SOLID) break
+                val fromX = x; val fromY = y
+                for (ny in max(area.y, fromY - 1)..min(area.y + area.h - 1, fromY + 1)) for (nx in max(area.x, fromX - 1)..min(area.x + area.w - 1, fromX + 1))
+                    if (at(nx, ny, 3) > most) { most = at(nx, ny, 3); x = nx; y = ny }
+                if (x == fromX && y == fromY) break
+            }
         }
         return Seed(x, y, IntArray(4) { at(x, y, it) })
     }

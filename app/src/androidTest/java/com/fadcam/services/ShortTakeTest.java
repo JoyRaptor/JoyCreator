@@ -109,6 +109,65 @@ public class ShortTakeTest {
         inOrder(t.rig.take());
     }
 
+    /**
+     * CAP-oldsound: the file is full while the drawing stands four seconds for every picture, so the cut comes with seconds of sound
+     * waiting. None of it goes missing or is there twice, and the next file begins with a whole picture.
+     */
+    @Test public void fileChangeWithSoundWaitingOld() throws Exception {
+        t.rig.recorder.want(true);
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        t.pieces(100);
+        begin();
+        long from = drawn();
+        SystemClock.sleep(5000);
+        Object film = TakeTrouble.film(true);
+        EngineWait.slowForTestMs = 4000;
+        SystemClock.sleep(1000);
+        full(film, 1000);
+        assertTrue("the next file never came", t.until(40, () -> (int) TakeTrouble.field(film, "segmentNumber") > 1));
+        full(film, 100L << 20);
+        EngineWait.slowForTestMs = 0;
+        SystemClock.sleep(5000);
+        double filmed = stop(from);
+        List<TakeTrouble.Piece> all = t.kept();
+        long out = (long) TakeTrouble.field(film, "soundsOut"), written = (long) TakeTrouble.field(film, "audioSamplesWritten"), dropped = (long) TakeTrouble.field(film, "soundsDropped");
+        Log.i(TAG, "file change: filmed " + filmed + " s, sound out " + out + ", written " + written + ", dropped " + dropped + ", kept " + all);
+        assertEquals("the files: " + all, 2, all.size());
+        assertEquals("sound went missing: dropped " + dropped, out, written);
+        assertEquals("the files hold less sound than was written, or some of it twice: " + all, written, all.get(0).sounds + all.get(1).sounds);
+        assertEquals("the sound of both files against the take: " + all, filmed, all.get(0).soundTo + all.get(1).soundTo, 1);
+        for (TakeTrouble.Piece p : all) assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
+        TakeTrouble.Piece next = all.get(1);
+        assertTrue("the next file does not begin with picture and sound: " + next, next.pictureFrom < 0.3 && next.soundFrom < 0.3);
+        for (File f : t.rig.fresh()) {
+            inOrder(f);
+            assertEquals("sound stands before the first picture in " + f.getName(), 0, FilmParts.of(f).picturelessFirst);
+            assertTrue("the first picture is no whole one in " + f.getName(), beginsWhole(f));
+        }
+    }
+
+    private static boolean beginsWhole(File f) throws Exception {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(f.getAbsolutePath());
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                if (!x.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith("video/")) continue;
+                x.selectTrack(i);
+                return (x.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0;
+            }
+            return false;
+        } finally {
+            x.release();
+        }
+    }
+
+    private static void full(Object film, long bytes) throws Exception {
+        java.lang.reflect.Field f = film.getClass().getDeclaredField("maxFileSizeBytes");
+        f.setAccessible(true);
+        f.setLong(film, bytes);
+    }
+
     /** The sound goes as far as the person filmed, whether pictures came or not. */
     private static void toTheStop(String what, double filmed, TakeTrouble.Piece p) {
         assertTrue(what + ": of " + filmed + " s the sound ends at " + p.soundTo + ": " + p, p.soundTo > filmed - 1);

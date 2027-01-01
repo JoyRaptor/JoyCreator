@@ -17,6 +17,8 @@ public final class FilmParts {
     public final List<List<Long>> times = new ArrayList<>();
     /** So many parts, and so many of the first ones, have pictures and no sound. */
     public int parts, soundless, soundlessFirst;
+    /** So many of the first parts have sound and no picture: sound went in before the picture the film begins with. */
+    public int picturelessFirst;
     /** How far the sound lies behind the picture where a part ends, in ms: the middle one and the worst. */
     public long usualLate, worstLate;
     private final List<Long> clocks = new ArrayList<>(), late = new ArrayList<>();
@@ -89,6 +91,7 @@ public final class FilmParts {
     private void part() {
         parts++;
         said.append(' ').append(sounds).append('+').append(pictures);
+        if (pictures == 0 && picturelessFirst == parts - 1) picturelessFirst++;
         if (sound < 0 || pictures == 0) return;
         late.add(Math.max(0, lastPicture - Math.max(0, lastSound)) / 1000);
         if (sounds > 0) return;

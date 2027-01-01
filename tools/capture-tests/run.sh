@@ -15,6 +15,14 @@ if [ "$late" != "$want" ]; then
   echo "FAIL the app itself touches the tests' late pictures:"; echo "$late"; exit 1
 fi
 echo "ok   the pictures come when they are ready in the app"
+# CAP-oldsound: the old recorder's sound encoder is emptied in one place, and whoever empties it or lets go of it holds the same guard.
+f=app/src/main/java/com/fadcam/opengl/GLRecordingPipeline.java
+if [ "$(grep -c 'audioEncoder.dequeueOutputBuffer' $f)" != 1 ] || [ "$(grep -c 'audioEncoder.release()' $f)" != 2 ] \
+  || [ "$(grep -c 'if (audioEncoder != null) synchronized (soundOut) {' $f)" != 2 ] \
+  || ! grep -A 4 'private void takeSounds() {' $f | tr -d '\r\n ' | grep -q '^privatevoidtakeSounds(){synchronized(soundOut){if(!audioRecordingEnabled||audioEncoder==null'; then
+  echo "FAIL the sound encoder is emptied or let go of without the guard"; exit 1
+fi
+echo "ok   nothing empties the sound encoder once it is let go of"
 OUT=$(mktemp -d)
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) OUT=$(cygpath -w "$OUT");; esac
 P=app/src/main/java/com/fadcam/ui/capture/prompter

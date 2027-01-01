@@ -7420,6 +7420,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         return true;
     }
 
+    /** Close the reorder window as its own Cancel does. Returns false when it is not open. */
+    public boolean cancelReorder() {
+        if (!isReorderMode) return false;
+        exitReorderMode(false);
+        return true;
+    }
+
     /** True while a clip is held up to be put somewhere else. */
     public boolean isReorderMode() { return isReorderMode; }
 

@@ -253,12 +253,18 @@ public final class NewProjectFlow {
             for (Uri uri : uris) {
                 Clip clip;
                 if (isPhoto(app, uri)) {
-                    Uri kept = keepPhoto(app, uri, new File(storage.projectDir(project.getId()), "assets"));
+                    File assets = new File(storage.projectDir(project.getId()), "assets");
+                    Uri kept = keepPhoto(app, uri, assets);
                     if (kept == null) continue;
-                    clip = new Clip(kept, PHOTO_MS);
-                    clip.setSourceDurationMs(PHOTO_MAX_MS);
-                    clip.setImageClip(true);
-                    clip.setAudioMuted(true);
+                    com.fadcam.ui.faditor.util.GifFilm.Made gif = com.fadcam.ui.faditor.util.GifFilm.of(app, kept, assets, PHOTO_MS, null, null);
+                    if (gif != null && gif.moves()) {
+                        clip = gif.clip(kept);
+                    } else {
+                        clip = new Clip(gif != null ? Uri.fromFile(gif.file) : kept, PHOTO_MS);
+                        clip.setSourceDurationMs(PHOTO_MAX_MS);
+                        clip.setImageClip(true);
+                        clip.setAudioMuted(true);
+                    }
                 } else {
                     long durationMs = probeDurationMs(app, uri);
                     if (durationMs <= 0) {

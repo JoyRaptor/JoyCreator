@@ -16,6 +16,8 @@ import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView;
+import com.fadcam.ui.faditor.compositor.lane.LanePlan;
+import com.fadcam.ui.faditor.compositor.lane.LaneRoute;
 import com.fadcam.ui.faditor.gif.GifData;
 import com.fadcam.ui.faditor.gif.GifDecoder;
 import com.fadcam.ui.faditor.gif.GifSheet;
@@ -327,7 +329,7 @@ public final class GifLift {
         item.setLayerId(lane);
         if (taken) {   // a lane holds one sprite
             item.setLayerId(Timeline.spriteLayerIdFor(item));
-            rows = above(t, clip, item.getLayerId());
+            rows = above(p, clip, item.getLayerId());
         }
         Runnable up = rows[0], down = rows[1];
         return new Runnable[]{() -> {
@@ -343,11 +345,20 @@ public final class GifLift {
         }};
     }
 
-    /** Makes room for {@code lane} just above the row {@code clip} lies in: {do, undo}. */
-    private static Runnable[] above(Timeline t, Clip clip, String lane) {
+    /**
+     * Makes room for {@code lane} just above the row {@code clip} lies in: {do, undo}. The old layer order puts all that lies lower than a
+     * small film behind it, and what lies as high before it: no row is moved then, and the lane comes to lie on top.
+     */
+    private static Runnable[] above(FaditorProject p, Clip clip, String lane) {
+        Timeline t = p.getTimeline();
         List<Track> band = t.getVisualBand();
         int at = 0;
         for (int i = 0; i < band.size(); i++) for (TimedItem it : band.get(i).getItems()) if (clip.getId().equals(it.getId())) at = i;
+        boolean film = false;
+        for (int i = 0; i < at; i++) for (TimedItem it : band.get(i).getItems()) film |= it.getClip() != null;
+        if (film && LaneRoute.planFallback(LanePlan.of(t), p.isTrueLayerOrder(), p.getSpriteSheets()) != null) {
+            return new Runnable[]{() -> OnTop.raise(t, lane), () -> t.setTrackFlags(lane, null)};
+        }
         OnTop.Rows rows = new OnTop.Rows(t);
         int z = band.get(at).getZIndex() + 1;
         int own = z;

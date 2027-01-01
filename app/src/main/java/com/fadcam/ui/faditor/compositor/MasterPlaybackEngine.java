@@ -600,10 +600,12 @@ public class MasterPlaybackEngine {
         // unresolvable, ExoPlayer routes the still to the progressive/video path, and the image
         // simply never displays in the editor — the same root cause that killed the EXPORT. Fixed
         // in both surfaces from one authority so they cannot diverge.
+        // No part of the player reads a GIF, and one of them stopped the whole film: its first picture (STU-giftrack).
+        android.net.Uri picture = com.fadcam.ui.faditor.util.GifTrack.still(context, clip.getSourceUri());
         MediaItem item = new MediaItem.Builder()
-                .setUri(clip.getSourceUri())
+                .setUri(picture)
                 .setMediaId(clip.getId())
-                .setMimeType(com.fadcam.ui.faditor.util.ImageMime.of(context, clip.getSourceUri()))
+                .setMimeType(com.fadcam.ui.faditor.util.ImageMime.of(context, picture))
                 .setImageDurationMs(visualLenMs)
                 .build();
         items.add(item);

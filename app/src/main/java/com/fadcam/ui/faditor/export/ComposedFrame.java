@@ -101,6 +101,11 @@ public final class ComposedFrame {
     /** What ExportService does before a frame export: seekable sources, VisLab sound. */
     private static void warm(@NonNull Context app, @NonNull FaditorProject project) {
         try {
+            com.fadcam.ui.faditor.util.GifTrack.forExport(app, project.getTimeline(), null, null);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "a GIF could not be made ready", e);
+        }
+        try {
             FlatCopies remuxer = new FlatCopies(app);
             for (File f : ExportService.collectSourcesNeedingRemux(app, project)) {
                 if (remuxer.make(f) == null) FLog.w(TAG, "remux failed for " + f.getName());

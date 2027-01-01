@@ -5396,16 +5396,16 @@ public class ExportManager {
     @Nullable
     private int[] inferSourceDims(@NonNull Timeline timeline) {
         for (Clip c : timeline.getClips()) {
-            if (c.isImageClip()) continue;
+            if (c.isImageClip() || c.getGif() != null) continue;   // a GIF is a picture, though a film plays it (STU-giftrack)
             int[] seen = films.size(c);
             int w = seen[0], h = seen[1];
             if (w > 0 && h > 0) return new int[]{w, h};
         }
         for (Clip c : timeline.getClips()) {
-            if (!c.isImageClip()) continue;
+            if (!c.isImageClip() && c.getGif() == null) continue;
             // A real picture decides the shape, as it does in the preview (resolveCanvasAspect takes the first clip
             // that is not the black spacer). Before 12-09 every picture was letterboxed into 1080x1920 (DR4-d).
-            android.net.Uri u = c.getSourceUri();
+            android.net.Uri u = c.getGif() != null ? c.getGif() : c.getSourceUri();
             if (u != null && !com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) {
                 int[] wh = pictureDisplayDims(u);
                 int[] fit = com.fadcam.ui.faditor.model.SolidColour.isStill(String.valueOf(u))

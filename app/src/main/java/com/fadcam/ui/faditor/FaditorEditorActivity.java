@@ -2995,6 +2995,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     FLog.i(TAG, "raised the stretch bound on " + freed
                             + " still(s) that were pinned at their creation length");
                 }
+                turnOldGifs(project, true);   // before anything asks whether its films are there
                 // Why did we die last time? Reads the OS's own post-mortem (PSS/RSS + the ANR
                 // trace) and saves it where it survives. The long-file ANR has been "root-cause
                 // owed" since 2026-07-16 purely because nobody was holding a cable when it fired.
@@ -9373,6 +9374,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             shortenSoon(p, films);
             runOnUiThread(() -> openingFilmsRead = false);
         }, "film-lengths").start();
+    }
+
+    /** GIFs that still are clips themselves get the film they play in the finished film, in a quiet moment (STU-gifopen). */
+    private void turnOldGifs(@NonNull FaditorProject p, boolean read) {
+        com.fadcam.ui.faditor.util.GifOpened.turn(this, projectStorage, p, read, new com.fadcam.ui.faditor.util.GifOpened.Editor() {
+            @Override public FaditorProject project() { return isFinishing() || isDestroyed() || editorTimeline == null ? null : project; }
+            @Override public int version() { return undoManager.getHistoryVersion(); }
+            @Override public int[] filmSize() { return exportManager == null ? null : exportManager.filmSize(p); }
+            @Override public boolean busy() {
+                return openingOverlayPending || openingFilmsRead || editorTouchDown || !editorOnScreen || imagePlaybackActive || audioTailActive
+                        || playerManager != null && playerManager.getPlayWhenReady() || exportManager != null && exportManager.isExporting();
+            }
+            @Override public void show(@NonNull Runnable change) {
+                showLayerTimes(() -> { change.run(); resolvableCache.clear(); });
+                undoManager.resetBaseline();
+            }
+        });
     }
 
     /** The opening's own check of every film is not done yet: it cuts them all in one go, so nothing else does meanwhile. */
@@ -19859,6 +19877,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         this.project = restored;
+        turnOldGifs(restored, false);
         // Load canonical markers first: old history has no payload, and unreadable/newer
         // sidecars must remain authoritative even if an older history entry contains v1 marks.
         wireBookmarks();

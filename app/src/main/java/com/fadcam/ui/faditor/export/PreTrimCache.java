@@ -105,6 +105,14 @@ public class PreTrimCache {
         }
     }
 
+    /**
+     * 2027-01-01 (STU-precut): only a window that needs no pad gets such a file. With {@code -copyts} ffmpeg reads the length as
+     * an END time, so a padded file ended too early by its pad, and {@link #hasPreTrim} let up to 2 s of that pass, more with few key
+     * frames: the clip's last picture and sound were missing in the finished film. The export reads the film itself instead. To make
+     * padded ones right, {@code Mp4AudioTimes} must first know a file whose sound does not begin at 0.
+     */
+    private static boolean padded(long inMs) { return inMs > PRETRIM_PAD_MS; }
+
     /** Path of the pre-trim for this window (may not exist yet). */
     @NonNull
     public File getPreTrimFile(@NonNull File inputFile, long inMs, long outMs) {
@@ -121,6 +129,7 @@ public class PreTrimCache {
      * cut from, leading moov, and video coverage reaching (nearly) the window end.
      */
     public boolean hasPreTrim(@NonNull File inputFile, long inMs, long outMs) {
+        if (padded(inMs)) return false;
         File trim = getPreTrimFile(inputFile, inMs, outMs);
         if (!trim.exists()) return false;
         if (trim.lastModified() < inputFile.lastModified()) {
@@ -182,7 +191,7 @@ public class PreTrimCache {
      */
     @Nullable
     public File bakeSync(@NonNull File inputFile, long inMs, long outMs) {
-        if (outMs <= inMs) return null;
+        if (outMs <= inMs || padded(inMs)) return null;
         if (hasPreTrim(inputFile, inMs, outMs)) {
             return getPreTrimFile(inputFile, inMs, outMs);
         }

@@ -373,6 +373,42 @@ public class ProjectStorage {
         }
     }
 
+    /** What {@code project} says, but for its time ({@link SameAsSaved}): the same for two that differ in nothing a person did. */
+    @Nullable
+    public String says(@NonNull FaditorProject project) {
+        try {
+            return SameAsSaved.print(gson, treeForSave(project), plainBlack());
+        } catch (Exception e) {
+            FLog.w(TAG, "Could not read what the project says", e);
+            return null;
+        }
+    }
+
+    /**
+     * Studio changed {@code project} by itself, and that is no reason to save it (STU-gifopen): as long as the file says what the
+     * project said before ({@link #says}), a save of the project as it is now writes nothing. Any change after this is saved with it.
+     */
+    public void sameBut(@NonNull FaditorProject project, @Nullable String before) {
+        if (before == null) return;
+        final String id = project.getId();
+        final JsonObject tree = treeForSave(project);
+        lastWrite = ioExecutor.submit(() -> {
+            File dir = getProjectDir(id), file = new File(dir, PROJECT_FILE);
+            synchronized (writeLock(dir)) {
+                try {
+                    long[] seen = seenOnDisk.get(id);
+                    if (seen == null || !file.isFile() || DiskStamp.differs(seen, file)) return;
+                    if (!before.equals(SameAsSaved.print(gson, gson.fromJson(readWhole(file), JsonObject.class), plainBlack()))) return;
+                    Said now = new Said(seen, gson.toJson(tree));
+                    now.print = SameAsSaved.print(gson, tree, plainBlack());
+                    saidOnDisk.put(id, now);
+                } catch (Exception doubt) {
+                    FLog.w(TAG, "The next save writes the project: " + id, doubt);
+                }
+            }
+        });
+    }
+
     /** A save with nothing new turned the file into its own backup all the same: a project saved only once still gets one. */
     private static void backUpOnce(@NonNull File projectDir, @NonNull File file) {
         File bak = new File(projectDir, PROJECT_FILE + ".bak"), part = new File(projectDir, PROJECT_FILE + ".bak.part");

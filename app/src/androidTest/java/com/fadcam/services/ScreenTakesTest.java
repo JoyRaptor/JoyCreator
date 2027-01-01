@@ -33,6 +33,7 @@ public class ScreenTakesTest {
         t.go(false, true);
         t.filming();
         move();
+        SystemClock.sleep(6000);        // within 5 s of Home Android keeps a page back, and the Start would come when the take is long over
         t.go(false, false);
         t.go(false, true);
         SystemClock.sleep(14_000);

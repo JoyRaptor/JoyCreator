@@ -34,7 +34,9 @@ public final class PieceSpan {
      */
     static void addTo(@NonNull List<AudioProcessor> aps, float speed, @NonNull long[] pts, int rate, @NonNull SoundHoles holes, long inMs, long outMs) {
         SoundHoles.Fill fill = holes.of(inMs, outMs);
-        addTo(aps, speed, ClockFit.of(pts, rate, inMs, outMs, fill.silenceUs()), outMs - inMs);
+        // The silence before the film's very first sound is outside what ClockFit measures: counted in, it squeezed the clip (STU-latesound).
+        long before = pts.length > 0 && pts[0] > inMs * 1000 ? fill.lead * 1_000_000L / rate : 0;
+        addTo(aps, speed, ClockFit.of(pts, rate, inMs, outMs, fill.silenceUs() - before), outMs - inMs);
         if (!fill.none()) aps.add(0, new HoleFill(fill, speed));
     }
 

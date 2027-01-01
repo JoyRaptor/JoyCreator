@@ -259,7 +259,7 @@ public final class StateWalkPipOpensTest {
     }
 
     /**
-     * The same where the preview draws slowly, as on a small phone: between two of its frames lie at least 400 ms, so a title that is
+     * The same where the preview draws slowly, as on a small phone: each new plan is drawn 700 ms late, so a title that is
      * nowhere until the next one is seen missing every time, not by luck.
      */
     @Test public void aHalfSeenTitleStaysWhereThePreviewIsSlow() throws Exception {
@@ -274,33 +274,32 @@ public final class StateWalkPipOpensTest {
                     end.set(true);
                 }
                 h.look.info("slow " + as + ": the preview's drawing thread was held " + held.get() + " times");
-                if (held.get() < 3) throw new AssertionError("NOT TRIED: the preview was not slowed");
+                if (held.get() < 1) throw new AssertionError("NOT TRIED: the preview was not slowed");
                 Look.sleep(1000);
             }
             h.end();
         }
     }
 
-    /** From the next Studio's first moment on its preview's drawing thread rests 400 ms after each thing it does. */
+    /** From the next Studio's first moment on its preview's drawing thread rests 700 ms each time it is given a new plan, before it draws that. */
     private static void slow(FaditorEditorActivity before, java.util.concurrent.atomic.AtomicBoolean end, java.util.concurrent.atomic.AtomicInteger held) {
         new Thread(() -> {
-            android.os.Handler gl = null;
-            while (gl == null && !end.get()) {
-                android.app.Activity now = Look.resumed();
-                View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
-                if (v != null) gl = (android.os.Handler) Look.get(v, "glHandler");
-                if (gl == null) Look.sleep(2);
-            }
-            if (gl == null) return;
-            android.os.Handler on = gl;
-            on.post(new Runnable() {
-                @Override public void run() {
-                    if (end.get()) return;
-                    Look.sleep(400);
-                    held.incrementAndGet();
-                    on.post(this);
+            View v = null;
+            long had = 0;
+            while (!end.get()) {
+                if (v == null) {
+                    android.app.Activity now = Look.resumed();
+                    v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
                 }
-            });
+                android.os.Handler gl = v == null ? null : (android.os.Handler) Look.get(v, "glHandler");
+                long has = gl == null ? had : ((Number) Look.get(v, "plansSet")).longValue();
+                if (has != had) {
+                    had = has;
+                    held.incrementAndGet();
+                    gl.postAtFrontOfQueue(() -> { if (!end.get()) Look.sleep(700); });
+                }
+                Look.sleep(1);
+            }
         }).start();
     }
 

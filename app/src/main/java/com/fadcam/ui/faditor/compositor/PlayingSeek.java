@@ -26,10 +26,12 @@ public final class PlayingSeek {
     static final long FAST_ON_MS = 300, FAST_OFF_MS = 200;
     /** Further ahead it waits; further than LONGEST_WAIT it is sent back. */
     static final long WAIT_MS = 400;
+    /** The playhead has stood for this long: the film under it hangs, and nothing plays on beyond it. */
+    static final long STANDS_MS = 250;
     public static final long LONGEST_WAIT_MS = 1500;
     /** Later than this, catching up would take too long: it is sent on. */
     static final long JUMP_MS = 3000;
-    /** The playhead went back by more than this, or on by this much more than the time that passed: it was moved. */
+    /** The playhead went back by more than this, or on by this much more than the time since it last went on: it was moved. */
     static final long BACK_MS = 100, ON_MS = 300;
     /** From one sending on to the next, at first and at the most. */
     static final long REST_MS = 2000, LONGEST_REST_MS = 16_000;
@@ -40,7 +42,7 @@ public final class PlayingSeek {
     private static final long NEVER = Long.MIN_VALUE;
 
     private final long stepMs;
-    private long lastAt = NEVER, lastWant, sentAt, took, nextAt, rest;
+    private long lastAt = NEVER, lastWant, wentAt, sentAt, took, nextAt, rest;
     private boolean sending, waits, refused;
     private float pace = 1, asked;
 
@@ -85,8 +87,9 @@ public final class PlayingSeek {
      */
     public long tick(long now, long want, long pos, boolean loading, boolean ended, long end, float speed) {
         boolean begins = lastAt == NEVER;
-        long step = want - lastWant, gone = begins ? 0 : SpeedSpan.mediaRound(speed, now - lastAt);
+        long step = want - lastWant, gone = begins ? 0 : SpeedSpan.mediaRound(speed, now - wentAt);     // at a seam it stands, then leaps
         lastAt = now;
+        if (begins || step != 0) wentAt = now;
         lastWant = want;
         long late = SpeedSpan.editorRound(speed, want - pos);
         if (begins || step < -BACK_MS || step > gone + ON_MS) {
@@ -115,7 +118,7 @@ public final class PlayingSeek {
             sent(now);
             return want;
         }
-        waits = late < -(waits ? NEAR_MS : WAIT_MS);
+        waits = late < -(waits || now - wentAt >= STANDS_MS ? NEAR_MS : WAIT_MS);
         pace = waits ? 1 : paceFor(late);
         if (late <= JUMP_MS || now < nextAt) return STAY;
         if (end - want <= SpeedSpan.mediaRound(speed, 2 * took)) return STAY;      // it would be over, or nearly: better late

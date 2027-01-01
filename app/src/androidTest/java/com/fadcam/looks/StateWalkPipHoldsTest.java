@@ -83,8 +83,11 @@ public final class StateWalkPipHoldsTest {
                 long went = w.at(at[1]).clock - w.at(at[0]).clock;
                 int before = StateWalkPipPhotoTest.looks(w, 0, at[0], m -> m.loud.containsKey(c)), all = StateWalkPipPhotoTest.looks(w, at[0] + 600, at[1], m -> true),
                         heard = StateWalkPipPhotoTest.looks(w, at[0] + 600, at[1], m -> m.loud.containsKey(c));
-                long last = at[0];
+                // Behind the standing playhead it may play on until it is there; beyond it nothing is heard.
+                int beyond = StateWalkPipPhotoTest.looks(w, at[0] + 600, at[1], m -> m.loud.containsKey(c) && m.off.get(c) > 100);
+                long last = at[0], most = Long.MIN_VALUE;
                 int again = 0;
+                for (Moment m : w.moments) if (m.wall >= at[0] + 600 && m.wall <= at[1] && m.loud.containsKey(c)) most = Math.max(most, m.off.get(c));
                 for (Moment m : w.moments) if (m.wall >= at[0] && m.wall <= at[1] && m.loud.containsKey(c)) last = m.wall;
                 for (Sent s : w.sent) if (s.clip == c && s.wall >= at[0]) again++;
                 List<Long> off = new ArrayList<>();
@@ -92,10 +95,10 @@ public final class StateWalkPipHoldsTest {
                 Collections.sort(off);
                 long middle = off.isEmpty() ? -1 : off.get(off.size() / 2);
                 h.look.info("the film hangs for " + (at[1] - at[0]) + " ms, the playhead goes on by " + went + " ms; the small film was heard in " + before + " looks before, last "
-                        + (last - at[0]) + " ms into it, after 600 ms in " + heard + " of " + all + " looks; sent " + again + " times from then on; after it off by " + middle + " ms, of " + off.size() + " looks");
+                        + (last - at[0]) + " ms into it, after 600 ms in " + heard + " of " + all + " looks, beyond the playhead by more than 100 ms in " + beyond + (most == Long.MIN_VALUE ? "" : " (at most " + most + " ms)") + "; sent " + again + " times from then on; after it off by " + middle + " ms, of " + off.size() + " looks");
                 if (went > 700) throw new AssertionError("NOT TRIED: the film went on by " + went + " ms");
                 if (before < 4 || all < 20) throw new AssertionError("NOT TRIED: heard in " + before + " looks before, " + all + " looks in it");
-                if (heard > all / 20) throw new AssertionError("it is heard over the standing film in " + heard + " of " + all + " looks");
+                if (beyond > 0) throw new AssertionError("it is heard beyond the standing playhead in " + beyond + " of " + all + " looks, by up to " + most + " ms");
                 if (middle < 0) throw new AssertionError("it does not go on with the film");
                 if (middle > 150) throw new AssertionError("after it, it is off by " + middle + " ms");
             });

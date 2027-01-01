@@ -276,7 +276,7 @@ public final class StateWalkPipWaitsTest {
                         Sent s = new Sent();
                         s.wall = SystemClock.uptimeMillis();
                         s.clock = clock();
-                        s.clip = clips.get(p);
+                        s.clip = holds(p);     // it may have been given the next small film since the last look
                         s.to = is.positionMs;
                         s.want = s.clip.overlaySourceMsAt(s.clock);
                         s.loading = known.get(p) == Player.STATE_BUFFERING;     // told before the new state is
@@ -294,6 +294,14 @@ public final class StateWalkPipWaitsTest {
             m.state.put(c, p.getPlaybackState());
             m.pace.put(c, p.getPlaybackParameters().speed);
             if (p.isPlaying()) m.off.put(c, p.getCurrentPosition() - c.overlaySourceMsAt(m.clock));
+        }
+
+        /** The small film this player holds at this moment. */
+        private Clip holds(ExoPlayer p) {
+            if (p == Look.get(layer, "player")) return (Clip) Look.get(layer, "active");
+            Object[] more = (Object[]) Look.get(layer, "extraLive");
+            if (more != null) for (Object e : more) if (e != null && p == Look.get(e, "player") && Look.get(e, "clip") != null) return (Clip) Look.get(e, "clip");
+            return clips.get(p);
         }
 
         private static void heard(ExoPlayer p, Clip c, Moment m) {

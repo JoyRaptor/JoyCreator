@@ -209,6 +209,65 @@ public class PlayingSeekTest {
             f.run(3000);
             check("...and goes on with the playhead, not sent anew, at its own speed", f.plays && f.sent == 0 && f.waited == 1 && f.has == 1 && Math.abs(f.late) <= 150, f.toString());
         }
+        {   // the film under it hangs: heard beyond the standing playhead is wrong, catching up with it is not
+            Film f = new Film(60, 60, 60_000, 1);
+            f.run(2000);
+            f.clockRuns = false;
+            f.run(600);
+            check("level as the playhead comes to stand: after 0.6 s it stands too, 0.3 s ahead at the most", !f.plays && f.pos - f.want <= 300 && f.sent == 0, "ahead by " + (f.pos - f.want) + "; " + f);
+            double at = f.pos;
+            f.run(3000);
+            check("...and stays there", f.pos == at && !f.plays && f.sent == 0, f.toString());
+            f.clockRuns = true;
+            f.run(3000);
+            check("...until the playhead goes on", f.plays && f.sent == 0 && Math.abs(f.late) <= 150 && f.has == 1, f.toString());
+            Film g = new Film(1400, 60, 60_000, 1);
+            g.run(1700);
+            g.clockRuns = false;
+            double behind = g.want - g.pos, most = 0;
+            boolean played = g.plays;
+            for (int i = 0; i < 180; i++) { g.tick(); if (g.plays) most = Math.max(most, g.pos - g.want); }
+            check("1.3 s late as the playhead comes to stand: it plays on until it is there, and no further than 0.1 s", played && behind > 1000 && Math.abs(g.pos - g.want) <= 100 && most <= 100 && !g.plays && g.sent == 0,
+                    "was behind by " + behind + ", played up to " + most + " beyond; " + g);
+        }
+        {   // at a seam the playhead stands while the next clip comes, then leaps by the time that passed (run 53163015816: 0.6 s)
+            for (long stands : new long[]{300, 400, 600, 1000, 2000}) for (boolean late : new boolean[]{false, true}) {
+                Film f = new Film(late ? 1400 : 60, 4700, 60_000, 1);
+                f.run(late ? 1700 : 2000);
+                f.clockRuns = false;
+                f.run(stands);
+                f.want += stands + 100;
+                f.clockRuns = true;
+                f.run(8000);
+                check("the playhead stands for " + stands + " ms, then leaps to where it should be" + (late ? ", the small film still late" : "") + ": not loaded anew, in step again",
+                        f.sent == 0 && Math.abs(f.late) <= 150 && f.has == 1, f.toString());
+            }
+            Film g = new Film(60, 300, 60_000, 1);
+            g.run(2000);
+            g.clockRuns = false;
+            g.run(300);
+            g.want += 5000;
+            g.clockRuns = true;
+            g.tick();
+            check("it stands for 300 ms and is then moved by 5 s: sent at once", g.sent == 1, g.toString());
+            g = new Film(60, 300, 60_000, 1);
+            g.run(2000);
+            g.clockRuns = false;
+            g.run(600);
+            g.want -= 1000;
+            g.clockRuns = true;
+            g.tick();
+            check("it stands and is then moved back: sent at once", g.sent == 1, g.toString());
+            g = new Film(60, 300, 120_000, 1);
+            for (int i = 0; i < 40; i++) {      // a slow machine: it stands for 200 ms and leaps by 200, again and again
+                g.clockRuns = false;
+                g.run(192);
+                g.want += 192;
+            }
+            g.clockRuns = true;
+            g.run(2000);
+            check("a playhead that goes in steps of 0.2 s: never sent, never waits", g.sent == 0 && g.waited == 0 && Math.abs(g.late) <= 150, g.toString());
+        }
         {   // moved while it loads, and while it plays
             for (long by : new long[]{-900, 4000, -200, 700}) for (long after : new long[]{400, 4000}) {
                 Film f = new Film(1000, 300, 60_000, 1);

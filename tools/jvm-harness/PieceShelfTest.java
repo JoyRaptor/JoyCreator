@@ -146,6 +146,20 @@ public class PieceShelfTest {
         Files.write(rec.toPath(), stopped(true, 1, 5.9, 0.2, 5700));      // 3 pieces of 3.8 s and a picture at 11.4 s
         check("the end that is put back is the film's own: " + length(rec) / 1000 + " ms", length(rec) == 11_400_000L);
 
+        // CAP-lengthback: what the app said of such a film before the mend is the mark of a clip it cut
+        Files.write(rec.toPath(), stopped(true, 1, 4, 0.2));              // said 4.1 s (0.2 s by the picture's clock)
+        FilmPieces took = PieceScan.of(rec);
+        OldFilmLength back = OldFilmLength.from(took);
+        check("a clip cut by the short reading is known", back != null && back.cut(4106) && back.trueMs == took.durationUs / 1000);
+        check("one trimmed by hand, and one at its film's end, are not", back != null && !back.cut(4000) && !back.cut(back.trueMs));
+        check("nor one that runs past its film's end, or was brought there by a true cut: there is no end to put back", back != null
+                && !back.cut(back.trueMs + 2000) && !back.cut(TwoReadings.agreed(back.trueMs, back.trueMs + 80, true, 300)));
+        OldFilmLength listed = OldFilmLength.from(new PieceShelf(kept).of(rec));
+        listed = OldFilmLength.from(new PieceShelf(kept).of(rec));         // the second from the kept list
+        check("it is kept with the list", listed != null && listed.cut(4106) && listed.trueMs == back.trueMs);
+        Files.write(rec.toPath(), stopped(true, 1, 0, 0));
+        check("a silent take read too long, and one with several last pictures, were cut by nobody", OldFilmLength.from(PieceScan.of(rec)) == null);
+
         // Two readings before a clip is cut: right, wrong, none, late, and a film somebody is writing
         long now = 1_000_000;
         long[] rest = {500, now - 60_000}, fresh = {500, now - 2000}, more = {900, now - 60_000};
@@ -167,8 +181,9 @@ public class PieceShelfTest {
         Files.write(rec.toPath(), film);
         FilmPieces x = PieceScan.of(rec);
         long from = x.startUs[x.count - 1];
+        OldFilmLength back = OldFilmLength.from(x);
         check(what + ": " + x.durationUs / 1000 + " ms, really " + us / 1000 + "; its last piece from " + from / 1000,
-                Math.abs(x.durationUs - us) <= 40 && from == 6_000_000L && OldFilmLength.from(x) == null);
+                Math.abs(x.durationUs - us) <= 40 && from == 6_000_000L && (back == null || !back.cut(us / 1000)));
     }
 
     /** Three pieces of 2 s of picture, then one of {@code pictures} (the last lists 0) with the sound that was still to come. */
@@ -272,7 +287,7 @@ public class PieceShelfTest {
         long t = System.nanoTime();
         FilmPieces x = PieceScan.of(f);
         System.err.println((System.nanoTime() - t) / 1000000 + " ms");
-        System.out.println(x.count + " " + x.durationUs + " " + x.ticks + " " + x.oldDurationUs);
+        System.out.println(x.count + " " + x.durationUs + " " + x.ticks + " " + x.oldDurationUs + " " + x.shortUs);
         for (int i = 0; i < x.count; i++) System.out.println(x.at[i] + " " + x.bytes[i] + " " + x.startUs[i] + " " + x.lengthUs[i]);
     }
 }

@@ -62,7 +62,7 @@ public class RecordingService extends Service {
         FLog.w("RecordingService", "the film is not closed after two minutes: the service no longer waits for it");
         closed();
     };
-    private final Runnable tooLate = () -> dropNext(R.string.camera_resources_cooldown);
+    private final Runnable tooLate = () -> dropNext(R.string.record_refused_still_saving);
     @Nullable private CameraWork work;
     /** What is said while the last take's film is being closed; null when none is. Till then Android must not end the app. */
     @Nullable private volatile Notification closing;

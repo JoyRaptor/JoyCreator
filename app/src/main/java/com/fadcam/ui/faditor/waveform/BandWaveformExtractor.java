@@ -62,7 +62,7 @@ public class BandWaveformExtractor {
 
     private static final String TAG = "BandWaveformExtractor";
     private static final int HOP = 128;          // samples per envelope frame (~345 fps @ 44.1k)
-    private static final int CACHE_VERSION = 2;   // 2: songs once misread are read again (DecodedSound.stillHolds)
+    private static final int CACHE_VERSION = 3;   // 3: holes in a film's sound are kept; 2: songs once misread are read again (DecodedSound.stillHolds)
 
     /** endMs sentinel meaning "to the end of the source". */
     public static final long FULL_END = Long.MAX_VALUE;
@@ -606,7 +606,7 @@ public class BandWaveformExtractor {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             int sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            DecodedSound sound = new DecodedSound(fmt);
+            DecodedSound sound = new DecodedSound(fmt).inTime(context, uri);
             long gateStartUs = Math.round(gateStartSample * 1_000_000.0 / sampleRate);
             if (gateStartUs > 0) {
                 extractor.seekTo(Math.max(0, gateStartUs - PREROLL_MS * 1000L),
@@ -783,7 +783,7 @@ public class BandWaveformExtractor {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             int sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            DecodedSound sound = new DecodedSound(fmt);
+            DecodedSound sound = new DecodedSound(fmt).inTime(context, uri);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
             if (startUs > 0) {
@@ -1039,7 +1039,7 @@ public class BandWaveformExtractor {
         if (!f.exists()) return null;
         try (DataInputStream in = new DataInputStream(
                 new java.io.BufferedInputStream(new FileInputStream(f)))) {
-            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), CACHE_VERSION, 1)) return null;
+            if (!DecodedSound.stillInTime(context, uri, f, in.readInt(), CACHE_VERSION, 1)) return null;
             long durationMs = in.readLong();
             long startOffsetMs = in.readLong();
             float envRate = in.readFloat();

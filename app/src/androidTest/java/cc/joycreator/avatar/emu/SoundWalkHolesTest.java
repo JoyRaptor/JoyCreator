@@ -107,8 +107,8 @@ public final class SoundWalkHolesTest {
         return made;
     }
 
-    /** The silent film's pictures, and this of the sound: pieces go eight at a time, as one of the encoder's buffers held. */
-    private static Made film(SoundWalkRig w, String name, File silent, MediaFormat f, List<byte[]> pieces, boolean eights, Lost lost) throws Exception {
+    /** The silent film's pictures, and this of the sound: pieces are lost eight at a time, as one of the encoder's buffers held; {@code bunch} are stamped at once. */
+    private static Made film(SoundWalkRig w, String name, File silent, MediaFormat f, List<byte[]> pieces, int bunch, Lost lost) throws Exception {
         Made m = new Made(name);
         m.file = new File(w.app.getFilesDir(), "TEST_holes_" + name.replace(' ', '_') + ".mp4");
         MediaMuxer mux = new MediaMuxer(m.file.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
@@ -127,7 +127,7 @@ public final class SoundWalkHolesTest {
         for (int k = 0; k < pieces.size(); k++) {
             int first = k - k % 8;
             if (lost.at(first * (double) PIECE / RATE)) { m.missing += PIECE / (double) RATE; continue; }
-            long us = eights ? first * (long) PIECE * 1_000_000L / RATE + k % 8 * 3000L : k * (long) PIECE * 1_000_000L / RATE;
+            long us = (k - k % bunch) * (long) PIECE * 1_000_000L / RATE + k % bunch * (bunch > 8 ? 400L : 3000L);
             m.piece.add(k);
             m.us.add(us);
             info.set(0, pieces.get(k).length, us, MediaCodec.BUFFER_FLAG_KEY_FRAME);
@@ -160,20 +160,40 @@ public final class SoundWalkHolesTest {
         List<byte[]> pieces = new ArrayList<>();
         MediaFormat f = sound(pieces);
         List<Made> l = new ArrayList<>();
-        l.add(film(w, "no holes", silent, f, pieces, false, t -> false));
-        l.add(film(w, "many small holes", silent, f, pieces, false, t -> t % 2 >= 0.3 && t % 2 < 0.47));
-        l.add(film(w, "one large hole", silent, f, pieces, false, t -> t >= 7.2 && t < 7.65));
-        l.add(film(w, "stamped in eights", silent, f, pieces, true, t -> t % 2 >= 0.3 && t % 2 < 0.47));
+        l.add(film(w, "no holes", silent, f, pieces, 1, t -> false));
+        l.add(film(w, "many small holes", silent, f, pieces, 1, t -> t % 2 >= 0.3 && t % 2 < 0.47));
+        l.add(film(w, "one large hole", silent, f, pieces, 1, t -> t >= 7.2 && t < 7.65));
+        l.add(film(w, "stamped in eights", silent, f, pieces, 8, t -> t % 2 >= 0.3 && t % 2 < 0.47));
+        return l;
+    }
+
+    /** The same film with no holes, its sound stamped so many pieces at once. */
+    static List<Made> bunches(SoundWalkRig w, int... at) throws Exception {
+        File silent = new File(w.app.getFilesDir(), "TEST_holes_silent.mp4");
+        StateWalkFilmMaker.make(silent, FPS, SECONDS * FPS, false, i -> i >= FPS && i % FPS < FPS / 5 ? 220 : 0);
+        List<byte[]> pieces = new ArrayList<>();
+        MediaFormat f = sound(pieces);
+        List<Made> l = new ArrayList<>();
+        for (int n : at) l.add(film(w, n == 1 ? "one by one" : n + " at once", silent, f, pieces, n, t -> false));
         return l;
     }
 
     /** Each click by its pitch: second -> sample it begins at. */
     static TreeMap<Integer, Integer> clicks(double[] x, int rate) {
         TreeMap<Integer, Integer> at = new TreeMap<>();
+        for (int[] c : every(x, rate, rate / 5)) if (!at.containsKey(c[0])) at.put(c[0], c[1]);
+        return at;
+    }
+
+    static List<int[]> every(double[] x, int rate) { return every(x, rate, rate / 20); }
+
+    /** All clicks in their order, {second, sample it begins at}, with so much quiet before each. */
+    private static List<int[]> every(double[] x, int rate, int quiet) {
+        List<int[]> at = new ArrayList<>();
         int last = -rate;
         for (int i = 0; i < x.length; i++) {
             if (Math.abs(x[i]) < 0.12) continue;
-            if (i - last > rate / 5) {
+            if (i - last > quiet) {
                 int n = rate / 50, best = -1;
                 double most = 0;
                 for (int s = 1; s < SECONDS && i + n <= x.length; s++) {
@@ -185,7 +205,7 @@ public final class SoundWalkHolesTest {
                     }
                     if (Math.hypot(re, im) > most) { most = Math.hypot(re, im); best = s; }
                 }
-                if (best > 0 && !at.containsKey(best)) at.put(best, i);
+                if (best > 0) at.add(new int[]{best, i});
             }
             last = i;
         }

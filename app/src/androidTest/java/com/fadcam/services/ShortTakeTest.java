@@ -43,7 +43,7 @@ public class ShortTakeTest {
     private TakeTrouble t;
 
     @Before public void ready() {
-        t = new TakeTrouble();          // the old recorder alone: ours has its own rules
+        t = new TakeTrouble();
         EngineWait.picturesLateForTest = true;
         EngineWait.slowForTestMs = 200;         // few pictures: an encoder nobody empties takes only so many
     }
@@ -72,6 +72,9 @@ public class ShortTakeTest {
 
     /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
     @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
+
+    /** Our camera recorder as it is today: what it counted no picture in goes, with seconds of sound in the file. */
+    @Test public void noPictureEndsInTimeOurs() throws Exception { noPictureEndsInTime(false); }
 
     /** The old recorder: no piece of sound goes missing between its encoder and the file, in a short take and a long one. */
     @Test public void everySoundIsWrittenOrNamed() throws Exception {

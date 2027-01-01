@@ -276,30 +276,46 @@ public final class StateWalkPipOpensTest {
     @Test public void aPreviewThatCannotDrawLeavesIt() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-never-drawn")) {
             h.open(StateWalkMaskHand.film("small never drawn", 1000));
-            @SuppressWarnings("unchecked") java.util.Map<String, Integer> programs = (java.util.Map<String, Integer>) Look.get(composite(h), "pipPrograms");
-            Clip c = small("card", 0, 1000);
-            Look.main(() -> h.project().getTimeline().addOverlayClip(c));
-            Look.call(h.a, "refreshOverlayPreview");
-            boolean taken = false;
-            // Noted as FxPreviewTextureView.pipProgramFor notes a refused program; again and again, for the composite forgets it as it starts.
-            for (int i = 0; i < 400 && !taken; i++) {
-                programs.put(REFUSED, 0);
-                if (i == 200) h.playhead(200);
-                Look.sleep(50);
-                taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
-            }
-            programs.put(REFUSED, 0);
-            Look.sleep(4000);
-            if (!taken || !Integer.valueOf(0).equals(programs.get(REFUSED))) throw new AssertionError("the composite did not take the picture, or drew after all: " + programs);
-            for (int i = 0; i < 2; i++) {
-                if (i == 1) h.playhead(500);
-                Look.sleep(1500);
-                Bitmap b = h.glance();
-                h.save(b, "never-drawn-" + i);
-                int at = b.getPixel((int) (W * 0.42), (int) (H * 0.6));
-                h.look.step("never-drawn-" + i, () -> { if (far(at, StateWalkMaskHand.BLUE) < 40) throw new AssertionError("the picture is gone, refused programs " + programs); });
+            FaditorEditorActivity before = h.a;
+            java.util.concurrent.atomic.AtomicBoolean end = new java.util.concurrent.atomic.AtomicBoolean(), drew = new java.util.concurrent.atomic.AtomicBoolean();
+            // Noted as FxPreviewTextureView.pipProgramFor notes a refused program, from Studio's first moment on: the composite forgets it as it starts.
+            Thread refuses = new Thread(() -> {
+                java.util.Map<String, Integer> programs = null;
+                while (!end.get()) {
+                    if (programs == null) {
+                        android.app.Activity now = Look.resumed();
+                        View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
+                        if (v == null) { Look.sleep(5); continue; }
+                        programs = programs(v);
+                    }
+                    Integer is = programs.get(REFUSED);
+                    if (is == null) programs.put(REFUSED, 0); else if (is != 0) drew.set(true);
+                    Look.sleep(1);
+                }
+            });
+            refuses.start();
+            try {
+                h.open(project("card", 1000, 0, 1000));
+                Look.sleep(4000);
+                boolean taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
+                h.look.info("never drawn: the composite has the picture: " + taken + ", it was quicker than the refusal: " + drew.get() + ", programs " + programs((View) composite(h)));
+                if (!taken || drew.get()) throw new AssertionError("NOT TRIED: the composite did not take the picture, or drew it before it was refused");
+                for (int i = 0; i < 2; i++) {
+                    if (i == 1) h.playhead(500);
+                    Look.sleep(1500);
+                    Bitmap b = h.glance();
+                    h.save(b, "never-drawn-" + i);
+                    int at = b.getPixel((int) (W * 0.42), (int) (H * 0.6));
+                    h.look.step("never-drawn-" + i, () -> { if (far(at, StateWalkMaskHand.BLUE) < 40) throw new AssertionError("the picture is gone"); });
+                }
+            } finally {
+                end.set(true);
+                refuses.join(5000);
             }
             h.end();
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, Integer> programs(View composite) { return (java.util.Map<String, Integer>) Look.get(composite, "pipPrograms"); }
 }

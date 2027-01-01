@@ -291,7 +291,11 @@ public final class StateWalkSmallCapsLineTest {
                 View drawer = (View) Look.get(h.a, "objectDrawer");
                 h.look.tap((View) Look.get(drawer, "moreHint"));        // the chip stands lower than the drawer opens
                 // By its shown word: the cross at the top is called Done too.
-                View done = h.look.waitFor("the word Done", v -> v instanceof TextView && "Done".contentEquals(((TextView) v).getText()), 4000);
+                // In the drawer only: other parts of Studio hold one too.
+                View[] chip = {null};
+                Look.main(() -> chip[0] = Look.firstIn(drawer, v -> v instanceof TextView && "Done".contentEquals(((TextView) v).getText())));
+                View done = chip[0];
+                if (done == null) throw new AssertionError("the drawer has no Done chip");
                 Look.main(() -> done.requestRectangleOnScreen(new android.graphics.Rect(0, 0, done.getWidth(), done.getHeight()), true));
                 Look.sleep(500);
                 h.look.shot("done-" + (i + 1));

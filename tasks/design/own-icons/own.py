@@ -53,10 +53,15 @@ PAW = (G('<ellipse cx="0" cy="0" rx="2.1" ry="2.9" fill="currentColor"/>', 'tran
 FOLDER = 'M2.2 6 Q2.2 3.8 4.4 3.8 H8.6 Q9.6 3.8 10.2 4.6 L11.4 6.2 H19.6 Q21.8 6.2 21.8 8.4'
 CORNER = S('M3.6 8.8 V6 Q3.6 3.6 6 3.6 H8.8', 2.8)
 OUT = S('M9.2 9.2 L4.4 4.4', 2.6) + P('M3 3 H9.4 L3 9.4Z', soft=1)
-# The clapper: always OPEN, its arm deep and round at the hinge, thick stripes leaning back (owner, 2027-01-01).
-ARM = (P('M4.6 4.2 H21 Q21.9 4.2 21.9 5.1 V8.1 Q21.9 9 21 9 H4.2 Q1.8 9 1.8 6.8 Q1.8 4.2 4.6 4.2Z', soft=0)
-       + ''.join(P('M%g 3.6 H%g L%g 9.6 H%gZ' % (x, x + 2.2, x + 5.4, x + 3.2), True, 0) for x in (4.5, 9.9, 15.3)))
-CLAP = turn(ARM, -9, 2, 9) + R(1.8, 10.3, 20.2, 11.3, 2.8)
+# The clapper (owner, 2027-01-01): the top of the plain film clapper as he circled it, kept whole (round upper left,
+# square upper right, three wide slots leaning back that stop short of the lower edge), only swung OPEN.
+# Below it the rooms' own box with our own play, film holes and arrow, letter for letter as he picked them.
+ARM = P('M4 3.1 H5 L7 7.1 H10 L8 3.1 H10 L12 7.1 H15 L13 3.1 H15 L17 7.1 H20 L18 3.1 H22 V8 Q22 8.5 21.5 8.5 H2.5 Q2 8.5 2 8 V5.1 A2 2 0 0 1 4 3.1Z', soft=0)
+CLAP_ARM = turn(ARM, -7, 2, 8.5)
+BOX = P('M4.1,9.6L19.9,9.6Q22,9.6 22,11.7L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,11.7Q2,9.6 4.1,9.6Z', soft=0)
+STUDIO_BOX = P('M4.1,9.6L19.9,9.6Q22,9.6 22,11.7L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,11.7Q2,9.6 4.1,9.6ZM10.1,12L10.1,16.8L14.4,14.4ZM17.9,18.2Q17.5,18.2 17.5,18.6L17.5,19.45Q17.5,19.85 17.9,19.85L19.3,19.85Q19.7,19.85 19.7,19.45L19.7,18.6Q19.7,18.2 19.3,18.2ZM13.5,18.2Q13.1,18.2 13.1,18.6L13.1,19.45Q13.1,19.85 13.5,19.85L14.9,19.85Q15.3,19.85 15.3,19.45L15.3,18.6Q15.3,18.2 14.9,18.2ZM9.1,18.2Q8.7,18.2 8.7,18.6L8.7,19.45Q8.7,19.85 9.1,19.85L10.5,19.85Q10.9,19.85 10.9,19.45L10.9,18.6Q10.9,18.2 10.5,18.2ZM4.7,18.2Q4.3,18.2 4.3,18.6L4.3,19.45Q4.3,19.85 4.7,19.85L6.1,19.85Q6.5,19.85 6.5,19.45L6.5,18.6Q6.5,18.2 6.1,18.2Z', soft=0)
+SEND_BOX = P('M4.1,9.6L19.9,9.6Q22,9.6 22,11.7L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,16.8L13.7,16.8L12.37,18.12L14,19.75L18.2,15.55L14,11.35L12.37,12.98L13.7,14.3L2,14.3L2,11.7Q2,9.6 4.1,9.6Z', soft=0)
+CLAP = CLAP_ARM + BOX
 HOME = P('M12 3.6 L20.8 11.2 H18.8 V19.2 Q18.8 20.4 17.6 20.4 H6.4 Q5.2 20.4 5.2 19.2 V11.2 H3.2Z', soft=1.8)
 COG = ''.join(turn(R(9.8, 1.6, 4.4, 20.8, 1.5), a) for a in (0, 45, 90, 135)) + C(12, 12, 7.9) + C(12, 12, 3.3, True)
 TXT = [(4.2, 18), (9.2, 11), (14.2, 18), (19.2, 11)]
@@ -183,8 +188,8 @@ SPIN = S('M2.9 10 Q3.2 3.4 9.4 3.1', 2.5) + P('M9 1.3 L13 3.2 L9.2 5.4Z', soft=.
 PALETTE = 'M 11.6 2.8 C 15.8 2.2 20.6 4.6 21.2 9 C 21.6 11.6 20.2 13.2 18.2 13.6 C 16.4 14 15.4 15 15.6 16.8 C 15.9 19.4 14 21.2 11.2 21.3 C 6.6 21.4 2.8 17.8 2.7 12.8 C 2.6 7.6 6.4 3.5 11.6 2.8 Z M 5.64 16.02 A 3 2.3 -35 1 0 10.56 12.58 A 3 2.3 -35 1 0 5.64 16.02 Z'
 SHINE = R(10.9, .9, 2.2, 3.6, 1.1)
 ICONS.update({
-    'ic_export_video': CLAP + S('M7.4 15.9 L10.6 18.9 L16.6 12.9', 2.5, True),
-    'ic_video_placeholder': CLAP + P('M9.3 12.6 L15.4 16 L9.3 19.3Z', True, 1.2),
+    'ic_export_video': CLAP + S('M7.6 15.7 L10.7 18.6 L16.4 12.6', 2.5, True),
+    'ic_video_placeholder': CLAP + P('M9.2 11.9 V19.2 L15.7 15.55Z', True, 0),
     'ic_avc': R(1.8, 3.2, 20.4, 17.6, 3.2) + ''.join(R(x, y, 3.4, 2.3, .8, True) for x in (4.2, 10.3, 16.4) for y in (4.9, 16.8)) + P('M9.6 9.3 L14.9 12 L9.6 14.7Z', True, 1),
     'ic_focus_target': C(12, 12, 3.3) + ARCS + flip(ARCS),
     'ic_watermark': R(1.8, 3.6, 20.4, 16.8, 3.2) + P('M5.4 7 L9.4 9.3 L5.4 11.6Z', True, 1) + sparkle(16.2, 13.8, 4.9, True),
@@ -213,8 +218,8 @@ OURS = {
 }
 # The rooms' two clappers wear the same arm. Written into studiokit by build.py.
 KIT = {
-    'ic_room_studio': CLAP + P('M10.2 12 L14.8 14.4 L10.2 16.8Z', True, 1) + ''.join(R(x, 18.1, 3.4, 2, .7, True) for x in (4.2, 10.2, 16.2)),
-    'ic_send_to_studio': CLAP + R(0, 14.9, 13, 2.2, 0, True) + S('M12.4 12.7 L16.4 16 L12.4 19.3', 2.2, True) + R(10, 14.9, 5.6, 2.2, 0, True),
+    'ic_room_studio': CLAP_ARM + STUDIO_BOX,
+    'ic_send_to_studio': CLAP_ARM + SEND_BOX,
 }
 # Names still used by a screen that stays. The rest of the 128 leave with their screens and are not drawn.
 # ic_close and ic_draw_edit are in the floating recorder: a branch of their own.

@@ -21,11 +21,28 @@ import java.util.concurrent.Callable;
 final class TakeTrouble {
     private static final String TAG = "TakeTrouble";
     final TakeRig rig = new TakeRig();
+    private boolean small;
     private final boolean split = rig.prefs.isVideoSplittingEnabled();
     private final int splitMb = rig.prefs.getVideoSplitSizeMb();
     private final String place = rig.prefs.getStorageMode(), folder = rig.prefs.getCustomStorageUri();
 
+    /**
+     * A quarter of the screen to film. The emulator draws and encodes in software: with the webcam's film beside the whole screen it
+     * stands still for seconds, and then Android's own sound encoders break by themselves, on joy-creator too.
+     */
+    void smallScreen() {
+        if (!rig.emulator) return;
+        small = true;
+        rig.shell("wm size 540x1140");
+        rig.shell("wm density 220");
+        SystemClock.sleep(3000);
+    }
+
     void back() {
+        if (small) {
+            rig.shell("wm size reset");
+            rig.shell("wm density reset");
+        }
         if (rig.emulator) {
             allow("CAMERA", true);
             allow("RECORD_AUDIO", true);

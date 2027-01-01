@@ -156,6 +156,11 @@ public class MediaProjectionHelper {
      * @param forceNoAudio If true, recording will start without audio even if mic is enabled.
      */
     public void startScreenRecording(int resultCode, Intent data, boolean forceNoAudio) {
+        startScreenRecording(resultCode, data, forceNoAudio, false);
+    }
+
+    /** @param fromWidget pressed on the hover widget */
+    public void startScreenRecording(int resultCode, Intent data, boolean forceNoAudio, boolean fromWidget) {
         FLog.d(TAG, "Starting ScreenRecordingService with resultCode=" + resultCode);
         
         if (data == null) {
@@ -169,6 +174,7 @@ public class MediaProjectionHelper {
             serviceIntent.setAction(Constants.INTENT_ACTION_START_SCREEN_RECORDING);
             serviceIntent.putExtra("resultCode", resultCode);
             serviceIntent.putExtra(Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, forceNoAudio);
+            serviceIntent.putExtra(Constants.EXTRA_SCREEN_RECORDING_FROM_WIDGET, fromWidget);
             
             // CRITICAL: Copy the exact data from permission request
             // MediaProjectionManager.getMediaProjection() needs this exact intent structure

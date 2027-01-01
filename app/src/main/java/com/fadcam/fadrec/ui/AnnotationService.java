@@ -1750,7 +1750,8 @@ public class AnnotationService extends Service {
                     android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
             Intent intent = new Intent(this, TransparentPermissionActivity.class)
                     .putExtra(TransparentPermissionActivity.EXTRA_START_HERE, true)
-                    .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, !sound);
+                    .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, !sound)
+                    .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FROM_WIDGET, true);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
             if (title != null) {
@@ -3642,6 +3643,10 @@ public class AnnotationService extends Service {
                     try {
                         com.fadcam.fadrec.ScreenRecordingState oldState = recordingState;
                         recordingState = com.fadcam.fadrec.ScreenRecordingState.valueOf(stateStr);
+                        // While its film is closed nothing records: Record is there again, and the recorder keeps the press.
+                        if (recordingState == com.fadcam.fadrec.ScreenRecordingState.STOPPING) {
+                            recordingState = com.fadcam.fadrec.ScreenRecordingState.NONE;
+                        }
                         FLog.d(TAG, "[BROADCAST] State updated: " + oldState + " -> " + recordingState);
 
                         // Handle timer based on state changes
@@ -3677,6 +3682,15 @@ public class AnnotationService extends Service {
         // Use LocalBroadcastManager for guaranteed delivery on Android 12+
         LocalBroadcastManager.getInstance(this).registerReceiver(recordingStateReceiver, filter);
         FLog.d(TAG, "[BROADCAST] Recording state receiver registered via LocalBroadcastManager");
+        // Opened in the middle of a take, it would wait for the next change to know of it.
+        if (com.fadcam.utils.ServiceUtils.isServiceRunning(this, com.fadcam.fadrec.services.ScreenRecordingService.class)) {
+            try {
+                startService(new Intent(this, com.fadcam.fadrec.services.ScreenRecordingService.class)
+                        .setAction(com.fadcam.Constants.INTENT_ACTION_QUERY_SCREEN_RECORDING_STATE));
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "the recorder could not be asked how it is", e);
+            }
+        }
     }
 
 

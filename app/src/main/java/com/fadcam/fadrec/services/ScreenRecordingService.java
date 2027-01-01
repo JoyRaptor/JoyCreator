@@ -20,6 +20,7 @@ import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.ScreenRecordingState;
+import com.fadcam.fadrec.ui.AnnotationService;
 import com.fadcam.media.OldRecorder;
 import com.fadcam.media.RecorderSays;
 
@@ -139,6 +140,8 @@ public class ScreenRecordingService extends Service {
         if (SystemClock.elapsedRealtime() - nextAt > WAITS_MS) {
             RecorderSays.warn(this, R.string.record_refused_still_saving);
             drop();
+        } else if (again.getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FROM_WIDGET, false) && !AnnotationService.isRunning) {
+            drop();         // pressed on the widget, and the widget was closed after it
         } else if ((work == null || !work.leaving()) && !locked()) {
             forget();
             if (work == null) begin(again);

@@ -762,6 +762,85 @@ public final class SoundWalkBlendTest {
         w.check(through, what + ": it came to the blend");
     }
 
+    /** One play towards the cut, 5.5 to 8.9 s. {holds of 16 ms or more, longest of them in ms, real ms for half a second of film, ms to make the player}. */
+    private double[] turn(SoundWalkRig w, String what, boolean on) throws Exception {
+        SoundWalkRig.ui(() -> { w.timeline().getClip(1).setAudioMuted(!on); return null; });
+        w.goTo(4);
+        Emu.sleep(2500);
+        com.fadcam.ui.faditor.timeline.EditorTimelineView strip = w.strip();
+        List<String> held = new ArrayList<>();
+        long[] began = new long[1];
+        String[] who = {""};
+        double[] got = new double[4], from = new double[2], to = new double[2];   // {head ms, clock ms}
+        boolean[] run = {true}, made = new boolean[1];
+        android.view.Choreographer.FrameCallback[] next = new android.view.Choreographer.FrameCallback[1];
+        SoundWalkRig.ui(() -> {
+            next[0] = ns -> {
+                double head = strip.getPlayheadPositionMs();
+                if (head >= 5500 && from[1] == 0) { from[0] = head; from[1] = SystemClock.uptimeMillis(); }
+                if (head >= 8900 && to[1] == 0) { to[0] = head; to[1] = SystemClock.uptimeMillis(); }
+                if (run[0]) android.view.Choreographer.getInstance().postFrameCallback(next[0]);
+            };
+            android.view.Choreographer.getInstance().postFrameCallback(next[0]);
+            android.os.Looper.getMainLooper().setMessageLogging(line -> {
+                if (line.startsWith(">")) { began[0] = System.nanoTime(); who[0] = line; return; }
+                if (began[0] == 0) return;
+                double ms = (System.nanoTime() - began[0]) / 1e6;
+                if (who[0].contains("BlendHeadSound")) { made[0] = true; got[3] = Math.max(got[3], ms); return; }
+                if (from[1] == 0 || to[1] != 0 || ms < 16) return;
+                got[0]++;
+                got[1] = Math.max(got[1], ms);
+                held.add(String.format(Locale.US, "%04.0f ms at %.2f s %s", ms, strip.getPlayheadPositionMs() / 1000.0,
+                        who[0].replaceFirst("^>+ Dispatching to ", "").replaceAll("\\{[0-9a-f]+\\}|@[0-9a-f]+", "")));
+            });
+            return null;
+        });
+        w.tap(R.id.btn_play_pause);
+        boolean through = SoundWalkRig.until(60_000, () -> to[1] != 0);
+        SoundWalkRig.ui(() -> {
+            android.os.Looper.getMainLooper().setMessageLogging(null);
+            run[0] = false;
+            w.a.findViewById(R.id.btn_play_pause).performClick();
+            return null;
+        });
+        w.check(through, what + ": it came to the cut");
+        w.check(made[0] == on, what + ": a second sound was made: " + made[0]);
+        got[2] = (to[1] - from[1]) / (to[0] - from[0]) * 500;
+        java.util.Collections.sort(held, java.util.Collections.reverseOrder());
+        w.say(String.format(Locale.US, "TURN  %s: %.0f holds, longest %.0f ms, half a second of film took %.0f ms, the player made in %.0f ms; %s",
+                what, got[0], got[1], got[2], got[3], held.subList(0, Math.min(3, held.size()))));
+        return got;
+    }
+
+    /** With the second sound and without it (the second clip muted: then nothing of it is made), by turns in one process. */
+    @Test public void turnAbout() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-turn");
+        w.project();
+        File a = heard(w, "a", A, false), film = again(w, sized(w, a, "TEST_blend_a_large.mp4", 1080), "TEST_blend_long.mp4", 40, false);
+        try {
+            w.open(project(w, true, new Clip("one", Uri.fromFile(film), 0, 10_000, 328_000), new Clip("two", Uri.fromFile(film), 200_000, 210_000, 328_000)));
+            w.step("by turns", () -> {
+                turn(w, "first play, not counted", false);
+                double[][] sum = new double[2][4];
+                for (int i = 0; i < 12; i++) {
+                    int on = i % 4 == 0 || i % 4 == 3 ? 1 : 0;   // on off off on: what gets slower or faster meanwhile falls on both
+                    double[] g = turn(w, (on == 1 ? "ON " : "OFF") + " " + (i + 1), on == 1);
+                    sum[on][0] += g[0];
+                    sum[on][1] = Math.max(sum[on][1], g[1]);
+                    sum[on][2] += g[2] / 6;
+                    sum[on][3] = Math.max(sum[on][3], g[3]);
+                }
+                w.say(String.format(Locale.US, "TURN  all: ON %.0f holds, longest %.0f ms, half a second in %.0f ms, player at most %.0f ms; OFF %.0f holds, longest %.0f ms, half a second in %.0f ms",
+                        sum[1][0], sum[1][1], sum[1][2], sum[1][3], sum[0][0], sum[0][1], sum[0][2]));
+                w.check(sum[1][0] <= sum[0][0] * 1.25, "no more than a quarter more held moments");
+                w.check(sum[1][1] <= sum[0][1], "no longest hold beyond the other side's");
+            });
+        } finally {
+            w.end();
+            film.delete();
+        }
+    }
+
     @Test public void hitch() throws Exception {
         SoundWalkRig w = new SoundWalkRig("blend-hitch");
         w.project();

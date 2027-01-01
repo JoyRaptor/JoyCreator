@@ -71,10 +71,10 @@ class FoldersInTurnTest {
     private fun later() { clock += GonePass.STILL_MS + 1_000; look() }
 
     private var date = 1_792_000_000_000L
-    private fun put(f: File, paint: String) {
+    private fun put(f: File, paint: String, id: String = "jb-dino") {
         ZipOutputStream(ByteArrayOutputStream().also { bytes = it }).use { zip ->
             zip.putNextEntry(ZipEntry("document.json"))
-            zip.write("""{"version": 1,"id":"jb-dino","name":"Joy Brush"}""".toByteArray())
+            zip.write("""{"version": 1,"id":"$id","name":"Joy Brush"}""".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry("paint"))
             zip.write(paint.toByteArray())
@@ -168,6 +168,38 @@ class FoldersInTurnTest {
         use(x); look()
         assertEquals("theirs", ours())
         assertEquals(emptyList<String>(), beside(x))
+    }
+
+    /** FOLD-oldfolder: each drawing is counted as it is copied; one that could not be is told, and copied at the next visit. */
+    @Test fun theCopyingIntoAnotherFolderIsCountedAndGoesOn() {
+        val list = JSONObject(File(dir, "library.json").readText())
+        for (n in listOf("rex", "whale")) {
+            put(File(dir, "$n.joybrush"), "paint of $n", "jb-$n")
+            list.getJSONObject("drawings").put("$n.joybrush", JSONObject().put("name", n).put("created", 1L).put("docId", "jb-$n"))
+        }
+        File(dir, "library.json").writeText(list.toString())
+        look()
+        folder = y
+        var broken = true
+        jf = JoyFolder.open(object : FileJoyFs(y) {
+            override fun pickedAt() = 1L
+            override fun create(rel: String): java.io.OutputStream {
+                if (broken && "whale" in rel) throw java.io.IOException("no room")
+                return super.create(rel)
+            }
+        })
+        val told = ArrayList<String>()
+        val count = { DrawingLibrary.backfillFolderCopies(app, jf, dir) { at, of -> told += "$at of $of" } }
+        assertEquals("one is not over", 1, count())
+        assertEquals(listOf("1 of 3", "2 of 3", "3 of 3"), told)
+        broken = false
+        told.clear()
+        assertEquals("the next visit does the rest", 0, count())
+        assertEquals(listOf("1 of 1"), told)
+        assertEquals(3, y.list()!!.count { it.endsWith(".joybrush") })
+        told.clear()
+        assertEquals(0, count())
+        assertEquals("nothing is copied again", emptyList<String>(), told)
     }
 
     /** What the sync tool writes of the folder in use; made up here. */

@@ -10,6 +10,22 @@
     <string name="folder_setup_setting_up">Setting up your folder…</string>
     <string name="folder_setup_cant_write">Couldn\'t write to that folder. Pick one on your phone\'s storage or SD card.</string>
     <string name="folder_setup_copying">Copying your projects into the folder…</string>
+    <string name="folder_change_title">Use a different folder?</string>
+    <string name="folder_change_message">Your projects and drawings are copied to the new folder. Recordings, exports and clips stay in the old one. Keep the old folder.</string>
+    <string name="folder_change_yes">Choose the new folder</string>
+    <string name="folder_change_no">Stay with this one</string>
+    <string name="folder_change_hint">Pick the folder to use from now on.</string>
+    <string name="folder_copying_project">Copying project %1$d of %2$d: %3$s</string>
+    <string name="folder_copying_drawing">Copying drawing %1$d of %2$d</string>
+    <string name="folder_copying_supplies">Copying characters and fonts…</string>
+    <plurals name="folder_copying_left">
+        <item quantity="one">%1$d project still has to be copied into this folder. That goes on by itself.</item>
+        <item quantity="other">%1$d projects still have to be copied into this folder. That goes on by itself.</item>
+    </plurals>
+    <plurals name="folder_copying_not_over">
+        <item quantity="one">Not finished: %1$d project or drawing couldn\'t be copied yet. It is still safe inside the app, and the copying goes on by itself the next time the app opens.</item>
+        <item quantity="other">Not finished: %1$d projects and drawings couldn\'t be copied yet. They are still safe inside the app, and the copying goes on by itself the next time the app opens.</item>
+    </plurals>
     <string name="folder_setup_looking">Looking for projects in your folder…</string>
     <string name="folder_setup_new_saved_here">New recordings and exports will be saved in your Joy Creator folder.</string>
     <string name="folder_setup_finish_recording">Finish the recording that\'s running first, then try again.</string>

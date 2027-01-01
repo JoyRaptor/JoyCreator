@@ -483,6 +483,23 @@ object DrawingLibrary {
         cc.joycreator.joybrush.android.chrome.JbPopups.note(app, FolderCopyNotice.SENTENCE, cc.joycreator.joybrush.android.chrome.JbNoteKind.WARN)
     }
 
+    /** The copying of the drawings into a folder just chosen: number [at] of [of]. */
+    fun interface Copying {
+        fun step(at: Int, of: Int)
+    }
+
+    /**
+     * FOLD-oldfolder: a copy in the folder of every drawing that has none there, now. Returns how many still have none; the next
+     * visit to the lobby tries those again. Folder I/O: call on [JoyFolderHome.io].
+     */
+    @JvmStatic
+    fun copyAll(context: Context, told: Copying?): Int {
+        val dir = dir(context) ?: return 0
+        val jf = JoyFolderHome.open(context) ?: return synchronized(lock) { readIndex(dir).optJSONObject("drawings")?.length() ?: 0 }
+        separateSharedCopies(context, jf, dir)
+        return backfillFolderCopies(context, jf, dir, told)
+    }
+
     /**
      * Bring in drawings that are in the person's folder but not in the list: put back from Trash, copied in by hand,
      * or the whole folder after a reinstall. Folder I/O: call on [JoyFolderHome.io]. Returns how many came in.
@@ -869,7 +886,7 @@ object DrawingLibrary {
      * 2026-10-31: "My drawing"). Its own file, if the person's folder already has it, is remembered and left as it is;
      * otherwise it gets a new file under a free name. One that fails doesn't stop the others; the next sync tries again.
      */
-    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File) {
+    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File, told: Copying? = null): Int {
         val placed = HashMap<String, String>()
         val behind = ArrayList<String>()
         val missing = synchronized(lock) {
@@ -882,12 +899,15 @@ object DrawingLibrary {
                 entries.getJSONObject(k).optString("folderPath", "").isEmpty() && File(dir, k).isFile
             }.toList()
         }
-        for (file in missing) {
+        var without = 0
+        for ((n, file) in missing.withIndex()) {
+            told?.step(n + 1, missing.size)
             try {
                 val own = ownFileInFolder(jf, dir, file, zipDocId(FileInputStream(File(dir, file))))
                 if (own != null) { setFolderPath(dir, file, own); nameRecoveredAfter(dir, file, own) }
                 else mirrorFile(context, jf, dir, file, null)
             } catch (e: Throwable) {
+                without++
                 Log.w(TAG, "folder copy of $file not made; the next sync tries again", e)
             }
         }
@@ -903,15 +923,20 @@ object DrawingLibrary {
             first(jf, goneShelf(context, dir))
             here(jf, GONE_KIND)
         }
-        for ((file, rel) in placed) {
+        val again = placed.filter { (file, rel) ->
             val parent = Placement.parentOf(rel)
             val there = names.getOrPut(parent) {
                 try { jf.fs.list(parent).mapTo(HashSet()) { it.name } } catch (e: Exception) { null }
-            } ?: continue   // that folder can't be listed right now: say nothing about its drawings
-            if (file !in behind && (Placement.nameOf(rel) in there || file in seenHere)) continue
+            }
+            if (there == null) { without++; return@filter false }   // that folder can't be listed right now: say nothing about its drawings
+            file in behind || Placement.nameOf(rel) !in there && file !in seenHere
+        }.keys
+        for ((n, file) in again.withIndex()) {
+            told?.step(missing.size + n + 1, missing.size + again.size)
             try { mirrorFile(context, jf, dir, file, null, look = true) }
-            catch (e: Throwable) { Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
+            catch (e: Throwable) { without++; Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }
+        return without
     }
 
     /** FOLDER-delete: the list as [cc.joycreator.foldergone.GonePass] sees it. Null when this phone has no drawing folder. */

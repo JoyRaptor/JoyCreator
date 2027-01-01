@@ -131,6 +131,35 @@ public final class StudioMirror {
         if (p.contains(projectId)) p.edit().remove(projectId).apply();
     }
 
+    /**
+     * FOLD-oldfolder: the projects still without a copy in the folder chosen last. Apart from what a save owes: a project in
+     * here was not worked on. Written down before the folder changes, so a copying cut short goes on at the next start.
+     */
+    private static final String MOVING_PREFS = "joy_folder_moving";
+
+    /** Just before {@code tree} becomes the folder. */
+    public static void folderChanges(Context context, Uri tree) {
+        if (JoyFolderHome.samePlace(JoyFolderHome.treeUri(context), tree)) return;
+        android.content.SharedPreferences.Editor e = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).edit().clear();
+        File[] dirs = projectsRoot(context).listFiles();
+        if (dirs != null) for (File d : dirs) if (hasSave(d)) e.putBoolean(d.getName(), true);
+        e.commit();   // on the disk before the change is
+    }
+
+    /** How many projects have no copy yet in the folder chosen last. */
+    public static int stillToCopy(Context context) {
+        int n = 0;
+        for (String id : context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().keySet()) {
+            if (hasSave(new File(projectsRoot(context), id))) n++;
+        }
+        return n;
+    }
+
+    private static void arrived(Context context, String projectId) {
+        android.content.SharedPreferences p = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE);
+        if (p.contains(projectId)) p.edit().remove(projectId).apply();
+    }
+
     private static final java.util.concurrent.atomic.AtomicBoolean CAUGHT_UP = new java.util.concurrent.atomic.AtomicBoolean();
 
     /**
@@ -152,12 +181,14 @@ public final class StudioMirror {
         if (!JoyFolderHome.isChosen(app)) return;
         final java.util.Set<String> owed = new java.util.HashSet<>(
                 app.getSharedPreferences(OWED_PREFS, Context.MODE_PRIVATE).getAll().keySet());
+        owed.addAll(app.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().keySet());
         if (owed.isEmpty()) return;
         MAIN.postDelayed(() -> JoyFolderHome.io().execute(() -> {
             for (String id : owed) {
                 try {
                     if (!hasSave(new File(projectsRoot(app), id))) {
                         noteDone(app, id);   // deleted since: nothing is owed
+                        arrived(app, id);
                         continue;
                     }
                     mirror(app, id);
@@ -314,6 +345,11 @@ public final class StudioMirror {
     /** Progress for the setup screen. */
     public interface Progress {
         void onStep(String what);
+
+        /** {@code what} is number {@code at} of {@code of}. */
+        default void onStep(String what, int at, int of) {
+            onStep(what);
+        }
     }
 
     public static final class Result {
@@ -346,12 +382,15 @@ public final class StudioMirror {
         if (folder != null) cc.joycreator.foldergone.android.GoneHome.notes(context).first(folder, goneShelf(context, () -> false));
         final java.util.Set<String> here = folder == null ? new java.util.HashSet<>()
                 : cc.joycreator.foldergone.android.GoneHome.notes(context).here(folder, ProjectShelf.KIND);
+        int of = 0, at = 0;
+        for (File d : dirs) if (new File(d, "project.json").isFile()) of++;
         for (File d : dirs) {
             if (!new File(d, "project.json").isFile()) continue;
+            final int nth = ++at, all = of;
             SharedCopy.Seen seen = here.contains(d.getName()) ? seenOf(context, d.getName()) : null;
             if (seen != null && seen.place != null && folder.index.get(seen.place) == null && !owes(context, d.getName())) continue;   // deleted from this very folder: GonePass sees to it
             try {
-                Result one = mirror(context, d.getName(), progress);
+                Result one = mirror(context, d.getName(), progress == null ? null : what -> progress.onStep(what, nth, all));
                 res.projects++;
                 res.filesCopied += one.filesCopied;
                 res.bytesCopied += one.bytesCopied;
@@ -512,6 +551,7 @@ public final class StudioMirror {
             st.projects.put(projectId, new State.Project(workRel, null));
             st.save(jf);
             noteDone(context.getApplicationContext(), projectId);
+            if (res.uncopied == 0) arrived(context, projectId);
             return res;
         }
         if (turn == SharedCopy.Turn.BOTH) {
@@ -540,6 +580,7 @@ public final class StudioMirror {
         // The copy is in the folder. A media file that could not be copied is a problem of its own
         // (res.problems), tried again with every later save; the project itself is no longer owed.
         noteDone(context.getApplicationContext(), projectId);
+        if (res.uncopied == 0) arrived(context, projectId);
         // JF-MIR: a slow one left no trace in the owner's log (12-21)
         Log.i(TAG, "folder copy of " + projectId + " took " + (android.os.SystemClock.elapsedRealtime() - began) + " ms ("
                 + files.size() + " files in the folder, " + res.filesCopied + " copied, " + (there == null ? 0 : there.size / 1024) + " KB)");

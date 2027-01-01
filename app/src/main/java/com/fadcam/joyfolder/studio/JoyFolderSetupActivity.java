@@ -231,7 +231,9 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             }
             final com.fadcam.joyfolder.Suggestions.Suggestion earned = offer;
             runOnUiThread(() -> {
-                detail.setText(inFolder == 1 ? "1 project is kept here." : inFolder + " projects are kept here.");
+                int left = StudioMirror.stillToCopy(this);
+                detail.setText((inFolder == 1 ? "1 project is kept here." : inFolder + " projects are kept here.")
+                        + (left == 0 ? "" : "\n" + getResources().getQuantityString(com.fadcam.R.plurals.folder_copying_left, left, left)));
                 if (atRisk > 0 && consent.getVisibility() != View.VISIBLE) showConsent(atRisk, inFolder == 0);
                 if (earned != null && !isFinishing()) addSuggestionRow(earned);
             });
@@ -242,8 +244,17 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
         actions.addView(spacer());
         actions.addView(pill("Bring back projects from the folder", false, v -> restoreOnly()));
         actions.addView(spacer());
-        actions.addView(pill("Use a different folder", false, v -> pick(
-                "Pick the folder to use from now on. Files in the old folder stay where they are.")));
+        actions.addView(pill("Use a different folder", false, v -> askToChange()));
+    }
+
+    /** FOLD-oldfolder: what is copied, and what stays in the old folder, is said before the change and not after it. */
+    private void askToChange() {
+        com.fadcam.ui.faditor.StudioDialog.builder(this).kind(com.fadcam.ui.dialogkit.DialogKind.YES_NO)
+                .setTitle(getString(com.fadcam.R.string.folder_change_title))
+                .setMessage(getString(com.fadcam.R.string.folder_change_message))
+                .setPositiveButton(getString(com.fadcam.R.string.folder_change_yes), (d, w) -> pick(getString(com.fadcam.R.string.folder_change_hint)))
+                .setNegativeButton(getString(com.fadcam.R.string.folder_change_no), null)
+                .show();
     }
 
     private int countProjects() {
@@ -276,6 +287,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             return;
         }
         Uri previous = JoyFolderHome.treeUri(this);
+        StudioMirror.folderChanges(this, tree);
         try {
             JoyFolderHome.choose(this, tree);
         } catch (SecurityException e) {
@@ -335,18 +347,35 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             } catch (Exception e) {
                 problem = e.getMessage();
             }
-            StudioMirror.Result r = StudioMirror.mirrorAll(this, name -> runOnUiThread(() -> progress.setText(progress.getContext().getString(com.fadcam.R.string.jw_saving_name, name))));
+            StudioMirror.Result r = StudioMirror.mirrorAll(this, new StudioMirror.Progress() {
+                @Override public void onStep(String name) { }
+                @Override public void onStep(String name, int at, int of) {
+                    say(getString(com.fadcam.R.string.folder_copying_project, at, of, name));
+                }
+            });
+            int without;
+            try {
+                without = cc.joycreator.joybrush.android.library.DrawingLibrary.copyAll(this,
+                        (at, of) -> say(getString(com.fadcam.R.string.folder_copying_drawing, at, of)));
+            } catch (Exception e) {
+                without = 1;
+                android.util.Log.w("JoyFolderSetup", "the drawings are not all copied; the lobby goes on", e);
+            }
+            say(getString(com.fadcam.R.string.folder_copying_supplies));
+            SuppliesFolderCopy.sync(this);
+            final int left = StudioMirror.stillToCopy(this) + without;
             final int back = restored;
             final String err = problem;
             runOnUiThread(() -> {
                 busy = false;
                 // How many projects the folder holds is said once, above (refresh): this counted only the app's own, and
                 // "0 projects are in your folder" stood beside "1 project is kept here" (DR3-n).
-                StringBuilder sb = new StringBuilder("Done.");
+                StringBuilder sb = new StringBuilder(left == 0 ? "Done."
+                        : getResources().getQuantityString(com.fadcam.R.plurals.folder_copying_not_over, left, left));
                 if (back > 0) sb.append(back == 1 ? " 1 project was brought back from it." : " " + back + " projects were brought back from it.");
                 if (r.filesCopied > 0) sb.append(" Copied ").append(r.filesCopied).append(r.filesCopied == 1 ? " file (" : " files (")
                         .append(Formatter.formatShortFileSize(this, r.bytesCopied)).append(").");
-                if (err != null || !r.problems.isEmpty()) {
+                if (left == 0 && (err != null || !r.problems.isEmpty())) {
                     sb.append("\n\n").append(r.problems.size() + (err == null ? 0 : 1))
                             .append(" item(s) couldn't be copied. They are still safe inside the app; the next save tries again.");
                 }
@@ -354,6 +383,10 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
                 refresh();
             });
         });
+    }
+
+    private void say(String words) {
+        runOnUiThread(() -> progress.setText(words));
     }
 
     private void restoreOnly() {

@@ -4006,6 +4006,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.removeCallbacks(playheadUpdater);
         stopPictureTimer();   // it runs on the wall's clock: coming back later it would play on by itself
         smallFilmsPlay = false;   // they are parked below: a wish to play that is still set does not start them again
+        giveSoundNow();
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -14390,6 +14391,64 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!isPlaying && editorTimeline != null) editorTimeline.setPlayheadDrawOffsetMs(0);
         // Where only the sound played, no player tells the small pictures to stop: this does.
         if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
+        soundsNow(isPlaying);
+    }
+
+    // -- the phone's sound (STU-soundtaken) --
+
+    @Nullable private com.fadcam.vislab.audio.SoundTurn soundTurn;
+    private boolean soundsNow, askingForSound;
+
+    /** At rest for a second: others may have the sound. Not in a gap between two clips, where the player says "not playing" too. */
+    private final Runnable giveSound = new Runnable() {
+        @Override public void run() {
+            if (filmIsOn()) playheadHandler.postDelayed(this, 1000);
+            else if (soundTurn != null) soundTurn.give();
+        }
+    };
+
+    /** The film plays, loads to play on, or is about to start. */
+    private boolean filmIsOn() {
+        return audioTailActive || imagePlaybackActive || playIntent.isArming(android.os.SystemClock.uptimeMillis())
+                || (playerManager != null && playerManager.getPlayWhenReady() && (transitionPlaybackActive || !playerManager.isEnded()));
+    }
+
+    /** The film begins: what another app plays ends, and Studio is told when a call or another app takes the sound. */
+    private void soundsNow(boolean plays) {
+        if (recordingVoice() || plays == soundsNow) return;
+        soundsNow = plays;
+        playheadHandler.removeCallbacks(giveSound);
+        if (!plays) { playheadHandler.postDelayed(giveSound, 1000); return; }
+        if (!filmHasSound()) return;
+        if (soundTurn == null) soundTurn = new com.fadcam.vislab.audio.SoundTurn(this, new com.fadcam.vislab.audio.SoundTurn.Listener() {
+            // After the call it stays paused: the person looks at their work again when they want to.
+            @Override public void hush(boolean on) { if (on && !askingForSound) pauseForOthers(); }
+            @Override public void lost() { pauseForOthers(); }
+        });
+        askingForSound = true;   // play was pressed during a call: it plays
+        soundTurn.take();
+        askingForSound = false;
+    }
+
+    /** The sound goes back at once: Studio is left, or a voice is recorded, which nothing Studio asked for may stop. */
+    private void giveSoundNow() {
+        soundsNow = false;
+        playheadHandler.removeCallbacks(giveSound);
+        if (soundTurn != null) soundTurn.give();
+    }
+
+    /** As the play button pauses. */
+    private void pauseForOthers() {
+        if (!recordingVoice() && btnPlayPause != null && filmIsOn()) btnPlayPause.performClick();
+    }
+
+    /** Something in the project can be heard. A file not asked yet counts as heard; each is asked once, beside the main thread. */
+    private boolean filmHasSound() {
+        if (project == null) return false;
+        boolean heard = project.getTimeline().hasAudioClips();
+        for (Clip c : project.getTimeline().getClips()) heard |= !c.isImageClip() && !c.isGeneratedSlide() && !c.isAudioMuted() && !fileIsSilent(c.getSourceUri());
+        for (Clip c : project.getTimeline().getOverlayClips()) heard |= c.isOverlayAudioEnabled() && !c.isAudioMuted() && !c.isImageClip() && !fileIsSilent(c.getSourceUri());
+        return heard;
     }
 
     // ── Time display helpers ─────────────────────────────────────────
@@ -59678,6 +59737,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         voiceTake = take;
+        giveSoundNow();
         if (somethingPlays) {
             boolean silent = com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed();
             JoyToast.makeText(this, silent ? R.string.studio_toast_playback_muted_to_prevent_feedback_use : R.string.studio_toast_recording_voiceover_timeline_playing,

@@ -7,6 +7,7 @@ import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Notification;
@@ -88,7 +89,17 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             sleep(1000);
             if (!button) ask(false);
             long asked = SystemClock.elapsedRealtime() - 1000;
-            while (SystemClock.elapsedRealtime() - asked < 14_000 && fresh().isEmpty()) sleep(50);
+            boolean waitingSeen = false;
+            while (SystemClock.elapsedRealtime() - asked < 14_000 && fresh().isEmpty()) {
+                if (slow > 10_000 && !button) {
+                    notFilming("while the press waits or is dropped");
+                    if (!waitingSeen && SystemClock.elapsedRealtime() - asked > 3000) {
+                        waitingSeen = true;
+                        shade("press_waits");
+                    }
+                }
+                sleep(50);
+            }
             long after = SystemClock.elapsedRealtime() - asked;
             boolean films = !fresh().isEmpty();
             Log.i(TAG, "OUTSIDE | " + (button ? "home screen button" : "out of sight") + " | film closes " + slow + " ms late | asked " + (asked - stopped) + " ms after Stop | " + (films ? "films " + after + " ms after that"
@@ -99,6 +110,11 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             assertTrue("more than one take: " + fresh(), fresh().size() <= 1);
             assertEquals("a take begins long after the press", films, !fresh().isEmpty());
             assertTrue("nothing films and nothing is said", films || said);
+            if (RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown)) {
+                notFilming("after the press was dropped");
+                assertTrue("the word stands in no notification", toldInANotification());
+                shade("press_dropped");
+            }
             whole((button ? "home screen button, " : "out of sight, ") + slow + ", first", first, clock);
             icon();
             until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
@@ -111,6 +127,28 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
             before.add(next);
             mine.add(next);
         }
+    }
+
+    /** What Remote's page, the other phone and every screen of the app go by. */
+    private void notFilming(String when) {
+        assertFalse("the app says it is recording " + when, prefs.isRecordingInProgress());
+        assertFalse("Remote's page says it is recording " + when, com.fadcam.streaming.RemoteStreamManager.getInstance().isRecording());
+    }
+
+    private boolean toldInANotification() {
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (rig.app.getString(R.string.camera_resources_cooldown).contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
+        }
+        return false;
+    }
+
+    /** The phone's notifications, pulled down over the home screen, as a picture. */
+    private void shade(String name) {
+        shell("cmd statusbar expand-notifications");
+        sleep(1500);
+        rig.shot(shot(name));
+        shell("cmd statusbar collapse");
+        sleep(500);
     }
 
     /** How often the recorder turned a take away with its toast: the line it writes right beside it. */

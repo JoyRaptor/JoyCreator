@@ -9,6 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -56,6 +57,19 @@ class PaintLookTest {
         assertEquals("no tile twice", reads.size, reads.toSet().size)
         assertTrue("one turn lasted ${longest / 1_000_000} ms", longest <= PaintLook.TURN_NS + cost)
         assertTrue("${turns.get()} turns", turns.get() >= reads.size / 4)
+    }
+
+    /** It was asked for while it was being read ahead: read again, it cost the drawing thread twice and the look a place. */
+    @Test(timeout = 10_000) fun aTileAskedForWhileItIsReadIsReadOnce() {
+        val begun = CountDownLatch(1)
+        val look = look { if (it == 2) { begun.countDown(); Thread.sleep(300) } }
+        look.tile(all[0])
+        begun.await()
+        val busy = reads[1]
+        look.tile(busy)
+        for (key in all) if (key != busy) look.tile(key)
+        drawing.submit {}.get()
+        assertEquals("reads of the tile", 1, reads.count { it == busy })
     }
 
     @Test fun aThinLineDoesNotReadTheWholePage() {

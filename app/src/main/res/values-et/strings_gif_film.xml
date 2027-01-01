@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estonian translation of values/strings_gif_film.xml (2027-01-01). Keys, placeholders and escapes match English. -->
+<resources>
+    <string name="gif_film_making">GIF-i valmistatakse ette</string>
+    <string name="gif_film_stands">See GIF on siin liikumiseks liiga suur. Selle asemel lisati selle esimene pilt.</string>
+    <string name="gif_film_unreadable">Seda GIF-i ei saa lugeda.</string>
+    <string name="gif_film_none_added">Midagi ei lisatud.</string>
+    <string name="gif_film_none_replaced">Midagi ei asendatud.</string>
+    <string name="gif_film_left_out">GIF jäeti välja. Kõik muu lisati.</string>
+    <string name="gif_film_export_phase">GIF-i valmistatakse ette, %1$d%%</string>
+    <string name="gif_film_export_stands">Ei liigu selles filmis: %1$s (GIF-i ei saanud mängima panna)</string>
+    <string name="gif_lift_stays">See GIF jätab oma tausta kihil alles.</string>
+    <string name="gif_lift_too_big">See GIF on kihil taustast vabanemiseks liiga suur.</string>
+</resources>

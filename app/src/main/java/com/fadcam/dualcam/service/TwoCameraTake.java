@@ -277,6 +277,7 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
             prefs.setRecordingInProgress(true);
             keepTimes();
             tellTimes(Constants.BROADCAST_ON_DUAL_RECORDING_STARTED);
+            notice.resting(false);      // now there is something to pause
             FLog.i(TAG, "two cameras film into " + place.name);
         } catch (Exception e) {
             FLog.e(TAG, "the take did not begin", e);

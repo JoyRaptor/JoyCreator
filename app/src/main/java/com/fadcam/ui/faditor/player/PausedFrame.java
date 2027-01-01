@@ -75,6 +75,48 @@ public final class PausedFrame {
         return UNKNOWN;
     }
 
+    /** STU-pauseshift: no clock gives the frame that was sought. */
+    public static final long NO_SHIFT = Long.MIN_VALUE;
+
+    /**
+     * STU-pauseshift: how much later than its own time each clock behind the cut ({@link #behindTheCutMs}) would tell a frame of
+     * the player's window; 0 first, for a frame that tells its own time. Below 0 the frame is told earlier than it is.
+     */
+    public static long[] shiftsUs(long[] startsUs, long[] lengthsUs, int window, long windowStartUs) {
+        long[] shifts = new long[window + 1];
+        int n = 1;
+        long before = 0L;
+        for (int i = window - 1; i >= 0 && lengthsUs[i] >= 0L; i--) {
+            before += lengthsUs[i];
+            shifts[n++] = startsUs[i] + before - windowStartUs;
+        }
+        return java.util.Arrays.copyOf(shifts, n);
+    }
+
+    /**
+     * STU-pauseshift: the place from which the frame of an exact seek may be. After a clip's last frame there is none "at or after":
+     * the player shows that last one, which began before the place that was sought.
+     */
+    public static long soughtMs(long positionMs, long windowLengthMs) {
+        return windowLengthMs > 0L ? Math.max(0L, Math.min(positionMs, windowLengthMs - AHEAD_MS)) : positionMs;
+    }
+
+    /**
+     * STU-pauseshift: which clock a frame counts on, told by the first frame after an exact seek: that is the first one at or
+     * after {@code soughtMs}, so the clock that puts it there is the one. Taken as it came, a clip cut from the same recording
+     * read that much too early when less than about 3 s were taken out before it: any place up to the player's own seemed true.
+     *
+     * @param knownUs the shift the last such frame gave (0 without one): it stays unless it cannot be
+     * @return the shift, or {@link #NO_SHIFT}: a frame from before the seek, still on its way to the screen
+     */
+    public static long shiftUs(long frameUs, long windowStartUs, long[] shiftsUs, long knownUs, long soughtMs) {
+        if (isShownAt(soughtMs, positionMs(frameUs - knownUs, windowStartUs))) return knownUs;
+        for (long shift : shiftsUs) {
+            if (isShownAt(soughtMs, positionMs(frameUs - shift, windowStartUs))) return shift;
+        }
+        return NO_SHIFT;
+    }
+
     /**
      * Where the player rests after a pause.
      *

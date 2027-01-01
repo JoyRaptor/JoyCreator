@@ -167,6 +167,21 @@ public class CutSkipTest {
                     && Math.abs(p.editorTimeline.head - at) < 20);
         }
 
+        // The film has run out (STU-pauseshift): the playhead stands at its end, not where the last tick left it, with the last frame
+        for (Clip last : new Clip[]{clip(0, 2000, 1), clip(500, 2500, 2), looped(1000, 1, Clip.LOOP_MODE_PING_PONG, 0, 1000)}) {
+            CutSkipHost out = host(0, clip(0, 2000, 1), last);
+            long filmEnd = out.project.getTimeline().getVideoTrackDurationMs();
+            while (out.playerManager.film() < filmEnd - 150) { out.playerManager.run(48); tick(out); }
+            out.playerManager.playing = false;
+            out.restAtFilmsEnd();
+            check("run out, the playhead stands at " + out.editorTimeline.head + ", the clock at " + out.shownMs + " of " + filmEnd,
+                    out.editorTimeline.head == filmEnd && out.shownMs == filmEnd && out.soughtAtHead == 1);
+            out.restOnPicture();
+            check("a pause there leaves it: " + out.editorTimeline.head, out.editorTimeline.head == filmEnd && out.soughtAtHead == 2);
+            check("the effect layers are asked for the last moment there, and nowhere else", out.drawnMoment(filmEnd) == filmEnd - 1
+                    && out.drawnMoment(filmEnd - 1) == filmEnd - 1 && out.drawnMoment(filmEnd + 500) == filmEnd + 500 && out.drawnMoment(0) == 0);
+        }
+
         // A transition at a cut: the other player plays it, and nothing is forced there
         Timeline blend = new Timeline();
         blend.addClip(clip(0, 2000, 1));

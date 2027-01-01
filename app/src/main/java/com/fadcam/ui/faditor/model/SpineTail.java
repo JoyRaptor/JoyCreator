@@ -53,13 +53,13 @@ public final class SpineTail {
     }
 
     /**
-     * Where the film ends, sounds and the automatic black left out: the end of the last clip, or of a picture, title or
-     * sprite that stays longer. 0 when there is nothing to see. A sound that ends after this runs past the film.
+     * Where the film ends, sounds and the automatic black left out: the end of the last clip, or of a picture, title,
+     * sprite or small video added at the end ({@link AddedAtEnd}) that stays longer. 0 when there is nothing to see. A sound that ends after this runs past the film.
      */
     public static long filmEndMs(@NonNull Timeline tl) {
         int n = realClipCount(tl);
         long end = n > 0 ? tl.getClipStartMs(n - 1) + tl.getClipSpanMs(n - 1) : 0;
-        return Math.max(end, tl.maxBoundedPictureEndMs());
+        return Math.max(end, Math.max(tl.maxBoundedPictureEndMs(), AddedAtEnd.videosEndMs(tl)));
     }
 
     @NonNull
@@ -71,7 +71,8 @@ public final class SpineTail {
         // nothing shows nothing. Only a layer that shows something of its own asks for black under it. Before
         // 12-05 a project with no clips never got any, so a lone picture had no length: 00:00 and no ruler.
         boolean noRealClip = n == 0 || (n == 1 && hasAuto);
-        if (noRealClip && tl.maxBoundedPictureEndMs() < MIN_MS) return new Plan(hasAuto ? 0 : -1, 0, false, 0);
+        long videosEndMs = AddedAtEnd.videosEndMs(tl);
+        if (noRealClip && Math.max(tl.maxBoundedPictureEndMs(), videosEndMs) < MIN_MS) return new Plan(hasAuto ? 0 : -1, 0, false, 0);
 
         // Spine length WITHOUT the auto-blank: the fixed point that makes this idempotent.
         long realSpineMs = 0;
@@ -84,13 +85,14 @@ public final class SpineTail {
 
         // Audio counts as something the spine must cover: a song with pictures placed along it is a music video,
         // and the export already appended black over that region, so file and timeline now agree.
-        long audioEndMs = tl.maxAudioEndMs();
-        long neededMs = Math.max(tl.maxBoundedOverlayEndMs(), audioEndMs) - realSpineMs;
+        // So does a small video added at the film's end.
+        long filesEndMs = Math.max(tl.maxAudioEndMs(), videosEndMs);
+        long neededMs = Math.max(tl.maxBoundedOverlayEndMs(), filesEndMs) - realSpineMs;
         if (neededMs < MIN_MS) neededMs = 0;
 
-        // Backstop: correct behaviour cannot reach it. The audio part is exempt (a real file's length cannot be the
+        // Backstop: correct behaviour cannot reach it. Sounds and videos are exempt (a real file's length cannot be the
         // runaway this guards against, and cutting a six-minute song to a minute of picture would be a bug).
-        long capMs = Math.max(Math.max(60_000L, realSpineMs), audioEndMs - realSpineMs);
+        long capMs = Math.max(Math.max(60_000L, realSpineMs), filesEndMs - realSpineMs);
         long wanted = neededMs;
         boolean capped = false;
         if (neededMs > capMs) { neededMs = capMs; capped = true; }

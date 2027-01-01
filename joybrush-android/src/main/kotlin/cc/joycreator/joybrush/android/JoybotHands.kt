@@ -182,9 +182,10 @@ object JoybotHands {
             else -> null
         }
         if (loop == null || loop.size < 3) null else {
-            val w = e.canvas.pageWidth.toDouble(); val h = e.canvas.pageHeight.toDouble()
-            val x0 = loop.minOf { it.x }.coerceIn(0.0, w); val x1 = loop.maxOf { it.x }.coerceIn(0.0, w)
-            val y0 = loop.minOf { it.y }.coerceIn(0.0, h); val y1 = loop.maxOf { it.y }.coerceIn(0.0, h)
+            val p = e.canvas.pageRect
+            val w = p.w.toDouble(); val h = p.h.toDouble()
+            val x0 = (loop.minOf { it.x } - p.x).coerceIn(0.0, w); val x1 = (loop.maxOf { it.x } - p.x).coerceIn(0.0, w)
+            val y0 = (loop.minOf { it.y } - p.y).coerceIn(0.0, h); val y1 = (loop.maxOf { it.y } - p.y).coerceIn(0.0, h)
             if (x1 - x0 < 2 || y1 - y0 < 2) null
             else String.format(Locale.US, "%.3f,%.3f %.3f,%.3f", x0 / w * 100, y0 / h * 100, (x1 - x0) / w * 100, (y1 - y0) / h * 100)
         }
@@ -308,7 +309,7 @@ object JoybotHands {
     @JvmStatic @Throws(HandsException::class)
     fun guides(lines: List<String>): String = onUi(group = false) { e ->
         val c = e.canvas
-        val (next, said) = JoybotSetup.guides(e.guides(), lines, c.pageWidth, c.pageHeight) { e.launchGuide(it) }
+        val (next, said) = JoybotSetup.guides(e.guides(), lines, c.pageRect) { e.launchGuide(it) }
         e.setGuides(next)
         "Guides: " + said.joinToString(", ") + ". " + JoybotSetup.guidesInWords(e.guides())
     }
@@ -355,7 +356,7 @@ object JoybotHands {
     fun select(lines: List<String>, token: String?): String = onUi(token) { e ->
         if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
         val tool = e.selectTool() ?: throw HandsException("The Select tool isn't ready yet; try again in a moment.")
-        JoybotSelect.run(tool, lines, e.canvas.pageWidth, e.canvas.pageHeight, e.brushes(), e::newLineId)
+        JoybotSelect.run(tool, lines, e.canvas.pageRect, e.brushes(), e::newLineId)
     }
 
     /** A picture of the drawing for another room (BOT4-c). PNG bytes and the drawing's name for the file. */
@@ -378,11 +379,7 @@ object JoybotHands {
             val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
                 val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
                 if (n.size < 4) throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
-                val w = c.pageWidth; val h = c.pageHeight
-                val x0 = (n[0] / 100 * w).toInt().coerceIn(0, w); val y0 = (n[1] / 100 * h).toInt().coerceIn(0, h)
-                val x1 = ((n[0] + n[2]) / 100 * w).toInt().coerceIn(0, w); val y1 = ((n[1] + n[3]) / 100 * h).toInt().coerceIn(0, h)
-                if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That region is empty or off the page.")
-                cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+                partOf(c.pageRect, n) ?: throw HandsException("That region is empty or off the page.")
             }
             if (region != null) { size[0] = region.w; size[1] = region.h }
             e.regionPicture(region, paper) { png, why -> answer.set(png to why); done.countDown() }
@@ -391,6 +388,13 @@ object JoybotHands {
         val (png, why) = answer.get() ?: throw HandsException("The picture didn't come back.")
         if (png == null) throw HandsException(why ?: "The picture could not be made.")
         return Picture(png, name, size[0], size[1])
+    }
+
+    /** x, y, width and height in percent of [page], as document px and no further than its edges; null when next to nothing is left. */
+    private fun partOf(page: cc.joycreator.joybrush.core.doc.RectPx, n: List<Double>): cc.joycreator.joybrush.core.doc.RectPx? {
+        val x0 = (n[0] / 100 * page.w).toInt().coerceIn(0, page.w); val y0 = (n[1] / 100 * page.h).toInt().coerceIn(0, page.h)
+        val x1 = ((n[0] + n[2]) / 100 * page.w).toInt().coerceIn(0, page.w); val y1 = ((n[1] + n[3]) / 100 * page.h).toInt().coerceIn(0, page.h)
+        return if (x1 - x0 < 2 || y1 - y0 < 2) null else cc.joycreator.joybrush.core.doc.RectPx(page.x + x0, page.y + y0, x1 - x0, y1 - y0)
     }
 
     // ------------------------------------------------------------------ P064: the brush maker
@@ -513,16 +517,13 @@ object JoybotHands {
     fun placePicture(picture: android.graphics.Bitmap, name: String, box: String?, token: String?): String = onUi(token) { e ->
         val c = e.canvas
         if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
-        val pw = c.pageWidth; val ph = c.pageHeight
+        val page = c.pageRect
         val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
             val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
             if (n.size < 4) throw HandsException("Give the place as x,y width,height (percent of the page), or all.")
-            val x0 = (n[0] / 100 * pw).toInt().coerceIn(0, pw); val y0 = (n[1] / 100 * ph).toInt().coerceIn(0, ph)
-            val x1 = ((n[0] + n[2]) / 100 * pw).toInt().coerceIn(0, pw); val y1 = ((n[1] + n[3]) / 100 * ph).toInt().coerceIn(0, ph)
-            if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That place is empty or off the page.")
-            cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+            partOf(page, n) ?: throw HandsException("That place is empty or off the page.")
         }
-        val at = JoybotPaste.place(picture.width, picture.height, pw, ph, region)
+        val at = JoybotPaste.place(picture.width, picture.height, page.w, page.h, region ?: page)
         val sized = if (at.w == picture.width && at.h == picture.height) picture
             else android.graphics.Bitmap.createScaledBitmap(picture, at.w, at.h, true)
         val px = IntArray(at.w * at.h)
@@ -534,7 +535,7 @@ object JoybotHands {
         e.pastePicture(clip)?.let { throw HandsException(it) }
         e.selectTool()?.end()   // settled where it was put: joybrush_select works on lines, not on pasted paint
         val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
-        "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
+        "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x - page.x, page.w)},${pct(at.y - page.y, page.h)}% of the page" +
             (if (at.w < picture.width) " (made smaller to fit)" else "") +
             ". To put it somewhere else, Undo and place it again with another place."
     }
@@ -551,14 +552,16 @@ object JoybotHands {
         onUi(group = false) { e ->
             val c = e.canvas
             if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
-            val w = c.pageWidth.toDouble(); val h = c.pageHeight.toDouble()
+            val page = c.pageRect
+            val w = page.w.toDouble(); val h = page.h.toDouble()
             val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box.orEmpty()).map { it.value.toDouble() }.toList()
-            val (x, y, bw, bh) = when {
+            val (left, top, bw, bh) = when {
                 box.isNullOrBlank() || box.trim().equals("all", true) -> listOf(0.0, 0.0, w, h)
                 n.size >= 4 -> listOf(n[0] / 100 * w, n[1] / 100 * h, n[2] / 100 * w, n[3] / 100 * h)
                 else -> throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
             }
             if (bw <= 0 || bh <= 0) throw HandsException("The region needs a width and a height.")
+            val x = page.x + left; val y = page.y + top
             val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x, y), cc.joycreator.joybrush.core.shape.Pt(x + bw, y),
                 cc.joycreator.joybrush.core.shape.Pt(x + bw, y + bh), cc.joycreator.joybrush.core.shape.Pt(x, y + bh))
             if (!e.traceToLines(loop, keepPaint) { said, _ -> answer.set(said to true); done.countDown() }) {
@@ -838,9 +841,9 @@ object JoybotHands {
 
     private fun newBoard(e: JoybotEnv, c: JbCanvasView, name: String): String {
         val title = name.trim('"', '“', '”').ifEmpty { "Animation" }
-        val w = c.pageWidth; val h = c.pageHeight
-        val side = max(64, minOf(w, h) / 2)
-        val rect = cc.joycreator.joybrush.core.doc.RectPx((w - side) / 2, (h - side) / 2, side, side)
+        val page = c.pageRect
+        val side = max(64, minOf(page.w, page.h) / 2)
+        val rect = cc.joycreator.joybrush.core.doc.RectPx(page.x + (page.w - side) / 2, page.y + (page.h - side) / 2, side, side)
         c.editBoards { d -> RegionDocumentOps.create(d, title, rect) { UUID.randomUUID().toString() } }
         return "Made the animation board “$title” (${side}×$side px, in the middle of the page) with one frame."
     }
@@ -892,12 +895,13 @@ object JoybotHands {
         if (!layer.isNullOrBlank()) c.selectLayer(resolve(c, layer).id)
         e.selectTool()?.end()   // a paint selection would keep the shape inside itself; a floating piece is put down first
         val done = ArrayList<String>()
-        val w = c.pageWidth.toFloat(); val h = c.pageHeight.toFloat()
+        val page = c.pageRect                                                               // (cropped at its left or top, it does not begin at 0,0)
         var strokes = 0
         for (raw in shapes) {
             val line = raw.trim()
             if (line.isEmpty()) continue
-            for (pts in shapeStrokes(line, w, h)) {
+            for (shape in shapeStrokes(line, page.w.toFloat(), page.h.toFloat())) {
+                val pts = shape.map { (x, y) -> page.x + x to page.y + y }
                 if (pts.size > MAX_STROKE_POINTS || pts.any { !it.first.isFinite() || !it.second.isFinite() })
                     throw HandsException("“${line.substringBefore(' ')}” is far bigger than the page. Coordinates are percent of the page, 0 to 100.")
                 if (!c.drawStrokeAsPen(pts, exact = true)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")

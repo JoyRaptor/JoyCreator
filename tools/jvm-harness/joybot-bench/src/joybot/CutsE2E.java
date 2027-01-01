@@ -18,12 +18,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * STU-joybotcuts: five cuts of ONE clip in one go (the ums and silences of a talk), the first from the clip's beginning and not.
  * A title, a sound and a bookmark late in that clip, and a title over the clip after it, stay on the word they were put on;
  * one Undo brings all back. By Joybot as one script and as five cuts in one request, and by hand: words struck out (a jump, the
  * clip keeps its length) and Clean (the clip becomes its pieces). Told in ms: how far each is off its word.
+ * Then every kind of layer beside one cut and five, at three speeds: what Joybot's cut leaves is what the same cut by hand (Clean) does.
  * Run:  bash tools/jvm-harness/run-joybot-bench.sh --cuts
  */
 public final class CutsE2E {
@@ -45,10 +48,13 @@ public final class CutsE2E {
 
     private static File dir() { return st.projectDir(PID); }
 
-    private static void fresh() {
+    private static void fresh() { fresh(1f); }
+
+    private static void fresh(float speed) {
         JsonObject a = DoItE2E.clip("a", 1, 4, 7, 10, 13);
         a.addProperty("outPointMs", LONG);
         a.addProperty("sourceDurationMs", LONG);
+        if (speed != 1f) a.addProperty("speedMultiplier", speed);
         DoItE2E.put(a, DoItE2E.clip("b"));
         FaditorProject p = st.load(PID);
         for (long at : new long[]{TITLE, NEXT}) {
@@ -147,6 +153,116 @@ public final class CutsE2E {
         return p;
     }
 
+    // Every kind of layer, against the same cut by hand.
+
+    private static TextOverlayItem title(Timeline tl, String name, long from, long to) {
+        TextOverlayItem t = new TextOverlayItem(name, 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        t.setTimeRange(from, to);
+        t.setLayerId(name);
+        tl.addTextOverlay(t);
+        return t;
+    }
+
+    private static void sound(Timeline tl, String name, long at, long length, String lane) {
+        AudioClip s = new AudioClip(android.net.Uri.parse("file:///bench/media/" + name + ".mp3"), length);
+        s.setInPointMs(0);
+        s.setOutPointMs(length);
+        s.setOffsetMs(at);
+        s.setLayerId(lane);
+        tl.addAudioClip(s);
+    }
+
+    /** Times are on the timeline, for a clip at {@code speed} that is 40 s of film. */
+    private static void layers(float speed) {
+        fresh(speed);
+        FaditorProject p = st.load(PID);
+        Timeline tl = p.getTimeline();
+        double k = 1 / (double) speed;
+        long end = tl.getClipStartMs(1);
+        title(tl, "in the cut", Math.round(10_200 * k), Math.round(10_900 * k));
+        title(tl, "begins in the cut", Math.round(10_700 * k), Math.round(14_000 * k));
+        title(tl, "over the cut", Math.round(9000 * k), Math.round(13_000 * k));
+        title(tl, "ends in the cut", Math.round(8000 * k), Math.round(10_600 * k));
+        title(tl, "before all", 100, 900);
+        title(tl, "to the clip's end", Math.round(36_000 * k), end);
+        title(tl, "over the clip's end", Math.round(37_000 * k), end + 1500);
+        title(tl, "on the next clip's start", end, end + 1000);
+        title(tl, "the whole film", 0, Long.MAX_VALUE);
+        TextOverlayItem keyed = title(tl, "with keys", Math.round(25_000 * k), Math.round(29_000 * k));
+        keyed.addPropertyKeyframeAt("x", keyed.getStartMs() + 300, 0.2f);
+        keyed.addPropertyKeyframeAt("x", keyed.getStartMs() + 1400, 0.8f);
+        TextOverlayItem tied = title(tl, "tied", Math.round(28_000 * k), Math.round(31_000 * k));
+        tl.attachOverlayToHostUnderStart(tied);
+        sound(tl, "music", 0, 50_000, "bed");
+        sound(tl, "in", Math.round(10_300 * k), 300, "small");
+        sound(tl, "late", Math.round(26_000 * k), 900, "small");
+        com.fadcam.ui.faditor.model.AdjustmentLayer g = new com.fadcam.ui.faditor.model.AdjustmentLayer();
+        g.setStartMs(Math.round(24_000 * k));
+        g.setDurationMs(2000);
+        tl.addAdjustmentLayer(g);
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance free = new com.fadcam.ui.faditor.model.WaveformOverlayInstance("free", "neon_bars");
+        free.moveTimeRange(Math.round(23_000 * k), Math.round(23_000 * k) + 2000);
+        tl.addWaveformOverlay(free);
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance on = new com.fadcam.ui.faditor.model.WaveformOverlayInstance("on the clip", "neon_bars");
+        on.moveTimeRange(Math.round(5000 * k), Math.round(30_000 * k));
+        tl.attachVisualizerToHostUnderStart(on);
+        tl.addWaveformOverlay(on);
+        if (!st.save(p)) throw new IllegalStateException("not saved");
+    }
+
+    /** Every layer's start and end by its name, which clip a tied title is tied to, and its keys. */
+    private static Map<String, String> places(Timeline tl, long mark) {
+        Map<String, String> m = new TreeMap<>();
+        for (TextOverlayItem t : tl.getTextOverlays()) {
+            String tie = "";
+            for (int i = 0; i < tl.getClipCount(); i++) if (tl.getClip(i).getId().equals(t.getHostClipId())) tie = " tied to clip " + i + " at " + t.getHostOffsetMs();
+            if (tie.isEmpty() && t.getHostClipId() != null) tie = " tied to nothing";
+            m.put("title " + t.getText(), t.getStartMs() + "-" + (t.getEndMs() == Long.MAX_VALUE ? "end" : "" + t.getEndMs()) + tie
+                    + ("with keys".equals(t.getText()) ? " " + new com.google.gson.Gson().toJson(t.timelinePose()) : ""));
+        }
+        for (AudioClip s : tl.getAudioClips()) m.put("sound " + s.getSourceUri().getLastPathSegment(), s.getOffsetMs() + "-" + s.getEndOnTimelineMs());
+        for (com.fadcam.ui.faditor.model.AdjustmentLayer l : tl.getAdjustmentLayers()) m.put("grade", l.getStartMs() + "-" + l.getEndMs());
+        for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : tl.getWaveformOverlays()) m.put("visualizer " + w.getId(), w.getStartMs() + "-" + w.getEndMs());
+        m.put("bookmark", "" + mark);
+        return m;
+    }
+
+    private static Map<String, String> byHand(float speed, long[][] cuts) {
+        layers(speed);
+        Timeline tl = st.load(PID).getTimeline();
+        MarkerWorkspace.State m = MarkBook.load(dir());
+        tl.marks().set(m);
+        AudioClip in = FilmGapCut.standIn(tl, 0);
+        List<AudioClip> pieces = new ArrayList<>();
+        long from = 0;
+        for (long[] c : cuts) { if (c[0] > from) pieces.add(piece(in, from, c[0])); from = c[1]; }
+        pieces.add(piece(in, from, LONG));
+        FilmGapCut cut = new FilmGapCut(tl, 0, in, pieces);
+        cut.swapIn();
+        cut.close(Collections.emptyList(), Collections.emptyList());
+        return places(tl, m.points.get(0).timeMs);
+    }
+
+    private static void asByHand(String what, float speed, long[][] cuts) {
+        Map<String, String> hand = byHand(speed, cuts);
+        for (boolean one : new boolean[]{true, false}) {
+            if (!one && cuts.length == 1) continue;
+            String name = what + (one ? "" : ", one by one");
+            layers(speed);
+            String was = DoItE2E.json();
+            AIChatState.drainSteps(PID);
+            AIChatState.liveWriteRequest = "cuts-" + name;
+            DirectRunner.Result r = DirectRunner.run(ctx, PID, one ? script(cuts) : each(cuts), "Joybot: cut", null, null);
+            AIChatState.liveWriteRequest = "";
+            check(name + ": he could", r.error == null && r.changed, r.error + " / " + r.details);
+            Map<String, String> his = places(st.load(PID).getTimeline(), MarkBook.load(dir()).points.get(0).timeMs);   // saved, and opened again
+            for (Map.Entry<String, String> e : hand.entrySet()) {
+                check(name + ": " + e.getKey() + " as by hand", e.getValue().equals(his.get(e.getKey())), "by hand " + e.getValue() + ", his " + his.get(e.getKey()));
+            }
+            check(name + ": one Undo", DirectRunner.undo(ctx, PID) && was.equals(DoItE2E.json()) && MarkBook.load(dir()).points.get(0).timeMs == MARK, "not all is back");
+        }
+    }
+
     public static void main(String[] a) throws Exception {
         File root = new File("tools/jvm-harness/out-joybot-runs/cuts");
         MarkerUndoE2E.wipe(root);
@@ -160,6 +276,14 @@ public final class CutsE2E {
             clean("by hand, Clean takes five" + how, cuts(beginning));
             joybot("Joybot, five in one script" + how, script(cuts(beginning)));
             joybot("Joybot, five cuts in one request" + how, each(cuts(beginning)));
+        }
+        long[][] single = {{10_000, 11_200}};
+        clean("by hand, Clean takes one in the middle", single);
+        joybot("Joybot, one cut in the middle", script(single));
+        for (float speed : new float[]{1f, 2f, 1.5f}) {
+            asByHand("one cut at speed " + speed, speed, single);
+            asByHand("five cuts at speed " + speed, speed, cuts(false));
+            asByHand("five cuts from the beginning at speed " + speed, speed, cuts(true));
         }
         joybot("Joybot, cut the fillers", Collections.singletonList(Idea.Step.of("cut_all_fillers", "clipId", "a")));
         check("five fillers are skipped", CutJumps.of(st.load(PID).getTimeline()).count() == 0, "his Undo left some");

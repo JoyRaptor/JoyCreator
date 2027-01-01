@@ -39,18 +39,28 @@ import java.util.Collections;
  * STATE walk (STU-joybotcuts): five words taken out of one clip in one go, the first from the clip's beginning and not. Film A is
  * 0-4000, film B 4000-7000; a title, a sound and a bookmark lie late over A, a second title over B. Each stays on the word it was put
  * on, in the preview and in the film, and one Undo brings all back. By hand the words are struck out in the transcript: a jump, so the
- * timeline keeps its length and the film skips them. By Joybot they are cut out for good, with Studio open.
+ * timeline keeps its length and the film skips them. By Joybot they are cut out for good, with Studio open; once only one of them, in
+ * the middle. There a title also lies over the last cut: it begins and ends on its words, as the same cut by hand (Clean) has it.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkManyCutsTest {
-    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, NEXT = 4500, GONE = 1000;
+    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, NEXT = 4500, GONE = 1000, OVER = 2100, OVER_END = 2900;
 
     private StateWalkMaskHand h;
     private StateWalkFilmHand f;
     private String made;
+    private boolean over;
 
     private static long[][] cuts(boolean beginning) {
         return new long[][]{beginning ? new long[]{0, 200} : new long[]{300, 500}, {800, 1000}, {1300, 1500}, {1800, 2000}, {2300, 2500}};
+    }
+
+    private static final long[][] ONE = {{2300, 2500}};
+
+    private static long gone(long[][] cuts) {
+        long all = 0;
+        for (long[] c : cuts) all += c[1] - c[0];
+        return all;
     }
 
     private MarkerWorkspace.State marks() { return (MarkerWorkspace.State) Look.get(h.a, "markerState"); }
@@ -103,6 +113,7 @@ public final class StateWalkManyCutsTest {
         p.setTrueLayerOrder(true);
         title(p, "title", "WORD", 1, TITLE, TITLE + 800);
         title(p, "next", "NEXT", 2, NEXT, NEXT + 800);
+        if (over) title(p, "over", "OVER", 3, OVER, OVER_END);
         AudioClip s = new AudioClip("tone", tone(), 500);
         s.setOffsetMs(SOUND);
         p.getTimeline().addAudioClip(s, false);
@@ -119,16 +130,28 @@ public final class StateWalkManyCutsTest {
         onTheirWords("as made", 0);
     }
 
-    private void joybot(String walk, boolean beginning) throws Exception {
+    /** The title over the last cut: {@code before} ms were cut before it, {@code all} up to its end. */
+    private void over(String when, long before, long all) {
+        long[] is = new long[2];
+        Look.main(() -> { is[0] = h.item("over").getStartMs(); is[1] = h.item("over").getEndMs(); });
+        String told = when + ": the title over the cut is off its first word by " + (is[0] - OVER + before) + " ms and off its last by " + (is[1] - OVER_END + all) + " ms";
+        h.look.info(told);
+        if (Math.abs(is[0] - OVER + before) > 2 || Math.abs(is[1] - OVER_END + all) > 2) throw new AssertionError(told);
+    }
+
+    private void joybot(String walk, boolean beginning, long[][] cuts) throws Exception {
+        final long GONE = gone(cuts), last = cuts[cuts.length - 1][1] - cuts[cuts.length - 1][0];
         try (StateWalkMaskHand hand = new StateWalkMaskHand(walk)) {
             h = hand;
             f = new StateWalkFilmHand(h);
+            over = true;
             open(walk, beginning);
+            over("as made", 0, 0);
             Look.sleep(4000);                                        // what came before is saved by the clock
             Bitmap word = f.preview("0-title", 1, TITLE + 200), next = f.preview("0-next", 1, NEXT + 200);
             int before = h.steps();
             StringBuilder ops = new StringBuilder();
-            for (long[] c : cuts(beginning)) {
+            for (long[] c : cuts) {
                 ops.append(ops.length() == 0 ? "" : ",").append("{\"type\":\"REMOVE_SPAN\",\"clipId\":\"").append(f.timeline().getClip(0).getId())
                         .append("\",\"startMs\":").append(c[0]).append(",\"endMs\":").append(c[1]).append('}');
             }
@@ -140,11 +163,12 @@ public final class StateWalkManyCutsTest {
             for (int i = 0; i < 20 && h.steps() == before; i++) Look.sleep(500);
             Look.sleep(1500);
             h.look.shot("1-cut");
-            h.look.step("1-the-five-are-gone", () -> {
+            h.look.step("1-they-are-gone", () -> {
                 long all = f.timeline().getTotalDurationMs();
                 if (Math.abs(all - (7000 - GONE)) > 2 || h.steps() != before + 1) throw new AssertionError(all + " ms, " + (h.steps() - before) + " steps; " + f.told());
             });
-            h.look.step("2-all-on-their-words", () -> onTheirWords("five cut by Joybot", GONE));
+            h.look.step("2-all-on-their-words", () -> onTheirWords("cut by Joybot", GONE));
+            h.look.step("2-over-the-cut", () -> over("cut by Joybot", GONE - last, GONE));
             long[] at = {TITLE + 200 - GONE, NEXT + 200 - GONE};
             Bitmap[] seen = f.previews("3-after", 1, at);
             h.look.step("3-the-same-pictures", () -> {
@@ -158,14 +182,23 @@ public final class StateWalkManyCutsTest {
                 onTheirWords("undone", 0);
                 h.redoTo(before + 1);
                 onTheirWords("done again", GONE);
+                over("done again", GONE - last, GONE);
+            });
+            Look.sleep(4000);                                        // saved by the clock
+            h.leaveAndReopen();
+            h.look.step("6-saved-and-opened-again", () -> {
+                onTheirWords("opened again", GONE);
+                over("opened again", GONE - last, GONE);
             });
             h.end();
         }
     }
 
-    @Test public void joybotCutsFive() throws Exception { joybot("walk-many-cuts-joybot", false); }
+    @Test public void joybotCutsFive() throws Exception { joybot("walk-many-cuts-joybot", false, cuts(false)); }
 
-    @Test public void joybotCutsFiveFromTheBeginning() throws Exception { joybot("walk-many-cuts-joybot-start", true); }
+    @Test public void joybotCutsFiveFromTheBeginning() throws Exception { joybot("walk-many-cuts-joybot-start", true, cuts(true)); }
+
+    @Test public void joybotCutsOneInTheMiddle() throws Exception { joybot("walk-many-cuts-joybot-one", false, ONE); }
 
     private void byHand(String walk, boolean beginning) throws Exception {
         try (StateWalkMaskHand hand = new StateWalkMaskHand(walk)) {

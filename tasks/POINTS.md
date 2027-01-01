@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 490 points**
+**Total open: 496 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 127 |
+| Studio | 132 |
 | JoyBrush | 88 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 97 |
+| FadCam freedom | 98 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **490** |
+| **Total** | **496** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (127)
+## Studio (132)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
+| VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back. 1-1 landed besides: the phone is kept awake while the clean-up moves, and Android's six-hour limit keeps the work and says so. Left, a phone: 20 minutes of sound, locked and off the charger | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOICE-1 | Recording a voice in Studio, proven on the emulator only: how far the film starts after the voice on a real phone, headphones really pulled out, a real call (`StudioVoiceTakeTest` on the Note 9; its full-phone and killed cases stay on the emulator) | 1 | [STATE](STATE.md) | agent |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
@@ -143,15 +143,19 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
-| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut. SHOWN 1-1 on plain joy-creator (53067635017): a picture at a cut can take the new look's colour table with the old look's sliders, a look nobody asked for; mended first, alone, on surface/stu-lookhalf (both handed over as one value) | 2 | Surface, 12-31 | Surface |
+| STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
+| STU-exportretry | When the encoder gives up in an export (seen on fresh emulators, 0x80001001) a film under 12 minutes just fails: no second try, no Retry button, and the advice "try a different quality setting" is wrong for it; project and Library stay clean (by reading). One second try of the same job by itself, never for a full phone, a missing clip or a cancel, remembered if the app dies; then fitting words and Retry. Reds: fails once = film made, fails always = exactly two tries. After STU-pauseshift, before STU-looklag | 2 | Surface, 1-1 | Surface |
 | STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
 | STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
+| STU-longtitle | One letter typed into a title of 5,000 letters takes 50 to 220 ms since STU-titleedge (emulator; 1 to 6 ms at 50 and 500): the fonts stand as spans in the text and Android lays all of it out anew. First step written (15 to 39 ms); second: the fonts are handed out by our own view of the text | 1 | Surface, 1-1 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
+| STU-joybotcuts | Joybot's cut script with several cuts of the SAME clip in one go, the first from its beginning: titles, sounds and bookmarks past the second cut are off by that cut's length (by reading). Silences and words struck by hand are jumps and move nothing (by reading, being shown). Right after STU-startdrag | 1 | Surface, 1-1 | Surface |
+| STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (88)
@@ -311,7 +315,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (97)
+## FadCam freedom (98)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -365,9 +369,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
 | CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
-| CAP-lengthback | A project whose clip was ALREADY cut short by the old fault is asked once, when opened: "The end of a film in this project was cut off by a mistake of the app. 15 s can come back." Put it back / Leave it; one Undo; reusing the STU-1tl question | 2 | 12-31, with CAP-lengthlie | Surface |
+| CAP-lengthback | BUILT and landed 1-1: asked once at opening, Put it back / Leave it, one Undo, bookmarks and regions move along (full run 53094241059). A piece of a split clip whose end was deleted is not offered. Left, a phone: an hour's film in a project opened for the first time after the update, is the screen still for longer than usual | 1 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | MENDED in the recorder IN USE and landed 1-1: a film goes only if, read to its end, it holds no picture and at most a second of sound (before: 9 of 10 such takes deleted, after: 0 of 10). Left: ours the same way (piece 2, surface/cap-shortlost-ours) and, on a phone, five quick takes | 1 | Surface, 12-31 | Surface |
 | CAP-oursshort | OUR recorder: a take that waited and is carried on begins with its first picture, so what is said 0.8 to 2 s before is not in it while the clock counts it (emulator). The clock should begin at the first picture; under 0.3 s on a phone: closed | 1 | Surface, 1-1 | Surface |
+| CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
 | CAP-lostpress | TODAY'S app, old SCREEN recorder: Pause pressed on its notification never reaches the recorder, 3 of 10 presses on slow emulators (53055479698, 53061002134); the app's own button always took, ours lost none. Likely the notification is rebuilt every second and the button swapped under the finger (OldScreenWork 1848-1858), so Stop could be lost too. Let Android count the time and send the notice only when its state changes; the other old notices looked at for the same; the hover contract. Right after CAP-stillafter's neighbour (ii) | 2 | Surface, 12-31 | Surface |
 
@@ -1568,3 +1573,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-shortlost 2 to 1 (the recorder in use). Total 485
 - 2027-01-01 STU-titleedge 2 to 1; new JB-croppaste +1, JB-cropbackdrop +1. Total 486
 - 2027-01-01 STU-maskaids 3 to 1, STU-masksmall folded; new STU-pipstays +2, CAP-oursshort +1, JB-maskaids +1, JB-maskselect +3. Total 490
+- 2027-01-01 VOX-1g: stays awake, landed (1 stays for a phone); new STU-joybotcuts +1, STU-gifpaste +1. Total 492
+- 2027-01-01 CAP-lengthback 2 to 1. Total 491
+- 2027-01-01 STU-lookhalf landed as the first part of STU-looklag; new STU-longtitle +1. Total 492
+- 2027-01-01 new STU-exportretry +2, CAP-latesound +2. Total 496

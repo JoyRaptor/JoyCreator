@@ -238,6 +238,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private long soundRunUpUs;
     /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
     private boolean needsWhole;
+    private final com.fadcam.media.WholeDue due = new com.fadcam.media.WholeDue();
 
     // Timestamp management — the pause/rebase math now lives in RecordingClock
     // (spec Decision 3). This pipeline OWNS/drives the clock (start/pause/resume)
@@ -1085,6 +1086,8 @@ class ScreenRecordingPipeline implements ScreenFilm {
                     if (shouldSplitSegment()) {
                         awaitingKeyframeForRollover = true;
                         askForWhole();
+                    } else if (due.picture(at, whole, false)) {
+                        askForWhole();
                     }
                 }
 
@@ -1270,6 +1273,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private void writeSound(ByteBuffer data, MediaCodec.BufferInfo info) {
         if (!muxerStarted) return;
         mediaMuxer.writeSampleData(audioTrackIndex, data, info);
+        due.sound(info.presentationTimeUs);
         segmentBytesWritten += info.size;
         lastAudioSegmentBytes += info.size;
     }

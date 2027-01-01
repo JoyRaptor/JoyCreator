@@ -55329,39 +55329,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!isAudio) return;
         }
 
-        // Pad each struck word slightly: Vosk timestamps a word's onset a touch
-        // late, so without this the very start of the word ("the m of ma'am")
-        // leaks through. Clamped to the clip's trim.
-        long inMs = isAudio ? ac.getInPointMs() : clip.getInPointMs();
-        long outMs = isAudio ? ac.getOutPointMs() : clip.getOutPointMs();
-        List<long[]> raw = new ArrayList<>();
-        List<long[]> allWords = new ArrayList<>();
-        for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) {
-            // Only words fully inside this clip's trim window contribute cuts (defensive: once the
-            // transcript-windowing rework lands, a clip keeps the full source transcript). Mirrors
-            // the timeline's word filter. See tasks/PLAN_transcript_windowing.md.
-            if (w.startMs < inMs || w.endMs > outMs) continue;
-            long s = Math.max(inMs, w.startMs - 70);
-            long e = Math.min(outMs, w.endMs + 50);
-            allWords.add(new long[]{s, e});
-            if (w.struck) raw.add(new long[]{s, e});
-        }
-        java.util.Collections.sort(raw, (a, b) -> Long.compare(a[0], b[0]));
-
-        // Merge adjacent/overlapping struck spans into continuous regions.
-        List<long[]> merged = new ArrayList<>();
-        for (long[] s : raw) {
-            if (!merged.isEmpty() && s[0] <= merged.get(merged.size() - 1)[1] + 80) {
-                long[] last = merged.get(merged.size() - 1);
-                last[1] = Math.max(last[1], s[1]);
-            } else {
-                merged.add(new long[]{s[0], s[1]});
-            }
-        }
-        // STU-B3: keep the silence gaps cut with Clean; only the word half is rebuilt (one strike
-        // used to wipe every Clean cut on the clip).
-        merged = com.fadcam.ui.faditor.model.CutSpanMerge.rebuild(
-                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans(), merged, allWords);
+        // The one road for struck words, Joybot's too (STU-botstrike).
+        List<long[]> merged = com.fadcam.ui.faditor.transcript.WordCuts.of(currentTranscript,
+                isAudio ? ac.getInPointMs() : clip.getInPointMs(), isAudio ? ac.getOutPointMs() : clip.getOutPointMs(),
+                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans());
         if (isAudio) ac.setRemovedSpans(merged); else clip.setRemovedSpans(merged);
         if (isAudio && soundDesk != null) soundDesk.wordsChanged();
         editorTimeline.invalidate();

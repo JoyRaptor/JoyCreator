@@ -84,7 +84,11 @@
     return { l, stretch: long <= w ? 0 : Math.max(62, Math.floor(100 * w / long)) };
   }
   // Several jobs that were one deed of his: one line, one step back.
-  const joined = l => ({ ...l[0], state: l.some(d => d.state === 'stopped') ? 'stopped' : l.some(d => d.state === 'done') ? 'done' : 'failed', count: l.reduce((n, d) => n + (d.count || 0), 0), failed: l.flatMap(d => d.failed || []), kept_both: l.flatMap(d => d.kept_both || []), undo: (u => u.length > 1 ? u : u[0])(l.map(d => d.undo).filter(Boolean)) });
+  const joined = l => ({ ...l[0], state: l.some(d => d.state === 'stopped') ? 'stopped' : l.some(d => d.state === 'done') ? 'done' : 'failed', count: l.reduce((n, d) => n + (d.count || 0), 0), failed: l.flatMap(d => d.failed || []), kept_both: l.flatMap(d => d.kept_both || []), undo: (u => u.length > 1 ? u : u[0])(l.map(d => d.undo).filter(Boolean)), cuts: l.flatMap(d => d.cuts || (d.again ? [{ id: d.again, undo: d.undo, job: d.job }] : [])) });
+  // The steps back that are left when these cut jobs are carried on: theirs are dead, the new jobs bring their own.
+  const kept = (undo, cuts) => [].concat(undo || []).filter(u => !cuts.some(c => c.undo === u));
+  // No to carrying on, for now only: it may be asked again.
+  const later = why => /cannot be reached right now|still under way/.test(why || '');
   // What lies in Recently deleted goes by itself: when.
   const left = (until, now) => { const n = Math.ceil((until - now) / 864e5); return n < 1 ? 'goes today' : n === 1 ? '1 day left' : `${n} days left`; };
   // A copy or move that the closing of the app cut off.
@@ -100,7 +104,7 @@
   // A full path there, as the names its shared folders go by: what it could be, longest first.
   const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { bunched, worded, groups, absent, joined, undoes, may, brings, left, cutoff, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { bunched, worded, groups, absent, joined, undoes, may, brings, left, cutoff, kept, later, emptied, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -141,6 +145,8 @@
       host.on('files_emptied', d => { if (this.tell_) { this.tell_.emptied = d; this.news(); this.swept(); } });
       host.on('files_preview_ready', d => this.ready(d));
       host.on('files_job', d => this.job(d));
+      // The other device came or went while he reads that something was cut off: what he can do about it changes.
+      host.on('devices', () => { if (!this.$toast?.dataset.cut || this.asks) return; this.asks = true; this.call('files_home', {}, 'here').then(d => { if (this.tell_) this.tell_.unfinished = d.unfinished; this.news(); }).catch(() => {}).finally(() => { this.asks = false; }); });
       this.start();
     }
     keep() { try { localStorage.setItem(KEEP, JSON.stringify({ H: this.H, tw: this.tw, tree: this.tree, way: this.copyMove, pins: this.far.here?.pins || [], recent: this.far.here?.recent || [], ...(this.touch ? { far: Object.fromEntries(Object.entries(this.far).filter(([k]) => k !== 'here')) } : {}) })); } catch { /* not kept */ } }
@@ -183,9 +189,9 @@
     took(d, top = []) { if (this.at === 'here') { this.homes = d.folders; this.tell_ = d; } this.places = d.folders; this.can = this.cans[this.at] = d.can || []; this.items = this.own(d.recent); for (const f of d.folders) this.own(f.newest); this.more = d.more; this.after = d.after; this.folders = d.folders.concat(top.filter(t => !d.folders.some(f => same(cut(f.path), cut(t.path))))).map(f => ({ ...f, dir: true, kind: 'folder' })); this.levels = []; this.own(this.folders); }
     // What happened while he was not looking, each told once.
     news() {
-      const d = this.tell_; if (!d || this.at !== 'here' || !this.el.isConnected || this.air || this.look || this.$toast?.isConnected) return; const u = d.unfinished?.[0], e = d.emptied && emptied(d.emptied), tell = (n, a) => this.call(n, a, 'here').catch(() => {});
+      const d = this.tell_; if (!d || this.at !== 'here' || !this.el.isConnected || this.air || this.look) return; const u = d.unfinished?.[0], cut = u && `${u.id} ${!!u.again}`, up = this.$toast?.isConnected && this.$toast; if (up && (!up.dataset.cut || !u || up.dataset.cut === cut)) return; const e = d.emptied && emptied(d.emptied), tell = (n, a) => this.call(n, a, 'here').catch(() => {});
       // It stays until he answers, and comes again if something else stood in its place.
-      if (u) { const to = this.whose(u.to?.device), seen = () => { d.unfinished = d.unfinished.filter(q => q !== u); return tell('files_unfinished', { seen: [u.id] }); }; this.toast(cutoff(u, to === 'here' ? '' : this.called(to)), u.undo, '', null, null, { put: 'Take back', did: 'It is as it was before.', stay: seen }); }
+      if (u) { const to = this.whose(u.to?.device), seen = () => { d.unfinished = (d.unfinished || []).filter(q => q.id !== u.id); return tell('files_unfinished', { seen: [u.id] }); }; this.toast(cutoff(u, to === 'here' ? '' : this.called(to)), u.undo, '', null, null, { put: 'Take back', did: 'It is as it was before.', stay: seen, again: u.again && (() => this.again([{ id: u.id, undo: u.undo }], { first: u.first, names: [u.first], src: u.from?.device ? this.called(this.whose(u.from.device)) : u.first, on: to === 'here' ? '' : this.called(to), at: to, dir: bare(u.to) }, u.undo, seen)) }); this.$toast.dataset.cut = cut; }
       else if (e) { d.emptied = null; this.toast(e); tell('files_emptied_seen', {}); }
     }
 
@@ -537,8 +543,23 @@
       this.told_(d, j);
     }
     whole(b) { const d = joined(b.got); if (b.bad) d.failed.push({ why: b.bad }); this.told_(d, b.j); }
+    // A cut job goes on as a new one: what has arrived is not sent twice, and one step takes back both tries.
+    async again(cuts, j, undo, seen) {
+      const e = this.$toast, rest = kept(undo, cuts), batch = { n: cuts.length, got: [], carried: true, rest }, info = { ...j, batch, from: [] }; let no = '';
+      if (e) { if (e.dataset.busy) return; e.dataset.busy = 1; }
+      const open = [];
+      for (const c of cuts) try { const d = await this.host.cmd('files_again', { id: c.id }), was = this.jobs.get(d.job) || {}; this.jobs.set(d.job, { ...was, ...info }); open.push([d.job, was.end]); } catch (x) { no = no || x.message; batch.n--; (batch.cuts = batch.cuts || []).push(c); }
+      if (e) { delete e.dataset.busy; if (this.$toast === e) { e.remove(); this.$toast = null; } }
+      if (!open.length) return this.toast(no.replace(/\.?$/, '.'), undo, '', null, null, { put: 'Take back', did: 'It is as it was before.', stay: seen || (() => {}), again: later(no) && (() => this.again(cuts, j, undo, seen)) });
+      if (seen) seen();
+      if (no) { batch.bad = no; batch.rest = kept(undo, cuts.filter(c => !batch.cuts.includes(c))); if (batch.got.length && batch.got.length === batch.n) this.whole(batch); }
+      this.undos = this.undos.filter(u => u !== undo); this.last();
+      for (const [id, end] of open) if (end) this.finish(end); else if (!this.$toast) this.way_(id, j.src, j.on || last(j.dir), 0, true);
+    }
     told_(d, j) {
-      this.undid(d.undo); this.toast(ended({ ...d, first: j.first, on: j.on }), d.undo, '', null, null, { ...undoes(d, j.first), go: this.touch && d.count && !(j.at === this.at && same(j.dir, this.path)) ? { at: j.at, path: j.dir } : null }); this.under.clear(); for (const p of this.per.values()) p.under.clear();
+      const b = j.batch, cuts = [...(d.cuts || (d.again ? [{ id: d.again, undo: d.undo }] : [])), ...(b?.cuts && later(b.bad) ? b.cuts : [])];
+      if (b?.carried) { const u = [...b.rest, ...[].concat(d.undo || [])]; d.undo = u.length > 1 ? u : u[0]; }
+      this.undid(d.undo); this.toast(ended({ ...d, first: j.first, on: j.on }) + (cuts.length && d.count && !d.failed?.length ? ' The rest was cut off.' : ''), d.undo, '', null, null, { ...(b?.carried || cuts.length ? { put: 'Take back', did: 'It is as it was before.' } : undoes(d, j.first)), ...(cuts.length ? { stay: () => { for (const c of cuts) this.call('files_unfinished', { seen: [c.id] }, 'here').catch(() => {}); }, again: () => this.again(cuts, { ...j, batch: null }, d.undo) } : {}), go: this.touch && d.count && !(j.at === this.at && same(j.dir, this.path)) ? { at: j.at, path: j.dir } : null }); this.under.clear(); for (const p of this.per.values()) p.under.clear();
       // The folder he stands in was moved: he goes along with it.
       const on = d.what === 'move' && d.state === 'done' && !j.on && j.at === this.at && this.path && (j.from || []).find(p => within(this.path, p)); if (on) this.path = this.follow(this.path, on, bare(d.to));
       if (this.air) { this.branches(); return; }   // he carries the next one already: nothing moves under his hand
@@ -568,8 +589,8 @@
     // `go`: the folder it speaks of; a tap on the words opens it.
     // `put`: what the button does; `did`: what it did.
     toast(t, undo, job = '', html, yes, more = {}) {
-      const { go, put = 'Put back', stay } = more, word = go && (go.trash || last(go.path)); if (undo) this.told.set(undo, more); this.leaves(this.$toast); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${go ? X(t).replace(`in ${X(word)}`, `in <u>${X(word)}</u>`) : X(t)}</span>${undo ? `<button type="button" data-undo>${X(put)}</button>` : ''}${stay ? `<button type="button" class="fx-shut" data-shut aria-label="Leave it so">${I.x}</button>` : ''}`); if (job) e.dataset.job = job;
-      e.onclick = q => { const b = q.target.closest('button'); if (!b) { if (go && q.target.closest('span')) { e.remove(); this.$toast = null; if (go.trash) return this.trashed(); if (this.look) this.shut(true); this.tree = this.wide && this.tree; if (go.at !== this.at) { this.to(go.at); this.host.redraw(); } this.goto(go.path); } return; } const s = b.dataset; if (stay) stay(); if ('undo' in s) this.back(undo); else if ('stop' in s) this.host.cmd('files_cancel', { job }); else { e.remove(); this.$toast = null; if ('yes' in s) yes(); } };
+      const { go, put = 'Put back', stay, again } = more, word = go && (go.trash || last(go.path)); if (undo) this.told.set(undo, more); this.leaves(this.$toast); clearTimeout(this.tt); const e = this.$toast = el('fx-toast', html || `<span role="status">${go ? X(t).replace(`in ${X(word)}`, `in <u>${X(word)}</u>`) : X(t)}</span>${undo ? `<button type="button" data-undo>${X(put)}</button>` : ''}${again ? '<button type="button" data-again>Carry on</button>' : ''}${stay ? `<button type="button" class="fx-shut" data-shut aria-label="Leave it so">${I.x}</button>` : ''}`); if (job) e.dataset.job = job; e.classList.toggle('fx-two', !!(undo && again));
+      e.onclick = q => { const b = q.target.closest('button'); if (!b) { if (go && q.target.closest('span')) { e.remove(); this.$toast = null; if (go.trash) return this.trashed(); if (this.look) this.shut(true); this.tree = this.wide && this.tree; if (go.at !== this.at) { this.to(go.at); this.host.redraw(); } this.goto(go.path); } return; } const s = b.dataset; if ('again' in s) return again(); if (stay) stay(); if ('undo' in s) this.back(undo); else if ('stop' in s) this.host.cmd('files_cancel', { job }); else { e.remove(); this.$toast = null; if ('yes' in s) yes(); } };
       this.shelf(e); this.toastAt(); if (!job && !yes && !stay) this.tt = setTimeout(() => { this.leaves(e); if (this.$toast === e) this.$toast = null; }, Math.max(undo ? 9000 : 6000, t.length * 90));
     }
     // Words that told him something fade as they came.

@@ -143,6 +143,12 @@ test('things gathered from several places go in one deed', () => {
   assert.strictEqual(d.count, 3); assert.strictEqual(d.state, 'done'); assert.deepStrictEqual(d.undo, ['a', 'b']); assert.strictEqual(d.failed.length, 1);
   assert.strictEqual(R.joined([{ state: 'done', count: 1, undo: 'a' }]).undo, 'a');
 });
+test('a cut job that goes on brings its own step back, and a no for now may be asked again', () => {
+  const d = R.joined([{ state: 'done', count: 2, undo: 'a' }, { state: 'failed', count: 1, undo: 'b', again: 'b1' }]);
+  assert.deepStrictEqual(d.cuts.map(c => [c.id, c.undo]), [['b1', 'b']]);
+  assert.deepStrictEqual(R.kept(d.undo, d.cuts), ['a']); assert.deepStrictEqual(R.kept('b', d.cuts), []); assert.deepStrictEqual(R.kept(undefined, d.cuts), []);
+  assert.ok(R.later('That device cannot be reached right now.')); assert.ok(!R.later('That cannot be carried on any more'));
+});
 test('a folder that came in at once is one thing among the newest, his own files are not', () => {
   const l = []; for (let i = 0; i < 40; i++) l.push({ path: `/Holiday/${i}.jpg`, at: 1e9 - i * 900 }); l.splice(5, 0, { path: '/Camera/mine.jpg', at: 1e9 - 4000 });
   for (let i = 0; i < 8; i++) l.push({ path: `/Camera/${i}.jpg`, at: 9e8 - i * 1000 });

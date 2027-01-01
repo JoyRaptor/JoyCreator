@@ -33,7 +33,7 @@ LIST = "tools/jvm-harness/not-run.txt"
 PHONE_LIST = "tools/jvm-harness/not-run-phone.txt"
 PHONE = "app/src/androidTest/"
 WHERE = ["tools/jvm-harness/**/*", "tools/*-tests/**/*", "tools/cloud/*.sh", "tools/cloud/junit_summary.py", "tools/motionref/**/*", "tools/check_*.py",
-         "tools/test_*.py", "tools/play/test_*.py", "joybrush/tools/gl_checks*.js", "joybrush/*/src/*Test/**/*",
+         "tools/test_*.py", "tools/play/test_*.py", "joybrush/tools/gl_checks*.js", "joybrush/*/src/*Test/**/*", "joybrush/*/src/test/**/*",
          "joybrush-android/src/test/**/*", "app/src/test/**/*", PHONE + "**/*", "studiokit/src/test/**/*"]
 KINDS = (".sh", ".py", ".java", ".kt", ".js", ".mjs")
 # These speak about skips because skips are what they test.

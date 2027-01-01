@@ -457,7 +457,7 @@ const HandKeys = (() => {
     touch: true, bin: 'Recently deleted', cmd: far, on: (n, f) => portal.on(n, f), redraw() { root.PortalFiles = files && files.known; draw(); }, stops: id => paint.stops(!id || id === 'here' ? real.data.me : (mineOf(id) || {}).color),
     name: id => !id || id === 'here' ? hand() === 'tablet' ? 'Tablet' : 'Phone' : (mineOf(id) || { name: 'that device' }).name, others: () => state.devices.length > 0,
     devices: () => [{ id: 'here', name: hand() === 'tablet' ? 'Tablet' : 'Phone', kind: 'phone', state: 'online', mine: true, wall: state.walls.me }].concat(state.devices.map(d => ({ id: d.id, name: d.name, kind: d.kind, state: d.state, mine: d.mine, wall: state.walls[d.id] }))),
-    alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false,
+    older: id => older.has(id), alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false,
     // For the row of folders: what is kept the same with other devices, and whether Android lets the page see everything already.
     kept: () => !keep || !keep.known() ? [] : [...keep.data.folders.map(f => { const [words, n] = root.PortalFolders.say(f, state.devices, keep.data.versions); return { fo: 'open', id: f.id, name: f.name, path: f.path, n, still: !!f.paused, words }; }), ...keep.data.offers.map(o => ({ fo: 'offer', id: o.id, name: o.name, n: 1, words: 'Take it?' }))],
     sees: () => !!(state.access && state.access.allowed), mapped: () => !!(keep && keep.data.map && keep.data.map.folders && keep.data.map.folders.length), out() {}, drag() {},
@@ -471,7 +471,7 @@ const HandKeys = (() => {
   portal.on('browse', d => { for (const q of asks.splice(0)) if (q.to === d.to && q.path === (d.path || '')) q.yes(d.items || []); else asks.push(q); });
   const look_ = (to, path) => new Promise((yes, no) => {
     const q = { to, path, yes }, late = setTimeout(() => { if (asks.includes(q)) asks.splice(asks.indexOf(q), 1); no(new Error(`${(mineOf(to) || { name: 'That device' }).name} does not answer right now.`)); }, 9000);
-    asks.push(q); q.yes = l => { clearTimeout(late); yes(l); };
+    asks.push(q); q.yes = l => { clearTimeout(late); yes(l); }; q.no = e => { clearTimeout(late); no(e); };
     ask('browse', { to, path }).then(r => { if (r && !r.pending && asks.includes(q)) { asks.splice(asks.indexOf(q), 1); q.yes(r.items || []); } }, e => { clearTimeout(late); if (asks.includes(q)) asks.splice(asks.indexOf(q), 1); no(e); });
   });
   function far(name, a) {
@@ -974,6 +974,10 @@ const HandKeys = (() => {
   portal.on('app_design', d => { design(true); if (d && d.screen && typeof goScreen === 'function') goScreen(d.screen); });
   portal.on('app_resume', () => { wake(); refresh(); });
   portal.on('error', d => {
+    // A question of the files page that got no answer: that page says it, once. An older Joy Portal does not know the question.
+    const ours = /^(That device could not answer|That device does not allow this|It is not there any more)/.test(d.text), mine = ours ? asks.filter(q => q.no) : [];
+    if (ours && !mine.length && state.view === 'files' && files && files.at !== 'here' && older.has(files.at)) return;
+    if (mine.length) { for (const q of mine) { asks.splice(asks.indexOf(q), 1); q.no(new Error(/could not answer/.test(d.text) ? `${(mineOf(q.to) || { name: 'That device' }).name} needs the newest Joy Portal to show its files here.` : d.text)); } return; }
     state.message = d.text;
     state.joining = false;
     if (state.view === 'number') state.view = 'add';

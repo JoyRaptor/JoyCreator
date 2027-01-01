@@ -143,3 +143,14 @@ test('things gathered from several places go in one deed', () => {
   assert.strictEqual(d.count, 3); assert.strictEqual(d.state, 'done'); assert.deepStrictEqual(d.undo, ['a', 'b']); assert.strictEqual(d.failed.length, 1);
   assert.strictEqual(R.joined([{ state: 'done', count: 1, undo: 'a' }]).undo, 'a');
 });
+test('a folder that came in at once is one thing among the newest, his own files are not', () => {
+  const l = []; for (let i = 0; i < 40; i++) l.push({ path: `/Holiday/${i}.jpg`, at: 1e9 - i * 900 }); l.splice(5, 0, { path: '/Camera/mine.jpg', at: 1e9 - 4000 });
+  for (let i = 0; i < 8; i++) l.push({ path: `/Camera/${i}.jpg`, at: 9e8 - i * 1000 });
+  const b = R.bunched(l); assert.strictEqual(b.length, 10); assert.strictEqual(b[0].count, 40); assert.strictEqual(b[0].go, '/Holiday'); assert.strictEqual(b[1].path, '/Camera/mine.jpg');
+  const slow = Array.from({ length: 30 }, (_, i) => ({ path: `/Camera/${i}.jpg`, at: 1e9 - i * 36e5 })); assert.strictEqual(R.bunched(slow).length, 30);
+});
+test('a device name breaks only where a word ends', () => {
+  assert.deepStrictEqual(R.worded('SURFACESTUDIO', 84).l, ['SURFACESTUDIO']); assert.ok(R.worded('SURFACESTUDIO', 84).stretch < 80);
+  assert.deepStrictEqual(R.worded('GUN-SAMSUNG', 84).l, ['GUN-', 'SAMSUNG']); assert.strictEqual(R.worded('GUN-SAMSUNG', 84).stretch, 0);
+  assert.deepStrictEqual(R.worded('JoyRoom', 84).l, ['Joy', 'Room']);
+});

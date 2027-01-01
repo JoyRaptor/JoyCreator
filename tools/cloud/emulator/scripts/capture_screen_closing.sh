@@ -57,6 +57,8 @@ def case(name, recorder, end_at, swiped=False):
     print("######## " + name, flush=True)
     j.sh("am force-stop " + j.PKG); time.sleep(2)
     j.sh("mkdir -p %s; touch %s/TEST_mark" % (FILES, FILES)); time.sleep(1); j.sh("logcat -c")
+    if swiped:      # a swipe before took the app's card away, and the door of these steps leaves none
+        j.sh("am start -n %s/com.fadcam.MainActivity" % j.PKG); time.sleep(8)
     step("end"); 
     if not j.check(step("begin", "--es what plain", "--es recorder " + recorder), name + ": the probe began"): return
     step("slow-screen", "--ei ms 70000", "--ei after_ms 14000")
@@ -68,9 +70,9 @@ def case(name, recorder, end_at, swiped=False):
     j.say("INFO", "%s: 3 s after Stop, the app left: Android's number for it %s (900 and more: first to go); the recorder's service there: %s; the recorder done: %s"
           % (name, adj(), service(), "recorder is done" in log()))
     if swiped:
-        j.check(listed(), name + ": the app is in the list of recent apps")
+        there = j.check(listed(), name + ": the app is in the list of recent apps")
         was = pid()
-        j.check(swipe_away(), name + ": it is swiped out of the list")
+        j.check(there and swipe_away(), name + ": it is swiped out of the list")
         j.key("KEYCODE_HOME"); time.sleep(2)
         j.check("slow-screen: written" not in log(), name + ": the last pieces were still being written then")
         now = pid()

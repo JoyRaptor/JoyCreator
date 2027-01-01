@@ -53,6 +53,9 @@ public final class TakeSound {
     @Nullable private SoundQueue queue;
     @Nullable private volatile AudioRecord mic;
     private volatile boolean on, listensInPause, muted;
+    /** The encoder broke: no more sound comes into this film. */
+    private volatile boolean broke;
+    private final java.util.concurrent.atomic.AtomicBoolean said = new java.util.concurrent.atomic.AtomicBoolean();
     private boolean once;
     private long later;
     /** The moment of Stop, on {@code System.nanoTime}; 0 = none yet. */
@@ -80,7 +83,19 @@ public final class TakeSound {
     }
 
     /** The film goes on with silence. */
-    public void mute(boolean yes) { muted = yes; }
+    public void mute(boolean yes) {
+        muted = yes;
+        saySoundStopped();
+    }
+
+    /**
+     * CAP-sounddies: once, not while it is muted, and not when the take is over anyway. Also when {@link #tell} is null: that is
+     * the phone's own sound, which has no microphone to speak of, and its film loses it just the same. A take without sound has
+     * no TakeSound.
+     */
+    private void saySoundStopped() {
+        if (broke && !muted && until == Long.MAX_VALUE && said.compareAndSet(false, true)) RecorderSays.warn(context, com.fadcam.R.string.sound_stopped);
+    }
 
     /** @throws IOException when this phone makes no sound for a film; a microphone that will not open is asked again later */
     public void open() throws IOException {
@@ -120,8 +135,8 @@ public final class TakeSound {
                 film.add(false, data, info);
             }
         }, () -> {
-            // The pictures go on. Somebody who wanted no word about the microphone (tell is null) gets none about this.
-            if (tell != null && !muted) RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
+            broke = true;       // the pictures go on
+            saySoundStopped();
         });
         out.start();
 

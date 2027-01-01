@@ -1162,6 +1162,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             }
 
             pipeline.setWriteFailureListener(roomWatch::writeFailed);
+            pipeline.setSoundStoppedListener(() -> {
+                if (sharedPreferencesManager.isScreenRecordingMuted()) return false;
+                com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);
+                return true;
+            });
             pipeline.startRecording();
 
             // Tee the screen mic PCM into the webcam audio encoder (Decision 4).

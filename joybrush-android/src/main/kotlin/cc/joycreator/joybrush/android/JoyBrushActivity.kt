@@ -4586,10 +4586,8 @@ open class JoyBrushActivity : Activity() {
                 // without saying so: the person chooses to open what was saved.
                 // Nor can it be opened when a newer app's save lies there, which then is what the person needs to hear.
                 if (problem == null) readWorkingFile(file)
-                else fileIo.execute {
-                    val newer = JbArchive.isNewer(file)
-                    ui.post { startupFailed(file, "the previous save failed: $problem", lastSaveFailed = true, newer = newer) }
-                }
+                // (Asked right here, only after a save that failed: until it is known the canvas must not seem to be loading.)
+                else startupFailed(file, "the previous save failed: $problem", lastSaveFailed = true, newer = JbArchive.isNewer(file))
             }
         }
     }

@@ -61,6 +61,12 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         }
     }
 
+    /** A picture once what was just found has come in: its words are there before the eye can see them. */
+    private void picture(String name) throws Exception {
+        Emu.sleep(1000);
+        look(name);
+    }
+
     private void leave() {
         cc.joycreator.joybrush.android.JoyBrushActivity was = jb;
         for (int i = 0; i < 4 && !was.isFinishing(); i++) { back(); Emu.sleep(1500); }
@@ -120,8 +126,8 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         leave();
         check(until(60_000, JoyBrushNewerFileTest::settled), "its last save is answered");
         openIt();
-        look("1-opened");
         check(Emu.find(WORDS, 20_000) != null, "it says: " + WORDS);
+        picture("1-opened");
         check(Emu.find("=Open saved drawing", 1000) == null, "and does not offer what cannot be");
         Emu.clickText("Close", 10_000);
         check(until(60_000, jb::isDestroyed), "Close closes it");
@@ -137,7 +143,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         drag(.3, .6, .7, .6);
         back();
         check(Emu.find("=Leave anyway", 60_000) != null, "Back asks");
-        look("1-back");
+        picture("1-back");
         android.view.accessibility.AccessibilityNodeInfo asked = Emu.find("If you leave, they are lost", 3000);
         String said = asked == null ? "" : String.valueOf(asked.getText());
         check(said.contains("A newer Joy Creator saved this drawing"), "and says what is the matter: " + said);
@@ -184,7 +190,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         check(made.renameTo(file), "it lies in our place");
         drag(.3, .6, .7, .6);
         check(Emu.find("Another device's version was kept under Earlier versions.", 90_000) != null, "it says where the other one is");
-        look("1-said");
+        picture("1-said");
         check(until(90_000, () -> !owes()) && until(60_000, JoyBrushNewerFileTest::settled), "ours is saved again");
         check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "ours is in its place");
         int kept = 0;
@@ -209,15 +215,15 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         byte[] was = Files.readAllBytes(file.toPath()), behind = Files.readAllBytes(bak.toPath());
 
         openIt();
-        look("1-opened");
         check(Emu.find(WORDS, 20_000) != null, "it says: " + WORDS);
+        picture("1-opened");
         check(Emu.find("Recovered your drawing", 1000) == null, "no older picture is brought up in its place");
         check(Emu.find("=Try again", 1000) == null, "and does not offer to try again");
         Emu.ins().runOnMainSync(jb::recreate);                                              // as when the phone is turned
         Emu.sleep(8000);
         jb = (cc.joycreator.joybrush.android.JoyBrushActivity) Emu.resumed();
-        look("2-turned");
         check(Emu.find(WORDS, 20_000) != null, "turned, it still says so");
+        picture("2-turned");
         Emu.clickText("Close", 10_000);
         check(until(60_000, jb::isDestroyed), "Close closes it");
         Emu.sleep(5000);
@@ -239,7 +245,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
 
         openIt();
         check(Emu.find(WORDS, 20_000) != null, "opened once more it says so again");
-        look("3-again");
+        picture("3-again");
         Emu.clickText("New drawing", 10_000);
         Emu.sleep(8000);
         look("4-new");

@@ -42,19 +42,29 @@ public final class StateWalkReorderStripTest {
         }
     }
 
-    /** Back closes the window, as Cancel does, before the drawer it was opened from and before Studio. */
+    /** One Back closes the window as Cancel does, a tile already moved: the order as it was, no Undo step, Studio and the drawer still there. */
     @Test public void backClosesIt() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-back")) {
             StateWalkFilmHand f = new StateWalkFilmHand(h);
             h.open(StateWalkFilmHand.project("reorder strip back"));
             h.look.step("back", () -> {
+                int steps = h.steps();
                 window(h, f);
+                Rect on = Look.placeNow(f.strip());
+                float[] last = f.strip().reorderTile(1), first = f.strip().reorderTile(0);
+                Look.swipe(on.left + last[0], on.top + last[1], on.left + first[0] - 0.3f * first[2], on.top + first[1], 900);
+                Look.sleep(900);
+                Object order = Look.get(Look.get(f.strip(), "reorder"), "order");
+                h.look.info("the tiles after the move: " + order);
+                h.look.shot("moved");
                 Look.back();
                 Look.sleep(1500);
                 h.look.shot("after-back");
                 if (h.a.isFinishing()) throw new AssertionError("Back left Studio");
                 shut(h, f, "Back");
-                f.order("nothing moved", "AB");
+                f.order("after Back", "AB");
+                if (h.steps() != steps) throw new AssertionError("Back left " + (h.steps() - steps) + " Undo steps");
+                if (!shown(h.a.findViewById(R.id.move_clip_reorder_all))) throw new AssertionError("the same Back closed the Move drawer too");
             });
             h.end();
         }

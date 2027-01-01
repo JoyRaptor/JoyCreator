@@ -11,6 +11,7 @@ import com.fadcam.FLog;
 import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.his.HisLog;
 import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.FilmMarks;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import java.util.concurrent.CountDownLatch;
@@ -46,6 +47,13 @@ public class JoybotStorage extends ProjectStorage {
     @Nullable
     @Override
     public FaditorProject load(@NonNull String projectId) {
+        FaditorProject p = read(projectId);
+        if (p != null) MarkBook.handOver(projectDir(projectId), p);   // his cuts carry bookmarks and regions as they carry layers
+        return p;
+    }
+
+    @Nullable
+    private FaditorProject read(@NonNull String projectId) {
         AIChatState.LiveEditor live = AIChatState.liveEditorFor(projectId);
         if (live != null) {
             String json = onMain(live::snapshotJson);
@@ -101,9 +109,16 @@ public class JoybotStorage extends ProjectStorage {
         FaditorProject after = before == null ? null : fromJson(toJson(project), id);   // as it will read back
         String under = before == null ? null : toJson(before);
         if (under != null && UNDER.get() == null) UNDER.set(under);
+        FilmMarks marks = project.getTimeline().marks();
+        boolean marked = marks.state() != null && marks.before() != null && marks.changed();
+        if (marked) HisLog.marks(marks.before(), marks.state());
         HisLog.Saving his = after == null ? null : HisLog.saving(app, id, request, asked, under, toJson(after));
         String name = his == null ? asked : his.label();
-        boolean ok = saveAs(project, "Joybot".equals(name) && !asked.isEmpty() ? asked : name, request);
+        String label = "Joybot".equals(name) && !asked.isEmpty() ? asked : name;
+        if (marked) HisLog.done();
+        long fails = FAILS.get();
+        boolean ok = MarkBook.save(projectDir(id), project, () -> saveAs(project, label, request));
+        if (!ok && FAILS.get() == fails) FAILS.incrementAndGet();   // it was the marks that could not be saved
         if (ok && his != null) {
             his.keep();
             AIChatState.nameStep(id, request, his.parts());

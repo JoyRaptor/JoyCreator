@@ -245,6 +245,12 @@ public class EmptyTakeTest {
     private static final long AT = 1_798_000_320_000L;
 
     private void lost(long ms, boolean more) {
+        NotificationManager m = app.getSystemService(NotificationManager.class);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation().grantRuntimePermission(app.getPackageName(), "android.permission.POST_NOTIFICATIONS");
+        }
+        m.cancelAll();          // the last round's words must not be read for this one's
+        for (int i = 0; i < 40 && m.getActiveNotifications().length > 0; i++) SystemClock.sleep(50);
         note(NOBODY);
         EmptyTake.notes(app).edit().putLong("at", AT).putLong("ms", ms).putBoolean("more", more).commit();
     }

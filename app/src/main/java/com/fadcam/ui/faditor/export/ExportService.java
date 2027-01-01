@@ -909,7 +909,7 @@ public class ExportService extends Service {
                 && needsRemux.isEmpty() && needsReverse.isEmpty() && needsPreTrim.isEmpty()) {
             // Common case: nothing to warm — behave exactly as before. (Video exports
             // always warm: the decode probe is cheap insurance even with zero bakes.)
-            dispatchExport(exportProject, audioOnly, frameTimeMs, frameJpeg, range);
+            withTimesRead(exportProject, audioOnly, frameTimeMs, frameJpeg, range, gen);
             return;
         }
 
@@ -1045,7 +1045,7 @@ public class ExportService extends Service {
                     return;
                 }
                 if (exportManager != null) {
-                    dispatchExport(exportProject, audioOnly, frameTimeMs, frameJpeg, range);
+                    withTimesRead(exportProject, audioOnly, frameTimeMs, frameJpeg, range, gen);
                 }
             });
             } catch (Throwable t) {
@@ -1244,6 +1244,33 @@ public class ExportService extends Service {
         } catch (Exception e) {
             return -1L;
         }
+    }
+
+    /**
+     * STU-aacindex: when each piece of the sound plays is read here, before the export is built on the main thread: a film whose times
+     * stand in no table is read from end to end for it, and Cancel waited that long. Whatever goes wrong in it, the export goes on with
+     * what is known. Until then it counts as preparing.
+     */
+    private void withTimesRead(@NonNull FaditorProject project, boolean audioOnly, @Nullable Long frameTimeMs, boolean frameJpeg,
+                               @Nullable long[] range, int gen) {
+        final ExportManager m = exportManager;
+        if (frameTimeMs != null || m == null) {   // a single picture has no sound
+            dispatchExport(project, audioOnly, frameTimeMs, frameJpeg, range);
+            return;
+        }
+        preparing = true;
+        new Thread(() -> {
+            try {
+                m.readAudioClocks(project.getTimeline());
+            } catch (Throwable e) {
+                FLog.w(TAG, "The times of the sound could not all be read; the export goes on", e);
+            }
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (gen != exportGeneration) return;   // cancelled meanwhile, or Android's time limit
+                preparing = false;
+                dispatchExport(project, audioOnly, null, frameJpeg, range);
+            });
+        }, "faditor-audio-times").start();
     }
 
     /**

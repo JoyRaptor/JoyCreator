@@ -80,3 +80,4 @@ body.fx-phone,.fx-tools{--dim:#bab6d0}body.fx-phone .fx-tray{z-index:21;bottom:0
 body.fx-phone .fx-hold{align-items:center}body.fx-phone .fx-hold b{min-width:0;padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px;color:#fff}
 #home .fxp.wide header.fxh{position:absolute;z-index:6;right:0;top:0;height:58px}.fxp.wide:not(.find) .ti{display:none}.fxp.wide.find header.fxh{left:0}
 .fx-ask{display:grid;gap:14px;max-width:420px;margin:26px auto;text-align:center;font-size:15.5px;color:#e4e0f2}.fx-ask p{margin:0}.fx-above:has(.fx-ask)~:is(.fx-none,.fx-piles){display:none}
+.fx-touch .fx-tr[data-says]::after{content:attr(data-says);order:1;flex:none;margin-left:auto;padding-left:12px;font-weight:700;font-size:14px;color:var(--c)}.fx-touch .fx-tr[data-says] .fx-tf{order:2;margin-left:0}.fx-mute{margin:26px 22px 0 27px;font-size:16px;line-height:1.45;color:#d3cee6}.fx-mute b{display:block;margin-top:10px;color:#fff}

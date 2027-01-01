@@ -473,7 +473,8 @@ const HandKeys = (() => {
   });
   function far(name, a) {
     const to = a && a.device; if (!to || to === 'here') return ask(name, a);
-    if (!older.has(to)) return ask(name, a).catch(e => { if (name !== 'files_home') throw e; return simple(to, name, a).then(r => { older.add(to); return r; }); });
+    // The drawer may ask for the places before the page has heard that this device is an older one.
+    if (!older.has(to)) return ask(name, a).catch(e => { if (name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
     return simple(to, name, a);
   }
   async function simple(to, name, a) {

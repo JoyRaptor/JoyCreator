@@ -273,12 +273,17 @@
     drop(t) { if (t.asking && !t.shown && t.f && !t.isConnected) { t.asking = false; const dev = t.f.dev || 'here'; this.call('files_preview_drop', { path: t.f.path }, dev).catch(() => 0); for (const [k, p] of this.pics) if (p.dev === dev && p.path === t.f.path) this.pics.delete(k); } }
 
     // ---------- the tree: it hangs on the device's line; the way to the open folder is lit, the rest stays quiet
-    async kids(path) { const u = this.under; let l = u.get(path); if (!l) { l = (await this.call('files_folders', path ? { path } : {}).catch(() => ({ folders: [] }))).folders; u.set(path, l); } return l; }
+    // What did not answer is not "no folders": it is asked again the next time.
+    async kids(path) { const u = this.under; let l = u.get(path); if (!l) { const d = await this.call('files_folders', path ? { path } : {}).catch(() => null); if (!d) return []; l = d.folders; u.set(path, l); } return l; }
+    // A device that shows no folders says so, and where what he carries goes: then all of its drawer takes it.
+    bare() { return this.touch && this.at !== 'here' && this.q == null && !this.under.get('')?.length; }
     async branches() {
       const turn = this.bt = (this.bt || 0) + 1, list = [], on = p => this.path && within(this.path, p); for (const l of this.levels.slice(0, -1)) this.open.add(cut(l.path).toLowerCase());
+      if (this.bare() && !this.$side.querySelector('.fx-mute')) { const at = this.at; this.$side.innerHTML = ''; setTimeout(() => { if (turn === this.bt && at === this.at && !this.$side.firstChild) this.$side.innerHTML = `<p class="fx-mute">Asking ${X(this.called(at))}…</p>`; }, 400); }
       if (this.touch) { const l = await this.kids(''); if (turn !== this.bt) return; if (l.length === 1 && !this.rooted?.has(this.at)) { (this.rooted ||= new Set()).add(this.at); this.open.add(cut(l[0].path).toLowerCase()); } }   // one place alone stands open
       const walk = async (path, d) => { for (const f of await this.kids(path)) { list.push({ ...f, d, up: path, inside: f.inside && this.under.get(f.path)?.length !== 0 }); if (f.inside && this.open.has(cut(f.path).toLowerCase())) await walk(f.path, d + 1); } }; await walk('', 0);
       if (turn !== this.bt) return;
+      if (this.bare()) { const n = X(this.called(this.at)), up = this.opens(this.at); this.$side.innerHTML = `<p class="fx-mute">${up ? `${n} shows no folders right now.` : `${n} is not here right now.`}${this.air?.l && this.takes(this.air.l, this.at) ? `<b>Let go anywhere here to send it to ${n}.</b>` : ''}</p>`; if (this.air) this.float(this.air.x, this.air.y, this.air.k); return; }
       const T = this.touch, H = T ? this.wide ? 40 : 46 : this.wide ? 34 : 42, S = T ? 25 : 20, X0 = T ? 27 : 9, x = d => X0 + d * S, y = i => i * H + H / 2, g = this.stops(), dim = [], hot = [], h = list.length * H;
       list.forEach((r, i) => { const j = list.findIndex(q => q.path === r.up), y0 = j < 0 ? T ? -2 : -10 : y(j) + 12, c = T ? 9 : 8; (on(r.path) ? hot : dim).push(`M${x(r.d)} ${y0}V${y(i) - c}Q${x(r.d)} ${y(i)} ${x(r.d) + c} ${y(i)}H${x(r.d) + (T ? 12 : 15)}`); });
       const row = (path, name, pad, inside, open) => `<div class="fx-tr ${same(path, this.path) ? 'on' : ''}" style="height:${H}px;padding-left:${pad}px"><button type="button" class="fx-tn" data-tree="${X(path)}">${this.ico({ dir: true }, T ? 23 : 19)}<span>${X(name)}</span></button>${inside ? `<button type="button" class="fx-tf" data-fold="${X(path)}" aria-expanded="${open}" aria-label="What is in ${X(name)}">${line('M9 6l6 6-6 6', 2)}</button>` : ''}</div>`;
@@ -408,6 +413,8 @@
     aim(x, y) {
       const e = document.elementFromPoint(x, y); if (!e) return null; const d = e.closest('.stand .dev[data-id]'); if (d) return d.dataset.id === 'here' ? null : { e: d, dev: d.dataset.id }; const v = e.closest('.fx-dv'); if (v) return { e: v, dev: v.dataset.dv };
       if (this.touch ? !this.el.contains(e) : !e.closest('.panel')?.contains(this.el)) return null; const t = e.closest('[data-tree],[data-go]') || e.closest('.fx-tr')?.querySelector('[data-tree]') || e.closest('.fx-pile[data-pile]')?.querySelector('[data-go]'); const p = t && (t.dataset.tree ?? t.dataset.go);
+      // An older device cannot be told a folder: wherever he lets go in its drawer, it goes to that device, and the label says so.
+      if (this.touch && this.tree && this.at !== 'here' && this.air?.l && !this.can.includes('copy') && e.closest('.fx-side') && this.takes(this.air.l, this.at)) return { e: this.$side, dev: this.at };
       return p ? { e: t.closest('.fx-pile') || t, dir: p, tree: 'tree' in t.dataset } : this.path && this.q == null && (this.touch ? this.$main.contains(e) : !e.closest('.fx-side')) ? { e: this.$main, dir: this.path, page: true } : null;
     }
     float(x, y, k) {
@@ -428,12 +435,14 @@
       if (want === a.edge) return; clearTimeout(a.pull); a.edge = want; if (want) a.pull = setTimeout(() => { if (this.air !== a) return; this.tree = want === 'out'; a.edge = ''; this.heads(); this.shape(); this.wire(); if (this.tree) this.branches(); else this.float(a.x, a.y, a.k); }, want === 'out' ? 260 : 420);
     }
     tell(a) {
-      const g = a.goal; if (!g) { this.$where?.remove(); this.$where = null; return; } const e = this.$where || (this.$where = document.body.appendChild(el('fx-where'))), n = a.l ? a.l.length : a.n;
+      // By finger the row in the tree says it itself, at its end: a label in the air would lie on the names above it.
+      const g = a.goal, r0 = this.touch && g?.dir && !g.page && document.querySelector('.fx-side .fx-tn.fx-drop')?.parentElement; for (const q of document.querySelectorAll('.fx-tr[data-says]')) if (q !== r0) delete q.dataset.says;
+      if (r0) r0.dataset.says = g.way === 'copy' ? 'Copy here' : 'Move here'; if (!g || r0) { this.$where?.remove(); this.$where = null; return; } const e = this.$where || (this.$where = document.body.appendChild(el('fx-where'))), n = a.l ? a.l.length : a.n;
       const there = this.touch && this.at !== a.home.at ? `<span>on ${X(this.called(this.at))}</span>` : '', s = g.dev === 'here' ? `<span>Copy ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.called('here'))}</b>` : g.dev ? `<span>Send ${n > 1 ? n + ' ' : ''}to</span><b>${X(this.host.name(g.dev))}</b>` : `<span>${g.way === 'link' ? n > 1 ? `${n} shortcuts in` : 'Shortcut in' : `${g.way === 'copy' ? 'Copy' : 'Move'} ${n > 1 ? n + ' ' : ''}to`}</span><b>${X(last(g.dir))}</b>${there}`; if (a.said !== s) e.innerHTML = a.said = s; else if (!e.innerHTML) e.innerHTML = s;
       const w = e.offsetWidth, r = a.x + (a.l ? 96 : 16), turn = this.touch ? a.x + 92 > innerWidth ? 96 : -4 : 14; e.style.transform = `translate(${r + w < innerWidth - 8 ? r : Math.max(8, a.x - turn - w)}px,${Math.max(8, a.y - (this.touch && a.l && r + w >= innerWidth - 8 && a.x - turn - w < 8 ? 112 : this.touch && a.l ? 62 : 50))}px)`;
     }
     land(ok) {
-      const a = this.air; if (!a) return null; clearTimeout(a.wait); this.air = null; document.body.classList.remove('fx-air'); this.$where?.remove(); this.$where = null; for (const q of document.querySelectorAll('.fx-drop,.fx-soon')) q.classList.remove('fx-drop', 'fx-soon');
+      const a = this.air; if (!a) return null; clearTimeout(a.wait); this.air = null; document.body.classList.remove('fx-air'); this.$where?.remove(); this.$where = null; for (const q of document.querySelectorAll('.fx-drop,.fx-soon')) q.classList.remove('fx-drop', 'fx-soon'); for (const q of document.querySelectorAll('.fx-tr[data-says]')) delete q.dataset.says;
       clearTimeout(a.pull); const g = ok ? a.goal : null, h = a.home;
       // What opened under his hand folds again, but for the way to where he put it.
       for (const [at, was] of a.opens) { const open = at === this.at ? this.open : this.per.get(at)?.open; for (const p of [...open || []]) if (!was.has(p) && !(g?.dir && at === this.at && within(g.dir, p))) open.delete(p); }

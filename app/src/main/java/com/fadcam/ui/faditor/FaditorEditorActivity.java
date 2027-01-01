@@ -8724,7 +8724,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip nextClip = getSelectedClip();
         // Keep the player manager's tracked clip pointed at the new window (no player op — the
         // engine already crossed the cut) so currentClip-derived getters stay consistent.
-        playerManager.syncGaplessCurrentClip(nextClip);
+        // Brought on before the player is over (STU-cutskip), it is still in the clip before, at that clip's speed.
+        final boolean over = clipThePlayerIsIn(nextClip) == nextClip;
+        if (over) playerManager.syncGaplessCurrentClip(nextClip);
         // Image windows are DISPLAYED by the proven Glide overlay (showImagePreview hides the
         // PlayerView) while the engine's image window drives the clock underneath; crossing back
         // into a video window must restore the player surface or the image would cover it.
@@ -8746,14 +8748,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // UI + LoudnessEnhancer path here identical to advanceToSegment's non-player half).
         playerManager.setVolume(project == null ? (nextClip.isAudioMuted() ? 0f : nextClip.getVolumeLevel())
                         : com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(project.getTimeline(), nextClip));
-        playerManager.setPlaybackSpeed(nextClip.getSpeedMultiplier(), nextClip.isPitchCompensationEnabled());
+        if (over) playerManager.setPlaybackSpeed(nextClip.getSpeedMultiplier(), nextClip.isPitchCompensationEnabled());
         updatePreviewTransforms();
         // Re-home the playhead to the new clip's start ONLY when playback auto-advanced across the
         // cut. For a user-initiated cross-item SEEK (ruler tap/scrub), onPlayheadSeeked already set
         // the authoritative tapped position; re-homing here would clobber it (snap-to-0 on clip 0).
         if (autoAdvance) {
-            float startFraction = (float) nextClip.getInPointMs() / nextClip.getSourceDurationMs();
-            editorTimeline.setPlayheadFraction(startFraction);
+            // The playhead of a late player is in the clip already and does not step back to its start (STU-cutskip).
+            if (editorTimeline.getPlayheadPositionMs() < timeline.getClipStartMs(newIndex)) {
+                editorTimeline.setPlayheadFraction((float) nextClip.getInPointMs() / nextClip.getSourceDurationMs());
+            }
             // STU-pausecut: played over the cut, but paused before that was told. A paused player draws nothing for it.
             if (!filmWantsToPlay() && !stillHolds()) restOnPicture();
         }
@@ -8787,11 +8791,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         nowSelected(newIndex);
         editorTimeline.setSelectedIndex(newIndex);
         return true;
-    }
-
-    private void onTimelineSegmentCrossed(int newIndex, boolean isAutoAdvance) {
-        if (!syncSelectedIndexToSegment(newIndex)) return;
-        onGaplessSeam(newIndex, isAutoAdvance);
     }
 
     /**
@@ -15771,45 +15770,61 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void followPlayerPosition(@NonNull Clip clip, long sourceDuration) {
         long position = playerManager.getCurrentPosition(); // 0-based within trim
         long absoluteMs = clip.getInPointMs() + position;
+        final boolean gapless = playerManager.isGapless();
+        // STU-cutskip: the position belongs to the clip the PLAYER is in. Late over a cut, that is not yet the clip under the playhead.
+        final Clip playing = gapless ? clipThePlayerIsIn(clip) : clip;
 
         // CUT JUMPS (STU-B3, owner 11-15): struck words and cut silences stay on the
         // timeline, and playback jumps over them, picture and every sound lane together,
         // exactly where the export does (model/CutJumps is the one list for both).
-        if (playerManager.isPlaying() && jumpOverCutIfInside(clip, position)) return;
+        if (playerManager.isPlaying() && jumpOverCutIfInside(playing, position)) return;
 
         // For clips with loop extension, directly set the absolute timeline
         // position instead of going through setPlayheadFraction (which clamps
         // to source trim bounds and can never reach the extension region).
         long displayTimeMs = position;
-        long trimmedDurationMs = clip.getTrimmedDurationMs();
-        if (clip.hasLoopExtension() && clip.getLoopMode() == Clip.LOOP_MODE_NORMAL
-                && playerManager.isGapless()) {
-            // L1: the gapless engine's getCurrentPosition() ALREADY reports a position
-            // that's continuous across the whole looped clip (loop-before start = 0, main
-            // pass, loop-after end = getVisualDurationMs()) — see
-            // MasterPlaybackEngine#getCurrentPositionInWindow(), in SOURCE ms (STU-8e: the unit
-            // seekInClip takes). The legacy reconstruction below (loopBeforeMs +
-            // loopVisualOffsetMs + position) would DOUBLE-COUNT loopBeforeMs, since
-            // loopVisualOffsetMs never advances in gapless mode (the poll-based wrap block that
-            // increments it is bypassed — see the isAtEnd branch above). It was read as timeline
-            // ms: a looped clip at 2x drew its playhead at twice the speed. PreviewClock divides.
+        if (gapless) {
+            // B1: the moment of the film the player is at, from its own clip and its place in it, a loop's passes and speed
+            // counted in. It goes on evenly through a cut: a player that is late runs on past its clip's end and has the same
+            // moment once it is over, so the playhead, the selection and all that is timed to the film follow it alone.
             Timeline tl = project.getTimeline();
-            // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
-            long clipStartMs = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
-                    ? tl.getClipStartMs(selectedClipIndex) : 0L;
-            long rawVisualPosMs =
-                    com.fadcam.ui.faditor.model.PreviewClock.editorMs(tl, selectedClipIndex, position) - clipStartMs;
-            long visualPosMs = Math.min(rawVisualPosMs, clip.getVisualDurationMs());
-            long timelineMs = clipStartMs + visualPosMs;
-            FLog.d(TAG, "Loop playhead (gapless): pos=" + position + " vPos=" + visualPosMs
-                    + " clipStart=" + clipStartMs + " tlMs=" + timelineMs);
-            editorTimeline.setPlayheadPositionMs(timelineMs);
-            // STU-8e: updateCurrentTimeDisplay takes the FILM position (PreviewClock.editorMs divides by the speed).
-            // Handed visualPosMs, already divided, a 2x loop's stored time was half the playhead: a one-frame export
-            // from a later pass took 20516 ms for a playhead at 41033 (emulator run 49808668150, frame 31 for 62).
-            displayTimeMs = rawVisualPosMs > visualPosMs
-                    ? com.fadcam.ui.faditor.model.PreviewClock.clipMediaMs(tl, selectedClipIndex, timelineMs)
-                    : position;
+            final long filmMs = playerManager.getCurrentTimelineMs(tl);
+            final long timelineMs = Math.min(filmMs, totalEffectiveMs());
+            if (playing.hasLoopExtension()) {
+                final long startMs = tl.getClipStartMs(Math.max(0, tl.indexOfClip(playing)));
+                FLog.d(TAG, "Loop playhead (gapless): pos=" + position + " vPos=" + (timelineMs - startMs)
+                        + " clipStart=" + startMs + " tlMs=" + timelineMs);
+            }
+            final int segAtTimeline = PreviewClock.clipAt(tl, timelineMs);
+            if (segAtTimeline >= 0 && segAtTimeline != selectedClipIndex) {
+                syncSelectedIndexToSegment(segAtTimeline);
+            }
+            // SPEC_20260829_AUDIO_SYNC_TRUTH §3.4: playhead DRAWN offset by output latency so spike crosses at speaker time.
+            setPlayheadPositionMsWithLatency(timelineMs);
+            // displayTimeMs for caption/overlay clocks is clip-local: local to the clip UNDER THE PLAYHEAD. While the player
+            // is late over a cut its position is still the clip's before: counted from the next clip's start, everything
+            // timed to the film was drawn at the wrong moment, and a live take got keys seconds ahead (4 s clips: 4019 read
+            // as 8019, emulator run 51552342158).
+            if (Math.abs(getAbsolutePlayheadMs(displayTimeMs) - timelineMs) > 1) {
+                displayTimeMs = segmentRelativeForAbsolute(timelineMs);
+            }
+            // A cut the player has run past and not told of: the clip under the playhead gets its look, its sound and its
+            // still now. Measured in the clip the player is in, and once: measured against the clip under the playhead it
+            // went on to the clip after that one, on every tick (STU-cutskip: 2166 to 4000, and that clip's look).
+            final int in = tl.indexOfClip(playing);
+            if (segAtTimeline <= in) {
+                seamBroughtOn = null;
+            } else if (in >= 0) {
+                final long over = filmMs - tl.getClipStartMs(in) - playing.getVisualDurationMs();
+                final String under = tl.getClip(segAtTimeline).getId();
+                if (over >= 150 && !under.equals(seamBroughtOn)) {
+                    FLog.w(TAG, "B1: gapless position past outPoint without seam — forcing advance sel="
+                            + in + " next=" + segAtTimeline + " pos=" + position
+                            + " dur=" + playing.getTrimmedDurationMs() + " tlMs=" + timelineMs);
+                    seamBroughtOn = under;
+                    onGaplessSeam(segAtTimeline, false);
+                }
+            }
         } else if (clip.hasLoopExtension()) {
             // Legacy (gapless flag OFF) looped-clip playhead: NORMAL and (now forward-tail)
             // PING_PONG both advance the playhead as loopBefore + accumulated-rep-offset +
@@ -15831,70 +15846,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     + " tlMs=" + timelineMs);
             editorTimeline.setPlayheadPositionMs(timelineMs);
             displayTimeMs = PreviewClock.mediaSpan(clip.getSpeedMultiplier(), visualPosMs);
-        } else if (playerManager.isGapless()) {
-            // B1 — gapless timelineMs is the authoritative clock. Deriving the playhead
-            // fraction from the stale selectedClipIndex's inPoint pins the head at the
-            // outgoing clip's out point (11811) while the engine's window-local position
-            // keeps climbing (e.g. 9863) through the next clip's window — the seam never
-            // fires for same-source slices when the playlist windows share a URI without a
-            // distinct mediaId (fixed in MasterPlaybackEngine). Even with that fix, the
-            // timelineMs is the one value that moves monotonically through the cut, so both
-            // the drag path and the playback path reconcile the INDEX from it via the
-            // single helper syncSelectedIndexToSegment (see its doc).
-            Timeline tl = project.getTimeline();
-            long timelineMs = playerManager.getCurrentTimelineMs(tl);
-            // Clamp timelineMs to video-track duration for display; the engine may briefly
-            // report past the trimmed end while the window transition is in flight (9-48ms
-            // overshoot measured on Note 20) — the same glide setPlayheadFraction handles for
-            // the legacy path. Here we let the timeline clamp and let the segment sync advance
-            // the selection, which then re-homes the playhead via setPlayheadPositionMs.
-            long totalVideoMs = totalEffectiveMs();
-            if (timelineMs > totalVideoMs) timelineMs = totalVideoMs;
-            // Reconcile selection from timelineMs — the same authoritative place the drag
-            // and seam handlers use — so a same-source seam that never fired as a window
-            // transition still moves sel when the clock crosses the cut. This is not the
-            // forbidden UI-tick poll that hides the divergence: the primary boundary is now
-            // observed at the engine (mediaId-distinct windows), and this is the safety
-            // reconciliation for the 9-48ms overshoot window and for any residual
-            // same-source continuous-window case, using timelineMs not a fraction.
-            int segAtTimeline = PreviewClock.clipAt(tl, timelineMs);
-            if (segAtTimeline >= 0 && segAtTimeline != selectedClipIndex) {
-                syncSelectedIndexToSegment(segAtTimeline);
-            }
-            // SPEC_20260829_AUDIO_SYNC_TRUTH §3.4: playhead DRAWN offset by output latency so spike crosses at speaker time.
-            setPlayheadPositionMsWithLatency(timelineMs);
-            // displayTimeMs for caption/overlay clocks is clip-local: local to the clip UNDER THE PLAYHEAD. In the tick
-            // the player runs past a cut before its window changes (up to 48 ms), its position is still the clip's before:
-            // counted from the next clip's start, everything timed to the film was drawn at the wrong moment for that tick,
-            // and a live take got keys seconds ahead (4 s clips: 4019 read as 8019, emulator run 51552342158).
-            displayTimeMs = playerManager.getCurrentPosition();
-            if (Math.abs(getAbsolutePlayheadMs(displayTimeMs) - timelineMs) > 1) {
-                displayTimeMs = segmentRelativeForAbsolute(timelineMs);
-            }
-            // Ensure the edit is honoured: if the engine reports past the window's
-            // trimmed duration (clipping failure), the timelineMs above will have already
-            // advanced the segment; if it somehow stays past outPoint within the same
-            // segment, clamp the player position by advancing (requirement 3).
-            // `position` is MEDIA ms (it advances at the clip's speed) and the trimmed duration
-            // is VISUAL ms (raw / speed). Compared raw, a 1.5x clip "ran past its end" two
-            // thirds of the way through: this forced a seam every tick, the playhead flapped
-            // between the two clips, the seam set the NEXT clip's speed on the still-playing
-            // window, and the audio lanes chasing that playhead re-parked over and over — the
-            // music skipped while the video played on.
-            float posSpeed = clip.getSpeedMultiplier();
-            long posVisualMs = posSpeed > 0f ? PreviewClock.editorSpan(posSpeed, position) : position;
-            if (clip.getTrimmedDurationMs() > 0 && posVisualMs >= clip.getTrimmedDurationMs() + 150
-                    && !clip.hasLoopExtension()) {
-                Timeline timeline = tl;
-                int next = selectedClipIndex + 1;
-                if (next < timeline.getClipCount()) {
-                    FLog.w(TAG, "B1: gapless position past outPoint without seam — forcing advance sel="
-                            + selectedClipIndex + " next=" + next + " pos=" + position
-                            + " dur=" + clip.getTrimmedDurationMs() + " tlMs=" + timelineMs);
-                    onTimelineSegmentCrossed(next, true);
-                    return;
-                }
-            }
         } else {
             float fraction = (float) absoluteMs / sourceDuration;
             fraction = Math.max(0f, Math.min(fraction, 1f));
@@ -15903,6 +15854,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             displayTimeMs = position;
         }
         updateCurrentTimeDisplay(displayTimeMs);
+    }
+
+    /** STU-cutskip: the clip whose look and sound were brought on while the player is still in one before it. */
+    @Nullable private String seamBroughtOn;
+
+    /** The clip the one player is in, whichever the playhead is over; {@code orElse} when the film no longer has it. */
+    @NonNull
+    private Clip clipThePlayerIsIn(@NonNull Clip orElse) {
+        Clip c = findClipById(playerManager.getPlayingClipId());
+        return c == null ? orElse : c;
     }
 
     /**

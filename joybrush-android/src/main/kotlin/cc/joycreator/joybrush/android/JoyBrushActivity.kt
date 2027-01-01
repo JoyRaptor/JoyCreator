@@ -2227,7 +2227,7 @@ open class JoyBrushActivity : Activity() {
     private fun goHome() {
         if (goingToStudio) return
         val doc = canvas.boardDocument
-        if (!sendsToStudio() || exportsOwed > 0 || workingSaveNotice.unsaved || doc == null) { leave(); return }
+        if (!sendsToStudio() || exportsOwed > 0 || (workingSaveNotice.unsaved && !marksAreSafe()) || doc == null) { leave(); return }
         if (owesASave()) saves.request(SaveReason.IDLE, SaveDest.Working)   // the drawing itself stays in JoyBrush
         val page = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
         startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))?.let { refusedByStudio(); toast(it) }
@@ -2243,6 +2243,9 @@ open class JoyBrushActivity : Activity() {
     /** [changes] as it was when a copy of the drawing was last saved, which then holds everything up to there; -1 for none. */
     private var copiedAt = -1
 
+    /** A newer app's file lies in this drawing's place, and every mark is in an earlier save or a copy. */
+    private fun marksAreSafe(): Boolean = workingSaveNotice.newer && (changes == 0 || changes == copiedAt)
+
     private fun leave() {
         if (exportsOwed > 0) {
             leaveAfterExport = true
@@ -2257,7 +2260,7 @@ open class JoyBrushActivity : Activity() {
         }
         val newer = workingSaveNotice.newer
         // Nothing was drawn since the last good save, or a copy holds it.
-        if (newer && (changes == 0 || changes == copiedAt)) { finish(); return }
+        if (marksAreSafe()) { finish(); return }
         val ask = cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.WARN)
             .title("Your newest marks aren't saved")
             .negative("Leave anyway") { finish() }

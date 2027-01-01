@@ -6,6 +6,7 @@
 A picture and the words of every step are kept; a step fails when the app closed, crashed, froze, lost the person's work or, after a
 refusal or without internet, says nothing about it."""
 import glob
+import hashlib
 import html
 import os
 import re
@@ -459,10 +460,37 @@ def drawer(name):
     return hit
 
 
-def button_opens(name):
+def reach(what, rid, low, high):
+    """Taps a label, or a control by its id, and scrolls up between [low] and [high] (parts of the screen) until it is there."""
+    w, h, _ = j.pixels()
+    for _ in range(7):
+        nodes = j.ui()
+        n = next((m for m in nodes if rid and m.rid == rid), None) or (None if rid else j.find(what, nodes, True))
+        if n and n.b[3] - n.b[1] > 24:
+            j.tap_xy(n.cx, n.cy)
+            time.sleep(3)
+            return True
+        j.swipe(w // 2, int(h * low), w // 2, int(h * high), 500)
+        time.sleep(1.5)
+    return False
+
+
+def on_home(name):
+    """The JoyBrush button on the home screen: the launcher puts a new one on the second page when the first is its own."""
     home()
+    w, h, _ = j.pixels()
+    for _ in range(3):
+        n = next((m for m in j.ui() if m.text == "JoyBrush" and m.pkg != j.PKG), None)
+        if n:
+            break
+        j.swipe(int(w * .85), h // 2, int(w * .15), h // 2, 300)
+        time.sleep(2)
     j.shot(name)
-    n = next((m for m in j.ui() if m.text == "JoyBrush"), None)
+    return n
+
+
+def button_opens(name):
+    n = on_home(name)
     if not j.check(bool(n), name + ": the button stands on the home screen"):
         return
     j.tap_xy(n.cx, n.cy)
@@ -472,48 +500,68 @@ def button_opens(name):
 
 
 def kept_pictures():
-    return j.sh("cat /data/data/%s/shared_prefs/shortcuts_prefs.xml" % j.PKG)
+    """The app's own file about its buttons; "" when it could not be read, which proves nothing."""
+    said = j.sh("cat /data/data/%s/shared_prefs/shortcuts_prefs.xml" % j.PKG)
+    return said if "<map" in said else ""
+
+
+def is_installed(folder):
+    """True when the very file from [folder] is the app on the phone."""
+    with open(glob.glob(folder + "/*.apk")[0], "rb") as f:
+        want = hashlib.sha256(f.read()).hexdigest()
+    path = re.search(r"package:(\S+)", j.sh("pm path " + j.PKG))
+    return bool(path) and want in j.sh("sha256sum " + path.group(1), 120)
 
 
 def icons():
-    if not glob.glob("apk-old/*.apk"):
-        return j.say("FAIL", "no older version to start from (apk-old/)")
+    for folder in ("apk-old", "apk"):
+        if len(glob.glob(folder + "/*.apk")) != 1:
+            return j.say("FAIL", "%s/ must hold one app: %s" % (folder, glob.glob(folder + "/*.apk")))
     j.adb("uninstall", j.PKG, timeout=90)
+    if not j.check("package:" not in j.sh("pm path " + j.PKG), "nothing of the app is left from before"):
+        return
     ok, said = install("apk-old", True)
     if not j.check(ok, "the older version installs fresh: " + said):
+        return
+    if not j.check(is_installed("apk-old") and not is_installed("apk"), "it is the older version, and another one than the new"):
         return
     was = version()
     first_run()
     # the older version passes for Notes, and a button of it wears the same picture
     go("com.fadcam.MainActivity", "--es open_overlay appearance")
-    tap("On the home screen")
-    tap("Notes", wait=4)
+    j.check(reach("On the home screen", "look_page_icon", .85, .6), "the older version has a choice of icons")
+    j.check(reach("Notes", None, .85, .6), "Notes is tapped there")
     step("old_notes_chosen")
     if not j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the older version stands under Notes: %s" % launcher_ways()):
         return
     go("com.fadcam.MainActivity", "--ez open_shortcuts_widgets true")
-    tap("JoyBrush")
-    tap("Picture")
-    tap("Notes")
+    j.check(reach("JoyBrush", None, .4, .25), "the JoyBrush button is tapped on the page")
+    j.check(reach("Picture", "home_page_picture", .85, .6), "its picture is opened")
+    j.check(reach("Notes", None, .85, .6), "it gets the Notes picture")
     step("old_button")
     tap("Put it on the home screen", wait=4)
     j.shot("old_button_asks")
-    tap("Add automatically", wait=4) or tap("ADD AUTOMATICALLY", wait=4) or tap("Add to home screen", False, 4)
-    j.check("iconRes_" in kept_pictures(), "the older version keeps the button's picture as a number")
-    home()
-    j.shot("old_home")
+    tap("Add automatically", wait=4) or tap("Add to home screen", wait=4)
+    if not j.check("iconRes_" in kept_pictures(), "the older version keeps the button's picture as a number"):
+        return
+    if not j.check(bool(on_home("old_home")), "the older version's button is on the home screen"):
+        return
     hit = drawer("old_all_apps")
-    j.check([n.text for n in hit] == ["Notes"], "its home screen says Notes: %s" % [n.text for n in hit])
+    j.check({n.text for n in hit} == {"Notes"}, "its home screen says Notes: %s" % [n.text for n in hit])
     j.sh("am force-stop " + j.PKG)
     ok, said = install("apk", False)
     if not j.check(ok, "the new version installs over the older one: " + said):
         return
+    if not j.check(is_installed("apk"), "it is the new version that is on the phone now"):
+        return
     j.say("INFO", "from %s to %s" % (was, version()))
     time.sleep(8)
     # the app has not been opened since
+    j.check("iconRes_" in kept_pictures(), "what the older version kept came along")
     j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the way in that was on is still on, and alone: %s" % launcher_ways())
     hit = drawer("new_all_apps")
-    j.check(len(hit) == 1 and hit[0].text.startswith("Joy Creator"), "one icon, under our name: %s" % [n.text for n in hit])
+    # the launcher may show an app twice, among its suggestions too: that it is one way in is said above
+    j.check(len({n.text for n in hit}) == 1 and hit[0].text.startswith("Joy Creator"), "it stands under our name: %s" % [n.text for n in hit])
     button_opens("new_home_before_start")
     j.sh("am force-stop " + j.PKG)
     hit = drawer("new_all_apps_again")
@@ -521,13 +569,15 @@ def icons():
         j.tap_xy(hit[0].cx, hit[0].cy)
         time.sleep(14)
     step("new_opened_by_its_icon")
-    j.check("MainActivity" in top() and "JoyFolderSetup" not in top(), "the icon opens the app, no first steps again: " + top()[-90:])
+    j.check(bool(hit) and "MainActivity" in top() and "JoyFolderSetup" not in top(), "the icon opens the app, no first steps again: " + top()[-90:])
     time.sleep(8)
-    j.check("iconRes_" not in kept_pictures(), "the picture's number is cleared away")
+    now = kept_pictures()
+    j.check(bool(now) and "iconRes_" not in now, "the picture's number is cleared away: " + now[-120:])
     button_opens("new_home")
     go("com.fadcam.MainActivity", "--es open_overlay appearance")
     step("new_appearance")
-    j.check("On the home screen" not in words(), "there is no icon to choose any more")
+    said = words()
+    j.check("Language" in said and "On the home screen" not in said, "the page is open and has no icon to choose: %s" % said[:20])
     j.crashes("the end")
 
 

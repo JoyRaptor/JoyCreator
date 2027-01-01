@@ -122,6 +122,7 @@ public class ShortTakeTest {
         long from = drawn();
         SystemClock.sleep(5000);
         Object film = TakeTrouble.film(true);
+        Object zero = TakeTrouble.field(TakeTrouble.field(film, "mediaMuxer"), "zero");      // the first file's own
         EngineWait.slowForTestMs = 4000;
         SystemClock.sleep(1000);
         full(film, 1000);
@@ -135,7 +136,11 @@ public class ShortTakeTest {
         Log.i(TAG, "file change: filmed " + filmed + " s, sound out " + out + ", written " + written + ", dropped " + dropped + ", kept " + all);
         assertEquals("the files: " + all, 2, all.size());
         assertEquals("sound went missing: dropped " + dropped, out, written);
-        assertEquals("the files hold less sound than was written, or some of it twice: " + all, written, all.get(0).sounds + all.get(1).sounds);
+        // A take begins with its first picture: the sound from before that, 1024 samples a piece at 48 kHz or 44.1, is left out on purpose (TakeZero).
+        double piece = 1024e6 / (int) TakeTrouble.field(film, "audioSampleRate");
+        long early = Math.max(0, (long) Math.ceil(((long) TakeTrouble.field(zero, "zero") - (long) TakeTrouble.field(zero, "firstSound")) / piece - 0.01));
+        Log.i(TAG, "file change: " + early + " pieces of sound before the take's first picture");
+        assertEquals("the files hold less sound than was written, or some of it twice: " + all, written - early, all.get(0).sounds + all.get(1).sounds);
         assertEquals("the sound of both files against the take: " + all, filmed, all.get(0).soundTo + all.get(1).soundTo, 1);
         for (TakeTrouble.Piece p : all) assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
         TakeTrouble.Piece next = all.get(1);

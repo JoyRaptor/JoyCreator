@@ -2771,7 +2771,7 @@ public class ExportManager {
     }
 
     /** Warm {@link #aacIndexOf} for every source the sound pass will read. Any thread. */
-    private void readAudioClocks(@NonNull Timeline timeline) {
+    void readAudioClocks(@NonNull Timeline timeline) {
         try {
             for (int i = 0; i < timeline.getClipCount(); i++) {
                 Clip c = timeline.getClip(i);
@@ -2782,6 +2782,10 @@ public class ExportManager {
             for (AudioClip ac : timeline.getAudioClips()) {
                 if (ac.isMuted() || ac.getSourceUri() == null) continue;
                 aacIndexOf(seekableUriFor(ac.getSourceUri()));
+            }
+            for (Clip c : LayerPreviewController.renderableOverlayVideoClips(timeline)) {
+                if (c == null || c.isImageClip() || LayerPreviewController.effectiveOverlayVolume(timeline, c) <= 0f) continue;
+                aacIndexOf(resolveSeekableSourceUri(c));
             }
         } catch (RuntimeException e) {
             FLog.w(TAG, "readAudioClocks: the sound pass reads what is left itself", e);

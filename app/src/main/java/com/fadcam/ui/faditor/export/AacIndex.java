@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,6 +13,7 @@ import androidx.annotation.WorkerThread;
 import com.fadcam.FLog;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -107,7 +109,7 @@ public final class AacIndex {
                 int rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                 // The sample table first (milliseconds); walking the extractor reads every frame's bytes (18 s for the
                 // 48-min lecture).
-                long[] pts = "file".equals(uri.getScheme()) && uri.getPath() != null ? Mp4AudioTimes.read(new File(uri.getPath())) : null;
+                long[] pts = table(context, uri);
                 int n = pts != null ? pts.length : 0;
                 if (pts == null) {
                     ex.selectTrack(i);
@@ -149,6 +151,19 @@ public final class AacIndex {
             right[k] += late;
         }
         return new BunchReader.Times(file, right);
+    }
+
+    /** Every piece's time from the film's own table, a picked film's too; null when it has none that is understood. */
+    @Nullable
+    static long[] table(@NonNull Context context, @NonNull Uri uri) {
+        if ("file".equals(uri.getScheme())) return uri.getPath() == null ? null : Mp4AudioTimes.read(new File(uri.getPath()));
+        if (!"content".equals(uri.getScheme())) return null;
+        try (ParcelFileDescriptor film = context.getContentResolver().openFileDescriptor(uri, "r")) {
+            if (film == null) return null;
+            try (FileInputStream in = new FileInputStream(film.getFileDescriptor())) { return Mp4AudioTimes.read(in.getChannel()); }
+        } catch (IOException | RuntimeException e) {
+            return null;    // Android's reader has its own way to it
+        }
     }
 
     /** So many pieces at one and the same time, and the reader does not get on: no recorder gives a tenth of that at once. */

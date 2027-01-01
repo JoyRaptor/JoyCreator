@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 491 points**
+**Total open: 492 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
+| Studio | 130 |
 | JoyBrush | 88 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **491** |
+| **Total** | **492** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (130)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -143,13 +143,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
-| STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut. SHOWN 1-1 on plain joy-creator (53067635017): a picture at a cut can take the new look's colour table with the old look's sliders, a look nobody asked for; mended first, alone, on surface/stu-lookhalf (both handed over as one value) | 2 | Surface, 12-31 | Surface |
+| STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
 | STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
 | STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
+| STU-longtitle | One letter typed into a title of 5,000 letters takes 50 to 220 ms since STU-titleedge (emulator; 1 to 6 ms at 50 and 500): the fonts stand as spans in the text and Android lays all of it out anew. First step written (15 to 39 ms); second: the fonts are handed out by our own view of the text | 1 | Surface, 1-1 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
 | STU-joybotcuts | Joybot's cut script with several cuts of the SAME clip in one go, the first from its beginning: titles, sounds and bookmarks past the second cut are off by that cut's length (by reading). Silences and words struck by hand are jumps and move nothing (by reading, being shown). Right after STU-startdrag | 1 | Surface, 1-1 | Surface |
@@ -1572,3 +1573,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-maskaids 3 to 1, STU-masksmall folded; new STU-pipstays +2, CAP-oursshort +1, JB-maskaids +1, JB-maskselect +3. Total 490
 - 2027-01-01 VOX-1g: stays awake, landed (1 stays for a phone); new STU-joybotcuts +1, STU-gifpaste +1. Total 492
 - 2027-01-01 CAP-lengthback 2 to 1. Total 491
+- 2027-01-01 STU-lookhalf landed as the first part of STU-looklag; new STU-longtitle +1. Total 492

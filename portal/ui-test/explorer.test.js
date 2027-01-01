@@ -112,3 +112,10 @@ test('a full path is looked for under the folders a device shares', () => {
   assert.deepStrictEqual(R.shared('D:\\art\\Art\\x.png', ['Art']), ['Art/Art/x.png', 'Art/x.png']);
   assert.deepStrictEqual(R.shared('C:\\Secret\\x.png', ['Art']), []);
 });
+
+test('taking back says what it will do and what it did', () => {
+  assert.deepStrictEqual(R.undoes({ what: 'copy', count: 1 }, 'Tide.png'), { put: 'Remove the copy', did: 'The copy of Tide.png is removed.' });
+  assert.strictEqual(R.undoes({ what: 'copy', count: 3 }, 'Tide.png').put, 'Remove the copies');
+  assert.deepStrictEqual(R.undoes({ what: 'move', count: 1 }, 'Tide.png'), { did: 'Tide.png is back where it was.' });
+  assert.deepStrictEqual(R.undoes({ what: 'link', count: 1 }, 'Tide.png'), {});
+});

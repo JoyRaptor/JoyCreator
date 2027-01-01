@@ -93,10 +93,11 @@ public final class StateWalkPipPhotoTest {
     private static void louder(StateWalkMaskHand h, Watch w, String name, Clip c, float least, float most) {
         h.look.step(name + "-as-loud-as-it-is-set", () -> {
             float low = 9, high = 0;
-            int n = 0, plays = 0, twice = 0;
+            int n = 0, plays = 0, twice = 0, early = 0;
             for (Moment m : w.moments) {
                 if (!m.plays || !m.off.containsKey(c)) continue;
                 plays++;
+                if (m.clock < (c.getOverlayStartMs() + TO) / 2) early++;
                 if (m.voices.containsKey(c) && m.voices.get(c) > 1) twice++;
                 if (!m.loud.containsKey(c)) continue;
                 n++;
@@ -105,7 +106,9 @@ public final class StateWalkPipPhotoTest {
             }
             h.look.info(name + ": it plays in " + plays + " looks, heard in " + n + ", volume " + low + " to " + high + ", by two players at once in " + twice);
             if (twice > 0) throw new AssertionError("two players sound it at once, in " + twice + " looks");
-            if (plays < 8) throw new AssertionError("it played in " + plays + " looks only");
+            // A look reads the volume of one instant, so a few are enough if they lie in both halves of its time: a volume that changes is seen at both its levels.
+            if (plays < 8 || early < 2 || plays - early < 2) throw new AssertionError("it played in " + plays + " looks only, " + early + " of them in its first half");
+            h.look.info(name + ": by the former bar (20 looks): " + (plays < 20 ? "RED" : "green"));
             if (most == 0 ? n > 0 : n < plays / 2) throw new AssertionError("heard in " + n + " of " + plays + " looks");
             if (most > 0 && (high > most + 0.02f || high < most - 0.1f || low < least - 0.02f)) throw new AssertionError("its volume goes from " + low + " to " + high + ", should be " + least + " to " + most);
         });
@@ -163,7 +166,7 @@ public final class StateWalkPipPhotoTest {
                     long gap = gap(w, c);
                     h.look.info("seams-" + as + ": " + stops(w, c) + "; by the former bar (300 ms, a standing playhead counted too): " + (gap(w, c, true) > 300 ? "RED, " : "green, ") + gap(w, c, true) + " ms");
                     h.look.info("seams-" + as + ": the longest stop " + gap + " ms; sent again " + again + " times after its first second, at " + at);
-                    if (gap > 600) throw new AssertionError("it stood still for " + gap + " ms while the playhead moved");    // up to 400 ms ahead it runs on, and waits that long
+                    if (gap > StateWalkPipWaitsTest.SEAM_STOP) throw new AssertionError("it stood still for " + gap + " ms while the playhead moved");    // up to 400 ms ahead it runs on, and waits that long
                     if (again > 1) throw new AssertionError("it was sent again " + again + " times, at " + at);
                 });
             }

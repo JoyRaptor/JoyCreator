@@ -195,6 +195,8 @@ public class GLRecordingPipeline implements CameraFilm {
     /** The sound encoder threw, and that was said once. */
     private volatile boolean soundFails;
     private boolean soundFailSaid;
+    /** Some file of the take has sound. */
+    private volatile boolean soundInTake;
 
     /** Holds a copy of an encoded video frame produced before the muxer was ready. */
     private static final class PendingVideoFrame {
@@ -243,6 +245,8 @@ public class GLRecordingPipeline implements CameraFilm {
     @Override public long picturesWritten() {
         return videoSamplesWritten;
     }
+
+    @Override public boolean withoutSound() { return audioRecordingEnabled && videoSamplesWritten > 0 && !soundInTake; }
 
     /** True when this recording has a microphone to listen with. */
     @Override public boolean hasMicrophone() {
@@ -940,6 +944,7 @@ public class GLRecordingPipeline implements CameraFilm {
         // Always release the muxer (even if stop failed)
         try {
             mediaMuxer.release();
+            soundInTake |= mediaMuxer.hasSound();
             FLog.d(TAG, "Muxer released successfully");
         } catch (Exception e) {
             FLog.e(TAG, "Error releasing muxer", e);
@@ -1739,6 +1744,7 @@ public class GLRecordingPipeline implements CameraFilm {
                         mediaMuxer.stop();
                     }
                     mediaMuxer.releaseLater();
+                    soundInTake |= mediaMuxer.hasSound();
                 } catch (Exception e) {
                     FLog.e(TAG, "Error releasing muxer during rollover", e);
                 }

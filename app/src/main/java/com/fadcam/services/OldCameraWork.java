@@ -1870,6 +1870,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 }
                 
                 // Stop and release the GL pipeline
+                boolean noSound = false;
                 long pictures = -1;      // -1: nobody knows, and then the file is judged by what is in it
                 // The old recorder's count missed pictures, so its file is read before it goes; ours keeps the rule it has.
                 final boolean readFirst = glRecordingPipeline instanceof com.fadcam.opengl.GLRecordingPipeline;
@@ -1879,6 +1880,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                         pictures = glRecordingPipeline.picturesWritten();
                         glRecordingPipeline.stopRecording();
                         pictures = Math.max(pictures, glRecordingPipeline.picturesWritten());
+                        noSound = glRecordingPipeline.withoutSound();
                     } catch (Exception e) {
                         pictures = -1;
                         FLog.e(TAG, "Error stopping the take's recorder", e);
@@ -1886,6 +1888,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                         glRecordingPipeline = null;
                     }
                 }
+
+                final boolean silent = noSound;
 
                 // A file that got sound and not one picture is no take: it goes, and the person has been told.
                 final boolean kept = !(readFirst ? ending.removeWhenRead(this, pictures != 0) : ending.removeIfEmpty(this, pictures != 0)) && began;
@@ -2014,7 +2018,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     pendingStartRecording = false;
                     host.closed();
                     if (film != null) {
-                        if (kept) film.closed(true, null);
+                        // After "saved", and only of a film that is kept whole: one thing at a time.
+                        if (kept) film.closed(true, silent ? () -> com.fadcam.media.RecorderSays.warn(this, R.string.film_has_no_sound) : null);
                         else film.nothing();
                     }
 

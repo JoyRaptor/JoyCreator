@@ -257,6 +257,8 @@ final class PiecedFilm implements FilmFile {
         }
     }
 
+    @Override public boolean hasSound() { return zero != null && zero.hasSound(); }
+
     @Override public void release() {
         releaseLater();
         if (!line.settle(CLOSING_MS)) FLog.e(TAG, "The storage did not finish the file in time");

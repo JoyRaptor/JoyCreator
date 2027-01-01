@@ -48,6 +48,7 @@ public final class RecorderSays {
         try {
             android.app.NotificationManager m = (android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (m == null) return;
+            if (words == R.string.film_has_no_sound) m.cancel(CHANNEL, R.string.sound_has_gaps);      // it says more
             // Somebody who gave the recorder's notification other words does not want this one to say "recording".
             com.fadcam.SharedPreferencesManager p = com.fadcam.SharedPreferencesManager.getInstance(app);
             if (!com.fadcam.SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(p.getNotificationPreset())) return;

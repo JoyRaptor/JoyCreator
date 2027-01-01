@@ -121,6 +121,9 @@ public interface CameraFilm {
     /** Waits until the film is whole and in its file. */
     void stopRecording();
 
+    /** After {@link #stopRecording}: sound was wanted, and none is in any file of the take. Ours does not say yet. */
+    default boolean withoutSound() { return false; }
+
     /** The page shows the camera, nothing is kept. */
     void startPreviewOnlyRendering();
 

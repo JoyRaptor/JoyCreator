@@ -70,6 +70,9 @@ public interface FilmFile {
     /** The last piece goes in. */
     void stop();
 
+    /** Whether any sound got into it. After {@link #stop}. */
+    boolean hasSound();
+
     /** The file is closed, and this waits for it. */
     void release();
 

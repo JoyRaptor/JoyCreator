@@ -2910,6 +2910,7 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="record_lost">Sinu salvestist kell %1$s ei saanud salvestada. Rakendus või telefon seiskus enne, kui midagi sellest mällu jõudis.</string>
     <string name="record_lost_long">Sinu salvestist kell %1$s (%2$s) ei saanud salvestada. Rakendus või telefon seiskus enne, kui see mällu jõudis.</string>
     <string name="record_maybe_saved">Pole kindel, et see salvestis salvestati. Vaata oma Libraryt, enne kui uuesti filmid.</string>
+    <string name="film_has_no_sound">Sellel salvestisel pole heli.</string>
     <string name="record_refused_still_saving">Ei salvestata. Sinu viimast salvestist alles salvestatakse. Proovi hetke pärast uuesti.</string>
     <string name="record_stopped_write_problem">Salvestust ei saanud enam salvestada, seega see peatus. Kõik seni salvestatu on alles.</string>
     <string name="faditor_m12_select_clip_first">Vali esmalt klipp põhirajal</string>

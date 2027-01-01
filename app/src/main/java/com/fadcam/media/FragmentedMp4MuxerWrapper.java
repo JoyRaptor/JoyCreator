@@ -360,6 +360,8 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
         }
     }
 
+    @Override public boolean hasSound() { return zero != null && zero.hasSound(); }
+
     /** What still waited for the first picture goes into the file before it is finished. */
     private void keepWaiting() {
         TakeZero z = zero;

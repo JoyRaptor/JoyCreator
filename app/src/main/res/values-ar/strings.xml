@@ -4608,6 +4608,7 @@
     <string name="record_lost">تعذّر حفظ تسجيلك الذي بدأ في %1$s. توقف التطبيق أو الهاتف قبل أن يصل أي جزء منه إلى وحدة التخزين.</string>
     <string name="record_lost_long">تعذّر حفظ تسجيلك الذي بدأ في %1$s (%2$s). توقف التطبيق أو الهاتف قبل أن يصل إلى وحدة التخزين.</string>
     <string name="record_maybe_saved">ليس من المؤكد أن هذا التسجيل قد حُفظ. انظر في مكتبتك قبل أن تصوّر من جديد.</string>
+    <string name="film_has_no_sound">لا يوجد صوت في هذا التسجيل.</string>
     <string name="record_refused_still_saving">لا يجري التسجيل. ما زال تسجيلك الأخير قيد الحفظ. حاول مجددًا بعد لحظة.</string>
     <string name="record_stopped_write_problem">تعذر حفظ التسجيل بعد الآن فتوقف. كل ما سُجّل حتى تلك اللحظة محفوظ.</string>
     <string name="faditor_m12_select_clip_first">اختر مقطعًا على المسار الرئيسي أولًا</string>

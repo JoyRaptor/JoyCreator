@@ -86,6 +86,9 @@ public final class TakeZero {
         if (z != NONE) begin(z);
     }
 
+    /** Sound that came before the first picture and was left out does not count. */
+    boolean hasSound() { return lastSound >= 0; }
+
     /** The take ends: what still waits is written. */
     void finish() throws Exception {
         if (zero == NONE && !held.isEmpty()) begin(zeroNow(true));

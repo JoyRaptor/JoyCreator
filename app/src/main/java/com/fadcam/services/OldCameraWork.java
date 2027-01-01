@@ -1818,6 +1818,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
         final EmptyTake ending = emptyTake;     // this take's own file, whatever starts next
         if (ending != null) ending.ended(this, getEffectiveTimelineMs());
         puttingAway = true;
+        final ClosingFilm film = began ? new ClosingFilm(this) : null;
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
         com.fadcam.ActiveRecordingStats.clearActiveSegment();
@@ -2012,6 +2013,10 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     // Clear any pending recording start flag
                     pendingStartRecording = false;
                     host.closed();
+                    if (film != null) {
+                        if (kept) film.closed(true, null);
+                        else film.nothing();
+                    }
 
                     // Send broadcast to notify that recording is complete so RecordsFragment can
                     // refresh
@@ -2036,6 +2041,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     puttingAway = false;
                     pendingStartRecording = false;
                     host.closed();
+                    if (film != null) film.closed(false, null);
 
                     // Send broadcast even on error so RecordsFragment can refresh and clear any
                     // temp states

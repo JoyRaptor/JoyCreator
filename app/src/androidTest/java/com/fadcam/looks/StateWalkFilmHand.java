@@ -152,7 +152,10 @@ final class StateWalkFilmHand {
     }
 
     /** A clip held until it lifts, carried up and over, and let down into the film before the clip that is {@code before} now. */
-    void carry(int clip, int before) {
+    void carry(int clip, int before) { carry(clip, before, 0, 70); }
+
+    /** The same, held so many dp under its middle, and carried so many dp up. */
+    void carry(int clip, int before, float under, float high) {
         h.letGo();
         int n = clips();
         h.playhead(Math.round(length() / 2));
@@ -164,7 +167,7 @@ final class StateWalkFilmHand {
             Look.sleep(1500);
         }
         RectF from = bar(clip);
-        float x = from.centerX(), y = from.centerY(), to = before < n ? bar(before).left : bar(n - 1).right, up = y - 70 * dp();
+        float x = from.centerX(), y = from.centerY() + under * dp(), to = before < n ? bar(before).left : bar(n - 1).right, up = y - high * dp();
         long down = SystemClock.uptimeMillis();
         Look.touch(down, MotionEvent.ACTION_DOWN, x, y);
         Look.sleep(1000);

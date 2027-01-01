@@ -167,6 +167,38 @@ public final class StateWalkReorderStripTest {
         }
     }
 
+    /** No layer in the film: a clip held and moved along on the track, the finger never leaving it, changes its place there and is not lifted. */
+    @Test public void aSmallDragOnTheTrackReorders() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-small-drag")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkShapeHand.films("reorder strip small drag", "A4000 B3000"));
+            if (!((java.util.List<?>) Look.get(f.strip(), "layerTracks")).isEmpty()) throw new AssertionError("NOTHING PROVEN: the film has a layer");
+            int none = h.steps();
+            float tall = f.bar(0).height() / h.a.getResources().getDisplayMetrics().density, under = tall / 2 - 4, high = Math.min(30, tall - 8);
+            h.look.info("the track is " + tall + " dp high; held " + under + " dp under its middle and moved " + high + " dp up");
+            if (high <= 25) throw new AssertionError("NOTHING PROVEN: a clip is picked up after 24 dp, and the track has no room for that");
+            h.look.step("back-to-its-place", () -> {
+                f.carry(1, 2, under, high);
+                f.order("let go at its own place", "AB");
+                noLayer(f);
+                if (h.steps() != none) throw new AssertionError("it took " + (h.steps() - none) + " steps");
+            });
+            h.look.step("to-the-front", () -> {
+                f.carry(1, 0, under, high);
+                h.look.shot("front");
+                f.order("moved to the front", "BA");
+                noLayer(f);
+                if (h.steps() != none + 1) throw new AssertionError("it took " + (h.steps() - none) + " steps");
+            });
+            h.look.step("undone", () -> { h.undoTo(none); Look.sleep(1000); f.order("undone", "AB"); noLayer(f); });
+            h.end();
+        }
+    }
+
+    private static void noLayer(StateWalkFilmHand f) {
+        if (!f.timeline().getOverlayClips().isEmpty() || !f.timeline().getSpriteOverlays().isEmpty()) throw new AssertionError("the clip was lifted to a layer: " + f.told());
+    }
+
     /** The playhead dragged to and fro over a cut, one finger: the open drawer is not written again with every step of it, only as clips change. */
     @Test public void aDragCostsNothing() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-drag")) {
@@ -205,8 +237,9 @@ public final class StateWalkReorderStripTest {
         Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
         try {
             for (int i = 1; i <= 120; i++) {
-                x = on.exactCenterX() + on.width() * 0.3f * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, one time and a half
+                x = on.exactCenterX() + on.width() * (0.2f + 0.1f * i / 120) * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, one time and a half, no place twice
                 Look.touch(t, android.view.MotionEvent.ACTION_MOVE, x, y);
+                Look.sleep(20);   // a step of the finger for each picture of the screen
                 Look.main(() -> {
                     places.add(f.strip().getPlayheadPositionMs());
                     int is = f.strip().getSegmentAtPlayhead();

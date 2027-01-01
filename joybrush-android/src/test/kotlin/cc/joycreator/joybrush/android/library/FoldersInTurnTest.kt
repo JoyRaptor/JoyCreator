@@ -275,6 +275,48 @@ class FoldersInTurnTest {
         assertEquals(3, drawingsIn(y))
     }
 
+    private fun rename(to: String) = assertTrue(DrawingLibrary.rename(dir, dino, to) { jf })
+    private fun holds(of: File) = of.listFiles()!!.filter { it.name.endsWith(".joybrush") }.associate { it.name to paint(it) }
+
+    /** FOLD-renameafter: renamed before the new folder was looked at, where another drawing has the very name. */
+    @Test fun renamedRightAfterTheChangeTheOtherDrawingThereKeepsItsName() {
+        put(copy(y), "another drawing", "jb-other")
+        use(y)
+        com.fadcam.joyfolder.Versions.add(jf, "Dino.joybrush", 1_792_000_000_000L, "its version".byteInputStream())
+        rename("Rex")
+        assertEquals(mapOf("Dino.joybrush" to "another drawing"), holds(y))
+        assertEquals("its earlier version stays with it", 1, com.fadcam.joyfolder.Versions.list(jf.fs, "Dino.joybrush").size)
+        look()
+        assertEquals(mapOf("Dino.joybrush" to "another drawing", "Rex.joybrush" to "start"), holds(y))
+    }
+
+    /** The file there does not say which drawing it is: left alone, and nothing of either is lost. */
+    @Test fun aFileThatDoesNotSayWhoseItIsKeepsItsNameToo() {
+        for ((says, id) in listOf("no id" to "", "the once-shared id" to cc.joycreator.joybrush.androidkit.JbCanvasView.LEGACY_SHARED_DOC_ID)) {
+            val of = temp.newFolder("Y, $says")
+            put(copy(of), "whose", id)
+            use(of)
+            rename("Rex")
+            assertEquals(says, mapOf("Dino.joybrush" to "whose"), holds(of))
+            look()
+            assertTrue("$says: both are there: ${holds(of)}", holds(of).values.containsAll(listOf("whose", "start")))
+            assertEquals(says, "start", ours())
+        }
+    }
+
+    /** In the folder it was copied to, the copy is renamed as ever, and its versions with it: also one from the time of the shared id. */
+    @Test fun inItsOwnFolderTheCopyIsRenamed() {
+        rename("Rex")
+        assertEquals(mapOf("Rex.joybrush" to "start"), holds(x))
+        for (id in listOf("", cc.joycreator.joybrush.androidkit.JbCanvasView.LEGACY_SHARED_DOC_ID)) {
+            val list = JSONObject(File(dir, "library.json").readText())
+            list.getJSONObject("drawings").getJSONObject(dino).put("docId", id)
+            File(dir, "library.json").writeText(list.toString())
+            rename("Rex ${id.length}")
+            assertEquals(mapOf("Rex ${id.length}.joybrush" to "start"), holds(x))
+        }
+    }
+
     /** What the sync tool writes of the folder in use; made up here. */
     private fun syncRemoved(name: String) {
         val now = System.currentTimeMillis()

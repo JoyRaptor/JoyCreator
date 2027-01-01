@@ -15,11 +15,17 @@ that licenses the code:
 | **Joybot** | The AI helper | Claimed; not searched |
 | **MusicScape**, **SpriteLab**, **TitleScreen** | Other wings | Names in use (MusicScape and TitleScreen chosen 12-18; a quick web, Play Store and US trademark check found one live US mark MUSICSCAPE for music CDs only, owned by a Tokyo company, and nothing for TitleScreen, a common games term; not registered by us, not legal advice) |
 
-The Joy Creator icons and artwork in the repository are the owner's.
+## The artwork
+
+Copyright © 2026-2027 JoyRaptor. All rights reserved. The Joy Creator icons, Joybot and the other characters, and the
+pictures, sprites, paintings, paper photographs and demo films that JoyRaptor made for this project are **not** under the
+GPL. Having the source code gives no permission to use them in anything else or to sell them.
+This does not cover FadCam's own pictures or files that other makers gave under their own licences.
 
 ## What you may do
 
-- Use, copy, change and share the **code** under the GPL v3 ([LICENSE](LICENSE)).
+- Use the **code** of this version as the GPL v3 allows ([LICENSE](LICENSE)), and only so: what you pass on must be under
+  the same licence with its source, and without our names, icons and artwork. Later versions will have another licence.
 - Say truthfully that something "works with Joy Creator", "is a fork of Joy Creator" or "is built from Joy Creator's
   source", and link to this project.
 - Write reviews, tutorials and articles that use the names to talk about the app.

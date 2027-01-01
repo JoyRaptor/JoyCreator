@@ -86,7 +86,7 @@ public final class ComicPage extends FrameLayout {
 
     // flying in and out
     private int into = -1;
-    private float gone;
+    private float gone, pace = 1;
     private boolean leaving, left;
 
     /** The big panel's moving picture, which the lobby plays ({@code LobbyHeroMotion}). */
@@ -349,6 +349,8 @@ public final class ComicPage extends FrameLayout {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (into >= 0) return true;
+                // A mouse: its wheel pressed is the depth bench, its right button a panel's own menu.
+                if (e.isButtonPressed(MotionEvent.BUTTON_TERTIARY)) { held = true; bench(); return true; }
                 int first = hit(e);
                 if (first < 0) return false;
                 downX = e.getX();
@@ -356,6 +358,7 @@ public final class ComicPage extends FrameLayout {
                 downAt = e.getEventTime();
                 slid = held = false;
                 touch(first);
+                if (e.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) { rested(); held = true; return true; }
                 postDelayed(rest, 620);
                 return true;
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -430,6 +433,7 @@ public final class ComicPage extends FrameLayout {
             host.open(r.key, what >= 100);
             return;
         }
+        pace = pace();
         into = what;
         touched = what;
         leaving = true;
@@ -477,10 +481,16 @@ public final class ComicPage extends FrameLayout {
 
     // ---- moving ----------------------------------------------------------------------------------------
 
+    /** How long movement lasts on this phone against what is usual (the system's own setting). */
+    private float pace() {
+        return Math.max(.1f, android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1));
+    }
+
     /** One step of everything that moves. True while something still does. */
     private boolean step() {
         long now = android.os.SystemClock.uptimeMillis();
-        float dt = before == 0 ? .016f : Math.min(.034f, (now - before) / 1000f);
+        float real = before == 0 ? .016f : (now - before) / 1000f, dt = Math.min(.034f, real);
         before = now;
         boolean more = false, moved = false;
         boolean calm = Motion.reduced(getContext());
@@ -494,7 +504,7 @@ public final class ComicPage extends FrameLayout {
         }
         if (moved) place();
         if (into >= 0 && !left) {
-            gone = Math.max(0, Math.min(1, gone + (leaving ? dt / GO_S : -dt / BACK_S)));
+            gone = Math.max(0, Math.min(1, gone + Math.min(.1f, real) / pace * (leaving ? 1 / GO_S : -1 / BACK_S)));
             more = true;
             if (leaving && gone >= 1) {
                 left = true;
@@ -613,7 +623,7 @@ public final class ComicPage extends FrameLayout {
         if (a.shader != null) {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
             matrix.setScale(s, s);
-            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, b[1] + b[3] / 2 - a.of.getHeight() * s / 2 + py);
+            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, b[1] - mx + py - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f));
             a.shader.setLocalMatrix(matrix);
             fill.setShader(a.shader);
         } else {
@@ -624,7 +634,7 @@ public final class ComicPage extends FrameLayout {
         // The shade behind the words, in the room's own night: whole as far as the words reach, gone soon after. Plain black
         // over a warm picture turned to mud.
         float foot = p.nameY + 24 - b[1];
-        matrix.setScale(1, foot * 1.9f);
+        matrix.setScale(1, foot * 1.7f);
         matrix.postTranslate(0, b[1]);
         a.dusk.setLocalMatrix(matrix);
         shade.setShader(a.dusk);
@@ -698,6 +708,8 @@ public final class ComicPage extends FrameLayout {
             x += size * .95f;
             room -= size * .95f;
         }
+        float wide = small.measureText(line);
+        if (wide > room) small.setTextSize(size * Math.max(.78f, room / wide * .995f));
         CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
         c.drawText(cut, 0, cut.length(), x, y, small);
         if (fresh || r.when.isEmpty() || !r.own) return;

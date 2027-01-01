@@ -114,7 +114,7 @@ public final class OldNewTest {
     /** The same row of levels to the old state machine and to ours: every start and stop at the same look. */
     private static void rules() {
         MotionPolicy policy = new MotionPolicy();
-        int runs = 0, differ = 0, differHigh = 0, runsHigh = 0;
+        int runs = 0, differ = 0, runsHigh = 0;
         String first = null;
         for (int seed = 0; seed < 4000; seed++) {
             Random r = new Random(seed);
@@ -139,7 +139,6 @@ public final class OldNewTest {
             boolean same = o.toString().equals(n.toString());
             if (policy.stopThresholdFromSensitivity(easily) > policy.startThresholdFromSensitivity(easily)) {
                 runsHigh++;
-                if (!same) differHigh++;
             } else {
                 runs++;
                 if (!same) {
@@ -149,12 +148,54 @@ public final class OldNewTest {
             }
         }
         check("start and stop rules: " + runs + " rows of levels, old and ours say the same at every look" + (first == null ? "" : " (" + differ + " differ, first: " + first + ")"), differ == 0);
-        check("above 94 the old rule could notice movement and then not count it (it went on from a higher level than it began at);"
-                + " ours goes on from where it began: " + differHigh + " of " + runsHigh + " rows differ there", differHigh > 0);
+        // CAP-motionmark: above 94 the old rule noticed movement at 0.08 (Capture's mark stood there, "Something moves" showed) and
+        // then did not count it, because it went on only from 0.12: at 100 nothing was filmed. The mark and the filming are one number.
+        check("nowhere does a take go on from a higher level than it begins at: " + runsHigh + " rows do", runsHigh == 0);
         for (int e = 0; e <= 100; e++) {
-            if (Math.abs(policy.startThresholdFromSensitivity(e) - Watcher.start(e)) > 1e-5f) check("at " + e + " a take begins at another level", false);
-            if (e <= 94 && Math.abs(policy.stopThresholdFromSensitivity(e) - Watcher.hold(e)) > 1e-5f) check("at " + e + " a take goes on from another level", false);
+            float start = policy.startThresholdFromSensitivity(e), hold = policy.stopThresholdFromSensitivity(e);
+            if (Math.abs(start - Watcher.start(e)) > 1e-5f) check("at " + e + " a take begins at another level", false);
+            if (Math.abs(hold - Watcher.hold(e)) > 1e-5f) check("at " + e + " a take goes on from another level", false);
+            if (hold > start) check("at " + e + " the mark stands at " + start + " and filming needs " + hold, false);
+            if (e > 0 && start > policy.startThresholdFromSensitivity(e - 1)) check("at " + e + " a take begins less easily than at " + (e - 1), false);
         }
+        check("a take begins from 0.08 at 100, as it always did", Math.abs(policy.startThresholdFromSensitivity(100) - 0.08f) < 1e-5f);
+        for (int e = 0; e <= 94; e++) {         // where the start lay above 0.12 nothing has moved
+            float was = Math.max(0.12f, 0.78f - e * 0.007f - 0.05f);
+            if (Math.abs(policy.stopThresholdFromSensitivity(e) - was) > 1e-5f) check("at " + e + " a take goes on from " + was + " as before", false);
+        }
+        noise(policy);
+    }
+
+    /** What the emulator's little moving square scored in the walks' logs of 31 December while a take waited: little, and never nothing. */
+    private static final float[] NOISE = {0f, 0.05f, 0.004f, 0.032f, 0.020f, 0.045f, 0.087f, 0.107f, 0.084f, 0.087f, 0.100f, 0.020f, 0.049f, 0.021f, 0.100f,
+            0.030f, 0.102f, 0.088f, 0.078f, 0.109f, 0.100f, 0.091f, 0.085f};
+
+    /** A take runs, and then the picture is still but slightly noisy: at 90 and below it ends, in the old rule and in ours. */
+    private static void noise(MotionPolicy policy) {
+        int ends = 0;
+        StringBuilder on = new StringBuilder();
+        for (int e = 0; e <= 100; e++) {
+            MotionSettings settings = new MotionSettings(true, MotionTriggerMode.ANY_MOTION, e, 6, LAST_MS, TAIL_MS, 0, false);
+            MotionStateMachine old = new MotionStateMachine(policy);
+            StartStop ours = new StartStop();
+            boolean oBegan = false, nBegan = false, oEnds = false, nEnds = false;
+            for (int i = 0; i < 6 * 120; i++) {                     // five seconds of movement, then two minutes of noise, six looks a second
+                long now = 10000 + i * 167L;
+                float level = i < 30 ? 0.9f : NOISE[i % NOISE.length];
+                TransitionAction t = old.onSignal(settings, new MotionSignal(now, level, false));
+                StartStop.Say s = ours.look(level, now, Watcher.start(e), Watcher.hold(e), LAST_MS, TAIL_MS);
+                oBegan |= t == TransitionAction.START_RECORDING;
+                nBegan |= s == StartStop.Say.START;
+                oEnds |= t == TransitionAction.STOP_RECORDING;
+                nEnds |= s == StartStop.Say.STOP;
+            }
+            if (!oBegan || !nBegan) check("at " + e + " movement begins a take", false);
+            if (e <= 90 && !(oEnds && nEnds)) check("at " + e + " a still, slightly noisy picture ends the take (old " + oEnds + ", ours " + nEnds + ")", false);
+            else if (e <= 90) ends++;
+            else if (!oEnds || !nEnds) on.append(' ').append(e);
+        }
+        check("a still, slightly noisy picture ends the take at every setting to 90", ends == 91);
+        System.out.println("     with that noise a take runs on and on at:" + (on.length() == 0 ? " no setting" : on));
     }
 
     // ------------------------------------------------------------------ drawn scenes

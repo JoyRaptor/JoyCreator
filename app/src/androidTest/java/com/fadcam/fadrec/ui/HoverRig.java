@@ -27,6 +27,8 @@ import com.fadcam.fadrec.ui.annotation.AnnotationLayer;
 import com.fadcam.fadrec.ui.annotation.AnnotationState;
 import com.fadcam.fadrec.ui.annotation.objects.AnnotationObject;
 
+import cc.joycreator.fingers.FingerTime;
+
 import java.util.function.BooleanSupplier;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -436,10 +438,12 @@ final class HoverRig {
 
     // ---- touching
 
-    static void event(long down, int action, float x, float y) {
-        MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+    static void event(long down, int action, float x, float y) { event(down, SystemClock.uptimeMillis(), action, x, y, true); }
+
+    private static void event(long down, long at, int action, float x, float y, boolean wait) {
+        MotionEvent e = MotionEvent.obtain(down, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        if (!ui().injectInputEvent(e, true)) refused++;
+        if (!ui().injectInputEvent(e, wait)) refused++;
         e.recycle();
     }
 
@@ -473,11 +477,14 @@ final class HoverRig {
         sleep(600);
     }
 
+    /** 50 ms of finger by the touches' own times, not waiting for the app between them: a busy app would make a hold of it. */
     static void tapAt(float x, float y) {
         long t = SystemClock.uptimeMillis();
-        event(t, MotionEvent.ACTION_DOWN, x, y);
-        sleep(50);
-        event(t, MotionEvent.ACTION_UP, x, y);
+        event(t, t, MotionEvent.ACTION_DOWN, x, y, false);
+        sleep(Math.max(0, t + 50 - SystemClock.uptimeMillis()));
+        long sent = SystemClock.uptimeMillis();
+        event(t, t + 50, MotionEvent.ACTION_UP, x, y, true);
+        FingerTime.line("HoverRig tap", t, t + 50, t, sent, SystemClock.uptimeMillis());
         sleep(350);
     }
 

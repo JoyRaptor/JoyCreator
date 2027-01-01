@@ -743,7 +743,7 @@ public class FaditorMiniFragment extends BaseFragment {
 
         // Date text
         TextView date = new TextView(requireContext());
-        date.setText(dateFormat.format(new Date(summary.lastModified)));
+        date.setText(dateFormat.format(new Date(summary.usedAt)));
         date.setTextColor(0xFF999999);
         date.setTextSize(12);
         date.setTypeface(null, Typeface.BOLD);

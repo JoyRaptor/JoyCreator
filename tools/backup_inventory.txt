@@ -74,6 +74,7 @@ prefs | video_index | stays | goes with the index of films, which is made again
 prefs | joybrush_chrome | stays | JoyBrush's choices, and with them a picture's place on this phone (to be split)
 prefs | studio_asset_pins | stays | folders and files of this phone
 prefs | player_edit_trail | stays | copies made on this phone
+prefs | studio_last_looked | stays | when each project was last looked at on this phone
 
 # ---- transfer: choices that point at work which only moves to a new phone -----------------------------------------------
 prefs | demo_project | transfer | names the demo project

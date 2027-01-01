@@ -24,7 +24,8 @@ final class LobbyNote {
 
     static final class Project {
         String id, name, video, cover;
-        long created, modified;
+        /** {@code used}: last in hand on this phone, looked at or worked on. */
+        long created, modified, used;
     }
 
     static final class Drawing {
@@ -52,7 +53,7 @@ final class LobbyNote {
             JSONArray a = new JSONArray();
             for (Project p : projects.subList(0, Math.min(MOST, projects.size()))) {
                 a.put(new JSONObject().putOpt("id", p.id).putOpt("name", p.name).putOpt("video", p.video).putOpt("cover", p.cover)
-                        .put("created", p.created).put("modified", p.modified));
+                        .put("created", p.created).put("modified", p.modified).put("used", p.used));
             }
             o.put("projects", a);
             a = new JSONArray();
@@ -92,6 +93,7 @@ final class LobbyNote {
                 p.cover = say(j, "cover");
                 p.created = j.getLong("created");
                 p.modified = j.getLong("modified");
+                p.used = j.optLong("used", p.modified);
                 n.projects.add(p);
             }
             a = o.getJSONArray("drawings");

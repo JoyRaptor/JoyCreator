@@ -2804,6 +2804,9 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="record_saving">Kaydın saklanıyor</string>
     <string name="record_next_waits">Sonraki kayıt, bu kayıt saklanınca başlar.</string>
     <string name="record_next_dark">Kayıt yapılmıyor. Son kaydın saklanırken ekran karardı.</string>
+    <string name="record_lost">Saat %1$s kaydın saklanamadı. Uygulama ya da telefon, kaydın hiçbir bölümü depolamaya ulaşmadan durdu.</string>
+    <string name="record_lost_long">Saat %1$s kaydın (%2$s) saklanamadı. Uygulama ya da telefon, kayıt depolamaya ulaşmadan durdu.</string>
+    <string name="record_refused_still_saving">Kayıt yapılmıyor. Son kaydın hâlâ saklanıyor. Birazdan yeniden dene.</string>
     <string name="record_stopped_write_problem">Kayıt artık saklanamadığı için durdu. O ana kadar kaydedilen her şey korundu.</string>
     <string name="faditor_m12_select_clip_first">Önce ana kanalda bir klip seç</string>
     <string name="faditor_m12_select_object_first">Önce bir katmanda bir nesne seç</string>

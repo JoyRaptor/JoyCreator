@@ -1,3 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="#000000" android:viewportHeight="24" android:viewportWidth="24" android:width="24dp">
-    <path android:fillColor="@android:color/white" android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn anew for Joy Creator, in the hand of the rooms' icons (tasks/design/own-icons/own.py, built by build.py beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#000000">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M20.33,9.73L13.13,16.93Q12,18.06 10.87,16.93L3.67,9.73Q3.1,9.17 3.1,8.6Q3.1,8.03 3.67,7.47Q4.8,6.34 5.93,7.47L12,13.54L18.07,7.47Q18.63,6.9 19.2,6.9Q19.77,6.9 20.33,7.47Q21.46,8.6 20.33,9.73Z" />
 </vector>

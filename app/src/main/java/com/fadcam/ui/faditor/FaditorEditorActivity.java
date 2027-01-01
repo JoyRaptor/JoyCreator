@@ -9956,7 +9956,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
-            if (playerManager != null && playerManager.isLentForExport()) { sayPreviewRests(); return; }
+            if (previewRests) { sayPreviewRests(); return; }
             if (recordingVoice() && !voiceRollsFilm) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
@@ -13901,6 +13901,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (exportProgressStripe != null) exportProgressStripe.setProgress(0f);
         if (playerManager == null || recordingVoice()) return;
         if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+        previewRests = true;
         playerManager.lendForExport();
         if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
@@ -13909,20 +13910,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.postDelayed(previewAfterRest, 20_000L);   // no progress ever comes: back all the same
     }
 
+    /** Between the encoder's stop and the second try's first progress. */
+    private boolean previewRests;
     private final Runnable previewAfterRest = this::previewBackAfterRest;
 
     private void sayPreviewRests() { JoyToast.warn(this, R.string.studio_export_once_more_preview, Toast.LENGTH_LONG).show(); }
 
     private void previewBackAfterRest() {
-        if (playerManager == null || !playerManager.isLentForExport()) return;
+        if (!previewRests) return;
+        previewRests = false;
         playheadHandler.removeCallbacks(previewAfterRest);
-        // Under the export screen it stays let go until that closes; in the back the return to the app builds it, as ever
-        boolean here = !previewReleasedForExport && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
-        playerManager.takeBackFromExport(here);
-        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
-        if (!here) return;
+        if (previewReleasedForExport || !givePreviewBack()) return;   // under the export screen it stays let go until that closes
         seekForTheEditor(editorTimeline.getPlayheadPositionMs());   // where a drag left it meanwhile
-        syncTimelineOverlays();
     }
 
     /**
@@ -18397,7 +18396,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void prepareMemoryForExport() {
         if (editorTimeline != null) editorTimeline.releaseThumbnailMemory();
-        if (playerManager != null) playerManager.releaseForExport();
+        if (playerManager != null) playerManager.lendForExport();   // STU-exportback: kept so when the person leaves the app and comes back
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
         previewReleasedForExport = true;
         System.gc();
@@ -18413,9 +18413,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void reacquirePreviewIfReleased() {
         if (previewReleasedForExport && playerManager != null) {
-            playerManager.reacquireAfterExport();
             previewReleasedForExport = false;
+            if (!previewRests) givePreviewBack();   // else when the rest is over
         }
+    }
+
+    /** With the app in the back nothing is built: the return to it does that, at the playhead, as ever. */
+    private boolean givePreviewBack() {
+        boolean here = getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
+        playerManager.takeBackFromExport(here);
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
+        if (here) syncTimelineOverlays();   // the films above it too
+        return here;
     }
 
     /**

@@ -7,6 +7,7 @@ tools/jvm-harness/run-loudness.sh | the whole suite | no ffmpeg on this machine 
 tools/jvm-harness/CleanAudioAlignTest.java | the alignment with a real ffmpeg | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/JoinListTest.java | a real join, 2 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/OnTimeAudioTest.java | finding the run-up in a real AAC file, 18 checks | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
+tools/jvm-harness/run-holesread.py | a film with hundreds of holes | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-reversebake.py | real films, frame for frame | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-tledges.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found
 tools/jvm-harness/run-tlgrow.sh | the shaders put through the compiler | no glslc on this machine | runs: build.yml installs the NDK, whose glslc is found

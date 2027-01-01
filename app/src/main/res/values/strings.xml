@@ -3212,6 +3212,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="record_saving">Saving your recording</string>
     <string name="record_next_waits">The next recording starts when this one is saved.</string>
     <string name="record_next_dark">Not recording. The screen went dark while your last recording was being saved.</string>
+    <string name="record_lost">Your recording from %1$s could not be saved. The app or the phone stopped before any of it reached the storage.</string>
+    <string name="record_lost_long">Your recording from %1$s (%2$s) could not be saved. The app or the phone stopped before it reached the storage.</string>
+    <string name="record_refused_still_saving">Not recording. Your last recording is still being saved. Try again in a moment.</string>
     <string name="record_stopped_nothing_kept">The recording stopped before any of it could be saved. Make some room on the phone, then try again.</string>
     <string name="record_stopped_write_problem">The recording could not be saved any more, so it stopped. Everything recorded up to then is kept.</string>
     <string name="toast_cannot_write_custom_dir">Couldn\'t save to the folder you chose</string>

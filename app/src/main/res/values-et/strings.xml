@@ -2907,6 +2907,9 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="record_saving">Sinu salvestist salvestatakse</string>
     <string name="record_next_waits">Järgmine salvestis algab, kui see on salvestatud.</string>
     <string name="record_next_dark">Ei salvestata. Ekraan kustus, kui sinu viimast salvestist salvestati.</string>
+    <string name="record_lost">Sinu salvestist kell %1$s ei saanud salvestada. Rakendus või telefon seiskus enne, kui midagi sellest mällu jõudis.</string>
+    <string name="record_lost_long">Sinu salvestist kell %1$s (%2$s) ei saanud salvestada. Rakendus või telefon seiskus enne, kui see mällu jõudis.</string>
+    <string name="record_refused_still_saving">Ei salvestata. Sinu viimast salvestist alles salvestatakse. Proovi hetke pärast uuesti.</string>
     <string name="record_stopped_write_problem">Salvestust ei saanud enam salvestada, seega see peatus. Kõik seni salvestatu on alles.</string>
     <string name="faditor_m12_select_clip_first">Vali esmalt klipp põhirajal</string>
     <string name="faditor_m12_select_object_first">Vali esmalt kihil olev objekt</string>

@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** The editor open on a TEST project, and an export of it: what the ExportOnceMore tests share. */
+/** The editor open on a TEST project, and an export of it: what the ExportOnceMore tests and {@link ExportBackTest} share. */
 abstract class ExportWalk {
     static final String ONCE_MORE = "com.fadcam.EXPORT_ONCE_MORE";
     static final String STARTED = "com.fadcam.EXPORT_STARTED", PROGRESS = "com.fadcam.EXPORT_PROGRESS";

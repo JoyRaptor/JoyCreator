@@ -45,7 +45,7 @@ final class RemoteControls {
 
     /** @param want "start", "stop", or null for a plain toggle. Two browsers pressing at once is one press. */
     String record(String want) {
-        RecordAsk.Act act = ask.decide(want, prefs().isRecordingInProgress(), RemoteStreamManager.getInstance().isPaused(),
+        RecordAsk.Act act = ask.decide(want, prefs().isRecordingInProgress() || RecordingService.takeWaits(), RemoteStreamManager.getInstance().isPaused(),
                 SystemClock.elapsedRealtime());
         if (act == RecordAsk.Act.START) recorder(Constants.INTENT_ACTION_START_RECORDING);
         if (act == RecordAsk.Act.STOP) recorder(Constants.INTENT_ACTION_STOP_RECORDING);

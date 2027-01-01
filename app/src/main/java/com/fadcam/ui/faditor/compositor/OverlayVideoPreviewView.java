@@ -1135,9 +1135,6 @@ public class OverlayVideoPreviewView extends FrameLayout {
         long pos = p.getCurrentPosition();
         // The player plays at the PiP's own speed, so it keeps step with the frame it should show.
         float speed = Math.max(0.1f, clip.getSpeedMultiplier());
-        if (p.getPlaybackParameters().speed != speed) {
-            p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
-        }
         // The exact frame, playing too: a player sent to the nearest whole frame stays as far off as that lies (STU-pipwaits).
         if (!SeekParameters.EXACT.equals(p.getSeekParameters())) p.setSeekParameters(SeekParameters.EXACT);
         PlayingSeek seek = playingSeeks.get(p);
@@ -1147,6 +1144,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             long to = seek.tick(android.os.SystemClock.elapsedRealtime(), want, pos,
                     state != Player.STATE_READY && state != Player.STATE_ENDED, state == Player.STATE_ENDED, clip.getOutPointMs(), speed);
             if (to != PlayingSeek.STAY) p.seekTo(to);
+            speed = seek.speed(speed, p.getPlaybackParameters().speed);      // a little faster while it is late
             if (p.getPlayWhenReady() != seek.plays()) p.setPlayWhenReady(seek.plays());
             pausedAsked.remove(p);   // it played on: the next pause asks for its exact frame afresh
         } else {
@@ -1166,6 +1164,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 pausedAsked.put(p, want);
             }
         }
+        if (p.getPlaybackParameters().speed != speed) p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
     }
 
     // ── The live tier below the top-most PiP ─────────────────────────────────────────────────

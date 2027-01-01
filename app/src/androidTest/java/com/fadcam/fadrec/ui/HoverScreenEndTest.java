@@ -27,6 +27,7 @@ import org.junit.runner.RunWith;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * CAP-screentail: the widget while the last pictures of a take are still waited for, here as long as the recorder ever waits. It goes on
@@ -61,29 +62,31 @@ public class HoverScreenEndTest extends HoverCase {
         for (File f : films()) f.delete();      // only what this test filmed
     }
 
-    @Test @Covers("R6") public void menu() throws Exception { pressedInTheWait(C.RECORD, C.STOP, C.STOP); }
+    @Test @Covers("R6") public void menu() throws Exception { pressedInTheWait(C.RECORD, C.STOP, () -> rig.shown(C.STOP)); }
 
     @Test @Covers({"R6", "B1"}) public void smallBar() throws Exception {
         rig.press(C.COMPACT);
         until("the bar", 4000, () -> rig.shown(C.BAR));
-        pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD, C.BAR_PAUSE);
+        // one button for both, told by its icon; Pause is always there and only turns grey
+        pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD, () -> "stop".equals(rig.words(C.BAR_RECORD)));
     }
 
-    /** @param take a button that is there only while the widget shows a take */
-    private void pressedInTheWait(C record, C stop, C take) throws Exception {
+    /** @param take true while the widget shows a take */
+    private void pressedInTheWait(C record, C stop, BooleanSupplier take) throws Exception {
         rig.openMenu();
         tap(rig.find(record));
         films(1);
         assertTrue("this app does not wait for the encoder's end", EndlessEncoder.set(true));
         rig.openMenu();
+        until("LOST: the widget shows the take", 8000, () -> take.getAsBoolean());
         tap(rig.find(stop));
         long asked = SystemClock.elapsedRealtime();
-        boolean shows = rig.shown(take);
+        boolean shows = take.getAsBoolean();
         boolean says = saving();
         tap(rig.find(stop));
         long pressed = SystemClock.elapsedRealtime() - asked;
         assertTrue("the test came too late: pressed " + pressed + " ms after Stop", prefs.isScreenRecordingInProgress());
-        assertTrue("LOST: the widget shows Stop until the film is closed", shows && rig.shown(take));
+        assertTrue("LOST: the widget shows Stop until the film is closed", shows && take.getAsBoolean());
         assertTrue("the notification does not say that the end is being saved", says);
         rig.shot("21_pressed_in_the_wait_" + stop);
         until("the take is saved", 15_000, () -> !prefs.isScreenRecordingInProgress());
@@ -94,7 +97,7 @@ public class HoverScreenEndTest extends HoverCase {
         assertEquals("the press in the wait did something to the films", 1, films().size());
 
         rig.openMenu();
-        until("LOST: ready to record again", 4000, () -> rig.shown(record) && !rig.shown(take));
+        until("LOST: ready to record again", 4000, () -> rig.shown(record) && !take.getAsBoolean());
         tap(rig.find(record));
         films(2);
         rig.openMenu();

@@ -45,17 +45,70 @@ public final class SharedCopy {
         /** Contents this device knew before that one, latest first: finding one of these again is finding the past. */
         public final List<String> past;
 
+        /** Which folder this is about ({@link FolderNames}); null in a note from before folders had names. */
+        final String in;
+        /** What was last seen in the folders used before this one, the latest first; none of these has any of its own. */
+        final List<Seen> elsewhere;
+
         public Seen(String place, long size, long modified, String hash, Map<String, Integer> saves, List<String> past) {
+            this(place, size, modified, hash, saves, past, null, null);
+        }
+
+        private Seen(String place, long size, long modified, String hash, Map<String, Integer> saves, List<String> past, String in, List<Seen> elsewhere) {
             this.place = place;
             this.size = size;
             this.modified = modified;
             this.hash = hash;
             this.saves = saves == null ? Collections.emptyMap() : saves;
             this.past = past == null ? Collections.emptyList() : past;
+            this.in = in;
+            this.elsewhere = elsewhere == null ? Collections.emptyList() : elsewhere;
+        }
+
+        /**
+         * This note as it holds in the folder {@code jf} (FOLD-whichfolder). About that folder: as it is. About another: what it
+         * says is past, and what was last seen in this one, if anything was, is the note; never {@link #isAt} the file there, so
+         * that it is read. Without that there is no {@link #place} and no {@link #hash}.
+         */
+        public Seen here(JoyFolder jf) {
+            if (jf == null) return this;
+            String about = in == null ? jf.nameless : in;
+            if (isAbout(jf)) return in != null ? this : new Seen(place, size, modified, hash, saves, past, about, elsewhere);
+            List<Seen> others = new ArrayList<>();
+            others.add(new Seen(place, size, modified, hash, saves, null, about == null ? "" : about, null));
+            List<String> known = new ArrayList<>();
+            known.add(hash);
+            for (String h : past) if (!known.contains(h)) known.add(h);
+            Seen was = null;
+            for (Seen s : elsewhere) {
+                if (!known.contains(s.hash)) known.add(s.hash);
+                if (was == null && !jf.name.isEmpty() && jf.name.equals(s.in)) was = s;
+                else if (others.size() < FOLDERS) others.add(s);
+            }
+            return was != null ? new Seen(was.place, -1, was.modified, was.hash, was.saves, known, jf.name, others)
+                    : new Seen(null, -1, -1, null, allSaves(others), known, jf.name, others);
+        }
+
+        /** Is this note about the folder {@code jf}, for sure? */
+        public boolean isAbout(JoyFolder jf) {
+            return !jf.name.isEmpty() && jf.name.equals(in == null ? jf.nameless : in);
+        }
+
+        /** Everything this device had of anybody's saves, in any folder. */
+        private static Map<String, Integer> allSaves(List<Seen> of) {
+            Map<String, Integer> all = new LinkedHashMap<>();
+            for (Seen s : of) for (Map.Entry<String, Integer> e : s.saves.entrySet()) all.merge(e.getKey(), e.getValue(), Math::max);
+            return all;
         }
 
         public boolean isAt(String path, long size, long modified) {
             return path.equals(place) && size == this.size && modified == this.modified;
+        }
+
+        /** {@link #next} for the folder {@code jf}; {@code was} is the note as it holds there ({@link #here}), or null. */
+        public static Seen next(JoyFolder jf, Seen was, String place, long size, long modified, String hash, Map<String, Integer> saves) {
+            Seen n = next(was, place, size, modified, hash, saves);
+            return new Seen(n.place, n.size, n.modified, n.hash, n.saves, n.past, jf.name, n.elsewhere);
         }
 
         /** The note after the folder's copy became {@code hash}; what it was goes into the past. */
@@ -65,11 +118,22 @@ public final class SharedCopy {
                 if (was.hash != null && !was.hash.equals(hash)) past.add(was.hash);
                 for (String h : was.past) if (!h.equals(hash) && !past.contains(h) && past.size() < PAST) past.add(h);
             }
-            return new Seen(place, size, modified, hash, saves, past);
+            return new Seen(place, size, modified, hash, saves, past, was == null ? null : was.in, was == null ? null : was.elsewhere);
         }
 
         public String toJson() {
+            JsonObject o = json();
+            if (!elsewhere.isEmpty()) {
+                JsonArray a = new JsonArray();
+                for (Seen s : elsewhere) a.add(s.json());
+                o.add("elsewhere", a);
+            }
+            return o.toString();
+        }
+
+        private JsonObject json() {
             JsonObject o = new JsonObject();
+            if (in != null) o.addProperty("in", in);
             o.addProperty("place", place);
             o.addProperty("size", size);
             o.addProperty("modified", modified);
@@ -80,24 +144,32 @@ public final class SharedCopy {
                 for (String h : past) a.add(h);
                 o.add("past", a);
             }
-            return o.toString();
+            return o;
         }
 
         public static Seen fromJson(String s) {
             if (s == null || s.isEmpty()) return null;
             try {
                 JsonObject o = JsonParser.parseString(s).getAsJsonObject();
-                List<String> past = new ArrayList<>();
-                if (o.has("past")) for (JsonElement e : o.getAsJsonArray("past")) past.add(e.getAsString());
-                return new Seen(o.get("place").getAsString(), o.get("size").getAsLong(), o.get("modified").getAsLong(),
-                        o.get("hash").getAsString(), countsOf(o.get("saves")), past);
+                List<Seen> others = new ArrayList<>();
+                if (o.has("elsewhere")) for (JsonElement e : o.getAsJsonArray("elsewhere")) others.add(of(e.getAsJsonObject(), null));
+                return of(o, others);
             } catch (RuntimeException e) {
                 return null;
             }
         }
+
+        private static Seen of(JsonObject o, List<Seen> others) {
+            List<String> past = new ArrayList<>();
+            if (o.has("past")) for (JsonElement e : o.getAsJsonArray("past")) past.add(e.getAsString());
+            return new Seen(o.get("place").getAsString(), o.get("size").getAsLong(), o.get("modified").getAsLong(),
+                    o.get("hash").getAsString(), countsOf(o.get("saves")), past, o.has("in") ? o.get("in").getAsString() : null, others);
+        }
     }
 
     private static final int PAST = 64;
+    /** So many folders used before are remembered; one that falls out is as if it had never been used. */
+    static final int FOLDERS = 8;
 
     public enum Turn {
         /** The folder already says the same. */
@@ -142,7 +214,10 @@ public final class SharedCopy {
     /** The counts to write with ours: everything either side had, and one more for this device. */
     public static Map<String, Integer> counted(Seen seen, Map<String, Integer> theirs, String me) {
         Map<String, Integer> out = new LinkedHashMap<>(theirs);
-        if (seen != null) for (Map.Entry<String, Integer> e : seen.saves.entrySet()) out.merge(e.getKey(), e.getValue(), Math::max);
+        if (seen != null) {
+            for (Map.Entry<String, Integer> e : seen.saves.entrySet()) out.merge(e.getKey(), e.getValue(), Math::max);
+            for (Map.Entry<String, Integer> e : Seen.allSaves(seen.elsewhere).entrySet()) out.merge(e.getKey(), e.getValue(), Math::max);
+        }
         out.merge(me, 1, Integer::sum);
         return out;
     }

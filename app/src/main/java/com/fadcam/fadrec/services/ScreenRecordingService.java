@@ -107,12 +107,12 @@ public class ScreenRecordingService extends Service {
     }
 
     /** The film of a take that is stopped now: the service stays until it is written, or nobody waits for it any longer. */
-    @NonNull ClosingFilm closes() {
+    @NonNull ClosingFilm closes(@Nullable com.fadcam.services.EmptyTake take) {
         // The phone stays awake for it, its screen may go off. Android itself lets go after the two minutes, whatever goes wrong here.
         PowerManager.WakeLock awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FadCam:ScreenFilmCloses");
         awake.setReferenceCounted(false);
         awake.acquire(ClosingFilm.AT_MOST_MS);
-        ClosingFilm film = new ClosingFilm(this).whenOver(() -> {
+        ClosingFilm film = new ClosingFilm(this, take).whenOver(() -> {
             awake.release();
             synchronized (this) { writing--; }
             if (goes()) letGo();

@@ -37,9 +37,13 @@ public final class EmptyTake {
     private static final String OPEN = "file", PID = "pid", AT = "at", MS = "ms", MORE = "more";
     @Nullable private File file;
     @Nullable private Uri doc;
+    /** Other files of the same take came before this one. */
+    private boolean more;
+    /** The file the storage was still writing when the recorder let go of it. */
+    @Nullable private String late;
 
     public void made(@NonNull Context c, @Nullable File file, @Nullable Uri doc) {
-        boolean more = this.file != null || this.doc != null;      // a long take goes on in it: what came before is kept
+        more = this.file != null || this.doc != null;      // a long take goes on in it: what came before is kept
         this.file = file;
         this.doc = doc;
         String name = name();
@@ -101,6 +105,7 @@ public final class EmptyTake {
 
     private void forget(@NonNull Context c, boolean missed) {
         String name = name();
+        late = missed && !FileLine.allWritten() ? name : null;
         file = null;
         doc = null;
         SharedPreferences n = notes(c);
@@ -121,6 +126,17 @@ public final class EmptyTake {
         }, "late-take");
         t.setDaemon(true);
         t.start();
+    }
+
+    boolean more() { return more; }
+
+    @Nullable String late() { return late; }
+
+    /** That file is written by now: true when nothing of the film got into it. Then it goes, and its note. */
+    static boolean gotNothing(@NonNull Context c, @Nullable String late) {
+        if (late == null || !remove(c, late)) return false;
+        if (late.equals(late(c).getString(OPEN, null))) late(c).edit().clear().apply();
+        return true;
     }
 
     /** The app died in the middle of a take, or while its film was being saved: when no film had reached the file, it goes. Either way it is told. */
@@ -193,6 +209,10 @@ public final class EmptyTake {
         // The process that wrote it still lives (another part of the app is starting): that take is being filmed.
         if (name == null || new File("/proc/" + n.getInt(PID, 0)).exists()) return false;
         n.edit().clear().commit();      // before a word is said: it is said once
+        return remove(c, name);
+    }
+
+    private static boolean remove(@NonNull Context c, @NonNull String name) {
         return name.startsWith("content:") ? remove(c, null, Uri.parse(name), true) : remove(c, new File(name), null, true);
     }
 

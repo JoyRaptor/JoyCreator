@@ -29,12 +29,17 @@ public final class ClosingFilm {
     private final Object job = LiveStrip.JOBS.saving(LiveJobs.Kind.RECORDING);
     private final Runnable unsure = this::unsure;
     private final int failures = FragmentFileWriter.failures();
+    @Nullable private final EmptyTake take;
+    /** What a take that got nothing at the end is told: of a long one the files before are kept. */
+    private final int nothing;
     private boolean over;
     @Nullable private volatile Runnable whenOver;
 
     /** Stop was pressed. */
-    public ClosingFilm(@NonNull Context c) {
+    public ClosingFilm(@NonNull Context c, @Nullable EmptyTake take) {
         app = c.getApplicationContext();
+        this.take = take;
+        nothing = take != null && take.more() ? R.string.record_stopped_write_problem : R.string.record_stopped_nothing_kept;
         MAIN.postDelayed(unsure, AT_MOST_MS);
     }
 
@@ -46,25 +51,25 @@ public final class ClosingFilm {
 
     /** The recorder has let go of its film; the storage may still be writing it. {@code saved}: who else says so, once it is true. */
     public void closed(boolean kept, @Nullable Runnable saved) {
-        if (kept) look(FileLine.asked(), saved);
+        if (kept) look(FileLine.asked(), take == null ? null : take.late(), saved);
         else end(false);
     }
 
     /** No film is left. When the storage took nothing more after Stop nobody else has said so; before it, the recorder has. */
     public void nothing() {
         boolean full = FragmentFileWriter.failures() != failures;
-        if (end(false) && full) RecorderSays.warn(app, R.string.record_stopped_nothing_kept);
+        if (end(false) && full) RecorderSays.warn(app, nothing);
     }
 
-    private void look(long upTo, @Nullable Runnable saved) {
+    private void look(long upTo, @Nullable String late, @Nullable Runnable saved) {
         if (!FileLine.written(upTo)) {
             synchronized (this) {
-                if (!over) MAIN.postDelayed(() -> look(upTo, saved), LOOK_MS);
+                if (!over) MAIN.postDelayed(() -> look(upTo, late, saved), LOOK_MS);
             }
         } else {
             boolean whole = FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
             if (!end(whole)) return;
-            if (!whole) RecorderSays.warn(app, R.string.record_stopped_write_problem);
+            if (!whole) RecorderSays.warn(app, EmptyTake.gotNothing(app, late) ? nothing : R.string.record_stopped_write_problem);
             else if (saved != null) {
                 try {
                     saved.run();

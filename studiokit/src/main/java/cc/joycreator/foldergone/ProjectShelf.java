@@ -43,6 +43,11 @@ public final class ProjectShelf implements Shelf {
         /** The folder copy this device last wrote or read; null when there was none, or a save waits. */
         SharedCopy.Seen lastCopy(String id);
 
+        /** Does a save of it still wait for its copy in the folder? */
+        default boolean saveWaits(String id) {
+            return false;
+        }
+
         /** What a project's folder form says. */
         String says(JsonObject folderForm);
 
@@ -124,6 +129,18 @@ public final class ProjectShelf implements Shelf {
         return seen == null ? -1 : seen.modified;
     }
 
+    /** A form that differs alone can come with a version of the app; a save since is work. */
+    @Override public boolean changedSinceCopy(JoyFolder jf, Thing t) {
+        if (studio.saveWaits(t.key)) return true;
+        SharedCopy.Seen seen = studio.lastCopy(t.key);
+        if (seen == null || seen.hash == null || new File(new File(projects, t.key), "project.json").lastModified() <= seen.modified) return false;
+        try {
+            return !seen.hash.equals(studio.says(JsonParser.parseString(new String(studio.folderForm(jf, t.key), StandardCharsets.UTF_8)).getAsJsonObject()));
+        } catch (IOException | RuntimeException unread) {
+            return true;   // not to be told: kept
+        }
+    }
+
     @Override public String says(Thing t) {
         File dir = new File(projects, t.key);
         String marks = studio.sidecars(dir);
@@ -138,7 +155,7 @@ public final class ProjectShelf implements Shelf {
     /** Only a project that still says what its last copy said: whatever else it is, it is not proved. */
     @Override public Before before(JoyFolder jf, Thing t) throws IOException {
         SharedCopy.Seen seen = studio.lastCopy(t.key);
-        String says = seen == null ? null : says(t);
+        String says = seen == null || seen.hash == null ? null : says(t);
         if (says == null) return null;
         JsonObject form = JsonParser.parseString(new String(studio.folderForm(jf, t.key), StandardCharsets.UTF_8)).getAsJsonObject();
         return seen.hash.equals(studio.says(form))

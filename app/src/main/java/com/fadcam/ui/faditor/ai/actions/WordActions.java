@@ -19,6 +19,7 @@ import com.fadcam.ui.faditor.transcript.PeopleNames;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptIO;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
+import com.fadcam.ui.faditor.transcript.WordCuts;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -197,9 +198,35 @@ final class WordActions {
         List<List<Said>> runs = said.find(a, back);
         List<Said> l = SaidWords.flat(runs);
         for (Said s : l) s.word().struck = !back;
+        for (FxThing p : said.pieces) cut(p, l);
+        List<String> heard = new ArrayList<>();
+        for (Said s : l) if (!back && !gone(s)) heard.add(s.word().text);
         HisLog.words("transcript change", named(said.pieces), said.pieces.get(0).id);
         return ActionResult.changed(back ? "Brought back " + SaidWords.told(runs) + "." : "Struck out " + SaidWords.told(runs)
-                + ": skipped when it plays, still in the recording.", SaidWords.ids(l));
+                + (heard.size() == l.size() ? ", but it is still heard: it lies over the edge of the clip, and only whole words are cut."
+                : ": skipped when it plays, still in the recording."
+                + (heard.isEmpty() ? "" : " Still heard, because it lies over the edge of the clip: “" + String.join(" ", heard) + "”.")), SaidWords.ids(l));
+    }
+
+    /** What is struck now is out of this piece and what came back is in, as by hand. */
+    private static void cut(FxThing p, List<Said> touched) {
+        Clip c = p.o instanceof Clip ? (Clip) p.o : null;
+        AudioClip a = p.o instanceof AudioClip ? (AudioClip) p.o : null;
+        if (c == null && a == null) return;
+        Transcript t = c != null ? c.getTranscript() : a.getTranscript();
+        boolean its = false;
+        for (Said s : touched) its |= s.t == t;
+        if (!its) return;
+        if (c != null) c.setRemovedSpans(WordCuts.of(t, c.getInPointMs(), c.getOutPointMs(), c.getRemovedSpans()));
+        else a.setRemovedSpans(WordCuts.of(t, a.getInPointMs(), a.getOutPointMs(), a.getRemovedSpans()));
+    }
+
+    /** Whether this word is cut out of the piece that says it. */
+    private static boolean gone(Said s) {
+        long mid = (s.word().startMs + s.word().endMs) / 2;
+        List<long[]> cuts = s.in.o instanceof Clip ? ((Clip) s.in.o).getRemovedSpans() : ((AudioClip) s.in.o).getRemovedSpans();
+        for (long[] c : cuts) if (mid >= c[0] && mid < c[1]) return true;
+        return false;
     }
 
     private static ActionResult style(StudioCtx ctx, Args a) throws ActionError {

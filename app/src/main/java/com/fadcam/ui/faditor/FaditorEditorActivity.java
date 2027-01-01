@@ -36990,13 +36990,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Whether the composite had a picture on the screen when it last told its set. */
     private boolean compositeWasUp;
+    /** While the composite's next plan is being made: what it tells then is that plan's. */
+    private boolean compositePlanning;
 
     /**
      * What the composite gives back it still shows until its next frame, so its own view waits for that one: a title changed in its
      * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes is hidden here at once; only in a
      * project nobody has changed since it opened are both drawings surely the same, and there its own view stays until the composite
-     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). Not for the
-     * composite's very first frame, which is on the screen already when it tells.
+     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). The composite's
+     * very first frame too: it can be one of the plan before the one that has the title.
      */
     private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
                                   @NonNull java.util.Set<String> ids) {
@@ -37004,8 +37006,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         compositeOverlays = new java.util.HashSet<>(ids);
         compositeWasUp = up;
         boolean same = !undoManager.hasChangedSinceOpen() && (objectDrawer == null || !objectDrawer.isShowing());
-        if (!up || first || !same && ids.containsAll(hiddenOverlays)) {
-            composite.whenTaken(null);
+        if (!up || !same && (first || ids.containsAll(hiddenOverlays))) {
+            composite.whenTaken(null, false);
             hideOverlays(ids);
             return;
         }
@@ -37021,7 +37023,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             still.retainAll(compositeOverlays);
             hideOverlays(still);
         });
-        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays));
+        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays), compositePlanning);
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */
@@ -37302,7 +37304,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
-        fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        compositePlanning = true;
+        try {
+            fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        } finally {
+            compositePlanning = false;
+        }
     }
 
     /**

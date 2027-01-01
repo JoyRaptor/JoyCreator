@@ -1993,6 +1993,7 @@ public class FxPreviewTextureView extends TextureView
     @Override
     public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
         presented = false;
+        shownPlan = 0;
         answerDrawn(drawnWait);
         HandlerThread t = glThread;
         releaseGl();
@@ -2048,6 +2049,7 @@ public class FxPreviewTextureView extends TextureView
     /** The view is being hidden: what it shows next time counts from its next frame. */
     void forgetPresented() {
         presented = false;
+        shownPlan = 0;
         whenPresented = null;
         answerDrawn(drawnWait);
     }
@@ -2099,9 +2101,21 @@ public class FxPreviewTextureView extends TextureView
     /** The editor, which shows a title itself until this view has drawn it. */
     @Nullable private volatile DrawnWait takenWait;
 
-    /** As {@link #whenDrawn}, but only for a frame that went to the screen with that plan: never, if none does. A null forgets it. */
-    public void whenTaken(@Nullable Runnable then) {
-        takenWait = then == null ? null : new DrawnWait(plansSet + 1, then);
+    /** The {@link CompositePlan#number} last drawn whole and gone to this view's screen; 0 for none since it was last shown. */
+    private volatile long shownPlan;
+
+    /**
+     * Main thread: runs {@code then} once a frame of the plan that is being made now ({@code planning}), or else of the newest one, has
+     * gone to the screen; at once if it has. Never, if none does. A null forgets the last one asked for. The first frame seen here can
+     * still be one of an older plan, without the title that the newest has (STU-openlook).
+     */
+    public void whenTaken(@Nullable Runnable then, boolean planning) {
+        if (then == null) { takenWait = null; return; }
+        long plan = planning ? plansSet + 1 : plansSet;
+        takenWait = new DrawnWait(plan, then);      // before shownPlan is read: the drawing thread writes that and then reads this
+        if (shownPlan < plan) return;
+        takenWait = null;
+        then.run();
     }
 
     /** Main thread: told once each time this view's first input for a small video is made. */
@@ -2734,6 +2748,7 @@ public class FxPreviewTextureView extends TextureView
                     forStills.then().run();
                 });
             }
+            if (swapped && !degraded && cp != null) shownPlan = cp.number;
             DrawnWait forTaken = takenWait;
             if (forTaken != null && swapped && !degraded && cp != null && cp.number >= forTaken.plan()) {
                 main.postAtFrontOfQueue(() -> {     // as answerDrawn

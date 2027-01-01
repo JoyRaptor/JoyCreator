@@ -2147,6 +2147,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             }
             private fun drawFrame() {
+                drawDue = false
                 if (!engine.ready) {
                     // L6: the graphics did not start ([graphicsStart]): the paper alone, tried again a little later.
                     if (graphicsStart.retryDue(android.os.SystemClock.uptimeMillis()))
@@ -2188,7 +2189,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         reportMediaHistory()
                         // Only dampness left on the wet sheet: the next frame can wait (MediaCanvas.frameDelayMs).
                         val wait = mediaCanvas.frameDelayMs
-                        if (wait <= 0L) super@JbCanvasView.requestRender()
+                        if (wait <= 0L) this@JbCanvasView.requestRender()
                         else { removeCallbacks(restingRender); postDelayed(restingRender, wait) }
                     }
                 } catch (e: Exception) {
@@ -2213,7 +2214,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 mediaCanvas.takeRefusal()?.let { why -> post { onRefused?.invoke(why) } }
                 frameStats.afterMedia()
                 if(engine.watercolourFrame(SystemClock.uptimeMillis())) reportHistory()
-                if(engine.watercolourAnimating) super@JbCanvasView.requestRender()
+                if(engine.watercolourAnimating) this@JbCanvasView.requestRender()
                 val s = viewSnapshot
                 drawView.zoom = s[0]; drawView.rotation = s[1]; drawView.panX = s[2]; drawView.panY = s[3]
                 paperWarnings = (PaperState.problems(documentPaperState,PaperResources.catalogue) + engine.paperWarnings).distinct()
@@ -5311,11 +5312,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
+    /** A picture of the page was asked for and is not begun yet. */
+    @Volatile private var drawDue = true
+
     /** Also publishes [view] to the GL thread when called on the UI thread (see [viewSnapshot]). */
     override fun requestRender() {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             viewSnapshot = floatArrayOf(view.zoom, view.rotation, view.panX, view.panY)
         }
+        drawDue = true
         super.requestRender()
     }
 
@@ -6290,7 +6295,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         fun look(keys: List<Long>, content: Long, dried: Long, again: Boolean) {
             fun gone() = otherwise() || strokeInProgress || content != boardContentRevision
             fun onlyDried() = !otherwise() && !strokeInProgress && boardContentRevision - content == washesDried - dried
-            val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, { onGl(allowLost = true, it) },
+            val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, ::besideFrames,
                 { engine.readPaintTile(layer, it) })
             cc.joycreator.joybrush.androidkit.select.PaintLook.looking.execute {
                 var why: String? = null
@@ -6551,9 +6556,21 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         queueEvent {
             frameWork.addLast { if (allowLost || (!contentLost && epoch == graphicsEpoch)) block() }
             // Wake from inside the event too: an earlier render request may already be consumed.
-            super@JbCanvasView.requestRender()
+            this@JbCanvasView.requestRender()
         }
         requestRender()
+    }
+
+    /**
+     * [block] on the GL thread without a new picture of the page, which [onGl] always asks for (DAY-13: on a large page that was
+     * most of the wait). A picture that is due already goes first and takes the block with it, so the pen is never kept waiting.
+     */
+    private fun besideFrames(block: () -> Unit) = queueEvent {
+        val surface = android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW)
+        if (drawDue || surface == null || surface == android.opengl.EGL14.EGL_NO_SURFACE) {
+            frameWork.addLast(block)
+            requestRender()
+        } else block()
     }
 
     /**

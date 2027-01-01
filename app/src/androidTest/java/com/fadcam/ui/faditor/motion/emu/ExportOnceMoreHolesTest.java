@@ -43,6 +43,8 @@ public class ExportOnceMoreHolesTest extends ExportWalk {
 
     /** A long film's way: the sound is a file of its own, made in the first try; the last part stops alone, and the film begins again. */
     @Test public void inParts() throws Exception {
+        org.junit.Assume.assumeFalse("SKIPPED: the parts are joined by our FFmpeg, an ARM library that does not run translated",
+                android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         File[] films = HolesForWalks.films();
         long[][] three = {{0, 6500}, {6500, 13_000}, {13_000, END}};
         File right = exported("without holes, no fault, in parts", films[0], three, 0, "", 0);
@@ -73,7 +75,7 @@ public class ExportOnceMoreHolesTest extends ExportWalk {
         main(() -> { ed.startActivity(door); return null; });
         Intent done = waitFor(COMPLETED, 300);
         assertEquals(what + ": how often the film began again", onceMore, count(ONCE_MORE));
-        File made = new File(String.valueOf(done.getStringExtra("output_path")));
+        File made = onDisk(String.valueOf(done.getStringExtra("output_path")));
         assertTrue(what + ": the film is there: " + made, made.length() > 0);
         Thread.sleep(3000);   // the clearing up after "done"
         TreeSet<String> left = halfMade();
@@ -82,8 +84,19 @@ public class ExportOnceMoreHolesTest extends ExportWalk {
         return made;
     }
 
-    /** Everything in the app's own folders that is a sound or a film in the making. */
-    private TreeSet<String> halfMade() {
+    /** On a phone with a chosen Joy Creator folder the film is a document there: taken over into the app's own folder, and out of the person's. */
+    private File onDisk(String at) throws Exception {
+        if (!at.startsWith("content://")) return new File(at);
+        File own = new File(app.getFilesDir(), "TEST_holes_once_more_made_" + System.nanoTime() + ".mp4");
+        try (java.io.InputStream in = app.getContentResolver().openInputStream(Uri.parse(at))) {
+            java.nio.file.Files.copy(in, own.toPath());
+        } finally {
+            android.provider.DocumentsContract.deleteDocument(app.getContentResolver(), Uri.parse(at));
+        }
+        return own;
+    }
+
+    /** Everything in the app's own folders that is a sound or a film in the making. */    private TreeSet<String> halfMade() {
         TreeSet<String> all = new TreeSet<>();
         for (File d : new File[]{app.getCacheDir(), app.getFilesDir(), app.getExternalFilesDir(null), app.getExternalCacheDir()}) walk(d, all, 0);
         return all;

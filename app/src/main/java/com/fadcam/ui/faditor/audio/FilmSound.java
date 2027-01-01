@@ -96,7 +96,10 @@ public final class FilmSound {
 
     private void take() {
         Timeline t = film.timeline();
-        if (t == null || !heard(t)) return;
+        if (t == null || !heard(t)) {      // looked at again while it plays: a clip may be unmuted, from any of a dozen places
+            if (plays) handler.postDelayed(take, REST_MS);
+            return;
+        }
         asking = true;      // play was pressed during a call: it plays
         turn.take();
         asking = false;

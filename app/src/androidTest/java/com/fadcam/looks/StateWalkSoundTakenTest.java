@@ -238,6 +238,15 @@ public final class StateWalkSoundTakenTest {
                     if (heard && music.told.isEmpty()) throw new AssertionError("both play at once: the other app was told nothing");
                     if (!heard && !music.told.isEmpty()) throw new AssertionError("nothing in it is heard, and it stopped the other app's music: " + music.told);
                 });
+                if (kind.equals("muted")) {
+                    Look.main(() -> h.project().getTimeline().getClip(0).setAudioMuted(false));
+                    Look.sleep(2000);
+                    h.look.step("unmuted-while-it-plays", () -> {
+                        h.look.info("its first clip is unmuted, the playhead at " + at(h) + ": the other was told " + music.told);
+                        if (at(h) > StateWalkShapeHand.LONG - 200) throw new AssertionError("NOT TRIED: that clip was over");
+                        if (music.told.isEmpty()) throw new AssertionError("both play at once: the other app was told nothing");
+                    });
+                }
                 StateWalkPipWaitsTest.press(h);
                 Look.sleep(1500);
             }

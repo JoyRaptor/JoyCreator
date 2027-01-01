@@ -78,7 +78,8 @@ fn looking_at_an_own_device_shows_what_its_own_page_shows() {
 
     let home = na.ok("files_home", json!({"device": desk}));
     assert_eq!(names(&home["folders"]), ["in", "Share"]);
-    assert_eq!(home["can"], json!(["copy"]));
+    assert_eq!(home["can"], json!(["copy", "copy_out", "move_out"]));
+    assert!(na.ok("files_home", json!({}))["can"].as_array().unwrap().contains(&json!("fetch")));
     assert_eq!(home["recent"][0]["on"], json!([desk]));
     let art = share.join("Art");
     let list = na.ok("files_list", json!({"device": desk, "path": text(&art)}));
@@ -101,7 +102,7 @@ fn looking_at_an_own_device_shows_what_its_own_page_shows() {
         args["device"] = desk.clone().into();
         na.refused(cmd, args);
     }
-    na.refused("files_put", json!({"from": [{"device": desk, "path": sea}], "to": {"device": "here", "path": text(&a.shell.share)}}));
+    na.refused("files_put", json!({"from": [{"device": desk, "path": sea}], "to": {"device": desk, "path": text(&share)}}));
     assert_eq!(there(&art), ["deep", "sea.png"]);
 
     // A small picture comes, by a short name of this device's own.
@@ -278,6 +279,170 @@ fn a_move_that_was_cut_by_closing_the_app_is_told_once() {
     assert_eq!(na.ok("files_home", json!({}))["unfinished"], cut);
     assert_eq!(na.ok("files_unfinished", json!({"seen": [put["job"]]}))["unfinished"], json!([]));
     assert!(na.ok("files_home", json!({}))["unfinished"].is_null());
+}
+
+fn want(n: &Node, from: &[&PathBuf], to: &Path, how: &str) -> Value {
+    let from: Vec<Value> = from.iter().map(|p| json!({"device": n.other(), "path": text(p)})).collect();
+    json!({"from": from, "to": {"device": "here", "path": text(to)}, "how": how})
+}
+
+#[test]
+fn from_the_other_device_into_a_folder_here_and_one_step_back() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (to, from) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let film = from.join("Claude test.mp4");
+    let bytes = write_random(&film, 21 << 20);
+    fs::create_dir_all(from.join("Trip/deep")).unwrap();
+    fs::write(from.join("Trip/deep/one.txt"), "1").unwrap();
+    let trip = from.join("Trip");
+    fs::write(to.join("Claude test.mp4"), "his own").unwrap();
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    na.refused("files_put", want(&na, &[&film], &to, "copy"));
+    mine(&na, &nb);
+
+    let put = na.ok("files_put", want(&na, &[&film, &trip], &to, "copy"));
+    assert_eq!(put["how"], "copy");
+    let done = end(&na, &put);
+    assert_eq!((&done["state"], &done["count"], &done["failed"]), (&json!("done"), &json!(2), &json!([])), "{done}");
+    assert_eq!((&done["from"]["device"], &done["to"]), (&json!(na.other()), &json!({"device": "here", "path": text(&to)})));
+    assert!(film.exists() && trip.exists());
+    assert_eq!(there(&to), ["Claude test (2).mp4", "Claude test.mp4", "Trip"]);
+    na.ok("files_undo", json!({"undo": done["undo"]}));
+    assert!(film.exists() && trip.exists());
+    assert_eq!(there(&to), ["Claude test.mp4"]);
+    na.refused("files_undo", json!({"undo": done["undo"]}));
+
+    let bin = b.dir.path().join("gives-back");
+    assert!(there(&bin).is_empty());
+    for old in there(&a.dir.path().join("gives-back")) {
+        let old = a.dir.path().join("gives-back").join(old);
+        if old.is_dir() { fs::remove_dir_all(old).unwrap() } else { fs::remove_file(old).unwrap() }
+    }
+    let put = na.ok("files_put", want(&na, &[&film, &trip], &to, "move"));
+    let done = end(&na, &put);
+    assert_eq!((&done["state"], &done["count"], &done["failed"]), (&json!("done"), &json!(2), &json!([])), "{done}");
+    assert!(!film.exists() && !trip.exists());
+    assert_eq!(there(&bin), ["Claude test.mp4", "Trip"]);
+    assert!(fs::read(to.join("Claude test (2).mp4")).unwrap() == bytes);
+    // The other page is told nothing of a job it did not begin.
+    assert!(!nb.events.lock().unwrap().iter().any(|e| e["name"] == "files_job"));
+    let back = na.ok("files_undo", json!({"undo": done["undo"]}));
+    assert_eq!(back["stayed"], json!([]));
+    assert!(fs::read(&film).unwrap() == bytes && trip.join("deep/one.txt").exists());
+    assert_eq!(there(&to), ["Claude test.mp4"]);
+}
+
+#[test]
+fn what_cannot_go_into_the_bin_over_there_stays_and_is_said() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (to, from) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let film = from.join("Claude test.mp4");
+    let bytes = write_random(&film, 3 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    // A bin that is gone: nothing can be put in it.
+    let bin = b.dir.path().join("gives-back");
+    fs::remove_dir(&bin).unwrap();
+    let done = end(&na, &na.ok("files_put", want(&na, &[&film], &to, "move")));
+    assert_eq!((&done["state"], done["failed"].as_array().unwrap().len()), (&json!("done"), 1), "{done}");
+    assert!(done["failed"][0]["why"].as_str().unwrap().contains("the original stays"), "{done}");
+    assert!(fs::read(&film).unwrap() == bytes && fs::read(to.join("Claude test.mp4")).unwrap() == bytes);
+    drop(nb);
+}
+
+#[test]
+fn nothing_is_fetched_that_it_does_not_show_and_nothing_undone_that_was_not_asked_for() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (to, from) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let good = from.join("good.txt");
+    fs::write(&good, "1").unwrap();
+    fs::write(to.join("file.txt"), "2").unwrap();
+    let secret = resolved(b.dir.path()).join("secret.txt");
+    fs::write(&secret, "3").unwrap();
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    for how in ["copy", "move"] {
+        for bad in [secret.clone(), from.clone(), from.join("../secret.txt"), b.data(), from.join("none")] {
+            na.refused("files_put", want(&na, &[&bad], &to, how));
+        }
+        for bad in [to.join(".."), a.data(), to.join("none"), to.join("file.txt")] {
+            na.refused("files_put", want(&na, &[&good], &bad, how));
+        }
+    }
+    na.refused("files_put", want(&na, &[&good], &to, "link"));
+    let mut two = want(&na, &[&good], &to, "copy");
+    two["from"].as_array_mut().unwrap().push(json!({"device": "here", "path": text(&to.join("file.txt"))}));
+    na.refused("files_put", two);
+    assert_eq!(na.ok("files_jobs", json!({}))["jobs"], json!([]), "what was refused is not under way");
+    assert_eq!((there(&from), there(&to)), (vec!["good.txt".to_string()], vec!["file.txt".to_string()]));
+    assert!(na.ok("files_home", json!({}))["unfinished"].is_null());
+}
+
+#[test]
+fn fetching_goes_on_after_a_cut_and_stops_when_he_says_so() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (to, from) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let film = from.join("film.mp4");
+    let bytes = write_random(&film, 90 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let under_way = |put: &Value, over: u64| {
+        na.event("files_job", |j| j["job"] == put["job"] && j["done"].as_u64().unwrap() > over);
+    };
+    let put = na.ok("files_put", want(&na, &[&film], &to, "move"));
+    under_way(&put, 0);
+    na.ok("files_cancel", json!({"job": put["job"]}));
+    let done = end(&na, &put);
+    assert_eq!(done["state"], "stopped", "{done}");
+    assert!(film.exists());
+    until("nothing half is left", || there(&to).is_empty().then_some(()));
+
+    let put = na.ok("files_put", want(&na, &[&film], &to, "move"));
+    under_way(&put, 9 << 20);
+    na.engine.cut_lines();
+    let done = end(&na, &put);
+    assert_eq!((&done["state"], &done["failed"]), (&json!("done"), &json!([])), "{done}");
+    assert!(fs::read(to.join("film.mp4")).unwrap() == bytes && !film.exists());
+    assert_eq!(there(&to), ["film.mp4"]);
+}
+
+#[test]
+fn either_device_started_anew_in_the_middle_leaves_the_original() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (to, from) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let film = from.join("Claude test.mp4");
+    write_random(&film, 160 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let under_way = |n: &Node, put: &Value| {
+        n.event("files_job", |j| j["job"] == put["job"] && j["done"].as_u64().unwrap() > 0);
+    };
+    let half_gone = || until("nothing half is left", || there(&to).is_empty().then_some(()));
+    let put = na.ok("files_put", want(&na, &[&film], &to, "move"));
+    under_way(&na, &put);
+    drop(nb);
+    let nb = b.start();
+    let done = end(&na, &put);
+    assert_eq!(done["state"], "failed", "{done}");
+    assert!(film.exists());
+    half_gone();
+    // The device that began it told him; the other one has nothing to tell.
+    assert!(nb.ok("files_home", json!({}))["unfinished"].is_null());
+
+    let put = na.ok("files_put", want(&na, &[&film], &to, "move"));
+    under_way(&na, &put);
+    drop(na);
+    let na = a.start();
+    na.other();
+    let cut = na.ok("files_home", json!({}))["unfinished"].clone();
+    assert_eq!((&cut[0]["first"], &cut[0]["what"], &cut[0]["undo"]), (&json!("Claude test.mp4"), &json!("move"), &put["job"]), "{cut}");
+    half_gone();
+    assert!(film.exists());
 }
 
 /// Not a check but a clock: `cargo test --test files_far -- --ignored --nocapture clock`.

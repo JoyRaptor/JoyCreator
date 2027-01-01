@@ -289,6 +289,29 @@ pub struct Offer {
     tell: Option<Tell>,
 }
 
+/// What this device wants from another one.
+pub struct Wanted {
+    /// The job's id here, by which it is stopped and taken back.
+    pub id: String,
+    /// The folder here.
+    pub to: String,
+    how: How,
+    stop: Arc<AtomicBool>,
+    work: Arc<Work>,
+}
+
+impl Wanted {
+    /// The word for what is done.
+    pub fn how(&self) -> &'static str {
+        self.how.word()
+    }
+
+    /// He stopped it.
+    pub fn stopped(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+}
+
 impl Offer {
     /// The size of each thing; `None` for a folder.
     pub fn sizes(&self) -> Vec<Option<u64>> {
@@ -418,7 +441,15 @@ impl Explore {
 
     /// Begins to give what `files_put` named to the folder `to` of `device`.
     /// Nothing has left yet: the other device is told of the offer and comes for it.
-    pub fn offer(&self, args: &Value, device: &str, to: &str) -> Result<Arc<Offer>, Fault> {
+    /// With `asked` it is that device which wants them: its own page tells how it goes, and only what it asked for can
+    /// it take back.
+    pub fn offer(
+        &self,
+        args: &Value,
+        device: &str,
+        to: &str,
+        asked: Option<Tell>,
+    ) -> Result<Arc<Offer>, Fault> {
         let inner = &self.inner;
         let work = inner.work()?;
         let how = match args["how"].as_str() {
@@ -452,7 +483,11 @@ impl Explore {
             &AtomicBool::new(false),
             &mut |_, _| {},
         )?;
-        put::about(&work, &id, &sources, &json!({"device": device, "path": to}));
+        if asked.is_some() {
+            put::note(&work, &id, "asked")?;
+        } else {
+            put::about(&work, &id, &sources, &json!({"device": device, "path": to}));
+        }
         let stop = Arc::new(AtomicBool::new(false));
         lock(&inner.running).insert(id.clone(), stop.clone());
         let sources_sizes = sources
@@ -484,7 +519,7 @@ impl Explore {
             told: Mutex::new(None),
             stop,
             work,
-            tell: read(&inner.tell),
+            tell: asked.or_else(|| read(&inner.tell)),
         }))
     }
 
@@ -707,6 +742,63 @@ impl Explore {
     /// Which device and which job there a job of his went to, if it went to another device.
     pub fn offer_of(&self, id: &str) -> Option<(String, String)> {
         put::far_of(&*read(&self.inner.work)?, id)
+    }
+
+    /// Whether `device` itself asked for that job.
+    pub fn offer_asked(&self, id: &str, device: &str) -> bool {
+        read(&self.inner.work).is_some_and(|work| {
+            put::noted(&work, id, "asked")
+                && put::far_of(&work, id).is_some_and(|(to, _)| to == device)
+        })
+    }
+
+    /// Begins the job here for things of another device that are to come into the folder `args.to`.
+    pub fn wanted(&self, args: &Value, from: &[String]) -> Result<Wanted, Fault> {
+        let inner = &self.inner;
+        let work = inner.work()?;
+        let how = match args["how"].as_str() {
+            Some(word) => How::of(word).ok_or("That is not a way to put something")?,
+            None => How::Copy,
+        };
+        if how == How::Link {
+            return Err("A shortcut cannot lead to another device".into());
+        }
+        if from.is_empty() || from.len() > crate::list::PAGE {
+            return Err("That is too many at once, or none".into());
+        }
+        let (dest, _) = read(&inner.places).resolve(&*inner.disk, &crate::path_of(&args["to"]))?;
+        if !inner.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let id = put::fresh_id();
+        let stop = Arc::new(AtomicBool::new(false));
+        Run::begin(&work, &id, how.word(), &stop, &mut |_, _| {})?;
+        // The other device's paths may be written in another way than those here.
+        let names: Vec<PathBuf> = from
+            .iter()
+            .map(|p| p.rsplit(['/', '\\']).next().unwrap_or_default().into())
+            .collect();
+        let to = dest.to_string_lossy().into_owned();
+        put::about(&work, &id, &names, &to.as_str().into());
+        lock(&inner.running).insert(id.clone(), stop.clone());
+        Ok(Wanted {
+            id,
+            to,
+            how,
+            stop,
+            work,
+        })
+    }
+
+    /// The other device's job for it is known: from now on it can be taken back.
+    pub fn wanted_taken(&self, wanted: &Wanted, device: &str, job: &str) -> Result<(), Fault> {
+        put::add_far(&wanted.work, &wanted.id, device, job)
+    }
+
+    /// It is over.
+    pub fn wanted_over(&self, wanted: &Wanted, state: &str) {
+        put::close(&wanted.work, &wanted.id, state);
+        lock(&self.inner.running).remove(&wanted.id);
     }
 
     /// Takes the half of such a job back that was done here: the originals come out of the bin. Names of those that

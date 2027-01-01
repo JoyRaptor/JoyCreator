@@ -67,6 +67,9 @@ impl Shell for Phone {
     fn deleted(&self) -> Option<Vec<Deleted>> {
         Some(self.0.list())
     }
+    fn own_bin(&self) -> Option<&OwnBin> {
+        Some(&self.0)
+    }
     fn windows(&self) -> bool {
         false
     }
@@ -76,6 +79,169 @@ impl Shell for Phone {
     fn shortcut(&self, _: &Path, _: &Path) -> io::Result<PathBuf> {
         Err(io::ErrorKind::Unsupported.into())
     }
+}
+
+const DAY: i64 = 86_400_000;
+
+/// Puts it in the bin and says it went in `days` ago.
+fn binned(tree: &Tree, explore: &Explore, name: &str, size: usize, days: i64) -> String {
+    let path = tree.at(&format!("drive/loose/{name}"));
+    fs::write(&path, vec![7; size]).unwrap();
+    call(
+        explore,
+        "files_bin",
+        json!({"items": [path.to_string_lossy()]}),
+    )
+    .unwrap();
+    let all = call(explore, "files_deleted", json!({})).unwrap();
+    let id = all["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["name"] == name)
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let note = tree.at("drive").join(FOLDER).join(format!("{id}.json"));
+    let mut said: Value = serde_json::from_slice(&fs::read(&note).unwrap()).unwrap();
+    said["at"] = (said["at"].as_i64().unwrap() - days * DAY).into();
+    fs::write(&note, said.to_string()).unwrap();
+    id
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64
+}
+
+fn left(explore: &Explore) -> Vec<String> {
+    let all = call(explore, "files_deleted", json!({"sort": "size"})).unwrap();
+    names(&all["items"]).into_iter().map(String::from).collect()
+}
+
+#[test]
+fn the_bin_lets_go_after_thirty_days_and_tells_him_until_he_saw_it() {
+    let tree = Tree::new("old");
+    let (explore, told, _) = explore(&tree);
+    binned(&tree, &explore, "Claude test old.txt", 10, 31);
+    binned(&tree, &explore, "Claude test young.txt", 5, 29);
+    // A day that is not known, and one still to come, are no reason to lose anything.
+    let id = binned(&tree, &explore, "Claude test odd.txt", 3, 0);
+    let note = tree.at("drive").join(FOLDER).join(format!("{id}.json"));
+    let mut said: Value = serde_json::from_slice(&fs::read(&note).unwrap()).unwrap();
+    said["at"] = 0.into();
+    fs::write(&note, said.to_string()).unwrap();
+    explore.sweep_bin(now());
+    assert_eq!(
+        left(&explore),
+        ["Claude test young.txt", "Claude test odd.txt"]
+    );
+    let want = json!({"old": {"count": 1, "bytes": 10}});
+    assert_eq!(
+        call(&explore, "files_home", json!({})).unwrap()["emptied"],
+        want
+    );
+    assert!(
+        told.lock()
+            .unwrap()
+            .iter()
+            .any(|(n, d)| n == "files_emptied" && *d == want)
+    );
+    call(&explore, "files_emptied_seen", json!({})).unwrap();
+    assert!(call(&explore, "files_home", json!({})).unwrap()["emptied"].is_null());
+    // Nothing of it is left on the disk, and nothing beside the bin was touched.
+    let bin = fs::read_dir(tree.at("drive").join(FOLDER)).unwrap().count();
+    assert_eq!(bin, 5, "two things, two notes and the gallery's sign");
+    assert!(tree.at("drive/home/Documents").is_dir() && tree.at("drive/System").is_dir());
+}
+
+#[test]
+fn he_empties_part_of_it_or_all_he_was_shown() {
+    let tree = Tree::new("empty");
+    let (explore, _, _) = explore(&tree);
+    let huge = binned(&tree, &explore, "Claude test huge.bin", 90_000, 0);
+    binned(&tree, &explore, "Claude test a.txt", 2, 0);
+    binned(&tree, &explore, "Claude test b.txt", 1, 0);
+    assert_eq!(left(&explore)[0], "Claude test huge.bin");
+    let shown = call(&explore, "files_deleted", json!({})).unwrap();
+    assert!(shown["items"][0]["until"].as_i64().unwrap() > now() + 29 * DAY);
+    let outside = tree.at("drive/home/chosen").to_string_lossy().into_owned();
+    for bad in [
+        json!({}),
+        json!({"items": []}),
+        json!({"all": true}),
+        json!({"items": [huge], "all": true, "as_of": now()}),
+    ] {
+        assert!(call(&explore, "files_empty", bad).is_err());
+    }
+    for bad in ["..", "../home", &outside, ""] {
+        let said = call(&explore, "files_empty", json!({"items": [bad]})).unwrap();
+        assert_eq!(
+            (&said["gone"], said["failed"].as_array().unwrap().len()),
+            (&json!(0), 1),
+            "{bad}"
+        );
+    }
+    assert!(tree.at("drive/home/chosen").is_dir());
+    let said = call(&explore, "files_empty", json!({"items": [huge, huge]})).unwrap();
+    assert_eq!((&said["gone"], &said["bytes"]), (&json!(1), &json!(90_000)));
+    assert_eq!(left(&explore), ["Claude test a.txt", "Claude test b.txt"]);
+    assert!(
+        call(&explore, "files_restore", json!({"items": [huge]})).unwrap()["back"]
+            .as_array()
+            .is_none_or(|b| b.is_empty())
+    );
+    // What went in after he looked stays.
+    let as_of = now();
+    std::thread::sleep(Duration::from_millis(5));
+    binned(&tree, &explore, "Claude test later.txt", 4, 0);
+    call(
+        &explore,
+        "files_empty",
+        json!({"all": true, "as_of": as_of}),
+    )
+    .unwrap();
+    assert_eq!(left(&explore), ["Claude test later.txt"]);
+}
+
+#[test]
+fn when_room_is_short_the_oldest_go_first_and_only_as_many_as_needed() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let tree = Tree::new("room");
+    let (explore, _, _) = explore(&tree);
+    for (n, days) in [("a", 20), ("b", 10), ("c", 5), ("d", 0)] {
+        binned(&tree, &explore, &format!("Claude test {n}.bin"), 1000, days);
+    }
+    let volume = tree.at("drive");
+    let bin = volume.join(FOLDER);
+    // A volume of 100 000 bytes: short below 5000, enough at 10 000. Each thing in the bin takes 4000 of them.
+    let base = Arc::new(AtomicU64::new(0));
+    let (free, of) = (base.clone(), bin.clone());
+    let own = OwnBin::new(Box::new(move || vec![volume.clone()])).with_room(Box::new(move |_| {
+        let things = fs::read_dir(&of)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_dir())
+            .count() as u64;
+        Some((free.load(Ordering::SeqCst) + (4 - things) * 4000, 100_000))
+    }));
+    base.store(5000, Ordering::SeqCst);
+    assert_eq!(own.sweep(now()).1.count, 0, "not short yet");
+    base.store(4000, Ordering::SeqCst);
+    assert_eq!((own.sweep(now()).1.count, left(&explore).len()), (2, 2));
+    assert_eq!(left(&explore).len(), 2);
+    // However short it is: what he deleted within the last day is still there.
+    let free = base.clone();
+    let volume = tree.at("drive");
+    let own = OwnBin::new(Box::new(move || vec![volume.clone()])).with_room(Box::new(move |_| {
+        Some((free.load(Ordering::SeqCst), 100_000))
+    }));
+    base.store(0, Ordering::SeqCst);
+    own.sweep(now());
+    assert_eq!(left(&explore), ["Claude test d.bin"]);
 }
 
 type Told = Arc<Mutex<Vec<(String, Value)>>>;

@@ -110,7 +110,7 @@ impl Two {
             .collect();
         let offer = self
             .phone
-            .offer(&json!({"from": from, "how": how}), "desk", &to)
+            .offer(&json!({"from": from, "how": how}), "desk", &to, None)
             .unwrap();
         let (tx, rx) = mpsc::channel();
         let mut way = way(offer.clone());
@@ -401,19 +401,21 @@ fn nothing_leads_out_of_what_is_offered() {
         "phone/shown/none.txt",
     ] {
         assert!(
-            two.phone.offer(&ask(&two.at(bad)), "desk", &to).is_err(),
+            two.phone
+                .offer(&ask(&two.at(bad)), "desk", &to, None)
+                .is_err(),
             "{bad}"
         );
     }
     let mut far = ask(&two.at("phone/shown/beside.txt"));
     far["from"][0]["device"] = "desk".into();
     assert!(
-        two.phone.offer(&far, "desk", &to).is_err(),
+        two.phone.offer(&far, "desk", &to, None).is_err(),
         "a path of another device"
     );
     let offer = two
         .phone
-        .offer(&ask(trip.parent().unwrap()), "desk", &to)
+        .offer(&ask(trip.parent().unwrap()), "desk", &to, None)
         .unwrap();
     assert!(two.phone.offer_bytes(&offer, 0, "one.txt", 0, 9).is_ok());
     for bad in [
@@ -507,7 +509,7 @@ fn only_into_folders_shown_there_and_only_the_same_device_takes_it_back() {
         let to = two.at(to).to_string_lossy().into_owned();
         let offer = two
             .phone
-            .offer(&json!({"from": [a.to_string_lossy()]}), "desk", &to)
+            .offer(&json!({"from": [a.to_string_lossy()]}), "desk", &to, None)
             .unwrap();
         two.desk
             .receive(
@@ -619,7 +621,7 @@ fn what_is_asked_for_together_leads_out_no_more_than_one_by_one() {
     two.write("phone/shown/Trip/.joy-portal/state", b"ours");
     two.write("phone/shown/Trip/large.bin", &big(1, 300 << 10));
     let ask = json!({"from": [{"path": trip.parent().unwrap().to_string_lossy()}], "how": "copy"});
-    let offer = two.phone.offer(&ask, "desk", "x").unwrap();
+    let offer = two.phone.offer(&ask, "desk", "x", None).unwrap();
     let files: Vec<(usize, String)> = [
         "one.txt",
         "../beside.txt",
@@ -639,4 +641,30 @@ fn what_is_asked_for_together_leads_out_no_more_than_one_by_one() {
     );
     offer.stop();
     assert!(two.phone.offer_many(&offer, &files).is_err());
+}
+
+#[test]
+fn only_what_a_device_asked_for_can_it_have_taken_back() {
+    let two = Two::new("asked");
+    let a = two.write("phone/shown/a.txt", b"1");
+    let ask = json!({"from": [{"path": a.to_string_lossy()}], "how": "copy"});
+    let his = two.phone.offer(&ask, "desk", "x", None).unwrap();
+    let asked = two
+        .phone
+        .offer(&ask, "desk", "x", Some(Arc::new(|_, _| {})))
+        .unwrap();
+    assert!(
+        !two.phone.offer_asked(&asked.id, "desk"),
+        "not taken up yet"
+    );
+    for offer in [&his, &asked] {
+        two.phone.offer_taken(offer, "0123456789abcdef").unwrap();
+    }
+    assert!(two.phone.offer_asked(&asked.id, "desk"));
+    assert!(
+        !two.phone.offer_asked(&his.id, "desk"),
+        "one he began himself"
+    );
+    assert!(!two.phone.offer_asked(&asked.id, "other"));
+    assert!(!two.phone.offer_asked("../x", "desk"));
 }

@@ -153,6 +153,33 @@ pub(crate) fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
     explore
 }
 
+/// How many bytes the volume of `path` has free, and how many in all.
+pub fn disk_room(path: &Path) -> Option<(u64, u64)> {
+    // The bin's folder may not be there yet: the volume is that of the folder above it.
+    let there = path.ancestors().find(|p| p.is_dir())?;
+    fs4::statvfs(there).ok().map(|d| (d.available_space(), d.total_space()))
+}
+
+/// Where the bin is the engine's own: lets go of what was in it for long enough, or what is in the way when room is
+/// short, also while nobody looks at the files.
+pub(crate) fn mind_bin(inner: &Arc<Inner>) {
+    let mut wait = 30;
+    loop {
+        for _ in 0..wait * 2 {
+            if inner.stopping() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        if !inner.host.file_shell().is_some_and(|s| s.own_bin().is_some()) {
+            return;
+        }
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        explorer(inner).sweep_bin(now);
+        wait = 600;
+    }
+}
+
 pub(crate) fn ticket(inner: &Inner, paths: Vec<PathBuf>) -> Option<String> {
     lock(&inner.explorer).0.as_ref().map(|(_, _, explore)| explore.ticket(paths))
 }

@@ -6,7 +6,7 @@
 //! The door has seen that both are own devices, for the ask and for the answer, each time anew.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io,
     sync::{
         Arc, Weak,
@@ -24,7 +24,7 @@ use joyportal_contract::{
 };
 use joyportal_explore::{
     Explore,
-    far::{BLOCK, Offer, Source, TOGETHER},
+    far::{BLOCK, Offer, Source, TOGETHER, Wanted},
     preview::Made,
 };
 use joyportal_link::{LinkError, SendError, Talk, lock};
@@ -114,6 +114,10 @@ pub(crate) struct Far {
     /// What was fetched here, by who offered it and which offer, until that device has read it.
     reports: HashMap<(DeviceId, String), Value>,
     serving: HashMap<DeviceId, usize>,
+    /// What another device asked for here, by that device and its own name for it: how far it is.
+    given: HashMap<(DeviceId, String), (Value, Instant)>,
+    /// Offers he stopped here: nothing more of them is fetched.
+    quit: HashSet<String>,
     /// Small pictures asked for; the one asked last is fetched first.
     pictures: Vec<Picture>,
     painters: usize,
@@ -307,8 +311,14 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
                 // What did not finish here is this device's own to tell. From afar things are only put here.
                 if let Some(home) = found.as_object_mut() {
                     home.remove("unfinished");
+                    home.remove("emptied");
                 }
-                found["can"] = if explore.takes() { json!(["copy"]) } else { json!([]) };
+                let bins = found["can"].as_array().is_some_and(|c| c.contains(&json!("move")) && c.contains(&json!("bin")));
+                found["can"] = match explore.takes() {
+                    true if bins => json!(["copy", "copy_out", "move_out"]),
+                    true => json!(["copy", "copy_out"]),
+                    false => json!([]),
+                };
             }
             Ok(Answer::Words(found))
         }
@@ -334,6 +344,48 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
             Ok(Answer::Words(json!({"job": job})))
         }
         "going" => Ok(Answer::Words(json!({"going": explore.receiving(text("job"))}))),
+        // It wants things of this device: this one puts them there, as if he had asked for it here.
+        "give" => {
+            let key = (by, text("key").to_owned());
+            if key.1.is_empty() || key.1.len() > 64 {
+                return Err("That cannot be done here".into());
+            }
+            {
+                let mut far = lock(&inner.far);
+                far.given.retain(|_, (told, at)| told["state"] == "moving" || at.elapsed() < AWAY * 2);
+                if far.given.contains_key(&key) || far.given.len() >= 1000 {
+                    return Err(BUSY.into());
+                }
+                far.given.insert(key.clone(), (json!({"state": "moving"}), Instant::now()));
+            }
+            let (me, of) = (Arc::downgrade(inner), key.clone());
+            let tell: joyportal_explore::Tell = Arc::new(move |name, told| {
+                if name == "files_job"
+                    && let Some(inner) = me.upgrade()
+                {
+                    lock(&inner.far).given.insert(of.clone(), (told, Instant::now()));
+                }
+            });
+            // Only paths here, as its page got them from here.
+            let from: Vec<&str> = what["from"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let args = json!({"from": from, "how": what["how"], "to": {"path": what["to"]}});
+            put(inner, by, &args, Some(tell)).map(Answer::Words).inspect_err(|_| {
+                lock(&inner.far).given.remove(&key);
+            })
+        }
+        "given" => {
+            let given = lock(&inner.far).given.get(&(by, text("key").to_owned())).map(|(told, _)| told.clone());
+            Ok(Answer::Words(given.ok_or(GONE)?))
+        }
+        "stop" => {
+            offered()?.offer.stop();
+            Ok(Answer::Words(json!({})))
+        }
+        // What it asked for goes back as a whole: first the originals here, then what it got.
+        "undo" if explore.offer_asked(text("job"), &hex(&by.0)) => {
+            let (device, job) = explore.offer_of(text("job")).ok_or(GONE)?;
+            back(inner, text("job"), &device, &job).map(Answer::Words)
+        }
         "undo" => explore.receive_undo(text("job"), &hex(&by.0)).map(Answer::Words),
         "things" => {
             let offering = offered()?;
@@ -447,6 +499,10 @@ impl Fetch {
             let Some(inner) = self.inner.upgrade().filter(|i| !i.stopping()) else {
                 return Err(io::ErrorKind::Interrupted.into());
             };
+            // The report still goes, so that the other device knows what arrived.
+            if what["do"] != "done" && lock(&inner.far).quit.contains(&self.offer) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
             let pause = match ask(&inner, self.from, &what, most) {
                 Ok(answer) => return Ok(answer),
                 Err(No::Cut) if begun.elapsed() < AWAY => 300,
@@ -508,7 +564,9 @@ impl Source for Fetch {
         }
         let _ = self.ask(json!({"do": "done"}), WORDS);
         if let Some(inner) = self.inner.upgrade() {
-            lock(&inner.far).reports.remove(&key);
+            let mut far = lock(&inner.far);
+            far.reports.remove(&key);
+            far.quit.remove(&key.1);
         }
     }
 }
@@ -527,9 +585,14 @@ fn named(inner: &Inner, v: &Value) -> Option<Result<DeviceId, String>> {
 /// `None`: that call is about this device.
 pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
     if cmd == "files_put"
+        && let Some(of) = args["from"].as_array().into_iter().flatten().find_map(|f| named(inner, f))
+    {
+        return Some(of.and_then(|of| fetch(inner, of, args)));
+    }
+    if cmd == "files_put"
         && let Some(to) = named(inner, &args["to"])
     {
-        return Some(to.and_then(|to| put(inner, to, args)));
+        return Some(to.and_then(|to| put(inner, to, args, None)));
     }
     if cmd == "files_undo"
         && let Some(undo) = args["undo"].as_str()
@@ -631,14 +694,143 @@ fn fetch_picture(inner: &Arc<Inner>, p: &Picture) -> Option<Value> {
     explore.keep_picture(&key, &Made { form: "picture".into(), ext: ext.into(), bytes, more: Value::Null })
 }
 
-fn put(inner: &Arc<Inner>, to: DeviceId, args: &Value) -> Result<Value, String> {
+/// Things of another device into a folder here. That device does it, by the same way and with the same care as if it was
+/// asked for over there; this one keeps the job, tells how it goes, and can stop it and take it back.
+fn fetch(inner: &Arc<Inner>, of: DeviceId, args: &Value) -> Result<Value, String> {
+    if named(inner, &args["to"]).is_some() {
+        return Err("From another device things can only be brought here".into());
+    }
+    let mut from = Vec::new();
+    for f in args["from"].as_array().into_iter().flatten() {
+        match named(inner, f) {
+            Some(Ok(id)) if id == of => from.push(f["path"].as_str().unwrap_or_default().to_owned()),
+            _ => return Err("Things of two devices cannot be brought at once".into()),
+        }
+    }
+    if !args["ticket"].is_null() {
+        return Err("Things of two devices cannot be brought at once".into());
+    }
+    if !here(inner, of) {
+        inner.nudge(of);
+        return Err(No::Cut.words());
+    }
+    let explore = crate::explore::explorer(inner);
+    let wanted = explore.wanted(args, &from)?;
+    let what = json!({"do": "give", "key": wanted.id, "from": from, "how": wanted.how(), "to": wanted.to});
+    let said = match words(inner, of, &what) {
+        Ok(said) => said,
+        // It may be at it all the same: that is asked below.
+        Err(No::Cut) => Value::Null,
+        Err(no) => {
+            explore.wanted_over(&wanted, "failed");
+            return Err(no.words());
+        }
+    };
+    let (answer, me) = (json!({"job": wanted.id, "how": wanted.how()}), inner.clone());
+    let wanted = Arc::new(wanted);
+    let mine = wanted.clone();
+    let job = said["job"].as_str().map(String::from);
+    if !inner.spawn("portal-far", move || follow(&me, of, &mine, &said)) {
+        if let Some(job) = job {
+            let _ = words(inner, of, &json!({"do": "stop", "offer": job}));
+        }
+        explore.wanted_over(&wanted, "failed");
+        return Err("That could not be begun".into());
+    }
+    Ok(answer)
+}
+
+/// Tells here how it goes over there, until it ends.
+fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
+    let explore = crate::explore::explorer(inner);
+    let from = hex(&of.0);
+    let mut job: Option<String> = None;
+    let mut known = |now: &Value| {
+        if job.is_none()
+            && let Some(id) = now["job"].as_str()
+            && explore.wanted_taken(wanted, &from, id).is_ok()
+        {
+            job = Some(id.to_owned());
+        }
+        job.clone()
+    };
+    let mut offer = known(said);
+    let (mut away, mut before, mut quit) = (None::<Instant>, Value::Null, false);
+    let why = loop {
+        if inner.stopping() {
+            return;
+        }
+        if wanted.stopped()
+            && !quit
+            && let Some(offer) = &offer
+        {
+            lock(&inner.far).quit.insert(offer.clone());
+            quit = words(inner, of, &json!({"do": "stop", "offer": offer})).is_ok_and(|_| true);
+        }
+        match words(inner, of, &json!({"do": "given", "key": wanted.id})) {
+            Ok(mut now) => {
+                away = None;
+                offer = known(&now);
+                if now["what"].is_null() || now == before {
+                    thread::sleep(Duration::from_millis(200));
+                    continue;
+                }
+                before = now.clone();
+                now["job"] = wanted.id.as_str().into();
+                now["from"] = json!({"device": from});
+                now["to"] = json!({"device": "here", "path": wanted.to});
+                if !now["undo"].is_null() {
+                    now["undo"] = wanted.id.as_str().into();
+                }
+                let over = now["state"] != "moving";
+                if over {
+                    explore.wanted_over(wanted, now["state"].as_str().unwrap_or("failed"));
+                    inner.emit("files_changed", json!({"device": from, "path": ""}));
+                }
+                inner.emit("files_job", now);
+                if over {
+                    return;
+                }
+            }
+            Err(No::Said(why)) if why == BUSY => {}
+            Err(No::Said(why)) if why == GONE => {
+                break "The other device was started anew. What had arrived whole is here";
+            }
+            Err(No::Said(_)) => break "That device does not count this one as yours any more",
+            Err(No::Cut) => {
+                let since = *away.get_or_insert_with(Instant::now);
+                if wanted.stopped() || since.elapsed() > AWAY {
+                    break "The other device went away. What had arrived whole is here";
+                }
+            }
+        }
+        thread::sleep(Duration::from_millis(200));
+    };
+    if let Some(offer) = &offer {
+        // Nothing of it goes on here without him seeing it.
+        lock(&inner.far).quit.insert(offer.clone());
+    }
+    let state = if wanted.stopped() { "stopped" } else { "failed" };
+    explore.wanted_over(wanted, state);
+    let mut told = json!({
+        "job": wanted.id, "what": wanted.how(), "from": {"device": from}, "to": {"device": "here", "path": wanted.to},
+        "name": "", "done": before["done"].as_u64().unwrap_or(0), "total": before["total"].as_u64().unwrap_or(0),
+        "state": state, "count": 0, "kept_both": [], "failed": [{"path": wanted.to, "why": why}],
+    });
+    if offer.is_some() {
+        told["undo"] = wanted.id.as_str().into();
+    }
+    inner.emit("files_job", told);
+}
+
+fn put(inner: &Arc<Inner>, to: DeviceId, args: &Value, asked: Option<joyportal_explore::Tell>) -> Result<Value, String> {
     let dest = args["to"]["path"].as_str().unwrap_or_default();
     if !here(inner, to) {
         inner.nudge(to);
         return Err(No::Cut.words());
     }
     let explore = crate::explore::explorer(inner);
-    let offer = explore.offer(args, &hex(&to.0), dest)?;
+    let offer = explore.offer(args, &hex(&to.0), dest, asked)?;
     let offering = Arc::new(Offering { offer: offer.clone(), taken: AtomicBool::new(false), ended: AtomicBool::new(false) });
     lock(&inner.far).offers.insert(offer.id.clone(), offering.clone());
     let what = json!({"do": "put", "offer": offer.id, "sizes": offer.sizes(), "to": dest});

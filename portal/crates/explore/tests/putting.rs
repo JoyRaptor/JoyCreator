@@ -870,7 +870,7 @@ fn without_a_shell_nothing_is_binned_and_no_shortcut_is_made() {
     let sub = text(&tree.at("shown/sub"));
     assert_eq!(
         call(&explore, "files_home", json!({})).unwrap()["can"],
-        json!(["move", "copy", "rename", "new_folder", "undo"])
+        json!(["move", "copy", "rename", "new_folder", "undo", "fetch"])
     );
     assert_eq!(
         call(

@@ -84,6 +84,10 @@ pub trait Shell: Send + Sync {
     fn deleted(&self) -> Option<Vec<crate::bin::Deleted>> {
         None
     }
+    /// That bin itself, where it is the engine's own: only then can it be emptied from here.
+    fn own_bin(&self) -> Option<&crate::bin::OwnBin> {
+        None
+    }
     /// Whether there are shortcuts here, and other programs' windows to drag to.
     fn windows(&self) -> bool {
         true

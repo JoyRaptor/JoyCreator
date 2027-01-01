@@ -589,10 +589,16 @@ Portal's own. What can be asked (`do`), and nothing else:
 - `done {offer}`, then `report {offer}` the other way: what was done, with the size and SHA-256 of every file as read
   back. In a move the offering device reads each original again, compares, and only then puts it into its own bin.
   What changed meanwhile, or did not go whole, stays.
+- `give {key, from, how, to}`: the device asking wants these things into that folder of its own. The device asked then does
+  a `put` to it, exactly as above and with the same refusals, so a move's originals go into the bin where they lie, and only
+  after the copy was compared. `given {key}`: how far that is, as `files_job` says it. `stop {offer}` ends it. Only for the
+  device that asked.
 - `going {job}`: whether that job still runs. `undo {job}`: what that job put there goes into the bin there, each thing
-  only if it is as it was put. Only for the device whose job it was.
+  only if it is as it was put. Only for the device whose job it was. For what was asked for
+  with `give`, the originals come out of the bin first; if one cannot, what was got stays.
 
-Nothing in this list deletes, renames, moves or opens anything on the device asked. After a cut the fetching goes on
+Nothing in this list renames or opens anything on the device asked, or moves it about there; the one thing that can leave
+it is the original of a `give` that is a move, into that device's own bin. After a cut the fetching goes on
 where it was, for up to ten minutes; then it ends, its half file is removed, and every original is where it was. When
 either of the two stops being the other's own device it ends at the next piece. A device asks at most 16 at a time; one
 more is answered "busy".

@@ -50,6 +50,9 @@ fn path_of(v: &Value) -> String {
 /// How the explorer tells the pages something they did not ask for: a name and what goes with it.
 pub type Tell = Arc<dyn Fn(&str, Value) + Send + Sync>;
 
+/// Notes what went out of the bin by itself, until he was told.
+const EMPTIED: &str = "emptied.json";
+
 /// The most shapes remembered; beyond that they are forgotten and read again when asked for.
 const SHAPES: usize = 20_000;
 
@@ -143,6 +146,34 @@ fn write<T>(lock: &RwLock<T>, value: T) {
 }
 
 impl Explore {
+    /// Lets go for good of what was in the bin long enough, or what is in the way when room is short, and notes it to
+    /// tell him. To be called now and then; `now` in milliseconds since 1970.
+    pub fn sweep_bin(&self, now: i64) {
+        let Some(work) = read(&self.inner.work) else {
+            return;
+        };
+        let Some(own) = work.shell.as_ref().and_then(|s| s.own_bin()) else {
+            return;
+        };
+        let (old, room) = own.sweep(now);
+        if old.count + room.count == 0 {
+            return;
+        }
+        let mut told = Inner::emptied(&work);
+        for (why, went) in [("old", old), ("room", room)] {
+            if went.count > 0 {
+                told[why] = json!({
+                    "count": told[why]["count"].as_u64().unwrap_or(0) + went.count,
+                    "bytes": told[why]["bytes"].as_u64().unwrap_or(0) + went.bytes,
+                });
+            }
+        }
+        let _ = std::fs::write(work.dir.join(EMPTIED), told.to_string());
+        if let Some(tell) = read(&self.inner.tell) {
+            tell("files_emptied", told);
+        }
+    }
+
     /// `here` is this device's id, as the pages know it. `places` are the
     /// folders the person lets the explorer show. Made like this, every
     /// answer is read from the disk as it is at that moment.
@@ -474,6 +505,10 @@ impl Inner {
                 if !cut.is_empty() {
                     home["unfinished"] = cut.into();
                 }
+                let emptied = read(&self.work).map_or(Value::Null, |work| Self::emptied(&work));
+                if emptied.is_object() {
+                    home["emptied"] = emptied;
+                }
                 Ok(home)
             }
             "files_put" => self.put(args, &places, me),
@@ -490,7 +525,12 @@ impl Inner {
                 }
                 Ok(json!({"unfinished": put::unfinished(&work)}))
             }
-            "files_deleted" => self.deleted(),
+            "files_deleted" => self.deleted(args),
+            "files_empty" => self.empty(args),
+            "files_emptied_seen" => {
+                let _ = std::fs::remove_file(self.work()?.dir.join(EMPTIED));
+                Ok(json!({}))
+            }
             "files_restore" => self.restore(args, &places),
             "files_watch" => self.watch(args, me),
             "files_open" => self.open(args, &places),
@@ -666,7 +706,7 @@ impl Inner {
         let Some(work) = read(&self.work) else {
             return Vec::new();
         };
-        let mut can = vec!["move", "copy", "rename", "new_folder", "undo"];
+        let mut can = vec!["move", "copy", "rename", "new_folder", "undo", "fetch"];
         if let Some(shell) = &work.shell {
             can.push("bin");
             if shell.windows() {
@@ -863,13 +903,18 @@ impl Inner {
     }
 
     /// `files_deleted`: what he can bring back from here, the last one first.
-    fn deleted(&self) -> Result<Value, Fault> {
-        let all = self
+    /// With `sort: "size"` the largest first.
+    fn deleted(&self, args: &Value) -> Result<Value, Fault> {
+        let as_of = now_ms();
+        let mut all = self
             .work()?
             .shell
             .as_ref()
             .and_then(|s| s.deleted())
             .ok_or("What was deleted is in the system's own bin")?;
+        if args["sort"] == "size" {
+            all.sort_by_key(|d| std::cmp::Reverse(d.size));
+        }
         let bytes: u64 = all.iter().map(|d| d.size).sum();
         let items: Vec<Value> = all
             .iter()
@@ -882,10 +927,68 @@ impl Inner {
                     kinds::of(&name, None)
                 };
                 json!({"id": d.id, "name": name, "was": d.was.to_string_lossy(), "dir": d.dir, "size": d.size,
-                       "at": d.at, "kind": kind})
+                       "at": d.at, "until": d.at + bin::KEPT * 86_400_000, "kind": kind})
             })
             .collect();
-        Ok(json!({"items": items, "count": all.len(), "bytes": bytes}))
+        Ok(json!({"items": items, "count": all.len(), "bytes": bytes, "as_of": as_of}))
+    }
+
+    /// `files_empty {items: [id]}` or `{all: true, as_of}`: gone for good, now. All is all that he was shown: what went
+    /// in after `as_of` stays.
+    fn empty(&self, args: &Value) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let shell = work.shell.clone();
+        let own = shell
+            .as_ref()
+            .and_then(|s| s.own_bin())
+            .ok_or("What was deleted is in the system's own bin")?;
+        let all = own.list();
+        let (mut some, mut failed) = (Vec::new(), Vec::new());
+        match (args["items"].as_array(), args["all"] == true) {
+            (Some(ids), false) if !ids.is_empty() => {
+                for id in ids.iter().take(list::PAGE) {
+                    match all.iter().find(|d| id == d.id.as_str()) {
+                        Some(one) if !some.contains(&one) => some.push(one),
+                        Some(_) => {}
+                        None => {
+                            failed.push(json!({"id": id, "why": "That is no longer in the bin"}))
+                        }
+                    }
+                }
+            }
+            (None, true) => {
+                let as_of = args["as_of"]
+                    .as_i64()
+                    .ok_or("It was not said what he was shown")?;
+                some.extend(all.iter().filter(|d| d.at <= as_of));
+            }
+            _ => return Err("It was not said what should go".into()),
+        }
+        let (mut gone, mut bytes) = (0u64, 0u64);
+        for one in some {
+            match own.erase(&one.id) {
+                Ok(()) => {
+                    gone += 1;
+                    bytes += one.size;
+                }
+                Err(e) => failed.push(json!({"id": one.id, "why": put::why(&e)})),
+            }
+        }
+        // The large part, behind the answer.
+        std::thread::spawn(move || {
+            if let Some(own) = shell.as_ref().and_then(|s| s.own_bin()) {
+                own.clean();
+            }
+        });
+        Ok(json!({"gone": gone, "bytes": bytes, "failed": failed}))
+    }
+
+    /// What went out of the bin by itself and he was not told of yet.
+    fn emptied(work: &Work) -> Value {
+        std::fs::read(work.dir.join(EMPTIED))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
     }
 
     /// `files_restore {items: [id]}`: back to where each lay. A folder that

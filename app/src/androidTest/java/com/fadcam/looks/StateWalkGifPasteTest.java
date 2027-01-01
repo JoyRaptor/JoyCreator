@@ -30,7 +30,7 @@ import java.util.Arrays;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkGifPasteTest {
     private static final int[] COLOURS = {0xFFE02020, 0xFF20C040, 0xFFE0C020};
-    private static final long[] AT = {200, 600, 1000, 1400};
+    private static final long[] AT = {300, 600, 1000, 1400};
 
     private StateWalkMaskHand h;
 
@@ -107,7 +107,10 @@ public final class StateWalkGifPasteTest {
                 h.redoTo(1);
                 is("done again", 1, 0, 1);
             });
-            h.look.step("finished-film", () -> h.filmIsThePreview(h.export(), "pasted", AT, seen));
+            h.look.step("finished-film", () -> {
+                StateWalkGifLiftTest.lateEnough(h, AT);
+                h.filmIsThePreview(h.export(), "pasted", AT, seen);
+            });
             h.look.step("packed-and-opened-as-another", () -> {
                 h.leaveAndReopen();
                 due("opened again", h.preview(AT[1], "again"), 1, bare[1]);

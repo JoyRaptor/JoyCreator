@@ -45,7 +45,10 @@ public final class StateWalkGifOpenedTest extends StateWalkGifOpenedHand {
                 if (made.size() != 1) throw new AssertionError(made.size() + " films were made");
                 moves("third visit");
             });
-            h.look.step("finished-film", () -> h.filmIsThePreview(h.export(), "opened", AT, h.previews("opened", AT)));
+            h.look.step("finished-film", () -> {
+                StateWalkGifLiftTest.lateEnough(h, AT);
+                h.filmIsThePreview(h.export(), "opened", AT, h.previews("opened", AT));
+            });
         });
     }
 

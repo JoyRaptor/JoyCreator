@@ -153,27 +153,34 @@ public final class StateWalkFilmEndAddTest {
             int[] steps = {0};
             TextOverlayItem o = added(name, () -> { steps[0] = h.steps(); Look.call(h.a, door, file); });
             seen("the " + name, share(name + "-added", colour, x -> x >= 0.3), 0.3);
-            h.undoTo(steps[0]);
-            Look.sleep(1500);
-            if (share(name + "-undone", colour, x -> x <= 0.02) > 0.02 || e.s.timeline().getTotalDurationMs() != 2000) {
-                throw new AssertionError("after Undo the " + name + " is still there, or the film is " + e.s.timeline().getTotalDurationMs() + " long");
+            StringBuilder crept = new StringBuilder();
+            for (int go = 1; go <= 2; go++) {      // Undo, Redo, Undo again, Redo
+                String no = go == 1 ? "" : "-again";
+                h.undoTo(steps[0]);
+                Look.sleep(1500);
+                if (share(name + "-undone" + no, colour, x -> x <= 0.02) > 0.02 || e.s.timeline().getTotalDurationMs() != 2000) {
+                    throw new AssertionError("after Undo the " + name + " is still there, or the film is " + e.s.timeline().getTotalDurationMs() + " long");
+                }
+                if (!withLook) lastPicture(name + "-undone-last" + no);   // the film's own, never black; a look changes its colours
+                crept.append(" Undo ").append(e.s.head());
+                h.redoTo(steps[0] + 1);
+                Look.sleep(1500);
+                crept.append(" Redo ").append(e.s.head());
+                h.look.info(name + ": the playhead after" + crept);
+                seen("after" + crept + " the " + name, share(name + "-redone" + no, colour, x -> x >= 0.3), 0.3);
             }
-            if (!withLook) lastPictureStands(name + "-undone-last");   // the film's own, never black; a look changes its colours
-            h.redoTo(steps[0] + 1);
-            Look.sleep(1500);
-            seen("after Redo the " + name, share(name + "-redone", colour, x -> x >= 0.3), 0.3);
+            if (!crept.toString().equals(" Undo 2000 Redo 2000 Undo 2000 Redo 2000")) throw new AssertionError("the playhead moved from 2000:" + crept);
             again();
-            seen("later the " + name, share(name + "-again", colour, x -> x >= 0.3), 0.3);
+            seen("later the " + name, share(name + "-later", colour, x -> x >= 0.3), 0.3);
             dragged(name, o);
             seen("the dragged " + name, share(name + "-after", colour, x -> x >= 0.2), 0.2);
         });
     }
 
-    /** The playhead at the film's end, or within its last frame, and that last picture on the screen. */
-    private void lastPictureStands(String name) throws Exception {
+    /** The film's last picture on the screen, never black. */
+    private void lastPicture(String name) throws Exception {
         long film = e.s.timeline().getTotalDurationMs(), last = film - 3, since = android.os.SystemClock.elapsedRealtime();
         h.look.info(name + ": the playhead stands at " + e.s.head() + " of " + film);
-        if (e.s.head() < film - 1 || e.s.head() > film) throw new AssertionError(name + ": the playhead stands at " + e.s.head() + " of " + film);
         Bitmap b = e.s.now(name);
         while (!StateWalkShapeHand.read(b).is(e.s.due(last), 0.6) && android.os.SystemClock.elapsedRealtime() - since < 20_000) { Look.sleep(500); b = e.s.now(name); }
         h.look.shot(name + "-screen");
@@ -221,14 +228,17 @@ public final class StateWalkFilmEndAddTest {
             seen("the drawing after playing into it", share("place-played", green, x -> x >= 0.3), 0.3);
             h.playhead(2000);
             h.undoTo(steps[0]);
-            lastPictureStands("place-undone");
+            long stood = e.s.head();
+            lastPicture("place-undone");
             playBeginsAnew("place-undone");
+            if (stood != 2000) throw new AssertionError("after Undo the playhead stood at " + stood + " of 2000");
         });
     }
 
     /** Redo of a delete of the last clip, with the playhead in that clip, and with it exactly on the cut: the film's last picture, never black. */
     @Test public void aDeleteRedone() throws Exception {
         walk("walk-end-add-delete", () -> {
+            StringBuilder stood = new StringBuilder();
             for (long at : new long[]{3000, 2000}) {
                 String name = "delete-from-" + at;
                 h.open(StateWalkShapeHand.films("end add " + name, "A2000 B2000"));
@@ -244,9 +254,12 @@ public final class StateWalkFilmEndAddTest {
                 h.redoTo(steps + 1);
                 Look.sleep(1500);
                 if (e.s.timeline().getTotalDurationMs() != 2000) throw new AssertionError("the film is " + e.s.timeline().getTotalDurationMs() + " long");
-                lastPictureStands(name);
+                stood.append(" from ").append(at).append(" to ").append(e.s.head());
+                lastPicture(name);
                 playBeginsAnew(name);
             }
+            h.look.info("the playhead after the redone delete:" + stood);
+            if (!stood.toString().equals(" from 3000 to 2000 from 2000 to 2000")) throw new AssertionError("the playhead is not at the film's end, 2000:" + stood);
         });
     }
 

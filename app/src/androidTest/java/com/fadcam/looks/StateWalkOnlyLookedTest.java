@@ -142,6 +142,30 @@ public final class StateWalkOnlyLookedTest {
         walk("walk-looked-film", () -> onlyLooked(StateWalkShapeHand.films("looked film", "A2000 B3000")));
     }
 
+    /** The one looked at last stands first in the lists, as it did when a look renewed its time. */
+    @Test public void itStandsFirst() throws Exception {
+        walk("walk-looked-first", () -> {
+            FaditorProject p = StateWalkShapeHand.films("looked first", "B2000");
+            StateWalkMaskHand.picture(p, "late", StateWalkMaskHand.YELLOW, 0.5f, 0.5f, 0.2f, 1, 1000, 4000);
+            String was = save(p);
+            Look.sleep(50);
+            FaditorProject newer = StateWalkShapeHand.films("made after it", "A2000");
+            save(newer);
+            h.look.step("before", () -> first(newer));
+            h.look.step("looked-at", () -> {
+                open(p);
+                leave();
+                asItWas("looked at", was, p);
+                first(p);
+            });
+        });
+    }
+
+    private void first(FaditorProject p) {
+        ProjectStorage.ProjectSummary s = new ProjectStorage(Look.app()).listProjects().get(0);
+        h.look.info("first in the list: " + s.name);
+        if (!s.id.equals(p.getId())) throw new AssertionError("first in the list is " + s.name + ", not " + p.getName());
+    }
     /** What must still be saved: a change, and a project whose file went away while it was open. */
     @Test public void aChangeIsSaved() throws Exception {
         walk("walk-looked-changed", () -> {

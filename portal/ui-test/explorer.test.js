@@ -96,3 +96,19 @@ test('the same path on two devices is two things', () => {
 test('a job to a folder on another device names the folder', () => {
   assert.strictEqual(R.ended({ what: 'copy', to: { device: 'pc', path: 'D:\\Art\\Sea' }, state: 'done', count: 1, first: 'Tide' }).includes('Sea'), true);
 });
+
+test('into a folder of another device: what it can take, and a move only where this one can', () => {
+  const mine = [{ path: '/a' }], theirs = [{ path: 'D:\\a', dev: 'pc' }], all = ['move', 'copy'];
+  assert.ok(R.may(mine, ['copy'], all, 'copy'));
+  assert.ok(R.may(mine, ['copy'], all, 'move'));
+  assert.ok(!R.may(mine, ['copy'], ['copy'], 'move'));
+  assert.ok(!R.may(mine, [], all, 'copy'));
+  assert.ok(!R.may(theirs, all, all, 'copy'), 'from another device never into a chosen folder');
+  assert.ok(!R.may([], ['copy'], all, 'copy'));
+});
+
+test('a full path is looked for under the folders a device shares', () => {
+  assert.deepStrictEqual(R.shared('D:\\Art\\Sea\\Deep.png', ['Art', 'Films']), ['Art/Sea/Deep.png']);
+  assert.deepStrictEqual(R.shared('D:\\art\\Art\\x.png', ['Art']), ['Art/Art/x.png', 'Art/x.png']);
+  assert.deepStrictEqual(R.shared('C:\\Secret\\x.png', ['Art']), []);
+});

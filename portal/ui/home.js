@@ -458,7 +458,7 @@ const HandKeys = (() => {
     name: id => !id || id === 'here' ? hand() === 'tablet' ? 'Tablet' : 'Phone' : (mineOf(id) || { name: 'that device' }).name, others: () => state.devices.length > 0,
     devices: () => [{ id: 'here', name: hand() === 'tablet' ? 'Tablet' : 'Phone', kind: 'phone', state: 'online', mine: true, wall: state.walls.me }].concat(state.devices.map(d => ({ id: d.id, name: d.name, kind: d.kind, state: d.state, mine: d.mine, wall: state.walls[d.id] }))),
     alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false, out() {}, drag() {},
-    send: (id, paths) => ask('send_files', { to: id, paths }).then(r => r && r.job), get: (id, paths) => ask('fetch', { from: id, paths }).then(r => r && r.job), flying: () => rides(),
+    send: (id, paths) => ask('send_files', { to: id, paths }).then(r => r && r.job), get: (id, paths, l) => names_(id, paths, l).then(p => ask('fetch', { from: id, paths: p })).then(r => r && r.job), flying: () => rides(),
     addPlace: () => ask('app_pick_place').then(() => true, e => { fail(e); return false; }), shaped: q => { if (shell) for (const k of ['wide', 'find', 'look']) shell.classList.toggle(k, !!q[k]); },
     // The wall goes on in the drawer: the very picture that is behind the page now.
     ground(c) { const b = $('bg'), p = b.getBoundingClientRect(), q = c.parentElement.getBoundingClientRect(), t = c.offsetTop, w = c.offsetWidth, h = c.offsetHeight, k = b.width / (p.width || 1); if (!w || !h || !b.width) return; c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(b, (q.left - p.left) * k, (q.top + t - p.top) * k, w * k, h * k, 0, 0, w * k, h * k); }
@@ -474,8 +474,24 @@ const HandKeys = (() => {
   function far(name, a) {
     const to = a && a.device; if (!to || to === 'here') return ask(name, a);
     // The drawer may ask for the places before the page has heard that this device is an older one.
-    if (!older.has(to)) return ask(name, a).catch(e => { if (name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
+    if (!older.has(to)) return ask(name, a).then(r => name === 'files_home' && r ? { ...r, can: [...new Set([...(r.can || []), 'get'])] } : r).catch(e => { if (name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
     return simple(to, name, a);
+  }
+  // Getting still goes by the names of the folders a device shares. A file the explorer shows by its full path is looked up there, and
+  // taken only when the one that lies there has the same name and size: never another one.
+  async function names_(to, paths, l) {
+    if (older.has(to)) return paths;
+    const roots = (await look_(to, '')).filter(i => i.dir).map(i => i.path || i.name), out = [];
+    for (const [i, p] of paths.entries()) {
+      const f = (l && l[i]) || {}; let hit = '';
+      for (const c of root.PortalExplorer.rules.shared(p, roots)) {
+        const at = c.lastIndexOf('/'), there = await look_(to, at < 0 ? '' : c.slice(0, at)).catch(() => []), name = c.slice(at + 1).toLowerCase();
+        if (there.some(q => q.name.toLowerCase() === name && !!q.dir === !!f.dir && (q.dir || q.size === f.size))) { hit = c; break; }
+      }
+      if (!hit) throw new Error(`${(mineOf(to) || { name: 'That device' }).name} only gives what is in a folder it shares. ${f.name || 'This'} is not in one.`);
+      out.push(hit);
+    }
+    return out;
   }
   async function simple(to, name, a) {
     const item = i => ({ id: i.path, name: i.name, path: i.path, dir: !!i.dir, size: i.size || 0, at: i.at, kind: i.dir ? 'folder' : paint.kindOf(i.name), on: [to] }), of = l => [l.filter(i => i.dir).map(item).sort((x, y) => x.name.localeCompare(y.name)), l.filter(i => !i.dir).map(item).sort((x, y) => y.at - x.at)];

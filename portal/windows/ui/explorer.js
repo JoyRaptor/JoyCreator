@@ -60,8 +60,12 @@
     const what = j.what === 'link' ? n > 1 ? `${n} shortcuts are` : `A shortcut to ${one} is` : n > 1 ? `${n} are` : `${one} is`;
     return `${j.state === 'stopped' ? 'Stopped. ' : ''}${what} ${j.what === 'copy' ? 'also ' : ''}in ${to}${j.on ? ` on ${j.on}` : ''} now.${both ? both > 1 ? ` ${both} names were taken, so both are kept.` : ' That name was taken, so both are kept.' : ''}${bad ? ` ${bad > 1 ? `${bad} did` : 'One did'} not go: ${why}` : ''}`;
   }
+  // May these go into a folder of the device whose `can` is `there`? `here` is what this device can.
+  const may = (l, there, here, way) => l.length > 0 && l.every(f => !f.dev) && (there || []).includes('copy') && (way !== 'move' || (here || []).includes('move'));
+  // A full path there, as the names its shared folders go by: what it could be, longest first.
+  const shared = (path, names) => { const s = path.split(/[\\/]/).filter(Boolean); return s.map((n, i) => names.some(m => m.toLowerCase() === n.toLowerCase()) ? [names.find(m => m.toLowerCase() === n.toLowerCase()), ...s.slice(i + 1)].join('/') : '').filter(Boolean); };
   const some = (n, l) => `${n} ${l.every(f => !f.dir) ? 'files' : l.every(f => f.dir) ? 'folders' : 'things'}`;
-  const rules = { join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
+  const rules = { may, shared, join, key, loc, bare, some, plain, NAMES, cut, same, up, last, within, disk, how, sense, parts, size, when, length, shape, rows, ended };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   if (typeof document === 'undefined') return;
 
@@ -322,7 +326,7 @@
       const n = l.length > 1 ? some(l.length, l) : parts(l[0])[0], d = this.devices().find(q => q.id === id); this.say(d && d.state !== 'online' ? `${d.name} is away. ${l.length > 1 ? 'They go' : 'It goes'} there when it is back.` : `${n} ${l.length > 1 ? 'are' : 'is'} on ${l.length > 1 ? 'their' : 'its'} way to ${this.called(id)}.`);
       try { const job = await this.host.send(id, l.map(f => f.path), n); if (job != null) { this.sent.set(String(job), { n, l, from: 'here', to: id, many: l.length > 1 }); this.host.flying?.(); } } catch (e) { this.say(e.message); }
     }
-    async fetch(l) { const from = l[0].dev, n = l.length > 1 ? some(l.length, l) : parts(l[0])[0]; try { const job = await this.host.get(from, l.map(f => f.path)); this.say(`${n} ${l.length > 1 ? 'are' : 'is'} on ${l.length > 1 ? 'their' : 'its'} way here.`); if (job != null) this.sent.set(String(job), { n, l, from, to: 'here', many: l.length > 1 }); } catch (e) { this.say(e.message); } }
+    async fetch(l) { const from = l[0].dev, away = l.every(f => f.dev === from) && (this.cans[from] || []).includes('get'); if (!away) return this.say(`${this.called(from)} cannot send that here yet.`); const n = l.length > 1 ? some(l.length, l) : parts(l[0])[0]; try { const job = await this.host.get(from, l.map(f => f.path), l); this.say(`${n} ${l.length > 1 ? 'are' : 'is'} on ${l.length > 1 ? 'their' : 'its'} way here.`); if (job != null) this.sent.set(String(job), { n, l, from, to: 'here', many: l.length > 1 }); } catch (e) { this.say(e.message); } }
     ride(j) {
       const id = String(j.job), s = this.sent.get(id); if (!s) return;
       if (j.state === 'moving') { if (!s.since) { s.since = Date.now(); return; } if (Date.now() - s.since > 500) this.way_(id, this.called(s.from), this.called(s.to), j.total ? clamp(j.done / j.total, 0, 1) : 0, false); return; }
@@ -348,15 +352,16 @@
     // ---------- picked up: it comes along to other folders until he puts it down
     pick(f) { const k = key(f); this.picked.has(k) ? this.picked.delete(k) : this.picked.set(k, f); this.only.delete(k); for (const t of [this.tiles.get(f.path), ...this.$piles.children]) if (t?.f) this.ring(t); this.bar(); }
     act() { const l = [...this.picked.values()]; return this.only.size ? l.filter(f => this.only.has(key(f))) : l; }
-    // From one device to another it is copied, where both can do that. The one it leaves is asked last (`can` move of both).
+    // From here to another device it is copied where that one can take it; a move also needs that this one can. From another device
+    // it comes here by `get`, never into a chosen folder.
     cross(l, at = this.at) { return l.some(f => (f.dev || 'here') !== at); }
-    across(l, way) { return l.length > 0 && this.can.includes('copy') && l.every(f => (this.cans[f.dev || 'here'] || []).includes('copy')) && (way !== 'move' || this.can.includes('move') && l.every(f => !f.dev)); }
+    across(l, way) { return may(l, this.can, this.cans.here, way); }
     let_go() { this.picked.clear(); this.only.clear(); this.draw(true); }
     bar() {
       this.$tray?.remove(); this.$tray = null; const l = [...this.picked.values()]; this.el.classList.toggle('fx-holds', l.length > 0); this.host.holds(l.length > 0); if (!l.length || this.air) return this.toastAt();
-      const a = this.act(), some = a.length < l.length, from = a.map(f => f.path), n = some ? `${a.length} ` : '', can = w => this.can.includes(w), far = this.cross(a), here = this.q == null && this.path, move = here && (far ? this.across(a, 'move') : can('move') && sense(from, this.path, 'move')), copy = here && (far ? this.across(a, 'copy') : can('copy') && sense(from, this.path, 'copy') && move), name = l.length > 1 ? some ? `${a.length} of ${l.length} chosen` : `${l.length} chosen` : parts(l[0])[0];
+      const a = this.act(), some = a.length < l.length, from = a.map(f => f.path), n = some ? `${a.length} ` : '', can = w => this.can.includes(w), far = this.cross(a), here = this.q == null && this.path, move = here && (far ? this.across(a, 'move') : can('move') && sense(from, this.path, 'move')), copy = here && (far ? this.across(a, 'copy') : can('copy') && sense(from, this.path, 'copy') && move), take = a.length > 0 && a.every(f => f.dev) && this.takes(a, 'here'), name = l.length > 1 ? some ? `${a.length} of ${l.length} chosen` : `${l.length} chosen` : parts(l[0])[0];
       const e = this.$tray = el('fx-tray', `<div class="fx-hold">${l.map((f, i) => `<button type="button" class="${some && !this.only.has(key(f)) ? 'rest' : ''}" data-held="${i}" aria-pressed="${!some || this.only.has(key(f))}" aria-label="${X(f.name)}" title="${X(f.name)}">${this.ico(f, 30)}</button>`).join('')}${this.touch ? `<b>${X(name)}</b>` : ''}</div>${can('bin') && !far ? `<button type="button" class="fx-ib" data-do="binall" aria-label="Delete" title="Delete">${I.trash}</button>` : ''}<button type="button" class="fx-ib" data-do="none" aria-label="Let go" title="Let go">${I.x}</button>
-        ${move || copy ? `<div class="fx-puts">${far ? `<button type="button" class="fx-go" data-do="copy">Copy ${n}here</button>${move ? `<button type="button" class="fx-go fx-2nd" data-do="put">Move ${n}here</button>` : ''}` : `<button type="button" class="fx-go" data-do="put">Move ${n}here</button>${copy ? `<button type="button" class="fx-go fx-2nd" data-do="copy">Copy ${n}here</button>` : ''}`}</div>` : `<p>${this.touch ? this.can.length || this.at === 'here' ? `Open a folder to put ${a.length > 1 ? 'them' : 'it'} there.` : '' : `<b>${X(name)}</b>`}${this.touch ? '' : can('move') ? `. Go to a folder to put ${a.length > 1 ? 'them' : 'it'} there${this.host.others() ? ', or click a device' : ''}.` : ''}</p>`}`);
+        ${take ? `<div class="fx-puts"><button type="button" class="fx-go" data-do="take">Copy ${n}to ${X(this.called('here'))}</button></div>` : move || copy ? `<div class="fx-puts">${far ? `<button type="button" class="fx-go" data-do="copy">Copy ${n}here</button>${move ? `<button type="button" class="fx-go fx-2nd" data-do="put">Move ${n}here</button>` : ''}` : `<button type="button" class="fx-go" data-do="put">Move ${n}here</button>${copy ? `<button type="button" class="fx-go fx-2nd" data-do="copy">Copy ${n}here</button>` : ''}`}</div>` : `<p>${this.touch ? this.can.length || this.at === 'here' ? `Open a folder to put ${a.length > 1 ? 'them' : 'it'} there.` : '' : `<b>${X(name)}</b>`}${this.touch ? '' : can('move') ? `. Go to a folder to put ${a.length > 1 ? 'them' : 'it'} there${this.host.others() ? ', or click a device' : ''}.` : ''}</p>`}`);
       [...e.querySelectorAll('[data-held]')].forEach((b, i) => { b.f = l[i]; this.picture(l[i], 240).then(u => { if (u) { b.innerHTML = ''; b.style.backgroundImage = `url(${u})`; b.style.width = clamp(shape(l[i]), .75, 1.5) * 46 + 'px'; } }); });
       this.shelf(e); this.toastAt();
     }
@@ -386,8 +391,10 @@
     undid(u) { if (u) this.undos.push(u); }
     // The last thing first, as often as he likes, also when its line has gone: Put back and Ctrl+Z are the same.
     async back(u = this.undos[this.undos.length - 1]) {
-      if (!u) return; this.undos = this.undos.filter(q => q !== u);
-      try { const d = await this.host.cmd('files_undo', { undo: u }); const s = d.stayed || []; this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); } catch (e) { this.say(e.message); }
+      if (!u) return; const was = this.undos; this.undos = this.undos.filter(q => q !== u);
+      try { const d = await this.host.cmd('files_undo', { undo: u }); const s = d.stayed || []; this.toast(s.length ? `${s.length > 1 ? `${s.length} stay` : `${s[0]} stays`} where ${s.length > 1 ? 'they are' : 'it is'}: something changed there since.` : 'It is as it was before.'); if (this.look) this.shut(true); this.under.clear(); this.load(true); }
+      // The other device is away: the step stays, for when it is back.
+      catch (e) { if (!/cannot be reached right now/.test(e.message)) return this.say(e.message); this.undos = was; this.toast(e.message, u); }
     }
     async bin(l, sure) {
       const items = l.map(f => f.path), many = l.length > 1, name = many ? some(l.length, l) : l[0].name;
@@ -414,7 +421,8 @@
       const e = document.elementFromPoint(x, y); if (!e) return null; const d = e.closest('.stand .dev[data-id]'); if (d) return d.dataset.id === 'here' ? null : { e: d, dev: d.dataset.id }; const v = e.closest('.fx-dv'); if (v) return { e: v, dev: v.dataset.dv };
       if (this.touch ? !this.el.contains(e) : !e.closest('.panel')?.contains(this.el)) return null; const t = e.closest('[data-tree],[data-go]') || e.closest('.fx-tr')?.querySelector('[data-tree]') || e.closest('.fx-pile[data-pile]')?.querySelector('[data-go]'); const p = t && (t.dataset.tree ?? t.dataset.go);
       // An older device cannot be told a folder: wherever he lets go in its drawer, it goes to that device, and the label says so.
-      if (this.touch && this.tree && this.at !== 'here' && this.air?.l && !this.can.includes('copy') && e.closest('.fx-side') && this.takes(this.air.l, this.at)) return { e: this.$side, dev: this.at };
+      // What comes from another device likewise goes to this one, not into a chosen folder.
+      if (this.touch && this.air?.l && (this.at !== 'here' ? !this.can.includes('copy') && this.tree && e.closest('.fx-side') : this.air.l.every(f => f.dev) && (e.closest('.fx-side') || this.$main.contains(e))) && this.takes(this.air.l, this.at)) return { e: e.closest('.fx-side') ? this.$side : this.$main, dev: this.at };
       return p ? { e: t.closest('.fx-pile') || t, dir: p, tree: 'tree' in t.dataset } : this.path && this.q == null && (this.touch ? this.$main.contains(e) : !e.closest('.fx-side')) ? { e: this.$main, dir: this.path, page: true } : null;
     }
     float(x, y, k) {
@@ -528,7 +536,7 @@
     do(what) {
       const f = this.look, redo = i => { if (i) { this.tiles.delete(f.path); this.look = i; this.see1(i); this.load(true); } };
       ({
-        shut: () => this.shut(), open: () => f && this.can.includes('open') && this.call('files_open', { path: f.path }, f.dev || 'here').catch(e => this.say(e.message)), get: () => this.fetch([f]), name: () => this.write(this.$over.querySelector('h2'), f, redo), carry: () => { this.picked.set(key(f), f); this.shut(); this.draw(true); }, bin: () => this.bin([f]), binall: () => this.bin(this.act()), none: () => this.let_go(),
+        shut: () => this.shut(), open: () => f && this.can.includes('open') && this.call('files_open', { path: f.path }, f.dev || 'here').catch(e => this.say(e.message)), get: () => this.fetch([f]), take: () => { const l = this.act(); this.fetch(l); for (const q of l) this.picked.delete(key(q)); this.only.clear(); this.draw(true); }, name: () => this.write(this.$over.querySelector('h2'), f, redo), carry: () => { this.picked.set(key(f), f); this.shut(); this.draw(true); }, bin: () => this.bin([f]), binall: () => this.bin(this.act()), none: () => this.let_go(),
         put: () => this.put(this.act().map(loc), this.path, 'move', { first: parts(this.act()[0])[0] }), copy: () => this.put(this.act().map(loc), this.path, 'copy', { first: parts(this.act()[0])[0] }),
         find: () => { if (this.look) this.shut(true); this.q = ''; this.kind = ''; this.count = null; this.host.redraw(); this.draw(true); (this.$tools || this.$head).querySelector('input').focus(); this.load(true); }, nofind: () => { this.q = null; this.kind = ''; this.host.redraw(); this.head(); if (this.touch) this.draw(true); this.load(); },
         tree: () => { this.tree = !this.tree; this.keep(); this.head(); this.shape(); this.w = this.$grid.clientWidth; this.grid(); this.wire(); if (this.tree) this.branches(); },

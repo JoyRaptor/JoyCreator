@@ -554,14 +554,14 @@
     // device is fetched first, and its line says so; the sheet opens by itself at the end, unless he has left the app meanwhile.
     async share(l, job) {
       if (this.sharing) return; this.busy(true);
-      try { const d = await this.host.cmd('app_share_files', job ? { job } : { files: l.map(loc) }), was = d.job && this.jobs.get(d.job); if (!d.job) this.busy(false); else if (was?.end) this.shared(was.end); else { this.sharing = d.job; this.jobs.set(d.job, { ...was, share: true }); if (!this.$toast) this.way_(d.job, this.called(l.find(f => f.dev).dev), this.called('here'), 0, true); } }
+      try { const d = await this.host.cmd('app_share_files', job ? { job } : { files: l.map(loc) }), was = d.job && this.jobs.get(d.job); if (!d.job) this.busy(false); else if (was?.end) this.shared(was.end); else { this.sharing = d.job; this.jobs.set(d.job, { ...was, share: true, name: l.length === 1 ? l[0].name : '' }); if (!this.$toast) this.way_(d.job, this.called(l.find(f => f.dev).dev), this.called('here'), 0, true); } }
       catch (e) { this.busy(false); this.say(e.message); }
     }
     busy(on) { this.sharing = on; for (const b of document.querySelectorAll('.fx-tray [data-do=share],.fx-look [data-do=share]')) b.disabled = !!on; }
     shared(d) {
-      const line = this.$toast?.dataset.job === String(d.job), n = d.count; this.jobs.delete(d.job); this.busy(false); if (line) { this.leaves(this.$toast); this.$toast = null; }
+      const line = this.$toast?.dataset.job === String(d.job), n = d.count, name = last(d.name || '') || this.jobs.get(d.job)?.name; this.jobs.delete(d.job); this.busy(false); if (line) { this.leaves(this.$toast); this.$toast = null; }
       if (d.state === 'failed') return this.say(unshared(d)); if (d.state !== 'done' || d.shared) return;
-      const name = last(d.name || ''); this.toast('', null, `share${d.job}`, `<span role="status">${X(n > 1 ? `${n} files are` : name ? `${name} is` : 'It is')} ready to share.</span><button type="button" data-yes>Share</button><button type="button" class="fx-shut" data-no aria-label="Not now">${I.x}</button>`, () => this.share([], d.job));
+      this.toast('', null, `share${d.job}`, `<span role="status">${X(n > 1 ? `${n} files are` : name ? `${name} is` : 'It is')} ready to share.</span><button type="button" data-yes>Share</button><button type="button" class="fx-shut" data-no aria-label="Not now">${I.x}</button>`, () => this.share([], d.job));
     }
     job(d) {
       if (d.what === 'share') { const j = this.jobs.get(d.job); if (d.state === 'moving') { if (j?.share) this.way_(d.job, this.called(this.whose(d.from?.device || d.from)), this.called('here'), d.total ? clamp(d.done / d.total, 0, 1) : 0, true); return; } if (j?.share || this.sharing !== true) this.shared(d); else this.jobs.set(d.job, { end: d }); return; }

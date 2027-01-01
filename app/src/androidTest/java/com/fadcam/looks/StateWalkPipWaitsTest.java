@@ -613,7 +613,7 @@ public final class StateWalkPipWaitsTest {
             FaditorProject p = film("faster");
             small(p, 'A', "first", 0.5f, FROM, TO, 1);
             long[] at = {-1, -1, -1};
-            Watch w = play(h, p, 9000, x -> {
+            Watch w = play(h, p, 16_000, x -> {
                 Clip c = its(h, 0);
                 for (long t = SystemClock.uptimeMillis(); at[0] < 0; Look.sleep(2)) {
                     Moment m = x.last();

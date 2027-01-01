@@ -170,6 +170,20 @@ impl Engine {
         talks.iter().for_each(|t| t.link().close());
     }
 
+    /// For tests only: one more connection with a device, as when both call at once. False when it did not answer.
+    #[doc(hidden)]
+    pub fn call_again(&self, to: [u8; 32]) -> bool {
+        use joyportal_link::Network;
+        let link = self.inner.net.connect(&joyportal_contract::DeviceId(to));
+        link.is_ok_and(|l| self.inner.converse(l).is_some())
+    }
+
+    /// For tests only: how many connections there are with a device.
+    #[doc(hidden)]
+    pub fn lines(&self, to: [u8; 32]) -> usize {
+        self.inner.talks(joyportal_contract::DeviceId(to)).len()
+    }
+
     /// For tests only: a statement signed by this device, whatever it says.
     #[doc(hidden)]
     pub fn vouch_as_is(

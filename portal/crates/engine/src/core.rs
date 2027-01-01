@@ -608,7 +608,7 @@ impl Inner {
             }
             crate::remote::flush(self, talk.peer());
             for spare in spares(&self.me, self.talks(talk.peer()).iter()) {
-                if !self.courier.carries(spare) {
+                if !self.courier.carries(spare) && !crate::pair::joins(self, talk.peer()) {
                     spare.link().close();
                 }
             }

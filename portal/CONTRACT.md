@@ -69,7 +69,9 @@ stream. A number above 3, or the same number twice, closes the connection. Nobod
 **Two connections between the same two devices,** for example because both dialled at once: the device with the *smaller*
 key (compared byte by byte) decides. It keeps the newest one on which both greetings are done, and closes the others, but
 **never one that is in use**: while a key, button or pen (also a hovering one) is held over it, by either side, or a
-pointer visits over it. Such a one is closed as soon as that is over. The other device never closes one for this reason.
+pointer visits over it. Such a one is closed as soon as that is over. Nor does it close any while its pairing desk would
+hear that device: an introduction ("Introducing own devices") may bring a second connection while the owner pairs the two by hand, and
+the question, the number or a yes may be on its way over either. The other device never closes one for this reason.
 Until then (`link::pick` and `link::spares` do all of this):
 
 - **What is held belongs to the connection it came over.** When a connection ends, only what was held over *that* one is

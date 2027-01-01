@@ -351,8 +351,8 @@ pub fn pick<'a>(
 }
 
 /// Which connections with ONE device to close now, because there is a newer one. Only the device with the smaller key
-/// decides that; the other gets nothing here. A spare that is in use is not among them. So ask again after each round of
-/// listening.
+/// decides that; the other gets nothing here. A spare that is in use is not among them, and none is while a pairing by hand
+/// with that device may be running or beginning. So ask again after each round of listening.
 pub fn spares<'a>(
     me: &DeviceId,
     talks: impl DoubleEndedIterator<Item = &'a Arc<Talk>>,
@@ -362,7 +362,7 @@ pub fn spares<'a>(
         // One that is being given up is no replacement for another.
         .filter(|t| t.is_ready() && !t.retiring())
         .skip(1)
-        .filter(|t| *me < t.peer() && !t.in_use())
+        .filter(|t| *me < t.peer() && !t.in_use() && !t.may_pair())
         .collect()
 }
 
@@ -466,6 +466,12 @@ impl Talk {
     /// Whether a key, button or pen is held over this connection, either way, or a pointer is visiting.
     pub fn in_use(&self) -> bool {
         self.holds_there() || lock(&self.conn).visits_us() || lock(&self.watch).theirs.is_used()
+    }
+
+    /// Whether the desk here would still hear this device. Its question may be on its way over any connection, so one
+    /// that carries no pairing yet may be about to.
+    fn may_pair(&self) -> bool {
+        lock(&self.door).desk.hears(&self.peer())
     }
 
     /// Whether this message must go over this connection and no other.

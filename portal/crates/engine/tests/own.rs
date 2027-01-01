@@ -1122,3 +1122,51 @@ fn gone_only_here_leaves_here_whom_he_keeps_and_no_list_means_as_ever() {
     let also = nz.ok("forget", json!({"id": here(&nz, "Xx"), "everywhere": false}))["also"].clone();
     assert_eq!((also[0]["name"].clone(), names_of(&nz)), (json!("Yy"), vec![]));
 }
+
+#[test]
+fn paired_by_hand_while_new_connections_keep_coming_between_the_two() {
+    let all = ["Hub", "Desk", "Phone"].map(Device::new);
+    let (nh, na, nb) = (all[0].start(), all[1].start(), all[2].start());
+    join(&nh, "Hub", &na, "Desk");
+    join(&nh, "Hub", &nb, "Phone");
+    meet(&na, "Desk", &nb, "Phone");
+    let (at_b, at_a) = (here(&na, "Phone"), here(&nb, "Desk"));
+    let by = |n: &Node, name: &str| has(n, name).unwrap()["added_by"].clone();
+    assert_eq!((by(&na, "Phone"), by(&nb, "Desk")), (json!("Hub"), json!("Hub")));
+    // Each asks once: whichever has the smaller key, it is the asker one time and the asked the other.
+    for (asked, asker) in [(&na, &nb), (&nb, &na)] {
+        for n in [asked, asker] {
+            n.events.lock().unwrap().clear();
+        }
+        let over = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|s| {
+            for (n, to) in [(&na, &at_b), (&nb, &at_a)] {
+                let over = &over;
+                s.spawn(move || {
+                    for _ in 0..40 {
+                        if over.load(std::sync::atomic::Ordering::SeqCst) {
+                            return;
+                        }
+                        n.engine.call_again(bytes(to));
+                        std::thread::sleep(Duration::from_millis(15));
+                    }
+                });
+            }
+            let (x, y) = numbers(asked, asker);
+            assert_eq!(x["number"], y["number"]);
+            asker.ok("pair_answer", json!({"yes": true}));
+            std::thread::sleep(Duration::from_millis(300));
+            assert_eq!(count(asked, "paired") + count(asker, "paired"), 0, "one yes is not two");
+            asked.ok("pair_answer", json!({"yes": true}));
+            for n in [asked, asker] {
+                n.event("paired", |_| true);
+            }
+            over.store(true, std::sync::atomic::Ordering::SeqCst);
+        });
+        until("one connection is left", || {
+            (na.engine.lines(bytes(&at_b)) == 1 && nb.engine.lines(bytes(&at_a)) == 1).then_some(())
+        });
+        assert_eq!([&na, &nb].map(|n| (count(n, "paired"), count(n, "error"))), [(1, 0), (1, 0)]);
+        assert_eq!((by(&na, "Phone"), by(&nb, "Desk")), (Value::Null, Value::Null), "it is by his own hand now");
+    }
+}

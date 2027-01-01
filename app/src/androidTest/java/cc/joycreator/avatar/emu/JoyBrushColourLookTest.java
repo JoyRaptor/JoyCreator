@@ -151,9 +151,17 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         jb = open(JoyBrushActivity.class, go);
         Emu.sleep(8000);
         still();
+        step("the picture's layer in the hand", () -> {
+            Object was = call(get(jb, "canvas"), "getActiveLayerId");
+            press("Select — ");
+            tap(SKY);
+            check(until(15_000, () -> seen("Done: let go of the selection") != null), "a tap picks the picture up");
+            letGo();
+            check(!was.equals(call(get(jb, "canvas"), "getActiveLayerId")), "its layer is in the hand now");
+        });
         step("a tap selects by colour", () -> {
             press("Select — ");
-            press("Select — ");
+            if (seen("A tap selects by colour: on") == null) press("Select — ");
             press("A tap selects by colour: on");
             back();
             Emu.sleep(1500);

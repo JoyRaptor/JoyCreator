@@ -44,6 +44,8 @@ public final class StateWalkTitleFramesTest {
         private final long from = SystemClock.uptimeMillis();
         final StringBuilder said = new StringBuilder();
         int none, both, own, chained, longestNone, longestBoth;
+        /** Done once, in the second frame running that only its own view shows it: by then the first is on the screen. */
+        Runnable whenOwn;
         /** The last frame that had its own view, in ms from the start. */
         long lastOwn = -1;
         private int run;
@@ -87,6 +89,7 @@ public final class StateWalkTitleFramesTest {
             run++;
             if (own) lastOwn = ms;
             if (is.equals("own")) this.own++;
+            if (is.equals("own") && run == 2 && whenOwn != null) { Runnable r = whenOwn; whenOwn = null; r.run(); }
             if (is.equals("chain")) this.chained++;
             if (is.equals("NONE")) { none++; longestNone = Math.max(longestNone, run); }
             if (is.equals("BOTH")) { both++; longestBoth = Math.max(longestBoth, run); }

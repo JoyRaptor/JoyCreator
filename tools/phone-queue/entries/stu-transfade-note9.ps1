@@ -11,7 +11,8 @@ param([string]$Out)
 #   .\tools\phone-queue-add.ps1 -Script tools\phone-queue\entries\stu-transfade-note9.ps1 -Name NN-stu-transfade -Device note9
 # Read result.txt: the INFO lines give, at each look, ms from the playhead: first picture/second picture/second sound/lane's sound.
 # The "blend-sound" lines: "made" is how long the picture's thread was held to make the second sound's player; over 16 ms (16000 us) is a
-# hitch to mend. "the main thread held" is the longest of all before a cut in a 1080p film of 5 minutes, with everything else the app does.
+# hitch to mend. "blend-turn" plays a 1080p film of 5 minutes with the second
+# sound and without it by turns: "holds" counts how often the picture's thread was held 16 ms or more.
 # PASS = the second sound within 300 ms of both. Still for a person: one blend between two films of their own, by ear.
 $ErrorActionPreference = "Continue"
 $tree = "TREE_PATH"
@@ -20,7 +21,7 @@ $ph = "$tree\tools\phone.ps1"
 $apk = "$apkDir\app-default-arm64-v8a-debug.apk"
 $tapk = "$apkDir\app-default-debug-androidTest.apk"
 $pkg = "com.fadcam.beta"
-$class = "cc.joycreator.avatar.emu.SoundWalkBlendTest#inStep,cc.joycreator.avatar.emu.SoundWalkBlendTest#preview,cc.joycreator.avatar.emu.SoundWalkBlendTest#previewPaused,cc.joycreator.avatar.emu.SoundWalkBlendTest#hitch"
+$class = "cc.joycreator.avatar.emu.SoundWalkBlendStepTest,cc.joycreator.avatar.emu.SoundWalkBlendPreviewTest"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"
 Set-Content -Path $result -Value @() -Encoding utf8

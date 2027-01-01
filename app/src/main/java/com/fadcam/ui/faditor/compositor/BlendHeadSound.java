@@ -64,6 +64,8 @@ public final class BlendHeadSound {
     private long waitsAt = -1;
     /** Grows by what it was late: some phones are slower. */
     private long leadMs = LEAD_MS;
+    /** Twice as much after each jump in one transition: where the phone cannot keep up, a sound a little late is better than one in pieces. */
+    private long offMs = OFF_MS;
 
     public BlendHeadSound(@NonNull Context context) { this.context = context; }
 
@@ -129,6 +131,7 @@ public final class BlendHeadSound {
     public void follow(long inMs, boolean plays) {
         if (player == null || sound == null || !player.hasSoundTrack()) return;
         if (!plays || inMs < 0) {
+            offMs = OFF_MS;
             stop();
             return;
         }
@@ -153,9 +156,10 @@ public final class BlendHeadSound {
             begin();
             return;
         }
-        boolean off = Math.abs(PreviewClock.editorSpan(speed, player.getCurrentPosition() - sound.getInPointMs()) - inMs) > OFF_MS;
+        boolean off = Math.abs(PreviewClock.editorSpan(speed, player.getCurrentPosition() - sound.getInPointMs()) - inMs) > offMs;
         // while it plays, only when what is left is worth the gap
         if (off && (!playing || now - jumpedAt > BETWEEN_JUMPS_MS && lengthMs - inMs > 2 * leadMs)) {
+            if (playing) offMs *= 2;
             stop();
             long ahead = Math.min(inMs + leadMs, lengthMs - 1);
             player.seekTo(sound.getInPointMs() + PreviewClock.mediaSpan(speed, ahead));
@@ -187,6 +191,7 @@ public final class BlendHeadSound {
         main.removeCallbacks(begin);
         madeFor = null;
         lookedAt = null;
+        offMs = OFF_MS;
         sound = null;
         if (player != null) player.release();
         player = null;

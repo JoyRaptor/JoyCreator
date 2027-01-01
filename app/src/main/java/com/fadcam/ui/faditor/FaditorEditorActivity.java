@@ -294,8 +294,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 @Override public void onStarted() {
                     exportUiOnStarted();
                 }
+                @Override public void onOnceMore() { exportUiOnOnceMore(); }
+                @Override public void onSecondTry() { if (exportTitle != null) exportTitle.setText(R.string.faditor_export_once_more); }
                 @Override public void onProgress(float progress, int item, int items, long bytes,
                                                  long etaMs, @Nullable String phase) {
+                    if (progress > 0f) previewBackAfterRest();
                     exportUiOnProgressDetailed(progress, item, items, bytes, etaMs, phase);
                 }
                 @Override public void onFinalizing() {
@@ -4074,6 +4077,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (markerPopup != null) markerPopup.dismiss();
         if (project != null) com.fadcam.joyfolder.studio.ShareInbox.clearOpenProject(project.getId());
         playheadHandler.removeCallbacks(playheadUpdater);
+        playheadHandler.removeCallbacks(previewAfterRest);
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         com.fadcam.vislab.studio.StudioVis.releasePreviewIfRunning();   // VisLab looks' renderers
         cc.joycreator.textlab.StudioTextLab.releasePreviewIfRunning();  // TextLab title looks' renderers
@@ -6870,6 +6874,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         resolvableCache.clear();
         unreadableSources.clear();   // a file put back in place is read again
         Timeline tl = project.getTimeline();
+        final java.util.List<Clip> had = new java.util.ArrayList<>(tl.getClips());
         int sameFile = 0;
 
         if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
@@ -6965,6 +6970,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
         syncTimelineOverlays();
+        refreshTotalTimeDisplay();   // the file found may be shorter, a sound or a small film past the film's end too
+        if (editorTimeline.getPlayheadPositionMs() > totalEffectiveMs()) restAtFilmsEnd();
+        // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
+        // Compared by the object: Clip has no equals of its own.
+        if (!had.equals(tl.getClips())) playerAnew();
 
         // Continue relinking if more are missing
         if (countMissingMedia() > 0 && relinkCatalogSheet != null) {
@@ -6992,16 +7002,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
             relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
             if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
-            int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
-            if (at >= 0) {   // the player still held the stand-ins of the lost pieces; the playhead and what is selected stay
-                boolean none = selectedClipIndex < 0;
-                commitClipSpeedToGaplessEngine(tl.getClip(at));
-                if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
-                if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
-            }
             syncTimelineOverlays();
             saveProjectNow();
         }, null);
+    }
+
+    /** A file was replaced, and the player still holds the stand-ins of the lost clips (STU-relinkplays). The playhead and what is selected stay. */
+    private void playerAnew() {
+        Timeline tl = project.getTimeline();
+        int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
+        if (at < 0) return;
+        boolean none = selectedClipIndex < 0;
+        commitClipSpeedToGaplessEngine(tl.getClip(at));
+        if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
+        if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
     }
 
     /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */
@@ -9952,6 +9966,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
+            if (previewRests) { sayPreviewRests(); return; }
             if (recordingVoice() && !voiceRollsFilm) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
@@ -13882,6 +13897,44 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
+     * STU-exportretry: the phone's encoder stopped and the export begins again after a short rest. The bar starts again and
+     * the words say why; the preview lets its decoders go until the second try's first progress, then it is back by itself
+     * where the playhead stands, paused. A voice take is not stopped for it: then the preview stays.
+     */
+    private void exportUiOnOnceMore() {
+        lastUiProgress = -1f;
+        exportTimeLeft = new com.fadcam.ui.faditor.export.ExportTimeLeft();
+        if (exportTitle != null) exportTitle.setText(R.string.faditor_export_once_more);
+        if (exportProgressText != null) exportProgressText.setText("");
+        if (exportProgressPercent != null) exportProgressPercent.setText("–");
+        if (exportProgressBar != null) exportProgressBar.setIndeterminate(true);
+        if (exportProgressStripe != null) exportProgressStripe.setProgress(0f);
+        if (playerManager == null || recordingVoice()) return;
+        if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+        previewRests = true;
+        playerManager.lendForExport();
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
+        if (angleStrip != null) angleStrip.release();
+        if (!previewReleasedForExport) sayPreviewRests();
+        playheadHandler.removeCallbacks(previewAfterRest);
+        playheadHandler.postDelayed(previewAfterRest, 20_000L);   // no progress ever comes: back all the same
+    }
+
+    /** Between the encoder's stop and the second try's first progress. */
+    private boolean previewRests;
+    private final Runnable previewAfterRest = this::previewBackAfterRest;
+
+    private void sayPreviewRests() { JoyToast.warn(this, R.string.studio_export_once_more_preview, Toast.LENGTH_LONG).show(); }
+
+    private void previewBackAfterRest() {
+        if (!previewRests) return;
+        previewRests = false;
+        playheadHandler.removeCallbacks(previewAfterRest);
+        if (previewReleasedForExport || !givePreviewBack()) return;   // under the export screen it stays let go until that closes
+        seekForTheEditor(editorTimeline.getPlayheadPositionMs());   // where a drag left it meanwhile
+    }
+
+    /**
      * Hand the preview its decoders back once the exporter is finished with them.
      *
      * <p>Deliberately a no-op beyond a resync: {@code OverlayVideoPreviewView} builds players
@@ -13889,6 +13942,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * and avoids guessing which of them were up before the export began.</p>
      */
     private void restorePreviewAfterExport() {
+        previewBackAfterRest();
         try {
             syncTimelineOverlays();
         } catch (RuntimeException e) {
@@ -18352,7 +18406,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void prepareMemoryForExport() {
         if (editorTimeline != null) editorTimeline.releaseThumbnailMemory();
-        if (playerManager != null) playerManager.releaseForExport();
+        if (playerManager != null) playerManager.lendForExport();   // STU-exportback: kept so when the person leaves the app and comes back
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
         previewReleasedForExport = true;
         System.gc();
@@ -18368,9 +18423,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void reacquirePreviewIfReleased() {
         if (previewReleasedForExport && playerManager != null) {
-            playerManager.reacquireAfterExport();
             previewReleasedForExport = false;
+            if (!previewRests) givePreviewBack();   // else when the rest is over
         }
+    }
+
+    /** With the app in the back nothing is built: the return to it does that, at the playhead, as ever. */
+    private boolean givePreviewBack() {
+        boolean here = getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
+        playerManager.takeBackFromExport(here);
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
+        if (here) syncTimelineOverlays();   // the films above it too
+        return here;
     }
 
     /**

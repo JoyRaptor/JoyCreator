@@ -93,9 +93,27 @@ public class ReversedSegmentCache {
      * HEVC copy cropped back to the source's size (STU-5o: the Note 9 encoder padded 640x360 to
      * 640x376, and the padding showed as a strip in the export and a sideways shift in the preview).
      * v4 = made in pieces (STU-8ad), every frame of the trim kept at its own time (the one-pass HEVC
-     * copies left the frame rate to the encoder's default).
+     * copies left the frame rate to the encoder's default). v5 = silence kept where the film's sound has holes
+     * (STU-holesread); a v4 copy of a film without holes is the same and goes on being used ({@link #keep}).
      */
-    private static final String KEY_VERSION = "v4";
+    private static final String KEY_VERSION = "v5", BEFORE_HOLES = "v4";
+
+    /** v4 copies that go on being used, in this sitting; the ones of earlier ones have a small file beside them. */
+    private static final java.util.Set<String> KEPT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * A v4 copy is used on. It is not renamed: the preview may have it open, or an export in the other process.
+     *
+     * @param always false when only this sitting has to make do with it
+     */
+    private static void keep(@NonNull File old, boolean always) {
+        KEPT.add(old.getPath());
+        try {
+            if (always) new File(old.getPath() + ".whole").createNewFile();
+        } catch (java.io.IOException e) {
+            FLog.w(TAG, "looked at again another time: " + old.getName() + ": " + e.getMessage());
+        }
+    }
 
     /**
      * The baked-file location for a key (may not exist yet). Filename embeds a hash of the full key
@@ -105,11 +123,19 @@ public class ReversedSegmentCache {
      */
     @NonNull
     public File fileFor(@NonNull Uri sourceUri, long inPointMs, long outPointMs) {
+        File f = fileFor(sourceUri, inPointMs, outPointMs, KEY_VERSION);
+        if (f.isFile()) return f;
+        File old = fileFor(sourceUri, inPointMs, outPointMs, BEFORE_HOLES);
+        return old.isFile() && (KEPT.contains(old.getPath()) || new File(old.getPath() + ".whole").isFile()) ? old : f;
+    }
+
+    @NonNull
+    private File fileFor(@NonNull Uri sourceUri, long inPointMs, long outPointMs, @NonNull String version) {
         File cacheDir = new File(context.getCacheDir(), CACHE_DIR);
         if (!cacheDir.exists()) cacheDir.mkdirs();
-        String key = keyFor(sourceUri, inPointMs, outPointMs) + "|" + KEY_VERSION + stampOf(sourceUri);
+        String key = keyFor(sourceUri, inPointMs, outPointMs) + "|" + version + stampOf(sourceUri);
         String hash = String.valueOf(Math.abs(key.hashCode() % 100000));
-        return new File(cacheDir, "rev-" + KEY_VERSION + "-" + inPointMs + "-" + outPointMs
+        return new File(cacheDir, "rev-" + version + "-" + inPointMs + "-" + outPointMs
                 + "-" + hash + ".mp4");
     }
 
@@ -178,7 +204,24 @@ public class ReversedSegmentCache {
             return out;
         }
         if (out.exists()) out.delete();
+        File old = fileFor(sourceUri, inPointMs, outPointMs, BEFORE_HOLES);
+        boolean had = old.length() >= 1024;
+        File input = inputFile != null && inputFile.canRead() ? inputFile : null;
+        SoundHoles holes = AacIndex.holes(context, input == null ? sourceUri : Uri.fromFile(input));
+        if (holes != null && holes.of(inPointMs, outPointMs).none()) holes = null;
+        if (had && holes == null) {
+            keep(old, true);
+            return old;
+        }
+        File made = bake(sourceUri, inputFile, inPointMs, outPointMs, holes, fileFor(sourceUri, inPointMs, outPointMs, KEY_VERSION));
+        if (made != null || !had) return made;
+        keep(old, false);       // its sound runs early, and still it is better than none
+        return old;
+    }
 
+    @Nullable
+    private File bake(@NonNull Uri sourceUri, @Nullable File inputFile, long inPointMs, long outPointMs,
+                      @Nullable SoundHoles holes, @NonNull File out) {
         FLog.i(TAG, "Baking reversed segment [" + inPointMs + "," + outPointMs + "]ms -> "
                 + out.getName());
         // Baked under another name and moved into place only when whole (code review 2026-11-11).
@@ -208,7 +251,7 @@ public class ReversedSegmentCache {
                     + " (" + ATTEMPT_NAMES[attempt] + "): " + pieces.size() + " pieces of at most "
                     + ReversePieces.largest(pieces) + " frames");
             try {
-                if (bakeInPieces(sourceUri, inputFile, probe, pieces, attempt, inPointMs, outPointMs, out)) {
+                if (bakeInPieces(sourceUri, inputFile, probe, pieces, attempt, inPointMs, outPointMs, holes, out)) {
                     if (attempt < 2) cropToSource(out, inputFile, sourceUri);   // the HEVC attempts
                     if (finalOut.exists()) finalOut.delete();
                     if (!out.renameTo(finalOut)) {
@@ -239,7 +282,7 @@ public class ReversedSegmentCache {
      */
     private boolean bakeInPieces(@NonNull Uri sourceUri, @Nullable File inputFile, @NonNull ReversePieces.Probe probe,
                                  @NonNull List<ReversePieces.Piece> pieces, int attempt, long inPointMs,
-                                 long outPointMs, @NonNull File out) throws java.io.IOException {
+                                 long outPointMs, @Nullable SoundHoles holes, @NonNull File out) throws java.io.IOException {
         File dir = new File(out.getParentFile(), "pieces-" + out.getName());
         deleteTree(dir);
         if (!dir.mkdirs()) return false;
@@ -273,7 +316,7 @@ public class ReversedSegmentCache {
             String input = inputFor(sourceUri, inputFile);
             if (input == null) return false;
             FFmpegSession f = FFmpegKit.executeWithArguments(ReversePieces.finishArgs(joined.getAbsolutePath(),
-                    input, inPointMs / 1000.0, outPointMs / 1000.0, attempt < 2, out.getAbsolutePath()));
+                    input, probe.startTime, inPointMs / 1000.0, outPointMs / 1000.0, holes, attempt < 2, out.getAbsolutePath()));
             if (!ReturnCode.isSuccess(f.getReturnCode()) || !out.isFile() || out.length() < 1024) {
                 FLog.w(TAG, "Reverse bake: adding the sound FAILED rc=" + f.getReturnCode()
                         + "; ffmpeg tail: " + tail(f.getOutput()));

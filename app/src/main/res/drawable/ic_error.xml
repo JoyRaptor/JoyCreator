@@ -1,9 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:height="24dp" android:tint="#FFFFFF" android:viewportHeight="24" android:viewportWidth="24" android:width="24dp">
-      
-    <path android:fillColor="@android:color/white" android:pathData="M15.73,3H8.27L3,8.27v7.46L8.27,21h7.46L21,15.73V8.27L15.73,3zM19,14.9L14.9,19H9.1L5,14.9V9.1L9.1,5h5.8L19,9.1V14.9z"/>
-      
-    <path android:fillColor="@android:color/white" android:pathData="M11,7h2v6h-2z"/>
-      
-    <path android:fillColor="@android:color/white" android:pathData="M11,15h2v2h-2z"/>
-    
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn anew for Joy Creator, in the hand of the rooms' icons (tasks/design/own-icons/own.py, built by build.py beside it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M8.4,1.8L15.6,1.8Q16.01,1.8 16.31,2.09L21.91,7.69Q22.2,7.99 22.2,8.4L22.2,15.6Q22.2,16.01 21.91,16.31L16.31,21.91Q16.01,22.2 15.6,22.2L8.4,22.2Q7.99,22.2 7.69,21.91L2.09,16.31Q1.8,16.01 1.8,15.6L1.8,8.4Q1.8,7.99 2.09,7.69L7.69,2.09Q7.99,1.8 8.4,1.8ZM12,6.2C11.83,6.2 11.66,6.23 11.5,6.3C11.34,6.36 11.2,6.46 11.08,6.58C10.96,6.7 10.86,6.84 10.8,7C10.73,7.16 10.7,7.33 10.7,7.5L10.7,12.1C10.7,12.27 10.73,12.44 10.8,12.6C10.86,12.76 10.96,12.9 11.08,13.02C11.2,13.14 11.34,13.24 11.5,13.3C11.66,13.37 11.83,13.4 12,13.4C12.17,13.4 12.34,13.37 12.5,13.3C12.66,13.24 12.8,13.14 12.92,13.02C13.04,12.9 13.14,12.76 13.2,12.6C13.27,12.44 13.3,12.27 13.3,12.1L13.3,7.5C13.3,7.33 13.27,7.16 13.2,7C13.14,6.84 13.04,6.7 12.92,6.58C12.8,6.46 12.66,6.36 12.5,6.3C12.34,6.23 12.17,6.2 12,6.2ZM10.4,16.8C10.4,17.04 10.45,17.28 10.56,17.49C10.66,17.71 10.81,17.9 11,18.05C11.19,18.2 11.41,18.31 11.64,18.36C11.88,18.41 12.12,18.41 12.36,18.36C12.59,18.31 12.81,18.2 13,18.05C13.19,17.9 13.34,17.71 13.44,17.49C13.55,17.28 13.6,17.04 13.6,16.8C13.6,16.56 13.55,16.32 13.44,16.11C13.34,15.89 13.19,15.7 13,15.55C12.81,15.4 12.59,15.29 12.36,15.24C12.12,15.19 11.88,15.19 11.64,15.24C11.41,15.29 11.19,15.4 11,15.55C10.81,15.7 10.66,15.89 10.56,16.11C10.45,16.32 10.4,16.56 10.4,16.8Z" />
 </vector>

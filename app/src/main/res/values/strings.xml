@@ -1091,6 +1091,9 @@
     <string name="faditor_cancel">Cancel</string>
     <string name="faditor_exporting">Exporting…</string>
     <string name="faditor_exporting_percent">Exporting… %1$d%%</string>
+    <string name="faditor_export_once_more">Trying once more…</string>
+    <string name="faditor_export_once_more_percent">Trying once more… %1$d%%</string>
+    <string name="studio_export_once_more_preview">Trying the export once more. The picture is back in a moment.</string>
     <string name="faditor_export_preparing">Preparing export…</string>
     <string name="faditor_export_compositing">Compositing video…</string>
     <string name="faditor_export_finalizing">Finalising…</string>

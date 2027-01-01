@@ -1,6 +1,8 @@
 package com.fadcam.ui.faditor.util;
 
 import android.content.Context;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
@@ -9,6 +11,7 @@ import androidx.annotation.WorkerThread;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.gif.HalfFilms;
+import com.fadcam.ui.faditor.gif.KeptFilms;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
 
@@ -61,8 +64,7 @@ public final class GifTrack {
     @WorkerThread
     public static Map<Uri, GifFilm.Made> make(@NonNull Context c, @NonNull List<Clip> clips, @NonNull File dir, @Nullable int[] film,
                                               @Nullable GifFilm.Watch watch) {
-        Map<Uri, Long> lasts = new HashMap<>();
-        for (Clip clip : clips) lasts.merge(clip.getSourceUri(), Math.min(LONGEST_MS, clip.getOutPointMs()), Math::max);
+        Map<Uri, Long> lasts = lasts(clips);
         Map<Uri, GifFilm.Made> made = new HashMap<>();
         for (Map.Entry<Uri, Long> e : lasts.entrySet()) {
             int before = made.size();
@@ -74,20 +76,35 @@ public final class GifTrack {
 
     @Nullable
     private static GifFilm.Made one(Context c, Uri gif, File dir, long lasts, @Nullable int[] film, @Nullable GifFilm.Watch watch) {
-        String key = key(gif, lasts + Arrays.toString(film));
-        // One that stood still is tried again: the phone may only have been short of room or memory then.
-        File[] had = dir.listFiles((d, name) -> name.startsWith(key) && (name.endsWith(".mp4") || name.endsWith("single.png")));
-        if (had != null) {
-            for (File f : had) {
-                String is = f.getName().substring(key.length(), f.getName().length() - 4);
-                if (f.length() > 0) return new GifFilm.Made(f, is.equals("single") ? 0 : Long.parseLong(is), false);
-            }
-        }
+        String key = filmKey(gif, lasts, film);
+        File had = KeptFilms.find(dir, key, GifTrack::reads);
+        if (had != null) return new GifFilm.Made(had, KeptFilms.ms(had, key), false);
         GifFilm.Made m = GifFilm.of(c, gif, dir, lasts, film, watch);
         if (m == null) return null;
         File kept = new File(dir, key + (m.moves() ? m.ms + ".mp4" : m.stoodStill ? "still.png" : "single.png"));
         return m.file.renameTo(kept) ? new GifFilm.Made(kept, m.ms, m.stoodStill) : m;
     }
+
+    /** Whether a kept film or picture can be opened. */
+    private static boolean reads(File f) {
+        if (f.getName().endsWith(".png")) {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            return o.outWidth > 0;
+        }
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getPath());
+            return r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != null;
+        } catch (RuntimeException broken) {
+            return false;
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
+    }
+
+    private static String filmKey(Uri gif, long lasts, @Nullable int[] film) { return key(gif, lasts + Arrays.toString(film)); }
 
     private static String key(Uri gif, String as) {
         File f = gif.getPath() != null && "file".equals(gif.getScheme()) ? new File(gif.getPath()) : null;
@@ -154,13 +171,18 @@ public final class GifTrack {
         return still;
     }
 
-    /** The room the films of these GIFs may take while an export makes them: the film, and one round of it beside that. */
-    public static long bytes(@NonNull List<Clip> gifs, @Nullable int[] film) {
+    /** The room the films of these GIFs may still take while an export makes them; one made before takes none (STU-gifroom). */
+    public static long bytes(@NonNull Context c, @NonNull List<Clip> gifs, @Nullable int[] film) {
+        Map<String, Long> byKey = new HashMap<>();
+        lasts(gifs).forEach((gif, ms) -> byKey.put(filmKey(gif, ms, film), ms));
+        return KeptFilms.room(shelf(c), byKey, GifFilm.bitsPerSecond(film == null ? 1920 : film[0], film == null ? 1080 : film[1], 30), GifTrack::reads);
+    }
+
+    /** How long the film of each GIF is, enough for all its pieces. */
+    private static Map<Uri, Long> lasts(List<Clip> clips) {
         Map<Uri, Long> lasts = new HashMap<>();
-        for (Clip clip : gifs) lasts.merge(clip.getSourceUri(), Math.min(LONGEST_MS, clip.getOutPointMs()), Math::max);
-        long bytes = 0;
-        for (long ms : lasts.values()) bytes += 2 * ms * GifFilm.bitsPerSecond(film == null ? 1920 : film[0], film == null ? 1080 : film[1], 30) / 8000;
-        return bytes;
+        for (Clip clip : clips) lasts.merge(clip.getSourceUri(), Math.min(LONGEST_MS, clip.getOutPointMs()), Math::max);
+        return lasts;
     }
 
     /** What the player shows for a clip's picture: the picture, or of a GIF its first one. Reads a GIF once. */

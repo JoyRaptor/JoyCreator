@@ -72,7 +72,7 @@ public class SoundStopsTest {
         begin(true);
         SystemClock.sleep(3000);
         breakIt(screen());
-        assertTrue("nobody was told at once: " + t.rig.heard() + ", closed by " + closed, t.until(2, () -> t.heard("sound_stopped")));
+        told("sound_stopped");
         move();
         move();
         end();
@@ -112,6 +112,7 @@ public class SoundStopsTest {
         end();
         List<TakeTrouble.Piece> all = t.kept();
         survived();
+        all.sort(java.util.Comparator.comparingInt(x -> x.name.contains(" part ") ? Integer.parseInt(x.name.replaceAll(".* part (\\d+).*", "$1")) : 1));
         assertTrue("two files at least: " + all, all.size() >= 2);
         assertTrue("LOST, the first: " + all, all.get(0).soundTo > 2 && all.get(0).pictures > 3);
         assertTrue("LOST, the last: " + all, all.get(all.size() - 1).pictures > 3 && all.get(all.size() - 1).pictureTo > 1);
@@ -128,9 +129,23 @@ public class SoundStopsTest {
         SystemClock.sleep(3000);
         assertFalse("told although it is muted: " + t.rig.heard(), t.heard("sound_stopped"));
         film.setAudioMuted(false);
-        assertTrue("not told when it is wanted again: " + t.rig.heard() + ", closed by " + closed, t.until(2, () -> t.heard("sound_stopped")));
+        told("sound_stopped");
         end();
         film(t.kept(), 1, 2, 4);
+    }
+
+    /** Ours: the picture goes on, and the cause it says is the right one. */
+    @Test public void oursScreen() throws Exception {
+        begin(false);
+        SystemClock.sleep(3000);
+        ((MediaCodec) TakeTrouble.field(TakeTrouble.field(screen(), "sound"), "encoder")).stop();
+        told("sound_stopped");
+        move();
+        move();
+        end();
+        film(t.kept(), 1, 2, 7);
+        assertFalse("the wrong cause: " + t.rig.heard(), t.heard("mic_gave_nothing"));
+        assertEquals("told once", 1, times("sound_stopped"));
     }
 
     /** The webcam's own film beside the old recorder's loses its sound; the screen's does not. */
@@ -153,7 +168,7 @@ public class SoundStopsTest {
         Object work = TakeTrouble.field(TakeTrouble.service(ScreenRecordingService.class), "work");
         Object film = old ? TakeTrouble.field(work, "webcamPipeline") : TakeTrouble.field(TakeTrouble.field(work, "webcam"), "film");
         breakIt(film);
-        assertTrue("nobody was told at once: " + t.rig.heard() + ", closed by " + closed, t.until(2, () -> t.heard("webcam_sound_stopped")));
+        told("webcam_sound_stopped");
         assertFalse("the screen's sound goes on: " + t.rig.heard(), t.heard("sound_stopped"));
         move();
         move();
@@ -194,6 +209,11 @@ public class SoundStopsTest {
         boolean ended = t.until(30, () -> !t.rig.prefs.isScreenRecordingInProgress());
         SystemClock.sleep(4000);
         assertTrue("the take does not end; closed by " + closed, ended);
+    }
+
+    private void told(String words) throws Exception {
+        boolean yes = t.until(2, () -> t.heard(words));
+        assertTrue("nobody was told at once: " + t.rig.heard() + ", closed by " + closed, yes);
     }
 
     private void survived() { assertEquals("the app would have closed", null, closed.get()); }

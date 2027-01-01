@@ -139,12 +139,14 @@ public final class PipsAlong {
 
     /**
      * Whether this film clip, cut to these stretches of its recording without the webcam filmed with it, leaves the webcam behind: it
-     * was in step, and not only the end goes.
+     * was in step, and not only the end goes. Where things follow, closing the edit cuts it along ({@code CutPieces}), but not one that
+     * repeats, or whose film repeats before its start.
      */
     public static boolean leftBehind(@NonNull Timeline tl, @NonNull Clip film, @NonNull List<long[]> keep) {
         if (keep.isEmpty() || keep.size() == 1 && keep.get(0)[0] <= film.getInPointMs()) return false;
         int i = tl.getClips().indexOf(film);
         Clip pip = i < 0 ? null : tl.findLinkedClip(film);
+        if (pip != null && !"gap".equals(tl.getRippleMode()) && !pip.hasLoopExtension() && film.getLoopBeforeMs() == 0) return false;
         return pip != null && tl.getOverlayClips().contains(pip) && Math.abs(pip.getOverlayStartMs() - tl.getClipStartMs(i)) <= IN_STEP_MS;
     }
 

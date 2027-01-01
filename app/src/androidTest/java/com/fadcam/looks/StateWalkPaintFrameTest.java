@@ -252,7 +252,7 @@ public final class StateWalkPaintFrameTest {
             JoyBrushActivity jb = toJoyBrush(h);
             paint(h, jb);
             long since = System.currentTimeMillis() - 1000;
-            Look.main(() -> Look.call(jb, "startSharePicture"));
+            Look.call(jb, "startSharePicture");
             File[] png = {null};
             for (int i = 0; i < 60 && png[0] == null; i++) { Look.sleep(1000); png[0] = newest(Look.app().getCacheDir(), since); }
             if (png[0] == null) throw new AssertionError("no picture was made");

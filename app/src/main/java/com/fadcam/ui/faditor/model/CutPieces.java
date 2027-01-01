@@ -141,6 +141,7 @@ final class CutPieces extends SoundCutRipple {
     @NonNull
     private List<Clip> filmedWith(@NonNull Timeline tl) {
         List<Clip> laid = new ArrayList<>();
+        if (tl.trying) return laid;
         for (Clip pip : new ArrayList<>(tl.getOverlayClips())) {
             Cut c = cuts.get(pip.getLinkedClipId());
             if (c == null) continue;
@@ -230,7 +231,7 @@ final class CutPieces extends SoundCutRipple {
         Map<AudioCrossfade, long[]> fades = new HashMap<>();
         for (AudioCrossfade x : tl.getAudioCrossfades()) if (FadesAlong.freeOfFilm(tl, x)) fades.put(x, new long[]{x.getStartMs(), x.getEndMs()});
         List<Clip> pictures = new ArrayList<>(filmedWith(tl));
-        if (!along.isEmpty()) {
+        if (!along.isEmpty() && !tl.trying) {
             List<long[]> gone = gone();
             free.addAll(soundsAlong(tl, along, gone));
             pictures.addAll(picturesAlong(tl, along, gone));

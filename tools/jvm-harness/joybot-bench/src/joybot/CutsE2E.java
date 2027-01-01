@@ -393,6 +393,39 @@ public final class CutsE2E {
                 pieces + " pieces, then " + tl.getOverlayClips().size() + " from " + c.getInPointMs() + " at " + c.getOverlayStartMs());
     }
 
+    /**
+     * Clean where the clip is cut up by itself (the editor's applySilenceCuts): nothing follows a cut, or the clip repeats. The webcam is
+     * left whole, as the notice says, or cut along, and then the notice doesn't say so; one Undo and it is as it was, Redo the same again.
+     */
+    private static void cleanByItself(String name, boolean gap) {
+        layers(1f);
+        Timeline tl = st.load(PID).getTimeline();
+        if (gap) tl.setRippleMode("gap"); else tl.getClip(0).setLoopAfterMs(5000);
+        Clip film = tl.getClip(0), cam = tl.getOverlayClips().get(0);
+        List<long[]> keep = new ArrayList<>();
+        long from = 0;
+        for (long[] c : cuts(false)) { keep.add(new long[]{from, c[0]}); from = c[1]; }
+        keep.add(new long[]{from, LONG});
+        Map<String, Long> before = tl.beginStructural();
+        com.fadcam.ui.faditor.undo.EditActions.ReplaceClipsAction a = new com.fadcam.ui.faditor.undo.EditActions.ReplaceClipsAction(tl, 0, film,
+                com.fadcam.ui.faditor.undo.EditActions.ReplaceClipsAction.pieces(film, keep));
+        boolean says = com.fadcam.ui.faditor.audio.PipsAlong.leftBehind(tl, film, keep);
+        a.execute();
+        com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+        int cut = tl.getOverlayClips().size();
+        check(name + ": the notice says what was done", cut == (says ? 1 : 6) && says == gap && (cut > 1 || tl.getOverlayClips().get(0) == cam), cut + " pieces, and it says left behind: " + says);
+        String whole = cam.getInPointMs() + "-" + cam.getOutPointMs() + " at " + cam.getOverlayStartMs();
+        before = tl.beginStructural();
+        a.undo();
+        com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+        check(name + ": one Undo, the webcam is one with the film again", tl.getOverlayClips().size() == 1 && tl.getOverlayClips().get(0) == cam && whole.equals("0-" + LONG + " at 0")
+                && tl.findLinkedClip(film) == cam && tl.findLinkedClip(cam) == film, tl.getOverlayClips().size() + " pieces, " + whole + ", one with the film: " + (tl.findLinkedClip(cam) == film));
+        before = tl.beginStructural();
+        a.execute();
+        com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+        check(name + ": Redo, and it is as it was cut", tl.getOverlayClips().size() == cut, tl.getOverlayClips().size() + " pieces, not " + cut);
+    }
+
     private static void asByHand(String what, float speed, long[][] cuts) {
         Map<String, String> hand = byHand(speed, cuts);
         for (boolean one : new boolean[]{true, false}) {
@@ -599,6 +632,8 @@ public final class CutsE2E {
             asByHand("five cuts from the beginning" + with + " at speed 2", 2f, cuts(true));
             inStep("five cuts" + with);
             cleanUndone("five cuts" + with);
+            cleanByItself("Clean where nothing follows" + with, true);
+            cleanByItself("Clean of a clip that repeats" + with, false);
         }
         webcam = 5;
         inStep("five cuts, with a silent webcam that ends at 17 s");

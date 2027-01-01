@@ -235,7 +235,7 @@ public final class StateWalkWebcamTest {
             });
             h.look.step("2-and-it-is-so", () -> {
                 if (h.steps() != before + 1) throw new AssertionError((h.steps() - before) + " steps");
-                long off = apart("after the cut", h.preview(MOMENTS[2] - 1000, "2-cut"));
+                long off = apart("after the cut", shown("2-cut", MOMENTS[2] - 1000));
                 if (Math.abs(off) < 500) throw new AssertionError("it is in step: " + off + " ms");
             });
             h.look.step("3-one-undo-brings-both-back", () -> {

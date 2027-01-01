@@ -2556,6 +2556,9 @@ public class Timeline {
         return before;
     }
 
+    /** While {@link RippleAnswer} works out the other answer: things are moved only, nothing is cut, as only places can be put back. */
+    boolean trying;
+
     /** Within an open bracket: film was taken out of this clip, be it at its start or its end. That is a cut, not a trim ({@link CutPieces}). */
     public void filmTakenOut(@NonNull String clipId) { takenFrom.add(clipId); }
 

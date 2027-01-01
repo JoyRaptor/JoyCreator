@@ -116,8 +116,8 @@ public final class StateWalkHealNearTest {
             h.film(1);
             press("4-in-beside-the-cut", CUT + 100, false);
             h.undoTo(cut);
-            // Out: 200 ms are less than a finger can tell; beyond 250 ms it is a cut all the same.
-            zoom(false, 60);
+            // Out: 200 ms are less than a finger can tell; beyond 250 ms it is a cut all the same, though 8 dp are more than 300 ms.
+            zoom(false, 39);
             h.film(0);
             press("5-out-on-the-cut", CUT, true);
             h.undoTo(cut);
@@ -125,7 +125,7 @@ public final class StateWalkHealNearTest {
             press("6-out-a-hair-beside-it", CUT + 200, true);
             h.undoTo(cut);
             h.film(1);
-            press("7-out-and-not-near", CUT + 400, false);
+            press("7-out-and-not-near", CUT + 300, false);
         });
     }
 
@@ -150,7 +150,7 @@ public final class StateWalkHealNearTest {
             says("3-in", 100, false);
             h.playhead(CUT + 200);
             says("4-in-further-off", 200, false);
-            zoom(false, 60);
+            zoom(false, 39);
             says("5-out", 200, true);
         });
     }

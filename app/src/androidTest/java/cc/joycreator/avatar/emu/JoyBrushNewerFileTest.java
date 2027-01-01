@@ -138,8 +138,10 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         back();
         check(Emu.find("=Leave anyway", 60_000) != null, "Back asks");
         look("1-back");
-        check(Emu.find("A newer Joy Creator saved this drawing", 1000) != null, "and says what is the matter");
-        check(Emu.find("free some room", 1000) == null, "and gives no advice that cannot help");
+        android.view.accessibility.AccessibilityNodeInfo asked = Emu.find("If you leave, they are lost", 3000);
+        String said = asked == null ? "" : String.valueOf(asked.getText());
+        check(said.contains("A newer Joy Creator saved this drawing"), "and says what is the matter: " + said);
+        check(!said.contains("free some room"), "and gives no advice that cannot help");
         check(Emu.find("=Save a copy", 3000) != null, "it offers a copy");
         Emu.clickText("=Stay", 10_000);
         Emu.sleep(1500);
@@ -152,32 +154,17 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         end();
     }
 
-    /** {@code to} gets {@code from} with one letter of its name another: the same size and date, as if made in the same second elsewhere. */
+    /** {@code to} gets {@code from}, its last entry dated otherwise: a whole drawing of the same size, as if made in the same second elsewhere. */
     private static void othersTwin(File from, File to) throws Exception {
-        for (int pad = -1; pad < 200; pad++) {
-            try (ZipFile zip = new ZipFile(from); ZipOutputStream out = new ZipOutputStream(new FileOutputStream(to))) {
-                out.setLevel(9);
-                if (pad >= 0) out.setComment(new String(new char[pad]).replace((char) 0, (char) 46));
-                for (ZipEntry e : Collections.list(zip.entries())) {
-                    byte[] b = all(zip.getInputStream(e));
-                    if (e.getName().equals("document.json"))
-                        b = new String(b, StandardCharsets.UTF_8).replaceFirst("\"name\": \"[^\"]", "\"name\": \"Q").getBytes(StandardCharsets.UTF_8);
-                    ZipEntry put = new ZipEntry(e.getName());
-                    if (e.getMethod() == ZipEntry.STORED) {
-                        put.setMethod(ZipEntry.STORED);
-                        put.setSize(e.getSize());
-                        put.setCompressedSize(e.getSize());
-                        put.setCrc(e.getCrc());
-                    }
-                    out.putNextEntry(put);
-                    out.write(b);
-                    out.closeEntry();
-                }
-            }
-            if (to.length() >= from.length()) break;
-        }
-        check0(to.length() == from.length() && to.setLastModified(from.lastModified()) && to.lastModified() == from.lastModified(),
-            "the other file has the size and date of ours: " + to.length() + " and " + from.length());
+        byte[] b = Files.readAllBytes(from.toPath());
+        int at = b.length - 4;
+        while (at >= 0 && !(b[at] == 0x50 && b[at + 1] == 0x4b && b[at + 2] == 1 && b[at + 3] == 2)) at--;   // in the zip's list of contents
+        check0(at >= 0, "the drawing is a zip");
+        b[at + 12] ^= 1;
+        Files.write(to.toPath(), b);
+        try (ZipFile whole = new ZipFile(to)) { check0(whole.size() > 0, "the other file is whole"); }
+        check0(to.setLastModified(from.lastModified()) && to.length() == from.length() && to.lastModified() == from.lastModified(),
+                "the other file has the size and date of ours");
     }
 
     private static void check0(boolean ok, String what) { if (!ok) throw new AssertionError(what); }

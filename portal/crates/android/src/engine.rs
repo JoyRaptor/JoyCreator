@@ -350,6 +350,7 @@ mod tests {
         top: PathBuf,
         allowed: AtomicBool,
         changed: Mutex<Vec<PathBuf>>,
+        shared: Mutex<Vec<PathBuf>>,
     }
 
     impl Files for Storage {
@@ -361,6 +362,10 @@ mod tests {
         }
         fn open(&self, path: &Path) -> bool {
             path.extension().is_some_and(|e| e == "txt")
+        }
+        fn share(&self, paths: &[PathBuf]) -> Option<bool> {
+            self.shared.lock().unwrap().extend_from_slice(paths);
+            Some(true)
         }
         fn changed(&self, paths: &[PathBuf]) {
             self.changed.lock().unwrap().extend_from_slice(paths);
@@ -380,7 +385,7 @@ mod tests {
         std::fs::write(&photo, "photo").unwrap();
         std::fs::write(&note, "note").unwrap();
         std::fs::write(top.join("Android/data/other.app/secret.txt"), "no").unwrap();
-        let storage = Arc::new(Storage { top: top.clone(), allowed: AtomicBool::new(false), changed: Mutex::default() });
+        let storage = Arc::new(Storage { top: top.clone(), allowed: AtomicBool::new(false), changed: Mutex::default(), shared: Mutex::default() });
         slot.set_files(storage.clone());
         assert_eq!(start(&slot, dir.path(), &vault), "");
         let ask = |cmd: &str, args: serde_json::Value| -> serde_json::Value {
@@ -401,7 +406,7 @@ mod tests {
         recent.sort();
         assert_eq!((names(&home["folders"]), recent), (vec!["Internal storage".into()], vec!["a.jpg".into(), "note.txt".into()]));
         let can: Vec<&str> = home["can"].as_array().unwrap().iter().filter_map(|c| c.as_str()).collect();
-        assert_eq!(can, ["move", "copy", "rename", "new_folder", "undo", "fetch", "bin", "deleted", "open"]);
+        assert_eq!(can, ["move", "copy", "rename", "new_folder", "undo", "fetch", "bin", "deleted", "open", "share"]);
         let android = top.join("Android");
         assert_eq!(names(&ask("files_list", json!({"path": android}))["data"]["folders"]), ["media"]);
         assert_eq!(ask("files_list", json!({"path": android.join("data")}))["ok"], false);
@@ -419,6 +424,15 @@ mod tests {
 
         assert_eq!(ask("files_open", json!({"path": note}))["ok"], true);
         assert_eq!(ask("files_open", json!({"path": photo}))["error"], "No program is set up to open that");
+
+        // Shared from where it lies; other apps' folders and the engine's own never.
+        let secret = top.join("Android/data/other.app/secret.txt");
+        for no in [&secret, &dir.path().join("data/local-port"), &android] {
+            assert_eq!(ask("app_share_files", json!({"files": [note, no]}))["ok"], false, "{no:?}");
+        }
+        assert!(storage.shared.lock().unwrap().is_empty());
+        assert_eq!(ask("app_share_files", json!({"files": [note, photo]}))["data"]["shared"], true);
+        assert_eq!(*storage.shared.lock().unwrap(), [note.clone(), photo.clone()]);
 
         // For good, when he says so: only that one, and only out of the bin.
         ask("files_bin", json!({"items": [photo]}));

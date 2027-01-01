@@ -23,6 +23,7 @@ pub mod places;
 pub mod preview;
 pub mod put;
 pub mod shape;
+mod share;
 mod watch;
 
 use disk::{Disk, RealDisk};
@@ -34,7 +35,7 @@ use preview::{Cache, Maker, Want};
 use put::{How, Report, Run, Work};
 use serde_json::{Value, json};
 use shape::Shape;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
@@ -90,6 +91,8 @@ struct Inner {
     tickets: Mutex<HashMap<String, (Vec<PathBuf>, i64)>>,
     /// The folders a page shows now, looked at again and again.
     watch: Mutex<watch::Watch>,
+    /// Folders of the program's own, each lent to one job that fetches things to share.
+    lent: Mutex<HashSet<PathBuf>>,
 }
 
 /// Why a folder of the system, or one around it, stays where it is.
@@ -198,6 +201,7 @@ impl Explore {
                 running: Mutex::default(),
                 tickets: Mutex::default(),
                 watch: Mutex::default(),
+                lent: Mutex::default(),
             }),
         }
     }
@@ -730,6 +734,9 @@ impl Inner {
             }
             if shell.opens() {
                 can.push("open");
+            }
+            if shell.shares() {
+                can.push("share");
             }
         }
         can

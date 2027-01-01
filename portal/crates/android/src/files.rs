@@ -16,6 +16,8 @@ pub trait Files: Send + Sync {
     fn picture(&self, path: &Path, side: u16) -> Option<Vec<u8>>;
     /// Opens it in the app he has for it. `false`: there is none.
     fn open(&self, path: &Path) -> bool;
+    /// Opens Android's share sheet with them. `None`: it could not; `false`: he is not looking at the app.
+    fn share(&self, paths: &[PathBuf]) -> Option<bool>;
     /// These came, went or changed.
     fn changed(&self, paths: &[PathBuf]);
 }
@@ -67,6 +69,12 @@ impl FileShell for Shell {
     fn open(&self, path: &Path) -> io::Result<()> {
         // Not found: no app for it, which is what the page then says.
         self.files.open(path).then_some(()).ok_or_else(|| io::ErrorKind::NotFound.into())
+    }
+    fn shares(&self) -> bool {
+        true
+    }
+    fn share(&self, paths: &[PathBuf]) -> io::Result<bool> {
+        self.files.share(paths).ok_or_else(|| io::ErrorKind::Other.into())
     }
     fn windows(&self) -> bool {
         false

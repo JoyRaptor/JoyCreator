@@ -171,6 +171,7 @@ pub(crate) fn mind_bin(inner: &Arc<Inner>) {
             }
             std::thread::sleep(std::time::Duration::from_millis(500));
         }
+        crate::sharing::sweep(inner, std::time::SystemTime::now());
         if !inner.host.file_shell().is_some_and(|s| s.own_bin().is_some()) {
             return;
         }
@@ -246,6 +247,9 @@ fn reaches(inner: &Inner, args: &Value, answer: &mut Value) {
 
 /// `None`: not a command of the explorer's.
 pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
+    if cmd == "app_share_files" {
+        return Some(crate::sharing::command(inner, args));
+    }
     if !cmd.starts_with("files_") {
         return None;
     }

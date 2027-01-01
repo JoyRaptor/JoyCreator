@@ -751,6 +751,8 @@ be done is in `can` of `files_home`, and a page offers only that.
 | `files_undo {undo}` | One step back for the whole job, on both devices, both tries of one that was carried on. Answers `{back, stayed}`. "cannot be reached right now" in the error: it may be tried later |
 | `files_unfinished {seen?: [id]}` | What closing the app cut: `[{id, what, first, count, to, from?, undo?, again}]`. Those in `seen` are not told any more. `from: {device}` when it was to come from there |
 | `files_again {id}` | Carries such a job on: the same kind, every refusal and comparing of the first time, nothing that has arrived is sent twice. Answers as `files_put`, with a new job; the old one can then be neither carried on nor taken back by itself |
+| `app_share_files {files}` | The system's share sheet with these files, paths or `{device, path}`, up to 500, all of one other device at most. Files only, and one that may not be shown stops all. Files here: `{shared: true}` once the sheet is open. Files of another device: `{job}` at once; they are fetched, and the sheet opens by itself at the end if he is still in the app. Nothing leaves before he taps in the sheet |
+| `app_share_files {job}` | The sheet for what that job fetched, when he was somewhere else at its end, or once more: for a day, or until Joy Portal is started anew |
 | `files_deleted {sort?: "size"}` | Recently deleted: `{items, count, bytes, as_of}`, the last first, or the largest. Each with `until`: when it goes by itself (ms) |
 | `files_restore {items: [id]}` | Back to where each lay |
 | `files_empty {items: [id]}` or `{all: true, as_of}` | **Gone for good, no way back: a page asks once before.** `all` is what was there at `as_of`. Answers `{gone, bytes, failed}` |
@@ -758,8 +760,8 @@ be done is in `can` of `files_home`, and a page offers only that.
 
 `can` of this device: `move`, `copy`, `rename`, `new_folder`, `undo`, `bin`, `deleted` (a bin of our own, which the calls
 above are for; Windows has its own), `open`, `link`, `drag`, `fetch` (things of another device can come into a folder
-here). `can` of another device: `copy` (things can be put there), `copy_out`, `move_out` (things can come from there; a
-move only where it has a bin).
+here), `share`. `can` of another device: `copy` (things can be put there), `copy_out`, `move_out` (things can come from there; a
+move only where it has a bin), `share`. Where `share` is missing, as on Windows, a page leaves the button out.
 
 `unfinished[].again` is false while the other device is away or no longer his, and when none of the things is there any
 more. Things on another device are not looked at for this: `files_again` then says it.
@@ -767,6 +769,7 @@ more. Things on another device are not looked at for this: `files_again` then sa
 | Event | When |
 |---|---|
 | `files_job {job, what, from?, to, name, done, total, state}` | While it goes, and once at its end. `state` is `moving` until then: `done`, `stopped` or `failed`, with `count`, `kept_both`, `failed: [{path, why}]`, `undo?`, and `again?`: the id for `files_again` when the other device was lost |
+| `files_job {job, what: "share", from, name, done, total, state}` | The same for files fetched to be shared; `files_cancel` stops it. No `undo`, no `again`: nothing of his was changed. `done` comes with `shared`: `true`, the sheet is open; `false`, he was not in the app, so the page offers the button for `{job}`. One file that does not arrive, and nothing is shared (`failed`). What was fetched is let go after a day |
 | `files_changed {device, path}` | What is in that folder is not what it was; an empty path: anywhere on that device |
 | `files_emptied {old?, room?}` | Something went out of Recently deleted by itself, each `{count, bytes}`: after 30 days, or the oldest because room was short (never what was deleted within the last day). The same is in `files_home.emptied` until `files_emptied_seen` |
 | `files_preview_ready {device, path, side, …}` | The small picture that `files_preview` said to wait for |

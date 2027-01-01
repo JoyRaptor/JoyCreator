@@ -118,6 +118,8 @@ pub(crate) struct Far {
     given: HashMap<(DeviceId, String), (Value, Instant)>,
     /// Offers he stopped here: nothing more of them is fetched.
     quit: HashSet<String>,
+    /// What is fetched to be shared.
+    pub(crate) shares: crate::sharing::Shares,
     /// Small pictures asked for; the one asked last is fetched first.
     pictures: Vec<Picture>,
     painters: usize,
@@ -596,7 +598,7 @@ pub(crate) fn mark_again(inner: &Inner, unfinished: &mut Value) {
 }
 
 /// The other device a path or a call names.
-fn named(inner: &Inner, v: &Value) -> Option<Result<DeviceId, String>> {
+pub(crate) fn named(inner: &Inner, v: &Value) -> Option<Result<DeviceId, String>> {
     let id = v["device"].as_str().filter(|d| *d != "here" && *d != hex(&inner.me.0))?;
     let known = unhex::<32>(id).map(DeviceId).filter(|id| inner.peer(id).is_some());
     Some(known.ok_or_else(|| "That device is not paired.".into()).and_then(|id| {
@@ -646,6 +648,17 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
                 .or_else(|no| match no {
                     No::Cut if here(inner, of) => words(inner, of, &what),
                     no => Err(no),
+                })
+                .map(|mut found| {
+                    // What can come from there can be shared from here, where there is a sheet for it.
+                    if cmd == "files_home"
+                        && let Some(can) = found["can"].as_array_mut()
+                        && can.contains(&json!("copy_out"))
+                        && crate::explore::explorer(inner).shares()
+                    {
+                        can.push("share".into());
+                    }
+                    found
                 })
                 .map_err(No::words)
         }
@@ -726,6 +739,15 @@ fn fetch_picture(inner: &Arc<Inner>, p: &Picture) -> Option<Value> {
     explore.keep_picture(&key, &Made { form: "picture".into(), ext: ext.into(), bytes, more: Value::Null })
 }
 
+/// An error in his words while that device is away; it is called then.
+pub(crate) fn reachable(inner: &Inner, of: DeviceId) -> Result<(), String> {
+    if here(inner, of) {
+        return Ok(());
+    }
+    inner.nudge(of);
+    Err(No::Cut.words())
+}
+
 /// Things of another device into a folder here. That device does it, by the same way and with the same care as if it was
 /// asked for over there; this one keeps the job, tells how it goes, and can stop it and take it back.
 fn fetch(inner: &Arc<Inner>, of: DeviceId, args: &Value) -> Result<Value, String> {
@@ -759,7 +781,7 @@ fn fetch_again(inner: &Arc<Inner>, of: DeviceId, id: &str) -> Result<Value, Stri
     bring(inner, of, wanted, &from, far)
 }
 
-fn bring(inner: &Arc<Inner>, of: DeviceId, wanted: Wanted, from: &[String], again: Option<String>) -> Result<Value, String> {
+pub(crate) fn bring(inner: &Arc<Inner>, of: DeviceId, wanted: Wanted, from: &[String], again: Option<String>) -> Result<Value, String> {
     let explore = crate::explore::explorer(inner);
     let what = json!({"do": "give", "key": wanted.id, "from": from, "how": wanted.how(), "to": wanted.to, "again": again});
     let said = match words(inner, of, &what) {
@@ -836,6 +858,9 @@ fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
                     explore.wanted_over(wanted, now["state"].as_str().unwrap_or("failed"), left);
                     inner.emit("files_changed", json!({"device": from, "path": ""}));
                 }
+                if wanted.lent() {
+                    crate::sharing::told(inner, wanted, &mut now);
+                }
                 inner.emit("files_job", now);
                 if over {
                     return;
@@ -871,6 +896,9 @@ fn follow(inner: &Arc<Inner>, of: DeviceId, wanted: &Wanted, said: &Value) {
     }
     if !wanted.stopped() {
         told["again"] = wanted.id.as_str().into();
+    }
+    if wanted.lent() {
+        crate::sharing::told(inner, wanted, &mut told);
     }
     inner.emit("files_job", told);
 }

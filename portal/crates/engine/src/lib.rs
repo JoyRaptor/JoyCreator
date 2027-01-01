@@ -32,6 +32,7 @@ mod remote;
 mod dropping;
 mod explore;
 mod filesfar;
+mod sharing;
 mod feel;
 mod lockfar;
 mod facts;

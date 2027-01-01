@@ -1,6 +1,8 @@
 package cc.joycreator.portal;
 
+import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -9,6 +11,7 @@ import android.graphics.Canvas;
 import android.media.MediaMetadataRetriever;
 import android.media.MediaScannerConnection;
 import android.media.ThumbnailUtils;
+import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.storage.StorageManager;
@@ -32,13 +35,16 @@ import java.util.Locale;
 
 /**
  * What only Android can do for the file pages: say where this phone's storage is, make a small picture, open a file in
- * another app, tell the gallery. The engine calls it by name, on its own threads. Everything else about files (lists,
+ * another app, open the share sheet, tell the gallery. The engine calls it by name, on its own threads. Everything else about files (lists,
  * copying, the bin, which folders stay shut) is the engine's, the same as on the computer.
  */
 @Keep
 final class PortalOwnFiles {
 
     private static final long KEEP_MS = 3_000;
+
+    /** What {@link #share} says; the engine knows these numbers. */
+    static final int NOT = 0, OPENED = 1, NOT_IN_FRONT = 2;
 
     private final Context app;
     private String[] volumes = {};
@@ -145,7 +151,7 @@ final class PortalOwnFiles {
     public boolean open(String path) {
         try {
             Intent view = new Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(FileProvider.getUriForFile(app, app.getPackageName() + ".provider", new File(path)), type(path))
+                    .setDataAndType(uri(path), type(path))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             app.startActivity(view);
             return true;
@@ -153,6 +159,53 @@ final class PortalOwnFiles {
             FLog.w("Portal", "a file was not opened: " + e.getClass().getSimpleName());
             return false;
         }
+    }
+
+    /**
+     * Android's share sheet with these files. The engine has looked at each path: the provider itself would serve any.
+     * Only the app he picks there may read them, and only these. After a long fetch he may be somewhere else: then no
+     * sheet jumps at him, and the page offers it when he is back.
+     */
+    @Keep
+    public int share(String[] paths) {
+        ActivityManager.RunningAppProcessInfo me = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(me);
+        if (me.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return NOT_IN_FRONT;
+        if (paths.length == 0) return NOT;
+        try {
+            ArrayList<Uri> all = new ArrayList<>();
+            ClipData clip = null;
+            String type = null;
+            for (String path : paths) {
+                Uri uri = uri(path);
+                all.add(uri);
+                type = type == null ? type(path) : common(type, type(path));
+                if (clip == null) clip = ClipData.newRawUri(null, uri);
+                else clip.addItem(new ClipData.Item(uri));
+            }
+            Intent send = new Intent(all.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE).setType(type)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (all.size() == 1) send.putExtra(Intent.EXTRA_STREAM, all.get(0));
+            else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, all);
+            send.setClipData(clip);                      // the permission goes with this
+            app.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return OPENED;
+        } catch (RuntimeException e) {
+            FLog.w("Portal", "nothing was shared: " + e.getClass().getSimpleName());
+            return NOT;
+        }
+    }
+
+    /** What is true of both, so that the sheet shows the apps that take all of them. */
+    @NonNull
+    static String common(String a, String b) {
+        if (a.equals(b)) return a;
+        String major = a.substring(0, a.indexOf('/') + 1);
+        return b.startsWith(major) && !major.startsWith("*") ? major + "*" : "*/*";
+    }
+
+    private Uri uri(String path) {
+        return FileProvider.getUriForFile(app, app.getPackageName() + ".provider", new File(path));
     }
 
     /** These came, went or changed: without this the gallery shows what is gone and misses what is new. */

@@ -303,9 +303,15 @@ pub struct Wanted {
     work: Arc<Work>,
     /// The job that is carried on with this one.
     old: Option<String>,
+    lent: bool,
 }
 
 impl Wanted {
+    /// It goes to a folder of the program's own ([`Explore::lend`]): he is told of it as sharing.
+    pub fn lent(&self) -> bool {
+        self.lent
+    }
+
     /// The word for what is done.
     pub fn how(&self) -> &'static str {
         self.how.word()
@@ -864,7 +870,7 @@ impl Explore {
         if from.is_empty() || from.len() > crate::list::PAGE {
             return Err("That is too many at once, or none".into());
         }
-        let (dest, _) = read(&inner.places).resolve(&*inner.disk, &crate::path_of(&args["to"]))?;
+        let (dest, lent) = inner.landing(&crate::path_of(&args["to"]))?;
         if !inner.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
             return Err("That is not a folder".into());
         }
@@ -879,6 +885,10 @@ impl Explore {
             of: Some(device.into()),
         };
         put::about(&work, &id, &about)?;
+        if lent {
+            // What was only to be shared is not carried on after a new start, and he is not asked about it.
+            put::note(&work, &id, "told")?;
+        }
         lock(&inner.running).insert(id.clone(), stop.clone());
         Ok(Wanted {
             id,
@@ -887,6 +897,7 @@ impl Explore {
             stop,
             work,
             old: None,
+            lent,
         })
     }
 
@@ -916,6 +927,10 @@ impl Explore {
 
     /// The other device's job for it is known: from now on it can be taken back.
     pub fn wanted_taken(&self, wanted: &Wanted, device: &str, job: &str) -> Result<(), Fault> {
+        if wanted.lent {
+            // Nothing of his was changed, and what is only to be shared never goes into his bin.
+            return Ok(());
+        }
         put::add_far(&wanted.work, &wanted.id, device, job)?;
         if let Some(old) = &wanted.old {
             put::went_on(&wanted.work, old, &wanted.id);
@@ -971,7 +986,10 @@ impl Explore {
         if sizes.is_empty() || sizes.len() > crate::list::PAGE {
             return Err("That is too many at once".into());
         }
-        let (dest, _) = read(&inner.places).resolve(&*inner.disk, to)?;
+        let (dest, lent) = inner.landing(to)?;
+        if lent && (again.is_some() || sizes.iter().any(Option::is_none)) {
+            return Err("Only files can be shared, not folders".into());
+        }
         if !inner.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
             return Err("That is not a folder".into());
         }
@@ -1012,7 +1030,9 @@ impl Explore {
         std::thread::spawn(move || {
             let report = fetch(&inner, &work, &job, &dest, &sizes, &gone, &source, &stop);
             lock(&inner.running).remove(&job);
-            inner.changed(&dest);
+            if !lent {
+                inner.changed(&dest);
+            }
             source.done(report);
         });
         Ok(id)

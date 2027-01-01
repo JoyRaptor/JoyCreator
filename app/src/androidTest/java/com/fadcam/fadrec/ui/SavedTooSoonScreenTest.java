@@ -97,9 +97,30 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
 
     /** The storage stands still for longer than the recorder waits, and then it writes everything: nothing of the film may go. */
     @Test public void o_stuckAndThenItWritesEverything() throws Exception {
+        toScreen();
+        int clock = stuck();
+        stoodStill("the screen");
+        whole("the screen, stuck", mineToo(), clock);
+    }
+
+    /** The same with a film in a folder that the person chose, as on a card. */
+    @Test public void p_stuckInAChosenFolder() throws Exception {
+        androidx.documentfile.provider.DocumentFile root = chosenFolder();
+        java.util.List<android.net.Uri> there = PressWaitsTest.films(root);
+        try {
+            icon();
+            until("the app is back", 15_000, () -> HoverRig.main(() -> activity().hasWindowFocus()));
+            toScreen();
+            stoodStillIn(root, there, stuck());
+        } finally {
+            prefs.setCustomStorageUri(null);
+        }
+    }
+
+    /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */
+    private int stuck() throws Exception {
         prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
         prefs.setScreenRecordingMuted(false);
-        toScreen();
         hit(R.id.capture_record);
         until("its file line", 30_000, () -> prefs.isScreenRecordingInProgress() && line(work(ScreenRecordingService.class), 6) != null);
         standsStill(line(work(ScreenRecordingService.class), 6), -1);
@@ -108,7 +129,6 @@ public final class SavedTooSoonScreenTest extends SavedTooSoonCase {
         int clock = clock();
         stopped = SystemClock.elapsedRealtime();
         hit(R.id.capture_record);
-        stoodStill("the screen");
-        whole("the screen, stuck", mineToo(), clock);
+        return clock;
     }
 }

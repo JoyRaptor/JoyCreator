@@ -505,6 +505,96 @@ public final class SoundWalkBlendTest {
         }
     }
 
+    /** The same film with half as many pixels each way. */
+    private static File small(SoundWalkRig w, File film, String name) throws Exception {
+        File to = new File(w.app.getFilesDir(), name);
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Exception> bad = new AtomicReference<>();
+        SoundWalkRig.ui(() -> {
+            androidx.media3.transformer.EditedMediaItem item = new androidx.media3.transformer.EditedMediaItem.Builder(
+                    androidx.media3.common.MediaItem.fromUri(Uri.fromFile(film))).setEffects(new androidx.media3.transformer.Effects(
+                    java.util.Collections.emptyList(), java.util.Collections.singletonList(androidx.media3.effect.Presentation.createForHeight(180)))).build();
+            new androidx.media3.transformer.Transformer.Builder(w.app).addListener(new androidx.media3.transformer.Transformer.Listener() {
+                @Override public void onCompleted(@NonNull androidx.media3.transformer.Composition c, @NonNull ExportResult r) { done.countDown(); }
+                @Override public void onError(@NonNull androidx.media3.transformer.Composition c, @NonNull ExportResult r,
+                                              @NonNull androidx.media3.transformer.ExportException e) { bad.set(e); done.countDown(); }
+            }).build().start(item, to.getAbsolutePath());
+            return null;
+        });
+        if (!done.await(180, TimeUnit.SECONDS)) throw new AssertionError("the small film was not made in time");
+        if (bad.get() != null) throw bad.get();
+        return to;
+    }
+
+    private static String ms(double v) { return Double.isNaN(v) ? "-" : String.format(Locale.US, "%+.0f", v); }
+
+    /**
+     * How far from the playhead, at the same moment: the picture drawn of the first film, the picture drawn of the second, the second
+     * clip's sound, and a sound of a lane that starts inside the blend (at 5 s), which the app plays by other code.
+     */
+    private void inStep(SoundWalkRig w, String what, File a, File b, Transition.Type type) throws Exception {
+        FaditorProject p = project(w, 0, clip(a, 0, 7000, 1f), clip(b, 1000, 8000, 1f));
+        p.getTimeline().addTransition(new Transition(type, 4000, 0));
+        p.getTimeline().getAudioClips().get(0).setOffsetMs(5000);
+        w.open(p);
+        w.goTo(1);
+        Emu.sleep(1500);
+        java.util.concurrent.atomic.AtomicLong drawn = new java.util.concurrent.atomic.AtomicLong(-1);
+        Player[] tapped = new Player[1];
+        StringBuilder s = new StringBuilder();
+        List<Double> sounds = new ArrayList<>();
+        w.tap(R.id.btn_play_pause);
+        long end = SystemClock.uptimeMillis() + 60_000, began = SystemClock.uptimeMillis();
+        double at = 0;
+        while (SystemClock.uptimeMillis() < end && at < 7.5) {
+            at = SoundWalkRig.ui(() -> {
+                double head = w.strip().getPlayheadPositionMs();
+                androidx.media3.exoplayer.ExoPlayer film = (androidx.media3.exoplayer.ExoPlayer) SoundWalkRig.get(SoundWalkRig.get(w.a, "playerManager"), "player");
+                androidx.media3.exoplayer.ExoPlayer next = (androidx.media3.exoplayer.ExoPlayer) SoundWalkRig.get(w.a, "glTransitionNextPlayer");
+                if (next != null && next != tapped[0]) {
+                    tapped[0] = next;
+                    drawn.set(-1);
+                    next.setVideoFrameMetadataListener((us, releaseNs, format, media) -> drawn.set(us / 1000));
+                }
+                if (head > 2900 && head < 7000) {
+                    com.fadcam.ui.faditor.player.DrawnFrame tap = com.fadcam.ui.faditor.player.DrawnFrame.peek(film);
+                    long one = tap == null ? -1 : tap.positionMs(film);
+                    Player second = headPlayer(w);
+                    double sound = second != null && second.isPlaying() ? ((AudioClipPreviewPlayer) SoundWalkRig.get(SoundWalkRig.get(w.a, "blendHead"),
+                            "player")).getCurrentPosition() - 1000 - (head - 3000) : Double.NaN;
+                    double picture = next != null && drawn.get() >= 0 ? drawn.get() - 1000 - (head - 3000) : Double.NaN, lane = Double.NaN;
+                    List<?> lanes = (List<?>) SoundWalkRig.get(w.a, "audioPlayers");
+                    if (!lanes.isEmpty() && lanes.get(0) != null && ((com.fadcam.ui.faditor.audio.live.LanePlayer) lanes.get(0)).isPlaying())
+                        lane = ((com.fadcam.ui.faditor.audio.live.LanePlayer) lanes.get(0)).getCurrentPosition() - (head - 5000);
+                    if (!Double.isNaN(sound)) sounds.add(sound);
+                    s.append(String.format(Locale.US, " %.2f s (clock %d): %s/%s/%s/%s;", head / 1000, SystemClock.uptimeMillis() - began,
+                            one < 0 ? "-" : ms(one - head), ms(picture), ms(sound), ms(lane)));
+                }
+                if (head >= 7500) w.a.findViewById(R.id.btn_play_pause).performClick();
+                return head / 1000;
+            });
+            SystemClock.sleep(60);
+        }
+        w.say("INFO  " + w.walk + ": " + what + ", ms from the playhead: first picture/second picture/second sound/lane's sound:" + s);
+        w.check(!sounds.isEmpty(), what + ": the second clip's sound played");
+        SoundWalkRig.ui(() -> { w.a.finish(); return null; });   // its players go before the next one opens
+        Emu.sleep(3000);
+    }
+
+    @Test public void inStep() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-step");
+        w.project();
+        File a = heard(w, "a", A, false), b = heard(w, "b", B, false);
+        File as = small(w, a, "TEST_blend_a_small.mp4"), bs = small(w, b, "TEST_blend_b_small.mp4");
+        try {
+            w.step("dissolve, 640x360", () -> inStep(w, "dissolve, 640x360", a, b, Transition.Type.CROSS_DISSOLVE));
+            w.step("dissolve, 320x180", () -> inStep(w, "dissolve, 320x180", as, bs, Transition.Type.CROSS_DISSOLVE));
+            w.step("wipe, 640x360", () -> inStep(w, "wipe, 640x360", a, b, Transition.Type.WIPE_LEFT));
+            w.step("wipe, 320x180", () -> inStep(w, "wipe, 320x180", as, bs, Transition.Type.WIPE_LEFT));
+        } finally {
+            w.end();
+        }
+    }
     @Test public void previewFromAPicture() throws Exception {
         SoundWalkRig w = new SoundWalkRig("blend-preview-picture");
         w.project();

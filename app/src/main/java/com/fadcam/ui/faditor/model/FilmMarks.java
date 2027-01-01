@@ -20,8 +20,8 @@ import java.util.Set;
  * <p>A mark goes with the film clip under it, by the layers' rule ({@link MovedStarts}), and stays on its moment through a new
  * speed. Beyond that rule, because a mark names a moment and not a thing: one whose film was cut away lands on the seam; a
  * region's two ends go each with their own film, its end by the last moment inside it, so a region that ends on a seam does not
- * grow into what is put in after it; and a region that lost all its film goes with it. A trim of a clip's own START moves no
- * mark, as it moves no title.</p>
+ * grow into what is put in after it; and a region that lost all its film goes with it. Lost to a clip's own
+ * start dragged in, it is back when that start is dragged out again.</p>
  */
 public final class FilmMarks {
 
@@ -34,6 +34,8 @@ public final class FilmMarks {
     @Nullable private Map<String, Long> opened;
     private final List<Lay> was = new ArrayList<>();
     private final Set<String> layersWere = new HashSet<>();
+    /** Regions gone with a start dragged in, by clip, its start, its speed and their own id ({@link StartDrag#key}). */
+    private final Map<String, MarkerWorkspace.Region> cutAway = new HashMap<>();
 
     /** The marks the editor shows from now on; the same object, so what moves here has moved there. */
     public void set(@Nullable MarkerWorkspace.State s) {
@@ -123,7 +125,7 @@ public final class FilmMarks {
         quiet = false;
         was.clear();
         layersWere.clear();
-        if (state == null || (state.points.isEmpty() && state.regions.isEmpty())) return;
+        if (state == null || (state.points.isEmpty() && state.regions.isEmpty() && cutAway.isEmpty())) return;
         opened = bracket;
         was.addAll(film(tl));
         for (Clip c : tl.getOverlayClips()) layersWere.add(c.getId());
@@ -133,16 +135,35 @@ public final class FilmMarks {
     void follow(@NonNull Timeline tl, @NonNull Map<String, Long> bracket) {
         if (state == null || opened != bracket) return;
         Now now = new Now(tl);
-        for (MarkerWorkspace.Point p : state.points) if (p != null) p.timeMs = now.at(p.timeMs, p.timeMs).ms;
+        for (MarkerWorkspace.Point p : state.points) if (p != null) p.timeMs = now.at(p.id, p.timeMs, p.timeMs).ms;
         for (MarkerWorkspace.Region r : new ArrayList<>(state.regions)) {
             if (r == null) continue;
-            Spot in = now.at(r.inMs, r.inMs);
+            Spot in = now.at(r.id + ":in", r.inMs, r.inMs);
             if (r.outMs <= r.inMs) {                       // still being set: one moment
                 r.inMs = r.outMs = in.ms;
                 continue;
             }
-            Spot out = now.at(r.outMs - 1, r.outMs);
+            Spot out = now.at(r.id + ":out", r.outMs - 1, r.outMs);
             lay(r, in, out, now.parted(in.over, out.over));
+            if (!state.regions.contains(r) && in.over == out.over) {
+                Lay k = was.get(in.over), n = now.stayed.get(k.id);
+                if (dragged(k, n)) cutAway.put(StartDrag.key(k.id, n.in, k.speed, r.id), r.copy());
+            }
+        }
+        for (Lay k : was) {
+            Lay n = now.stayed.get(k.id);
+            if (!dragged(k, n)) continue;
+            // Still there: what an earlier drag, undone since, remembered of it is over.
+            for (MarkerWorkspace.Region r : state.regions) if (r != null) cutAway.remove(StartDrag.key(k.id, n.in, k.speed, r.id));
+            String mine = StartDrag.key(k.id, k.in, k.speed, "");
+            for (Map.Entry<String, MarkerWorkspace.Region> e : new ArrayList<>(cutAway.entrySet())) {
+                if (!e.getKey().startsWith(mine) || region(state, e.getValue().id) != null) continue;
+                MarkerWorkspace.Region r = e.getValue().copy();
+                r.inMs = n.start + k.lead + now.shift(k, n, r.id + ":in", k.lead);
+                r.outMs = n.start + k.lead + now.shift(k, n, r.id + ":out", k.lead);
+                if (r.outMs > r.inMs) state.regions.add(r);
+                else cutAway.put(StartDrag.key(k.id, n.in, k.speed, r.id), r);
+            }
         }
     }
 
@@ -152,10 +173,15 @@ public final class FilmMarks {
         for (MarkerWorkspace.Point p : state.points) if (p != null) p.timeMs = Math.max(0L, how.map(p.timeMs));
         for (MarkerWorkspace.Region r : new ArrayList<>(state.regions)) {
             if (r == null) continue;
-            long in = how.map(r.inMs), out = r.outMs <= r.inMs ? in : how.mapOut(r.outMs);
+            long in = how.map(r.inMs), out = r.outMs <= r.inMs ? in : how.mapOut(r.inMs, in, r.outMs);
             if (r.outMs <= r.inMs) r.inMs = r.outMs = Math.max(0L, in);
             else lay(r, new Spot(in, out <= in, -1), new Spot(out, out <= in, -1), false);
         }
+    }
+
+    /** The clip's own start was dragged: another one in the same file, and another length. */
+    private static boolean dragged(@NonNull Lay k, @Nullable Lay n) {
+        return n != null && n.in != k.in && n.length != k.length && n.speed == k.speed && Objects.equals(n.source, k.source);
     }
 
     private void lay(@NonNull MarkerWorkspace.Region r, @NonNull Spot in, @NonNull Spot out, boolean parted) {
@@ -224,8 +250,10 @@ public final class FilmMarks {
         /** Clips the edit made. */
         final List<Lay> fresh = new ArrayList<>();
         boolean newFilm;
+        final StartDrag startDrag;
 
         Now(@NonNull Timeline tl) {
+            startDrag = tl.startDrag;
             Set<String> old = new HashSet<>();
             for (Lay l : was) old.add(l.id);
             for (Lay l : FilmMarks.film(tl)) {
@@ -244,9 +272,14 @@ public final class FilmMarks {
             }
         }
 
+        /** How far the mark {@code at} ms into the clip goes, whose own start was dragged. */
+        long shift(@NonNull Lay k, @NonNull Lay n, @Nullable String mark, long at) {
+            return startDrag.shift(k.id, "mark " + mark, k.speed, k.in, n.in, at, k.lead, k.length, n.length);
+        }
+
         /** Where {@code ms} is now, going with the film that {@code by} lay over ({@code by}: itself, or the moment before it). */
         @NonNull
-        Spot at(long by, long ms) {
+        Spot at(@Nullable String mark, long by, long ms) {
             int i = -1;
             for (int j = 0; j < was.size(); j++) {
                 if (was.get(j).start <= by && (i < 0 || was.get(j).start > was.get(i).start)) i = j;
@@ -258,6 +291,11 @@ public final class FilmMarks {
             if (n != null) {
                 if (n.speed != k.speed) {
                     return new Spot(n.start + SpeedSpan.sameMoment(ms - k.start, k.lead, k.length, n.length), false, i);
+                }
+                if (dragged(k, n) && (!over || k.loops || k.film(by - k.start) < n.out)) {
+                    long at = ms - k.start;
+                    return new Spot(n.start + at + shift(k, n, mark, at),
+                            over && StartDrag.cutAway(k.speed, k.in, n.in, by - k.start, k.lead), i);
                 }
                 // Its end came in past this moment. (Not when the app only learnt how long the film really is.)
                 boolean cut = over && n.whole == k.whole && by - k.start >= n.span

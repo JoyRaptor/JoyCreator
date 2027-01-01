@@ -34,6 +34,7 @@ final class PieceScan {
     private int count;
     private long[] at = new long[256], bytes = new long[256], startUs = new long[256], lengthUs = new long[256];
     private long nextUs, oldUs;
+    private long shortUs;                                       // see FilmPieces.shortUs; of the last piece only
     private long clockUs = NOT_YET;                             // the earliest start of any track: the film counts from it
     private boolean moves;                                      // the pieces' own start times have been seen to move on
     private long soundAt = -1, soundEndUs;                      // a piece with only sound waits for its picture
@@ -48,7 +49,7 @@ final class PieceScan {
             return of(in.getChannel());
         } catch (IOException e) {
             FLog.w("PieceScan", "a film could not be opened", e);
-            return new FilmPieces(0, new long[0], new long[0], new long[0], new long[0], 0, 1000, false, 0);
+            return new FilmPieces(0, new long[0], new long[0], new long[0], new long[0], 0, 0, 1000, false, 0);
         }
     }
 
@@ -63,12 +64,13 @@ final class PieceScan {
                 if (b.is("moof")) s.piece(b);
             }
             int last = s.count - 1;                             // the sound may go on after the last picture
+            if (s.shortUs > 0) s.shortUs = Math.max(s.shortUs, s.soundEndUs);
             if (last >= 0) s.lengthUs[last] = Math.max(s.lengthUs[last], s.soundEndUs - s.startUs[last]);
         } catch (IOException e) {
             FLog.w("PieceScan", "a film could not be read to its end", e);
             whole = false;
         }
-        return new FilmPieces(s.count, s.at, s.bytes, s.startUs, s.lengthUs, s.oldUs, s.ticks, whole, s.clockUs == NOT_YET ? 0 : s.clockUs);
+        return new FilmPieces(s.count, s.at, s.bytes, s.startUs, s.lengthUs, s.oldUs, s.shortUs, s.ticks, whole, s.clockUs == NOT_YET ? 0 : s.clockUs);
     }
 
     // ---- what holds for the whole film
@@ -151,6 +153,7 @@ final class PieceScan {
             if (clock != null) soundEndUs = Math.max(soundEndUs, us(first.start + first.ticks, clock) - clockUs);
             return;
         }
+        shortUs = one ? saidShort(first) : 0;
         if (by != null && by.start >= 0) {
             long starts = Math.max(0, us(by.start, clockOf(by)) - clockUs);
             if (count == 0) {
@@ -163,6 +166,14 @@ final class PieceScan {
         }
         Boxes.Box data = boxes.at(moof.end, boxes.length);
         add(moof.at, moof.size() + (data != null && data.is("mdat") ? data.size() : 0), plays > 0 || one ? plays : NO_LENGTH_US);
+    }
+
+    /** What the film would last by the old way with one last picture: it took the sound beside it for the piece, by the picture's clock. */
+    private long saidShort(Part sound) {
+        long starts = sound.start < 0 ? -1 : Math.max(0, us(sound.start) - clockUs), next = nextUs;
+        if (starts >= 0 && count == 0) next = starts;
+        else if (starts >= 0 && (moves || starts > startUs[count - 1])) next = Math.max(starts, startUs[count - 1]);
+        return next + (sound.ticks > 0 ? us(sound.ticks) : NO_LENGTH_US);
     }
 
     /** A track counts by a clock of its own: sound read by the picture's came out half as long (CAP-lengthlie). */

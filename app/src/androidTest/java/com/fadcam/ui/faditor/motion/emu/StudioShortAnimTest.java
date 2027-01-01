@@ -156,7 +156,7 @@ public final class StudioShortAnimTest {
         try {
             Object live = get(a, "fxLivePreview"), view = live == null ? null : get(live, "view");
             if (view == null) return "no live preview";
-            Object plan = get(view, "plan");
+            Object plan = get(get(view, "scene"), "plan");
             Object rungs = plan == null ? null : get(plan, "rungs");
             return "routed=" + get(live, "routed") + " visible=" + (((View) view).getVisibility() == View.VISIBLE)
                     + " frames=" + get(view, "pilotFrameCount") + " size=" + get(view, "videoW") + "x" + get(view, "videoH")

@@ -46,6 +46,9 @@ final class StateWalkFilmHand {
         return p;
     }
 
+    /** Film A, but this long: up to 8600 ms, then its block is at the right edge. */
+    static Clip longA(int ms) throws Exception { return clip("A_" + ms + "_", 0, ms); }
+
     private static Clip clip(String film, int variant, int ms) throws Exception {
         File f = new File(Look.app().getFilesDir(), "TEST_walk_film_" + film + "2.mp4");
         if (!f.exists()) {

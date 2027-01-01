@@ -483,7 +483,8 @@ public final class FxLivePreviewController {
                 if (l.rendersAnything()) { anyRenders = true; break; }
             }
         }
-        FxPreviewTextureView.Grade g = gradeOf(host.clipAtPlayhead());
+        Clip looked = host.clipAtPlayhead();
+        FxPreviewTextureView.Grade g = gradeOf(looked);
         // A project whose ONLY effects are on an object still has to route, or those effects
         // render nowhere in the editor — which is the state that made "I don't see anything
         // working in a video layer" true.
@@ -493,6 +494,7 @@ public final class FxLivePreviewController {
             // P010: a BENT video PiP routes too. Only this chain can bend it (the sibling View
             // tier is a rectangle), and the export bends it in GlPipFrameOverlay.
             if (PipBend.bends(c)) { objectFx = true; break; }
+            if (com.fadcam.ui.faditor.effects.LookTablePass.Look.of(c.getEffectStack()) != null) { objectFx = true; break; }   // only this chain draws its look
         }
         // A MASTER (spine) clip's OWN FxStack routes too. This loop walked getOverlayClips()
         // only, so a spine clip's stack reached no renderer at all in the editor while
@@ -671,7 +673,6 @@ public final class FxLivePreviewController {
 
         if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
         inUse = true;
-        view.setGrade(g);
 
         // THE CLIP CROP, from the PLAYHEAD clip — never the selection (getSelectedClip()
         // falls back to clip 0 when nothing is selected and silently crops by the wrong
@@ -787,7 +788,9 @@ public final class FxLivePreviewController {
         }
         view.setBelowBlendBitmap(belowBlend);
         view.setBelowBlendOverlays(belowBlendOverlays);
-        view.setCompositePlan(composite);
+        // The clip's look goes with the plan, which has its effect cards (STU-lookhalf).
+        view.setCompositePlan(composite, looked == null ? null : new FxPreviewTextureView.ClipLook(looked.getId(),
+                com.fadcam.ui.faditor.effects.LookTablePass.Look.of(looked.getEffectStack()), g));
         // Routed even while a still is the base: routing is per-PROJECT (see the class note), and
         // dropping it here would make every image→video crossing pay for a surface swap.
         route();
@@ -2701,8 +2704,7 @@ public final class FxLivePreviewController {
         if (!routed) return;
         routed = false;
         routedPlayer = null;
-        view.setCompositePlan(null);
-        view.setGrade(null);
+        view.setCompositePlan(null, null);
         if (ov != null) ov.setFxCompositeSurface(null);   // give the PiP its own surface back
         host.restoreVideoOutput();
         FLog.i(TAG, "live FX preview released");

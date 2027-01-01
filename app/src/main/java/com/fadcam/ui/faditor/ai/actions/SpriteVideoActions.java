@@ -134,6 +134,8 @@ final class SpriteVideoActions {
             // Single frame: the first enabled cell, from the item's start.
             item.getFrameTrack().put(FrameTrack.Key.ofCell(0, firstEnabledCell(sheet)));
         }
+        // At the film's very end it gets a new picture's length, as placed by hand: the film has to hold it.
+        if (end == Long.MAX_VALUE) end = com.fadcam.ui.faditor.model.AddedAtEnd.spriteEndMs(project.getTimeline(), start, 5_000);
         item.setTimeRange(start, endArg != null ? endArg : end);
         project.getTimeline().addSpriteOverlay(item);
 

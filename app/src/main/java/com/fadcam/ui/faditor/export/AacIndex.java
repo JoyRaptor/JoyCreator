@@ -25,10 +25,18 @@ public final class AacIndex {
 
     final long[] pts;
     final int sampleRate;
+    /** Where sound is missing; reckoned at the first asking, from the times alone. */
+    @Nullable private SoundHoles holes;
 
     private AacIndex(long[] pts, int sampleRate) {
         this.pts = pts;
         this.sampleRate = sampleRate;
+    }
+
+    @NonNull
+    synchronized SoundHoles holes() {
+        if (holes == null) holes = SoundHoles.in(pts, sampleRate);
+        return holes;
     }
 
     /** What takes the clock drift out of a piece (1: none, or nothing known). Reads the file's index if nobody has. */
@@ -42,6 +50,14 @@ public final class AacIndex {
     public static float fitIfKnown(@NonNull Uri uri, long inMs, long outMs) {
         AacIndex ix = READ.get(uri.toString());
         return ix == null ? Float.NaN : ix == NONE ? 1f : ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs);
+    }
+
+    /** Where the sound of a file has holes, or null when it has none or its index cannot be read. Reads the index if nobody has. */
+    @Nullable
+    @WorkerThread
+    public static SoundHoles holes(@NonNull Context context, @NonNull Uri uri) {
+        AacIndex ix = of(context, uri, s -> FLog.d("AacIndex", s));
+        return ix == null || ix.holes().none() ? null : ix.holes();
     }
 
     @Nullable

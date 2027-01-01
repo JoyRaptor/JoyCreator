@@ -37101,35 +37101,47 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * What the composite gives back it still shows until its next frame, so its own view waits for that one: a title changed in its
-     * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes is hidden here at once; only in a
-     * project nobody has changed since it opened are both drawings surely the same, and there its own view stays until the composite
-     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). The composite's
-     * very first frame too: it can be one of the plan before the one that has the title.
+     * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes keeps its own view until the composite
+     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook), and so was one whose
+     * typing Undo had ended, for seconds on a slow device (STU-undotitle). Only what the two draw alike ({@link #drawnAlike}): a green
+     * screen would stand there raw. The composite's very first frame can be one of the plan before the one that has the title: then what
+     * it takes is hidden at once, but for a project nobody has changed since it opened. What it gives back before it was seen to draw it
+     * is hidden for that one frame too: it may be drawing it just then, where it was before.
      */
     private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
                                   @NonNull java.util.Set<String> ids) {
         boolean told = compositeOverlays.equals(ids), up = composite.isPresented(), first = up && !compositeWasUp;
+        java.util.Set<String> gone = new java.util.HashSet<>(compositeOverlays);
+        gone.removeAll(ids);
         compositeOverlays = new java.util.HashSet<>(ids);
         compositeWasUp = up;
         boolean same = !undoManager.hasChangedSinceOpen() && (objectDrawer == null || !objectDrawer.isShowing());
-        if (!up || !same && (first || ids.containsAll(hiddenOverlays))) {
+        if (!up || !same && first) {
             composite.whenTaken(null, false);
             hideOverlays(ids);
             return;
         }
         if (told) return;       // on its way
-        if (!same) {
-            java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
-            both.addAll(ids);
-            hideOverlays(both);
+        java.util.Set<String> hide = new java.util.HashSet<>(hiddenOverlays);
+        if (!same) hide.addAll(gone);
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : project.getTimeline().getTextOverlays()) {
+            if (ids.contains(o.getId()) && !drawnAlike(o)) hide.add(o.getId());
         }
+        if (!hide.equals(hiddenOverlays)) hideOverlays(hide);
         // The composite is given its new plan later in this same turn: that plan's first frame is the one to wait for.
         composite.whenDrawn(() -> {
             java.util.Set<String> still = new java.util.HashSet<>(hiddenOverlays);
             still.retainAll(compositeOverlays);
             hideOverlays(still);
         });
-        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays), compositePlanning);
+        composite.whenTaken(() -> hideOverlays(compositeOverlays), compositePlanning);
+    }
+
+    /** Whether its own view draws this text or picture as the composite does: without key, mask, blend, effect, look, bend or pin. */
+    private static boolean drawnAlike(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        return (o.getCompositing() == null || o.getCompositing().isEmpty()) && !o.hasCornerPin()
+                && (o.isImage() ? com.fadcam.ui.faditor.compositor.lane.LanePlan.supportsOrderedPicture(o) && !o.wantsGlExport()
+                        : com.fadcam.ui.faditor.compositor.RigidTitleRaster.supportsOrdered(o));
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */

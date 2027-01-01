@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -176,6 +177,22 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         int clock = stuck();
         stoodStill("the camera");
         whole("stuck", mineToo(), clock);
+    }
+
+    /** The same with a film in a folder that the person chose, as on a card. */
+    @Test public void p_stuckInAChosenFolder() throws Exception {
+        androidx.documentfile.provider.DocumentFile root = chosenFolder();
+        java.util.List<android.net.Uri> there = PressWaitsTest.films(root);
+        try {
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            walkIn();
+            mode(R.string.capture_ui_mode_camera_hint);
+            int clock = stuck();
+            stoodStillIn(root, there, clock);
+        } finally {
+            prefs.setCustomStorageUri(null);
+        }
     }
 
     /** A take whose storage writes nothing from its first moment on, stopped. What the clock said. */

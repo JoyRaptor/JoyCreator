@@ -1104,7 +1104,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         // Close SAF ParcelFileDescriptor if open
         if (safRecordingPfd != null) {
             try {
-                safRecordingPfd.close();
+                com.fadcam.media.FileLine.closeWhenWritten(safRecordingPfd);
                 FLog.d(TAG, "SAF ParcelFileDescriptor closed");
             } catch (Exception e) {
                 FLog.e(TAG, "Error closing SAF ParcelFileDescriptor", e);
@@ -1114,11 +1114,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
         // Close any pending segment rollover PFDs
         if (previousSegmentPfd != null) {
-            try { previousSegmentPfd.close(); } catch (Exception ignore) {}
+            com.fadcam.media.FileLine.closeWhenWritten(previousSegmentPfd);
             previousSegmentPfd = null;
         }
         if (currentSegmentPfd != null) {
-            try { currentSegmentPfd.close(); } catch (Exception ignore) {}
+            com.fadcam.media.FileLine.closeWhenWritten(currentSegmentPfd);
             currentSegmentPfd = null;
         }
     }
@@ -1381,10 +1381,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     private void closeWebcamPfd() {
         if (webcamPfd != null) {
-            try {
-                webcamPfd.close();
-            } catch (Exception ignore) {
-            }
+            com.fadcam.media.FileLine.closeWhenWritten(webcamPfd);
             webcamPfd = null;
         }
     }

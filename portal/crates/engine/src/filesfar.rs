@@ -300,7 +300,7 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
     match text("do") {
         "look" => {
             let cmd = text("cmd");
-            if !matches!(cmd, "files_home" | "files_list" | "files_folders" | "files_kinds") {
+            if !matches!(cmd, "files_home" | "files_list" | "files_folders" | "files_kinds" | "files_seen") {
                 return Err("That cannot be done here".into());
             }
             let mut args = what["args"].clone();
@@ -639,7 +639,7 @@ pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Res
         Err(why) => return Some(Err(why)),
     };
     Some(match cmd {
-        "files_home" | "files_list" | "files_folders" | "files_kinds" => {
+        "files_home" | "files_list" | "files_folders" | "files_kinds" | "files_seen" => {
             let mut plain = args.clone();
             plain["device"] = "here".into();
             let what = json!({"do": "look", "cmd": cmd, "args": plain});

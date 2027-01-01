@@ -375,6 +375,7 @@ impl Inner {
     fn refresh(&self) -> (usize, usize) {
         let places = read(&self.places);
         let before = read(&self.index).filter(|i| i.fits(&places));
+        let began = std::time::Instant::now();
         let index = Arc::new(Index::build(
             &*self.disk,
             &places,
@@ -385,6 +386,7 @@ impl Inner {
         if !index.fits(&read(&self.places)) {
             return (0, 0);
         }
+        self.walked(began.elapsed());
         write(&self.index, Some(index.clone()));
         self.keep(&index);
         let Some(before) = before else {
@@ -458,6 +460,16 @@ impl Inner {
     /// The index to answer from. Made now if there is none, or if every
     /// answer is to be fresh; otherwise as it is, and made anew behind the
     /// answer when it is old.
+    /// The index for somebody who asks every few seconds: walked anew while it answers, but walking stays a small
+    /// part of the time.
+    fn index_at_ease(&self, me: &Arc<Inner>) -> Arc<Index> {
+        let old = read(&self.index).is_some_and(|i| now_ms() - i.as_of > self.walk_rest());
+        if old && !self.walking.load(Ordering::SeqCst) {
+            self.touched.store(true, Ordering::SeqCst);
+        }
+        self.index(me)
+    }
+
     fn index(&self, me: &Arc<Inner>) -> Arc<Index> {
         let places = read(&self.places);
         let have = read(&self.index).filter(|i| i.fits(&places));
@@ -512,7 +524,7 @@ impl Inner {
                     .collect();
                 let mut home = json!({
                     "folders": folders, "recent": self.items(&page.items), "more": page.more, "after": page.mark,
-                    "cut": page.cut, "as_of": index.as_of, "can": self.can(),
+                    "cut": page.cut, "as_of": index.as_of, "can": self.can(), "print": newest_print(&index)?,
                 });
                 // What was cut by the last ending of the program, until he was told.
                 let cut = read(&self.work).map_or_else(Vec::new, |work| put::unfinished(&work));
@@ -548,6 +560,15 @@ impl Inner {
             }
             "files_restore" => self.restore(args, &places),
             "files_watch" => self.watch(args, me),
+            "files_seen" => match args["path"].as_str() {
+                Some(path) if !path.is_empty() => {
+                    let dir = places.resolve(disk, path)?.0;
+                    let print = list::print_of(disk, &places, &dir)
+                        .map_err(|_| "That is no longer there")?;
+                    Ok(json!({"print": format!("{print:x}")}))
+                }
+                _ => Ok(json!({"print": newest_print(&self.index_at_ease(me))?})),
+            },
             "files_open" => self.open(args, &places),
             "files_drag" => self.drag(args, &places),
             "files_undo" => {
@@ -574,7 +595,10 @@ impl Inner {
                     Some(path) if !path.is_empty() => {
                         let page = list::folder(disk, &places, path, &ask)?;
                         self.listed(me, places.resolve(disk, path)?.0, page.print);
-                        Ok(self.page(&page))
+                        let print = format!("{:x}", page.print);
+                        let mut page = self.page(&page);
+                        page["print"] = print.into();
+                        Ok(page)
                     }
                     _ => {
                         let index = self.index(me);
@@ -1723,6 +1747,21 @@ fn dim(mut answer: Value, args: &Value) -> Result<Value, Fault> {
 }
 
 /// Reads what a list is asked: `after`, `count`, `kinds`, `text`, `folders_after`.
+/// A number for the newest files: another one when one came, went or changed.
+fn newest_print(index: &Index) -> Result<String, Fault> {
+    use std::hash::{Hash, Hasher};
+    let page = index.newest(&Ask {
+        count: 60,
+        ..Ask::default()
+    })?;
+    let mut hash = std::collections::hash_map::DefaultHasher::new();
+    page.total.hash(&mut hash);
+    for f in &page.items {
+        (&f.path, f.size, f.at).hash(&mut hash);
+    }
+    Ok(format!("{:x}", hash.finish()))
+}
+
 fn ask(args: &Value) -> Result<Ask, Fault> {
     let kinds = match &args["kinds"] {
         Value::Null => Vec::new(),

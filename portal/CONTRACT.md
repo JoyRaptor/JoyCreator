@@ -598,7 +598,9 @@ message can name a place" stays for folders kept the same. Who is asked works ev
 and drives its own explorer shows, with the refusals it has at home: no way up, no link, no system folder, nothing of
 Portal's own. What can be asked (`do`), and nothing else:
 
-- `look`: `files_home`, `files_list`, `files_folders`, `files_kinds` as its own page gets them. `picture`,
+- `look`: `files_home`, `files_list`, `files_folders`, `files_kinds` as its own page gets them, and `files_seen {path}`:
+  only the `print` a list of that folder (no path: of the newest files) has now, for asking whether what stands on the
+  page is still so. Who sends no `print` with its lists is not asked. `picture`,
   `picture_bytes`: a small picture of a file, as its own page gets it.
 - `put {offer, sizes, to}` (the size of each thing, null for a folder): come for these things and copy them into that folder. Answers `{job}` at once. **Nothing is
   pushed**: the device asked comes for them with `things {offer, i, rel, each}` and `bytes {offer, i, rel, from}` (at

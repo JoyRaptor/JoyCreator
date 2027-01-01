@@ -162,7 +162,16 @@
       host.on('files_job', d => this.job(d));
       // The other device came or went while he reads that something was cut off: what he can do about it changes.
       host.on('devices', () => { if (!this.$toast?.dataset.cut || this.asks) return; this.asks = true; this.call('files_home', {}, 'here').then(d => { if (this.tell_) this.tell_.unfinished = d.unfinished; this.news(); }).catch(() => {}).finally(() => { this.asks = false; }); });
+      // What stands on another device says by itself what changed there: while that page is shown, it is asked for its number.
+      setInterval(() => this.peek(), 2500);
       this.start();
+    }
+    async peek() {
+      if (this.peeks || this.at === 'here' || !this.print || this.q != null || this.trash || this.air || document.hidden || !this.$grid.clientWidth || !this.opens(this.at)) return;
+      this.peeks = true; const turn = this.turn, was = this.print;
+      try { const d = await this.call('files_seen', { path: this.path }); if (turn === this.turn && d.print && d.print !== was && !this.air) { this.under.clear(); await this.load(true); if (this.tree) this.branches(); } }
+      catch (e) { if (turn === this.turn && /no longer there/.test(e.message) && this.path) await this.load(true); /* else not there at this moment */ }
+      this.peeks = false;
     }
     keep() { try { localStorage.setItem(KEEP, JSON.stringify({ H: this.H, tw: this.tw, tree: this.tree, way: this.copyMove, pins: this.far.here?.pins || [], recent: this.far.here?.recent || [], ...(this.touch ? { far: Object.fromEntries(Object.entries(this.far).filter(([k]) => k !== 'here')) } : {}) })); } catch { /* not kept */ } }
     // On its side the phone has room for the tree beside the files, as the PC has; upright the tree is a drawer.
@@ -239,15 +248,15 @@
     again() { const p = this.at === 'here' ? this : this.per.get('here'); if (p) p.under = new Map(); return this.start().then(() => this.load()); }
     async load(quiet) {
       const turn = this.turn = (this.turn || 0) + 1, path = this.path, find = this.q != null, at = this.at, slow = setTimeout(() => this.el.classList.add('fx-slow'), 260);
-      const count = quiet ? clamp(this.items.length, PAGE, 500) : PAGE;
+      const count = quiet ? clamp(this.items.length, PAGE, 500) : PAGE; if (!quiet) this.print = null;
       try {
         if (find) {
           const ask = { count, text: this.q.trim(), kinds: this.kind ? [this.kind] : [] }, d = await this.call('files_list', ask);
           if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: [] });
         } else if (path) {
           const [d, t] = await Promise.all([this.call('files_list', { path, count }), this.call('files_folders', { path })]);
-          if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: this.own(d.folders), levels: t.levels }); this.under.set(path, t.folders);
-        } else { const d = await this.call('files_home', { count }), top = this.touch ? await this.kids('') : []; if (turn !== this.turn) return; this.took(d, top); }
+          if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: this.own(d.folders), levels: t.levels, print: d.print }); this.under.set(path, t.folders);
+        } else { const d = await this.call('files_home', { count }), top = this.touch ? await this.kids('') : []; if (turn !== this.turn) return; this.took(d, top); this.print = d.print; }
         this.tries = 0; this.draw(quiet); this.news(); if (at === 'here' && (this.trash || !path && !find)) this.swept();
       } catch (e) {
         if (turn !== this.turn) return;

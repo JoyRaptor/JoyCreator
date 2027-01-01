@@ -21,6 +21,8 @@ const LOOK: Duration = Duration::from_millis(1_500);
 const EASY: u32 = 20;
 /// How long after the last list was asked for a folder is still looked at.
 const LONG: Duration = Duration::from_secs(600);
+/// The newest files are walked for at most this often.
+const AGAIN: Duration = Duration::from_secs(5);
 /// The most folders looked at.
 const FOLDERS: usize = 4;
 
@@ -40,6 +42,16 @@ pub(crate) struct Watch {
 impl Inner {
     fn watched(&self) -> std::sync::MutexGuard<'_, Watch> {
         self.watch.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// How long the walk through all places took.
+    pub(crate) fn walked(&self, took: Duration) {
+        self.watched().walk = took;
+    }
+
+    /// For how many milliseconds a walk is good enough for somebody who keeps asking.
+    pub(crate) fn walk_rest(&self) -> i64 {
+        i64::try_from((self.watched().walk * EASY).max(AGAIN).as_millis()).unwrap_or(i64::MAX)
     }
 
     /// A page was given the list of this folder, as `print` says it was.
@@ -146,10 +158,8 @@ impl Inner {
             let after = i64::try_from(after.as_millis()).unwrap_or(i64::MAX);
             let fresh = read(&self.behind).unwrap_or(i64::MAX);
             if old > fresh.max(after) && !self.walking.swap(true, Ordering::SeqCst) {
-                let began = Instant::now();
                 self.refresh();
                 self.walking.store(false, Ordering::SeqCst);
-                self.watched().walk = began.elapsed();
             }
         }
         true

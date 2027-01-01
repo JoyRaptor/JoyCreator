@@ -89,6 +89,18 @@ fn looking_at_an_own_device_shows_what_its_own_page_shows() {
     for bad in [b.dir.path().join("secret.txt"), b.dir.path().to_path_buf(), b.data(), share.join("..")] {
         na.refused("files_list", json!({"device": desk, "path": text(&bad)}));
     }
+    // Whether what was listed is still so: one short number, and another one when something came, changed or went.
+    let seen = |path: &str| na.ok("files_seen", json!({"device": desk, "path": path}))["print"].as_str().unwrap().to_owned();
+    assert_eq!(list["print"], seen(&text(&art)).as_str());
+    assert_eq!(home["print"], seen("").as_str());
+    fs::write(art.join("Claude test.txt"), "new").unwrap();
+    let with = seen(&text(&art));
+    assert_ne!(list["print"], with.as_str());
+    assert_eq!(na.ok("files_list", json!({"device": desk, "path": text(&art)}))["print"], with.as_str());
+    until("the newest files show it too", || (seen("") != home["print"].as_str().unwrap()).then_some(()));
+    fs::remove_file(art.join("Claude test.txt")).unwrap();
+    assert_eq!(list["print"], seen(&text(&art)).as_str());
+    na.refused("files_seen", json!({"device": desk, "path": text(b.dir.path())}));
     // Looking and putting, and nothing else.
     let sea = text(&art.join("sea.png"));
     for (cmd, args) in [

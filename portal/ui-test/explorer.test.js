@@ -197,3 +197,18 @@ test('a device that does not answer at this moment is not an older one, and its 
   for (const w of ['That device cannot be reached right now.', 'That device is busy. Try again in a moment.', 'GUN does not answer right now.']) assert.ok(R.soon(w), w);
   for (const w of ['The Joy Portal on that device is too old for this.', 'That device does not count this one as yours.', 'That folder is no longer there', '', undefined]) assert.ok(!R.soon(w), String(w));
 });
+
+test('a folder of another device that is shown follows what happens there, and only then', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../windows/ui/explorer.js'), 'utf8'), body = src.slice(src.indexOf('    async peek() {'), src.indexOf('    keep() {'));
+  const peek = new Function('document', `return ({${body.trim()}}).peek`), asked = [];
+  const page = o => ({ at: 'pc', path: 'C:/x', print: 'a', q: null, turn: 1, loads: 0, under: new Map(), $grid: { clientWidth: 300 }, opens: () => true, load() { this.loads++; }, branches() {}, call(n, a) { asked.push([n, a.path]); return Promise.resolve({ print: this.there || 'a' }); }, ...o });
+  const run = async (o, hidden = false) => { const p = page(o); await peek({ hidden }).call(p); return p.loads; };
+  return (async () => {
+    assert.equal(await run({ there: 'b' }), 1); assert.equal(await run({}), 0); assert.deepEqual(asked[0], ['files_seen', 'C:/x']);
+    const n = asked.length;
+    for (const o of [{ at: 'here' }, { print: undefined }, { q: 'x' }, { trash: {} }, { air: {} }, { $grid: { clientWidth: 0 } }, { opens: () => false }]) assert.equal(await run({ there: 'b', ...o }), 0);
+    assert.equal(await run({ there: 'b' }, true), 0); assert.equal(asked.length, n, 'nobody looks, nobody asks');
+    assert.equal(await run({ call: () => Promise.reject(new Error('That device cannot be reached right now.')) }), 0);
+    assert.equal(await run({ call: () => Promise.reject(new Error('That is no longer there')) }), 1);
+  })();
+});

@@ -77,7 +77,6 @@ interface HostCanvas {
     /** DAY-1: the picture seen at a point, its layer into the hand, and the page's size. */
     fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = done(null)
     fun pickPaintLayer(id: String) {}
-    fun page(): Pair<Int, Int> = 0 to 0
     fun paintLike(docX: Float, docY: Float, reach: Float, done: (List<cc.joycreator.joybrush.core.shape.Pt>?, String?) -> Unit) = done(null, null)
     fun pageBox(): cc.joycreator.joybrush.core.doc.RectPx? = null
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
@@ -144,7 +143,6 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun pickPaintLayer(id: String) = canvas.pickPaintLayer(id)
     override fun paintLike(docX: Float, docY: Float, reach: Float, done: (List<cc.joycreator.joybrush.core.shape.Pt>?, String?) -> Unit) =
         canvas.paintLike(docX, docY, reach, done)
-    override fun page(): Pair<Int, Int> = canvas.pageWidth to canvas.pageHeight
     override fun pageBox() = canvas.pageRect.takeIf { it.w > 0 && it.h > 0 }
     override fun activeLayerId(): String = canvas.activeLayerId
     override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
@@ -714,7 +712,7 @@ class CanvasSelectionHost(
     }
 
     override fun isBackdrop(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = hit.layerId == canvas.activeLayerId() ||
-        canvas.page().let { (w, h) -> cc.joycreator.joybrush.core.select.PaintExtent.coversPage(hit.box, w, h) }
+        canvas.pageBox()?.let { cc.joycreator.joybrush.core.select.PaintExtent.coversPage(hit.box, it) } == true
 
     /** The paint lifted now (Copy reads it). */
     var activePaint: cc.joycreator.joybrush.androidkit.select.HeldPaint? = null

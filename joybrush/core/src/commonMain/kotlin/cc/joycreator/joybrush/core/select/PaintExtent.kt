@@ -53,6 +53,10 @@ object PaintExtent {
     }
 
     /** A picture that is the page itself (a photo's own page): a tap beside another picture lands on it without meaning it. */
-    fun coversPage(box: RectPx, pageW: Int, pageH: Int): Boolean =
-        pageW > 0 && pageH > 0 && box.w >= pageW * 0.9f && box.h >= pageH * 0.9f
+    fun coversPage(box: RectPx, pageW: Int, pageH: Int): Boolean = coversPage(box, RectPx(0, 0, pageW, pageH))
+
+    /** The same on a [page] that need not begin at 0,0 (cropped at its left or top): what of the picture lies on it counts. */
+    fun coversPage(box: RectPx, page: RectPx): Boolean = page.w > 0 && page.h > 0 &&
+        minOf(box.x + box.w, page.x + page.w) - maxOf(box.x, page.x) >= page.w * 0.9f &&
+        minOf(box.y + box.h, page.y + page.h) - maxOf(box.y, page.y) >= page.h * 0.9f
 }

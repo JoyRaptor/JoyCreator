@@ -54,6 +54,11 @@ public final class JoyFolder {
     public final FolderRoles roles;
     public final FolderIndex index;
 
+    /** What this device calls this very folder ({@link FolderNames}); "" when it can't be told which one it is. */
+    public volatile String name = "";
+    /** The folder that notes from before there were names are about: the one in use then. "": not to be told. */
+    public volatile String nameless = "";
+
     /** What the folder's own list said when it was opened, before anything was looked at: each file by its path. */
     private final java.util.Map<String, FolderIndex.Item> atOpening = new java.util.HashMap<>();
 
@@ -73,6 +78,8 @@ public final class JoyFolder {
         this.guest = guest;
         this.roles = roles;
         this.index = index;
+        String place = fs.place();
+        if (place != null) name = nameless = place;
         for (FolderIndex.Item it : index.items()) atOpening.put(it.path, it);
     }
 

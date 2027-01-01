@@ -29,6 +29,7 @@ public final class SoundWalkBlendPreviewTest extends BlendWalk {
                 w.shot("played");
                 secondIs(w, "the second clip comes up under the blend", B, new double[]{4, 4.4, 4.8, 5.2, 5.6, 6, 6.4}, new double[]{0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85});
                 firstIs(w, "the first goes down, and the film's own player is at full after it", true);
+                handOver(w, 3, 7, 1);
                 inPlace(w, 6.95, true);
                 boolean late = false;
                 for (double[] x : seen) late |= x[0] > 7.3 && x[2] > 0;
@@ -128,6 +129,8 @@ public final class SoundWalkBlendPreviewTest extends BlendWalk {
                     if (!near) s.append(String.format(Locale.US, " %.2f s: %.2f (should be %.2f);", x[0], x[1], want));
                 }
                 w.check(ok && one > 2 && two > 2, "the clip before goes down in each, at full between and after, " + one + " and " + two + " looks:" + s);
+                handOver(w, 2, 5, 1);
+                handOver(w, 6, 9, 1);
                 silentNow(w, "after both");
             });
         } finally {

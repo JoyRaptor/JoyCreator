@@ -178,6 +178,7 @@ public final class SoundWalkBlendStepTest extends BlendWalk {
                 w.say(String.format(Locale.US, "INFO  blend-turn: all: ON %.0f holds, longest %.0f ms, half a second in %.0f ms, player at most %.0f ms; OFF %.0f holds, longest %.0f ms, half a second in %.0f ms",
                         sum[1][0], sum[1][1], sum[1][2], sum[1][3], sum[0][0], sum[0][1], sum[0][2]));
                 w.check(sum[1][0] <= sum[0][0] * 1.25, "no more than a quarter more held moments");
+                w.check(sum[1][1] <= 2 * sum[0][1], "no hold more than twice the other side's longest");
                 if (sum[1][1] > sum[0][1]) w.say("INFO  " + w.walk + ": the longest hold was with the second sound; of two equal sides one has it half the time");
             });
         } finally {

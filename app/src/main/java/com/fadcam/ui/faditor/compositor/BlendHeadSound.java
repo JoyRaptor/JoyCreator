@@ -66,6 +66,9 @@ public final class BlendHeadSound {
     private long leadMs = LEAD_MS;
     /** Twice as much after each jump in one transition: where the phone cannot keep up, a sound a little late is better than one in pieces. */
     private long offMs = OFF_MS;
+    /** For the log: the jumps made while it played in this transition, and how far from the film it was at the last look. */
+    private int jumps;
+    private long wasOffMs;
 
     public BlendHeadSound(@NonNull Context context) { this.context = context; }
 
@@ -131,8 +134,9 @@ public final class BlendHeadSound {
     public void follow(long inMs, boolean plays) {
         if (player == null || sound == null || !player.hasSoundTrack()) return;
         if (!plays || inMs < 0) {
-            offMs = OFF_MS;
             stop();
+            offMs = OFF_MS;
+            jumps = 0;
             return;
         }
         player.refresh();   // a mute or a group's volume moved meanwhile
@@ -156,11 +160,15 @@ public final class BlendHeadSound {
             begin();
             return;
         }
-        boolean off = Math.abs(PreviewClock.editorSpan(speed, player.getCurrentPosition() - sound.getInPointMs()) - inMs) > offMs;
+        wasOffMs = PreviewClock.editorSpan(speed, player.getCurrentPosition() - sound.getInPointMs()) - inMs;
+        boolean off = Math.abs(wasOffMs) > offMs;
         // while it plays, only when what is left is worth the gap
         if (off && (!playing || now - jumpedAt > BETWEEN_JUMPS_MS && lengthMs - inMs > 2 * leadMs)) {
-            if (playing) offMs *= 2;
-            stop();
+            if (playing) {
+                offMs *= 2;
+                jumps++;
+            }
+            halt();
             long ahead = Math.min(inMs + leadMs, lengthMs - 1);
             player.seekTo(sound.getInPointMs() + PreviewClock.mediaSpan(speed, ahead));
             jumpedAt = now;
@@ -179,6 +187,11 @@ public final class BlendHeadSound {
 
     /** Not heard any more; ready to go on from anywhere. */
     public void stop() {
+        if (playing) FLog.i("PreviewTiming", "blend-sound stops: jumps=" + jumps + ", " + wasOffMs + " ms from the film");
+        halt();
+    }
+
+    private void halt() {
         playing = false;
         waitsAt = -1;
         main.removeCallbacks(begin);
@@ -186,9 +199,8 @@ public final class BlendHeadSound {
     }
 
     public void release() {
-        playing = false;
-        waitsAt = -1;
-        main.removeCallbacks(begin);
+        stop();
+        jumps = 0;
         madeFor = null;
         lookedAt = null;
         offMs = OFF_MS;

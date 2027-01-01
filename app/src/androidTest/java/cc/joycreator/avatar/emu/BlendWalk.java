@@ -90,7 +90,7 @@ abstract class BlendWalk {
 
     /** What the second clip's start was played as; the app calls that sound "blend". */
     final List<Ear> ears = new CopyOnWriteArrayList<>();
-    /** {playhead s, the film's own player's volume, 1 when the second clip's start plays, where in its file it is then, s}. */
+    /** {playhead s, the film's own player's volume, 1 when the second clip's start plays, where in its file it is then, s, the clock, ms, 1 when the film's own player plays}. */
     final List<double[]> seen = new ArrayList<>();
 
     void listen() {
@@ -129,7 +129,7 @@ abstract class BlendWalk {
                 Player film = (Player) SoundWalkRig.get(SoundWalkRig.get(w.a, "playerManager"), "player"), second = headPlayer(w);
                 boolean on = second != null && second.isPlaying();
                 double where = on ? ((AudioClipPreviewPlayer) SoundWalkRig.get(SoundWalkRig.get(w.a, "blendHead"), "player")).getCurrentPosition() / 1000.0 : 0;
-                seen.add(new double[]{head, film == null ? -1 : film.getVolume(), on ? 1 : 0, where});
+                seen.add(new double[]{head, film == null ? -1 : film.getVolume(), on ? 1 : 0, where, SystemClock.uptimeMillis(), film != null && film.isPlaying() ? 1 : 0});
                 if (head >= to) w.a.findViewById(R.id.btn_play_pause).performClick();
                 return head;
             });
@@ -199,6 +199,20 @@ abstract class BlendWalk {
         if (told) w.say("INFO  " + w.walk + ": the second clip against the playhead here, " + n + " looks:" + s);
         else w.check(n > 0 && most <= 0.3, "the second clip is where the playhead is, " + n + " looks:" + s);
     }
+    /** What is heard where the blend ends and the second clip goes on from the film's own player: {@code in} s into its file at {@code from} s. */
+    void handOver(SoundWalkRig w, double from, double end, double in) {
+        double[] last = null, next = null;
+        for (double[] x : seen) {
+            if (x[2] > 0 && x[0] >= from && x[0] <= end + 0.05) last = x;
+            if (next == null && x[0] >= end && x[2] == 0 && x[5] > 0) next = x;
+        }
+        if (last == null || next == null) { w.say("INFO  " + w.walk + ": where the blend ends: " + (last == null ? "no second sound" : "the film was not seen to go on")); return; }
+        double goesOn = next[0] - from + in;
+        w.say(String.format(Locale.US, "INFO  %s: where the blend ends (%.2f s): the second sound was last seen at %.2f s of its file, %+.0f ms from the playhead; the film goes on at %.2f s of it, %.0f ms later by the clock:"
+                + " %.0f ms of the clip are %s", w.walk, end, last[3], (last[3] - in - (last[0] - from)) * 1000, goesOn, next[4] - last[4],
+                Math.abs(goesOn - last[3]) * 1000, goesOn >= last[3] ? "left out at most" : "heard twice at most"));
+    }
+
     void silentNow(SoundWalkRig w, String when) throws Exception {
         long before = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs());
         boolean plays = false;

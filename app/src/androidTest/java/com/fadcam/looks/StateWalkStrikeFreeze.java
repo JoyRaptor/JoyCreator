@@ -34,6 +34,8 @@ import java.util.List;
  */
 abstract class StateWalkStrikeFreeze {
     static final long[][] ONE = {{1800, 2000}}, THREE = {{800, 1000}, {1800, 2000}, {2800, 3000}};
+    /** Longer: within 250 ms of a cut the Split tool is Heal, so the blade cannot take out 200 ms. */
+    static final long[][] THREE_LONGER = {{800, 1100}, {1800, 2100}, {2800, 3100}};
     private static final int BY = 2;   // pictures off that are still right: where a piece begins is rounded
 
     interface Cut { void go(StateWalkMaskHand h, StateWalkFilmHand f, long[][] cuts) throws Exception; }

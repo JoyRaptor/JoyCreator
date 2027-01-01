@@ -137,6 +137,17 @@ public final class PipsAlong {
     /** How far a webcam may start from its film clip and still be in step with it; further off, somebody put it there. */
     private static final long IN_STEP_MS = 40;
 
+    /**
+     * Whether this film clip, cut to these stretches of its recording without the webcam filmed with it, leaves the webcam behind: it
+     * was in step, and not only the end goes.
+     */
+    public static boolean leftBehind(@NonNull Timeline tl, @NonNull Clip film, @NonNull List<long[]> keep) {
+        if (keep.isEmpty() || keep.size() == 1 && keep.get(0)[0] <= film.getInPointMs()) return false;
+        int i = tl.getClips().indexOf(film);
+        Clip pip = i < 0 ? null : tl.findLinkedClip(film);
+        return pip != null && tl.getOverlayClips().contains(pip) && Math.abs(pip.getOverlayStartMs() - tl.getClipStartMs(i)) <= IN_STEP_MS;
+    }
+
     /** The webcam that is one recording with this film clip: silent or heard, it is cut where the film is (STU-cleanwebcam). */
     @Nullable
     private static Clip filmedWith(@NonNull Timeline tl, @NonNull AudioClip standIn) {

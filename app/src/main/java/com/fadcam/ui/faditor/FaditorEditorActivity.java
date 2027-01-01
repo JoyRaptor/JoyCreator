@@ -56580,7 +56580,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setTransitions(timeline.getTransitions());
         editorTimeline.setAudioClips(timeline.getAudioClips());
         prepareAudioPlayer();
-        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs);
+        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs, false);
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
             com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers,
                     -plan.savedMs);   // what the clip lost: black under a longer sound can leave the whole just as long
@@ -56603,6 +56603,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // cut+undo left the project further out of sync.
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         final EditActions.ReplaceClipsAction cut = new EditActions.ReplaceClipsAction(timeline, index, original, keeps);
+        final boolean leavesWebcam = com.fadcam.ui.faditor.audio.PipsAlong.leftBehind(timeline, original, keepRanges);
         cut.execute();
         // Riders anchored to the clip that was cut up are ORPHANED — every keep-clip has a fresh
         // id. Which keep should own one is genuinely ambiguous (its footage may have been in a
@@ -56612,10 +56613,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(cut);
         handleOrphanedAnchors(stranded);
         editorTimeline.setTransitions(timeline.getTransitions());
-        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved);
+        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved, leavesWebcam);
     }
 
-    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved) {
+    /** @param leavesWebcam the webcam filmed with the clip stayed whole: said in the same notice, once */
+    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved, boolean leavesWebcam) {
         editorTimeline.setTimeline(project.getTimeline(), index);
         selectSegment(index);
         syncTimelineOverlays();
@@ -56628,7 +56630,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         saveProjectNow();
 
         JoyToast.done(this,
-                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f),
+                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f)
+                        + (leavesWebcam ? ". " + getString(R.string.studio_silence_webcam_left) : ""),
                 Toast.LENGTH_LONG).show();
     }
 

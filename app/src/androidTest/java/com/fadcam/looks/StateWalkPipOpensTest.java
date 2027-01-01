@@ -64,9 +64,12 @@ public final class StateWalkPipOpensTest {
 
     /** The small one, from here to there. */
     private static Clip small(String as, long from, long to) throws Exception {
-        Clip c = as.startsWith("film") ? StateWalkShapeHand.clip('A', (int) (to - from)) : picture();
+        boolean film = as.startsWith("film");
+        long own = film ? Math.min(to - from, 4000) : to - from;      // the test's film has 4 s: slower, if it must last longer
+        Clip c = film ? StateWalkShapeHand.clip('A', (int) own) : picture();
         c.setAudioMuted(true);
-        c.setOutPointMs(to - from);
+        c.setOutPointMs(own);
+        c.setSpeedMultiplier(own / (float) (to - from));
         c.setLayerId("small");
         c.setOverlayStartMs(from);
         KeyframeSet at = new KeyframeSet();
@@ -151,7 +154,7 @@ public final class StateWalkPipOpensTest {
         return shots.subList(from, shots.size());
     }
 
-    /** Once there it stays, or ({@code goes}) goes once and does not come again. */
+    /** Once there it stays, or ({@code goes}) goes once and does not come again. Where it came is kept as a picture. */
     private static void once(StateWalkMaskHand h, String name, List<Bitmap> shots, Predicate<Bitmap> there, boolean goes) throws Exception {
         StringBuilder line = new StringBuilder();
         int came = -1, gone = -1, again = -1;
@@ -166,6 +169,8 @@ public final class StateWalkPipOpensTest {
         int wrong = goes ? again : gone;
         if (wrong >= 0) for (int i = Math.max(0, gone - 1); i <= Math.min(shots.size() - 1, gone + 1); i++) h.save(shots.get(i), name.replace(' ', '-') + "-gone-" + i);
         if (came < 0) throw new AssertionError(name + " never came");
+        if (goes) h.save(shots.get(came), name.replace(' ', '-') + "-came-" + came);
+        if (goes && gone < 0) throw new AssertionError(name + " came on screen " + came + " and was still there at the end");
         if (wrong >= 0) throw new AssertionError(name + " was gone on screen " + gone + " of " + shots.size() + (again >= 0 ? " and there again on " + again : ""));
     }
 
@@ -259,7 +264,7 @@ public final class StateWalkPipOpensTest {
     }
 
     /**
-     * The same where the preview draws slowly, as on a small phone: between two of its frames lie at least 400 ms, so a title that is
+     * The same where the preview draws slowly, as on a small phone: each new plan is drawn 700 ms late, so a title that is
      * nowhere until the next one is seen missing every time, not by luck.
      */
     @Test public void aHalfSeenTitleStaysWhereThePreviewIsSlow() throws Exception {
@@ -274,33 +279,32 @@ public final class StateWalkPipOpensTest {
                     end.set(true);
                 }
                 h.look.info("slow " + as + ": the preview's drawing thread was held " + held.get() + " times");
-                if (held.get() < 3) throw new AssertionError("NOT TRIED: the preview was not slowed");
+                if (held.get() < 1) throw new AssertionError("NOT TRIED: the preview was not slowed");
                 Look.sleep(1000);
             }
             h.end();
         }
     }
 
-    /** From the next Studio's first moment on its preview's drawing thread rests 400 ms after each thing it does. */
+    /** From the next Studio's first moment on its preview's drawing thread rests 700 ms each time it is given a new plan, before it draws that. */
     private static void slow(FaditorEditorActivity before, java.util.concurrent.atomic.AtomicBoolean end, java.util.concurrent.atomic.AtomicInteger held) {
         new Thread(() -> {
-            android.os.Handler gl = null;
-            while (gl == null && !end.get()) {
-                android.app.Activity now = Look.resumed();
-                View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
-                if (v != null) gl = (android.os.Handler) Look.get(v, "glHandler");
-                if (gl == null) Look.sleep(2);
-            }
-            if (gl == null) return;
-            android.os.Handler on = gl;
-            on.post(new Runnable() {
-                @Override public void run() {
-                    if (end.get()) return;
-                    Look.sleep(400);
-                    held.incrementAndGet();
-                    on.post(this);
+            View v = null;
+            long had = 0;
+            while (!end.get()) {
+                if (v == null) {
+                    android.app.Activity now = Look.resumed();
+                    v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
                 }
-            });
+                android.os.Handler gl = v == null ? null : (android.os.Handler) Look.get(v, "glHandler");
+                long has = gl == null ? had : ((Number) Look.get(v, "plansSet")).longValue();
+                if (has != had) {
+                    had = has;
+                    held.incrementAndGet();
+                    gl.postAtFrontOfQueue(() -> { if (!end.get()) Look.sleep(700); });
+                }
+                Look.sleep(1);
+            }
         }).start();
     }
 
@@ -339,12 +343,14 @@ public final class StateWalkPipOpensTest {
             Bitmap touched = e.see(400, "left-and-opened-touched");
             h.look.step("left-and-opened", () -> { is(h, "card", opened, null); h.same("left and opened again", opened, touched); });
             for (String as : CASES) {
-                h.open(project(as, 5000, 1000, 4000));
+                // A small film's first picture takes this emulator some 5 s, in the app without this row's mend too: it lasts longer.
+                boolean slow = as.startsWith("film");
+                h.open(slow ? project(as, 13_000, 1000, 12_000) : project(as, 5000, 1000, 4000));
                 h.letGo();
                 h.playhead(0);
                 Look.sleep(2000);
                 View play = h.a.findViewById(R.id.btn_play_pause);
-                List<Bitmap> played = during(16_000, () -> Look.main(play::performClick));
+                List<Bitmap> played = during(slow ? 20_000 : 16_000, () -> Look.main(play::performClick));
                 Rect c = h.canvas();
                 h.look.step(as + "-played-across", () -> once(h, as + " played", played, b -> pictureIn(b, c), true));
                 h.look.step(as + "-title-stays", () -> once(h, as + " title played", played, b -> titleIn(b, c), false));

@@ -313,6 +313,37 @@ public final class StateWalkPipLookTest {
         }
     }
 
+    /**
+     * What a look costs while the film plays: a small masked video, which the GL preview draws either way, without and with Warm. Told, not
+     * judged: how many frames a second that preview drew and how long one took it. Each is played twice, in turns.
+     */
+    @Test public void whatALookCostsWhilePlaying() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-look-cost")) {
+            StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
+            for (int round = 1; round <= 2; round++) for (boolean look : new boolean[]{false, true}) {
+                FaditorProject p = StateWalkMaskHand.film("look cost " + look, 4000);
+                small(p, "masked", 0, look);
+                Clip c = p.getTimeline().getOverlayClips().get(0);
+                c.setOutPointMs(4000);
+                h.open(p);
+                e.see(200, "cost-" + look + "-" + round);
+                com.fadcam.ui.faditor.compositor.FxPreviewTextureView v = h.a.findViewById(com.fadcam.R.id.fx_preview_view);
+                android.view.View play = h.a.findViewById(com.fadcam.R.id.btn_play_pause);
+                Look.main(play::performClick);
+                Look.sleep(1000);
+                long frames = v.getPilotFrameCount(), from = System.nanoTime(), ns = ((Number) Look.get(v, "pilotTotalFrameNs")).longValue();
+                Look.sleep(2500);
+                long drew = v.getPilotFrameCount() - frames, took = ((Number) Look.get(v, "pilotTotalFrameNs")).longValue() - ns;
+                double s = (System.nanoTime() - from) / 1e9;
+                Look.main(play::performClick);
+                h.look.info(String.format(Locale.ROOT, "cost, round %d, %s: %.1f frames a second, %.1f ms to draw one (%d frames)", round, look ? "with Warm" : "without a look", drew / s, took / 1e6 / Math.max(1, drew), drew));
+                if (drew < 10) throw new AssertionError("NOT TRIED: the preview drew " + drew + " frames in " + s + " seconds");
+            }
+            h.end();
+        }
+    }
+
     /** A clip of the main track that has a look is lifted onto a layer: the look goes with it, saved and opened anew too. */
     @Test public void aLiftedClipKeepsItsLook() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-lifted-look")) {

@@ -71,6 +71,12 @@ public class EditScriptApplier {
         this.context = ctx != null ? ctx.getApplicationContext() : null;
     }
 
+    /** The sounds and floating videos that lose what is cut out of the film under them ({@code actions.OtherMics} says which). */
+    @NonNull
+    private java.util.Collection<String> alongWithFilm = java.util.Collections.emptySet();
+
+    public void setAlongWithFilm(@NonNull java.util.Collection<String> ids) { alongWithFilm = ids; }
+
     /** Id of the last clip created by an ADD/REGENERATE slide op (for tool callers). */
     @Nullable
     private String lastGeneratedClipId;
@@ -147,6 +153,7 @@ public class EditScriptApplier {
                 // Simulation passed end-to-end → replay on the live project.
                 int count = 0;
                 java.util.Map<String, Long> before = project.getTimeline().beginStructural();
+                project.getTimeline().cutAlong(alongWithFilm);
                 try {
                     for (EditScript.EditOp op : script.getOperations()) {
                         try {
@@ -178,6 +185,7 @@ public class EditScriptApplier {
 
         int count = 0;
         java.util.Map<String, Long> before = project.getTimeline().beginStructural();
+        project.getTimeline().cutAlong(alongWithFilm);
         try {
             for (EditScript.EditOp op : script.getOperations()) {
                 try {

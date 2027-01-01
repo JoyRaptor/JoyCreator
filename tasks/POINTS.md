@@ -22,14 +22,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 157 |
+| Studio | 153 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 118 |
+| FadCam freedom | 122 |
 | Library/files/safety | 29 |
 | App-wide UI | 24 |
 | Play build | 3 |
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (157)
+## Studio (153)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -138,7 +138,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-filmpic | Where a film clip meets a picture, 3 or 4 of 51 transitions differ between paused preview and film by one step, different ones each run (Dreamy steady at 2.8 %): `every-transitionsFilmToPicture`. Film to film and picture to picture are 51 of 51 | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
-| STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
 | STU-giflayer | Group B: a GIF on a layer in a project from before GIFLIFT covers what lies under it; it becomes a sprite in a quiet moment after opening, only where no other layer can change its place and it fits at full size | 1 | Surface, 1-1 | Surface |
 | STU-giflong | Group B: a pasted or lifted GIF too long for one sheet (480x270: over 120 pictures) is a still picture; it is made smaller instead, at most to half, and says so ("This GIF is long, so it will look a little softer.") | 1 | Surface, 1-1 | Surface |
 | STU-titledraft | GROUP A, by reading: TitleScreen opened from Studio on a title keeps no draft, so if Android ends the app there every change not yet given with "Use" is gone. A draft for each title, offered when it is opened again, filling the room only | 1 | Surface, 1-1 | Surface |
@@ -151,11 +150,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
+| STU-barsfilm | Group B: while a cropped or small clip with a look plays, the plain film shows in the black bars; paused it is right. FxLivePreviewController 2528 is the likely place, not tried | 1 | Surface, 1-1 | Surface |
 | STU-exportretry | LANDED 1-1 (8a1a892a6e): when the phone's video encoder stops in an export, the film is made once more by itself after a short rest (never for a full phone, a missing clip or a cancel), then fitting words and Retry. Left, Note 9 number 2 (stu-exportretry-note9.ps1): a film in parts seen FINISHED, as the emulator cannot run our FFmpeg; the half film in a chosen folder | 1 | Surface, 1-1 | Surface |
 | STU-precut | MENDED and landed 1-1 (4322f461c4): in exports, a main-track clip from a film of 100 MB or more that starts 10 to about 13 s into it could lose up to about 3 s at its end; with few key frames later clips too, and the export could stand still (emulator). Such a clip no longer gets a cut-out file, the film itself is read. Proven on the Note 9's own FFmpeg 6.0: a clip at 11 s missed 0.80 s of picture and 0.97 s of sound. Left: a real phone's export with the mended app, and how much slower or hotter a long one gets | 1 | Surface, 1-1 | Surface |
 | STU-sparsepip | Group B: a picture-in-picture from a film with few whole pictures stands still while playing until the next one comes; after about 1 s the newest decoded picture should show. Needs a renderer of our own, 50 to 80 lines. Paused, the exact picture always comes | 1 | Surface, 1-1 | Surface |
 | STU-latesound | MENDED and landed 1-1 (78a942e8c3): a film whose sound begins later than its picture stays in step in the finished film, within 1 ms at normal speed and 3 ms at others (it was up to 2.5 s off), cut, beside others and picked; STU-fastfirst is cured by it. Left: Android 14's reader (53171488245), a real phone, a real film from elsewhere | 1 | Surface, 1-1 | Surface |
-| STU-aacindex | GROUP A, measured on the PC: a picked film (over 25 MB) whose sound begins just before 0 and has holes or a drifting clock comes up to 2.4 s early at the end of five minutes. Written; the film's own table is read through Android's file descriptor, and the slow road goes off the main thread, where a shorter export of a long picked film may stand still today (since 25 Sept, not measured) | 1 | Surface, 1-1 | Surface |
 | EXP-stallwords | Group B, by reading: an export that stands still says nothing for 300 s, then stops with the advice to let the phone cool down, a guess that was wrong for STU-precut. Say something after 90 s, no advice that is a guess; Cancel in that state walked too, as it was only read | 1 | Surface, 1-1 | Surface |
 | DOC-onepixel | Group B, last in the line: DocDrawerTest.samePixelsTwiceAndStripsMatchDirect is one pixel off (y 2823, x 76, 263 rows below the seam, ab7f56 against a57549), with and without STU-docpage; green on the emulator 19 Dec and 0 pixels on a Note 9 on 10 Dec, so something changed since (53148845300) | 1 | Surface, 1-1 | Surface |
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
@@ -186,7 +185,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-longtitle | LANDED 1-1, both steps (afa3bbcbaa): no fonts kept in the text. A letter typed in the MIDDLE of 500 small capitals costs the editor 1.2 ms (155 before, emulator); no letter is lost (53142114160). In the whole app typing at the END was not quicker (529 to 510, 492 to 501 ms), the middle was not measured there; short titles the same. Left: the Note 9, the whole app's time a letter at the end and in the middle; Greek small capitals by reading only | 1 | Surface, 1-1 | Surface |
 | STU-endadd | MENDED and landed 1-1 (4443d6155a) with STU-botsound: a small video or one-picture sprite added at the film's very end is in the exported film, one Undo takes back both; Joybot's too, his small video with its sound. Left, Note 9: a small video at the very end, export, watch to the end, one Undo; the same with a sprite; Joybot's with sound, by ear. (One begun before the end and reaching past it is cut there, as ruled; an older app drops the mark at its next save) | 1 | Surface, 12-31 | Surface |
 | STU-joybotcuts | LANDED 1-1 (ae5201d8ec, two green full runs): every cut by Joybot goes through the same map as Clean, so titles, sounds and webcams keep their word. Left, two Note 9 looks: a title while the film plays over the cuts; Joybot takes the ums out of a real recording. StateWalkWebcamTest.joybotCutsFive can go red at "one Undo" on a slow machine (picture taken too early); the walk waits from BOTSTRIKE on | 1 | Surface, 1-1 | Surface |
-| STU-botlanes | GROUP A, by reading: Joybot moves a second microphone as a whole and never cuts it, so a talk of two people falls apart by everything he cut out. Words the person names are cut in the other microphones too, and he says so; ums and quiet places stay where another microphone speaks, as Clean does; music stays whole. One Undo; red first, behind STU-botstrike | 2 | Surface, 1-1 | Surface |
+| STU-botlanes | MENDED and landed 1-1 (2e7f7f7b91): what Joybot cuts out of the film is cut out of the other microphones too, music stays whole, a locked one or one he cannot hear stops the cut and is named; one Undo. Left: the buttons for that question (JoybotCutAskTest hung); talk in the other microphone over a cut "um"; the listening time on a phone (ten minutes took 264 s on the emulator, his limit is 5 minutes); when a sound could not be cut along after all, he must not say it was | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
@@ -352,7 +351,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (118)
+## FadCam freedom (122)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -420,6 +419,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
 | CAP-latefull | GROUP A, shown in 53158751734: when the storage stands over 30 s after Stop and is then full, the file is empty and the person hears "Everything recorded up to then is kept"; the truth comes at the next start. Written (906201cf44): each closing film asks about its own file | 1 | Surface, 1-1 | Surface |
+| CAP-folderclose | GROUP A, by reading: with a CHOSEN folder the app shuts the film's file 30 s after Stop even when the storage has not written everything, and what still waits cannot be written then; the default recorders and ours, not in the app's own folder. Mend written: the writer holds the file open itself (7 places). Red in 53186822412, being run; before the phone build | 1 | Surface, 1-1 | Surface |
+| CAP-emptypart | Group B: the old recorder's take notes only its first file, so when the storage fills just as a new part begins, an empty "part 2" stays in the list; no film is lost | 1 | Surface, 1-1 | Surface |
+| CAP-failoversmall | Group B, by reading: the camera breaks in the first moments and the take begins again on the main lens (OldCameraWork.failOverEarly): a file under 64 kB is removed without asking whether the storage still writes | 1 | Surface, 1-1 | Surface |
+| CAP-soundencoder | Group B, BEFORE our recorder becomes the default: when the phone's sound encoder dies in a take, our recorder goes on without sound to its end instead of starting a new one; the person is told at once. Seen on the emulator (53177782043) | 1 | Surface, 1-1 | Surface |
 | CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
 | CAP-micrefused | MENDED and landed 1-1 (396b85b50d): a refused microphone no longer costs the old screen recorder's film; it goes on without sound, says so, and says when the sound is back. Left: Android 14's own refusal on a real phone, sound or zeros there, Android 13 (its emulator cannot install the app) | 1 | Surface, 1-1 | Surface |
 | CAP-webcamdies | GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 2 | Surface, 1-1 | Surface |
@@ -1673,3 +1676,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-strikefreeze landed 2 to 1; STU-relinkplays landed and closed, -1; found: STU-webcam2x +1, STU-lastpicture +1; the owner's word: FR1-appicons +2. Total 553
 - 2027-01-01 STU-precut landed 2 to 1, proven on the Note 9; found: STU-sparsepip +1, STU-bunchplay +1, STU-bunchwords +1, STU-bunchclean +1, CAP-pagepress +1. Total 557
 - 2027-01-01 Landed: STU-botstrike and STU-strikeundo -2, CAP-micrefused -1, STU-latesound -1, STU-fastfirst -1, CAP-oldstill -1, CAP-openclose -1, FOLD-whichfolder -1, CAP-savedtoosoon (rest stays); found: CAP-latefull, STU-aacindex, FOLD-renameafter, STU-giflayer, STU-giflong, STU-titledraft, STU-titleshut +7. Total 556
+- 2027-01-01 STU-botlanes landed -1; STU-framewrong closed by the Note 9 (three decoders, player and export, no picture lost) -3; found: CAP-emptypart, STU-barsfilm, CAP-soundencoder +3. Total 555
+- 2027-01-01 STU-aacindex landed and closed (af3c2cdd8a; its real phone is on STU-latesound's row) -1; found: CAP-folderclose, CAP-failoversmall +2. Total 556

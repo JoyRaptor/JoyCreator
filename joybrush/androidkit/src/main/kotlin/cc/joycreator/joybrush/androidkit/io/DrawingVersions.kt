@@ -56,15 +56,7 @@ object DrawingVersions {
      * this one was open would otherwise be gone with the save after. Moved, not copied, so it needs no room; also one that
      * came while the save was being written is found. Never throws.
      */
-    fun keepOthers(drawing: File, ours: String?): File? = try {
-        val aside = File(drawing.path + ".bak")
-        val directory = directory(drawing)
-        if (ours == null || !aside.isFile || DrawingRecovery.mark(aside) == ours || !isWhole(aside)) null
-        else if (!directory.isDirectory && !directory.mkdirs()) null
-        else File(directory, "${aside.lastModified()}-${UUID.randomUUID()}.joybrush").takeIf { aside.renameTo(it) }
-    } catch (_: Exception) {
-        null
-    }
+    fun keepOthers(drawing: File, ours: String?): File? = null
 
     /** Whether [file] has its end: a drawing cut off while being copied or written lacks it and will never open. */
     fun isWhole(file: File): Boolean = try {

@@ -154,7 +154,7 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         step("a tap selects by colour", () -> {
             press("Select — ");
             press("Select — ");
-            if (seen("A tap selects by colour: on") == null) press("A tap selects by colour");
+            press("A tap selects by colour: on");
             back();
             Emu.sleep(1500);
             check((Boolean) call(tool(), "getTapPicksColour"), "a tap selects by colour");

@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.media.FileLine;
+import com.fadcam.media.RecorderSays;
 import com.fadcam.services.RecordingService;
 import com.fadcam.utils.ServiceUtils;
 
@@ -63,6 +64,61 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
         homeAndBack(1000);
         press("home, slow", stopped);
         both("home, slow", first, clock);
+    }
+
+    /** Asked for out of sight, as Remote does, twice: it films once the film is closed, one take; not long after the press. */
+    @Test public void h_askedForOutOfSight() throws Exception { outside(false, 0, 7000, 25_000); }
+
+    /** The app's own button on the home screen: it has a screen of its own for a moment. */
+    @Test public void i_theButtonOnTheHomeScreen() throws Exception { outside(true, 0, 15_000); }
+
+    private void outside(boolean button, int... late) throws Exception {
+        for (int slow : late) {
+            begin();
+            int clock = end(slow);
+            long stopped = SystemClock.elapsedRealtime();
+            File first = only();
+            before.add(first);
+            mine.add(first);
+            shell("input keyevent 3");
+            while (SystemClock.elapsedRealtime() - stopped < 2000) sleep(10);
+            RecorderSays.saidForTest.clear();
+            ask(button);
+            sleep(1000);
+            if (!button) ask(false);
+            long asked = SystemClock.elapsedRealtime() - 1000;
+            while (SystemClock.elapsedRealtime() - asked < 14_000 && fresh().isEmpty()) sleep(50);
+            long after = SystemClock.elapsedRealtime() - asked;
+            boolean films = !fresh().isEmpty();
+            Log.i(TAG, "OUTSIDE | " + (button ? "home screen button" : "out of sight") + " | film closes " + slow + " ms late | asked " + (asked - stopped) + " ms after Stop | " + (films ? "films " + after + " ms after that"
+                    : "does not film") + " | said " + RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown));
+            sleep(Math.max(0, 32_000 - (SystemClock.elapsedRealtime() - stopped)));
+            assertTrue("more than one take: " + fresh(), fresh().size() <= 1);
+            assertEquals("a take begins long after the press", films, !fresh().isEmpty());
+            assertTrue("nothing films and nothing is said", films || RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown));
+            whole((button ? "home screen button, " : "out of sight, ") + slow + ", first", first, clock);
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            sleep(3000);
+            if (!films) continue;
+            int second = end(0);
+            sleep(15_000);
+            File next = only();
+            whole((button ? "home screen button, " : "out of sight, ") + slow + ", second", next, second);
+            before.add(next);
+            mine.add(next);
+        }
+    }
+
+    private void ask(boolean button) {
+        if (button) {
+            rig.app.startActivity(new android.content.Intent(rig.app, com.fadcam.RecordingStartActivity.class)
+                    .putExtra(com.fadcam.RecordingStartActivity.EXTRA_SHORTCUT_CAMERA_MODE, com.fadcam.RecordingStartActivity.CAMERA_MODE_BACK)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        androidx.core.content.ContextCompat.startForegroundService(rig.app, new android.content.Intent(rig.app, RecordingService.class)
+                .setAction(com.fadcam.Constants.INTENT_ACTION_START_RECORDING));
     }
 
     /** Closed at once: the words of the notification do not change before it goes. */

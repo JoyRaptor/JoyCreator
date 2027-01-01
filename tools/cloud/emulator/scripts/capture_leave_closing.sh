@@ -60,6 +60,7 @@ def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=Fal
     if leave: j.key("KEYCODE_SLEEP" if dark else "KEYCODE_HOME"); time.sleep(3)
     j.say("INFO", "%s: Android's number for the app, Capture on screen %s, %s later %s (900 and more: first to go); recorder's service there: %s"
           % (name, before, "dark" if dark else "left" if leave else "still there,", adj(), service()))
+    if dark: j.check("FadCam:RecordingService" in j.sh("dumpsys power"), name + ": the phone is kept awake while the film closes")
     drained = wait("FINAL RECORDING STATS", 40)
     time.sleep(2); l = log()
     m = re.findall(r"Video: (\d+) samples, last pts=([0-9.]+)s", l); a = re.findall(r"Audio: (\d+) samples, last pts=([0-9.]+)s", l)

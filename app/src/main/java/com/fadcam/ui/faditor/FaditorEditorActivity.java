@@ -20109,6 +20109,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         marks.set(markerState);   // (should the save fail, it says so once)
         if (project.isLoadedFromNewerVersion() || loadSkipDialogPending) {   // the film as cut is not saved: nor are they
             if (editorTimeline != null) editorTimeline.setMarkerWorkspace(markerState);
+            if (markerPopup != null) markerPopup.refresh();
+            refreshRegionChip();
         } else {
             applyMarkerState(markerState);
             if (!filmOwedToMarks) autoSaveHandler.post(() -> { if (filmOwedToMarks) autoSaveRunnable.run(); });

@@ -74,7 +74,7 @@ public final class StateWalkGifLiftKeepsTest extends StateWalkGifLiftHand {
         with("walk-gif-keeps-two", 320, 180, 3, 400, () -> h.look.step("two", () -> {
             File other = StateWalkGifLiftTest.gif("walk-gif-keeps-two-b", 320, 180, 3, 400);
             putIn(other, 3);
-            other.delete();
+            other.deleteOnExit();   // the project plays this very file
             arrow();
             for (int i = 0; i < 60 && timeline().getSpriteOverlays().isEmpty(); i++) Look.sleep(500);
             is(2, 0, 1);
@@ -84,6 +84,7 @@ public final class StateWalkGifLiftKeepsTest extends StateWalkGifLiftHand {
             arrow();
             for (int i = 0; i < 60 && timeline().getSpriteOverlays().size() < 2; i++) Look.sleep(500);
             is(1, 0, 2);
+            if (sheets() != 2) throw new AssertionError(sheets() + " sheets");
             Look.sleep(3000);
             drawerAway();
             h.look.shot("two");

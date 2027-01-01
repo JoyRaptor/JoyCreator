@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 490 points**
+**Total open: 492 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 127 |
+| Studio | 129 |
 | JoyBrush | 88 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **490** |
+| **Total** | **492** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (127)
+## Studio (129)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
+| VOX-1g | Owner bug 12-21 (Note 20, build ae9e8596d): the long clean-up was killed four times mid-bake, "depends on provider ExternalStorageProvider in dying proc": the app sat in the background, the storage provider it read through was ranked low and killed. **Fixed 12-21**: a foreground service with "Cleaning up voice — N%" and Cancel while any clean-up runs; the source read by its path when readable; Cancel stops every step; a clean-up stopped mid-way is said plainly when the project opens. The bake already streamed in chunks (DeepFilterNetTest: live memory 1 min = 6 min). Left: the owner's retry on his clip, a queue-phone memory read when phones are back. 1-1 landed besides: the phone is kept awake while the clean-up moves, and Android's six-hour limit keeps the work and says so. Left, a phone: 20 minutes of sound, locked and off the charger | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | VOICE-1 | Recording a voice in Studio, proven on the emulator only: how far the film starts after the voice on a real phone, headphones really pulled out, a real call (`StudioVoiceTakeTest` on the Note 9; its full-phone and killed cases stay on the emulator) | 1 | [STATE](STATE.md) | agent |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (Part 3, sounds from deep inside a long MP3, is cured: `Mp3Places`, Note 9 queue 1534.) What is left there is small: 1.3 s of an hour, up to about 0.1 s a lane at 13 of 200 picture cuts, where the film itself makes a step | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
@@ -152,6 +152,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
+| STU-joybotcuts | Joybot's cut script with several cuts of the SAME clip in one go, the first from its beginning: titles, sounds and bookmarks past the second cut are off by that cut's length (by reading). Silences and words struck by hand are jumps and move nothing (by reading, being shown). Right after STU-startdrag | 1 | Surface, 1-1 | Surface |
+| STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (88)
@@ -1568,3 +1570,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-shortlost 2 to 1 (the recorder in use). Total 485
 - 2027-01-01 STU-titleedge 2 to 1; new JB-croppaste +1, JB-cropbackdrop +1. Total 486
 - 2027-01-01 STU-maskaids 3 to 1, STU-masksmall folded; new STU-pipstays +2, CAP-oursshort +1, JB-maskaids +1, JB-maskselect +3. Total 490
+- 2027-01-01 VOX-1g: stays awake, landed (1 stays for a phone); new STU-joybotcuts +1, STU-gifpaste +1. Total 492

@@ -2962,6 +2962,9 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="button_state_tint_title">Χρώμα κουμπιού που αιωρείται κατά την εγγραφή</string>
     <string name="record_no_room_to_start">Δεν υπάρχει αρκετός χώρος στο κινητό για εγγραφή. Άδειασε λίγο χώρο και δοκίμασε ξανά.</string>
     <string name="record_stopped_low_space">Το κινητό είναι σχεδόν γεμάτο, γι\' αυτό η εγγραφή σταμάτησε. Ό,τι έχει γραφτεί μέχρι τώρα είναι αποθηκευμένο.</string>
+    <string name="record_saving">Η εγγραφή σου αποθηκεύεται</string>
+    <string name="record_next_waits">Η επόμενη εγγραφή ξεκινά μόλις αποθηκευτεί αυτή.</string>
+    <string name="record_next_dark">Δεν γίνεται εγγραφή. Η οθόνη έσβησε ενώ αποθηκευόταν η τελευταία σου εγγραφή.</string>
     <string name="record_stopped_write_problem">Η εγγραφή δεν μπορούσε να αποθηκευτεί άλλο, γι\' αυτό σταμάτησε. Ό,τι γράφτηκε μέχρι τότε διατηρήθηκε.</string>
     <string name="faditor_m12_select_clip_first">Διάλεξε πρώτα ένα κλιπ στο κύριο κομμάτι</string>
     <string name="faditor_m12_select_object_first">Διάλεξε πρώτα ένα αντικείμενο σε ένα επίπεδο</string>

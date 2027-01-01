@@ -3,6 +3,7 @@ package com.fadcam.fadrec.ui;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.shell;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
+import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.ui;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -93,7 +94,9 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         walkIn();
         mode(R.string.capture_ui_mode_screen_hint);
         hit(R.id.capture_record);
-        until("filming", 30_000, () -> prefs.isScreenRecordingInProgress() && clock() >= 5);
+        until("filming", 30_000, () -> prefs.isScreenRecordingInProgress());
+        sleep(3000);
+        headIsTheFilmsTime("3 s after Record in Capture");
         home();
         sleep(2000);
         long was = sent(), end = SystemClock.elapsedRealtime() + 20_000;
@@ -121,6 +124,24 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         assertTrue("it does not go on", is(ScreenRecordingState.IN_PROGRESS, 8000));
         sleep(1500);
         headIsTheFilmsTime("after the pause");
+    }
+
+    /** The first notification is the only one until a pause: started from the widget it has its clock too. */
+    @Test public void theHeadCountsFromTheWidget() {
+        shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
+        prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
+        shell("input keyevent 3");
+        rig.start();
+        try {
+            rig.openMenu();
+            tap(rig.find(HoverRig.C.RECORD));
+            until("filming", 30_000, () -> prefs.isScreenRecordingInProgress());
+            sleep(3000);
+            headIsTheFilmsTime("3 s after Record in the widget");
+        } finally {
+            noTakeLeft();
+            rig.stop();
+        }
     }
 
     private void headIsTheFilmsTime(String when) {

@@ -71,6 +71,7 @@ public class LastPicturesTest {
     @Test public void webcamFilmLarge() throws Exception { drawn(1280, 960); }
 
     @Test public void webcamInATake() throws Exception {
+        t.smallScreen();
         t.rig.shell("appops set " + t.rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, true).commit();
         DualEncoderCapabilityChecker.maxHardwareAvcEncoderInstances();
@@ -115,8 +116,10 @@ public class LastPicturesTest {
         Surface into = film.getInputSurface();
         clock.start();
         film.startRecording();
-        Bitmap noise = Bitmap.createBitmap(160, 120, Bitmap.Config.ARGB_8888);
-        int[] dots = new int[160 * 120];
+        // Dots of 8 x 8: finer ones in the small film are more than the emulator's encoder has room for in one picture, and it breaks.
+        int across = w / 8, down = h / 8;
+        Bitmap noise = Bitmap.createBitmap(across, down, Bitmap.Config.ARGB_8888);
+        int[] dots = new int[across * down];
         Random any = new Random(1);
         Paint ink = new Paint();
         ink.setColor(Color.WHITE);
@@ -125,7 +128,7 @@ public class LastPicturesTest {
         long began = SystemClock.elapsedRealtime();
         while (SystemClock.elapsedRealtime() < began + 6000) {
             for (int i = 0; i < dots.length; i++) dots[i] = any.nextInt() | 0xff000000;
-            noise.setPixels(dots, 0, 160, 0, 0, 160, 120);
+            noise.setPixels(dots, 0, across, 0, 0, across, down);
             long at = clock.take().at(System.nanoTime());       // before it is given: no later than the time the encoder gets
             Canvas c = into.lockHardwareCanvas();
             c.drawBitmap(noise, null, new Rect(0, 0, w, h), null);

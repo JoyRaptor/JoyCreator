@@ -876,7 +876,10 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 acquireWakeLock();
                 
                 // Start foreground service with notification
-                if (!enableAudioForSession || !front(true)) front(false);
+                if (!enableAudioForSession) front(false);
+                else if (!front(true)) {        // what it may use already stays as it is
+                    getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, createNotification());
+                }
                 
                 // Broadcast recording started (FadRecHomeFragment will show toast)
                 broadcastRecordingStarted();

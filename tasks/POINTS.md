@@ -18,16 +18,16 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 526 points**
+**Total open: 523 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 149 |
+| Studio | 147 |
 | JoyBrush | 89 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
-| Joybot | 30 |
+| Joybot | 29 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 108 |
 | Library/files/safety | 24 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **526** |
+| **Total** | **523** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (149)
+## Studio (147)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -140,7 +140,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-watchblack | Watch after "Export complete" starts with the film area black for a moment: the first picture seen with the film already about 0.5 s in (up to 0.8 s). Emulator only; look on a phone before mending | 1 | Surface, 12-31 | Surface |
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
 | STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
-| STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
+| STU-transfade | LANDED 1-1 (7e8b99e9f7): under a transition both clips are heard, the first going down, the second up, in film and preview; a project with a transition exports differently from now on. Left: play pressed INSIDE a blend, the second sound comes about a second late on a slow machine (its player is made only then; make it ready while the playhead rests there; SoundWalkBlendPreviewTest is red for it); Note 9 entry stu-transfade and the owner's ear for the crossing (one line, BlendSound.up) | 1 | walk 7, 12-31 | Surface |
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
@@ -282,11 +282,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (30)
+## Joybot (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BOT-spintap | Seen once (53118335564): right after his chat opens, his spin for a first drawing can stand on a tile of the menu and take the first tap. While he shows off over buttons a tap goes through to what is under him; he goes on moving | 1 | Surface, 1-1 | Surface |
 | BOT-bgcpu | **Note 9, 12-30: 0.86 s of processor per 60 s in the background, twice, right after Portal was open (was 3.0).** MENDED and landed 12-30 (all four readings were true; emulator main thread while away 20-31 ms to 0-1 ms in 3 s). Left: the processor time measured on a phone (was 3.0 s per 60 s); the Fan contract run after; FanTab redraws every 100 ms during a take also with the screen off (ruling). WAS: Joy Creator uses about 5% of a processor core while in the background (Note 9, both activities stopped, 3.0 s of main thread in 60 s): an animation keeps running, by sampling JoybotView's animator, and now and then the lobby's storage line. Joybot must stop every animation when he cannot be seen and start again when he can (he still always animates when seen); the lobby's tick stops on pause. Test: app in the background with him talking, no animation frames after a second | 1 | Portal lead, 12-30 | Surface |
 | BOT-popcost | Joybot in a pop-up makes Android draw the whole card again on every refresh (he may draw outside his box): on the emulator a TitleScreen look in JoyBrush takes 20 to 24 s with him moving, 1.1 s with him hidden, 12.6 s with the card kept as one ready picture. Build that last one (he moves exactly as now); a phone has to say how much it costs there (steps: tasks/screens/joybot-popcost-phone-steps.md). A larger clipping box round him and blur-behind once wait for phone numbers NOTE 9, as it is: a look is placed in about 3 s (the 20 s was the emulator), but the open, untouched pop-up draws 61 times a second at about 64 % of a core: judge the mend by that figure. | 2 | Surface, measured 12-30 (runs 52890386535, 52893377861, 52896109420, 52896189309) | Surface |
 | BOT-cover | While Joybot shows off in his chat (salute, loop) he grows over the card's buttons and takes the finger meant for them: “Carry on” did nothing until tapped again (emulator run 52631668073). A button under him should win while he is away from his place | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | open |
@@ -1616,3 +1615,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 JB-newerfile landed, 2 to 1; new CAP-filmfield +1. Total 526
 - 2027-01-01 STU-pipstays landed, 2 to 1. Total 525
 - 2027-01-01 CAP-sounddies part B landed, 2 to 1; STU-holesread 2 to 3; new BOT-spintap +1. Total 526
+- 2027-01-01 STU-transfade landed, 3 to 1; BOT-spintap out again, it is BOT-cover -1. Total 523

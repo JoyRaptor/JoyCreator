@@ -20,7 +20,7 @@ $ph = "$tree\tools\phone.ps1"
 $apk = "$apkDir\app-default-arm64-v8a-debug.apk"
 $tapk = "$apkDir\app-default-debug-androidTest.apk"
 $pkg = "com.fadcam.beta"
-$class = "cc.joycreator.avatar.emu.SoundWalkBlendTest#inStep,cc.joycreator.avatar.emu.SoundWalkBlendTest#preview,cc.joycreator.avatar.emu.SoundWalkBlendTest#hitch"
+$class = "cc.joycreator.avatar.emu.SoundWalkBlendTest#inStep,cc.joycreator.avatar.emu.SoundWalkBlendTest#preview,cc.joycreator.avatar.emu.SoundWalkBlendTest#previewPaused,cc.joycreator.avatar.emu.SoundWalkBlendTest#hitch"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"
 Set-Content -Path $result -Value @() -Encoding utf8

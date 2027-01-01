@@ -478,35 +478,6 @@ public final class SoundWalkBlendTest {
                 secondIs(w, "the second clip from there on", B, new double[]{4.8, 5, 5.2, 5.6, 6, 6.4, 6.6}, new double[]{0.45, 0.5, 0.55, 0.65, 0.75, 0.85, 0.9});
                 inPlace(w, 6.95, true);
             });
-            w.step("paused in the middle of the blend, then on", () -> {
-                play(w, 2, 4.4);
-                Emu.sleep(600);
-                w.shot("paused");
-                secondIs(w, "it was heard", B, new double[]{3.6, 3.8, 4, 4.2, 4.35}, new double[]{0.15, 0.2, 0.25, 0.3, 0.3375});
-                silentNow(w, "paused");
-                double at = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs()) / 1000.0;
-                w.check(at > 3.1 && at < 7, "paused inside the blend: " + at);
-                w.check(!SoundWalkRig.ui(() -> first(w).isPlaying() || first(w).getPlayWhenReady()), "the first clip's sound rests too");
-                StringBuilder on = new StringBuilder();
-                boolean[] firstOn = new boolean[1];
-                w.tap(R.id.btn_play_pause);
-                long end = SystemClock.uptimeMillis() + 30_000;
-                for (double head = at; head < 7.8 && SystemClock.uptimeMillis() < end; SystemClock.sleep(40)) head = SoundWalkRig.ui(() -> {
-                    double now = w.strip().getPlayheadPositionMs() / 1000.0;
-                    Player p = headPlayer(w);
-                    if (now < 6.9) {
-                        firstOn[0] |= first(w).isPlaying() && first(w).getVolume() > 0.02f;
-                        on.append(String.format(Locale.US, " %.2f s: first %s, second %s;", now, first(w).isPlaying(), p == null ? "none" : p.isPlaying()));
-                    }
-                    return now;
-                });
-                w.check(SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs() >= 7800), "it plays on");
-                w.check(firstOn[0], "the first goes on inside the blend:" + on);
-                // later than any sound before the pause
-                secondIs(w, "the second goes on inside the blend", B, new double[]{5, 5.3, 5.6, 5.9, 6.2, 6.5, 6.8}, new double[]{0.5, 0.575, 0.65, 0.725, 0.8, 0.875, 0.95});
-                w.tap(R.id.btn_play_pause);
-                silentNow(w, "played out of it");
-            });
             w.step("the second clip muted", () -> {
                 w.pickClip(1);
                 w.tap(R.id.tool_mute);
@@ -628,6 +599,49 @@ public final class SoundWalkBlendTest {
                 w.step("wipe, 1920x1080", () -> inStep(w, "wipe, 1920x1080", al, bl, Transition.Type.WIPE_LEFT));
             }
         } finally {
+            w.end();
+        }
+    }
+
+    /** A blend of 6 s from 1.5 s on, so that a slow machine has time for the second sound before the pause and after it. */
+    @Test public void previewPaused() throws Exception {
+        SoundWalkRig w = new SoundWalkRig("blend-preview-paused");
+        w.project();
+        File a = heard(w, "a", A, false), b = heard(w, "b", B, false);
+        listen();
+        try {
+            w.open(project(w, 6000, clip(a, 0, 7500, 1f), clip(b, 0, 8000, 1f)));
+            w.step("paused in the middle of the blend, then on", () -> {
+                play(w, 0.5, 4);
+                Emu.sleep(600);
+                w.shot("paused");
+                secondIs(w, "it was heard", B, new double[]{2.4, 2.7, 3, 3.3, 3.6, 3.9}, new double[]{0.15, 0.2, 0.25, 0.3, 0.35, 0.4});
+                silentNow(w, "paused");
+                double at = SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs()) / 1000.0;
+                w.check(at > 1.6 && at < 5, "paused inside the blend: " + at);
+                w.check(!SoundWalkRig.ui(() -> first(w).isPlaying() || first(w).getPlayWhenReady()), "the first clip's sound rests too");
+                StringBuilder on = new StringBuilder();
+                boolean[] firstOn = new boolean[1];
+                w.tap(R.id.btn_play_pause);
+                long end = SystemClock.uptimeMillis() + 30_000;
+                for (double head = at; head < 7.7 && SystemClock.uptimeMillis() < end; SystemClock.sleep(40)) head = SoundWalkRig.ui(() -> {
+                    double now = w.strip().getPlayheadPositionMs() / 1000.0;
+                    Player p = headPlayer(w);
+                    if (now < 7.4) {
+                        firstOn[0] |= first(w).isPlaying() && first(w).getVolume() > 0.02f;
+                        on.append(String.format(Locale.US, " %.2f s: first %s, second %s;", now, first(w).isPlaying(), p == null ? "none" : p.isPlaying()));
+                    }
+                    return now;
+                });
+                w.check(SoundWalkRig.ui(() -> w.strip().getPlayheadPositionMs() >= 7700), "it plays on");
+                w.check(firstOn[0], "the first goes on inside the blend:" + on);
+                // later than any sound before the pause
+                secondIs(w, "the second goes on inside the blend", B, new double[]{5.1, 5.4, 5.7, 6, 6.3, 6.6, 6.9, 7.2}, new double[]{0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95});
+                w.tap(R.id.btn_play_pause);
+                silentNow(w, "played out of it");
+            });
+        } finally {
+            SoundWalkRig.listenOff();
             w.end();
         }
     }

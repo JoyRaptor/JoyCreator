@@ -281,6 +281,132 @@ public class FilmEndTest extends EdgeChecks {
         });
     }
 
+    // ---- the meeting of the true cut with bookmarks and regions (surface/stu-regioncut-meet, never to land)
+
+    private static String marks(com.fadcam.ui.faditor.markers.MarkerWorkspace.State s) {
+        StringBuilder b = new StringBuilder();
+        for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Region r : s.sortedRegions()) b.append(r.name).append(' ').append(r.inMs).append('-').append(r.outMs).append(' ');
+        for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point k : s.sortedPoints()) b.append("bookmark ").append(k.timeMs).append(' ');
+        return b.toString().trim();
+    }
+
+    /** Clip, title, sound, region and bookmark as they are in this timeline with these marks. */
+    private static String five(Timeline t, com.fadcam.ui.faditor.markers.MarkerWorkspace.State s) {
+        return "clip " + t.getClip(0).getOutPointMs() + ", title " + starts(t) + ", sound " + t.getAudioClips().get(0).getOffsetMs() + ", " + marks(s);
+    }
+
+    private static String onScreen(FaditorEditorActivity a) throws Exception {
+        return ui(() -> {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State s = (com.fadcam.ui.faditor.markers.MarkerWorkspace.State) get(a, "markerState");
+            String drawn = marks((com.fadcam.ui.faditor.markers.MarkerWorkspace.State) get(get(a, "editorTimeline"), "markerWorkspace"));
+            return five(timeline(a), s) + (drawn.equals(marks(s)) ? "" : " BUT THE TIMELINE DRAWS " + drawn);
+        });
+    }
+
+    private String onDisk(String id) {
+        return five(new ProjectStorage(app).load(id).getTimeline(), com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.load(st.projectDir(id), new ArrayList<>()));
+    }
+
+    private void both(FaditorEditorActivity a, String id, String when, String want) throws Exception {
+        String s = onScreen(a), d = onDisk(id);
+        check(s.equals(want), when + ", on the screen: " + s);
+        check(d.equals(want), when + ", on the disk: " + d);
+    }
+
+    private static final String MET_BEFORE = "clip 7000, title 8500, sound 8600, Verse 8000-9500 bookmark 9000";
+    private static final String MET_AFTER = "clip 5000, title 6500, sound 6600, Verse 6000-7500 bookmark 7000";
+
+    @Test public void mTheCutTakesTheMarksAlong() {
+        step("a true cut with a title, a sound, a region and a bookmark after it", () -> {
+            File silent = film(true, 50, 0, 0, 0), late = film(true, 50, 0, 5.2, 3.5);
+            FaditorProject p = new FaditorProject("TEST film end marks");
+            Timeline t = p.getTimeline();
+            t.addClip(new Clip(Uri.fromFile(silent), 7000));
+            Clip still = new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 5000);
+            still.setSourceDurationMs(3_600_000L);
+            still.setImageClip(true);
+            t.addClip(still);
+            TextOverlayItem title = new TextOverlayItem("after the cut", 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+            title.setTimeRange(8500, 10_000);
+            t.addTextOverlay(title);
+            AudioClip sound = new AudioClip(Uri.fromFile(late), 2000);
+            sound.setLabel("TEST after");
+            sound.setOffsetMs(8600);
+            sound.setLayerId("audio");
+            t.addAudioClip(sound, false);
+            String id = keep(p);
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State s = new com.fadcam.ui.faditor.markers.MarkerWorkspace.State();
+            s.regions.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Region("Verse", 8000, 9500, 2));
+            s.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point("here", 9000, 1));
+            check(com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(st.projectDir(id), s), "the marks are on the disk");
+            check(onDisk(id).equals(MET_BEFORE), "made, on the disk: " + onDisk(id));
+            second(u -> u.equals(Uri.fromFile(silent)) ? 5000 : u.equals(Uri.fromFile(late)) ? 5200 : 0);
+
+            FaditorEditorActivity a = editor(id);
+            check(isCut(a), "it is cut");
+            Emu.sleep(6000);
+            shot("marks-1-cut");
+            both(a, id, "cut", MET_AFTER);
+            Object undo = get(a, "undoManager");
+            check(((Number) call(undo, "getUndoCount")).intValue() == 1, "one Undo step: " + call(undo, "getUndoCount"));
+            ui(() -> call(a, "performUndo"));
+            Emu.sleep(6000);
+            shot("marks-2-undone");
+            both(a, id, "one Undo", MET_BEFORE);
+            ui(() -> call(a, "performRedo"));
+            Emu.sleep(6000);
+            both(a, id, "Redo", MET_AFTER);
+            close(a);
+            check(onDisk(id).equals(MET_AFTER), "left, on the disk: " + onDisk(id));
+
+            FaditorEditorActivity b = editor(id);
+            Emu.sleep(8000);
+            both(b, id, "opened again, not cut a second time", MET_AFTER);
+            ui(() -> call(b, "performUndo"));
+            Emu.sleep(4000);
+            shot("marks-3-reopened-undone");
+            check(onScreen(b).equals(MET_BEFORE), "opened again, one Undo, on the screen: " + onScreen(b));
+            Emu.sleep(3000);
+            Log.i(Emu.TAG, "opened again, one Undo, on the disk: " + onDisk(id));
+            check(onDisk(id).equals(MET_BEFORE), "opened again, one Undo, on the disk: " + onDisk(id));
+            close(b);
+        });
+    }
+
+    /** What one early save of a long project costs the main thread, beside the undo copy every edit makes already. */
+    @Test public void nWhatASaveCosts() {
+        step("a long project", () -> {
+            FaditorProject p = new FaditorProject("TEST film end long");
+            Clip still = new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 3000);
+            still.setSourceDurationMs(3_600_000L);
+            still.setImageClip(true);
+            com.fadcam.ui.faditor.transcript.Transcript words = new com.fadcam.ui.faditor.transcript.Transcript();
+            for (int i = 0; i < 9000; i++) words.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("word" + i, i * 400L, i * 400L + 300));
+            still.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("words", "vosk", words));
+            p.getTimeline().addClip(still);
+            for (int i = 0; i < 300; i++) p.getTimeline().addClip(new Clip(SolidColourFile.ensure(app, 0xFF2F6FDF, 0f), 3000));
+            for (int i = 0; i < 200; i++) {
+                TextOverlayItem o = new TextOverlayItem("title " + i, 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+                o.setTimeRange(i * 4000L, i * 4000L + 3000);
+                p.getTimeline().addTextOverlay(o);
+            }
+            String id = keep(p);
+            FaditorEditorActivity a = editor(id);
+            Emu.sleep(10_000);
+            StringBuilder saves = new StringBuilder(), copies = new StringBuilder();
+            for (int i = 0; i < 5; i++) {
+                long[] ms = {0, 0};
+                ui(() -> { long t0 = System.nanoTime(); call(a, "saveProjectNow", false); ms[0] = (System.nanoTime() - t0) / 1_000_000; return null; });
+                Emu.sleep(1500);
+                ui(() -> { long t0 = System.nanoTime(); call(a, "captureEditorUndoSnapshot"); ms[1] = (System.nanoTime() - t0) / 1_000_000; return null; });
+                Emu.sleep(500);
+                saves.append(ms[0]).append(' ');
+                copies.append(ms[1]).append(' ');
+            }
+            check(true, "301 clips, 200 titles, 9000 words, " + new File(st.projectDir(id), ProjectStorage.PROJECT_FILE).length() / 1024 + " KB: the main thread is held by a save for " + saves + "ms, by the undo copy every edit makes for " + copies + "ms");
+            close(a);
+        });
+    }
     /** A project with one clip of 7 s on a film of 5 s, and a second reading that says so. */
     private String tooLong(String name) throws Exception {
         File f = film(true, 50, 0, 0, 0);

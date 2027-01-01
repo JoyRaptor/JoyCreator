@@ -129,7 +129,10 @@ public final class StateWalkPipStaysTest {
 
     /** The paused playhead put here, and the same place once the preview is planned again: one picture, with the thing in it or not. */
     private static void asPlannedAgain(StateWalkMaskHand h, String name, long ms, Bitmap bare, boolean there) throws Exception {
-        Bitmap is = h.preview(ms, name);
+        asPlannedAgain(h, name, ms, h.preview(ms, name), bare, there);
+    }
+
+    private static void asPlannedAgain(StateWalkMaskHand h, String name, long ms, Bitmap is, Bitmap bare, boolean there) throws Exception {
         Look.call(h.a, "syncAdjustmentPreview", ms);
         Look.sleep(2500);
         Bitmap again = h.glance();
@@ -139,6 +142,19 @@ public final class StateWalkPipStaysTest {
                 + "; the two differ on " + StateWalkMaskHand.off(is, again));
         if (there ? then < 0.05 : then > StateWalkMaskHand.SAME) throw new AssertionError("NOT TRIED: planned again it covers " + then);
         h.same(name, is, again);
+    }
+
+    /** The playhead put past the film's end, as the editor puts it there itself: a bookmark's place ends with the film. */
+    private static Bitmap past(StateWalkMaskHand h, long ms, String name) throws Exception {
+        h.playhead(2000);
+        Look.sleep(500);
+        Look.call(h.a, "goPastFilm", ms);
+        Look.sleep(4000);
+        Bitmap is = h.glance();
+        h.save(is, name);
+        long at = (Long) Look.get(Look.get(h.a, "overlayVideoLayer"), "currentTimeMs");
+        if (at != ms) throw new AssertionError("NOT TRIED: the small film is told " + at + ", not " + ms);
+        return is;
     }
 
     /** The same where the film underneath is over already: a small film that comes and slides after the last clip, nothing playing. */
@@ -156,9 +172,10 @@ public final class StateWalkPipStaysTest {
             at.getOrCreate(KeyframeSet.SCALE).put(3000, 0.5f, Easing.LINEAR);
             c.setOverlayTransform(at);
             h.open(p);
-            Bitmap bare = h.preview(2500, "before-it");
+            h.letGo();
+            Bitmap bare = past(h, 2500, "before-it");
             for (long ms : new long[]{3200, 4600}) {
-                h.look.step("after-the-last-clip-" + ms, () -> asPlannedAgain(h, "after-the-last-clip-" + ms, ms, bare, true));
+                h.look.step("after-the-last-clip-" + ms, () -> asPlannedAgain(h, "after-the-last-clip-" + ms, ms, past(h, ms, "after-the-last-clip-" + ms), bare, true));
             }
             h.end();
         }

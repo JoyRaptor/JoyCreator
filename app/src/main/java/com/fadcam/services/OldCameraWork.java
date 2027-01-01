@@ -175,8 +175,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private static final long PUT_AWAY_AT_MOST_MS = 60_000L;
     /** A film that is closed sooner is closed without a word, here as on Capture's page (CaptureRule). */
     private static final long SAVING_WORDS_MS = 500L;
-    /** Tests only: closing a film takes this much longer, as on a full or slow phone. */
-    static volatile long closesSlowlyForTest;
     /**
      * The newest thing asked of this service. It is always ended with this number, so that Android keeps it when a Start is
      * already on its way: ending it with that Start unanswered makes Android end the whole app. -1 = nothing asked yet.
@@ -1945,10 +1943,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     try {
                         FLog.d(TAG, "Stopping the take's recorder");
                         pictures = film.picturesWritten();
-                        if (closesSlowlyForTest > 0) {
-                            film.pauseRecording();      // nothing more goes into it while it waits
-                            Thread.sleep(closesSlowlyForTest);
-                        }
                         film.stopRecording();
                         pictures = Math.max(pictures, film.picturesWritten());
                     } catch (Exception e) {

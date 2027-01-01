@@ -1971,6 +1971,7 @@ public class GLRecordingPipeline implements CameraFilm {
 
         // BULLETPROOF: Stop and release the media muxer with emergency finalization
         if (mediaMuxer != null && muxerStarted) {
+            EngineWait.closing();
             emergencyFinalizeMuxer();
         }
 

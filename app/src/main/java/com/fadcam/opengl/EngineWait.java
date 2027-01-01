@@ -11,6 +11,18 @@ public final class EngineWait {
     public static volatile long lateForTestMs, slowForTestMs;
     /** Tests only: the encoder gives its pictures only once the take is being closed. */
     public static volatile boolean picturesLateForTest;
+    /** Tests only: a film takes this much longer to close. */
+    public static volatile long closesLateForTestMs;
 
     private EngineWait() { }
+
+    /** Right before a film is closed, when nothing more goes into it. */
+    static void closing() {
+        if (closesLateForTestMs <= 0) return;
+        try {
+            Thread.sleep(closesLateForTestMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 }

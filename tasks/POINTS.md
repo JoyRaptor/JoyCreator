@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 485 points**
+**Total open: 486 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 131 |
+| Studio | 129 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 94 |
+| FadCam freedom | 97 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **485** |
+| **Total** | **486** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (131)
+## Studio (129)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-tapeclip | BUILT and landed 12-31 (owner's ask): thin red caps at the very top and bottom of a sound's tape where it goes over the ceiling at its set volume, fades and keys counted, nothing red in the middle; in Settings > Waveform visualizer the tick "Tape follows the volume", off as it comes and remembered; the film is the same either way. Left: a phone and the owner's eye; a tablet; the caps on a film clip's sound drawer, an overlay film's shelf and the close-up are unwalked; pan and sound cards are not counted in the caps | 1 | owner, 12-30 night | open |
 | STU-tapeproj | BUILT and landed 12-31 (owner's ask): each project keeps its own crossovers and tape look (optional project field "tapeLook"); "Use for this project", "Use for this and new projects" (other projects are not rewritten), "Copy tape settings" and "Paste tape settings" as text, a bad paste changes nothing and says so; one Undo per change; a crossover drag reads each sound once. Left: a phone and the owner's eye; a tablet; an older app opening such a project is by reading only (it would ignore the field and drop it on saving) | 1 | owner, 12-30 night | open |
 | STU-tapefirst | BUILT and landed 12-31 (owner's ask): on a 60 minute sound the tape in sight comes first, unread parts are hatched and fill in outwards from where the person looks, a jump is read next; a sound read to its end is there at once next time. Emulator: first tape with the editor opening about 8 s, after a jump about 1 s. Left: a phone with the owner's 54 and 60 minute projects | 1 | owner, 12-30 night | open |
-| STU-tapebehind | Reading the rest behind is much slower with the editor open than alone (5 minutes took 64 s; an hour alone 75 s); a half-read tape is not kept if the app closes; raw recordings that cannot be entered in the middle are read in one go; Contrast or Smooth on an hour works on the screen's own thread | 3 | Surface, 12-31 | open |
+| STU-tapebehind | MENDED and landed 12-31: a half-read tape is kept when the app closes and read on from there (at most 4), a raw recording shows its tape while it is read, Contrast and Smooth no longer hold the screen, a too long project name scrolls 3 times and rests, the reading bar moves every 0.7 s. Left: the speed on a phone (a sound of 5 minutes, once with the name scrolling, once at rest; the emulator 97 s against 49 s); the hour-long sound was walked on the earlier head only | 1 | Surface, 12-31 | Surface |
 | STU-tapeheard | BUILT and landed 12-31 (owner's ask): a sound's tape shows what one hears through its cards, on sound rows and on the film's shelf; a card off and on compares at once; while a knob is dragged the tape follows in steps and once more when the finger lifts; Undo brings the old tape back; the red caps come from the sound after its cards. Left: a phone and the owner's eye; only Echo was walked; a whole hour through the finished reader is not timed; while the film plays the heard tape is not read; group and whole-mix cards are not shown; the film strip's small blue bars still show the recording | 2 | owner, 12-30 night | open |
 | STU-w-rowsopen | MENDED and landed 12-31: every sound's row is open with its waveform after adding and after reopening; a folded row shows the sound's name and stays as the person left it; from the fourth open row on they share the height of three (down to 24 dp each). Old projects' rows saved folded stay folded (the old automatic folds cannot be told from a person's); one tap opens a row for good. Left: a phone, a tablet, sideways; more than six sounds | 1 | owner, 12-30 night | open |
 | STU-flipturn | MENDED and landed 12-30: on a clip turned a quarter, Flip horizontal mirrors left to right and Flip vertical top to bottom, as seen; saved projects keep their look. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
@@ -304,7 +304,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (94)
+## FadCam freedom (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -354,10 +354,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-notifpause | OUR recorder: a camera take's notification has no Pause (the screen take's has) | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
-| CAP-soundkeep | Keep the sound through a stall: a queue between microphone and encoder so nothing is lost when the phone is too busy (CAP-soundhole only tells the person; this is the cure). A bigger change to the recorder: forced-stall test first, then a phone | 3 | Surface, 12-31 | Surface |
+| CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
+| CAP-deadcard | A film that cannot be played (0 bytes, a film's head; sound only if it really does not play) stands in the Library as a normal card and opens to "This video can't be played.": say so on the card, read-only, Delete close by, never deleted by itself | 1 | Surface, 12-31 | Surface |
+| CAP-widgetmid | Half sure, from code and one log: the hover widget switched on in the MIDDLE of a screen take does not know of it and offers no Pause or Stop until the next change (AnnotationService 135, 3635-3676). See it by a check first; the hover contract before and after, with a line for it | 1 | Surface, 12-31 | Surface |
 | CAP-sounddies | The sound's encoder can die during a take (Codec err 0x80000000, a two-camera take in two files on a starved emulator, 53047284638): the rest of the film is silent, sound to 25.6 of 44.5 s, and only gaps are told. Start it anew with its times right; if it cannot be, say at once that the sound has stopped. After lengthlie and soundkeep; whether a phone gets there is not known | 2 | Surface, 12-31 | Surface |
 | CAP-camerasave | Our own camera work (CameraSession, only a test turns it on) keeps its notice while a film closes but has none of the words and does not free the camera after a minute, as CAP-stillafter does for the recorder people use. Before it is ever turned on | 1 | Surface, 12-31 | Surface |
 | CAP-lengthlie | FIRST OF ALL: when a recording's last piece holds a single picture, PieceScan reads its sound part by the picture's clock and the app reads a wrong length (the file is right), in films of BOTH recorders. Read too short by over 0.5 s, holdClipsToTheirFilms (each time a project opens) and correctDurationFromPlayer cut that clip's end in the project, only a log line. Ruled 12-31: right clock, kept lists marked anew, a clip is shortened only if a second reading agrees, told and undoable; look for a way back for projects already cut | 3 | Surface, 12-31 | Surface |
+| CAP-shortlost | FIRST, beside CAP-lengthlie, alone on its branch: the recorder in use does not count the pictures it writes while a take closes (GLRecordingPipeline.drainEncoderUntilEos), so a short take whose first pictures come out only then is "0 pictures" to the older rule and its file is deleted unread, without a word (seen once, a 4.4 s take, 53052136876). Count them, and never delete on a count: only a closed file that, read, holds no picture and at most a second of sound | 2 | Surface, 12-31 | Surface |
+| CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -414,7 +418,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
-| APP-popbars | Every pop-up over a full-screen room brings the system's bars back: in Studio the clock lies over the top bar and back/home/recents over the tool row while "Export failed", "Rename project", the Export window or the "Film shape" sheet is open, gone about 3 s after it closes (StateWalkWindowBarsTest, run 52957528501). A pop-up is its own window and never asks for full screen. Mend: a pop-up over a full-screen screen asks for the same, one helper from dialogkit/JoyDialog plus the sheets | 3 | Surface, 12-31 | owner |
+| APP-popbars | MENDED and landed 12-31 for the kit's pop-ups and sheets: over a full-screen room the clock and the lower buttons stay away while one is open (the clock bar stayed behind a closed one and took the taps on Studio's top arrow). Left: a phone (open and close Export ten times: does the clock stay, tap the arrow); the bar still came for one look twice between two windows; Android below 11 not run | 1 | Surface, 12-31 | Surface |
+| APP-popbars2 | Seventeen pop-ups OUTSIDE the kit can still raise the bars (by search, not opened: five in FaditorEditorActivity, LookSlidersSheet, ColorPickerDialog twice, BoardExportCoordinator, UnibrushProfileDialogs, ExportSheetParts, and the ease, image preset, Studio, text animation, blend and pivot pickers): the same one line each, or onto the kit | 2 | Surface, 12-31 | Surface |
 | APP-glasswall | On glass, a pop-up that has just opened can keep the solid card's wall over the blurred picture, without the glass tint; the tint comes only when the card is drawn anew, so the wall changes look when the card grows or comes back (by reading: JoyDialogCard.setBehind redraws the card but not its tint view). Seen in one cloud run's pictures (52964446736); repeat it before mending | 1 | Surface, 12-31 | Surface |
 
 ## Play build (3)
@@ -1544,3 +1549,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 new CAP-lengthlie +3. Total 482
 - 2026-12-31 STU-timerhand mended to 1; STU-titleedge 1 to 2; new CAP-sounddies +2; STU-openblack closed (the preview is not black; the walk's own film was). {'Studio': -2, 'FadCam freedom': 2}. Total 482
 - 2026-12-31 new STU-looklag +2, CAP-camerasave +1. Total 485
+- 2026-12-31 new CAP-shortlost +2, CAP-noteorder +1. Total 488
+- 2026-12-31 STU-tapebehind mended, 3 to 1. Total 486
+- 2026-12-31 APP-popbars mended, 3 to 1; new APP-popbars2 +2. Total 486
+- 2026-12-31 CAP-soundkeep mended, 3 to 1; new CAP-deadcard +1, CAP-widgetmid +1. Total 486

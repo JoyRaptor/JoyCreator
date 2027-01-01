@@ -90,6 +90,11 @@ final class ScreenNotice {
 
     /** @param startedAt when the film would have begun had it never paused ({@code elapsedRealtime}); Android counts from it */
     @NonNull Notification film(@NonNull ScreenRecordingState state, long startedAt) {
+        if (state == ScreenRecordingState.STOPPING) {       // nothing to press, and no time that runs on
+            return plain(R.string.screen_recording_notif_title, R.string.sound_still_saving)
+                    .setContentIntent(PendingIntent.getActivity(service, 0, new Intent(service, MainActivity.class), FLAGS))
+                    .setOngoing(true).setSilent(true).setShowWhen(false).build();
+        }
         boolean rests = state == ScreenRecordingState.PAUSED;
         NotificationCompat.Builder b = plain(R.string.screen_recording_notif_title,
                 rests ? R.string.notification_video_recording_paused_description : R.string.notification_video_recording_progress_description)

@@ -442,6 +442,11 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live();
         state = State.FINISHING;
+        if (began) {        // its film may take a moment to be whole; the time stands still from here on
+            service.now(ScreenRecordingState.STOPPING);
+            notice.show(ScreenRecordingState.STOPPING, startedAt);
+            service.tellState();
+        }
         care.stop();
         // Set aside before the film is finished, which would close it.
         VirtualDisplay stays = null;
@@ -496,6 +501,8 @@ final class ScreenSession implements ScreenWork {
     @Override public void over() {
         leaves = true;
         if (!thread.isAlive()) return;
+        ScreenFilm f = film;
+        if (f != null) f.hurry();       // the film is closed in the time there is; only sound that still waits can miss it
         h.postAtFrontOfQueue(() -> {
             end(null);
             if (state != State.OVER) leave();

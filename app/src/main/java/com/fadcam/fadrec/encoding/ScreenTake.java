@@ -59,7 +59,7 @@ final class ScreenTake implements ScreenFilm {
     private final ScreenShape shape;
     /** False: the painter did not come up. */
     private boolean painted;
-    @Nullable private TakeSound sound;
+    @Nullable private volatile TakeSound sound;
     @Nullable private SoundRoute route;
     @Nullable private VirtualDisplay display;
     @Nullable private Surface into;
@@ -352,6 +352,12 @@ final class ScreenTake implements ScreenFilm {
     }
 
     @Override public void stopRecording() { release(); }
+
+    /** While {@link #release} holds the lock on another thread. */
+    @Override public void hurry() {
+        TakeSound s = sound;
+        if (s != null) s.hurry();
+    }
 
     @Override public void release() {
         long now = System.nanoTime();

@@ -28,3 +28,6 @@ com.fadcam.fadrec.ui.StateWalkFullTakeTest#everythingOnInOneTakeOldRecorder | th
 
 # Read in runs 53145684064 and 53148845300 (with and without STU-docpage): the same pixel in both, x=76 y=2823, ab7f56 against a57549.
 com.fadcam.doc.emu.DocDrawerTest#samePixelsTwiceAndStripsMatchDirect | but was:<[paper at 2048: 1; ]> | DOC-onepixel: one pixel, 263 rows below a strip's seam, with and without DOCPAGE; why is not known, it was green on 12-19 (50426959032) | the row's mend
+
+# The old recorder only, and only this one case of its class. Read in run 53147683916; the second reading is asked.
+com.fadcam.fadrec.ui.SlowFilmCaptureOpenTest#oldWhatIsSeenWhileItsFilmCloses | LOST: the picture moves after the film is closed | the app: CAP-oldstill, after a film that closes slowly the last picture stands still in Capture, also when the film is closed | the row's mend, or our recorder as the default

@@ -2887,6 +2887,9 @@
     <string name="record_saving">Salvataggio della registrazione</string>
     <string name="record_next_waits">La prossima registrazione inizia quando questa è salvata.</string>
     <string name="record_next_dark">Nessuna registrazione in corso. Lo schermo si è spento mentre si salvava la tua ultima registrazione.</string>
+    <string name="record_lost">La tua registrazione delle %1$s non è stata salvata. L\'app o il telefono si è fermato prima che qualcosa arrivasse nella memoria.</string>
+    <string name="record_lost_long">La tua registrazione delle %1$s (%2$s) non è stata salvata. L\'app o il telefono si è fermato prima che arrivasse nella memoria.</string>
+    <string name="record_refused_still_saving">Nessuna registrazione in corso. La tua ultima registrazione è ancora in fase di salvataggio. Riprova tra un momento.</string>
     <string name="record_stopped_write_problem">La registrazione non si poteva più salvare, quindi si è fermata. Tutto quello registrato fino a quel punto è al sicuro.</string>
     <string name="faditor_m12_select_clip_first">Scegli prima una clip sulla traccia principale</string>
     <string name="faditor_m12_select_object_first">Scegli prima un oggetto su un livello</string>

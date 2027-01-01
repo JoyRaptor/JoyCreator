@@ -4605,6 +4605,9 @@
     <string name="record_saving">جارٍ حفظ التسجيل</string>
     <string name="record_next_waits">يبدأ التسجيل التالي عند اكتمال حفظ هذا التسجيل.</string>
     <string name="record_next_dark">لا يجري التسجيل. انطفأت الشاشة أثناء حفظ تسجيلك الأخير.</string>
+    <string name="record_lost">تعذّر حفظ تسجيلك الذي بدأ في %1$s. توقف التطبيق أو الهاتف قبل أن يصل أي جزء منه إلى وحدة التخزين.</string>
+    <string name="record_lost_long">تعذّر حفظ تسجيلك الذي بدأ في %1$s (%2$s). توقف التطبيق أو الهاتف قبل أن يصل إلى وحدة التخزين.</string>
+    <string name="record_refused_still_saving">لا يجري التسجيل. ما زال تسجيلك الأخير قيد الحفظ. حاول مجددًا بعد لحظة.</string>
     <string name="record_stopped_write_problem">تعذر حفظ التسجيل بعد الآن فتوقف. كل ما سُجّل حتى تلك اللحظة محفوظ.</string>
     <string name="faditor_m12_select_clip_first">اختر مقطعًا على المسار الرئيسي أولًا</string>
     <string name="faditor_m12_select_object_first">اختر عنصرًا على طبقة أولًا</string>

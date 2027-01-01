@@ -12,6 +12,6 @@ M=app/src/main/java/com/fadcam/media
 javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath tools/jvm-harness/stubs \
   $(find tools/jvm-harness/stubs-taketimes -name '*.java' ! -name SystemClock.java) \
   tools/jvm-harness/stubs-screensound/android/os/SystemClock.java tools/jvm-harness/stubs/com/fadcam/FLog.java \
-  $M/SoundFeed.java $M/TakeClock.java $M/HeardClock.java tools/jvm-harness/ScreenSoundTest.java || exit 1
+  $M/SoundFeed.java $M/SoundTally.java $M/TakeClock.java $M/HeardClock.java tools/jvm-harness/ScreenSoundTest.java || exit 1
 [ -f "$OUT/com/fadcam/media/ScreenSoundTest.class" ] || { echo "nothing was compiled"; exit 1; }
 java "-Dtrace=${TRACE:-false}" -cp "$OUT" com.fadcam.media.ScreenSoundTest "$@"

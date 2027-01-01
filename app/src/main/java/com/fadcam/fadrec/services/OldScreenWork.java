@@ -569,6 +569,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
      */
     private void startScreenRecording() throws IOException {
         finishing.set(false);
+        webcamSilent = false;
+        soundMissing = null;
         FLog.d(TAG, "startScreenRecording: Initializing ScreenFilm");
         FLog.i(
             TAG,
@@ -1342,6 +1344,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             pipeline = webcamPipeline;
             webcamPipeline = null;
         }
+        if (pipeline != null) webcamSilent |= pipeline.lostItsSound();
         if (pipeline == null) {
             // Still clear any dangling listener/pfd if the pipeline never fully started.
             FloatingWebcamService.setOverlayLifecycleListener(null);
@@ -1431,6 +1434,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 }
             }
             stopDualStreamWebcam();
+            if (recordingPipeline != null) soundMissing = com.fadcam.media.RecorderSays.missing(this, recordingPipeline.soundTally(), webcamSilent);
             
             // Cleanup resources
             cleanupPipeline();
@@ -1779,6 +1783,10 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         return builder.build();
     }
     
+    /** The webcam's film lost its sound; and what "Saved" says of sound that is missing. */
+    private volatile boolean webcamSilent;
+    @Nullable private volatile String soundMissing;
+
     /**
      * Shows completion notification after recording is saved.
      * Notification opens the app to Records tab when clicked.
@@ -1816,6 +1824,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             .setAutoCancel(true)  // Dismiss when clicked
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS);
+        String missing = soundMissing;
+        if (missing != null) builder.setContentText(missing).setStyle(new NotificationCompat.BigTextStyle().bigText(missing));
         
         // Show notification with unique ID (not the ongoing recording notification ID)
         notificationManager.notify(NOTIFICATION_ID + 1, builder.build());

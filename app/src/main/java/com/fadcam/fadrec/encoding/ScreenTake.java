@@ -140,7 +140,7 @@ final class ScreenTake implements ScreenFilm {
             s = new TakeSound(context, RATE, 1, Constants.DEFAULT_AUDIO_BITRATE, any -> Microphone.open(context, RATE, 1, any ? null : chosen, true),
                     RecorderSays.microphone(context), this::heard, clock.take());
         }
-        s.listenInPause(true);      // emptied, or what it heard in the pause would come after it
+        s.saidAfter().listenInPause(true);      // emptied, or what it heard in the pause would come after it
         s.open();
         return s;
     }
@@ -341,6 +341,11 @@ final class ScreenTake implements ScreenFilm {
     @Override public long picturesWritten() { return film.pictures(); }
 
     @Override @NonNull public RecordingClock getRecordingClock() { return clock; }
+
+    @Override @Nullable public com.fadcam.media.SoundTally soundTally() {
+        TakeSound s = sound;
+        return s == null ? null : s.tally();
+    }
 
     // ---- the end
 

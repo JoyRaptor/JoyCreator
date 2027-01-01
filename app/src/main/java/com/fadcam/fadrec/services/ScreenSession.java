@@ -175,6 +175,7 @@ final class ScreenSession implements ScreenWork {
         silent = asked.getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, false);
         page(asked);
         again = filmedBefore = told = false;
+        soundMissing = null;
         kept = null;
         PowerManager p = service.getSystemService(PowerManager.class);
         if (p != null) {
@@ -267,6 +268,7 @@ final class ScreenSession implements ScreenWork {
         // A still screen may give no pictures at all: only where it is drawn again is that a fault, once it has filmed.
         watch.start(again ? FilmWatch.AGAIN_S : FilmWatch.FIRST_S, f::picturesWritten,
                 () -> state == State.FILMING && (f.picturesWritten() == 0 || f.drawsStillScreens()), () -> noPicture(f));
+        webcamSilent = false;
         webcam = WebcamFilm.begin(service, f, to, hears, room::writeFailed, () -> h.post(this::webcamClosed));
         keepTime();
         service.now(ScreenRecordingState.IN_PROGRESS);
@@ -348,10 +350,16 @@ final class ScreenSession implements ScreenWork {
         if (w != null) w.goOnBeside(next);
     }
 
+    /** The webcam's film lost its sound; and what "Saved" says of sound that is missing. */
+    private boolean webcamSilent;
+    @Nullable private String soundMissing;
+
     private void webcamClosed() {
         WebcamFilm w = webcam;
         webcam = null;
-        if (w != null) w.finish();
+        if (w == null) return;
+        w.finish();
+        webcamSilent |= w.lostItsSound();
     }
 
     /** It has run for a while and no picture reached the film, or none any more: it is started again, once. */
@@ -429,7 +437,9 @@ final class ScreenSession implements ScreenWork {
         EmptyTake e = empty;
         empty = null;
         // A file that got sound and not one picture is no take: it goes, and the person has been told.
-        return f != null && b != null && !(e != null && e.removeIfEmpty(service, pictures));
+        boolean whole = f != null && b != null && !(e != null && e.removeIfEmpty(service, pictures));
+        if (whole) soundMissing = RecorderSays.missing(service, f.soundTally(), webcamSilent);
+        return whole;
     }
 
     // ---- the end
@@ -471,7 +481,7 @@ final class ScreenSession implements ScreenWork {
         service.tellState();
         if (was != null) {
             if (filmed) isKept(true, was);
-            notice.saved();
+            notice.saved(soundMissing);
             LibraryArrivals.recorded(service, was.file != null ? was.path() : String.valueOf(was.uri),
                     service.getString(R.string.library_recording_saved));
         } else if (began) {

@@ -228,7 +228,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
     private volatile boolean soundBroke;
     private final java.util.concurrent.atomic.AtomicBoolean soundSaid = new java.util.concurrent.atomic.AtomicBoolean();
     private final TakeFile file = new TakeFile();
-    @Nullable private com.fadcam.media.SoundFeed feed;
+    @Nullable private volatile com.fadcam.media.SoundFeed feed;
     /**
      * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
      * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
@@ -1174,13 +1174,18 @@ class ScreenRecordingPipeline implements ScreenFilm {
         }
     }
     
+    @Override @Nullable public com.fadcam.media.SoundTally soundTally() {
+        com.fadcam.media.SoundFeed f = feed;
+        return f == null ? null : f.tally();
+    }
+
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
         if (feed == null) {
             feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
-            feed.onLost(() -> { if (!audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return !audioMuted; });
         }
         try {
-            if (!soundBroke) feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
+            if (soundBroke) feed.never(size, heardAt, audioMuted);
+            else feed.feed(audioData, size, heardAt, audioMuted, false, () -> isRecording && !isStopped);
         } catch (RuntimeException e) {
             soundStopped(e);
         }

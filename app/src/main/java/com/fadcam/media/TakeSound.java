@@ -56,7 +56,8 @@ public final class TakeSound {
     /** The encoder broke: no more sound comes into this film. */
     private volatile boolean broke;
     private final java.util.concurrent.atomic.AtomicBoolean said = new java.util.concurrent.atomic.AtomicBoolean();
-    private boolean once;
+    private boolean once, saidAfter;
+    @Nullable private volatile SoundTally tally;
     private long later;
     /** The moment of Stop, on {@code System.nanoTime}; 0 = none yet. */
     private volatile long end;
@@ -81,6 +82,15 @@ public final class TakeSound {
         later = laterNanos;
         return this;
     }
+
+    /** Sound that was lost is not told of in the middle of the take: whoever ends it says it, by {@link #tally}. */
+    @NonNull public TakeSound saidAfter() {
+        saidAfter = true;
+        return this;
+    }
+
+    /** What of the sound is not in the film; null before it began. Right when {@link #finish} is over. */
+    @Nullable public SoundTally tally() { return tally; }
 
     /** The film goes on with silence. */
     public void mute(boolean yes) {
@@ -141,9 +151,10 @@ public final class TakeSound {
         out.start();
 
         SoundFeed feed = new SoundFeed(c, rate, channels, take);
+        tally = feed.tally();
         SoundQueue q = queue = new SoundQueue(feed, rate, channels);
         q.onLost(() -> {
-            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
+            if (!muted && !saidAfter) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
             return !muted;
         });
         q.start();
@@ -209,9 +220,10 @@ public final class TakeSound {
                 reader.muted = paused || muted;      // a call that takes the microphone in a pause is nobody's trouble
                 int n = reader.read(pcm, pcm.length, () -> on && take.paused() == paused);
                 if (n <= 0) continue;
-                if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
+                boolean quiet = muted;
+                if (quiet) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
                 long at = reader.heardAt() + later;
-                q.put(pcm, n, at);
+                q.put(ByteBuffer.wrap(pcm), n, at, quiet);
                 tell(pcm, n, paused, at);
             }
             late(reader, q, pcm);
@@ -243,9 +255,10 @@ public final class TakeSound {
         while (SystemClock.elapsedRealtime() < most) {
             int n = reader.read(pcm, pcm.length, () -> SystemClock.elapsedRealtime() < most);
             if (n <= 0) return;
-            if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
+            boolean quiet = muted;
+            if (quiet) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
             long at = reader.heardAt() + later;
-            q.put(pcm, n, at);
+            q.put(ByteBuffer.wrap(pcm), n, at, quiet);
             if (at + n * 1_000_000_000L / (rate * channels * 2) >= end) return;
         }
     }

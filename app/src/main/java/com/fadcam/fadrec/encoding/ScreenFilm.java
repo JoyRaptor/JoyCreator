@@ -135,6 +135,9 @@ public interface ScreenFilm {
 
     void setAudioMuted(boolean muted);
 
+    /** What of the take's sound is not in the film, once it is whole; null for a film without sound. */
+    @Nullable com.fadcam.media.SoundTally soundTally();
+
     void setAudioTap(@Nullable AudioTap tap);
 
     /** A look that moves with the sound, drawn into the film; null for none. */

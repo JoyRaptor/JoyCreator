@@ -182,6 +182,8 @@ public class SoundStopsTest {
         assertTrue("LOST, the webcam's: " + cam, cam.pictures > 20 && cam.pictureTo > 8 && cam.soundTo > 2 && cam.soundTo < cam.pictureTo - 3);
         assertTrue("LOST, the screen's: " + screen, screen.pictures > 3 && screen.soundTo > 8 && screen.soundHole < 1);
         assertEquals("told once", 1, times("webcam_sound_stopped"));
+        // the screen's own sentence goes first, when a slow machine lost some of its sound too
+        assertTrue("Saved does not say it: " + t.rig.heard(), t.heard("webcam_sound_partway") || t.heard("sound_missing_seconds") || t.heard("sound_almost_none"));
     }
 
     private static Field encoders() throws Exception {

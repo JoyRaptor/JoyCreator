@@ -82,6 +82,11 @@ public class WebcamEncoderPipeline {
     private volatile boolean soundBroke;
     @Nullable private volatile java.util.function.BooleanSupplier soundListener;
 
+    private volatile boolean saidSoundStopped;
+
+    /** Whether the person was told that this film goes on without sound. */
+    public boolean lostItsSound() { return saidSoundStopped; }
+
     /** Asked when this film has lost its sound, until it says true: the person was told. On the sound's thread. */
     public void setSoundStoppedListener(@Nullable java.util.function.BooleanSupplier tell) { soundListener = tell; }
 
@@ -515,11 +520,14 @@ public class WebcamEncoderPipeline {
         }
         if (soundBroke) {
             java.util.function.BooleanSupplier tell = soundListener;
-            if (tell != null && tell.getAsBoolean()) soundListener = null;
+            if (tell != null && tell.getAsBoolean()) {
+                soundListener = null;
+                saidSoundStopped = true;
+            }
             return;
         }
         com.fadcam.media.SoundQueue q = sounds;
-        if (q != null) q.put(pcm, size, heardAt);
+        if (q != null) q.put(pcm, size, heardAt, false);
     }
 
     /** On the queue's thread, when all that was heard is handed over. */

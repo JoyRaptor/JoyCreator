@@ -115,6 +115,8 @@ final class WebcamFilm {
         quietly(film::askToEnd);
     }
 
+    boolean lostItsSound() { return film.lostItsSound(); }
+
     /** Android wants the recorder gone. While {@link #finish} holds the lock on another thread. */
     void endBy(long elapsedRealtime) { film.endBy(elapsedRealtime); }
 

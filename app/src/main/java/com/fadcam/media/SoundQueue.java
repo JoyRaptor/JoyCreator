@@ -27,7 +27,8 @@ public final class SoundQueue {
         final long heardAt;
         /** Null: it found no room, and is silence. */
         @Nullable byte[] pcm;
-        Block(byte[] pcm, long heardAt) { this.pcm = pcm; this.bytes = pcm.length; this.heardAt = heardAt; }
+        final boolean muted;
+        Block(byte[] pcm, long heardAt, boolean muted) { this.pcm = pcm; this.bytes = pcm.length; this.heardAt = heardAt; this.muted = muted; }
     }
 
     private final SoundFeed feed;
@@ -60,13 +61,14 @@ public final class SoundQueue {
 
     public void start() { hands.start(); }
 
-    void put(@NonNull byte[] pcm, int bytes, long heardAt) { put(ByteBuffer.wrap(pcm), bytes, heardAt); }
+    void put(@NonNull byte[] pcm, int bytes, long heardAt) { put(ByteBuffer.wrap(pcm), bytes, heardAt, false); }
 
-    /** Never waits. @param pcm copied from its beginning on */
-    public void put(@NonNull ByteBuffer pcm, int bytes, long heardAt) {
+    /** Never waits. @param pcm copied from its beginning on; @param muted silence, as the person wants it: it cannot be missed */
+    public void put(@NonNull ByteBuffer pcm, int bytes, long heardAt, boolean muted) {
         boolean full = false;
         synchronized (this) {
-            if (over || broken) return;         // whoever empties the encoder has said that it broke
+            if (broken) feed.never(bytes, heardAt, muted);      // whoever empties the encoder has said that it broke
+            if (over || broken) return;
             while (waiting + bytes > most && !heard.isEmpty()) {
                 Block oldest = heard.poll();
                 oldest.pcm = null;
@@ -79,7 +81,7 @@ public final class SoundQueue {
             ByteBuffer from = pcm.duplicate();
             from.limit(bytes).position(0);
             from.get(own);
-            Block b = new Block(own, heardAt);
+            Block b = new Block(own, heardAt, muted);
             blocks.add(b);
             heard.add(b);
             waiting += bytes;
@@ -108,7 +110,7 @@ public final class SoundQueue {
             over = true;
             left = waiting;
             dropped += left;
-            blocks.clear();
+            neverGiven();
             heard.clear();
             notifyAll();
         }
@@ -120,6 +122,11 @@ public final class SoundQueue {
     }
 
     synchronized int waiting() { return waiting; }
+
+    private void neverGiven() {
+        for (Block b : blocks) feed.never(b.bytes, b.heardAt, b.muted);
+        blocks.clear();
+    }
 
     /** How much of what was put in did not get into the film. */
     public synchronized long lostMs() { return ms(dropped); }
@@ -148,7 +155,7 @@ public final class SoundQueue {
         try {
             for (Block b; (b = next()) != null; ) {
                 byte[] pcm = b.pcm;         // once in hand it is not taken away any more
-                feed.feed(ByteBuffer.wrap(pcm == null ? new byte[b.bytes] : pcm), b.bytes, b.heardAt, () -> !enough);
+                feed.feed(ByteBuffer.wrap(pcm == null ? new byte[b.bytes] : pcm), b.bytes, b.heardAt, b.muted, pcm == null, () -> !enough);
                 if (pcm == null) continue;
                 synchronized (this) {
                     waiting -= b.bytes;
@@ -161,7 +168,7 @@ public final class SoundQueue {
             if (broke != null && !enough) broke.accept(e);
         }
         synchronized (this) {
-            blocks.clear();
+            neverGiven();
             heard.clear();
             waiting = 0;
             if (peak > second || dropped > 0) FLog.i(TAG, "Up to " + ms(peak) + " ms of sound waited, " + ms(dropped) + " ms found no room");

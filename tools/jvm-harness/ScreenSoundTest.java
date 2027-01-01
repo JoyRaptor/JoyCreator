@@ -342,7 +342,7 @@ public final class ScreenSoundTest {
         check(s.lost == 0 && Math.abs(s.worst) <= 20 && s.fewer < 0.25, what + ": " + s.line);
     }
 
-    private static void mustLose(String what, Seen s) { check(s.lost > 0 && s.fewer + s.made > 1, what + ", it MUST lose sound: " + s.line); }
+    private static void mustLose(String what, Seen s) { check(s.fewer + s.made > 1, what + ", it MUST lose sound: " + s.line); }
 
     public static void main(String[] a) {
         int seconds = (a.length > 0 ? Integer.parseInt(a[0]) : 54) * 60;

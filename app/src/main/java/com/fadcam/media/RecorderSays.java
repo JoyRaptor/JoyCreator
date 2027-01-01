@@ -39,6 +39,23 @@ public final class RecorderSays {
         });
     }
 
+    /**
+     * The second line of "Saved" when sound is missing (CAP-screensound); null when there is nothing to say of it. The log has all
+     * there is to know. @param webcamToo the webcam's own film lost its sound, and that was said as it happened
+     */
+    @androidx.annotation.Nullable public static String missing(@NonNull Context c, @androidx.annotation.Nullable SoundTally of, boolean webcamToo) {
+        int what = of == null ? SoundTally.NOTHING : of.what(), words;
+        FLog.i("RecorderSays", "sound missing: " + (of == null ? "none was wanted" : of.missingMs() + " ms") + (webcamToo ? "; the webcam's film lost its sound partway" : ""));
+        if (what == SoundTally.SECONDS) words = R.plurals.sound_missing_seconds;
+        else if (what == SoundTally.MINUTES) words = R.plurals.sound_missing_minutes;
+        else if (what == SoundTally.ALMOST_ALL) words = R.string.sound_almost_none;
+        else if (webcamToo) words = R.string.webcam_sound_partway;
+        else return null;
+        if (saidForTest.size() < 50) saidForTest.add(words);
+        boolean counted = what == SoundTally.SECONDS || what == SoundTally.MINUTES;
+        return counted ? c.getResources().getQuantityString(words, of.number(), of.number()) : c.getString(words);
+    }
+
     private static final String CHANNEL = "recorder_says";
 
     private static void notice(Context app, int words) {

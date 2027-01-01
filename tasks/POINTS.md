@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 556 points**
+**Total open: 557 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 122 |
+| FadCam freedom | 123 |
 | Library/files/safety | 29 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **556** |
+| **Total** | **557** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
@@ -351,7 +351,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (122)
+## FadCam freedom (123)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -418,7 +418,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
-| CAP-latefull | GROUP A, shown in 53158751734: when the storage stands over 30 s after Stop and is then full, the file is empty and the person hears "Everything recorded up to then is kept"; the truth comes at the next start. Written (906201cf44): each closing film asks about its own file | 1 | Surface, 1-1 | Surface |
+| CAP-oldfilmstopsnew | GROUP A, by reading, older than all of this: a film whose storage fails late (full, a card pulled out) can end the NEXT take that runs by then: the failed write speaks to whatever films now. After CAP-folderclose, not for the phone build of 1-1 | 1 | Surface, 1-1 | Surface |
+| CAP-soundhole | Group B, by reading, seen once at 7 to 8 s on the emulator: a hole in the sound longer than 5 s, when the sound's own thread stood still, is told to nobody. With SCREENSOUND | 1 | Surface, 1-1 | Surface |
 | CAP-folderclose | GROUP A, by reading: with a CHOSEN folder the app shuts the film's file 30 s after Stop even when the storage has not written everything, and what still waits cannot be written then; the default recorders and ours, not in the app's own folder. Mend written: the writer holds the file open itself (7 places). Red in 53186822412, being run; before the phone build | 1 | Surface, 1-1 | Surface |
 | CAP-emptypart | Group B: the old recorder's take notes only its first file, so when the storage fills just as a new part begins, an empty "part 2" stays in the list; no film is lost | 1 | Surface, 1-1 | Surface |
 | CAP-failoversmall | Group B, by reading: the camera breaks in the first moments and the take begins again on the main lens (OldCameraWork.failOverEarly): a file under 64 kB is removed without asking whether the storage still writes | 1 | Surface, 1-1 | Surface |
@@ -1678,3 +1679,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 Landed: STU-botstrike and STU-strikeundo -2, CAP-micrefused -1, STU-latesound -1, STU-fastfirst -1, CAP-oldstill -1, CAP-openclose -1, FOLD-whichfolder -1, CAP-savedtoosoon (rest stays); found: CAP-latefull, STU-aacindex, FOLD-renameafter, STU-giflayer, STU-giflong, STU-titledraft, STU-titleshut +7. Total 556
 - 2027-01-01 STU-botlanes landed -1; STU-framewrong closed by the Note 9 (three decoders, player and export, no picture lost) -3; found: CAP-emptypart, STU-barsfilm, CAP-soundencoder +3. Total 555
 - 2027-01-01 STU-aacindex landed and closed (af3c2cdd8a; its real phone is on STU-latesound's row) -1; found: CAP-folderclose, CAP-failoversmall +2. Total 556
+- 2027-01-01 CAP-latefull landed and closed (a3e5a1f3b5: a film still waiting for the storage is no longer removed as empty; the telling comes when it is written; not shown: a real kill meanwhile) -1; found: CAP-oldfilmstopsnew, CAP-soundhole +2. Total 557

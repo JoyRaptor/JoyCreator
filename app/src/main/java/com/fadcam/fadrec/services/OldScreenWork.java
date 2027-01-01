@@ -1418,7 +1418,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
-        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this);
+        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this, emptyTake);
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {

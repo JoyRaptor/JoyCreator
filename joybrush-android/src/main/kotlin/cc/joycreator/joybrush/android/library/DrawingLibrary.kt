@@ -784,7 +784,10 @@ object DrawingLibrary {
 
     private fun isHeld(file: String) = synchronized(holders) { holders.containsValue(file) }
 
-    /** [swap], unless a screen holds [file]; one that opens it now waits for the swap ([held]), so nothing slow belongs in it. */
+    /**
+     * [swap] the file for another, or take it away, unless a screen holds [file]. One that opens it now waits for it ([held]), so
+     * nothing slow belongs in it.
+     */
     private inline fun swapUnlessOpen(file: String, swap: () -> Boolean): Boolean =
         synchronized(holders) { !holders.containsValue(file) && swap() }
 
@@ -981,10 +984,18 @@ object DrawingLibrary {
         }
 
         override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String, trashName: String) {
+            val working = File(dir, t.key)
+            val time = working.lastModified()
             if (isHeld(t.key) || says(t) != says) throw java.io.IOException("a drawing has changed")
             // One whose drawing was in the Trash already has its versions here still: they are kept in the folder for it.
-            t.place?.let { PutAwayVersions.toFolder(jf, it, File(dir, t.key)) }
-            offTheList(dir, t.key, zipDocId(FileInputStream(File(dir, t.key))))?.let { throw java.io.IOException(it) }
+            t.place?.let { PutAwayVersions.toFolder(jf, it, working) }
+            val id = zipDocId(FileInputStream(working))
+            // Taking them there takes seconds: a screen may have opened the drawing meanwhile. Then it stays, and has them again.
+            var said: String? = null
+            if (!swapUnlessOpen(t.key) { working.lastModified() == time && run { said = offTheList(dir, t.key, id); said == null } }) {
+                t.place?.let { PutAwayVersions.fromFolder(jf, it, working) }
+                throw java.io.IOException(said ?: "a drawing was opened")
+            }
         }
 
         override fun putBack(jf: JoyFolder, t: Shelf.Thing) {

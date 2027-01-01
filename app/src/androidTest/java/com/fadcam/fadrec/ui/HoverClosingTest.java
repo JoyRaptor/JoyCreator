@@ -45,6 +45,10 @@ public class HoverClosingTest extends HoverCase {
 
     @Test @Covers("R10") public void widgetClosedOurs() throws Exception { widgetClosed(false); }
 
+    @Test @Covers("R10") public void widgetClosedAppAskedOld() throws Exception { widgetClosedAppAsked(true); }
+
+    @Test @Covers("R10") public void widgetClosedAppAskedOurs() throws Exception { widgetClosedAppAsked(false); }
+
     private void openedBefore(boolean old) throws Exception {
         take = new ClosingSlowly(rig.app, old);
         fromTheMenu();
@@ -101,6 +105,21 @@ public class HoverClosingTest extends HoverCase {
         rig.stop();
         take.letGo();
         take.nobodyFilms(12, "the widget was closed after the Start");
+        take.nothingWrong();
+    }
+
+    /** Record pressed in the app, and the widget closed after it: that is no Stop. */
+    private void widgetClosedAppAsked(boolean old) throws Exception {
+        take = new ClosingSlowly(rig.app, old);
+        take.ask();
+        take.filming();
+        stopped();
+        int n = take.starts();
+        take.ask();
+        take.arrived(n);
+        rig.stop();
+        take.letGo();
+        take.filmsAfterwards();
         take.nothingWrong();
     }
 

@@ -60,7 +60,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **R7** The recording's own notification has Stop and Pause / Resume.
 - **R8** (hand) Without microphone permission it still records, without sound.
 - **R9** (hand) Dual recording: the webcam also goes to its own file beside the screen's.
-- **R10** A Start pressed while the last take is still being closed films as soon as it is closed, and not when the widget was closed meanwhile.
+- **R10** A Start pressed while the last take is still being closed films as soon as it is closed, and not when it was pressed on the widget and the widget was closed meanwhile.
 - **R11** A widget opened in the middle of a take shows that it films.
 
 ## Drawing on the screen

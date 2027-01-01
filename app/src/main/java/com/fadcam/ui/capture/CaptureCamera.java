@@ -59,6 +59,9 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
+    /** Since when our recorder has been closing the last take's film (elapsed clock), 0 when it is not: till then it gives no picture. */
+    private long closingSince;
+
     /** The take that is running, or being started, films with both cameras. */
     boolean both;
 
@@ -164,6 +167,13 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
+                    // The recorder that was there before ours is asked after a moment, as ever.
+                    closingSince = !com.fadcam.media.OldRecorder.camera() && intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)
+                            ? android.os.SystemClock.elapsedRealtime() : 0L;
+                    break;
+                case Constants.ACTION_RECORDING_COMPLETE:
+                    if (closingSince == 0L || intent.hasExtra(Constants.EXTRA_RECORDING_URI_STRING)) return;      // or a photo was kept
+                    closingSince = 0L;
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK: {
                     Object s = intent.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
@@ -196,6 +206,17 @@ final class CaptureCamera {
             listener.onCameraChanged();
         }
     };
+
+    /** Asked now for its picture, our recorder would show the last one of the film for good. One that is gone has nothing to close. */
+    boolean closing(@NonNull Context c) {
+        if (closingSince > 0L && !serviceRunning(c)) closingSince = 0L;
+        return closingSince > 0L;
+    }
+
+    /** It has been at it for so long that before, the picture would have been asked for already. */
+    boolean closingFor(@NonNull Context c, long ms) {
+        return closing(c) && android.os.SystemClock.elapsedRealtime() - closingSince > ms;
+    }
 
     private void ended() {
         if (live()) torchOn = false;             // the recorder puts the light out with the camera
@@ -253,6 +274,7 @@ final class CaptureCamera {
         f.addAction(Constants.BROADCAST_ON_RECORDING_PAUSED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STOPPED);
         f.addAction(Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK);
+        f.addAction(Constants.ACTION_RECORDING_COMPLETE);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED);
         f.addAction(Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED);
         f.addAction(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);

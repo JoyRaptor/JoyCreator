@@ -67,6 +67,13 @@ public abstract class CleanUpTarget {
     /** Off plays the original and keeps the copy; On brings it back. False when nothing changed. */
     public abstract boolean setOn(boolean on);
 
+    /** The file of the copy that plays; null when none does, or an old project does not say which. */
+    @Nullable
+    public abstract String copy();
+
+    /** The same clean-up from another file: only the file changes. */
+    public abstract void replaceCopy(@NonNull File with);
+
     /** True when Off cannot keep the copy (an old project's bake with no file on record): Off means Revert there. */
     public boolean offLosesCopy() {
         return false;
@@ -117,6 +124,15 @@ public abstract class CleanUpTarget {
             c.setBakedFrom(orig, copy.getAbsolutePath());
             c.setParkedBakeFile(null);
             c.setBakeKind(kind);
+        }
+
+        @Nullable @Override public String copy() { return c.isBakedSource() ? c.getBakedFromFile() : null; }
+
+        @Override
+        public void replaceCopy(@NonNull File with) {
+            String orig = original().toString();
+            c.setSourceUri(Uri.fromFile(with));
+            c.setBakedFrom(orig, with.getAbsolutePath());
         }
 
         @Override
@@ -186,6 +202,8 @@ public abstract class CleanUpTarget {
         @Override public long playsFromMs() { return c.getInPointMs(); }
         @Override public long playsToMs() { return c.getOutPointMs() > c.getInPointMs() ? c.getOutPointMs() : bakeEndMs(); }
         @Override public boolean swapsSource() { return false; }
+        @Nullable @Override public String copy() { return c.getCleanSoundFile(); }
+        @Override public void replaceCopy(@NonNull File with) { c.setCleanSoundFile(with.getAbsolutePath()); }
 
         @Override
         public void apply(@NonNull File copy, @NonNull String kind) {

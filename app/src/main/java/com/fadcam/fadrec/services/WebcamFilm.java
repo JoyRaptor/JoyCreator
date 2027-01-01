@@ -68,6 +68,11 @@ final class WebcamFilm {
             film = b.build();
             if (!FloatingWebcamService.attachRecordingSurface(film.getInputSurface())) throw new IllegalStateException("the webcam is not there");
             film.setWriteFailureListener(full);
+            film.setSoundStoppedListener(() -> {
+                if (p.isScreenRecordingMuted()) return false;
+                com.fadcam.media.RecorderSays.warn(c, com.fadcam.R.string.webcam_sound_stopped);
+                return true;
+            });
             film.startRecording();
             if (hears) screen.setAudioTap(film::queueAudioData);
             FloatingWebcamService.setOverlayLifecycleListener(closed::run);

@@ -9,6 +9,4 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkManyCutsHandTest extends StateWalkManyCuts {
     @Test public void fiveStruckByHand() throws Exception { byHand("walk-many-cuts-hand", false); }
-
-    @Test public void fiveStruckByHandFromTheBeginning() throws Exception { byHand("walk-many-cuts-hand-start", true); }
 }

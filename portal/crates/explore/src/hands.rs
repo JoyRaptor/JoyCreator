@@ -72,6 +72,16 @@ pub trait Shell: Send + Sync {
         let _ = path;
         Err(io::ErrorKind::Unsupported.into())
     }
+    /// Whether the system has a share sheet that can be opened from here; `share` is only offered where it does.
+    fn shares(&self) -> bool {
+        false
+    }
+    /// Opens the system's share sheet with these files. Who gets them, if anybody, is chosen there. `false`: he is not
+    /// looking at the app, and a sheet out of nowhere is not opened.
+    fn share(&self, paths: &[PathBuf]) -> io::Result<bool> {
+        let _ = paths;
+        Err(io::ErrorKind::Unsupported.into())
+    }
     /// The system's own answer to whether opening this would run it as a
     /// program or script. The engine's list of endings is asked as well;
     /// either saying yes is enough to refuse.

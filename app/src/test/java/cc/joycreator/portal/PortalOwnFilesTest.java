@@ -22,6 +22,15 @@ public class PortalOwnFilesTest {
     }
 
     @Test
+    public void whatSeveralFilesHaveInCommon() {
+        assertEquals("image/png", PortalOwnFiles.common("image/png", "image/png"));
+        assertEquals("image/*", PortalOwnFiles.common("image/png", "image/jpeg"));
+        assertEquals("image/*", PortalOwnFiles.common("image/*", "image/jpeg"));
+        assertEquals("*/*", PortalOwnFiles.common("image/*", "video/mp4"));
+        assertEquals("*/*", PortalOwnFiles.common("*/*", "image/png"));
+    }
+
+    @Test
     public void neverSmallerThanAsked() {
         assertEquals(1, PortalOwnFiles.sample(300, 240));
         assertEquals(2, PortalOwnFiles.sample(480, 240));

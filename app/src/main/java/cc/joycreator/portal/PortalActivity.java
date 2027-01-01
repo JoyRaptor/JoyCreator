@@ -343,6 +343,9 @@ public final class PortalActivity extends AppCompatActivity {
                     scanner.launch(new Intent(this, QRScannerActivity.class)
                             .putExtra(QRScannerActivity.EXTRA_WANT_CODE, true));
                     break;
+                case "app_share_files":       // {files} or {job}: the engine looks at each path, fetches what is elsewhere, and calls PortalOwnFiles.share
+                    engine(r);
+                    return;
                 case "app_share_code":
                     startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_TEXT, args.getString("text")), null));

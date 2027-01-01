@@ -7,6 +7,7 @@
   const paint = root.PortalColour || (typeof require === 'function' ? require('./colour.js') : null);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const size = n => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : n < 1e9 ? Math.round(n / 1e6) + ' MB' : (n / 1e9).toFixed(n < 1e10 ? 1 : 0).replace('.0', '') + ' GB';
+  const ago = ms => { const [n, w] = ms < 36e5 ? [Math.round(ms / 6e4), 'minute'] : ms < 864e5 ? [Math.round(ms / 36e5), 'hour'] : [Math.round(ms / 864e5), 'day']; return n < 1 ? 'just now' : `${n} ${w}${n === 1 ? '' : 's'} ago`; };
   const mid = color => { const s = paint.stops(color); return s[Math.floor(s.length / 2)]; };
 
   // Lines of one folder and one device: {folder, device, mode: 'same'|'copy', is: 'done'|'moving'|'room'|'waits', part: 0 to 1, left: bytes, by?}
@@ -45,14 +46,16 @@
       const L = f.on || [], most = Math.max(0, ...L.map(x => x.files || 0)), whole = Math.max(0, ...L.map(x => x.bytes || 0));
       for (const x of L) {
         if (x.want === 'off' || x.device !== 'here' && !own.some(d => d.id === x.device)) continue;
+        // It counts at the moment, or did when it went: the numbers are from before, or there are none yet.
+        const unknown = x.counted_ms === null, counts = unknown || x.counted_ms > (x.age_ms || 0);
         const behind = x.behind || 0, all = Math.max(most, (x.files || 0) + behind), idle = x.now === 'waits',      // nobody who has it is there: whatever is missing is not known, so it is never called done
           // By size, not by number: many small files are little of a folder with films in it.
-          left = x.how && (behind || idle) ? Math.max(0, whole - (x.bytes || 0)) : 0,
-          part = !x.how ? 0 : left ? (x.bytes || 0) / whole : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
+          left = x.how && !unknown && (behind || idle) ? Math.max(0, whole - (x.bytes || 0)) : 0,
+          part = !x.how || unknown ? 0 : left ? (x.bytes || 0) / whole : behind ? Math.max(0, all - behind) / all : idle ? all ? (x.files || 0) / all : 0 : 1, again = x.how === 'receives' && x.want === 'on',      // it only receives, and he wants it to take part again
           // Chosen for this very device: it only comes when one that has it is there.
           first = x.device === 'here' && !x.how, giver = first && L.some(y => y.how && y.device !== 'here' && own.some(d => d.id === y.device && d.state === 'online')),
           why = x.device === 'here' && (look.folders || []).some(q => q.id === f.id && q.moves) ? 'moves' : !WHY.includes(x.now) ? '' : x.now === 'asks' && again ? 'yes' : x.now;
-        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left, togo: behind, why, idle: idle || first });
+        lines.push({ folder: f.id, device: x.device, mode: x.how === 'copy' || !again && (x.how === 'receives' || !x.how && x.want === 'receive') ? 'copy' : 'same', is: x.now === 'room' ? 'room' : first && !why ? giver ? 'moving' : 'waits' : x.waits || why || idle ? 'waits' : part < 1 || x.now === 'working' ? 'moving' : 'done', part, left, togo: behind, why, idle: idle || first, ...(counts && !idle ? { count: unknown ? null : { files: x.files, age: x.counted_ms } } : {}) });
       }
       return { id: f.id, name: f.name, bytes: Math.max(0, ...L.map(x => x.bytes || 0)) };
     });
@@ -66,6 +69,7 @@
     const come = l.left ? size(l.left) : l.togo ? `${l.togo.toLocaleString('en-US')} file${l.togo === 1 ? '' : 's'}` : '';
     if (l.why) return { yes: `waits for your yes on ${on}.`, asks: `asks you something on ${on}.`, paused: `is paused on ${on}.`, moves: `is being moved on ${on}.`, missing: `cannot be found on ${on}.`, stuck: `has files that need a look on ${on}.` }[l.why];
     if (l.is === 'room') return `waits for ${l.left ? size(l.left) + ' of ' : ''}room on ${on}. It goes on by itself.`;
+    if (l.count !== undefined) return `${d.state === 'offline' ? 'was still being counted on' : 'is being counted on'} ${on}. ${l.count ? `${l.count.files.toLocaleString('en-US')} file${l.count.files === 1 ? '' : 's'} at the last count, ${ago(l.count.age)}.` : 'How many files it has there is not known yet.'}`;
     if (l.is === 'moving') return `is on its way to ${on}${come ? `, ${come} to come` : ''}.`;
     if (l.is === 'waits' && (d.me || l.idle && d.state !== 'offline')) return `comes to ${on} when a device that has it is back.`;
     if (l.is === 'waits' || d.state === 'offline' && l.part < 1) return `goes to ${on} when it is back.`;

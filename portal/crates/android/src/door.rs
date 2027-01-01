@@ -244,6 +244,17 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_show<'a>(
     }));
 }
 
+fn strings<'a>(env: &mut JNIEnv<'a>, paths: &[PathBuf]) -> jni::errors::Result<JObjectArray<'a>> {
+    let none = JObject::null();
+    let all = env.new_object_array(paths.len() as i32, "java/lang/String", &none)?;
+    for (i, path) in paths.iter().enumerate() {
+        let one = env.new_string(path.to_string_lossy())?;
+        env.set_object_array_element(&all, i as i32, &one)?;
+        env.delete_local_ref(one)?;
+    }
+    Ok(all)
+}
+
 /// `PortalOwnFiles` in Java: this phone's storage.
 struct JavaFiles {
     vm: JavaVM,
@@ -288,15 +299,22 @@ impl Files for JavaFiles {
         .unwrap_or(false)
     }
 
+    fn share(&self, paths: &[PathBuf]) -> Option<bool> {
+        let said = in_java(&self.vm, |env| {
+            let all = strings(env, paths)?;
+            env.call_method(&self.files, "share", "([Ljava/lang/String;)I", &[JValue::Object(&all)])?.i()
+        });
+        // `PortalOwnFiles.OPENED` and `NOT_IN_FRONT`.
+        match said {
+            Ok(1) => Some(true),
+            Ok(2) => Some(false),
+            _ => None,
+        }
+    }
+
     fn changed(&self, paths: &[PathBuf]) {
         let _ = in_java(&self.vm, |env| {
-            let none = JObject::null();
-            let all = env.new_object_array(paths.len() as i32, "java/lang/String", &none)?;
-            for (i, path) in paths.iter().enumerate() {
-                let one = env.new_string(path.to_string_lossy())?;
-                env.set_object_array_element(&all, i as i32, &one)?;
-                env.delete_local_ref(one)?;
-            }
+            let all = strings(env, paths)?;
             env.call_method(&self.files, "changed", "([Ljava/lang/String;)V", &[JValue::Object(&all)])?;
             Ok(())
         });

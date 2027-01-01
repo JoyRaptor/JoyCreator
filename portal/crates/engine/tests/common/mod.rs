@@ -90,9 +90,19 @@ pub struct Shell {
     pub locked: Mutex<Option<bool>>,
     /// The pretend Kodi here; `None`: this device has none.
     pub kodi: Mutex<Option<joyportal_engine::Kodi>>,
+    /// A pretend share sheet; `None`: this device has none, as on Windows.
+    pub sheet: Mutex<Option<Arc<Sheet>>>,
 }
 
-struct Bin(PathBuf);
+/// What the pretend share sheet was opened with.
+#[derive(Default)]
+pub struct Sheet {
+    /// He looks at something else.
+    pub away: AtomicBool,
+    pub opened: Mutex<Vec<Vec<PathBuf>>>,
+}
+
+struct Bin(PathBuf, Option<Arc<Sheet>>);
 
 impl joyportal_engine::FileShell for Bin {
     fn bin(&self, path: &std::path::Path) -> std::io::Result<Option<String>> {
@@ -106,6 +116,17 @@ impl joyportal_engine::FileShell for Bin {
             return Err(std::io::ErrorKind::AlreadyExists.into());
         }
         std::fs::rename(self.0.join(token), was)
+    }
+    fn shares(&self) -> bool {
+        self.1.is_some()
+    }
+    fn share(&self, paths: &[PathBuf]) -> std::io::Result<bool> {
+        let sheet = self.1.as_ref().unwrap();
+        if sheet.away.load(Ordering::SeqCst) {
+            return Ok(false);
+        }
+        sheet.opened.lock().unwrap().push(paths.to_vec());
+        Ok(true)
     }
     fn shortcut(&self, target: &std::path::Path, dir: &std::path::Path) -> std::io::Result<PathBuf> {
         let at = dir.join(format!("{} - Shortcut.lnk", target.file_name().unwrap().to_string_lossy()));
@@ -320,7 +341,8 @@ impl Host for Shell {
         Ok(format!("{side} {}", path.file_name().unwrap().to_string_lossy()).into_bytes())
     }
     fn file_shell(&self) -> Option<Arc<dyn joyportal_engine::FileShell>> {
-        self.bin.lock().unwrap().clone().map(|dir| Arc::new(Bin(dir)) as _)
+        let sheet = self.sheet.lock().unwrap().clone();
+        self.bin.lock().unwrap().clone().map(|dir| Arc::new(Bin(dir, sheet)) as _)
     }
     fn folders(&self) -> Vec<(String, PathBuf)> {
         vec![("Share".into(), self.share.clone())]

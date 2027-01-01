@@ -7005,7 +7005,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
             int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
             if (at >= 0) {   // the player still held the stand-ins of the lost pieces; the playhead and what is selected stay
+                boolean none = selectedClipIndex < 0;
                 commitClipSpeedToGaplessEngine(tl.getClip(at));
+                if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
                 if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
             }
             syncTimelineOverlays();

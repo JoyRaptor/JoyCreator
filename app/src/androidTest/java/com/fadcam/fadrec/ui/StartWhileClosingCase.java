@@ -18,6 +18,8 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.fadrec.MediaProjectionHelper;
 import com.fadcam.ui.capture.CaptureChoice;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
 
 import org.junit.After;
 import org.junit.Before;
@@ -56,11 +58,18 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         take.filming();
         stopped();
         capture("Capture, left open,");
+        if (LiveStrip.JOBS.isLive(LiveJobs.Kind.RECORDING)) take.wrong("the strip says recording while the film is closed");
         shell("input keyevent 3");
         sleep(1200);
         rig.app.startActivity(rig.app.getPackageManager().getLaunchIntentForPackage(rig.app.getPackageName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        sleep(1000);
+        main(() -> {            // its icon opens the lobby
+            activity().switchFragment(0, false);
+            return null;
+        });
+        until("Capture again", 15_000, () -> main(() -> byIdHere(R.id.capture_info) != null) && shown(byId(R.id.capture_record)));
         sleep(1500);
         capture("Capture, come back to,");
         rig.shot(shot("capture"));
@@ -69,6 +78,10 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         take.arrived(n);
         take.letGo();
         take.filmsAfterwards();
+        LiveJobs.Job done = main(() -> LiveStrip.JOBS.lead(android.os.SystemClock.elapsedRealtime()));
+        if (done == null || done.kind != LiveJobs.Kind.RECORDING || done.state != LiveJobs.State.DONE) {
+            take.wrong("the strip does not say that it is saved");
+        }
         take.nothingWrong();
     }
 
@@ -197,6 +210,7 @@ abstract class StartWhileClosingCase extends CameraRoomCase {
         sleep(8000);
         if (!take.told.contains("NONE")) take.wrong("stopping broke and nobody was told that nothing records: " + take.told);
         take.nobodyFilms(2, "after stopping broke");
+        take.brokeAndKept();
         take.nothingWrong();
     }
 }

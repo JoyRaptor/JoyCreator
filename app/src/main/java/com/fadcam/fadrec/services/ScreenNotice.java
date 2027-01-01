@@ -46,6 +46,9 @@ final class ScreenNotice {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
     }
 
+    /** A Start waits: the last film is saved still, or the phone is locked. */
+    void waiting() { front(film(ScreenRecordingState.STOPPING, 0L), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION); }
+
     void ready() { front(readyWords(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION); }
 
     private boolean front(Notification n, int uses) {

@@ -1,20 +1,30 @@
 package com.fadcam.fadrec.services;
 
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.app.ServiceCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.fadcam.Constants;
 import com.fadcam.FLog;
+import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.ScreenRecordingState;
 import com.fadcam.media.OldRecorder;
+import com.fadcam.media.RecorderSays;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Films the screen, also with the app away. What it is asked for are the intents named ..._SCREEN_... in {@link Constants},
@@ -27,6 +37,14 @@ public class ScreenRecordingService extends Service {
     /** "Turn off" while staying ready. */
     public static final String ACTION_END_READY = "com.fadcam.ACTION_SCREEN_RECORDING_END_READY";
 
+    /** How long a Start waits for the last film to be whole, from the press on: the same as the camera's. */
+    private static final long WAITS_MS = 10_000, LOOKS_MS = 250;
+
+    /** Tests only: what broke while a take was ended. */
+    public static final List<Throwable> brokeForTest = new CopyOnWriteArrayList<>();
+    /** Tests only: where ending the next take breaks, once: "webcam" or "take". */
+    @Nullable public static volatile String breakForTest;
+
     /** What everybody who asks is told. */
     private volatile ScreenRecordingState recordingState = ScreenRecordingState.NONE;
     private volatile boolean shown;
@@ -34,27 +52,36 @@ public class ScreenRecordingService extends Service {
     private volatile long pausedSince;
 
     @Nullable private ScreenWork work;
-    @Nullable private Intent next;
+    /** A Start pressed while the last take still finished its file, and when that was ({@code elapsedRealtime}). */
+    @Nullable private volatile Intent next;
+    private long nextAt;
     private int last;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable look = this::look;
 
     @Override public int onStartCommand(@Nullable Intent asked, int flags, int id) {
         last = id;
         String what = asked == null ? null : asked.getAction();
         if (what == null) {
-            if (work == null) stopSelf(id);
+            if (work == null && next == null) stopSelf(id);
             return START_NOT_STICKY;
         }
         boolean start = Constants.INTENT_ACTION_START_SCREEN_RECORDING.equals(what);
         if (start) FLog.d(TAG, "handleStartRecording: Starting screen recording");
+        if (start || Constants.INTENT_ACTION_STOP_SCREEN_RECORDING.equals(what) || ACTION_END_READY.equals(what)) {
+            forget();           // the person wants no take any more, or wants it from now on
+        }
         if (start && work != null && work.leaving()) {
             next = asked;       // the last take still finishes its file
+            nextAt = SystemClock.elapsedRealtime();
+            main.postDelayed(look, LOOKS_MS);
         } else if (work != null) {
             work.command(asked);
         } else if (start || Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY.equals(what)) {
             begin(asked);
         } else {
             nothingRuns(what, asked);
-            stopSelf(id);
+            if (next == null) stopSelf(id);
         }
         return START_NOT_STICKY;        // there is no take to go on with after the app was ended
     }
@@ -88,14 +115,64 @@ public class ScreenRecordingService extends Service {
     void done(@NonNull ScreenWork which, boolean stays) {
         if (which != work) return;
         if (!stays) work = null;
-        Intent again = next;
-        next = null;
-        if (again != null) {
-            if (work == null) begin(again);
-            else work.command(again);
+        if (next != null) {
+            if (work == null) new ScreenNotice(this).waiting();
+            look();
         } else if (!stays) {
             stopSelf(last);
         }
+    }
+
+    /** A Start waits for the last film: the notification stays. */
+    boolean waits() { return next != null; }
+
+    /** Something broke while a take was ended. It goes on ending; this keeps what it was. */
+    void broke(@NonNull String where, @NonNull RuntimeException e) {
+        FLog.e(TAG, "while stopping: " + where, e);
+        if (brokeForTest.size() < 50) brokeForTest.add(e);
+    }
+
+    static void mayBreak(@NonNull String where) {
+        if (!where.equals(breakForTest)) return;
+        breakForTest = null;
+        throw new IllegalStateException("made by the test: " + where);
+    }
+
+    /** Whether the Start that waits may begin, or is not wanted any more. Nobody is filmed by surprise. */
+    private void look() {
+        main.removeCallbacks(look);
+        Intent again = next;
+        if (again == null) return;
+        // on the clock that also runs while the phone sleeps: a pocketed phone does not film when it is opened hours later
+        if (SystemClock.elapsedRealtime() - nextAt > WAITS_MS) {
+            RecorderSays.warn(this, R.string.record_refused_still_saving);
+            drop();
+        } else if ((work == null || !work.leaving()) && !locked()) {
+            forget();
+            if (work == null) begin(again);
+            else work.command(again);
+        } else {
+            main.postDelayed(look, LOOKS_MS);
+        }
+    }
+
+    private void forget() {
+        next = null;
+        main.removeCallbacks(look);
+    }
+
+    private void drop() {
+        forget();
+        if (work != null) return;
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        stopSelf(last);
+    }
+
+    /** The screen is off, or what is on it is the lock. */
+    private boolean locked() {
+        PowerManager p = getSystemService(PowerManager.class);
+        KeyguardManager k = getSystemService(KeyguardManager.class);
+        return p != null && !p.isInteractive() || k != null && k.isKeyguardLocked();
     }
 
     void now(@NonNull ScreenRecordingState state) {
@@ -132,6 +209,8 @@ public class ScreenRecordingService extends Service {
     @Override public void onDestroy() {
         ScreenWork w = work;
         work = null;
+        if (next != null) RecorderSays.warn(this, R.string.record_refused_still_saving);
+        forget();
         if (w != null) w.over();
         super.onDestroy();
     }

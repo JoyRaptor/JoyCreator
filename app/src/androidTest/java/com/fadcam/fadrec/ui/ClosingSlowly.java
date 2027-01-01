@@ -84,6 +84,7 @@ final class ClosingSlowly {
         OldRecorder.set(app, old);
         OldRecorder.wokeForTest = null;
         RecorderSays.saidForTest.clear();
+        ScreenRecordingService.brokeForTest.clear();
         for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             HoverRig.ui().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         }
@@ -124,7 +125,20 @@ final class ClosingSlowly {
         wrong.append("\nFAIL ").append(what);
     }
 
-    void nothingWrong() { assertTrue(wrong.toString(), wrong.length() == 0); }
+    void nothingWrong() {
+        for (Throwable t : ScreenRecordingService.brokeForTest) wrong("stopping broke: " + t);
+        assertTrue(wrong.toString(), wrong.length() == 0);
+    }
+
+    /** What the test itself broke is known to the recorder, and what was filmed until then is kept. */
+    void brokeAndKept() throws Exception {
+        List<Throwable> broke = ScreenRecordingService.brokeForTest;
+        if (broke.size() != 1 || !String.valueOf(broke.get(0).getMessage()).startsWith("made by the test")) wrong("what broke is not known: " + broke);
+        broke.clear();
+        Set<File> all = fresh();
+        if (all.size() != 1) wrong("there are " + all.size() + " films, not 1");
+        for (File f : all) if (pictures(f) < 2) wrong(f.getName() + " has " + pictures(f) + " pictures");
+    }
 
     // ---- what a person does
 

@@ -493,7 +493,7 @@ final class ScreenSession implements ScreenWork {
     private void leave() {
         state = State.OVER;
         yes.end();
-        ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
+        if (!service.waits()) ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
         thread.quitSafely();
         main.post(() -> service.done(this, false));
     }

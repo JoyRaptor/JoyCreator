@@ -23,7 +23,9 @@ public final class ExportNotes {
         /** Something of theirs is missing from the film. */
         LEFT_OUT('L'),
         /** It is in the film, but drawn in a simpler way than they set it up. */
-        SIMPLER('S');
+        SIMPLER('S'),
+        /** A GIF that is in the film, but does not move there. */
+        STANDS('G');
 
         final char code;
 
@@ -128,6 +130,8 @@ public final class ExportNotes {
         List<String> simpler = subjects(Kind.SIMPLER);
         if (!left.isEmpty()) out.add("Left out of this film: " + String.join(", ", left));
         if (!simpler.isEmpty()) out.add("Drawn in a simpler way: " + String.join(", ", simpler));
+        List<String> stands = subjects(Kind.STANDS);
+        if (!stands.isEmpty()) out.add("Does not move in this film: " + String.join(", ", stands));
         return out;
     }
 

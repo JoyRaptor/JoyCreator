@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 531 points**
+**Total open: 534 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 151 |
+| Studio | 152 |
 | JoyBrush | 89 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 111 |
+| FadCam freedom | 113 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **531** |
+| **Total** | **534** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (151)
+## Studio (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -161,6 +161,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-wordedit | By reading: a struck word that is slid in time or emptied leaves its cut at the old place; it should take the cut along, one Undo. Red first, behind group A. (Correcting a word does have its Undo step: the living word drawer records one; the old dialog without one is called by nobody) | 1 | Surface, 1-1 | Surface |
 | STU-botretime | By reading, group B, after STU-wordedit: Joybot's retime_words moves struck words without their cut and makes bold words plain. Same file mends it (WordCutsFollow); red first | 1 | Surface, 1-1 | Surface |
 | STU-relinkplays | Group B, lands after STU-giftrack: a lost VIDEO on the film's track replaced: the preview goes black once played into it or the playhead is put on it, until something makes the player anew (53125311295, seen on giftrack; plain asked); the film is right, nothing is lost, Undo and Redo bring it back. Mend written: one helper in applyRelink, only when a main clip was replaced | 1 | Surface, 1-1 | Surface |
+| STU-docpage | Group B: a document whose text is shorter than its box: the preview colours the page only as far as the words go, the film fills the box. The preview shall fill the box as the film does (DocDrawer.draw against paintRange); the prompter and JoyBrush's board must not get a fill they never had | 1 | Surface, 1-1 | Surface |
+| STU-soundtaken | Group B, by reading: Studio plays on into a ringing phone or over another app; it shall pause when the sound is taken and not begin again by itself; a short tone only dips it; a voice-over being recorded must not be stopped by our own request | 1 | Surface, 1-1 | Surface |
+| STU-lettercost | Group B: a typed letter costs our own code 18 ms in a short title and 48 in one of 500 small capitals (a bare field 5 and 6, 53133214408; the 500 ms seen are the emulator's drawing): the title is laid at its place three times for one letter, once would do. ms from the Note 9 | 1 | Surface, 1-1 | Surface |
 | STU-opensaves | MENDED and landed 1-1 (4243c6bf94): a project opened and left unchanged is not written again, so it does not pass for newer; the lists go by the last edit or the last look on this phone. Left, Note 9: an older project opened and left keeps its date and is there; one thing changed, left, opened again is there; a returning person's first start | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
@@ -172,7 +175,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
-| STU-giftrack | GROUP A. SHOWN on plain 1-1 (53102544258): a GIF on the film's OWN track stops Play at 0 and EXPORT FAILS every time, with no word that the GIF is why; nothing is lost. Mend under way: the GIF becomes a small silent film in the project (the original kept), saved projects turned at opening, no export ever fails for a GIF; then lifting to a layer gives a moving sprite | 3 | Surface, 12-31 | Surface |
+| STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 
 ## JoyBrush (89)
 
@@ -334,7 +337,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (111)
+## FadCam freedom (113)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -397,6 +400,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-poweroff | A phone switched off or crashing in mid-take may lose the last 5 to 30 s, as the film is never pressed onto the storage (fsync), by reading. Measure its cost on the Note 9 first | 1 | Surface, 1-1 | Surface |
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
 | CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound. RED 1-1 (53119713819), 22 of 24, both screen recorders: the old one goes on saying it records and drops the press in silence; ours keeps it and FILMS BY SURPRISE, after Stop, with the phone locked and after 10 s, and an error while stopping is uncaught | 3 | Surface, 1-1 | Surface |
+| CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
 | CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing | 2 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
@@ -1623,3 +1627,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-transfade landed, 3 to 1; BOT-spintap out again, it is BOT-cover -1. Total 523
 - 2027-01-01 found: CAP-twoclosing +2, STU-strikefreeze +2, VIS-firstlooks +1; CAP-startrefused 2 to 3. Total 529
 - 2027-01-01 STU-undotitle landed (1 stays for the Note 9 and Redo); found: STU-botretime +1, STU-relinkplays +1. Total 531
+- 2027-01-01 STU-giftrack landed, 3 to 1; found: CAP-homestart +2, STU-docpage +1, STU-soundtaken +1, STU-lettercost +1. Total 534

@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 555 points**
+**Total open: 556 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 154 |
+| Studio | 153 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 120 |
+| FadCam freedom | 122 |
 | Library/files/safety | 29 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **555** |
+| **Total** | **556** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (154)
+## Studio (153)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -155,7 +155,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-precut | MENDED and landed 1-1 (4322f461c4): in exports, a main-track clip from a film of 100 MB or more that starts 10 to about 13 s into it could lose up to about 3 s at its end; with few key frames later clips too, and the export could stand still (emulator). Such a clip no longer gets a cut-out file, the film itself is read. Proven on the Note 9's own FFmpeg 6.0: a clip at 11 s missed 0.80 s of picture and 0.97 s of sound. Left: a real phone's export with the mended app, and how much slower or hotter a long one gets | 1 | Surface, 1-1 | Surface |
 | STU-sparsepip | Group B: a picture-in-picture from a film with few whole pictures stands still while playing until the next one comes; after about 1 s the newest decoded picture should show. Needs a renderer of our own, 50 to 80 lines. Paused, the exact picture always comes | 1 | Surface, 1-1 | Surface |
 | STU-latesound | MENDED and landed 1-1 (78a942e8c3): a film whose sound begins later than its picture stays in step in the finished film, within 1 ms at normal speed and 3 ms at others (it was up to 2.5 s off), cut, beside others and picked; STU-fastfirst is cured by it. Left: Android 14's reader (53171488245), a real phone, a real film from elsewhere | 1 | Surface, 1-1 | Surface |
-| STU-aacindex | GROUP A, measured on the PC: a picked film (over 25 MB) whose sound begins just before 0 and has holes or a drifting clock comes up to 2.4 s early at the end of five minutes. Written; the film's own table is read through Android's file descriptor, and the slow road goes off the main thread, where a shorter export of a long picked film may stand still today (since 25 Sept, not measured) | 1 | Surface, 1-1 | Surface |
 | EXP-stallwords | Group B, by reading: an export that stands still says nothing for 300 s, then stops with the advice to let the phone cool down, a guess that was wrong for STU-precut. Say something after 90 s, no advice that is a guess; Cancel in that state walked too, as it was only read | 1 | Surface, 1-1 | Surface |
 | DOC-onepixel | Group B, last in the line: DocDrawerTest.samePixelsTwiceAndStripsMatchDirect is one pixel off (y 2823, x 76, 263 rows below the seam, ab7f56 against a57549), with and without STU-docpage; green on the emulator 19 Dec and 0 pixels on a Note 9 on 10 Dec, so something changed since (53148845300) | 1 | Surface, 1-1 | Surface |
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
@@ -352,7 +351,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (120)
+## FadCam freedom (122)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -420,7 +419,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | MENDED and landed 1-1 (ad0e2fbdcc): "saved" is said only once the film is written; cut short or lost is told once; storage that stands still: "not certain" after two minutes. Old recorder 11 of 11, ours 8 of 8 of those that ran. Left: cases g, h, j with our recorder (the phone build waits for them), a real phone's time from Stop to "saved" | 1 | Surface, 1-1 | Surface |
 | CAP-latefull | GROUP A, shown in 53158751734: when the storage stands over 30 s after Stop and is then full, the file is empty and the person hears "Everything recorded up to then is kept"; the truth comes at the next start. Written (906201cf44): each closing film asks about its own file | 1 | Surface, 1-1 | Surface |
+| CAP-folderclose | GROUP A, by reading: with a CHOSEN folder the app shuts the film's file 30 s after Stop even when the storage has not written everything, and what still waits cannot be written then; the default recorders and ours, not in the app's own folder. Mend written: the writer holds the file open itself (7 places). Red in 53186822412, being run; before the phone build | 1 | Surface, 1-1 | Surface |
 | CAP-emptypart | Group B: the old recorder's take notes only its first file, so when the storage fills just as a new part begins, an empty "part 2" stays in the list; no film is lost | 1 | Surface, 1-1 | Surface |
+| CAP-failoversmall | Group B, by reading: the camera breaks in the first moments and the take begins again on the main lens (OldCameraWork.failOverEarly): a file under 64 kB is removed without asking whether the storage still writes | 1 | Surface, 1-1 | Surface |
 | CAP-soundencoder | Group B, BEFORE our recorder becomes the default: when the phone's sound encoder dies in a take, our recorder goes on without sound to its end instead of starting a new one; the person is told at once. Seen on the emulator (53177782043) | 1 | Surface, 1-1 | Surface |
 | CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
 | CAP-micrefused | MENDED and landed 1-1 (396b85b50d): a refused microphone no longer costs the old screen recorder's film; it goes on without sound, says so, and says when the sound is back. Left: Android 14's own refusal on a real phone, sound or zeros there, Android 13 (its emulator cannot install the app) | 1 | Surface, 1-1 | Surface |
@@ -1676,3 +1677,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-precut landed 2 to 1, proven on the Note 9; found: STU-sparsepip +1, STU-bunchplay +1, STU-bunchwords +1, STU-bunchclean +1, CAP-pagepress +1. Total 557
 - 2027-01-01 Landed: STU-botstrike and STU-strikeundo -2, CAP-micrefused -1, STU-latesound -1, STU-fastfirst -1, CAP-oldstill -1, CAP-openclose -1, FOLD-whichfolder -1, CAP-savedtoosoon (rest stays); found: CAP-latefull, STU-aacindex, FOLD-renameafter, STU-giflayer, STU-giflong, STU-titledraft, STU-titleshut +7. Total 556
 - 2027-01-01 STU-botlanes landed -1; STU-framewrong closed by the Note 9 (three decoders, player and export, no picture lost) -3; found: CAP-emptypart, STU-barsfilm, CAP-soundencoder +3. Total 555
+- 2027-01-01 STU-aacindex landed and closed (af3c2cdd8a; its real phone is on STU-latesound's row) -1; found: CAP-folderclose, CAP-failoversmall +2. Total 556

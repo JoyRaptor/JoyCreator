@@ -235,8 +235,14 @@ public final class StateWalkWebcamTest {
             });
             h.look.step("2-and-it-is-so", () -> {
                 if (h.steps() != before + 1) throw new AssertionError((h.steps() - before) + " steps");
-                long off = apart("after the cut", shown("2-cut", MOMENTS[2] - 1000));
-                if (Math.abs(off) < 500) throw new AssertionError("it is in step: " + off + " ms");
+                // A second of the film is out before this moment and none of the webcam. Both decoders may still be at work: first the film's frame, then the webcam's.
+                long off = 0;
+                for (int i = 0; i < 4; i++) {
+                    if (i > 0) Look.sleep(2000);
+                    off = apart("after the cut", f.preview("2-cut-" + i, 3, MOMENTS[2] - 1000));
+                    if (Math.abs(off + 1000) <= 100) return;
+                }
+                throw new AssertionError("the webcam should be 1000 ms behind the film and is " + off + " ms off");
             });
             h.look.step("3-one-undo-brings-both-back", () -> {
                 h.undoTo(before);

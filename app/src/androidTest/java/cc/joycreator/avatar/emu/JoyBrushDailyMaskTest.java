@@ -37,6 +37,10 @@ public class JoyBrushDailyMaskTest extends JoyBrushDaily {
         step("a mask", () -> {
             options();
             press("Add mask");
+            options();                                                                      // (what shows a mask to the person painting on it, off: the page then shows what it hides as hidden)
+            press("Hidden part, faint, on");
+            press("Outline, on");
+            press("Done: close the layer options");
             layers(false);
             same(page[1], page("3-mask-new"), 3, "a new mask changes nothing");
             press("Brush — ");

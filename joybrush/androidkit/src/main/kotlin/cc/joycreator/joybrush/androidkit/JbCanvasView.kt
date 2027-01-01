@@ -351,8 +351,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Outstanding [sampleScreen] requests: view px as x,y pairs, and who wants the answer. All answered after the next frame. */
     private val screenSamples = java.util.concurrent.ConcurrentLinkedQueue<SampleRequest>()
 
-    /** One waiting [sampleScreen]; [latestWins] ones (the eyedropper's moves) are replaced by a newer one before they are read. */
-    private class SampleRequest(val points: FloatArray, val latestWins: Boolean, val answer: (IntArray) -> Unit)
+    /**
+     * One waiting [sampleScreen]; [latestWins] ones (the eyedropper's moves) are replaced by a newer one before they are read.
+     * [picture]: a colour is being picked, so it is read from the picture without a mask's aids ([maskOutline], [maskFaint]).
+     */
+    private class SampleRequest(val points: FloatArray, val latestWins: Boolean, val picture: Boolean, val answer: (IntArray) -> Unit)
 
     /** One 4-byte readback buffer, reused (GL thread only). */
     private var readPixel: java.nio.ByteBuffer? = null
@@ -364,7 +367,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * Every request is answered (the top icons and the eyedropper both ask, and neither may starve the other).
      */
     fun sampleScreen(points: FloatArray, onColors: (IntArray) -> Unit) {
-        screenSamples.add(SampleRequest(points.copyOf(), false, onColors))
+        screenSamples.add(SampleRequest(points.copyOf(), false, false, onColors))
         requestRender()
     }
 
@@ -375,7 +378,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     fun sampleAtLatest(screenX: Float, screenY: Float, onColor: (Int) -> Unit) {
         screenSamples.removeIf { it.latestWins }
-        screenSamples.add(SampleRequest(floatArrayOf(screenX, screenY), true) { c -> onColor(c[0]) })
+        screenSamples.add(SampleRequest(floatArrayOf(screenX, screenY), true, true) { c -> onColor(c[0]) })
         requestRender()
     }
 
@@ -398,7 +401,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** GL thread, after the frame: answers every waiting [sampleScreen]. A point off the surface reads as black. */
     private fun answerScreenSample() {
-        while (true) answerOne(screenSamples.poll() ?: return)
+        if (engine.maskAid == null) while (true) answerOne(screenSamples.poll() ?: return)
+        for (r in screenSamples.filter { !it.picture }) if (screenSamples.remove(r)) answerOne(r)
+        if (screenSamples.isNotEmpty()) super.requestRender()   // a pick that came while this frame was drawn: the next one reads it
+    }
+
+    /** GL thread, the picture drawn without a mask's aids: answers the ones that pick a colour. */
+    private fun answerPicked() {
+        for (r in screenSamples.filter { it.picture }) if (screenSamples.remove(r)) answerOne(r)
     }
 
     private fun answerOne(req: SampleRequest) {
@@ -2229,10 +2239,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val s = viewSnapshot
                 drawView.zoom = s[0]; drawView.rotation = s[1]; drawView.panX = s[2]; drawView.panY = s[3]
                 paperWarnings = (PaperState.problems(documentPaperState,PaperResources.catalogue) + engine.paperWarnings).distinct()
-                // (not in the frame a colour is picked from: the line is no colour of the picture)
-                engine.maskAid = cc.joycreator.joybrush.androidkit.gl.MaskAid.of(editingMask, activeLayer, maskOutline && screenSamples.isEmpty(),
-                    maskFaint, resources.displayMetrics.density.coerceAtLeast(1f))
-                try { engine.drawDisplay(viewW, viewH, drawView.docToClip(viewW, viewH), paperArgb) }
+                val aid = cc.joycreator.joybrush.androidkit.gl.MaskAid.of(editingMask, activeLayer, maskOutline, maskFaint,
+                    resources.displayMetrics.density.coerceAtLeast(1f))
+                try {
+                    // A colour is picked from the picture itself: drawn once without the mask's aids, read, then drawn as it is shown.
+                    if (aid != null && screenSamples.any { it.picture }) {
+                        engine.maskAid = null
+                        engine.drawDisplay(viewW, viewH, drawView.docToClip(viewW, viewH), paperArgb)
+                        answerPicked()
+                    }
+                    engine.maskAid = aid
+                    engine.drawDisplay(viewW, viewH, drawView.docToClip(viewW, viewH), paperArgb)
+                }
                 catch(e: Exception) {
                     noteBenchError("display", e)
                     engine.cancelStroke(); engine.setTileBoard(null)
@@ -3067,7 +3085,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     fun sampleAt(screenX: Float, screenY: Float, onColor: (Int) -> Unit) {
         // On an armed Tile board the screen shows the repeat, so the colour under the pen is the wrapped pixel.
-        sampleScreen(floatArrayOf(screenX, screenY)) { c -> onColor(c[0]) }
+        screenSamples.add(SampleRequest(floatArrayOf(screenX, screenY), false, true) { c -> onColor(c[0]) })
+        requestRender()
     }
 
     /**

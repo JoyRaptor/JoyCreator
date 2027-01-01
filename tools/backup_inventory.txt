@@ -42,6 +42,7 @@ prefs | fadcam_ai_jobs | stays | a job that runs now
 prefs | faditor_export | stays | an export that runs now, and where the last one went
 prefs | faditor_export_asked | stays | an export asked for on this phone, and when
 prefs | open_take | stays | a take that runs now
+prefs | late_take | stays | a take whose film this phone was still writing when its recorder let go
 prefs | handoff | stays | a hand-over between rooms that runs now
 prefs | joybot_carried_ask | stays | a question on its way between rooms
 prefs | fadrec_screenshot_shortcut | stays | a capture that waits
@@ -74,6 +75,7 @@ prefs | video_index | stays | goes with the index of films, which is made again
 prefs | joybrush_chrome | stays | JoyBrush's choices, and with them a picture's place on this phone (to be split)
 prefs | studio_asset_pins | stays | folders and files of this phone
 prefs | player_edit_trail | stays | copies made on this phone
+prefs | studio_last_looked | stays | when each project was last looked at on this phone
 
 # ---- transfer: choices that point at work which only moves to a new phone -----------------------------------------------
 prefs | demo_project | transfer | names the demo project

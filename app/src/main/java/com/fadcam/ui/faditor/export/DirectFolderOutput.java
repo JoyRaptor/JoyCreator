@@ -179,6 +179,11 @@ final class DirectFolderOutput implements Muxer.Factory {
         return rel;   // the app puts it on the folder's list (LibraryArrivals): two processes writing that list lost it (LIB-indexrace)
     }
 
+    private final HalfFile half = new HalfFile();
+
+    /** After {@link #drop}: is the half-written file gone? Waits for the folder at most {@code waitMs}; not on the main thread. */
+    boolean gone(long waitMs) { return half.gone(waitMs); }
+
     /** A failed or stopped export: remove what it wrote. Any thread; the folder work runs off it. */
     synchronized void drop() {
         closeQuietly();
@@ -186,13 +191,7 @@ final class DirectFolderOutput implements Muxer.Factory {
         final String rel = writingRel;
         writingRel = null;
         if (jf == null || rel == null) return;
-        new Thread(() -> {
-            try {
-                jf.dropWrite(rel);
-            } catch (Exception e) {
-                FLog.w(TAG, "Could not remove the stopped export " + rel, e);
-            }
-        }, "faditor-direct-drop").start();
+        half.remove(() -> jf.dropWrite(rel), e -> FLog.w(TAG, "Could not remove the stopped export " + rel, e));
     }
 
     private void dropQuietly() {

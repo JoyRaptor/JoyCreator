@@ -1,3 +1,4 @@
+import com.fadcam.ui.faditor.model.AddedAtEnd;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -129,6 +130,60 @@ public class SpineTailTest {
         tl.addTextOverlay(picture(12_000, 16_000));
         eq(SpineTail.filmEndMs(tl), 16_000, "a title that stays longer is still the film");
         eq(SpineTail.filmEndMs(new Timeline()), 0, "nothing to see has no end");
+
+        // 12. STU-endadd: a small video added at the end makes the film as long as it lasts; one that was there before does not.
+        tl = new Timeline();
+        tl.addClip(clip(2_000));
+        Clip small = clip(3_000);
+        small.setOverlayStartMs(2_000);
+        tl.addOverlayClip(small);
+        eq(SpineTail.plan(tl).neededMs, 0, "a small video without the mark asks for no black, as before");
+        eq(SpineTail.filmEndMs(tl), 2_000, "and the film ends where it did");
+        tl.removeOverlayClip(small);
+        AddedAtEnd.video(tl, small);
+        tl.addOverlayClip(small);
+        check(small.isHoldsFilm(), "a small video that starts at the film's end is marked");
+        eq(SpineTail.plan(tl).neededMs, 3_000, "black under all of it");
+        eq(SpineTail.filmEndMs(tl), 5_000, "the film ends with it");
+        check(new Clip(small, "a").isHoldsFilm(), "a copy keeps the mark");
+        tl.addClip(autoBlank(3_000));
+        eq(SpineTail.plan(tl).neededMs, 3_000, "asked again with its black there: the same");
+        Clip next = clip(2_000);
+        next.setOverlayStartMs(5_000);
+        AddedAtEnd.video(tl, next);
+        tl.addOverlayClip(next);
+        eq(SpineTail.plan(tl).neededMs, 5_000, "a second one at the new end: the film grows again");
+        tl.removeOverlayClip(next);
+        small.setOutPointMs(1_000);
+        eq(SpineTail.plan(tl).neededMs, 1_000, "cut shorter, the black follows");
+        small.setOverlayStartMs(500);
+        eq(SpineTail.plan(tl).neededMs, 0, "drawn into the middle, the black goes");
+        Clip before = clip(3_000);
+        before.setOverlayStartMs(1_500);
+        AddedAtEnd.video(tl, before);
+        check(!before.isHoldsFilm(), "one that starts before the end is not marked");
+        tl = new Timeline();
+        tl.addClip(clip(2_000));
+        small = clip(300_000);
+        small.setOverlayStartMs(2_000);
+        AddedAtEnd.video(tl, small);
+        tl.addOverlayClip(small);
+        p = SpineTail.plan(tl);
+        check(p.neededMs == 300_000 && !p.capped, "five minutes of video are not cut to one (got " + p.neededMs + ")");
+        tl = new Timeline();
+        small = clip(4_000);
+        small.setOverlayStartMs(0);
+        AddedAtEnd.video(tl, small);
+        tl.addOverlayClip(small);
+        eq(SpineTail.plan(tl).neededMs, 4_000, "in an empty project it is the film");
+
+        // 13. A sprite of one picture: at the end a picture's length, anywhere else to the end of the project.
+        tl = new Timeline();
+        tl.addClip(clip(2_000));
+        eq(AddedAtEnd.spriteEndMs(tl, 2_000, 5_000), 7_000, "a sprite at the end gets a picture's length");
+        eq(AddedAtEnd.spriteEndMs(tl, 1_000, 5_000), Long.MAX_VALUE, "in the middle it stays to the end");
+        tl.addAudioClip(song(0, 20_000));
+        eq(AddedAtEnd.spriteEndMs(tl, 2_000, 5_000), Long.MAX_VALUE, "under a longer song there is still film to come");
 
         System.out.println("SpineTailTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

@@ -688,15 +688,21 @@ object DrawingLibrary {
         }
         val seen = seenOf(dir, file)
         val there = jf.fs.stat(rel!!)
-        if (there != null && seen?.isAt(rel!!, there.size, there.modified) != true) {
+        // JB-newerfile: the folder's copy is from a newer app than this one and ours is not. Seen before or not, it is not ours
+        // to write over: it becomes a drawing of its own beside it, as when two devices have both worked on it.
+        val newer = there != null && !JbArchive.isNewer(working) && JbArchive.isNewer(jf.fs.open(rel!!))
+        if (there != null && (newer || seen?.isAt(rel!!, there.size, there.modified) != true)) {
             // Not the copy this phone last wrote or read (BAK-2): another device has worked on this drawing, or a sync app has
             // only written the same thing again.
             val theirs = File(dir, "$file.theirs")
             try {
                 val says = jf.fs.open(rel!!).use { input -> FileOutputStream(theirs).use { out -> SharedCopy.hashOf(input, out) } }
+                val size = working.length()
+                val time = working.lastModified()
                 val ours = FileInputStream(working).use { SharedCopy.hashOf(it, null) }
                 val whole = isWhole(theirs)   // cut short: nothing in it to keep
                 val turn = SharedCopy.turn(seen, ours, if (whole) says else null, emptyMap(), there.modified.compareTo(working.lastModified()))
+                    .let { if (newer && whole && it == SharedCopy.Turn.WRITE) SharedCopy.Turn.BOTH else it }
                 Log.i(TAG, "$file: the folder's copy was written by somebody else: $turn")
                 when (turn) {
                     SharedCopy.Turn.SAME -> {
@@ -706,11 +712,20 @@ object DrawingLibrary {
                     SharedCopy.Turn.TAKE -> {
                         // Only its copy in the app gives way, kept as an earlier version; never under a screen that holds it.
                         if (!look || isHeld(file)) return rel
-                        FileInputStream(working).use { Versions.keep(jf, rel!!, it) }
-                        if (!theirs.renameTo(working)) throw java.io.IOException("$file could not be replaced")
-                        setSeen(dir, file, Seen.next(seen, rel!!, there.size, there.modified, says, null), working.lastModified())
+                        val now = System.currentTimeMillis()
+                        val kept = FileInputStream(working).use { Versions.add(jf, rel!!, now, it) }
+                        // Keeping a big drawing takes seconds: a screen may have opened it meanwhile, or drawn in it and closed.
+                        // Then it stays as it is; the next look, or the next save, meets the folder's copy again.
+                        val came = theirs.lastModified()
+                        if (!swapUnlessOpen(file) { working.length() == size && working.lastModified() == time && theirs.renameTo(working) }) {
+                            jf.fs.delete(kept)   // this look's own; older ones are not touched, nor pushed out by it
+                            Log.i(TAG, "$file: opened or changed while its copy was being kept; the folder's copy waits")
+                            return rel
+                        }
+                        setSeen(dir, file, Seen.next(seen, rel!!, there.size, there.modified, says, null), came)
                         File(File(dir, THUMBS), "$file.png").delete()   // made again from what it is now ([fillMissingThumbnails])
                         File(File(dir, THUMBS), heroStillName(file)).delete()
+                        try { Versions.prune(jf, rel!!, now) } catch (e: Exception) { Log.w(TAG, "older versions of $file not cleared yet", e) }
                         return rel
                     }
                     SharedCopy.Turn.BOTH -> {
@@ -768,6 +783,13 @@ object DrawingLibrary {
     fun held(by: Any, file: String?) = synchronized(holders) { if (file == null) holders.remove(by) else holders[by] = file; Unit }
 
     private fun isHeld(file: String) = synchronized(holders) { holders.containsValue(file) }
+
+    /**
+     * [swap] the file for another, or take it away, unless a screen holds [file]. One that opens it now waits for it ([held]), so
+     * nothing slow belongs in it.
+     */
+    private inline fun swapUnlessOpen(file: String, swap: () -> Boolean): Boolean =
+        synchronized(holders) { !holders.containsValue(file) && swap() }
 
     /** No more than this is read for notes in one visit, for drawings from before the notes (a phone full of big ones). */
     private const val FIRST_LOOK_BYTES = 300L shl 20
@@ -962,10 +984,18 @@ object DrawingLibrary {
         }
 
         override fun takeOut(jf: JoyFolder, t: Shelf.Thing, says: String, trashName: String) {
+            val working = File(dir, t.key)
+            val time = working.lastModified()
             if (isHeld(t.key) || says(t) != says) throw java.io.IOException("a drawing has changed")
             // One whose drawing was in the Trash already has its versions here still: they are kept in the folder for it.
-            t.place?.let { PutAwayVersions.toFolder(jf, it, File(dir, t.key)) }
-            offTheList(dir, t.key, zipDocId(FileInputStream(File(dir, t.key))))?.let { throw java.io.IOException(it) }
+            t.place?.let { PutAwayVersions.toFolder(jf, it, working) }
+            val id = zipDocId(FileInputStream(working))
+            // Taking them there takes seconds: a screen may have opened the drawing meanwhile. Then it stays, and has them again.
+            var said: String? = null
+            if (!swapUnlessOpen(t.key) { working.lastModified() == time && run { said = offTheList(dir, t.key, id); said == null } }) {
+                t.place?.let { PutAwayVersions.fromFolder(jf, it, working) }
+                throw java.io.IOException(said ?: "a drawing was opened")
+            }
         }
 
         override fun putBack(jf: JoyFolder, t: Shelf.Thing) {

@@ -39,6 +39,9 @@ object DrawingHistory {
      * Reading the backup instead of dying is the intended behaviour and is now reachable. If BOTH
      * fail we still throw, and the caller reports it in words rather than taking the process with it.
      *
+     * JB-newerfile: a file that does not open because a NEWER app saved it is not broken. Then nothing older is opened in its
+     * place (the next saves would go over the newer drawing): [JbArchiveNewer], and every file stays as it lies.
+     *
      * [open] is a seam so the OOM path is testable: raising a real OutOfMemoryError from the zip
      * reader needs a file large enough to exhaust a real heap, which no unit test should do.
      */
@@ -46,22 +49,28 @@ object DrawingHistory {
     // working drawing is the one opened most often, and the one whose size ran the heap out.
     fun readWorking(file: File, open: (File) -> JbContents = { JbArchive.openDeferringMedia(it) }): Working? {
         var failure: Throwable? = null
+        fun failed(at: File, e: Throwable) {
+            if (e is JbArchiveNewer || JbArchive.isNewer(at)) throw if (e is JbArchiveNewer) e else JbArchiveNewer()
+            if (failure == null) failure = e
+        }
+        // A save cut short just before its last move: the newest drawing is still the `.tmp`.
+        if (!file.isFile) File(file.path + ".tmp").let { if (JbArchive.isNewer(it)) throw JbArchiveNewer() }
         if (!file.isFile && ArchiveCarrying.finishInterruptedMove) finishInterruptedMove(file, open)
         if (file.isFile) {
             try { return Working(open(file), false, file) }
-            catch (e: Throwable) { failure = e }
+            catch (e: Throwable) { failed(file, e) }
         }
         val backup = File(file.path + ".bak")
         if (backup.isFile) {
             try { return Working(open(backup), true, backup) }
-            catch (e: Throwable) { if (failure == null) failure = e }
+            catch (e: Throwable) { failed(backup, e) }
         }
         // Neither is there, or neither opens: the newest earlier version that does, never a blank page.
         for (version in list(DrawingVersions.directory(file))) {
             try { return Working(open(version), true, version, fromVersion = true) }
-            catch (e: Throwable) { if (failure == null) failure = e }
+            catch (e: Throwable) { failed(version, e) }
         }
-        if (failure != null) throw JbArchiveException("the working drawing and its backup could not be read: ${failure.message}")
+        if (failure != null) throw JbArchiveException("the working drawing and its backup could not be read: ${failure?.message}")
         return null
     }
 

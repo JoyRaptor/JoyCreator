@@ -46,7 +46,7 @@ import java.util.Set;
  * <p>Steps: {@code begin --es what sound|motion|webcam [--ei split_mb N] [--ei post_ms N] [--ez folder true]
  * [--es recorder old|ours|session]} keeps the settings it is about to change and changes them (session: ours, and our own camera
  * work too; nothing said: the phone's own choice); {@code woke} says which recorder the last take woke; {@code feed --es file <raw 44.1 kHz mono 16-bit file in the app's files folder>} and
- * {@code unfeed}; {@code cam-on}, {@code cam-off [--ei closes_ms N]}, {@code zoom --ef by N}, {@code torch}; {@code two-on}, {@code two-off} (both cameras); {@code webcam-on}, {@code webcam-off},
+ * {@code unfeed}; {@code cam-on}, {@code cam-off}, {@code zoom --ef by N}, {@code torch}; {@code two-on}, {@code two-off} (both cameras); {@code webcam-on}, {@code webcam-off},
  * {@code screen-on}, {@code screen-off}; {@code films} says what is in the films made since begin; {@code end} stops everything, deletes
  * those films (they show whatever was in front of the camera, and are never copied anywhere) and puts the settings back.</p>
  */
@@ -95,14 +95,7 @@ public final class FieldTakeProbe {
         if (before == null) throw new IllegalStateException("begin first");
         switch (what) {
             case "cam-on": ContextCompat.startForegroundService(app, camera(app, Constants.INTENT_ACTION_START_RECORDING)); return;
-            case "cam-off":
-                if (in.hasExtra("closes_ms")) {     // a phone that is slow to close the film; only until the app is ended
-                    com.fadcam.opengl.EngineWait.closesLateForTestMs = in.getIntExtra("closes_ms", 0);
-                    say(String.format(Locale.US, "stopped when %.1f s were counted", (SystemClock.elapsedRealtime()
-                            - p.getLong(Constants.PREF_RECORDING_START_TIME, SystemClock.elapsedRealtime())) / 1000.0));
-                }
-                app.startService(camera(app, Constants.INTENT_ACTION_STOP_RECORDING));
-                return;
+            case "cam-off": app.startService(camera(app, Constants.INTENT_ACTION_STOP_RECORDING)); return;
             case "zoom": app.startService(camera(app, Constants.INTENT_ACTION_SET_ZOOM_RATIO)
                     .putExtra(Constants.EXTRA_ZOOM_RATIO, in.getFloatExtra("by", 1f))
                     .putExtra(Constants.EXTRA_PAN_X, 0f).putExtra(Constants.EXTRA_PAN_Y, 0f)); return;

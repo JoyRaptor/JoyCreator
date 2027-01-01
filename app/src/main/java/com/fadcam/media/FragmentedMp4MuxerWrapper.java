@@ -181,8 +181,6 @@ public class FragmentedMp4MuxerWrapper implements FilmFile {
         onRemote = true;
     }
 
-    @Override public void offRemote() { onRemote = false; }
-
     private FragmentFileWriter newFileWriter(FileOutputStream out) {
         return new FragmentFileWriter(FragmentFileWriter.forStream(out), () -> {
             FLog.e(TAG, "The recording file can no longer be written; it was cut back to its last whole piece");

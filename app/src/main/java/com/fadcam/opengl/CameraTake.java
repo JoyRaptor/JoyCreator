@@ -62,7 +62,7 @@ public final class CameraTake implements CameraFilm {
     @Nullable private PictureMaker pictures;
     @Nullable private volatile TakeFilm film;
     @Nullable private volatile TakeSound sound;
-    @Nullable private volatile SoundRoute route;
+    @Nullable private SoundRoute route;
     @Nullable private PhoneHold hold;
     @Nullable private volatile Ear ear;
     @Nullable private volatile Runnable writeFailureListener;
@@ -398,7 +398,6 @@ public final class CameraTake implements CameraFilm {
             if (pictures != null) pictures.finish(lastAt >= 0);
             if (s != null) s.finish();
             if (route != null) route.giveBack();
-            if (was) EngineWait.closing();      // a take; the picture between takes has no film to close
             if (f != null) f.end();
 
             if (d != null) d.free(pictures);
@@ -406,13 +405,6 @@ public final class CameraTake implements CameraFilm {
             drawing = null;
             camera = camera2 = page = null;
         }
-    }
-
-    @Override public void leaveBehind() {
-        SoundRoute r = route;
-        if (r != null) r.giveBack();
-        TakeFilm f = film;
-        if (f != null) f.noMoreOnRemote();
     }
 
     // ---- the page

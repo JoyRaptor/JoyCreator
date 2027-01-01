@@ -59,10 +59,10 @@ public final class TakeFilm {
     private final long most;
     private final Next next;
     private final Tell tell;
-    private volatile boolean onRemote;
+    private final boolean onRemote;
     @Nullable private final float[] place;
 
-    @Nullable private volatile FilmFile file;
+    @Nullable private FilmFile file;
     @Nullable private MediaFormat pictureIs, soundIs;
     private int pictureTrack = -1, soundTrack = -1, number;
     private boolean begun, sound, over;
@@ -96,13 +96,6 @@ public final class TakeFilm {
     public synchronized void open(@Nullable String path, @Nullable FileDescriptor fd) throws IOException {
         file = fd != null ? FilmFile.at(fd, files) : FilmFile.at(path, files);
         about(file);
-    }
-
-    /** Another take is on Remote's page from now on. Without the lock: whoever closes this film may hold it for long. */
-    public void noMoreOnRemote() {
-        onRemote = false;
-        FilmFile f = file;
-        if (f != null) f.offRemote();
     }
 
     private void about(FilmFile f) {

@@ -862,7 +862,9 @@ public class ExportService extends Service {
         // (PcmSidecar) first, or the first seconds would draw deaf (VISLAB_SPEC section 7).
         final boolean needsVisLab = !audioOnly && com.fadcam.vislab.studio.StudioVisExport
                 .needsWarm(this, exportProject.getTimeline());
-        if (!audioOnly && frameTimeMs == null && !needsVisLab
+        // A GIF that is a clip as it is gets its film first: the exporter reads none (STU-giftrack).
+        final boolean needsGifs = !com.fadcam.ui.faditor.util.GifTrack.on(this, exportProject.getTimeline()).isEmpty();
+        if (!audioOnly && frameTimeMs == null && !needsVisLab && !needsGifs
                 && needsRemux.isEmpty() && needsReverse.isEmpty() && needsPreTrim.isEmpty()) {
             // Common case: nothing to warm — behave exactly as before. (Video exports
             // always warm: the decode probe is cheap insurance even with zero bakes.)
@@ -888,6 +890,7 @@ public class ExportService extends Service {
             // message, never 28 minutes into the export. One synchronous retry; the
             // thread is already background.
             final List<String> unpreparable = new ArrayList<>();
+            if (needsGifs && !readyGifs(exportProject, gen)) return;
             for (File f : needsRemux) {
                 if (gen != exportGeneration) return;   // cancelled while preparing (E8)
                 try {
@@ -1018,6 +1021,31 @@ public class ExportService extends Service {
         });
     }
 
+    /** Makes the films of the GIFs in it, told as the first part of the export. False when it was cancelled meanwhile. */
+    private boolean readyGifs(@NonNull FaditorProject project, int gen) {
+        final ExportManager m = exportManager;
+        if (m == null) return false;
+        final Handler main = new Handler(Looper.getMainLooper());
+        final int[] said = {-1};
+        try {
+            com.fadcam.ui.faditor.util.GifTrack.forExport(this, project.getTimeline(), m.filmSize(project), done -> {
+                int percent = (int) (done * 100);
+                if (percent / 5 != said[0]) {
+                    said[0] = percent / 5;
+                    main.post(() -> {
+                        ExportManager.ExportListener l = m.getExportListener();
+                        if (gen == exportGeneration && preparing && l != null) l.onChunkPhase(getString(R.string.gif_film_export_phase, percent));
+                    });
+                }
+                return gen == exportGeneration;
+            }).forEach((name, black) -> ExportNotes.current().add(black ? ExportNotes.Kind.LEFT_OUT : ExportNotes.Kind.STANDS, name));
+        } catch (java.util.concurrent.CancellationException stopped) {
+            return false;
+        }
+        main.post(() -> { if (gen == exportGeneration) currentPhase = null; });
+        return gen == exportGeneration;
+    }
+
     /** STU-8k: the plain line for a finishing step (see {@link FinishingSteps}), or null if unknown. */
     @Nullable
     private String finishingLine(@NonNull String stepId, int pass, int passes) {
@@ -1086,9 +1114,14 @@ public class ExportService extends Service {
         try {
             long durationMs = range != null ? range[1] - range[0]
                     : project.getTimeline().getTotalDurationMs();
-            if (exportManager == null || (frameTimeMs == null
-                    && ExportManager.madeInParts(project, audioOnly, range != null))) return null;
-            long needed = exportManager.estimateBytes(project, durationMs, audioOnly, frameTimeMs != null);
+            if (exportManager == null) return null;
+            List<Clip> gifs = com.fadcam.ui.faditor.util.GifTrack.on(this, project.getTimeline());
+            long needed = gifs.isEmpty() ? 0 : com.fadcam.ui.faditor.util.GifTrack.bytes(gifs, exportManager.filmSize(project));
+            if (frameTimeMs == null && ExportManager.madeInParts(project, audioOnly, range != null)) {
+                if (needed == 0) return null;   // the parts look at the room themselves
+            } else {
+                needed += exportManager.estimateBytes(project, durationMs, audioOnly, frameTimeMs != null);
+            }
             long free = freeBytesIn(getFilesDir());
             File ext = getExternalFilesDir(null);
             if (ext != null) {

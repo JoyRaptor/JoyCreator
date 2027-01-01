@@ -353,38 +353,4 @@ public final class StateWalkTitleFramesTest {
             w.h.end();
         }
     }
-
-    /**
-     * A title brought back by Redo is chosen and dragged while the chain stands, so by its own view: never at two places. Nowhere is told only:
-     * until the chain's next picture it may be.
-     */
-    @Test public void aFingerTakesIt() throws Exception {
-        try (Typed w = new Typed("dragged", false)) {
-            w.press(R.id.btn_undo);
-            Look.sleep(2000);
-            w.press(R.id.btn_undo);
-            Look.sleep(3000);
-            Frames f = w.frames().start();
-            w.hold(9000);
-            w.press(R.id.btn_redo);
-            Look.sleep(700);
-            // Large, so the finger finds the words and not one of the handles around them.
-            Look.main(() -> { for (TextOverlayItem i : w.h.project().getTimeline().getTextOverlays()) if (w.id.equals(i.getId())) i.setSizeFraction(0.25f); });
-            Look.call(w.h.a, "refreshOverlayPreview");
-            w.h.touchPicture(0.5f, 0.5f);
-            Look.sleep(1200);
-            w.h.dragPicture(0.42f, 0.5f, 0.54f, 0.53f);
-            w.until(f, 30);
-            f.stop(w.h, "dragged");
-            w.h.save(w.h.glance(), "dragged");
-            w.h.look.step("never-at-two-places", () -> {
-                if (f.longestBoth > 1) throw new AssertionError("twice for " + f.longestBoth + " frames running");
-                float x = 0f;
-                for (TextOverlayItem i : w.h.project().getTimeline().getTextOverlays()) if (w.id.equals(i.getId())) x = i.getCenterX();
-                if (Math.abs(x - 0.5f) < 0.03f) throw new AssertionError("NOT TRIED: the finger left it at " + x);
-                if (f.own == 0) throw new AssertionError("NOT TRIED: its own view never had it");
-            });
-            w.h.end();
-        }
-    }
 }

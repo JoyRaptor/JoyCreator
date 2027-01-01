@@ -58,10 +58,12 @@ public final class SoundWalkPreCutTest {
     }
 
     /** The small file of an older version, where the app looks for it. */
-    private static void lies(SoundWalkRig w, File film, String name, int in, int out) throws Exception {
+    private static boolean lies(SoundWalkRig w, File film, String name, int in, int out) throws Exception {
         PreTrimCache c = new PreTrimCache(w.app);
         File f = asset(w, name + "-" + in + "-" + out + ".mp4", c.getPreTrimFile(film, in * 1000L, out * 1000L));
-        w.say("INFO  " + name + " " + in + " to " + out + " s: " + f.length() + " bytes lie ready; the app takes it: " + c.hasPreTrim(film, in * 1000L, out * 1000L));
+        boolean taken = c.hasPreTrim(film, in * 1000L, out * 1000L);
+        w.say("INFO  " + name + " " + in + " to " + out + " s: " + f.length() + " bytes lie ready; the app takes it: " + taken);
+        return taken;
     }
 
     private static Clip clip(File film, int in, int out) {
@@ -134,12 +136,12 @@ public final class SoundWalkPreCutTest {
         w.step("a clip that starts at 5 s, and one at 11 s", () -> {
             File f = film(w, "often", true);
             lies(w, f, "often", 5, 8);
-            lies(w, f, "often", 11, 14);
+            w.check(!lies(w, f, "often", 11, 14), "the one for the clip at 11 s, which ends too early, is refused");
             exported(w, "often", clip(f, 5, 8), clip(f, 11, 14));
         });
         w.step("few key frames: a clip at 19 s", () -> {
             File f = film(w, "rare", true);
-            lies(w, f, "rare", 19, 24);
+            w.check(!lies(w, f, "rare", 19, 24), "the one for the clip at 19 s, which has nothing of it, is refused");
             exported(w, "rare", clip(film(w, "often", false), 2, 5), clip(f, 19, 24));
         });
         w.end();
@@ -148,6 +150,7 @@ public final class SoundWalkPreCutTest {
     /** Nothing lies ready. Without the mend the app would call FFmpeg here, which the emulator cannot run. */
     @Test public void fresh() throws Exception {
         SoundWalkRig w = new SoundWalkRig("precut-fresh");
+        org.junit.Assume.assumeFalse("SKIPPED: this build takes such files and would call FFmpeg", lies(w, film(w, "often", true), "often", 11, 14));
         w.step("clips that start at 20 and 50 s", () -> {
             File f = film(w, "often", true);
             w.check(new PreTrimCache(w.app).bakeSync(f, 20_000, 23_000) == null, "no small file is made for a clip at 20 s");

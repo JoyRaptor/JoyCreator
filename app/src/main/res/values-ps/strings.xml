@@ -2906,6 +2906,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="record_next_dark">ثبت نه کېږي. سکرین هغه وخت تیاره شو چې ستاسو وروستی ثبت خوندي کېده.</string>
     <string name="record_lost">ستاسو د %1$s ثبت خوندي نه شو. اپ یا ټلیفون مخکې له دې ودرېد چې کومه برخه یې زېرمې ته ورسېږي.</string>
     <string name="record_lost_long">ستاسو د %1$s ثبت (%2$s) خوندي نه شو. اپ یا ټلیفون مخکې له دې ودرېد چې زېرمې ته ورسېږي.</string>
+    <string name="record_maybe_saved">ډاډ نشته چې دا ثبت خوندي شوی وي. مخکې له دې چې بیا ثبت کړئ، خپل Library وګورئ.</string>
     <string name="record_refused_still_saving">ثبت نه کېږي. ستاسو وروستی ثبت لا خوندي کېږي. یوه شېبه وروسته بیا هڅه وکړئ.</string>
     <string name="record_stopped_write_problem">ثبت نور نه شو خوندي کېدای، نو ودرېد. هر څه چې تر هغه وخته ثبت شوي ساتل شوي دي.</string>
     <string name="faditor_m12_select_clip_first">لومړی په اصلي ټراک کې یو کلیپ غوره کړئ</string>

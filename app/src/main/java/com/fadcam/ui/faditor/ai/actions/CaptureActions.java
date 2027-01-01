@@ -101,7 +101,7 @@ final class CaptureActions {
             default: {   // stop
                 ctx.app.startActivity(new Intent(ctx.app, com.fadcam.RecordingStopActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                return ActionResult.changed("Recording stopped; it's in your Library.", new java.util.ArrayList<>());
+                return ActionResult.changed("Recording stopped. It is being saved to your Library.", new java.util.ArrayList<>());
             }
         }
     }
@@ -142,7 +142,7 @@ final class CaptureActions {
                 : com.fadcam.Constants.INTENT_ACTION_STOP_SCREEN_RECORDING;
         ctx.app.startService(new Intent(ctx.app, com.fadcam.fadrec.services.ScreenRecordingService.class).setAction(action));
         return ActionResult.changed("pause".equals(step) ? "Screen recording paused."
-                : "resume".equals(step) ? "Screen recording again." : "Screen recording stopped; it's in your Library.",
+                : "resume".equals(step) ? "Screen recording again." : "Screen recording stopped. It is being saved to your Library.",
                 new java.util.ArrayList<>());
     }
 

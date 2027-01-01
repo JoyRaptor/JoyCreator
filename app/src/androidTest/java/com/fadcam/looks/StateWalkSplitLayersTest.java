@@ -108,7 +108,7 @@ public final class StateWalkSplitLayersTest {
             cuts("sound", t.f.timeline().getAudioClips().get(0).getId(), x -> x.getAudioClips().size(), steps);
             h.look.step("nothing-chosen-joins", () -> {
                 h.film(1);
-                h.playhead(HEAD);
+                h.playhead(CUT);
                 String shows = icon();
                 h.look.shot("nothing-chosen");
                 t.s.tool(R.id.tool_split);

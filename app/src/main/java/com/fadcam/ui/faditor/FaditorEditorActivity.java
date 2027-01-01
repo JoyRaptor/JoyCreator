@@ -4562,6 +4562,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
             }
 
+            /** How near a cut counts as on it goes by the zoom, so the button may have to change. */
+            @Override
+            public void onZoomed() {
+                if (isHealableHere() != splitHealMode) updateSplitHealButton();
+            }
+
             @Override
             public void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging) {
                 if (!markerLoopSeeking) markerPlaybackRequested = false;
@@ -56664,7 +56670,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setTransitions(timeline.getTransitions());
         editorTimeline.setAudioClips(timeline.getAudioClips());
         prepareAudioPlayer();
-        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs);
+        afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs, false);
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
             com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers,
                     -plan.savedMs);   // what the clip lost: black under a longer sound can leave the whole just as long
@@ -56687,6 +56693,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // cut+undo left the project further out of sync.
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         final EditActions.ReplaceClipsAction cut = new EditActions.ReplaceClipsAction(timeline, index, original, keeps);
+        final boolean leavesWebcam = com.fadcam.ui.faditor.audio.PipsAlong.leftBehind(timeline, original, keepRanges);
         cut.execute();
         // Riders anchored to the clip that was cut up are ORPHANED — every keep-clip has a fresh
         // id. Which keep should own one is genuinely ambiguous (its footage may have been in a
@@ -56696,10 +56703,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(cut);
         handleOrphanedAnchors(stranded);
         editorTimeline.setTransitions(timeline.getTransitions());
-        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved);
+        afterFilmGapsCut(index, keeps, gapsRemoved, msSaved, leavesWebcam);
     }
 
-    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved) {
+    /** @param leavesWebcam the webcam filmed with the clip stayed whole: said in the same notice, once */
+    private void afterFilmGapsCut(int index, @NonNull List<Clip> keeps, int gapsRemoved, long msSaved, boolean leavesWebcam) {
         editorTimeline.setTimeline(project.getTimeline(), index);
         selectSegment(index);
         syncTimelineOverlays();
@@ -56712,7 +56720,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         saveProjectNow();
 
         JoyToast.done(this,
-                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f),
+                getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f)
+                        + (leavesWebcam ? ". " + getString(R.string.studio_silence_webcam_left) : ""),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -60336,7 +60345,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private static final long HEAL_DEFAULT_RANGE_MS = 500L;
     private static final long HEAL_MIN_EDGE_MS = 100L;
-    private static final long SPLIT_HEAL_SEAM_MS = 250L;
     /** A seam within this many source-ms of "exactly contiguous" is still offered as healable,
      *  with a confirm that says how much will be added/removed (JoyRaptor, §3.6). */
     private static final long HEAL_NEAR_MS = 150L;
@@ -60351,9 +60359,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int healableSeam(long playheadMs) {
         if (project == null || editorTimeline == null) return -1;
         Timeline t = project.getTimeline();
+        long near = com.fadcam.ui.faditor.timeline.HealReach.ms(editorTimeline.getMsPerPixel(),
+                getResources().getDisplayMetrics().density, projectFps());
         for (int i = 0; i + 1 < t.getClipCount(); i++) {
             long seam = editorTimeline.getSegmentStartTimeMs(i + 1);
-            if (Math.abs(playheadMs - seam) > SPLIT_HEAL_SEAM_MS) continue;
+            if (Math.abs(playheadMs - seam) > near) continue;
             Clip a = t.getClip(i), b = t.getClip(i + 1);
             if (a.isImageClip() || b.isImageClip()) continue;
             if (a.getSourceUri() == null || !a.getSourceUri().equals(b.getSourceUri())) continue;

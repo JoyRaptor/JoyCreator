@@ -1947,6 +1947,8 @@ public class EditorTimelineView extends View {
          * {@link #onPlayheadSeeked}). {@code timelineMs} is the absolute moment under the playhead.
          */
         default void onSoundOnlyPlayheadScrubbed(long timelineMs) {}
+        /** Two fingers changed how much time a stretch of the screen holds. */
+        default void onZoomed() {}
         void onPlayheadDragFinished();
         void onSegmentReordered(int fromIndex, int toIndex);
         /** The next {@link #onSegmentReordered} is part of the same step as the last (the Reorder window's Done). */
@@ -11676,6 +11678,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             computeRects();
             centerPlayhead();
             invalidate();
+            if (listener != null) listener.onZoomed();
             return true;
         }
 

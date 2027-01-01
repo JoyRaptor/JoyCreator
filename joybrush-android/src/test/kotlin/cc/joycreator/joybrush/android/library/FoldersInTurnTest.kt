@@ -170,8 +170,8 @@ class FoldersInTurnTest {
         assertEquals(emptyList<String>(), beside(x))
     }
 
-    /** FOLD-oldfolder: each drawing is counted as it is copied; one that could not be is told, and copied at the next visit. */
-    @Test fun theCopyingIntoAnotherFolderIsCountedAndGoesOn() {
+    /** Two more drawings beside Dino, all three copied into [x]. */
+    private fun threeDrawings() {
         val list = JSONObject(File(dir, "library.json").readText())
         for (n in listOf("rex", "whale")) {
             put(File(dir, "$n.joybrush"), "paint of $n", "jb-$n")
@@ -179,6 +179,14 @@ class FoldersInTurnTest {
         }
         File(dir, "library.json").writeText(list.toString())
         look()
+        assertEquals(3, drawingsIn(x))
+    }
+    private fun drawingsIn(of: File) = of.list()!!.count { it.endsWith(".joybrush") }
+    private fun inTheTrash(of: File) = File(of, JoyFolder.TRASH).walk().filter { it.isFile && it.name.endsWith(".joybrush") }.map { it.path }.toList()
+
+    /** FOLD-oldfolder: each drawing is counted as it is copied; one that could not be is told, and copied at the next visit. */
+    @Test fun theCopyingIntoAnotherFolderIsCountedAndGoesOn() {
+        threeDrawings()
         folder = y
         var broken = true
         jf = JoyFolder.open(object : FileJoyFs(y) {
@@ -189,17 +197,82 @@ class FoldersInTurnTest {
             }
         })
         val told = ArrayList<String>()
-        val count = { DrawingLibrary.backfillFolderCopies(app, jf, dir) { at, of -> told += "$at of $of" } }
+        val count = { DrawingLibrary.backfillFolderCopies(app, jf, dir) { at, of -> told += "$at of $of" }.without }
         assertEquals("one is not over", 1, count())
         assertEquals(listOf("1 of 3", "2 of 3", "3 of 3"), told)
         broken = false
         told.clear()
         assertEquals("the next visit does the rest", 0, count())
         assertEquals(listOf("1 of 1"), told)
-        assertEquals(3, y.list()!!.count { it.endsWith(".joybrush") })
+        assertEquals(3, drawingsIn(y))
         told.clear()
         assertEquals(0, count())
         assertEquals("nothing is copied again", emptyList<String>(), told)
+    }
+
+    /** The new folder's storage fills up after the first drawing, in the middle of the second. */
+    @Test fun aFullStorageLeavesNothingHalfThereAndNothingInTheTrash() {
+        threeDrawings()
+        folder = y
+        var room = 1
+        jf = JoyFolder.open(object : FileJoyFs(y) {
+            override fun pickedAt() = 1L
+            override fun create(rel: String): java.io.OutputStream {
+                val out = super.create(rel)
+                if (".joybrush" !in rel || room-- > 0) return out
+                return object : java.io.FilterOutputStream(out) {
+                    override fun write(b: ByteArray, off: Int, len: Int) {
+                        out.write(b, off, len / 2)
+                        throw java.io.IOException("write failed: ENOSPC (No space left on device)")
+                    }
+                }
+            }
+        })
+        val before = everything(x)
+        val told = ArrayList<String>()
+        val first = DrawingLibrary.backfillFolderCopies(app, jf, dir) { at, of -> told += "$at of $of" }
+        assertTrue("it is known that there is no room", first.full)
+        assertEquals("two are not over", 2, first.without)
+        assertEquals("the third is not tried", listOf("1 of 3", "2 of 3"), told)
+        assertEquals(1, drawingsIn(y))
+        assertEquals("nothing half there", emptyList<String>(), y.list()!!.filter { it.endsWith(".joytmp") })
+        assertEquals(emptyList<String>(), inTheTrash(y))
+        assertEquals("the old folder is as it was", before, everything(x))
+        room = 9
+        look()
+        assertEquals("with room again the rest comes", 3, drawingsIn(y))
+        assertEquals(emptyList<String>(), inTheTrash(y))
+    }
+
+    /** Back to the first folder while the copying into the second goes on, and the first drawing worked on in between. */
+    @Test fun backInTheMiddleOfTheCopyingAndNothingIsLostOrDoubled() {
+        threeDrawings()
+        use(y)
+        val into = jf
+        DrawingLibrary.backfillFolderCopies(app, into, dir) { at, _ ->
+            if (at == 2) { use(x); draw("drawn meanwhile") }
+        }
+        look(); later()
+        assertEquals("drawn meanwhile", ours())
+        assertEquals("drawn meanwhile", paint(copy(x)))
+        assertEquals(3, drawingsIn(x))
+        assertEquals(emptyList<String>(), inTheTrash(x))
+        use(y); look(); later()
+        assertEquals("drawn meanwhile", paint(copy(y)))
+        assertEquals("drawn meanwhile", ours())
+        assertEquals(3, drawingsIn(y))
+    }
+
+    /** A drawing already copied is worked on while the others still go over. */
+    @Test fun whatIsDrawnDuringTheCopyingIsInTheNewFolderInItsNewestForm() {
+        threeDrawings()
+        use(y)
+        DrawingLibrary.backfillFolderCopies(app, jf, dir) { at, _ -> if (at == 3) for (f in dir.listFiles()!!) if (f.name.endsWith(".joybrush")) put(f, "newest of ${f.name}", "jb-" + f.name.removeSuffix(".joybrush")) }
+        look()
+        assertEquals("newest of dino.joybrush", paint(copy(y)))
+        assertEquals("newest of rex.joybrush", paint(File(y, "rex.joybrush")))
+        assertEquals("newest of whale.joybrush", paint(File(y, "whale.joybrush")))
+        assertEquals(3, drawingsIn(y))
     }
 
     /** What the sync tool writes of the folder in use; made up here. */

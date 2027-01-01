@@ -137,27 +137,37 @@ public final class StudioMirror {
      */
     private static final String MOVING_PREFS = "joy_folder_moving";
 
-    /** Just before {@code tree} becomes the folder. */
-    public static void folderChanges(Context context, Uri tree) {
-        if (JoyFolderHome.samePlace(JoyFolderHome.treeUri(context), tree)) return;
-        android.content.SharedPreferences.Editor e = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).edit().clear();
+    /** Just before {@code tree} becomes the folder. What it gives back undoes this, should that folder not be had. */
+    public static Runnable folderChanges(Context context, Uri tree) {
+        if (JoyFolderHome.samePlace(JoyFolderHome.treeUri(context), tree)) return () -> { };
+        android.content.SharedPreferences p = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE);
+        Map<String, ?> was = new HashMap<>(p.getAll());
+        android.content.SharedPreferences.Editor e = p.edit().clear();
         File[] dirs = projectsRoot(context).listFiles();
-        if (dirs != null) for (File d : dirs) if (hasSave(d)) e.putBoolean(d.getName(), true);
+        if (dirs != null) for (File d : dirs) if (hasSave(d)) e.putString(d.getName(), tree.toString());
         e.commit();   // on the disk before the change is
+        return () -> {
+            android.content.SharedPreferences.Editor back = p.edit().clear();
+            for (Map.Entry<String, ?> it : was.entrySet()) back.putString(it.getKey(), String.valueOf(it.getValue()));
+            back.apply();
+        };
     }
 
     /** How many projects have no copy yet in the folder chosen last. */
     public static int stillToCopy(Context context) {
         int n = 0;
-        for (String id : context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().keySet()) {
-            if (hasSave(new File(projectsRoot(context), id))) n++;
+        Uri now = JoyFolderHome.treeUri(context);
+        for (Map.Entry<String, ?> it : context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().entrySet()) {
+            if (JoyFolderHome.samePlace(now, Uri.parse(String.valueOf(it.getValue()))) && hasSave(new File(projectsRoot(context), it.getKey()))) n++;
         }
         return n;
     }
 
-    private static void arrived(Context context, String projectId) {
+    /** Its copy is in {@code at}, which is no longer the folder it has to go to when the person changed again meanwhile. */
+    private static void arrived(Context context, String projectId, String at) {
         android.content.SharedPreferences p = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE);
-        if (p.contains(projectId)) p.edit().remove(projectId).apply();
+        String to = p.getString(projectId, null);
+        if (to != null && at != null && JoyFolderHome.samePlace(Uri.parse(to), Uri.parse(at))) p.edit().remove(projectId).apply();
     }
 
     private static final java.util.concurrent.atomic.AtomicBoolean CAUGHT_UP = new java.util.concurrent.atomic.AtomicBoolean();
@@ -188,7 +198,7 @@ public final class StudioMirror {
                 try {
                     if (!hasSave(new File(projectsRoot(app), id))) {
                         noteDone(app, id);   // deleted since: nothing is owed
-                        arrived(app, id);
+                        app.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).edit().remove(id).apply();
                         continue;
                     }
                     mirror(app, id);
@@ -350,6 +360,10 @@ public final class StudioMirror {
         default void onStep(String what, int at, int of) {
             onStep(what);
         }
+
+        /** So much of one large file is copied: a few times a second. */
+        default void onFile(long done, long of) {
+        }
     }
 
     public static final class Result {
@@ -358,6 +372,8 @@ public final class StudioMirror {
         public long bytesCopied;
         /** Media that lives only inside the app and could not be copied into the folder this time. */
         public int uncopied;
+        /** The folder's storage has no room left: nothing more was tried. */
+        public boolean full;
         /** 1 when another device's version took the place of the app's (BAK-2). */
         int taken;
         /** Another device's version, kept as a project of its own beside this one: its place in the folder. */
@@ -387,17 +403,24 @@ public final class StudioMirror {
         for (File d : dirs) {
             if (!new File(d, "project.json").isFile()) continue;
             final int nth = ++at, all = of;
+            if (folder != null && JoyFolderHome.open(context) != folder) break;   // another one was chosen meanwhile: its own copying follows
             SharedCopy.Seen seen = here.contains(d.getName()) ? seenOf(context, d.getName()) : null;
             if (seen != null && seen.place != null && folder.index.get(seen.place) == null && !owes(context, d.getName())) continue;   // deleted from this very folder: GonePass sees to it
             try {
-                Result one = mirror(context, d.getName(), progress == null ? null : what -> progress.onStep(what, nth, all));
+                Result one = mirror(context, d.getName(), progress == null ? null : new Progress() {
+                    @Override public void onStep(String what) { progress.onStep(what, nth, all); }
+                    @Override public void onFile(long done, long size) { progress.onFile(done, size); }
+                });
                 res.projects++;
                 res.filesCopied += one.filesCopied;
                 res.bytesCopied += one.bytesCopied;
                 res.problems.addAll(one.problems);
+                res.full = one.full;
             } catch (Exception e) {
                 res.problems.add(d.getName() + ": " + e.getMessage());
+                res.full = full(folder, e);
             }
+            if (res.full) break;
         }
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf != null) {
@@ -407,6 +430,11 @@ public final class StudioMirror {
             }
         }
         return res;
+    }
+
+    private static boolean full(JoyFolder jf, Exception e) {
+        String at = jf == null ? null : jf.fs.diskPath();
+        return at == null ? com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) : com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, new File(at));
     }
 
     static Result mirror(Context context, String projectId) throws IOException {
@@ -486,7 +514,7 @@ public final class StudioMirror {
             if (!copyMedia) return value;
             Source src = atRisk(context, projectDir, value, uri);
             if (src == null) return value;
-            String rel = copyIn(context, jf, st, src, workRel, name, res, look);
+            String rel = res.full ? null : copyIn(context, jf, st, src, workRel, name, res, look, progress);
             if (rel == null) {
                 res.uncopied++;   // still only inside the app
                 return value;
@@ -551,7 +579,7 @@ public final class StudioMirror {
             st.projects.put(projectId, new State.Project(workRel, null));
             st.save(jf);
             noteDone(context.getApplicationContext(), projectId);
-            if (res.uncopied == 0) arrived(context, projectId);
+            if (res.uncopied == 0) arrived(context, projectId, jf.fs.place());
             return res;
         }
         if (turn == SharedCopy.Turn.BOTH) {
@@ -580,7 +608,7 @@ public final class StudioMirror {
         // The copy is in the folder. A media file that could not be copied is a problem of its own
         // (res.problems), tried again with every later save; the project itself is no longer owed.
         noteDone(context.getApplicationContext(), projectId);
-        if (res.uncopied == 0) arrived(context, projectId);
+        if (res.uncopied == 0) arrived(context, projectId, jf.fs.place());
         // JF-MIR: a slow one left no trace in the owner's log (12-21)
         Log.i(TAG, "folder copy of " + projectId + " took " + (android.os.SystemClock.elapsedRealtime() - began) + " ms ("
                 + files.size() + " files in the folder, " + res.filesCopied + " copied, " + (there == null ? 0 : there.size / 1024) + " KB)");
@@ -705,7 +733,7 @@ public final class StudioMirror {
     }
 
     private static String copyIn(Context c, JoyFolder jf, State st, Source src, String workRel,
-                                 String projectName, Result res, FolderIndex.Look look) {
+                                 String projectName, Result res, FolderIndex.Look look, Progress progress) {
         String key = src.key();
         State.Media known = st.media.get(key);
         try {
@@ -733,7 +761,7 @@ public final class StudioMirror {
             String name = readableMediaName(src.name, projectName);
             Log.i(TAG, "copying " + name + " into the folder, " + src.size / (1024 * 1024) + " MB");
             String rel;
-            try (InputStream in = src.open(c)) {
+            try (InputStream in = progress == null ? src.open(c) : told(c, src, jf.fs.place(), progress)) {
                 rel = jf.addFile(dir, name, in, "mirror");
             }
             look.changed();
@@ -744,8 +772,30 @@ public final class StudioMirror {
             return rel;
         } catch (IOException e) {
             res.problems.add(src.name + ": " + e.getMessage());
+            res.full = full(jf, e);
             return null;
         }
+    }
+
+    /** A file that says how much of it is read, and ends at once when another folder than {@code place} is chosen. */
+    private static InputStream told(Context c, Source src, String place, Progress progress) throws IOException {
+        return new java.io.FilterInputStream(src.open(c)) {
+            private long done, said;
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                int n = super.read(b, off, len);
+                done += Math.max(0, n);
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (n > 0 && now - said > 300) {
+                    said = now;
+                    Uri tree = JoyFolderHome.treeUri(c);
+                    if (place != null && tree != null && !JoyFolderHome.samePlace(tree, Uri.parse(place))) throw new IOException("another folder was chosen");
+                    if (src.size > 0) progress.onFile(done, src.size);
+                }
+                return n;
+            }
+        };
     }
 
     /** Keep a human name; replace a code-like one ("d122fdc4-….jpg") with "Lecture 3 image.jpg". */

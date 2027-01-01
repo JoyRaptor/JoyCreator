@@ -488,16 +488,27 @@ object DrawingLibrary {
         fun step(at: Int, of: Int)
     }
 
+    /** How many drawings still have no copy in the folder, and whether its storage has no room left. */
+    class Copied(val without: Int, val full: Boolean)
+
+    private class FolderChanged : RuntimeException()
+
     /**
-     * FOLD-oldfolder: a copy in the folder of every drawing that has none there, now. Returns how many still have none; the next
-     * visit to the lobby tries those again. Folder I/O: call on [JoyFolderHome.io].
+     * FOLD-oldfolder: a copy in the folder of every drawing that has none there, now; the next visit to the lobby tries those
+     * again that could not be. Ends when another folder is chosen meanwhile. Folder I/O: call on [JoyFolderHome.io].
      */
     @JvmStatic
-    fun copyAll(context: Context, told: Copying?): Int {
-        val dir = dir(context) ?: return 0
-        val jf = JoyFolderHome.open(context) ?: return synchronized(lock) { readIndex(dir).optJSONObject("drawings")?.length() ?: 0 }
+    fun copyAll(context: Context, told: Copying?): Copied {
+        val dir = dir(context) ?: return Copied(0, false)
+        fun all() = Copied(synchronized(lock) { readIndex(dir).optJSONObject("drawings")?.length() ?: 0 }, false)
+        val jf = JoyFolderHome.open(context) ?: return all()
         separateSharedCopies(context, jf, dir)
-        return backfillFolderCopies(context, jf, dir, told)
+        return try {
+            backfillFolderCopies(context, jf, dir) { at, of ->
+                if (JoyFolderHome.open(context) !== jf) throw FolderChanged()
+                told?.step(at, of)
+            }
+        } catch (_: FolderChanged) { all() }
     }
 
     /**
@@ -886,7 +897,7 @@ object DrawingLibrary {
      * 2026-10-31: "My drawing"). Its own file, if the person's folder already has it, is remembered and left as it is;
      * otherwise it gets a new file under a free name. One that fails doesn't stop the others; the next sync tries again.
      */
-    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File, told: Copying? = null): Int {
+    internal fun backfillFolderCopies(context: Context, jf: JoyFolder, dir: File, told: Copying? = null): Copied {
         val placed = HashMap<String, String>()
         val behind = ArrayList<String>()
         val missing = synchronized(lock) {
@@ -900,7 +911,9 @@ object DrawingLibrary {
             }.toList()
         }
         var without = 0
+        var full = false
         for ((n, file) in missing.withIndex()) {
+            if (full) { without++; continue }
             told?.step(n + 1, missing.size)
             try {
                 val own = ownFileInFolder(jf, dir, file, zipDocId(FileInputStream(File(dir, file))))
@@ -908,6 +921,7 @@ object DrawingLibrary {
                 else mirrorFile(context, jf, dir, file, null)
             } catch (e: Throwable) {
                 without++
+                full = noRoom(jf, e)
                 Log.w(TAG, "folder copy of $file not made; the next sync tries again", e)
             }
         }
@@ -932,12 +946,16 @@ object DrawingLibrary {
             file in behind || Placement.nameOf(rel) !in there && file !in seenHere
         }.keys
         for ((n, file) in again.withIndex()) {
+            if (full) { without++; continue }
             told?.step(missing.size + n + 1, missing.size + again.size)
             try { mirrorFile(context, jf, dir, file, null, look = true) }
-            catch (e: Throwable) { without++; Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
+            catch (e: Throwable) { without++; full = noRoom(jf, e); Log.w(TAG, "folder copy of $file not remade; the next sync tries again", e) }
         }
-        return without
+        return Copied(without, full)
     }
+
+    private fun noRoom(jf: JoyFolder, e: Throwable): Boolean =
+        com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e, File(jf.fs.diskPath() ?: return com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e)))
 
     /** FOLDER-delete: the list as [cc.joycreator.foldergone.GonePass] sees it. Null when this phone has no drawing folder. */
     @JvmStatic

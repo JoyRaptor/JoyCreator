@@ -287,10 +287,11 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             return;
         }
         Uri previous = JoyFolderHome.treeUri(this);
-        StudioMirror.folderChanges(this, tree);
+        Runnable notChanged = StudioMirror.folderChanges(this, tree);
         try {
             JoyFolderHome.choose(this, tree);
         } catch (SecurityException e) {
+            notChanged.run();
             progress.setText(com.fadcam.R.string.folder_setup_not_allowed);
             return;
         }
@@ -339,6 +340,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
         JoyFolderHome.setCopyMediaAllowed(this, copyMedia);
         busy = true;
         progress.setText(com.fadcam.R.string.folder_setup_copying);
+        final Uri into = JoyFolderHome.treeUri(this);
         JoyFolderHome.io().execute(() -> {
             int restored = 0;
             String problem = null;
@@ -348,30 +350,42 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
                 problem = e.getMessage();
             }
             StudioMirror.Result r = StudioMirror.mirrorAll(this, new StudioMirror.Progress() {
+                private String now = "";
                 @Override public void onStep(String name) { }
                 @Override public void onStep(String name, int at, int of) {
-                    say(getString(com.fadcam.R.string.folder_copying_project, at, of, name));
+                    now = getString(com.fadcam.R.string.folder_copying_project, at, of, name);
+                    say(now);
+                }
+                @Override public void onFile(long done, long of) {
+                    say(getString(com.fadcam.R.string.folder_copying_file, now,
+                            Formatter.formatShortFileSize(JoyFolderSetupActivity.this, done), Formatter.formatShortFileSize(JoyFolderSetupActivity.this, of)));
                 }
             });
             int without;
+            boolean noRoom = r.full;
             try {
-                without = cc.joycreator.joybrush.android.library.DrawingLibrary.copyAll(this,
+                cc.joycreator.joybrush.android.library.DrawingLibrary.Copied drawings = cc.joycreator.joybrush.android.library.DrawingLibrary.copyAll(this,
                         (at, of) -> say(getString(com.fadcam.R.string.folder_copying_drawing, at, of)));
+                without = drawings.getWithout();
+                noRoom |= drawings.getFull();
             } catch (Exception e) {
                 without = 1;
                 android.util.Log.w("JoyFolderSetup", "the drawings are not all copied; the lobby goes on", e);
             }
             say(getString(com.fadcam.R.string.folder_copying_supplies));
-            SuppliesFolderCopy.sync(this);
+            if (!noRoom) SuppliesFolderCopy.sync(this);
+            final boolean full = noRoom;
             final int left = StudioMirror.stillToCopy(this) + without;
             final int back = restored;
             final String err = problem;
             runOnUiThread(() -> {
                 busy = false;
+                if (!JoyFolderHome.samePlace(into, JoyFolderHome.treeUri(this))) return;   // changed again meanwhile: that copying speaks for itself
                 // How many projects the folder holds is said once, above (refresh): this counted only the app's own, and
                 // "0 projects are in your folder" stood beside "1 project is kept here" (DR3-n).
                 StringBuilder sb = new StringBuilder(left == 0 ? "Done."
-                        : getResources().getQuantityString(com.fadcam.R.plurals.folder_copying_not_over, left, left));
+                        : getResources().getQuantityString(full ? com.fadcam.R.plurals.folder_copying_full
+                                : com.fadcam.R.plurals.folder_copying_not_over, left, left));
                 if (back > 0) sb.append(back == 1 ? " 1 project was brought back from it." : " " + back + " projects were brought back from it.");
                 if (r.filesCopied > 0) sb.append(" Copied ").append(r.filesCopied).append(r.filesCopied == 1 ? " file (" : " files (")
                         .append(Formatter.formatShortFileSize(this, r.bytesCopied)).append(").");

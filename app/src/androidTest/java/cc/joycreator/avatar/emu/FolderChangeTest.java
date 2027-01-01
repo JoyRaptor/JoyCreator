@@ -1,5 +1,6 @@
 package cc.joycreator.avatar.emu;
 
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.widget.TextView;
 
@@ -60,6 +61,46 @@ public class FolderChangeTest extends EdgeChecks {
         return found;
     }
 
+    private static Uri tree(String folder) {
+        return Uri.parse("content://com.android.externalstorage.documents/tree/primary%3A" + folder);
+    }
+
+    private static void empty(String folder) {
+        Emu.shell("rm -rf /sdcard/" + folder);
+        Emu.shell("mkdir /sdcard/" + folder);
+    }
+
+    private static String trashed(String folder) {
+        return Emu.shell("ls /sdcard/" + folder + "/" + com.fadcam.joyfolder.JoyFolder.TRASH).trim();
+    }
+
+    /** Another folder that was chosen before, and the copying into it, as the folder's screen does it. */
+    private StudioMirror.Result go(String to, StudioMirror.Progress told) throws Exception {
+        StudioMirror.folderChanges(app, tree(to));
+        JoyFolderHome.choose(app, tree(to));
+        return JoyFolderHome.io().submit(() -> StudioMirror.mirrorAll(app, told == null ? what -> { } : told)).get(10, java.util.concurrent.TimeUnit.MINUTES);
+    }
+
+    private void nextStart() throws Exception {
+        java.lang.reflect.Field once = StudioMirror.class.getDeclaredField("CAUGHT_UP");
+        once.setAccessible(true);
+        ((java.util.concurrent.atomic.AtomicBoolean) once.get(null)).set(false);
+        StudioMirror.catchUpOwed(app);
+    }
+
+    /** A film of its own, in the project's own place in the app: a new one each time, so that it is copied and not found again. */
+    private void film(String id, int megabytes) throws Exception {
+        File dir = new File(app.getFilesDir(), "faditor/projects/" + id), json = new File(dir, "project.json");
+        String name = "film" + System.currentTimeMillis() + ".mp4";
+        byte[] piece = new byte[1 << 20];
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(dir, name))) {
+            for (int i = 0; i < megabytes; i++) { new java.util.Random(name.hashCode() + i).nextBytes(piece); o.write(piece); }
+        }
+        JsonObject root = JsonParser.parseString(new String(Files.readAllBytes(json.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
+        root.addProperty("testFilm", "project://" + name);
+        Files.write(json.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
     private boolean chosen(String folder) {
         return String.valueOf(JoyFolderHome.treeUri(app)).endsWith(folder);
     }
@@ -103,8 +144,7 @@ public class FolderChangeTest extends EdgeChecks {
     public void toAnotherAndBack() throws Exception {
         Assume.assumeTrue("an emulator", emulator());
         out = Emu.dir("folder-change");
-        Emu.shell("rm -rf /sdcard/" + Y);
-        Emu.shell("mkdir /sdcard/" + Y);
+        empty(Y);
         AvatarSendToStudioTest.chooseFolder(app, out, log);
         FaditorProject[] a = new FaditorProject[1];
         step("three projects in the first folder", () -> {
@@ -152,7 +192,9 @@ public class FolderChangeTest extends EdgeChecks {
             check(with("FolderB").size() == 1 && with("FolderC").size() == 1, "nobody touched the other two: not doubled");
         });
         step("closed in the middle", () -> {
-            StudioMirror.folderChanges(app, Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ANowhere"));
+            StudioMirror.folderChanges(app, tree(Y));
+            SharedPreferences moving = app.getSharedPreferences("joy_folder_moving", 0);
+            for (String id : moving.getAll().keySet()) moving.edit().putString(id, tree(X).toString()).commit();   // on the way into the first folder
             int left = StudioMirror.stillToCopy(app);
             check(left >= 3, "the app was closed before any was copied: " + left);
             try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
@@ -161,12 +203,74 @@ public class FolderChangeTest extends EdgeChecks {
                 String seen = String.valueOf(ui(() -> ((TextView) get(Emu.resumed(), "detail")).getText()));
                 check(seen.contains(left + " projects still have to be copied"), "the folder's screen says how many are left: " + seen);
             }
-            java.lang.reflect.Field once = StudioMirror.class.getDeclaredField("CAUGHT_UP");
-            once.setAccessible(true);
-            ((java.util.concurrent.atomic.AtomicBoolean) once.get(null)).set(false);   // as at the next start
-            StudioMirror.catchUpOwed(app);
+            nextStart();
             check(until(90_000, () -> StudioMirror.stillToCopy(app) == 0), "the next start copies the rest by itself: " + StudioMirror.stillToCopy(app));
         });
+        step("a large film, and back again while it is being copied", () -> {
+            JoyFolderHome.setCopyMediaAllowed(app, true);
+            film(a[0].getId(), 200);
+            List<String> moved = new ArrayList<>();
+            boolean[] back = {false};
+            go(Y, new StudioMirror.Progress() {
+                @Override public void onStep(String what) { }
+                @Override public void onFile(long done, long of) {
+                    moved.add(done / 1_000_000 + " of " + of / 1_000_000);
+                    if (moved.size() == 2) { StudioMirror.folderChanges(app, tree(X)); JoyFolderHome.choose(app, tree(X)); back[0] = true; }
+                }
+            });
+            check(back[0], "the count moves within one film: " + moved);
+            int left = StudioMirror.stillToCopy(app);
+            check(left >= 3, "what went into the other folder is not taken for a copy in this one: " + left);
+            check(!Emu.shell("ls -R /sdcard/" + Y).contains(".joytmp"), "no half film is left in the other folder");
+            go(X, null);
+            check(StudioMirror.stillToCopy(app) == 0 && Emu.shell("ls -lR /sdcard/" + X).contains(" " + (200L << 20) + " "), "the film is whole in this one");
+            check(trashed(X).isEmpty() && trashed(Y).isEmpty(), "nothing in the Trash: " + trashed(X) + trashed(Y));
+        });
+        step("worked on during the copying", () -> {
+            empty(Y);
+            go(Y, new StudioMirror.Progress() {
+                private boolean once;
+                @Override public void onStep(String what) { }
+                @Override public void onFile(long done, long of) {
+                    if (once) return;
+                    once = true;
+                    a[0].getAvatarRigs().add(AvatarRig.create("DuringTheCopy"));
+                    new ProjectStorage(app).save(a[0]);
+                }
+            });
+            check(until(60_000, () -> says(Y, "FolderA.joyproject", "DuringTheCopy")), "its newest form is in the new folder");
+            go(X, null);
+        });
+        step("no room in the new folder", () -> {
+            empty(Y);
+            film(a[0].getId(), 200);
+            long free = android.os.Environment.getExternalStorageDirectory().getUsableSpace();
+            Emu.shell("fallocate -l " + (free - (120L << 20)) + " /data/local/tmp/fill.bin");
+            long then = android.os.Environment.getExternalStorageDirectory().getUsableSpace();
+            log.append("room: ").append(free >> 20).append(" MB, then ").append(then >> 20).append(" MB\n");
+            try {
+                StudioMirror.Result r = go(Y, null);
+                check(r.full, "it is known that there is no room: " + r.problems);
+                check(StudioMirror.stillToCopy(app) >= 1, "and what is missing still counts: " + StudioMirror.stillToCopy(app));
+                check(!Emu.shell("ls -R /sdcard/" + Y).contains(".joytmp"), "no half film is left there");
+                check(trashed(X).isEmpty() && trashed(Y).isEmpty(), "nothing in the Trash on either side: " + trashed(X) + trashed(Y));
+                check(in(X, "FolderA.joyproject"), "the old folder is as it was");
+                try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
+                    Emu.sleep(3000);
+                    Emu.ins().runOnMainSync(() -> {
+                        try { call(Emu.resumed(), "startSync", true); } catch (Exception e) { throw new AssertionError(e); }
+                    });
+                    check(Emu.find("That storage is full", 120_000) != null, "one plain sentence says so");
+                    check(Emu.find("Done.", 500) == null, "and not that it is done");
+                    shot("5-full");
+                }
+            } finally {
+                Emu.shell("rm -f /data/local/tmp/fill.bin");
+            }
+            nextStart();
+            check(until(120_000, () -> StudioMirror.stillToCopy(app) == 0), "with room again the next start copies the rest: " + StudioMirror.stillToCopy(app));
+        });
+        Emu.shell("rm -f /data/local/tmp/fill.bin");
         Emu.shell("rm -rf /sdcard/" + Y);
         if (fails > 0) throw new AssertionError(fails + " failed\n" + log);
     }

@@ -19,18 +19,25 @@ public final class TakeFilmTest {
     }
 
     static final MediaFormat PICTURE = new MediaFormat("picture"), SOUND = new MediaFormat("sound");
-    static int told, cuts;
+    static int told, cuts, asked;
+    /** The film's time of the picture in hand, and when a whole one was asked for. */
+    static long now;
+    static final java.util.List<Long> asks = new java.util.ArrayList<>();
     static File at;
 
     static TakeFilm film(boolean sound, long most) throws Exception {
         PiecedFilm.fresh();
-        told = cuts = 0;
+        told = cuts = asked = 0;
+        asks.clear();
         TakeFilm f = new TakeFilm(sound, most, 1, null, false, new TakeZero.Shared(), n -> {
             throw new java.io.IOException("the stand-in never opens it");
         }, new TakeFilm.Tell() {
             @Override public void cut(int number) { cuts++; }
 
-            @Override public void whole() { }
+            @Override public void whole() {
+                asked++;
+                asks.add(now);
+            }
 
             @Override public void silent() { }
         });
@@ -159,6 +166,124 @@ public final class TakeFilmTest {
         f.end();
     }
 
+    // ---- a piece of the file is closed by the sound that comes in; without it only a whole picture does that (CAP-stillscreen)
+
+    /** Films from one second to another; sound comes in until {@code soundTo}. @return the longest time without a whole picture */
+    static double go(TakeFilm f, double from, double to, double apart, double soundTo, boolean answers) {
+        double whole = from, longest = 0;
+        int had = asked;
+        for (double at = from; at < to; at += apart) {
+            for (double s = at - apart; s < at && s < soundTo; s += 0.1) if (s >= from) add(f, false, (long) (s * 1e6), false, 10);
+            now = (long) (at * 1e6);
+            boolean is = at == 0 || answers && asked > had;
+            had = asked;
+            longest = Math.max(longest, at - whole);
+            if (is) whole = at;
+            add(f, true, now, is, 100);
+        }
+        return longest;
+    }
+
+    static void closest(double atLeast) {
+        for (int i = 1; i < asks.size(); i++) {
+            if (asks.get(i) - asks.get(i - 1) < atLeast * 1e6 - 1) {
+                check(false, "asked twice within " + atLeast + " s: " + asks);
+                return;
+            }
+        }
+        check(true, "never asked twice within " + atLeast + " s");
+    }
+
+    static void withoutSound() throws Exception {
+        for (double apart : new double[]{1, 0.2, 0.033}) {
+            TakeFilm f = film(false, 0);
+            open(f);
+            say(f, true);
+            double gap = go(f, 0, 30, apart, 0, true);
+            f.end();
+            check(asked > 5 && gap <= 2 + 2 * apart + 0.01, "no sound, a picture every " + apart + " s: " + asked + " whole ones asked for, never more than " + gap + " s without");
+            closest(1);
+        }
+    }
+
+    static void withSound() throws Exception {
+        for (double apart : new double[]{5, 1, 0.033}) {
+            TakeFilm f = film(true, 0);
+            open(f);
+            say(f, true);
+            say(f, false);
+            go(f, 0, 60, apart, 60, false);
+            f.end();
+            check(asked == 0, "sound comes in, a picture every " + apart + " s: nothing is asked for (" + asked + ")");
+        }
+    }
+
+    static void soundBreaks() throws Exception {
+        TakeFilm f = film(true, 0);
+        open(f);
+        say(f, true);
+        say(f, false);
+        go(f, 0, 10, 1, 10, false);
+        int before = asked;
+        double gap = go(f, 10, 40, 1, 0, true);
+        f.end();
+        check(before == 0 && asked > 5 && gap <= 4, "the sound breaks at 10 s: from then on whole pictures are asked for (" + asked + "), never more than " + gap + " s without");
+    }
+
+    static void soundStandsStill() throws Exception {
+        TakeFilm f = film(true, 0);
+        open(f);
+        say(f, true);
+        say(f, false);
+        go(f, 0, 10, 0.2, 10, false);
+        go(f, 10, 11.5, 0.2, 0, true);
+        check(asked == 0, "the sound stands still for a second and a half: nothing is asked for (" + asked + ")");
+        go(f, 11.5, 20, 0.2, 20, true);
+        int then = asked;
+        go(f, 20, 23, 0.2, 0, true);
+        int still = asked - then;
+        go(f, 23, 40, 0.2, 40, true);
+        f.end();
+        check(still == 1 && asked == then + 1, "for three seconds: once, and no more when it is back (" + still + ", in all " + asked + ")");
+    }
+
+    static void nobodyAnswers() throws Exception {
+        TakeFilm f = film(false, 0);
+        open(f);
+        say(f, true);
+        go(f, 0, 600, 0.2, 0, false);
+        check(asked >= 3 && asked <= 20, "an encoder that never answers in ten minutes: asked " + asked + " times, not without end");
+        check(f.pictures() >= 3000 && told == 0, "and every picture is in the film: " + f.pictures());
+        int had = asked;
+        now = 600_000_000L;
+        add(f, true, now, true, 100);
+        go(f, 600.2, 604, 0.2, 0, true);
+        f.end();
+        check(asked > had, "a whole picture that comes by itself: it is asked again after it");
+    }
+
+    static void theNextFile() throws Exception {
+        TakeFilm f = film(false, 1000);
+        PiecedFilm.fresh();
+        open(f);
+        say(f, true);
+        now = 0;
+        add(f, true, 0, true, 400);
+        now = 1_000_000;
+        add(f, true, now, false, 700);
+        now = 1_500_000;
+        add(f, true, now, false, 100);      // full: asked for, as before
+        int full = asked;
+        now = 1_800_000;
+        add(f, true, now, true, 100);       // the next file begins
+        for (now = 2_000_000; now <= 3_700_000; now += 100_000) add(f, true, now, false, 10);
+        int early = asked - full;
+        now = 3_900_000;
+        add(f, true, now, false, 10);
+        f.end();
+        check(full == 1 && cuts == 1 && early == 0 && asked == full + 1, "a new file counts from its own start: " + full + ", " + early + ", " + asked);
+    }
+
     public static void main(String[] a) throws Exception {
         at = File.createTempFile("takefilm", ".mp4");
         try {
@@ -168,6 +293,12 @@ public final class TakeFilmTest {
             firstWillNotBegin();
             aPieceWillNotGoIn();
             toldBeforeAnybodyListens();
+            withoutSound();
+            withSound();
+            soundBreaks();
+            soundStandsStill();
+            nobodyAnswers();
+            theNextFile();
         } finally {
             at.delete();
         }

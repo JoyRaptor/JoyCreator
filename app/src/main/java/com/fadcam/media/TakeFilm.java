@@ -37,7 +37,7 @@ public final class TakeFilm {
 
     private static final String TAG = "TakeFilm";
     /** Sound is waited for as long as this much film; and what waits never takes more room than this. */
-    private static final long SOUND_WAIT_US = 5_000_000L, MOST_WAITING = 48L << 20, ASK_AGAIN_US = 1_000_000L;
+    private static final long SOUND_WAIT_US = 5_000_000L, MOST_WAITING = 48L << 20;
 
     private static final class Held {
         final boolean picture;
@@ -68,7 +68,8 @@ public final class TakeFilm {
     private boolean begun, sound, over;
     /** The file in hand takes no more: nothing is written until whoever films has begun another. */
     private boolean broken;
-    private long bytes, waitingBytes, firstWaiting = -1, asked = Long.MIN_VALUE;
+    private long bytes, waitingBytes, firstWaiting = -1;
+    private final WholeDue due = new WholeDue();
     private final Object news = new Object();
     @Nullable private Runnable lost;
     private boolean isLost, toldLost;
@@ -188,7 +189,11 @@ public final class TakeFilm {
             return;
         }
         begun = true;
-        for (Held h; (h = waiting.poll()) != null; ) write(h.picture, h.data, h.info);
+        for (Held h; (h = waiting.poll()) != null; ) {
+            if (!h.picture) due.sound(h.info.presentationTimeUs);
+            else due.picture(h.info.presentationTimeUs, isWhole(h.info), false);
+            write(h.picture, h.data, h.info);
+        }
         waitingBytes = 0;
     }
 
@@ -198,21 +203,21 @@ public final class TakeFilm {
             hold(picture, data, info);
             return;
         }
-        if (picture && bytes >= most) {
-            if ((info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
-                try {
-                    goOn();
-                } catch (RuntimeException e) {
-                    broke("The next file of the take did not begin", e);
-                    return;
-                }
-            } else if (asked == Long.MIN_VALUE || info.presentationTimeUs - asked >= ASK_AGAIN_US) {
-                asked = info.presentationTimeUs;
-                tell.whole();
+        boolean whole = picture && isWhole(info);
+        if (whole && bytes >= most) {
+            try {
+                goOn();
+            } catch (RuntimeException e) {
+                broke("The next file of the take did not begin", e);
+                return;
             }
         }
+        if (!picture) due.sound(info.presentationTimeUs);
+        else if (due.picture(info.presentationTimeUs, whole, bytes >= most)) tell.whole();
         write(picture, data, info);
     }
+
+    private static boolean isWhole(MediaCodec.BufferInfo i) { return (i.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0; }
 
     private void hold(boolean picture, ByteBuffer data, MediaCodec.BufferInfo info) {
         Held h = new Held(picture, data, info);
@@ -263,7 +268,6 @@ public final class TakeFilm {
         about(file);
         file.goesOn();
         bytes = 0;
-        asked = Long.MIN_VALUE;
         pictureTrack = file.addTrack(pictureIs);
         soundTrack = soundIs == null ? -1 : file.addTrack(soundIs);
         file.start();

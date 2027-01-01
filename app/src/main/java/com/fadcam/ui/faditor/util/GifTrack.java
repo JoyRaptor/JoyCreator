@@ -75,11 +75,12 @@ public final class GifTrack {
     @Nullable
     private static GifFilm.Made one(Context c, Uri gif, File dir, long lasts, @Nullable int[] film, @Nullable GifFilm.Watch watch) {
         String key = key(gif, lasts + Arrays.toString(film));
-        File[] had = dir.listFiles((d, name) -> name.startsWith(key) && (name.endsWith(".mp4") || name.endsWith(".png")));
+        // One that stood still is tried again: the phone may only have been short of room or memory then.
+        File[] had = dir.listFiles((d, name) -> name.startsWith(key) && (name.endsWith(".mp4") || name.endsWith("single.png")));
         if (had != null) {
             for (File f : had) {
                 String is = f.getName().substring(key.length(), f.getName().length() - 4);
-                if (f.length() > 0) return new GifFilm.Made(f, is.startsWith("s") ? 0 : Long.parseLong(is), is.equals("still"));
+                if (f.length() > 0) return new GifFilm.Made(f, is.equals("single") ? 0 : Long.parseLong(is), false);
             }
         }
         GifFilm.Made m = GifFilm.of(c, gif, dir, lasts, film, watch);

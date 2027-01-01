@@ -688,7 +688,10 @@ object DrawingLibrary {
         }
         val seen = seenOf(dir, file)
         val there = jf.fs.stat(rel!!)
-        if (there != null && seen?.isAt(rel!!, there.size, there.modified) != true) {
+        // JB-newerfile: the folder's copy is from a newer app than this one and ours is not. Seen before or not, it is not ours
+        // to write over: it becomes a drawing of its own beside it, as when two devices have both worked on it.
+        val newer = there != null && !JbArchive.isNewer(working) && JbArchive.isNewer(jf.fs.open(rel!!))
+        if (there != null && (newer || seen?.isAt(rel!!, there.size, there.modified) != true)) {
             // Not the copy this phone last wrote or read (BAK-2): another device has worked on this drawing, or a sync app has
             // only written the same thing again.
             val theirs = File(dir, "$file.theirs")
@@ -697,6 +700,7 @@ object DrawingLibrary {
                 val ours = FileInputStream(working).use { SharedCopy.hashOf(it, null) }
                 val whole = isWhole(theirs)   // cut short: nothing in it to keep
                 val turn = SharedCopy.turn(seen, ours, if (whole) says else null, emptyMap(), there.modified.compareTo(working.lastModified()))
+                    .let { if (newer && whole && it == SharedCopy.Turn.WRITE) SharedCopy.Turn.BOTH else it }
                 Log.i(TAG, "$file: the folder's copy was written by somebody else: $turn")
                 when (turn) {
                     SharedCopy.Turn.SAME -> {

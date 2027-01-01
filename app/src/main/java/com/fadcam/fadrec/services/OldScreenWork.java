@@ -77,6 +77,31 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     private void startForeground(int id, Notification n) { host.startForeground(id, n); }
 
+    /** Tests only: Android does not let the service say that it uses the microphone, as from version 14 on behind other apps. */
+    private static volatile boolean typeRefusedForTest;
+
+    /**
+     * CAP-micrefused: before the microphone is opened, the first time and each time it is asked again. Said only afterwards, Android
+     * refused it as soon as it no longer counted the app as in front, and the take was lost.
+     */
+    private void usesTheMicrophone() {
+        if (enableAudioForSession && !finishing.get()) front(true);
+    }
+
+    /** False when Android does not let it use the microphone now: the service stays in front as it was. */
+    private boolean front(boolean hears) {
+        try {
+            if (hears && typeRefusedForTest) throw new SecurityException("a test says so");
+            androidx.core.app.ServiceCompat.startForeground(host, NOTIFICATION_ID, createNotification(), hears
+                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                    : ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            return true;
+        } catch (RuntimeException e) {
+            FLog.w(TAG, hears ? "The service may not use the microphone now" : "The notification stays as it is", e);
+            return false;
+        }
+    }
+
     private static final String TAG = "ScreenRecordingService";
     private static final int NOTIFICATION_ID = 2; // Different from RecordingService (ID=1)
     private static final String CHANNEL_ID = "ScreenRecordingChannel";
@@ -667,6 +692,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             ScreenFilm.Plan plan = new ScreenFilm.Plan(this, mediaProjection)
                 .picture(videoWidth, videoHeight, screenDensity, screenFill, fps, finalBitrate)
                 .sound(enableAudio ? audioSource : null)
+                .beforeMic(this::usesTheMicrophone)
                 .display(displayToGoOnWith)
                 .stamp(createWatermarkInfoProvider());
 
@@ -850,11 +876,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 acquireWakeLock();
                 
                 // Start foreground service with notification
-                int fgTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
-                if (enableAudioForSession) {
-                    fgTypes |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-                }
-                androidx.core.app.ServiceCompat.startForeground(host, NOTIFICATION_ID, createNotification(), fgTypes);
+                if (!enableAudioForSession || !front(true)) front(false);
                 
                 // Broadcast recording started (FadRecHomeFragment will show toast)
                 broadcastRecordingStarted();

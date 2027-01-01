@@ -251,10 +251,12 @@
   const HUG = (x, y, w, h, L, more) => L.map((s, i) => P('btn', i % 2 ? x + w - .12 : x, i > 1 ? y + h - .12 : y, .12, .12, [s], { look: { shape: 'corner' }, ...(/z$/.test(s) ? { rep: 8 } : {}), ...more }));
   const at = (p, x, y, w, h) => ({ ...p, x, y, w, h });
   // A player: the way along the song lies, the volume stands. More keys come from the player itself.
-  function player(way, along, three, sound, keys) {
+  // `find`: one wide key more, the lowest of all, next to the keyboard it opens.
+  function player(way, along, three, sound, keys, find) {
     const b = s => P('btn', 0, 0, 0, 0, s), [l, m, n] = three.map(b), W = P('hbar', 0, 0, 0, 0, [], { job: 'Time', ...along, l: way }), V_ = P('vol', 0, 0, 0, 0, sound.s, { up: sound.up, down: sound.down, l: sound.l });
-    return join([at(l, 0, .05, .235, .24), at(m, .26, 0, .27, .34), at(n, .555, .05, .235, .24), at(V_, .83, 0, .17, .56), at(W, 0, .4, .79, .13), ...keys.map((k, i) => at(k, i % 2 ? .51 : 0, .61 + .2 * (i >> 1), .49, .18))],
-      [at(l, 0, .07, .15, .42), at(m, .165, 0, .17, .56), at(n, .35, .07, .15, .42), at(W, 0, .66, .5, .32), at(V_, .53, 0, .11, 1), ...keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .515 : 0, .16, .485))]);
+    const low = find ? [.57, .15, .138] : [.61, .2, .18];
+    return join([at(l, 0, .05, .235, .24), at(m, .26, 0, .27, .34), at(n, .555, .05, .235, .24), at(V_, .83, 0, .17, .56), at(W, 0, .4, .79, .13), ...keys.map((k, i) => at(k, i % 2 ? .51 : 0, low[0] + low[1] * (i >> 1), .49, low[2]))].concat(find ? [at(find, 0, .875, 1, .125)] : []),
+      [at(l, 0, .07, .15, .42), at(m, .165, 0, .17, .56), at(n, .35, .07, .15, .42), at(W, 0, .66, .5, .32), at(V_, .53, 0, .11, 1), ...(find ? [...keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .345 : 0, .16, .32)), at(find, .67, .69, .33, .31)] : keys.map((k, i) => at(k, i % 2 ? .84 : .67, i > 1 ? .515 : 0, .16, .485)))]);
   }
   const VLC = (() => {
     const jog = (x, y, w, h) => [P('half', x, y, w, h, [], { side: 'o', l: 'Time', job: 'Time', sec: 3, look: { style: 'glow' }, ...two('shift+right', 'shift+left', 'Time') }), P('btn', x + w * .22, y + h * .22, w * .56, h * .56, ['media play'], { lit: 1, look: { shape: 'round' } }), ...HUG(x, y, w, h, ['media back', 'media next', 'alt+left', 'alt+right'])];
@@ -350,7 +352,7 @@
     touchpad: { programs: [], parts: [P('touch', .02, .02, .96, .8), P('mb', .02, .85, .37, .13, [], { button: 'left' }), P('mb', .41, .85, .18, .13, [], { button: 'middle' }), P('mb', .61, .85, .37, .13, [], { button: 'right' })] },
     krita: { parts: [P('dial', .02, .02, .46, .36, [], two(']', '[', 'Size')), P('bar', .53, .02, .17, .5, [], two('o', 'i', 'Strength')), P('btn', .76, .02, .22, .15, ['ctrl+z'], { rep: 8, s2: ['ctrl+s'] }), P('btn', .76, .19, .22, .15, ['ctrl+shift+z'], { rep: 8, s2: ['1'] }), P('btn', .76, .36, .22, .15, ['p'], { s2: ['m'], ...PICK }), P('btn', .02, .42, .22, .14, ['b'], GROW), P('btn', .27, .42, .22, .14, ['e'], { s2: ['delete'], ...CUT }), P('btn', .02, .6, .47, .14, ['insert', 'b'], { l: 'New ink layer', ic: 'layerplus', hold: ['ctrl+j'], ...GROW }), P('shift', .02, .82, .47, .15), P('ring', .55, .58, .43, .4, [], { l: 'Tools', items: [['t'], ['ctrl+t'], ['ctrl+r'], ['f'], ['g'], ['c']] })].map((p, i) => { const [x, y, w, h] = [[0, 0, .27, .68], [.29, 0, .09, 1], [.765, 0, .11, .31], [.765, .345, .11, .31], [.765, .69, .11, .31], [0, .72, .125, .28], [.14, .72, .125, .28], [.89, 0, .11, .48], [.89, .52, .11, .48], [.4, .02, .34, .98]][i]; return { ...p, wide: { x, y, w, h } }; }) },
     photoshop: PHOTOSHOP,
-    youtube: { sites: ['YouTube'], programs: [], parts: player('Along the video', { ...two('right', 'left'), sec: 5 }, [['j'], ['k'], ['l']], { ...two('up', 'down', 'Volume'), s: ['m'] }, [P('btn', 0, 0, 0, 0, ['shift+n']), scrub(0, 0, 0, 0, [], 'Speed', { ic: 'clock', l: 'Speed', ...two('shift+.', 'shift+,', 'Speed') }), P('btn', 0, 0, 0, 0, ['c']), P('btn', 0, 0, 0, 0, ['f'])]) },
+    youtube: { sites: ['YouTube'], programs: [], parts: player('Along the video', { ...two('right', 'left'), sec: 5 }, [['j'], ['k'], ['l']], { ...two('up', 'down', 'Volume'), s: ['m'] }, [P('btn', 0, 0, 0, 0, ['shift+n']), scrub(0, 0, 0, 0, [], 'Speed', { ic: 'clock', l: 'Speed', ...two('shift+.', 'shift+,', 'Speed') }), P('btn', 0, 0, 0, 0, ['c']), P('btn', 0, 0, 0, 0, ['f'])], P('btn', 0, 0, 0, 0, [], { does: 'search', l: 'Search', ic: 'find' })) },
     'media center': { parts: player('Along the song', two('ctrl+right', 'ctrl+left'), [['media back'], ['media play'], ['media next']], SOUND, [P('btn', 0, 0, 0, 0, ['ctrl+r']), none(0, 0, 0, 0, 'Repeat', 'again'), P('btn', 0, 0, 0, 0, ['ctrl+s']), P('btn', 0, 0, 0, 0, ['f11'])]) },
     vlc: { parts: VLC },
     afterfx: { parts: AFTER },
@@ -390,7 +392,7 @@
   // A ready pad for a program or site, as a new one of his own.
   // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
   // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
-  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', afterfx: '2iw0pl 621m3d'};
+  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', afterfx: '2iw0pl 621m3d'};
   // A pad made from a ready one that was saved without its places being written down (another device, an older version): its round things
   // still stand exactly where the ready pad has them, all in one place, and are laid out as there. bake() moves every one of them or says `fit`.
   function unlaid(d, key) {
@@ -475,7 +477,9 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
+  // The words of a search as they go over: at most 400 bytes, cut between letters.
+  const short = t => { let s = String(t).trim(); while (new TextEncoder().encode(s).length > 400) s = [...s].slice(0, -1).join(''); return s.trim(); };
+  const api = { short, standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

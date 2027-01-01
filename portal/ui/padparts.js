@@ -182,10 +182,10 @@ function bake(d, boxes, styled = o => o) {
   return { ...d, parts };
 }
 // A place in the wide layout for a part that was added to the upright one: the first free one, else where it stands upright.
-function room(d, p) {
-  const w = .11, h = .3, L = d.parts.filter(o => o !== p && o.wide && (o.tab == null || p.tab == null || o.tab === p.tab)).map(o => o.wide);
+function room(d, p, w = .11) {
+  const h = .3, L = d.parts.filter(o => o !== p && o.wide && (o.tab == null || p.tab == null || o.tab === p.tab)).map(o => o.wide);
   for (let y = 0; y <= .7; y += .05) for (let x = 0; x <= 1 - w; x += .02) if (L.every(q => x + w <= q.x || q.x + q.w <= x || y + h <= q.y || q.y + q.h <= y)) return { x: +x.toFixed(3), y: +y.toFixed(3), w, h };
-  return { x: p.x, y: p.y, w: p.w, h: p.h };
+  return w > .11 ? room(d, p) : { x: p.x, y: p.y, w: p.w, h: p.h };
 }
 // What of a corner key is really there: its square without the circle, seen from its own corner. The rest belongs to what lies under it.
 function edgeOf(z) {

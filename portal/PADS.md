@@ -352,3 +352,13 @@ A button with `ask` that is not `allowed`: the page should show its steps in wor
   `button`. A pad for no program and no site with a touchpad in it is the one shown when nothing else fits; he may change it like any other.
 - **Number:** kind `label`, look.shape `number`. It tells how far the ring or slider under it stands (else the nearest), 0 to 100, as this page
   counts it and not as the program does. It takes no touch, so the ring under it still turns.
+
+## Searching YouTube
+
+A key with `does: 'search'` (kept in `own`, no steps) opens a line on the phone's keyboard. Nothing goes to the computer until Enter; then the page calls
+`web_search {to, site: "youtube", words}`, so it does not matter what is in front there. What he typed stays until a search went through, and a failure is
+said above it. How it went comes as the event `web_search {to, how}` or `{to, error}`, a few seconds later; a computer that is too old fails with a sentence.
+
+- A ready pad nobody changed takes the key by itself (`renew`). A pad of his own is never changed for him: he is told once, and "Add the key" opens the editor
+  with the key in a free place, which he keeps with the check or leaves out.
+- In the editor every key of a YouTube pad offers Search as its job.

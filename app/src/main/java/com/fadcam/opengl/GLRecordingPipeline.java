@@ -117,7 +117,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private Files segmentCallback;
     private volatile String currentOutputFilePath;
     private volatile FileDescriptor currentOutputFd;
-    private boolean muxerStarted = false;
+    private volatile boolean muxerStarted = false;
     // --- Dashcam splitting additions ---
     private volatile long segmentBytesWritten = 0L; // Bytes written in current segment (video+audio)
     private boolean askedAtLimit;
@@ -146,7 +146,6 @@ public class GLRecordingPipeline implements CameraFilm {
     private android.media.AudioManager.OnAudioFocusChangeListener audioFocusListener;
     private int originalAudioMode = -1; // Store original mode to restore on stop
     private boolean originalSpeakerphoneOn = false; // Store original speakerphone state to restore on stop
-    private int consecutive512Count = 0; // Track consecutive 512-byte AAC frames (silence detection)
     
     // Debug counters for tracking sample writing
     private long audioSamplesWritten = 0;
@@ -159,7 +158,7 @@ public class GLRecordingPipeline implements CameraFilm {
     // Cached formats so we can recreate muxer for segment rollover without
     // waiting for INFO_OUTPUT_FORMAT_CHANGED (only fired once per encoder start)
     private MediaFormat cachedVideoFormat;
-    private MediaFormat cachedAudioFormat;
+    private volatile MediaFormat cachedAudioFormat;
     // Audio settings (always set from preferences or app defaults)
     private android.media.AudioDeviceInfo preferredAudioDevice;
     private boolean isBtSco;
@@ -178,15 +177,24 @@ public class GLRecordingPipeline implements CameraFilm {
     private final java.util.List<PendingVideoFrame> preMuxerVideoFrameBuffer = new java.util.ArrayList<>();
 
     /**
-     * Sound that came out of its encoder before the file began, each piece with its own time. Left in the encoder it filled
-     * it up, and the microphone was not heard until there was room again. The oldest goes first when it is full (about ten
-     * seconds): a film begins at its first picture, and sound from long before that is not in it.
+     * Sound that is out of its encoder and not in the file yet, each piece with its own time: left in the encoder it filled it up,
+     * and the microphone was not heard until there was room again. Full before the film begins, the oldest goes: a film begins at
+     * its first picture, and sound from long before that is not in it. Full later (a minute), the newest does.
      */
     private final java.util.ArrayDeque<PendingVideoFrame> heldSound = new java.util.ArrayDeque<>();
-    private static final int MOST_SOUND_HELD = 470;
+    private static final int MOST_SOUND_HELD = 470, MOST_SOUND_WAITS = 2800;
     private boolean soundHeldFull;
     /** Every piece the sound encoder gave is written or dropped. */
     private long soundsOut, soundsDropped;
+    /** Whoever empties the sound encoder or lets go of it holds this, and never while something is written: the sound's thread does not wait for the file. */
+    private final Object soundOut = new Object();
+    /** One piece goes into the film at a time, sound and pictures in the order of their times. */
+    private final Object writing = new Object();
+    /** For the log: the longest the drawing thread was busy with writing at one time, and how many pieces of sound that was. */
+    private long longestWriteNs, longestWriteSounds;
+    /** The sound encoder threw, and that was said once. */
+    private volatile boolean soundFails;
+    private boolean soundFailSaid;
 
     /** Holds a copy of an encoded video frame produced before the muxer was ready. */
     private static final class PendingVideoFrame {
@@ -243,7 +251,7 @@ public class GLRecordingPipeline implements CameraFilm {
     
     // Pause/resume tracking fields
     /** The files after a take's first one: nothing is left out where they join. */
-    private boolean goesOn;
+    private volatile boolean goesOn;
     /** Samples our sound encoder puts in front: taken off, or the sound is late by them (AUD-late). In microseconds. */
     private long soundRunUpUs;
 
@@ -714,7 +722,7 @@ public class GLRecordingPipeline implements CameraFilm {
         FLog.d(TAG, "Draining encoders until EOS (production-grade finalization)");
 
         videoEosReceived = false;
-        audioEosReceived = !audioRecordingEnabled; // If no audio, mark as done
+        if (!audioRecordingEnabled || audioEncoder == null || !audioEncoderStarted) audioEosReceived = true; // If no audio, mark as done
 
         // Step 1: Signal EOS to video encoder FIRST
         // Video must signal EOS before we stop audio to ensure synchronized duration
@@ -784,10 +792,11 @@ public class GLRecordingPipeline implements CameraFilm {
 
         // Step 4: Drain audio encoder until EOS
         startTime = System.currentTimeMillis();
-        while (!audioEosReceived && (System.currentTimeMillis() - startTime < safetyTimeoutMs)) {
+        soundFails = false;     // asked once more
+        while (!audioEosReceived && !soundFails && (System.currentTimeMillis() - startTime < safetyTimeoutMs)) {
             try {
                 tellAudioItIsOver();
-                audioEosReceived = drainAudioEncoderUntilEos();
+                drainAudioEncoder();
                 if (!audioEosReceived) {
                     Thread.sleep(1);
                 }
@@ -796,6 +805,8 @@ public class GLRecordingPipeline implements CameraFilm {
                 audioEosReceived = true;
             }
         }
+
+        writeSounds(Long.MAX_VALUE);        // an encoder that died has still given these
 
         if (audioEosReceived) {
             FLog.d(TAG, "Audio encoder EOS received - audio fully drained");
@@ -858,13 +869,7 @@ public class GLRecordingPipeline implements CameraFilm {
                             // A take so short that its sound has not begun: held as while filming, or it would be lost.
                             holdPicture(encodedData, bufferInfo);
                         } else try {
-                            encodedData.position(bufferInfo.offset);
-                            encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                            writeSample(videoTrackIndex, encodedData, bufferInfo);
-                            // Counted like any other: of a short take these can be all there are.
-                            if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
-                            videoSamplesWritten++;
-                            lastVideoPts = bufferInfo.presentationTimeUs;
+                            writePicture(encodedData, bufferInfo);
                         } catch (Exception e) {
                             FLog.e(TAG, "Error writing final video frame", e);
                         }
@@ -881,78 +886,6 @@ public class GLRecordingPipeline implements CameraFilm {
             } else {
                 // Unexpected return value
                 FLog.w(TAG, "Unexpected dequeueOutputBuffer result: " + outputBufferIndex);
-                return false;
-            }
-        }
-    }
-
-    /**
-     * Drains audio encoder until EOS flag is received.
-     * @return true if EOS was received, false if more draining needed
-     */
-    private boolean drainAudioEncoderUntilEos() {
-        if (!audioRecordingEnabled || audioEncoder == null || !audioEncoderStarted) {
-            return true; // Nothing to drain
-        }
-        if (mediaMuxer == null) {
-            return true;
-        }
-
-        MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-        
-        while (true) {
-            int outputBufferIndex = audioEncoder.dequeueOutputBuffer(bufferInfo, 10000); // 10ms timeout
-            
-            if (outputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                return false; // No buffer available, need to try again
-            } else if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                MediaFormat newFormat = audioEncoder.getOutputFormat();
-                FLog.d(TAG, "Audio format changed during drain: " + newFormat);
-                if (!muxerStarted && audioTrackIndex == -1) {
-                    cachedAudioFormat = newFormat;
-                    audioTrackIndex = mediaMuxer.addTrack(newFormat);
-                    if (videoTrackIndex != -1) {
-                        mediaMuxer.start();
-                        muxerStarted = true;
-                        flushPreMuxerVideoBuffer();
-                    }
-                }
-            } else if (outputBufferIndex >= 0) {
-                ByteBuffer encodedData = audioEncoder.getOutputBuffer(outputBufferIndex);
-                
-                if (encodedData != null && bufferInfo.size > 0) {
-                    // Skip codec config data
-                    if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                        soundsOut++;
-                        if (!muxerStarted) holdSound(encodedData, bufferInfo);
-                        else if (audioTrackIndex == -1) soundsDropped++;
-                        else try {
-                            encodedData.position(bufferInfo.offset);
-                            encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                            writeSample(audioTrackIndex, encodedData, bufferInfo);
-                            
-                            audioSamplesWritten++;
-                            lastAudioPts = bufferInfo.presentationTimeUs;
-                            // Per-sample logging removed — summary logged at EOS below
-                        } catch (Exception e) {
-                            soundsDropped++;
-                            FLog.e(TAG, "Error writing final audio frame", e);
-                        }
-                    }
-                }
-
-                audioEncoder.releaseOutputBuffer(outputBufferIndex, false);
-
-                // Check for EOS flag
-                if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                    FLog.d(TAG, String.format(java.util.Locale.US,
-                            "[AUDIO-FINAL] drain complete: %d samples, final pts=%dus (%.2fs)",
-                            audioSamplesWritten, lastAudioPts, lastAudioPts / 1_000_000.0));
-                    FLog.d(TAG, "Audio encoder EOS received - all frames drained");
-                    return true;
-                }
-            } else {
-                FLog.w(TAG, "Unexpected audio dequeueOutputBuffer result: " + outputBufferIndex);
                 return false;
             }
         }
@@ -1297,7 +1230,7 @@ public class GLRecordingPipeline implements CameraFilm {
     muxerStarted = false;
     // Clear any pre-muxer buffered frames from the previous segment
     preMuxerVideoFrameBuffer.clear();
-    dropHeldSound();
+    if (!goesOn) dropHeldSound();
     // Reset per-segment state
     segmentBytesWritten = 0L;
     pendingRollover = false;
@@ -1365,9 +1298,9 @@ public class GLRecordingPipeline implements CameraFilm {
                 // Otherwise audio samples get dropped when video keyframes trigger fragment creation
                 if (audioRecordingEnabled && audioEncoder != null) {
                     long phaseStartMs = System.nanoTime() / 1_000_000L;
-                    // Bounded for each picture, so that sound never holds the picture up. Before the file
-                    // has begun the pieces are held (holdSound).
-                    drainAudioEncoderWithBudget(6L);
+                    // Each picture is written after the sound up to its time (writePicture).
+                    takeSounds();
+                    soundTrack();
                     audioDrainMs = (System.nanoTime() / 1_000_000L) - phaseStartMs;
                 }
 
@@ -1396,9 +1329,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 drainEncoderMs = (System.nanoTime() / 1_000_000L) - drainPhaseStartMs;
 
                 if (audioRecordingEnabled && audioEncoder != null && muxerStarted) {
-                    // Flush a small amount of queued audio after video drain so audio catches up
-                    // without stalling the render loop.
-                    drainAudioEncoderWithBudget(8L);
+                    drainAudioEncoder();
                 }
 
                 // Check if we need to split the segment due to size
@@ -1567,15 +1498,10 @@ public class GLRecordingPipeline implements CameraFilm {
                                     FLog.i(TAG, "Whole picture with size >= limit (" + segmentBytesWritten + "): on to the next file");
                                     awaitingKeyframeForRollover = false;
                                     pendingRollover = false;
+                                    writeSounds(bufferInfo.presentationTimeUs);     // the rest belongs to the next file
                                     rolloverSegment();
                                 }
-                                encodedData.position(bufferInfo.offset);
-                                encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                                writeSample(videoTrackIndex, encodedData, bufferInfo);
-                                
-                                if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
-                                videoSamplesWritten++;
-                                lastVideoPts = bufferInfo.presentationTimeUs;
+                                writePicture(encodedData, bufferInfo);
                             } catch (Exception e) {
                                 FLog.e(TAG, "Error writing video frame to muxer", e);
                                 try {
@@ -1635,70 +1561,102 @@ public class GLRecordingPipeline implements CameraFilm {
 
     /** One encoded sample to the take's file, and then to whoever watches the camera on Remote's page. */
     private void writeSample(int track, java.nio.ByteBuffer data, MediaCodec.BufferInfo info) {
-        if (track == audioTrackIndex && soundRunUpUs > 0) info.presentationTimeUs = Math.max(0, info.presentationTimeUs - soundRunUpUs);
         segmentBytesWritten += info.size;       // sound too: without it a file grew past the size it may have
         mediaMuxer.writeSampleData(track, data, info);
         com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
     }
 
     /**
-     * Writes all video frames buffered before the muxer was started (pre-muxer buffer)
-     * to the muxer, and then the sound held meanwhile. Must be called immediately after {@code mediaMuxer.start()} while
-     * still holding the pipeline lock, so frames are written in presentation order with
-     * no gap at the start of the recording.
+     * A picture goes in after all sound up to its time: Android's own reader found no sound in a film whose first parts had none.
+     * Only the take's first picture goes before any sound, because the film begins there ({@link com.fadcam.media.TakeZero}).
      */
-    private void flushPreMuxerVideoBuffer() {
-        flushPictures();
-        if (audioTrackIndex == -1) dropHeldSound();
-        while (!heldSound.isEmpty()) {
-            PendingVideoFrame s = heldSound.poll();
-            try {
-                writeSample(audioTrackIndex, s.data, s.info);
-                audioSamplesWritten++;
-                lastAudioPts = s.info.presentationTimeUs;
-            } catch (Exception e) {
-                soundsDropped++;
-                FLog.w(TAG, "A held piece of sound could not be written", e);
+    private void writePicture(ByteBuffer data, MediaCodec.BufferInfo info) {
+        synchronized (writing) {
+            long since = System.nanoTime(), before = audioSamplesWritten;
+            if (videoSamplesWritten > 0) writeSounds(info.presentationTimeUs);
+            data.position(info.offset);
+            data.limit(info.offset + info.size);
+            writeSample(videoTrackIndex, data, info);
+            // Counted in the last moments too: of a short take these can be all there are.
+            if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
+            videoSamplesWritten++;
+            lastVideoPts = info.presentationTimeUs;
+            wrote(since, before);
+        }
+    }
+
+    private void wrote(long since, long soundsBefore) {
+        long ns = System.nanoTime() - since;
+        if (ns <= longestWriteNs || Thread.currentThread() != renderThread) return;
+        longestWriteNs = ns;
+        longestWriteSounds = audioSamplesWritten - soundsBefore;
+    }
+
+    /** The sound that waits, up to this time in the film. It goes on waiting while there is no file that has begun. */
+    private void writeSounds(long upToUs) {
+        synchronized (writing) {
+            if (!muxerStarted || mediaMuxer == null) return;
+            if (audioTrackIndex == -1) { dropHeldSound(); return; }
+            long since = System.nanoTime(), before = audioSamplesWritten;
+            for (PendingVideoFrame s; (s = nextSound(upToUs)) != null; ) {
+                try {
+                    writeSample(audioTrackIndex, s.data, s.info);
+                    audioSamplesWritten++;
+                    lastAudioPts = s.info.presentationTimeUs;
+                } catch (Exception e) {
+                    synchronized (heldSound) { soundsDropped++; }
+                    FLog.e(TAG, "A piece of sound could not be written", e);
+                }
             }
+            wrote(since, before);
         }
     }
 
-    private void holdSound(ByteBuffer data, MediaCodec.BufferInfo info) {
-        if (heldSound.size() >= MOST_SOUND_HELD) {
-            if (!soundHeldFull) FLog.w(TAG, "The film still waits for its first picture: the oldest sound is left out");
-            soundHeldFull = true;
-            heldSound.poll();
-            soundsDropped++;
+    private PendingVideoFrame nextSound(long upToUs) {
+        synchronized (heldSound) {
+            PendingVideoFrame s = heldSound.peek();
+            return s == null || s.info.presentationTimeUs > upToUs ? null : heldSound.poll();
         }
-        ByteBuffer copy = ByteBuffer.allocateDirect(info.size);
-        data.position(info.offset);
-        data.limit(info.offset + info.size);
-        copy.put(data);
-        copy.flip();
-        MediaCodec.BufferInfo own = new MediaCodec.BufferInfo();
-        own.set(0, info.size, info.presentationTimeUs, info.flags & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-        heldSound.add(new PendingVideoFrame(copy, own));
     }
 
-    private void dropHeldSound() {
-        soundsDropped += heldSound.size();
-        heldSound.clear();
-    }
-
-    private void flushPictures() {
-        if (preMuxerVideoFrameBuffer.isEmpty()) return;
-        FLog.d(TAG, "Flushing " + preMuxerVideoFrameBuffer.size() + " pre-muxer buffered video frames");
+    /** The file has begun: the pictures that waited go in, each after its sound. Later sound follows with the next picture, or it would stand before the one a next file begins with. */
+    private void flushPreMuxerVideoBuffer() {
         for (PendingVideoFrame frame : preMuxerVideoFrameBuffer) {
             try {
-                writeSample(videoTrackIndex, frame.data, frame.info);
-                if (videoSamplesWritten == 0) cc.joycreator.record.TakeTimes.mark("first picture in the file");
-                videoSamplesWritten++;
-                lastVideoPts = frame.info.presentationTimeUs;
+                writePicture(frame.data, frame.info);
             } catch (Exception e) {
                 FLog.w(TAG, "Error writing buffered pre-muxer video frame", e);
             }
         }
         preMuxerVideoFrameBuffer.clear();
+    }
+
+    private void holdSound(ByteBuffer data, MediaCodec.BufferInfo info) {
+        synchronized (heldSound) {
+            boolean begun = muxerStarted || goesOn;
+            if (heldSound.size() >= (begun ? MOST_SOUND_WAITS : MOST_SOUND_HELD)) {
+                if (!soundHeldFull) FLog.w(TAG, "Too much sound waits for the film: the " + (begun ? "newest" : "oldest") + " is left out");
+                soundHeldFull = true;
+                soundsDropped++;
+                if (begun) return;
+                heldSound.poll();
+            }
+            ByteBuffer copy = ByteBuffer.allocate(info.size);
+            data.position(info.offset);
+            data.limit(info.offset + info.size);
+            copy.put(data);
+            copy.flip();
+            MediaCodec.BufferInfo own = new MediaCodec.BufferInfo();
+            own.set(0, info.size, Math.max(0, info.presentationTimeUs - soundRunUpUs), info.flags & ~MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+            heldSound.add(new PendingVideoFrame(copy, own));
+        }
+    }
+
+    private void dropHeldSound() {
+        synchronized (heldSound) {
+            soundsDropped += heldSound.size();
+            heldSound.clear();
+        }
     }
 
     /** Stopped while the file still waited for the sound to begin: the pictures held back so far are kept without it. */
@@ -1942,7 +1900,7 @@ public class GLRecordingPipeline implements CameraFilm {
         emergencyDrainEncoders();
         keepFilmWithoutSound();
         dropHeldSound();        // no file ever began
-        FLog.i(TAG, "Sound out of the encoder " + soundsOut + " = written " + audioSamplesWritten + " + dropped " + soundsDropped);
+        FLog.i(TAG, "Sound out of the encoder " + soundsOut + " = written " + audioSamplesWritten + " + dropped " + soundsDropped + "; the longest write on the drawing thread " + longestWriteNs / 1000 + " us, with " + longestWriteSounds + " pieces of sound");
 
         // NOW stop render thread after encoders are fully drained
         // No more video frames will be encoded after this
@@ -2004,7 +1962,7 @@ public class GLRecordingPipeline implements CameraFilm {
         cameraInputSurface = null;
 
         // Clean up audio encoder (already drained in emergencyDrainEncoders)
-        if (audioEncoder != null) {
+        if (audioEncoder != null) synchronized (soundOut) {
             try {
                 audioEncoder.stop();
                 audioEncoder.release();
@@ -2138,7 +2096,7 @@ public class GLRecordingPipeline implements CameraFilm {
             videoEncoder = null;
         }
 
-        if (audioEncoder != null) {
+        if (audioEncoder != null) synchronized (soundOut) {
             try {
                 audioEncoder.stop();
             } catch (Exception ignore) {
@@ -2604,6 +2562,7 @@ public class GLRecordingPipeline implements CameraFilm {
             audioEncoder = MediaCodec.createEncoderByType(android.media.MediaFormat.MIMETYPE_AUDIO_AAC);
             audioEncoder.configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             audioEncoder.start();
+            cachedAudioFormat = null;
             audioEncoderStarted = true;
             soundRunUpUs = com.fadcam.ui.faditor.export.EncoderDelay.known(context, audioEncoder.getName(), audioSampleRate, audioChannelCount) * 1_000_000L / audioSampleRate;
 
@@ -2700,7 +2659,7 @@ public class GLRecordingPipeline implements CameraFilm {
         if (!audioRecordingEnabled || audioThreadRunning)
             return;
         audioThreadRunning = true;
-        audioEosQueued = false;
+        audioEosQueued = audioEosReceived = false;
         audioThread = new Thread(() -> {
             try {
                 try {
@@ -2717,6 +2676,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 final com.fadcam.media.SoundFeed feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, audioChannelCount, take);
                 feed.onLost(() -> { com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return true; });
                 
+                final java.util.function.BooleanSupplier on = () -> { takeSounds(); return audioThreadRunning; };     // a full encoder gets room again
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume
                     Ear ear = soundListener;
@@ -2729,7 +2689,7 @@ public class GLRecordingPipeline implements CameraFilm {
                         int heard = mic.read(readBuffer, readSize, () -> audioThreadRunning && isPaused);
                         if (heard > 0) {
                             if (ear != null) ear.onSound(readBuffer, heard);
-                            feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, heard), heard, mic.heardAt(), () -> audioThreadRunning);
+                            feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, heard), heard, mic.heardAt(), on);
                         }
                         continue;
                     }
@@ -2749,7 +2709,7 @@ public class GLRecordingPipeline implements CameraFilm {
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
                         if (meterWants) meterTap.onPcm(readBuffer, read);
-                        feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, read), read, mic.heardAt(), () -> audioThreadRunning);
+                        feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, read), read, mic.heardAt(), on);
                     }
                 }
                 if (mic.endedInSilence()) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
@@ -2759,6 +2719,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 int eosRetries = 3;
                 boolean eosQueued = false;
                 while (eosRetries > 0 && !eosQueued) {
+                    takeSounds();
                     int inputBufferIndex = audioEncoder.dequeueInputBuffer(50000); // 50ms timeout per retry
                     if (inputBufferIndex >= 0) {
                         long eosPtsUs = Math.max(take.at(System.nanoTime()), feed.last());
@@ -2784,141 +2745,53 @@ public class GLRecordingPipeline implements CameraFilm {
         audioThread.start();
     }
 
-    /**
-     * Drains the audio encoder and writes samples to the muxer.
-     * Call this regularly from the render loop or a timer.
-     */
+    /** All sound the encoder has finished, to the file. Not on the sound's thread. */
     private void drainAudioEncoder() {
-        drainAudioEncoderWithBudget(Long.MAX_VALUE);
+        takeSounds();
+        soundTrack();
+        writeSounds(Long.MAX_VALUE);
     }
 
-    private void drainAudioEncoderWithBudget(long maxDurationMs) {
-        if (!audioRecordingEnabled || audioEncoder == null || !audioEncoderStarted) {
-            return;
-        }
-        if (mediaMuxer == null) {
-            return; // Skip if muxer is not available
-        }
-
-        MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-        final long startMs = System.nanoTime() / 1_000_000L;
-        try {
-            while (true) {
-                if (maxDurationMs != Long.MAX_VALUE) {
-                    long elapsedMs = (System.nanoTime() / 1_000_000L) - startMs;
-                    if (elapsedMs >= maxDurationMs) {
-                        break;
+    /** What the sound encoder has finished is copied and waits for the film ({@link #heldSound}), so the encoder always has room. Any thread. */
+    private void takeSounds() {
+        synchronized (soundOut) {
+            if (!audioRecordingEnabled || audioEncoder == null || !audioEncoderStarted) return;
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            try {
+                for (int i; (i = audioEncoder.dequeueOutputBuffer(info, 0)) != MediaCodec.INFO_TRY_AGAIN_LATER; ) {
+                    if (i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) cachedAudioFormat = audioEncoder.getOutputFormat();
+                    if (i < 0) continue;
+                    ByteBuffer data = audioEncoder.getOutputBuffer(i);
+                    if (data != null && info.size > 0 && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
+                        soundsOut++;
+                        holdSound(data, info);
+                    }
+                    audioEncoder.releaseOutputBuffer(i, false);
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        audioEosReceived = true;
+                        return;
                     }
                 }
-
-                int outputBufferIndex = audioEncoder.dequeueOutputBuffer(bufferInfo, 0);
-                if (outputBufferIndex == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                    break;
-                } else if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat newFormat = audioEncoder.getOutputFormat();
-                    
-                    // Log CSD data for debugging audio issues
-                    try {
-                        if (newFormat.containsKey("csd-0")) {
-                            java.nio.ByteBuffer csd0 = newFormat.getByteBuffer("csd-0");
-                            if (csd0 != null) {
-                        } else {
-                                FLog.w(TAG, "Audio CSD-0 key present but null!");
-                            }
-                        } else {
-                            FLog.w(TAG, "Audio format MISSING csd-0 - this may cause playback issues!");
-                        }
-                    } catch (Exception e) {
-                        FLog.e(TAG, "Error checking audio CSD", e);
-                    }
-
-                    // Cache audio format for future segment rollovers
-                    cachedAudioFormat = newFormat;
-
-                    if (audioTrackIndex != -1) {
-                        FLog.w(TAG, "Audio format changed after track was added - continuing with existing track");
-                        // Don't restart or replace tracks - this causes duration issues
-                    } else if (muxerStarted) {
-                        FLog.w(TAG, "Audio format changed after muxer started - cannot add track now");
-                        // Don't try to add tracks after muxer has started
-                    } else {
-                        // Normal case - add audio track only if muxer hasn't started yet
-                        try {
-                            audioTrackIndex = mediaMuxer.addTrack(newFormat);
-
-                            // Check if we can start the muxer now (video track should already be added)
-                            if (!muxerStarted && videoTrackIndex != -1) {
-                                // Both tracks are ready - start muxer
-                                mediaMuxer.start();
-                                muxerStarted = true;
-                                flushPreMuxerVideoBuffer();
-                            } else if (!muxerStarted) {
-                            }
-                        } catch (Exception e) {
-                            FLog.e(TAG, "Failed to add audio track to muxer", e);
-                        }
-                    }
-                } else if (outputBufferIndex >= 0) {
-                    ByteBuffer encodedData = audioEncoder.getOutputBuffer(outputBufferIndex);
-                    if (encodedData == null) {
-                        FLog.e(TAG, "audioEncoderOutputBuffer " + outputBufferIndex + " was null");
-                        audioEncoder.releaseOutputBuffer(outputBufferIndex, false);
-                        continue;
-                    }
-
-                    if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                        // Codec config data - we don't write this to the muxer
-                        bufferInfo.size = 0;
-                    }
-
-                    if (bufferInfo.size > 0) soundsOut++;
-                    // Check for valid data before writing to muxer
-                    if (bufferInfo.size > 0 && muxerStarted && audioTrackIndex != -1) {
-                        // Ensure we have valid data in the buffer
-                        if (encodedData.remaining() < bufferInfo.size) {
-                            FLog.w(TAG, "Audio buffer size mismatch: remaining=" + encodedData.remaining() +
-                                    ", bufferInfo.size=" + bufferInfo.size +
-                                    " - adjusting size to prevent error");
-                            bufferInfo.size = encodedData.remaining();
-                        }
-
-                        // Only write if we have valid data and muxer is still valid
-                        if (bufferInfo.size > 0 && mediaMuxer != null && muxerStarted) {
-                            try {
-                                encodedData.position(bufferInfo.offset);
-                                encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                                writeSample(audioTrackIndex, encodedData, bufferInfo);
-                                
-                                audioSamplesWritten++;
-                                lastAudioPts = bufferInfo.presentationTimeUs;
-                                // Track consecutive silence frames (512-byte AAC = silence on this device)
-                                if (bufferInfo.size == 512) {
-                                    consecutive512Count++;
-                                } else {
-                                    consecutive512Count = 0;
-                                }
-                            } catch (Exception e) {
-                                soundsDropped++;
-                                FLog.e(TAG, "Error writing audio frame to muxer", e);
-                                // Continue processing other frames
-                            }
-                        }
-                    } else if (bufferInfo.size > 0 && !muxerStarted) {
-                        holdSound(encodedData, bufferInfo);
-                    } else if (bufferInfo.size > 0 && audioTrackIndex == -1) {
-                        soundsDropped++;
-                        FLog.d(TAG, "Dropping audio frame because audio track is not added yet");
-                    }
-
-                    audioEncoder.releaseOutputBuffer(outputBufferIndex, false);
-                    if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        FLog.d(TAG, "End of stream reached in audio encoder");
-                        break;
-                    }
-                }
+            } catch (RuntimeException e) {
+                if (!soundFailSaid) FLog.e(TAG, "The sound encoder gives nothing more", e);
+                soundFails = soundFailSaid = true;
             }
-        } catch (Exception e) {
-            FLog.e(TAG, "Error draining audio encoder", e);
+        }
+    }
+
+    /** The sound has said what it is: it gets its place in the file, which begins when the pictures have theirs. */
+    private void soundTrack() {
+        synchronized (writing) {
+            if (muxerStarted || mediaMuxer == null || audioTrackIndex != -1 || cachedAudioFormat == null) return;
+            try {
+                audioTrackIndex = mediaMuxer.addTrack(cachedAudioFormat);
+                if (videoTrackIndex == -1) return;
+                mediaMuxer.start();
+                muxerStarted = true;
+                flushPreMuxerVideoBuffer();
+            } catch (Exception e) {
+                FLog.e(TAG, "Failed to add audio track to muxer", e);
+            }
         }
     }
 

@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 521 points**
+**Total open: 528 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 147 |
+| Studio | 151 |
 | JoyBrush | 90 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 105 |
+| FadCam freedom | 108 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **521** |
+| **Total** | **528** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (147)
+## Studio (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipfilter | A look chosen in the Filter sheet does nothing on a picture-in-picture clip, in the preview or the film (the sliders work), and a clip with a look loses it when lifted to a layer. Ruled 12-31: make it work, preview and film alike, not hide it | 3 | Surface, 12-31 | Surface |
 | STU-filterreopen | MENDED and landed 12-31: after leaving and reopening, the Filter sheet's sliders, looks, "Copy look to all clips" and "Reset all" change the picture again, Undo and Redo show at once, the sheet opens with the values the picture has. One order, the films' own since September: the table, then the sliders; no film changes (reopening never changed one). New: a fresh clip gets its Color Grade or Film Look card from the first slider pull. Left: a phone; with STU-lookprev's preview not run together; the Effects drawer refreshing when Undo runs while it is open not tested; the sheet on keyed colours, a switched-off card, a floating clip: harness only | 1 | Surface walk 6, 12-31 | open |
 | STU-pausecut | MENDED and landed 12-31: a pause just past a cut shows the frame under the playhead as soon as it is decoded, and Export single frame saves the clip that is on screen (the player reported the next clip's frames with the earlier clip's length added after a seek across a cut read ahead). Left: a phone; a finger scrub not walked; StateWalkPauseTest green in one run only | 1 | Surface walk 6, 12-31 | open |
-| STU-pauseshift | Found beside STU-pausecut, not mended: (1) motion blur's PreviewDecoderClock still gets the shifted time after a pause past a cut; (2) in that state a clip cut from one recording with under about 3 s taken out before it can be read that much too early (from the code, not seen); (3) when the film runs out by itself the playhead stops up to 0.27 s short and the picture can stand behind it (slow emulator: 4233 of 4500) | 2 | Surface, 12-31 | Surface |
+| STU-pauseshift | MENDED and landed 1-1 (ab3441b2c6): a film played or scrubbed to its end stands on its last picture, a pause past a short cut in one recording shows the right one, motion blur gets the right time (film end 6 of 6 on the merged tree). Left: Note 9 entries stu-filmend and stu-lookplay (on the emulator the last picture came 8.5 to 9.5 s after a jump to the very end) | 1 | Surface, 12-31 | Surface |
 | STU-w6small | MENDED and landed 12-31, two of three: (a) when the film stands still the time label, the timeline under the line and a tapped bookmark are at the playhead's own time (the sound's delay stayed on after the film stopped); (b) a clip without a sound says "No sound in this clip" under Clean up. Left: its third small find (c); the "Clean voice" button in the bottom bar is still there for a clip without a sound; other sound delays than the emulator's 44 ms (Bluetooth); a phone | 1 | Surface walk 6, 12-31 | open |
 | STU-shortfilm | MENDED and landed 12-30: on opening each film is measured; a clip more than half a second short is held to its film's end, what follows moves up, the length is saved (7.0 s in project and film). Left: a phone; a fragmented film that got shorter; a film reached only by a link; a clip starting past the film's new end is left as it is | 1 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
 | STU-fxencode | NOT A FAULT ON A PHONE (Note 9, build 7816ebe7f8, 12-30): Stained Glass, LED Board, Flag Wave and Steamed Glass each export whole with the effect in the film (tasks/screens/walk-studio-20261230/four-effects-exported.jpg); the emulator's own encoder was the cause. A look note: Steamed Glass drops sit in a regular grid | 0 | Surface walk 12-30 (StateWalk*, runs 52858095245, 52864736433, 52852217638) | open |
@@ -149,11 +149,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
+| STU-undotitle | GROUP B. SEEN 1-1 on the landed app (53112554219): paused with the title's drawer open, after Undo the title is not drawn on the picture, its words are right; a short title does it. Not known: Redo, drawer closed, seek, play, EXPORT, since when. Likely the GL preview's hand-over that STU-openlook changes. Up if the film lacks it, 1 if the first touch brings it back | 2 | Surface, 1-1 | Surface |
 | STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
+| STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
 | STU-strikeundo | GROUP A. SEEN 1-1 in a run: strike words, another clip becomes the chosen one, Undo: the words are back on the page but still cut out of the film. Striking by hand with another clip chosen is apart the same way. The step keeps its clip and cuts; rest: on opening such a clip's words, one line with Put back and Keep | 2 | Surface, 1-1 | Surface |
 | STU-botstrike | By reading: Joybot's word strike and restore change only the strikes and say the words are skipped; the film would still play them. Bench check first; group A if it shows | 1 | Surface, 1-1 | Surface |
 | STU-wordedit | Correcting a word in the transcript has no Undo step | 1 | Surface, 1-1 | Surface |
-| STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
+| STU-opensaves | MENDED and landed 1-1 (4243c6bf94): a project opened and left unchanged is not written again, so it does not pass for newer; the lists go by the last edit or the last look on this phone. Left, Note 9: an older project opened and left keeps its date and is there; one thing changed, left, opened again is there; a returning person's first start | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
@@ -326,7 +328,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (105)
+## FadCam freedom (108)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -386,7 +388,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-leaveclose | GROUP A. Recorder IN USE: at Stop the service gives up its foreground notice while the film is still closing (0.4 to 1.2 s, about 11 s in some emulator runs); leave the app then and Android may end it: a long film loses about its last 2 s, a take ended before its first part is written is gone whole (by reading, red running). The notice "Saving your recording" stays until the film is closed; old screen and two-camera takes the same. Design for more: tasks/specs/CAP_HANDOVER.md | 2 | Surface, 1-1 | Surface |
 | CAP-stillscreen | GROUP A. A screen take WITHOUT sound writes its pictures only at the next whole picture, 36 s on a still screen (seen after the sound broke); Stop writes all, an app killed before loses them. Ask the encoder for a whole picture after 2 s, or let it repeat the last frame | 1 | Surface, 1-1 | Surface |
 | CAP-webcamtail | At Stop the webcam's film beside a screen film does not wait for the last pictures inside its encoder (by reading; a few on a quick phone, more on a slow one). Red counts pictures given and written; the mend waits 3 s at most. After CAP-leaveclose | 1 | Surface, 1-1 | Surface |
+| CAP-poweroff | A phone switched off or crashing in mid-take may lose the last 5 to 30 s, as the film is never pressed onto the storage (fsync), by reading. Measure its cost on the Note 9 first | 1 | Surface, 1-1 | Surface |
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
+| CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound | 2 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
@@ -1599,3 +1603,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-longtitle step one landed, stays 2; new STU-strikeundo +2, STU-botstrike +1, STU-wordedit +1, CAP-micstop +1. Total 514
 - 2027-01-01 DAY-12 landed, stays 1, JB-croppaste and JB-cropbackdrop closed into it -2; new JB-undohidden +1, STU-exportback +1, STU-titleblink +1, STU-cleanholes +2, CAP-webcamtail +1, CAP-screentail +1, CAP-screensound +2. Total 521
 - 2027-01-01 CAP-lostpress landed, 2 to 1; new JB-boardicon +1. Total 521
+- 2027-01-01 new STU-exportholes +3, CAP-poweroff +1. Total 525
+- 2027-01-01 STU-pauseshift landed, 2 to 1; new CAP-startrefused +2, STU-undotitle +2. Total 528
+- 2027-01-01 STU-opensaves landed, stays 1 for the Note 9. Total 528

@@ -102,7 +102,12 @@ public class WebcamSlowSoundTest {
         begin(old);
         t.go(false, false);
         SystemClock.sleep(700);
-        assertEquals("the first take is over already", "STOPPING", t.rig.prefs.getScreenRecordingState());
+        // the old one keeps this to itself
+        Object state = old ? TakeTrouble.field(TakeTrouble.field(TakeTrouble.service(ScreenRecordingService.class), "work"), "recordingState")
+                : t.rig.prefs.getScreenRecordingState();
+        assertEquals("the first take is over already", "STOPPING", state.toString());
+        List<File> films = new java.util.ArrayList<>(t.rig.fresh());    // by name the second take's may come first: "11.19 2 webcam"
+        assertEquals("the first take, two films", 2, films.size());
         t.go(false, true);
         if (old) {
             assertTrue("the first take does not end", t.until(30, () -> !t.rig.prefs.isScreenRecordingInProgress()));
@@ -112,9 +117,7 @@ public class WebcamSlowSoundTest {
         }
         assertTrue("the second take was lost", t.until(40, () -> t.rig.fresh().size() == 4));
         java.util.Map<File, Long> first = new java.util.HashMap<>();
-        List<File> byAge = new java.util.ArrayList<>(t.rig.fresh());
-        byAge.sort(java.util.Comparator.comparing(File::getName));
-        for (File f : byAge.subList(0, 2)) first.put(f, f.length());
+        for (File f : films) first.put(f, f.length());
         move();
         SystemClock.sleep(4000);
         for (File f : first.keySet()) assertEquals("the first take's " + f.getName() + " went on after the second began", (long) first.get(f), f.length());

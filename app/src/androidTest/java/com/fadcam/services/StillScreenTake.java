@@ -55,6 +55,20 @@ abstract class StillScreenTake {
         began = SystemClock.elapsedRealtime();
     }
 
+    /** Our camera's film, or the old one's. */
+    void beginCamera(boolean old, boolean sound) throws Exception {
+        t.rig.recorder.want(old);
+        t.rig.sound(sound);
+        t.go(true, true);
+        assertTrue("the take never began", t.until(40, () -> {
+            try {
+                film = TakeTrouble.film(true);
+                return film != null && TakeTrouble.pictures(film) > 0;
+            } catch (AssertionError | NullPointerException | NoSuchFieldException notYet) { return false; }
+        }));
+        began = SystemClock.elapsedRealtime();
+    }
+
     double filmed() { return (SystemClock.elapsedRealtime() - began) / 1000.0; }
 
     /** The app's own way to ask for one. */
@@ -63,9 +77,23 @@ abstract class StillScreenTake {
         else TakeTrouble.call(TakeTrouble.field(film, "pictures"), "askWhole", new Class<?>[0]);
     }
 
+    /** The screen as it is, drawn once more: the recorder's own way with a still one. */
+    void again(boolean old) throws Exception {
+        Object drawing = old ? null : TakeTrouble.field(film, "drawing");
+        com.fadcam.opengl.FilmPainter p = (com.fadcam.opengl.FilmPainter) (old ? TakeTrouble.field(film, "glWatermarkRenderer") : made(drawing, "painter"));
+        android.os.Handler h = (android.os.Handler) (old ? TakeTrouble.field(film, "glRenderHandler") : made(drawing, "handler"));
+        h.post(() -> p.renderFrame(true));
+    }
+
+    private static Object made(Object of, String name) throws Exception {
+        java.lang.reflect.Method m = of.getClass().getDeclaredMethod(name);
+        m.setAccessible(true);
+        return m.invoke(of);
+    }
+
     /** What is in a film: its pictures, how many are whole, and what they weigh. */
     static final class Kept {
-        int pictures, whole, sounds;
+        int pictures, whole, pieces, sounds;
         long bytes, wholeBytes, size;
         double from = -1, to, soundTo;
         /** How many pictures lie from one whole one to the next, each time. */
@@ -73,15 +101,31 @@ abstract class StillScreenTake {
         private int since = -1;
 
         @Override public String toString() {
-            return String.format(Locale.US, "%d pictures %.1f to %.1f s, %d of them whole (%d kB each, the others %.1f kB), %d sounds to %.1f s, file %d kB, from whole to whole %s",
-                    pictures, from, to, whole, whole == 0 ? 0 : wholeBytes / whole / 1024, pictures == whole ? 0 : (bytes - wholeBytes) / 1024.0 / (pictures - whole), sounds, soundTo, size / 1024, between);
+            return String.format(Locale.US, "%d pictures %.1f to %.1f s in %d pieces, %d of them whole (%d kB each, the others %.1f kB), %d sounds to %.1f s, file %d kB, from whole to whole %s",
+                    pictures, from, to, pieces, whole, whole == 0 ? 0 : wholeBytes / whole / 1024, pictures == whole ? 0 : (bytes - wholeBytes) / 1024.0 / (pictures - whole), sounds, soundTo, size / 1024, between);
         }
     }
 
-    Kept asItStands() throws Exception {
+    Kept asItStands() throws Exception { return asItStands(t.rig.take()); }
+
+    Kept asItStands(File f) throws Exception {
         copy.delete();
-        Files.copy(t.rig.take().toPath(), copy.toPath());
+        Files.copy(f.toPath(), copy.toPath());
         return read(copy);
+    }
+
+    private static java.nio.ByteBuffer data = java.nio.ByteBuffer.allocate(1 << 20);
+
+    private static boolean isWhole(MediaExtractor x, String mime) {
+        if (x.getSampleSize() > data.capacity()) data = java.nio.ByteBuffer.allocate((int) x.getSampleSize() * 2);
+        int n = x.readSampleData(data, 0);
+        byte[] b = data.array();
+        for (int i = 0; i + 3 < n; i++) {
+            if (b[i] != 0 || b[i + 1] != 0 || b[i + 2] != 1) continue;
+            int kind = mime.endsWith("hevc") ? b[i + 3] >> 1 & 63 : b[i + 3] & 31;
+            if (mime.endsWith("hevc") ? kind >= 16 && kind <= 21 : kind == 5) return true;
+        }
+        return false;
     }
 
     static Kept read(File f) { return read(f, -1, 1e9); }
@@ -102,7 +146,10 @@ abstract class StillScreenTake {
                         if (k.from < 0) k.from = at;
                         k.to = Math.max(k.to, at);
                         k.bytes += x.getSampleSize();
-                        if ((x.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        // Android's reader marks the first picture of every piece of the file, whatever it is: that counts the
+                        // pieces. Whether a picture is whole is said in the picture.
+                        if ((x.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0) k.pieces++;
+                        if (isWhole(x, mime)) {
                             if (k.since >= 0) k.between.add(k.since + 1);
                             k.since = 0;
                             k.whole++;

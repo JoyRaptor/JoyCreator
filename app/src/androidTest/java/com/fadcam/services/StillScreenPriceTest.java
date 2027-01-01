@@ -15,7 +15,8 @@ import java.util.Locale;
 
 /**
  * CAP-stillscreen: how far whole pictures lie from each other when the screen stands, hardly moves (5 pictures a second, a page being
- * read) and moves; whether one comes when it is asked for while nothing moves; and what one every 2 s costs. See {@link StillScreenTake}.
+ * read) and moves; whether one comes when it is asked for while nothing moves; and what one every 2 s costs. Since the recorders ask for them by
+ * themselves (WholeDue) the parts where the test does not ask have them too. See {@link StillScreenTake}.
  */
 @RunWith(AndroidJUnit4.class)
 public class StillScreenPriceTest extends StillScreenTake {
@@ -59,20 +60,6 @@ public class StillScreenPriceTest extends StillScreenTake {
             Log.i(TAG, String.format(Locale.US, "%s, %s: %.1f pictures a second, %.0f kbit/s; %s", old ? "old" : "ours", NAME[part], k.pictures / s, k.bytes * 8 / 1000.0 / s, k));
         }
         assertTrue("a whole picture asked for on a still screen does not come: " + whole[1] + " in 19 s", whole[1] >= 7);
-    }
-
-    /** The screen as it is, drawn once more: the recorder's own way with a still one. */
-    private void again(boolean old) throws Exception {
-        Object drawing = old ? null : TakeTrouble.field(film, "drawing");
-        com.fadcam.opengl.FilmPainter p = (com.fadcam.opengl.FilmPainter) (old ? TakeTrouble.field(film, "glWatermarkRenderer") : made(drawing, "painter"));
-        android.os.Handler h = (android.os.Handler) (old ? TakeTrouble.field(film, "glRenderHandler") : made(drawing, "handler"));
-        h.post(() -> p.renderFrame(true));
-    }
-
-    private static Object made(Object of, String name) throws Exception {
-        java.lang.reflect.Method m = of.getClass().getDeclaredMethod(name);
-        m.setAccessible(true);
-        return m.invoke(of);
     }
 
     private void shade() {

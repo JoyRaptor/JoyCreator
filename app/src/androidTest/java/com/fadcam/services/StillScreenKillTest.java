@@ -55,6 +55,8 @@ public class StillScreenKillTest extends StillScreenTake {
         Log.i(TAG, what + ": stopped as it should be, " + all);
         assertTrue("the take does not end", ended);
         assertFalse("another take than was meant: " + what + ", " + all, sound ? all.sounds == 0 : all.sounds > 0);
+        // the emulator's encoder makes only the first by itself; each costs room
+        if (sound) assertTrue("whole pictures are asked for though sound comes in: " + what + ", " + k, k.whole <= 2);
         assertTrue(String.format(Locale.US, "%s: of %.1f s of film a kill left %.1f s of picture", what, ran, k.to), k.to > ran - MOST_GONE);
     }
 }

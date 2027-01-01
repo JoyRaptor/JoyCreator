@@ -265,6 +265,21 @@ happened" (and "Too little", "Too far" with the mouse), and is then given up aga
 Portal and has `taught: 1`. It is kept in the phone's page (`portalTaught`), so **the other devices do not have it yet**: that needs a
 place in the engine, a file for each program beside the pads. Programs where the pointer must drag a handle of their own cannot be taught.
 
+## Changing a pad where it stands, on the phone (2026-12-31, `padbuild.js`)
+
+- Holding the pad's name or icon for 420 ms, or Customize in the home, opens it. It always goes to the whole screen; the green check goes back
+  to exactly where he was: small stays small, from the home it returns into its cell. Add opens an empty pad, for the program in front when that has
+  none yet. An empty one is not saved.
+- The pad has the size it is used in. The drawer lies over its lower part (on its side: its right part), drops away while something is moved or
+  sized, and the pad is pushed up when what is chosen would lie under it. An empty spot pushes the pad by hand.
+- Whole screen and Small are changed separately. One part keeps one job and one look in both; taken away in one it stays in the other. A small layout
+  that was only worked out is written down at the first change in it. A bar turned over in one layout becomes a part of its own there.
+- Every part is free: place and size are its own, nothing jumps into a ring. Held for 380 ms a ring, or anything in it, is taken with all around it.
+- The magnet (kept on the phone as `portalMagnet`): tap on or off, hold for Fine 4 pt and 5°, Medium 8 and 15°, Coarse 16 and 45°.
+- A part of a kind this editor does not know is a box: it is moved, sized and deleted, and its data is left alone.
+- While a finger moves something only the moved parts are shifted (CSS `translate`); they are drawn again when it lifts.
+- "More" opens the older sheet with everything else a part can do: hold, double tap, conditions, letters. The PC's page keeps the older editor.
+
 ## The editor, as the owner described it (2026-12-26)
 
 In the playable page now:

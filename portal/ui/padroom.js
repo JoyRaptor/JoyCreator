@@ -20,6 +20,8 @@
 
   let on = { id: '', name: '' }, out = null, shown = false;
   let list = [], apps = [], front = { app: '', title: '' }, unknown = 0;       // unknown: pads a newer version made
+  let bd = null;                                    // the editor where the pad stands (padbuild.js); the PC's own page has none
+  const building = () => !!bd && bd.on();
   const S = { run: null, wide: false, mode: 'use', pad: null, sel: -1, rec: null, mods: {}, sheet: '', plus: false, past: [], hint: '', layer: 0, once: 0, wedge: 0, extra: false, side: 'does', scope: 'part', kb: 'Letters', tab: {}, top: -1, next: 0, toast: null, ask: null, make: null, fan: null };
   // What was put away: ready pads he removed.
   let away = { ready: [] };
@@ -233,7 +235,7 @@
   // The programs that bring a pad up: what is open there now, and what is already on its list.
   const bringers = d => {
     const has = a => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id)), seen = new Set(), out = [];
-    for (const a of apps.concat(d.programs.map(p => ({ id: B.program(p), name: B.NAMES[B.program(p)] || p, icon: faces[B.program(p)] })), d.sites.map(s => ({ id: s, site: s, name: s })))) { const k = a.site || B.program(a.id); if (!seen.has(k)) { seen.add(k); out.push({ ...a, on: has(a) }); } }
+    for (const a of apps.concat(d.programs.map(p => ({ id: B.program(p), name: B.NAMES[B.program(p)] || p, icon: facesOf(on.id)[B.program(p)] })), d.sites.map(s => ({ id: s, site: s, name: s })))) { const k = a.site || B.program(a.id); if (!seen.has(k)) { seen.add(k); out.push({ ...a, on: has(a) }); } }
     return out;
   };
   const fromHtml = d => { const l = bringers(d).filter(a => a.on), n = l.slice(0, 4); return `<button type="button" class="from" data-act="from"><span>Comes up with</span>${n.map(a => sign(a, a.site || a.name)).join('')}${l.length > 4 ? `<b>+${l.length - 4}</b>` : l.length ? '' : '<b>nothing yet</b>'}<i>${ic('plus', 15)}</i></button>`; };
@@ -294,7 +296,7 @@
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide');
   // A page lies wide in a layout of its own when each of its parts has a place there; else it is opened like a book (sideways).
   // The small layout in the drawer, on a phone held upright.
-  const tight = d => S.mode === 'use' && innerWidth < innerHeight && broad(d);
+  const tight = d => (S.mode === 'use' || building()) && innerWidth < innerHeight && broad(d);
   const broad = d => lies(d) && d.parts.every(p => d.tabs && p.tab != null && p.tab !== tabNow(d) || p.only === 'tall' || p.wide) && d.parts.some(p => p.wide);
   const iconOf = (b, k) => (B.known(b, k) || [])[1] || '';
   // A place on a ring: the tool's picture, else its name, else a small dot where nothing lies yet.
@@ -324,12 +326,12 @@
   const cls = (d, o, p, i) => `p ${p.t} ${taught(p) ? '' : 'none'} ${o.on || p.t === 'shift' && S.layer ? 'dn' : ''} ${S.mode === 'edit' && S.sel === i ? 'sel' : ''} ${S.mode === 'edit' && S.top === i ? 'top' : ''} ${o.code && S.fell === o.code ? 'fall' : ''}`;
   const untried = d => d.parts.filter(p => p.guess && !p.tried);
   // In the small region and on a phone on its side a pad lies wide, and only while it is used: the editor shows it as it is kept.
-  const lies = d => !!d && S.mode === 'use' && !api.hub && S.wide;
+  const lies = d => !!d && !api.hub && (building() ? bd.wide() : S.mode === 'use' && S.wide);
   const spread = d => broad(d) ? p => p.wide || p : lies(d) && B.sideways(d.parts.filter(o => here(d, o))) || (p => p);
   const partsHtml = (d, every, tag = 'button', fresh = untried(d), lay = tag === 'button' ? spread(d) : p => p) => d.parts.map((o, i) => {
     const e = eff(o), q = lay(o), p = q === o ? e : { ...e, ...q };
     if (!(tag === 'span' ? !o.tab : here(d, o)) || !(every || taught(o) || o.s2 && o.s2.length)) return '';
-    return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="${cls(d, o, p, i)}" data-i="${i}" style="${place(p)};--c1:${colorOf(d, o)[0]}${o.look && o.look.color ? `;--kin:url(#kin-${X(lookOf(d, o).color)})` : ''}" aria-label="${X(label(book(d), p) || KIND[p.t] || 'Part')}">${face(d, p, o)}${S.mode === 'edit' && tag === 'button' && fresh.length < 4 && fresh.includes(o) ? '<i class="gs"></i>' : ''}</${tag}>`;
+    return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="${cls(d, o, p, i)}" data-i="${i}" style="${place(p)};--c1:${colorOf(d, o)[0]}${o.look && o.look.color ? `;--kin:url(#kin-${X(lookOf(d, o).color)})` : ''}" aria-label="${X(label(book(d), p) || KIND[p.t] || 'Part')}">${face(d, p, o)}${S.mode === 'edit' && !building() && tag === 'button' && fresh.length < 4 && fresh.includes(o) ? '<i class="gs"></i>' : ''}</${tag}>`;
   }).join('');
 
   // ---------- the page
@@ -443,14 +445,17 @@
     const ph = $('#phone'), d = cur(), typing = root.activeElement && root.activeElement.id;
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
-    const page = S.mode !== 'use' || !!api.hub;
-    S.lay = lies(d); ph.className = (S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut ? ' shut' : '') + (S.away ? ' away' : '') + (S.wait ? ' wait' : '') + (S.off ? ' off' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    const edit_ = building(), page = S.mode !== 'use' && !edit_ || !!api.hub;
+    S.lay = lies(d); ph.className = (edit_ ? 'bld' : S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut && !edit_ ? ' shut' : '') + (S.away ? ' away' : '') + (S.wait ? ' wait' : '') + (S.off && !edit_ ? ' off' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     host.style.pointerEvents = page ? 'auto' : 'none';
     if (S.mode === 'add') {
       const free = apps.filter(a => !api.hub || !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
       h = head('Add a pad', sq('cancel', ic('close'), 'Close'), free.length ? `Open on ${on.name} now:` : api.hub ? `Every program open on ${on.name} has a pad.` : `Open a program on ${on.name} to make a pad for it.`) + `<div class="grid pick">${free.map(a => `<button type="button" data-act="choose:${apps.indexOf(a)}">${sign(a, a.site || a.name)}${X(a.site || a.name)}</button>`).join('')}</div>`;
     } else if (S.mode === 'shape') {
       h = head('Choose a layout', sq('cancel', ic('close'), 'Close'), `For ${S.make.name}`) + `<div class="shapes">${shapes().map(([n], i) => `<button type="button" data-act="shape:${i}"><span class="mini" data-shape="${i}"></span>${n}</button>`).join('')}</div>`;
+    } else if (edit_) {
+      const p = d.parts[S.sel];
+      h = `${tabsHtml(d, bd.naming())}<div id="pad">${partsHtml(d, true)}</div>${S.sheet === 'from' ? fromSheet(d) : p && S.rec ? board(d, p) : p && S.sheet === 'more' ? `<button type="button" class="veil" data-act="unmore" aria-label="Close"></button>${sheetHtml(d, p)}` : ''}`;
     } else if (S.mode === 'edit') {
       const p = d.parts[S.sel];
       h = head(d.name, (S.layer ? '' : (api.hub && S.sel < 0 && (d.id || d.ready) ? sq('bin', ic('bin'), d.controller ? 'Forget this set' : 'Remove this pad', 'style="color:var(--dim)"') : '') + sq('undo', ic('undo'), 'Undo', S.past.length ? '' : 'disabled') + (d.controller ? '' : sq('plus', ic(S.plus ? 'close' : 'plus'), 'Add a part'))) + `<button type="button" class="sq tick" data-act="${S.layer ? 'layer' : 'done'}" aria-label="Done" title="Done">${ic('tick')}</button>`, S.layer ? `What ${switchName(d)} changes: tap a button and choose.` : S.hint || (d.controller && api.hub ? api.hub.line(d) : untried(d).length > 3 ? `Not tried in ${d.name} yet: try each part once.` : 'Drag to move, pull the dot to resize, tap to teach.'))
@@ -465,13 +470,14 @@
       if (S.toast) h += toastHtml();
     }
     ph.style.setProperty('--body', LV.under || 0); ph.style.setProperty('--behind', THEME.behind || '#000');
-    ph.innerHTML = h + KINS();
+    if (edit_) bd.put(ph, h + KINS()); else ph.innerHTML = h + KINS();
     S.fell = '';
     if (S.mode === 'shape') {
       const was = S.pad;
       root.querySelectorAll('.mini').forEach(e => { S.pad = { ...S.make, parts: shapes()[+e.dataset.shape][1]() }; e.innerHTML = partsHtml(S.pad, true, 'span'); e.querySelectorAll('.p').forEach(ink); });
       S.pad = was;
     } else inkAll();
+    if (edit_) bd.drawn();
     if (S.mode === 'edit' && S.sel >= 0 && S.side === 'looks' && !S.rec && !S.layer) thumbs(d, d.parts[S.sel]);
     if (typing === 'pname' || typing === 'tname') { const e = $('#' + typing); if (e) { e.focus(); e.setSelectionRange(99, 99); } }
     if (api.hub) api.hub.drawn(); else if (page !== S.page) { S.page = page; api.changed(); }
@@ -567,6 +573,67 @@
 
   // ---------- what a tap does
   const mark = () => { S.past.push(JSON.stringify(S.pad)); if (S.past.length > 60) S.past.shift(); };
+  // ---------- what the editor on the phone needs of this room (padbuild.js)
+  // What a slider, a dial or a ring can do there: {up, down} or a drag of the mouse. Only what is known for that program.
+  const RUNS = [['Size', 'brush'], ['Strength', 'bw'], ['Volume', 'speaker'], ['Time', 'clock'], ['Zoom', 'find'], ['Scroll', 'lead'], ['Rotate', 'turn'], ['Undo steps', 'undo'], ['Speed', 'next']], DRAGS = { 'Turn view': ['turn', 'right'], Move: ['move', 'middle'], Zoom: ['find', ''] };
+  function runs(d, o, n) {
+    const b = book(d), key = w => B.jobsOf(b, true).filter(j => j[1] === w).map(j => j[0]), pair = (u, v) => u.length && v.length ? { up: [u[0]], down: [v[0]] } : null;
+    if (n === 'Volume') return { up: ['media louder'], down: ['media quieter'], ...(o.t === 'vol' ? { s: ['media mute'] } : {}) };
+    if (n === 'Scroll') return { up: ['wheel:1'], down: ['wheel:-1'] };
+    if (n === 'Strength') return pair(key('Stronger'), key('Fainter'));
+    if (n === 'Rotate') return o.t === 'loop' ? PP.jobIn(b, 'Turn model') || PP.jobIn(b, 'Turn view') : null;
+    const j = PP.jobIn(b, n);
+    return j && j.up ? j : null;
+  }
+  function setRun(o, n, j) { for (const k of ['button', 'keys', 'left', 'up', 'down', 'plug', 'sec', 'needs', 'guess', 'job']) delete o[k]; if (o.t === 'vol') o.s = []; Object.assign(o, copy(j)); if (!/^(Volume|Scroll|Strength)$/.test(n)) o.job = n === 'Rotate' ? j.plug ? 'Turn model' : 'Turn view' : n; o.l = n; }
+  const isRun = (o, n, j) => n === 'Rotate' ? /^Turn/.test(o.job || '') : o.job ? o.job === n : !!(o.up && o.up[0] === j.up[0]);
+  const ANYKEYS = ['any', 'Any shortcut', 'keys'];
+  // The jobs offered for a part: [what it is, its name, its sign, whether it has it now].
+  function jobsFor(o) {
+    const d = S.pad, b = book(d);
+    if (o.t === 'btn' && !o.does) { const L = B.jobsOf(b), now = o.s.length === 1 && L.some(j => j[0] === o.s[0]) ? o.s[0] : ''; return (now || !o.s.length ? [] : [['', label(b, o) || 'Keys', signOf(d, o, o) || 'keys', 1]]).concat(L.map(([s, n, i]) => [s, n, i, s === now]), [ANYKEYS]); }
+    if (o.t === 'mod') return Object.entries(MODKEY).map(([k, n]) => [k, n, k === 'shift' ? 'shift' : '', o.keys === k]).concat([[...ANYKEYS, !o.keys]]);
+    if (o.t === 'scr') return PP.SCRUBS.filter(r => r[0] === 'Any shortcut' || PP.jobIn(b, r[0])).map(r => [r[0], r[0], r[1], (o.job || '') === r[0]]);
+    if (/^(bar|hbar|half|dial|loop|vol|word)$/.test(o.t)) return RUNS.map(([n, i]) => [n, i, runs(d, o, n)]).filter(r => r[2]).map(([n, i, j]) => [n, n, i, isRun(o, n, j)]).concat([ANYKEYS]);
+    if (o.t === 'ball') return Object.entries(DRAGS).filter(([n]) => (PP.jobIn(b, n) || {}).button || !b && DRAGS[n][1]).map(([n, [i]]) => [n, n, i, (o.job || 'Turn view') === n]);
+    if (o.t === 'stick' || o.t === 'cross') return Object.keys(SETS).filter(k => k !== 'mouse' || o.t === 'stick').map(k => [k, SETS[k][0], k === 'mouse' ? 'mouse' : 'keys', setOf(o) === k]);
+    return [];
+  }
+  function setJob(id) {
+    const d = S.pad, o = d.parts[S.sel], b = book(d);
+    if (!o || id === '') return;
+    if (o.t === 'mod') act.mod(id); else if (o.t === 'scr') act.job(id); else if (id === 'any') { act.rec(o.t === 'btn' ? 's' : 'up'); S.rec.fresh = 1; } else if (o.t === 'stick' || o.t === 'cross') act.set(id); else {
+      mark();
+      if (o.t === 'btn') { for (const k of ['l', 'ic', 'mode', 'opens', 'role', 'more', 'needs', 'guess', 'rep', 'turns', 'at', 'when', 'times', 'every', 'hold', 'dbl']) delete o[k]; o.s = [id]; if (/^ctrl\+(shift\+)?z$/.test(id)) o.rep = 8; }
+      else if (o.t === 'ball') { if (!PP.setJob(o, b, id)) o.button = DRAGS[id][1]; } else setRun(o, id, runs(d, o, id));
+    }
+    draw();
+  }
+  function firstJob(o, n) {
+    const d = S.pad, b = book(d);
+    if (o.t === 'scr') { if (!PP.setJob(o, b, n)) PP.setJob(o, b, 'Zoom'); } else if (o.t === 'ball') { if (!PP.setJob(o, b, n)) o.button = 'right'; } else if (o.t === 'stick') { o.mouse = 1; o.l = 'Mouse'; } else if (o.t === 'cross') DIRS.forEach((k, i) => { o[k] = [SETS.arrows[i + 1]]; });
+    else if (n) { const m = [n, o.t === 'loop' ? 'Scroll' : 'Volume'].find(m => runs(d, o, m)); setRun(o, m, runs(d, o, m)); }
+  }
+  // A part drawn small, for the drawer.
+  function sample(cv, o, w, h) {
+    const c = canvas(cv, w, h, 5), l = lookOf(S.pad, o), was = small;
+    if (o.look && o.look.style && o.t === 'btn') l.style = o.look.style;
+    small = 'archivo';
+    dressed(l, STYLE[o.t], T_ => o.t === 'touch' ? pad(c, o.look && o.look.style || 'outline', 2, 2, w - 4, h - 4, 0) : PP.part(c, { C: colorOf(S.pad, o.look ? o : { ...o, look: {} }), own: null, shape: l.shape, fin: T_.finish, style: l.style, name: o.l || '', ic: o.ic || '', hot: 0, on: 0 }, { ...o, v: o.v == null ? .6 : o.v, a: -.9, dx: o.t === 'stick' ? .5 : 0, dy: o.t === 'stick' ? -.4 : 0 }, 0, 0, w, h));
+    small = was;
+  }
+  const lend = () => ({
+    S, $, act, B, X, ic, root, mark, draw, ink, settle: settleParts, bringers, sign, still: () => still.matches, jobs: jobsFor, job: setJob, jobOf: firstJob, sample,
+    placed: p => bd.wide() && p.wide || p, here: p => here(S.pad, p), look: o => lookOf(S.pad, o), corner: o => cornerOf(S.pad, o), face: o => face(S.pad, o), tab: () => tabNow(S.pad),
+    colors: () => Object.keys(CAT.color.o), colorName: c => CAT.color.o[c], tint: c => colorOf(S.pad, c ? { look: { color: c } } : {}), giz: o => window.PadHandle.draw(ANY(), undefined, lookGiz(S.pad, o)),
+    cornered(cv, kind, w, h) { const c = canvas(cv, w, h, 5); dressed(lookOf(S.pad, { t: 'btn' }), 'finish', () => cornerBtn(c, kind, 'double', 0, kind === 'hug' ? 4 : 8, 3, { x: kind === 'hug' ? 60 : 70, y: kind === 'hug' ? 59 : 65, R: 44, in: -999 }, {})); },
+    lay() { draw(); api.changed(); },
+    // The small layout was only worked out from the large one: it is written down, so that it can be changed by itself.
+    widen() { const d = S.pad; if (broad(d)) return; const q = spread(d); for (const p of d.parts.filter(p => here(d, p))) { const v = q(p); p.wide = { x: v.x, y: v.y, w: v.w, h: v.h }; if (p.fit) p.fitw = p.fit; delete p.only; } },
+    // A bar that is turned over in one layout stays as it is in the other: it is two parts from then on.
+    apart(o) { const w = bd.wide(); if (w ? o.only === 'wide' : !o.wide || o.only === 'tall') return; const c = copy(o); if (w) { c.only = 'tall'; o.only = 'wide'; delete c.wide; delete c.fitw; } else { c.only = 'wide'; o.only = 'tall'; delete o.wide; delete o.fitw; } S.pad.parts.push(c); }
+  });
+  function build(d, small) { begin(d); if (!bd) bd = window.PadBuild.room(lend()); bd.open(small); api.editing(true, d); draw(); }
   function begin(d, hint = '') { letgo(); S.pad = settled(d); S.before = JSON.stringify(B.toPad(S.pad)); Object.assign(S, { layer: 0, top: -1, mode: 'edit', sel: -1, past: [], plus: false, hint, sheet: '', rec: null, side: 'does' }); }
   const act = {
     up() { if (!api.up()) api.left(); }, orb() { letgo(); api.orb(); },
@@ -576,7 +643,10 @@
       const d = S.pad, a = bringers(d)[+i], k = a.site ? 'sites' : 'programs';
       if (!a.on && d[k].length >= 8) return;
       mark();
-      d[k] = a.on ? d[k].filter(v => a.site ? v !== a.site : B.program(v) !== B.program(a.id)) : d[k].concat(a.site || B.program(a.id));
+      const r = building() && !a.on && !d.parts.length && !d.id && !d.ready && B.program(a.id);
+      if (building() && !a.on && d.name === 'New pad') d.name = (a.site || a.name || a.id).slice(0, 40);
+      if (r && B.READY[r] && !a.site) Object.assign(d, settled(B.ready(r)), { ready: undefined });
+      else d[k] = a.on ? d[k].filter(v => a.site ? v !== a.site : B.program(v) !== B.program(a.id)) : d[k].concat(a.site || B.program(a.id));
     },
     add() { S.sheet = ''; S.mode = 'add'; look4(); }, cancel() { S.mode = 'use'; S.make = null; },
     choose(i) {
@@ -586,7 +656,8 @@
     },
     shape(i) { const [n, f] = shapes()[+i], k = n.startsWith('Ready') && B.ready(book(S.make)); begin(k || { ...S.make, parts: f() }); S.before = ''; S.make = null; },
     async done() {
-      const d = S.pad;
+      const d = S.pad, here_ = building(), again = m => { const was = S.before; build(d); S.before = was; bd.note(m); };
+      if (here_) { bd.close(); S.mode = 'use'; api.editing(false, d); if (!d.id && !d.ready && !d.parts.length) { S.sheet = ''; S.rec = null; return; } }
       S.sheet = '';
       S.layer = 0; S.rec = null; S.sel = -1;
       if (d.tabs) {                                // an empty tab goes away by itself
@@ -602,7 +673,7 @@
       const key = keyOf(d), save = async e => { await store(e); draw(); };
       if (d.id) list = list.map(e => e.id === d.id ? d : e); else if (d.ready) ready = ready.map(e => keyOf(e) === key ? d : e);
       try { await save(d); } catch (x) {
-        if (x.pad) { const newer = B.fromPad(x.pad); if (newer) list = list.map(e => e.id === newer.id ? newer : e); toast(x.message, 'Keep mine', () => { save({ ...d, version: newer ? newer.version : d.version }).catch(bad); }); } else { S.mode = 'edit'; S.pad = d; S.hint = x.message; draw(); }
+        if (x.pad) { const newer = B.fromPad(x.pad); if (newer) list = list.map(e => e.id === newer.id ? newer : e); toast(x.message, 'Keep mine', () => { save({ ...d, version: newer ? newer.version : d.version }).catch(bad); }); } else if (here_) again(x.message); else { S.mode = 'edit'; S.pad = d; S.hint = x.message; draw(); }
       }
     },
     undo() { if (S.past.length) S.pad = JSON.parse(S.past.pop()); S.sel = -1; },
@@ -624,7 +695,8 @@
       if (t === 'btn') act.rec('s');
     },
     newtab() { const d = S.pad; if (d.tabs && d.tabs.length >= 8) { S.hint = 'A pad has room for 8 tabs.'; S.plus = false; return; } mark(); if (!d.tabs) { d.tabs = ['Tab 1']; d.parts.forEach(p => { p.tab = 0; }); } d.tabs.push(`Tab ${d.tabs.length + 1}`); S.tab[keyOf(d)] = d.tabs.length - 1; S.plus = false; },
-    tab(i) { S.layer = 0; S.tab[keyOf(cur())] = +i; S.sel = -1; S.rec = null; }, side(k) { S.side = k; }, scope(k) { S.scope = k; }, group(...g) { S.kb = g.join(':'); },
+    unmore() { S.sheet = ''; },
+    tab(i) { if (building()) bd.name(+i === tabNow(S.pad) && !bd.naming()); S.layer = 0; S.tab[keyOf(cur())] = +i; S.sel = -1; S.rec = null; }, side(k) { S.side = k; }, scope(k) { S.scope = k; }, group(...g) { S.kb = g.join(':'); },
     corner() { mark(); const o = S.pad.parts[S.sel], on_ = o.look && o.look.shape === 'corner'; o.look = o.look || {}; if (on_) delete o.look.shape; else o.look.shape = 'corner'; },
     look(k, v) {
       mark();
@@ -638,7 +710,7 @@
       }
     },
     just() { pressed(B.MODS.filter(m => S.mods[m]).join('+')); },
-    unsel() { S.sel = -1; S.rec = null; },
+    unsel() { S.sel = -1; S.rec = null; if (S.sheet === 'more') S.sheet = ''; },
     drop() { mark(); S.pad.parts.splice(S.sel, 1); act.unsel(); },
     rec(k) { if (k.startsWith('giz-') && !S.pad.plug) act.teach(); S.rec = { k }; S.mods = {}; if (root.activeElement) root.activeElement.blur(); }, norec() { if (S.rec && S.rec.hear) portal.cmd('key_listen_stop', { to: on.id }).catch(() => { /* it ends by itself */ }); S.rec = null; },
     // The keys may also be pressed where they will be used.
@@ -724,7 +796,9 @@
   function pressed(s) {
     if (!S.rec) return;
     mark();
-    const p = S.pad.parts[S.sel];
+    const p = S.pad.parts[S.sel], fresh = S.rec.fresh;
+    // Chosen in the drawer: these keys in place of what it did.
+    if (fresh) { for (const k of ['button', 'keys', 'left', 'plug', 'sec', 'mode', 'opens', 'role', 'more']) delete p[k]; if (p.t === 'btn') { p.s = []; delete p.l; delete p.ic; delete p.rep; } else { p.up = []; p.down = []; p.job = 'Any shortcut'; delete p.l; } }
     listOf(p, S.rec.k).push(s);
     delete p.needs;
     // Both ways of a slide are asked for, one after the other. It is called what its first key does.
@@ -753,11 +827,11 @@
     if (n !== 'saw' && S.trial) endTrial();
     if (!['rec', 'group', 'just', 'hear'].includes(n)) act.norec();
     if (S.toast && n !== 'back' && n !== 'remove') S.toast = null;
-    (act[n] || api.hub.act[n])(...a);
-    draw();
+    if ((act[n] || api.hub.act[n])(...a) !== false) draw();
   }
   let named = null;
   root.addEventListener('focusin', e => { if (e.target.id === 'pname' || e.target.id === 'tname') named = null; });
+  root.addEventListener('focusout', e => { if (e.target.id === 'tname' && building() && bd.naming()) { bd.name(0); setTimeout(() => { if (building()) draw(); }, 60); } });
   root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
   root.addEventListener('input', e => {
     const t = e.target.value.trim(), d = S.pad;
@@ -1065,6 +1139,7 @@
 
   root.addEventListener('pointerdown', e => {
     e.stopPropagation();
+    if (building()) { bd.down(e); return; }
     const pad = $('#pad'), el = e.target.closest('#pad .p');
     if (S.mode === 'edit') {
       if (!el) { if (e.target.id === 'pad' && S.sel >= 0) { act.unsel(); draw(); } return; }
@@ -1104,6 +1179,7 @@
   });
   root.addEventListener('pointermove', e => {
     e.stopPropagation();
+    if (building()) { bd.move(e); return; }
     const q = at[e.pointerId];
     if (!q) return;
     if (q.use) api.light('move', e);
@@ -1137,6 +1213,7 @@
     if (p.t === 'stick') { const R = q.b.width / 2, m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (!p.mouse) lean(q, q.u, q.v); }
   });
   function lift(e) {
+    if (building() && e.clientX != null) { bd.up(e); return; }
     const q = at[e.pointerId], up = e.type === 'pointerup';
     if (!q) return;
     delete at[e.pointerId];
@@ -1182,7 +1259,9 @@
   const api = window.PadRoom = {
     left() {}, orb() {}, first: null,
     // controls.js: something about the pads is not as it was.
-    changed() {}, became() {}, light() {},
+    changed() {}, became() {},
+    // controls.js: a pad begins to be changed where it stands, or that is over.
+    editing() {}, light() {},
     // live.js: how loud the computer is, 0 to 1, and [where, how long] for the player of a pad; null when it did not say.
     volume: () => null, time: () => null,
     heard() { if (shown && S.mode === 'use' && S.run && !S.shut) { const d = cur(); if (d) { all4(el => { const p = d.parts[+el.dataset.i]; if (p && (SOUNDS(p) || p.job === 'Time') && !Object.values(at).some(q => q.el === el)) ink(el); }); tell(d); } } },
@@ -1218,9 +1297,9 @@
       const st = $('#phone').style, as_ = [b.join(), tabs.join(), wide].join('|');
       st.setProperty('--z', z.toFixed(3)); st.setProperty('--dx', dx.toFixed(1) + 'px'); st.setProperty('--dy', dy.toFixed(1) + 'px'); st.setProperty('--a', a.toFixed(3));
       if (as_ === S.seat) return;
-      S.seat = as_;
+      S.seat = as_; S.seated = b;
       ['--x', '--y', '--w', '--h'].forEach((k, i) => st.setProperty(k, b[i].toFixed(1) + 'px')); ['--tx', '--ty', '--tw'].forEach((k, i) => st.setProperty(k, tabs[i].toFixed(1) + 'px'));
-      if (S.wide !== wide) { S.wide = wide; if (S.mode === 'use' && S.run) { drop(); letgo(); draw(); } } else if (S.mode === 'use') inkAll();
+      if (building()) { S.wide = wide; draw(); } else if (S.wide !== wide) { S.wide = wide; if (S.mode === 'use' && S.run) { drop(); letgo(); draw(); } } else if (S.mode === 'use') inkAll();
     },
     // The app is going away or another screen comes: what is being changed is kept, nothing stays held.
     hide() { if (!shown) return; drop(); letgo(); if (S.mode === 'edit') act.done(); S.mode = 'use'; S.ask = null; S.toast = null; shown = false; host.style.display = 'none'; },
@@ -1235,23 +1314,28 @@
     },
     shown: () => shown, face: pictured, toast,
     // A whole page of its own: the editor, or choosing a program or a layout.
-    page: () => shown && S.mode !== 'use',
+    page: () => shown && S.mode !== 'use' && !building(),
+    // The one that is changed now where it stands: whether in its small layout, and its new name.
+    building: () => building() ? { small: bd.small() } : null, named(n) { mark(); S.pad.name = n; draw(); api.changed(); },
     busy: () => !!(S.ask || S.sheet), fingers: () => fingers, cur, best: follow, keyOf, front_: () => front, frontName: () => front.app ? frontName() : '', bad,
     colors: d => colorOf(d, {}), unknown: () => unknown, icon: iconOf_,
     // From the home: a new one, for the program in front or for one to be chosen; changing one; its name; its place.
-    add(now) { if (now && front.app && !self()) act.choose(); else act.add(); draw(); },
-    edit(d) { begin(d); draw(); },
+    add(now) {
+      if (!api.hub) { const a = front.app && !self() && !follow() && (now || !list.some(d => d.programs.some(p => B.program(p) === B.program(front.app)))) ? apps.find(a => a.front && a.site) || { id: B.program(front.app), name: frontName(), site: '' } : null; build({ name: a ? (a.site || a.name || a.id).slice(0, 40) : 'New pad', programs: a && !a.site ? [B.program(a.id)] : [], sites: a && a.site ? [a.site] : [], title: [], tabs: null, look: {}, parts: [] }); S.before = ''; look4(); return; }
+      if (now && front.app && !self()) act.choose(); else act.add(); draw();
+    },
+    edit(d, small) { if (api.hub) { begin(d); draw(); } else build(d, small); },
     rename(d, name) { const e = { ...copy(d), name }; if (d.id) list = list.map(q => q === d ? e : q); else ready = ready.map(q => q === d ? e : q); api.changed(); return store(e).catch(x => { if (d.id) list = list.map(q => q === e ? d : q); settle(); bad(x); }); },
     move(d, to) { keep('portalPadOrder', order = B.moved(order, all().map(keyOf), keyOf(d), to)); api.changed(); },
     // One level up inside this room; false when there is none.
     up() {
       if (!shown) return false;
-      if (S.ask) S.ask = null; else if (S.rec) act.norec(); else if (S.sheet) S.sheet = ''; else if (S.mode === 'add' || S.mode === 'shape') act.cancel();
+      if (S.ask) S.ask = null; else if (S.rec) act.norec(); else if (S.sheet) S.sheet = ''; else if (building()) { if (bd.back()) return true; act.done(); } else if (S.mode === 'add' || S.mode === 'shape') act.cancel();
       else if (S.mode === 'edit') { if (S.sel >= 0) act.unsel(); else if (S.plus) S.plus = false; else if (S.layer) act.layer(); else act.done(); } else return false;
       draw();
       return true;
     },
-    resize() { if (shown) inkAll(); }, S, list: all,
+    resize() { if (!shown) return; inkAll(); if (building()) bd.aimed(); }, S, list: all,
     // For the PC's own page (portal/windows/ui/hub.js), which sets `hub`.
     hub: null, draw, begin, pressed, remove: d => act.remove(d), apps: () => apps, cross, sign: d => sign(appOf(d), d.name),
     // A press on the controller that is being taught: a new part comes onto the canvas, a known one lights up.

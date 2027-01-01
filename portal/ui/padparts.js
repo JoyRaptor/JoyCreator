@@ -361,6 +361,6 @@ function apart(d, ring_) {
   return { ...d, parts: parts.concat(more), stale: 1 };
 }
 
-const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
+const api = { NEW, HOL, isC, isRound, nest, stand, bake, room, edgeOf, bandOf, halfG, halfM, loopG, MID, part, KEY, SCRUBS, JOBS, jobIn, setJob, apart, rolled, spun, turned, made, turns, clicksOf, notch, pick, roundR };
 if (typeof module === 'object' && module.exports) module.exports = api; else root.PadParts = api;
 })(typeof window === 'undefined' ? globalThis : window);

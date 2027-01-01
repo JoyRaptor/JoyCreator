@@ -457,6 +457,8 @@
   const MODS = ['ctrl', 'shift', 'alt', 'win', 'rctrl', 'rshift', 'ralt', 'rwin'];
 
   const known = (book, s) => (BOOK[book] || {})[s] || ALL[s] || null;
+  // What a button can be given in a program, and what every one of them knows: [step, name, icon]. `all`: those without a picture too.
+  const jobsOf = (book, all) => { const own = Object.entries(BOOK[book] || {}), seen = new Set(own.map(e => e[1][0])); return own.concat(Object.entries(ALL).filter(([s, n]) => !seen.has(n[0]) && !(BOOK[book] || {})[s])).filter(e => all || e[1][1]).map(([s, [n, i]]) => [s, n, i || '']); };
   const chord = s => s.split('+').map(k => SIGN[k] || k.toUpperCase()).join(' ');
   function keysOf(s) {
     const [, kind, rest] = /^(text|wheel|pause|hold):([^]*)$/.exec(s) || [];
@@ -467,7 +469,7 @@
     return n ? n[0] : kind === 'text' ? rest : kind === 'pause' ? rest + ' ms' : kind === 'wheel' ? (rest > 0 ? 'Up ' : 'Down ') + Math.abs(rest) : keysOf(s);
   }
 
-  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, keysOf, nameOf };
+  const api = { standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

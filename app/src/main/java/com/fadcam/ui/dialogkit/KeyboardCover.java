@@ -43,6 +43,7 @@ final class KeyboardCover {
             rest[0] = Math.max(rest[0], window[1]);
             measuredAt[0] = window[1];
             int px = DialogGeometry.coveredPx(at[1], window[1], rest[0], view.getHeight(), seen.bottom);
+            px = com.fadcam.ui.window.SameBars.covered(view, px);
             if (px == last[0]) return;
             last[0] = px;
             sink.covered(px);

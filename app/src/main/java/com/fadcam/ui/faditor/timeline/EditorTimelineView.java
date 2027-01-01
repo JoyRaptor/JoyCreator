@@ -3385,6 +3385,7 @@ public class EditorTimelineView extends View {
         // Keep the minimap loading meters animating while anything is mid-load —
         // throttled repaint that stops itself once every meter reads complete.
         if (minimapMetersAnimating) postInvalidateDelayed(120);
+        else if (minimapSoundRead) postInvalidateDelayed(700);   // it creeps; drawing it oftener takes the time from the reading
 
         if (assetDragActive) {
             drawAssetDragPreview(canvas, w);
@@ -4179,6 +4180,8 @@ public class EditorTimelineView extends View {
      */
     /** True during a draw pass iff some minimap meter is mid-load (drives the pulse). */
     private boolean minimapMetersAnimating = false;
+    /** Only the bar of the sound being read has to be kept up. */
+    private boolean minimapSoundRead = false;
 
     /**
      * Per-segment transcription progress, 0..1, or a NEGATIVE value for indeterminate
@@ -4342,6 +4345,7 @@ public class EditorTimelineView extends View {
 
     private void drawMinimap(Canvas canvas, int viewW) {
         minimapMetersAnimating = false;
+        minimapSoundRead = false;
         if (!minimapShows()) return;
         final long spanMs = drawnSpanMs();
         float margin = 8f * density;
@@ -4408,7 +4412,7 @@ public class EditorTimelineView extends View {
                     minimapBlockPaint.setColor(Studio.ARMED);
                     float bw = Math.max(0f, (Math.max(x0 + 1, x1 - gap) - x0) * ap);
                     canvas.drawRect(x0, bot - 2f * density, x0 + bw, bot, minimapBlockPaint);
-                    minimapMetersAnimating = true;
+                    minimapSoundRead = true;
                 }
             }
 

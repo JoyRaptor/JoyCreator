@@ -34,6 +34,8 @@ import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.tools.ObjectDrawer;
 import com.fadcam.ui.faditor.undo.UndoManager;
 
+import cc.joycreator.fingers.FingerTime;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
@@ -154,6 +156,7 @@ final class StateWalkMaskHand implements AutoCloseable {
 
     /** Out by Studio's own button at the top, and in again. */
     void leaveAndReopen() {
+        try { AtTheTap.tell(look, a, a.findViewById(R.id.btn_close)); } catch (Exception e) { look.info("who gets the tap could not be told: " + e); }
         look.tap(a.findViewById(R.id.btn_close));
         for (int i = 0; i < 40 && !a.isFinishing(); i++) Look.sleep(100);
         if (!a.isFinishing()) throw new AssertionError("the button at the top did not leave Studio");
@@ -186,11 +189,29 @@ final class StateWalkMaskHand implements AutoCloseable {
     /** 60 ms of finger by the events' own times, not waiting for the app between them: a slow emulator makes a hold of that. */
     void touchPicture(float x, float y) {
         Rect c = canvas();
+        FingerTime told = new FingerTime("picture tap");
+        touchAt(c, SystemClock.uptimeMillis() - 60, x, y, told);
+        told.done();
+    }
+
+    /** Two of them, the second finger down 90 ms after the first went up, by their own times too. */
+    void touchPictureTwice(float x, float y) {
+        Rect c = canvas();
+        FingerTime told = new FingerTime("picture double tap");
         long t = SystemClock.uptimeMillis() - 60;
+        touchAt(c, t, x, y, told);
+        Look.sleep(Math.max(0, t + 210 - SystemClock.uptimeMillis()));
+        touchAt(c, t + 150, x, y, told);
+        told.done();
+    }
+
+    /** Both sent when the finger is up already, so the press is told as sent 60 ms late. */
+    private static void touchAt(Rect c, long t, float x, float y, FingerTime told) {
         for (int i = 0; i < 2; i++) {
             MotionEvent e = MotionEvent.obtain(t, t + 60 * i, i == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP,
                     c.left + x * c.width(), c.top + y * c.height(), 0);
             e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            told.sending(e);
             Look.ins().getUiAutomation().injectInputEvent(e, false);
             e.recycle();
         }
@@ -230,8 +251,8 @@ final class StateWalkMaskHand implements AutoCloseable {
     void maskTab(String object, float x, float y, boolean video) throws Exception {
         choose(object, x, y);
         Look.sleep(1500);
-        touchPicture(x, y);
-        if (video) { Look.sleep(90); touchPicture(x, y); }
+        if (video) touchPictureTwice(x, y);
+        else touchPicture(x, y);
         for (int i = 0; i < 40 && !drawerUp(); i++) Look.sleep(200);
         if (!drawerUp()) { look.shot("no-drawer"); throw new AssertionError("its drawer did not open"); }
         Look.sleep(900);

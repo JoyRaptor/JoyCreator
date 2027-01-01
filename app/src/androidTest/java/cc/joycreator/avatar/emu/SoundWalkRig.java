@@ -27,7 +27,10 @@ import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
+import cc.joycreator.fingers.FingerTime;
+
 import com.fadcam.R;
+import com.fadcam.looks.StateWalkFilmMaker;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.export.ExportService;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -35,7 +38,6 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.SolidColourFile;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
@@ -168,10 +170,18 @@ final class SoundWalkRig {
 
     // ── the project ─────────────────────────────────────────────────────────────────────────────────────────────
 
+    /**
+     * A silent film of 8 s, its block going to and fro 48 pixels a picture: orange, or blue and the other way. Painted, not drawn through
+     * the graphics chip: that left the first two pictures black in the file, and Studio was taken for black after opening (STU-openblack).
+     */
+    static void film(File to, boolean blue) throws Exception {
+        StateWalkFilmMaker.make(to, FPS, 8 * FPS, blue, i -> { int d = i * 48 % 880; return Math.min(d, 880 - d) / 2; });
+    }
+
     FaditorProject project() throws Exception {
         FaditorProject p = new FaditorProject("TEST sound walk " + walk);
         File film = new File(app.getFilesDir(), "TEST_walk_film.mp4");
-        if (!film.exists()) MotionFootageTransitionTest.filmBouncing(film, FPS, 8 * FPS, 0, 240 / FPS);
+        if (!film.exists()) film(film, false);
         for (int i = 0; i < 2; i++) {
             Clip c = new Clip(Uri.fromFile(film), 8000);
             c.setOutPointMs(4000 * (i + 1));
@@ -301,7 +311,32 @@ final class SoundWalkRig {
         check(until(20_000, () -> was.isFinishing() || was.isDestroyed()), "Close leaves the editor");
         Emu.sleep(2000);
         start();
+        double lit = pictureLit();
+        for (int i = 0; i < 10 && lit <= 0.5; i++) { Emu.sleep(500); lit = pictureLit(); }
         shot("reopened");
+        check(lit > 0.5, "opened again, the preview shows the film at its start: " + Math.round(lit * 100) + "% of it is not black");
+    }
+
+    /** The share of the preview's picture that is not black; a film at half its opacity still counts. (STU-openblack) */
+    private double pictureLit() throws Exception {
+        Rect c = ui(() -> {
+            View layer = (View) get(a, "overlayLayer");
+            Method m = FaditorEditorActivity.class.getDeclaredMethod("computeCanvasRect");
+            m.setAccessible(true);
+            RectF r = (RectF) m.invoke(a);
+            int[] at = new int[2];
+            layer.getLocationOnScreen(at);
+            return new Rect(at[0] + Math.round(r.left), at[1] + Math.round(r.top), at[0] + Math.round(r.right), at[1] + Math.round(r.bottom));
+        });
+        Bitmap screen = Emu.screen();
+        if (screen == null || !c.intersect(0, 0, screen.getWidth(), screen.getHeight())) return 0;
+        Bitmap b = Bitmap.createScaledBitmap(Bitmap.createBitmap(screen.copy(Bitmap.Config.ARGB_8888, false), c.left, c.top, c.width(), c.height()), 96, 54, true);
+        int lit = 0;
+        for (int x = 0; x < 96; x++) for (int y = 0; y < 54; y++) {
+            int p = b.getPixel(x, y);
+            if (Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p))) > 16) lit++;
+        }
+        return lit / (96.0 * 54);
     }
 
     /** Opens the walk's project again after it was left. */
@@ -415,9 +450,12 @@ final class SoundWalkRig {
 
     void tap(String what) throws Exception { tap(see(what, 8000)); }
 
-    private static void send(long downAt, int action, float x, float y, boolean wait) {
-        MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
+    private static void send(long downAt, int action, float x, float y, boolean wait) { send(downAt, SystemClock.uptimeMillis(), action, x, y, wait, null); }
+
+    private static void send(long downAt, long at, int action, float x, float y, boolean wait, FingerTime told) {
+        MotionEvent e = MotionEvent.obtain(downAt, at, action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        if (told != null) told.sending(e);
         Emu.ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
@@ -429,15 +467,26 @@ final class SoundWalkRig {
         send(t, MotionEvent.ACTION_UP, x, y, true);
     }
 
-    /** Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. */
+    /**
+     * Two taps as close together as a finger makes them; waiting for the app in between would make them two single ones. Each touch bears
+     * the finger's own time: on a busy tablet the test itself got round to the second lift so late that the two were over 320 ms apart.
+     */
     static void doubleTapAt(float x, float y) {
-        for (int i = 0; i < 2; i++) {
-            long t = SystemClock.uptimeMillis();
-            send(t, MotionEvent.ACTION_DOWN, x, y, false);
-            SystemClock.sleep(50);
-            send(t, MotionEvent.ACTION_UP, x, y, false);
-            SystemClock.sleep(80);
+        FingerTime told = new FingerTime("SoundWalkRig double tap");
+        long first = SystemClock.uptimeMillis();
+        for (long t = first; t <= first + 130; t += 130) {
+            until(t);
+            send(t, t, MotionEvent.ACTION_DOWN, x, y, false, told);
+            until(t + 50);
+            send(t, t + 50, MotionEvent.ACTION_UP, x, y, false, told);
         }
+        told.done();
+        SystemClock.sleep(80);
+    }
+
+    private static void until(long at) {
+        long left = at - SystemClock.uptimeMillis();
+        if (left > 0) SystemClock.sleep(left);
     }
 
     /** Words put into the text field a touch has opened, and OK. */

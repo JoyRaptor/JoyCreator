@@ -547,7 +547,7 @@ public final class ComicPage extends FrameLayout {
 
     /** Nobody is on the way into a room or out of one. */
     @androidx.annotation.VisibleForTesting
-    boolean still() { return into < 0; }
+    boolean home() { return into < 0; }
 
     /** Where a corner's mark stands, in px: for tests that press it. */
     @androidx.annotation.VisibleForTesting

@@ -276,7 +276,7 @@ public class ComicPageTest {
         boolean[] is = new boolean[1];
         for (int i = 0; i < 200 && !is[0]; i++) {
             SystemClock.sleep(100);
-            ins.runOnMainSync(() -> is[0] = page.still());
+            ins.runOnMainSync(() -> is[0] = page.home());
         }
         assertTrue("it never came back", is[0]);
         SystemClock.sleep(300);

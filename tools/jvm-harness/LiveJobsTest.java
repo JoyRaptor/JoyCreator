@@ -96,6 +96,37 @@ public class LiveJobsTest {
         r.start(Kind.RECORDING, 6000); r.notKept(Kind.RECORDING);
         check("the next take is left alone", r.isLive(Kind.RECORDING));
 
+        // CAP-savedtoosoon: a take whose film is still being closed is not called saved
+        LiveJobs f = new LiveJobs();
+        f.start(Kind.RECORDING, 0);
+        Object one = f.saving(Kind.RECORDING);
+        check("nothing is shown while the film is closed", f.lead(1000) == null && f.runningCount() == 0 && !f.isLive(Kind.RECORDING));
+        f.stopped(Kind.RECORDING, true, 1000); f.finish(Kind.RECORDING, 1000); f.stopped(Kind.RECORDING, false, 1000); f.notKept(Kind.RECORDING);
+        check("nobody else ends the saving", f.lead(1001) == null);
+        f.closed(Kind.RECORDING, one, true, 9000);
+        check("saved once it is closed", f.lead(9001).state == LiveJobs.State.DONE);
+
+        f.start(Kind.RECORDING, 10000); one = f.saving(Kind.RECORDING);
+        f.start(Kind.RECORDING, 12000);
+        check("a take begun meanwhile has its own time", f.lead(12001).state == LiveJobs.State.RUNNING && f.lead(12001).sinceMs == 12000);
+        f.closed(Kind.RECORDING, one, true, 13000);
+        check("the older film says nothing over it", f.lead(13001).state == LiveJobs.State.RUNNING);
+
+        one = f.saving(Kind.RECORDING);
+        f.start(Kind.RECORDING, 14000);
+        Object two = f.saving(Kind.RECORDING);
+        f.closed(Kind.RECORDING, two, true, 15000);
+        check("not saved while the older one is open", f.lead(15001) == null);
+        f.closed(Kind.RECORDING, one, true, 16000);
+        check("saved when both are closed", f.lead(16001).state == LiveJobs.State.DONE);
+
+        f.start(Kind.RECORDING, 20000); one = f.saving(Kind.RECORDING);
+        f.start(Kind.RECORDING, 21000); two = f.saving(Kind.RECORDING);
+        f.closed(Kind.RECORDING, one, false, 22000); f.closed(Kind.RECORDING, two, true, 23000);
+        check("one of two is not certain: not called saved", f.lead(23001) == null);
+        f.start(Kind.RECORDING, 30000); one = f.saving(Kind.RECORDING); f.closed(Kind.RECORDING, one, true, 31000);
+        check("and the next take is its own", f.lead(31001).state == LiveJobs.State.DONE);
+
         System.out.println(bad == 0 ? "ALL PASS" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

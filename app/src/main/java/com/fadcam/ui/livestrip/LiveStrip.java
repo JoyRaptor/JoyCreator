@@ -116,14 +116,14 @@ public final class LiveStrip {
     };
 
     /** A late joiner (the app reopened mid-take) learns the state from the service's reply. */
-    private static void onCameraState(Intent i, long now) {
+    private void onCameraState(Intent i, long now) {
         Object s = i.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
         if (s == RecordingState.IN_PROGRESS) JOBS.start(LiveJobs.Kind.RECORDING, now);
         else if (s == RecordingState.PAUSED) {
             JOBS.start(LiveJobs.Kind.RECORDING, now);
             JOBS.pause(LiveJobs.Kind.RECORDING);
-        } else if (s == RecordingState.NONE) {
-            JOBS.finish(LiveJobs.Kind.RECORDING, now);
+        } else if (s == RecordingState.NONE && !com.fadcam.SharedPreferencesManager.getInstance(context).isScreenRecordingInProgress()) {
+            JOBS.stopped(LiveJobs.Kind.RECORDING, false, now);      // nothing films; only who closed a film calls it saved
         }
     }
 

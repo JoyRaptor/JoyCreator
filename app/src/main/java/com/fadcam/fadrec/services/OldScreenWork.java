@@ -10,7 +10,6 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
@@ -71,9 +70,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     @Override public void over() { onDestroy(); }
 
-    private void stopSelf() { host.stopSelf(); }
-
-    private void stopForeground(int how) { host.stopForeground(how); }
+    private void stopSelf() { host.letGo(); }
 
     private void startForeground(int id, Notification n) { host.startForeground(id, n); }
 
@@ -310,7 +307,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         releasePreviewOnlyVirtualDisplay();
         if (recordingState == ScreenRecordingState.NONE) {
             releaseProjectionIfIdle();
-            stopForeground(Service.STOP_FOREGROUND_REMOVE);
             stopSelf();
         } else {
             handleQueryRecordingState();
@@ -446,7 +442,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                         handleStopRecording();
                     } else {
                         releaseProjectionIfIdle();
-                        stopForeground(Service.STOP_FOREGROUND_REMOVE);
                         stopSelf();
                     }
                 }
@@ -544,7 +539,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState != ScreenRecordingState.NONE) return;
         forgetReady();
         releaseProjectionIfIdle();
-        stopForeground(Service.STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
@@ -1396,7 +1390,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
-        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this);
+        final com.fadcam.services.ClosingFilm film = host.closes();
         if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
@@ -1502,7 +1496,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 releaseProjectionIfIdle();
 
                 // Stop service
-                stopForeground(Service.STOP_FOREGROUND_REMOVE);
                 stopSelf();
             });
             

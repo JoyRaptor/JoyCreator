@@ -15,6 +15,7 @@ import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.ScreenRecordingState;
 import com.fadcam.media.OldRecorder;
+import com.fadcam.services.ClosingFilm;
 
 /**
  * Films the screen, also with the app away. What it is asked for are the intents named ..._SCREEN_... in {@link Constants},
@@ -35,27 +36,33 @@ public class ScreenRecordingService extends Service {
 
     @Nullable private ScreenWork work;
     @Nullable private Intent next;
-    private int last;
+    private volatile int last;
+    /** Films of stopped takes that are still being written; whether the service stays for them alone; whether Android has ended it. */
+    private int writing;
+    private boolean goes, gone;
 
     @Override public int onStartCommand(@Nullable Intent asked, int flags, int id) {
         last = id;
         String what = asked == null ? null : asked.getAction();
         if (what == null) {
-            if (work == null) stopSelf(id);
+            if (work == null) letGo();
             return START_NOT_STICKY;
         }
         boolean start = Constants.INTENT_ACTION_START_SCREEN_RECORDING.equals(what);
         if (start) FLog.d(TAG, "handleStartRecording: Starting screen recording");
+        boolean shows = Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY.equals(what);
+        if (start || shows) synchronized (this) { goes = false; }       // from here on the new take decides how long it stays
         if (start && work != null && work.leaving()) {
             next = asked;       // the last take still finishes its file
         } else if (work != null) {
             work.command(asked);
-        } else if (start || Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY.equals(what)) {
+        } else if (start || shows) {
             begin(asked);
         } else {
             nothingRuns(what, asked);
-            stopSelf(id);
+            letGo();
         }
+        if (goes()) letGo();        // it was told to go while this was on its way
         return START_NOT_STICKY;        // there is no take to go on with after the app was ended
     }
 
@@ -94,8 +101,33 @@ public class ScreenRecordingService extends Service {
             if (work == null) begin(again);
             else work.command(again);
         } else if (!stays) {
-            stopSelf(last);
+            letGo();
         }
+    }
+
+    /** The film of a take that is stopped now: the service stays until it is written, or nobody waits for it any longer. */
+    @NonNull ClosingFilm closes() {
+        ClosingFilm film = new ClosingFilm(this).whenOver(() -> {
+            synchronized (this) { writing--; }
+            if (goes()) letGo();
+        });
+        synchronized (this) { writing++; }
+        return film;
+    }
+
+    private synchronized boolean goes() { return goes; }
+
+    /** Nothing is filmed and nothing stays ready. It goes, but not over a film that is still being written: Android may then end the app. */
+    void letGo() {
+        synchronized (this) {
+            if (gone) return;
+            goes = true;
+            if (writing > 0) {
+                new ScreenNotice(this).show(ScreenRecordingState.STOPPING, 0);
+                return;
+            }
+        }
+        if (stopSelfResult(last)) stopForeground(STOP_FOREGROUND_REMOVE);      // false: a new take is on its way here
     }
 
     void now(@NonNull ScreenRecordingState state) {
@@ -130,6 +162,7 @@ public class ScreenRecordingService extends Service {
     private Notification createNotification() { return new ScreenNotice(this).film(recordingState, SystemClock.elapsedRealtime()); }
 
     @Override public void onDestroy() {
+        synchronized (this) { gone = true; }
         ScreenWork w = work;
         work = null;
         if (w != null) w.over();

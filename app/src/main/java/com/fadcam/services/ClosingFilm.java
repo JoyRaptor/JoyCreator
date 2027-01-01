@@ -7,6 +7,7 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.media.FileLine;
 import com.fadcam.media.FragmentFileWriter;
@@ -27,11 +28,18 @@ public final class ClosingFilm {
     private final Runnable unsure = this::unsure;
     private final int failures = FragmentFileWriter.failures();
     private boolean over;
+    @Nullable private volatile Runnable whenOver;
 
     /** Stop was pressed. */
     public ClosingFilm(@NonNull Context c) {
         app = c.getApplicationContext();
         MAIN.postDelayed(unsure, RecordingService.CLOSES_AT_MOST_MS);
+    }
+
+    /** Told on the main thread, once, when nobody waits for the film any longer, however that came. */
+    @NonNull public ClosingFilm whenOver(@NonNull Runnable r) {
+        whenOver = r;
+        return this;
     }
 
     /** The recorder has let go of its film; the storage may still be writing it. {@code saved}: who else says so, once it is true. */
@@ -55,7 +63,13 @@ public final class ClosingFilm {
             boolean whole = FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
             if (!end(whole)) return;
             if (!whole) RecorderSays.warn(app, R.string.record_stopped_write_problem);
-            else if (saved != null) saved.run();
+            else if (saved != null) {
+                try {
+                    saved.run();
+                } catch (RuntimeException e) {
+                    FLog.e("ClosingFilm", "The film is saved; who was to say so could not", e);
+                }
+            }
         }
     }
 
@@ -67,6 +81,7 @@ public final class ClosingFilm {
         if (over) return false;
         over = true;
         MAIN.removeCallbacks(unsure);
+        if (whenOver != null) MAIN.post(whenOver);
         LiveStrip.JOBS.closed(LiveJobs.Kind.RECORDING, job, well, android.os.SystemClock.elapsedRealtime());
         return true;
     }

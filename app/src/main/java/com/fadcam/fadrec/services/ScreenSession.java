@@ -17,7 +17,6 @@ import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.Constants;
@@ -443,7 +442,7 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live(), rests = state == State.RESTING;
         state = State.FINISHING;
-        ClosingFilm closing = began ? new ClosingFilm(service) : null;
+        ClosingFilm closing = began ? service.closes() : null;
         if (began && empty != null) empty.ended(service, (rests ? restingSince : SystemClock.elapsedRealtime()) - startedAt);
         if (began) {        // its film may take a moment to be whole; the time stands still from here on
             service.now(ScreenRecordingState.STOPPING);
@@ -501,7 +500,6 @@ final class ScreenSession implements ScreenWork {
     private void leave() {
         state = State.OVER;
         yes.end();
-        ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
         thread.quitSafely();
         main.post(() -> service.done(this, false));
     }

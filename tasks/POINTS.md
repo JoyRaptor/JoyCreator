@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 488 points**
+**Total open: 486 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 130 |
+| Studio | 129 |
 | JoyBrush | 82 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 98 |
+| FadCam freedom | 97 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **488** |
+| **Total** | **486** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (130)
+## Studio (129)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -142,15 +142,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
 | STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
 | STU-transfade | In the film the clip after a transition is silent for the whole blend, its fade in not heard: with the first clip faded out the sound falls to nothing and jumps to full (the timeline draws the fade). Both sounds heard, crossing; measure the preview too | 3 | walk 7, 12-31 | Surface |
-| STU-regioncut | When film before a region is cut away, regions and bookmarks stay at their old time and lie over other footage (seen in walk 7, not counted there): they should move with their footage, one Undo | 2 | walk 7, 12-31 | Surface |
+| STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut. SHOWN 1-1 on plain joy-creator (53067635017): a picture at a cut can take the new look's colour table with the old look's sliders, a look nobody asked for; mended first, alone, on surface/stu-lookhalf (both handed over as one value) | 2 | Surface, 12-31 | Surface |
 | STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
-| STU-botmarks | After a cut, speed change, transition or edit script made by JOYBOT the layers follow but regions and bookmarks stay at their old time (their files are not touched there; by reading). Right after STU-regioncut, on its pass | 2 | Surface, 12-31 | Surface |
+| STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
 | STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS. Added 12-31: a faint seam in the underline of small capitals where the size changes; the title drawer's Done chip is teal at the first opening and purple later (one colour) | 2 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
+| STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
 ## JoyBrush (82)
@@ -306,7 +307,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (98)
+## FadCam freedom (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -350,9 +351,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-oldsound | OLD recorder on the emulator, a phone unknown: nine of twelve camera films held 0.1 to 29 s of sound in films of 10 to 45 s ("The sound encoder takes nothing"); the player shows too short a length in four of ten films; a second take right after the first is nearly a still (5 to 12 pictures in 10 s). Ours had none of the three. Try all three on a phone; the walks will compare sound length with picture length. 12-31: a film of 43 s held 33.4 s though every sound out of the encoder was written, so it is lost BEFORE the encoder; CAP-shortlost does not cure it | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-walk2 | Capture walk, next group: the 16 features listed in tasks/specs/STATE_WALK_CAPTURE.md, both cameras and "when to record" first; films saved into the chosen Joy Creator folder | 3 | Surface Capture walk, 12-31 | worker |
 | CAP-stillafter | OUR recorder, emulator, every run that walked it (older head af4a7c6bb0): after a take Capture's picture stands still, another lens is refused and the photo button does nothing. See it again on the newest head first. Before our recorder becomes the default | 3 | Surface, Capture walk 2 | Surface |
-| CAP-pauseclock | OUR recorder: a screen take paused from the notification, and Capture's own clock runs on. See it again on the newest head first | 1 | Surface, Capture walk 2 | Surface |
+| CAP-startstuck | MENDED and landed 1-1, with CAP-notifpause and CAP-pauseclock: every camera take's notification, two cameras too, has Stop, Pause while filming and Resume while paused, and Capture's clock is right after a pause made from outside (53050525393, 53068199594). Left, a phone: the three buttons with the app behind | 1 | Surface, 1-1 | Surface |
 | CAP-motionmark | MENDED and landed 12-31: one number for the mark, the start and the going on, so movement that reaches the mark films at every setting. Left: a phone in a still, dim room at 96 to 100 (a noisy picture can keep a take going that ended by itself before; it comes set to 80), and a slow wave just to the mark | 1 | Surface, Capture walk 2 | Surface |
-| CAP-notifpause | OUR recorder: a camera take's notification has no Pause (the screen take's has) | 1 | Surface, Capture walk 2 | Surface |
 | CAP-emptysound | OUR recorder: "On sound" stopped before anything was heard left an empty film of about 7.8 kB in 2 of 4 runs: leave no film, and say nothing was recorded | 1 | Surface, Capture walk 2 | Surface |
 | CAP-soundhole | TOLD and landed 12-31: when a phone is too busy to keep all the sound, both recorders say so once a take, banner and a silent notice that stays: "The phone was too busy to keep all the sound. Some moments in this recording are silent." Left: the banner is in no picture yet (log only); the old SCREEN recorder's line never met a loss; a hole over 5 s stays open in the film; a phone. Keeping the sound is CAP-soundkeep | 1 | Surface, 12-31 | Surface |
 | CAP-soundkeep | MENDED and landed 12-31, OUR recorder only: sound a busy phone cannot write at once waits (up to about 60 s) and is written late, none lost on the machines that lost 7 to 15 s before; after Stop, only when needed, "Saving the end of the recording. This can take a few seconds." Left: a phone (a big export running, count aloud for a minute, Stop, listen); a stall of 5 s at the very start still films without sound; killed while saving loses about 3 s of the end; the paused player's 2 against 3 seen once, not explained; two takes whose first two sounds carry the same time (0) | 1 | Surface, 12-31 | Surface |
@@ -1558,3 +1558,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-31 CAP-soundkeep mended, 3 to 1; new CAP-deadcard +1, CAP-widgetmid +1. Total 486
 - 2026-12-31 CAP-dualchip closed, CAP-motionmark mended (1 left for a phone); new CAP-lostpress +2, STU-opensaves +1. Total 488
 - 2027-01-01 CAP-lengthlie 3 to 1, STU-cutskip 3 to 1; new CAP-lengthback +2, STU-savecost +2. Total 488
+- 2027-01-01 STU-regioncut and STU-botmarks 2 to 1 each. Total 486
+- 2027-01-01 CAP-notifpause and CAP-pauseclock closed into CAP-startstuck (1, a phone); new STU-botsound +1. Total 486

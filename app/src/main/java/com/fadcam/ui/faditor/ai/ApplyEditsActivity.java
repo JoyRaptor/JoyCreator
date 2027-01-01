@@ -62,6 +62,9 @@ public class ApplyEditsActivity extends Activity {
                 return;
             }
 
+            java.io.File dir = storage.projectDir(projectId);
+            com.fadcam.ui.faditor.ai.joybot.MarkBook.handOver(dir, project);
+
             EditScript script = EditScript.fromJson(scriptJson);
             EditScriptApplier applier = new EditScriptApplier();
             applier.setContext(this);
@@ -78,7 +81,10 @@ public class ApplyEditsActivity extends Activity {
                 return;
             }
 
-            storage.save(project);
+            if (!com.fadcam.ui.faditor.ai.joybot.MarkBook.save(dir, project, () -> storage.save(project))) {
+                finishWithError("The project could not be saved");
+                return;
+            }
             // Pass the script's own description through so the editor's undo history can
             // label this step with what was actually done, not just "AI edits".
             AIChatState.signalModified(projectId, script.getDescription());

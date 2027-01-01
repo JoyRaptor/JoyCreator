@@ -24,19 +24,24 @@ public final class JoyFolderAnother {
         try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {
             Emu.sleep(3000);
             s.onActivity(a -> button(a.getWindow().getDecorView(), "Use a different folder").performClick());
+            Emu.clickText("Choose the new folder", 10_000);   // it says first what is copied
             Emu.sleep(2500);
             Emu.find(name, 60_000);
             Emu.sleep(1500);
-            // until the folder is open the top of storage shows, which cannot be chosen; each way in is tried in turn (AvatarSendToStudioTest)
-            for (int way = 0; way < 3 && Emu.find(CANNOT, 500) != null; way++) {
-                if (way == 1) {
+            // until the folder is open the top of storage shows, which cannot be chosen; each way in is tried in turn (FolderChangeTest)
+            for (String way : new String[]{"click", "press", "keys"}) {
+                if (Emu.find(CANNOT, 500) == null) break;
+                if (way.equals("click")) Emu.clickText(name, 15_000);
+                else if (way.equals("press")) {
                     float[] c = Emu.centreOf(name, 5000);
                     if (c != null) Emu.shell("input touchscreen swipe " + (int) c[0] + " " + (int) c[1] + " " + (int) c[0] + " " + (int) c[1] + " 180");
-                } else {
-                    Emu.clickText(name, 15_000);
+                } else for (int i = 0; i < 14 && Emu.find(CANNOT, 200) != null; i++) {   // a row low on the screen lies under the picker's own bar
+                    Emu.shell("input keyevent 61");
+                    if (Emu.focusedSays(name)) { Emu.shell("input keyevent 66"); break; }
                 }
                 for (int i = 0; i < 12 && Emu.find(CANNOT, 300) != null; i++) Emu.sleep(300);
             }
+            if (Emu.find(CANNOT, 500) != null) throw new AssertionError("NOTHING PROVEN: the picker does not open " + name);
             Emu.sleep(1000);
             boolean asked = false;
             for (int i = 0; i < 3 && !asked; i++) {

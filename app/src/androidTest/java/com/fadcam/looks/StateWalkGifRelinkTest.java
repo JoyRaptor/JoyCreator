@@ -141,6 +141,95 @@ public final class StateWalkGifRelinkTest {
         } finally { found.delete(); }
     }
 
+    private int selected() { return (int) Look.get(h.a, "selectedClipIndex"); }
+
+    private boolean card() {
+        boolean[] up = {false};
+        Look.main(() -> { View v = (View) Look.get(h.a, "missingOverlayView"); up[0] = v != null && v.isShown(); });
+        return up[0];
+    }
+
+    /** What the preview shows where it stands, untouched. */
+    private void shows(String when, boolean missing, int want) throws Exception {
+        Look.sleep(3000);
+        h.look.shot(when.replace(' ', '-'));
+        if (card() != missing) throw new AssertionError(when + (missing ? " there is no MISSING card" : " the MISSING card is still there"));
+        if (missing) return;
+        Bitmap b = h.glance();
+        int is = b.getPixel(b.getWidth() / 2, b.getHeight() / 2);
+        h.look.info(when + ": #" + Integer.toHexString(is));
+        if (!near(is, want)) throw new AssertionError(when + " #" + Integer.toHexString(is) + ", due #" + Integer.toHexString(want));
+    }
+
+    private void replaceAndClose(File found) {
+        replaceWith(found);
+        Timeline t = e.s.timeline();
+        for (int i = 0; i < 60 && lost.equals(t.getClip(3).getSourceUri()); i++) Look.sleep(500);
+        Look.sleep(3000);
+        for (String name : new String[]{"Done", "Later"}) {
+            View[] on = {null};
+            Look.main(() -> on[0] = Look.first(v -> Look.says(v, name, true)));
+            if (on[0] != null) h.look.tap(on[0]);
+            Look.sleep(1500);
+        }
+    }
+
+    /** The playhead on the first lost piece: the card goes with the replace, comes back with Undo and goes with Redo. */
+    @Test public void undoAndRedoWhereItStands() throws Exception {
+        String group = "walk-gif-relink-undo";
+        File found = gif(group, 320, 180, 3, EACH);
+        try (StateWalkMaskHand hand = new StateWalkMaskHand(group)) {
+            h = hand;
+            e = new StateWalkEditHand(h);
+            h.open(project(group));
+            h.letGo();
+            h.playhead(BEFORE + 600);
+            int steps = h.steps();
+            h.look.step("lost", () -> shows("before", true, 0));
+            replaceAndClose(found);
+            h.look.step("replaced", () -> shows("replaced", false, COLOURS[1]));
+            h.look.step("undo", () -> { h.undoTo(steps); asLost("after Undo"); shows("after Undo", true, 0); });
+            h.look.step("redo", () -> { h.redoTo(steps + 1); shows("after Redo", false, COLOURS[1]); });
+            h.end();
+        } finally { found.delete(); }
+    }
+
+    /** With a layer chosen, and with nothing: that stays so, the playhead stays, and nothing opens. */
+    @Test public void whatIsChosenStays() throws Exception {
+        for (boolean layer : new boolean[]{true, false}) {
+            String group = "walk-gif-relink-" + (layer ? "layer" : "nothing");
+            File found = gif(group, 320, 180, 3, EACH);
+            try (StateWalkMaskHand hand = new StateWalkMaskHand(group)) {
+                h = hand;
+                e = new StateWalkEditHand(h);
+                FaditorProject p = project(group);
+                String id = p.getTimeline().getTextOverlays().get(0).getId();
+                h.open(p);
+                h.letGo();
+                h.playhead(1000);
+                if (layer) Look.main(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) Look.get(h.a, "editorTimeline")).selectLayerItemById(id));
+                else Look.call(h.a, "selectSegment", -1);
+                Look.sleep(1000);
+                String chosen = h.chosen();
+                int clip = selected();
+                long head = e.s.head();
+                h.look.info("before: chosen " + (chosen != null) + ", clip " + clip + ", playhead " + head);
+                h.look.step("before", () -> { if (layer ? !id.equals(chosen) : clip != -1) throw new AssertionError("the walk chose nothing it meant to"); });
+                replaceAndClose(found);
+                h.look.shot("replaced");
+                h.look.step("as-before", () -> {
+                    h.look.info("after: chosen " + (h.chosen() != null) + ", clip " + selected() + ", playhead " + e.s.head());
+                    if (!java.util.Objects.equals(chosen, h.chosen())) throw new AssertionError("the layer chosen is " + h.chosen() + ", not " + chosen);
+                    if (selected() != clip) throw new AssertionError("the clip selected is " + selected() + ", not " + clip);
+                    if (Math.abs(e.s.head() - head) > 1) throw new AssertionError("the playhead went from " + head + " to " + e.s.head());
+                    com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
+                    if (d != null && d.isShowing()) throw new AssertionError("a drawer opened");
+                });
+                h.end();
+            } finally { found.delete(); }
+        }
+    }
+
     @Test public void cancelLeavesItLost() throws Exception {
         String group = "walk-gif-relink-cancel";
         File found = gif(group, 1280, 720, 60, 1000);   // a minute of film to make: time to press

@@ -135,6 +135,38 @@ public final class StateWalkReorderStripTest {
         }
     }
 
+    /** The drawer stays open while another clip is tapped, and while its own arrow lifts one of two clips to a layer: its buttons follow. */
+    @Test public void theOpenDrawerFollowsTheClips() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-follows")) {
+            StateWalkFilmHand f = new StateWalkFilmHand(h);
+            h.open(StateWalkFilmHand.project("reorder strip follows"));
+            int none = h.steps();
+            String all = h.a.getString(R.string.studio_reorder_all_clips), why = h.a.getString(R.string.studio_toast_reorder_needs_two_clips);
+            f.tapClip(0, 700);
+            Look.sleep(1500);
+            h.press(h.a.findViewById(R.id.tool_move));
+            Look.sleep(900);
+            h.look.step("the-first", () -> { h.look.shot("first"); arrows(h, false, true); });
+            h.look.step("the-other-tapped", () -> {
+                f.tapClip(1, 700);
+                h.look.shot("other");
+                drawerStays(h);
+                arrows(h, true, false);
+            });
+            h.look.step("lifted", () -> {
+                h.look.tap(h.a.findViewById(R.id.move_layer_up));
+                Look.sleep(2000);
+                h.look.shot("lifted");
+                f.order("the other on a layer", "A");
+                drawerStays(h);
+                arrows(h, false, false);
+                reorderAll(h, true, why);
+            });
+            h.look.step("undone", () -> { h.undoTo(none); Look.sleep(1000); h.look.shot("undone"); f.order("undone", "AB"); reorderAll(h, false, all); });
+            h.end();
+        }
+    }
+
     /** The phone turned while the window is open, and the window opened on a turned phone. */
     @Test public void turned() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-reorder-strip-turned")) {
@@ -216,6 +248,18 @@ public final class StateWalkReorderStripTest {
     private static void shut(StateWalkMaskHand h, StateWalkFilmHand f, String way) {
         if (open(f)) throw new AssertionError("the Reorder window is still open after " + way);
         tools(h, true, "after " + way);
+    }
+
+    private static void drawerStays(StateWalkMaskHand h) {
+        if (!shown(h.a.findViewById(R.id.move_clip_reorder_all))) throw new AssertionError("NOTHING PROVEN: the Move drawer is closed");
+    }
+
+    /** The four arrows: the two to the front and the two to the end can be used, or not. */
+    private static void arrows(StateWalkMaskHand h, boolean front, boolean end) {
+        boolean[] is = new boolean[MOVES.length];
+        Look.main(() -> { for (int i = 0; i < MOVES.length; i++) is[i] = h.a.findViewById(MOVES[i]).isEnabled(); });
+        if (is[0] != front || is[1] != front || is[2] != end || is[3] != end)
+            throw new AssertionError("the arrows that can be used are " + java.util.Arrays.toString(is) + ", not to the front " + front + ", to the end " + end);
     }
 
     /** The button for all clips: grey or not, and what it is called on hold and by a screen reader. */

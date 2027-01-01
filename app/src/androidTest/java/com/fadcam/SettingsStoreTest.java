@@ -27,7 +27,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -146,9 +145,14 @@ public class SettingsStoreTest {
         for (String n : GONE) assertFalse(n + " is gone", now.contains(n));
         List<String> want = new ArrayList<>();
         for (String l : new String(bytes(kept.open("settings_store.txt")), StandardCharsets.UTF_8).split("\r?\n")) {
-            if (l.contains("fadseclab")) continue;       // FadCam's own mark: no way in has worn it for long
+            if (l.startsWith("ask «app_icon ") || l.contains(" getAppIconResId(")) continue;     // the app has one icon since 1 January 2027
             if (!GONE.contains(l.replaceAll("^(ask «[^»]*»|tell\\+?) (\\w+)\\(.*$", "$2"))) want.add(l);
         }
+        for (String l : said) {
+            assertFalse("an icon of before changes an answer: " + l, l.startsWith("ask «app_icon "));
+            if (l.contains(" getAppIconResId(")) assertTrue(l, l.endsWith("= ic_launcher"));
+        }
+        said.removeIf(l -> l.contains(" getAppIconResId("));
         List<String> wrong = new ArrayList<>();
         Set<String> a = new HashSet<>(want), b = new HashSet<>(said);
         for (String l : want) if (!b.contains(l)) wrong.add("- " + l);
@@ -200,16 +204,10 @@ public class SettingsStoreTest {
         return all;
     }
 
+    /** The icons the app could once stand under, and one that never was. */
     private static List<String> icons() {
-        Set<String> all = new TreeSet<>(Collections.singleton("zz"));
-        for (Field f : Constants.class.getFields()) {
-            try {
-                if (f.getName().startsWith("APP_ICON_") && f.getType() == String.class) all.add((String) f.get(null));
-            } catch (IllegalAccessException e) {
-                throw new AssertionError(e);
-            }
-        }
-        return new ArrayList<>(all);
+        return Arrays.asList("alternative", "bat", "black", "calculator", "car", "clock", "default", "faded", "football", "jet", "minimal",
+                "noor", "notes", "pakistan", "redbinary", "weather", "zz");
     }
 
     private List<Object[]> tries(Method m) {

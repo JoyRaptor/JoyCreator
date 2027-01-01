@@ -33,7 +33,7 @@ fn h17_yes_while_it_counts() {
     let _c = cable(&a, &b, 0);
     let f = rested(&a).hub.add(&a.at, "Art", Mode::Same, &[2]).unwrap();
     b.hub.accept(&offered(&b, &f), &b.at).unwrap();
-    calm(&[&a, &b], &f, 60);
+    calm(&[&a, &b], &f, 150); // this is not about speed, and many tests share the disk
     for d in [&a, &b] { assert_eq!(all(d, &f), [], "the first copy is no news on {}", d.name); }
     put(&a, "1/1.md", b"changed");
     calm(&[&a, &b], &f, 20);
@@ -504,4 +504,25 @@ fn h16_how_much_is_offered() {
     calm(&[&a, &b], &f, 60);
     assert!(b.hub.offers().is_empty());
     stops(&[&a, &b]);
+}
+
+/// Renamed, back again and once more, before anybody else knows the file: the list ends with the name that it has.
+#[test]
+fn h18_there_and_back_and_there() {
+    let (_r, a, b, f, c) = pair("h18", &[("one.md", b"1")]);
+    drop(c);
+    until("alone", 10, || a.hub.state(&f).is_some_and(|s| !s.with[0].here));
+    let lists = |name: &str| a.hub.diary(&f, None, 9).iter().any(|e| e.names.iter().any(|n| n.0 == name));
+    put(&a, "e.md", b"new");
+    until("it is new", 10, || lists("e.md"));
+    let mut n = a.hub.diary(&f, None, 9).len();
+    for (from, to) in [("e.md", "c.md"), ("c.md", "e.md"), ("e.md", "c.md")] {
+        fs::rename(a.at.join(from), a.at.join(to)).unwrap();
+        ms(1500);
+        n = n.max(a.hub.diary(&f, None, 9).len());
+    }
+    let list = a.hub.diary(&f, None, 9);
+    assert_eq!(list[0].names, vec![("c.md".to_string(), What::Renamed)], "{list:#?}");
+    let _c = cable(&a, &b, 0);
+    calm(&[&a, &b], &f, 20);
 }

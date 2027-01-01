@@ -75,6 +75,7 @@ fn main() {
         vault: Box::new(FileVault(folder.join("vault"))),
         relay: if far { Relay::Default } else { Relay::Off },
         host: None,
+        folder_record: None,
     };
     let print = Arc::new(|event: String| {
         // The picture of the code is long and of no use in a terminal.

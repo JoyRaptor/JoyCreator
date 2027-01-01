@@ -475,6 +475,11 @@ pub struct Core {
     pub asking: Option<i64>,
     /// Deleted here just now.
     pub dropped: BTreeSet<(Id, Hash)>,
+    /// What this program itself took away, replaced or renamed on this disk since that was last written down: where it lay, which contents,
+    /// and the time that it had there.
+    pub ours: BTreeMap<(String, Hash), i64>,
+    /// The disk did not take the time of these. It is not tried again before the next start.
+    pub undated: BTreeSet<String>,
     /// What this device wrote down in each of these runs after that number, nobody else has heard of.
     pub alone: BTreeMap<u64, u64>,
     /// Of those that are asked about, the ones that did not vanish: what lies in their place was damaged. With what lies there.
@@ -492,6 +497,9 @@ pub struct Core {
     pub again: bool,
     /// Files that could not be read while this device joined. When they can, it counts as if it were still joining.
     pub late_join: BTreeSet<String>,
+    /// Who made these contents, that somebody else took out of the file: if they still lie here and are said once more, it is not this
+    /// device that made them. Only for the names, so it is not written down.
+    pub wrote: BTreeMap<(Id, Hash), u64>,
     #[doc(hidden)]
     pub flaw: Flaw,
 }
@@ -520,6 +528,18 @@ impl Core {
         let n = self.asked.files.len() + self.asked.dirs.len();
         self.asked.files.retain(|k, _| !s.has(&k.0));
         self.asked.dirs.retain(|k, _| !s.has(k));
+        self.new_asked |= n > self.asked.files.len() + self.asked.dirs.len();
+    }
+    /// This version does not keep files with these names any more, and an earlier one did. All that is known of them is forgotten, on every
+    /// device alike. What lies there stays, and nobody has deleted it.
+    pub fn never_kept(&mut self, no: &dyn Fn(&str) -> bool) {
+        self.recs.retain(|_, r| !r.place.live.iter().any(|p| { let (Place::At { path, .. } | Place::Gone { path, .. }) = &p.1; no(path) }));
+        for k in self.index.iter().filter(|x| no(&x.1.path) || !self.recs.contains_key(&x.1.id)).map(|x| x.0.clone()).collect::<Vec<_>>() { self.take_entry(&k); }
+        self.dirs.retain(|_, d| !no(&d.0));
+        let n = self.asked.files.len() + self.asked.dirs.len();
+        let recs = &self.recs;
+        self.asked.files.retain(|_, e| !no(&e.path) && recs.contains_key(&e.id));
+        self.asked.dirs.retain(|_, p| !no(p));
         self.new_asked |= n > self.asked.files.len() + self.asked.dirs.len();
     }
     /// A file that is asked about lies here again.
@@ -733,8 +753,13 @@ impl Core {
     fn hold_twins(&mut self, left: &BTreeSet<Hash>, going: &BTreeSet<&String>) {
         if left.is_empty() || self.flaw.is(18) { return; }
         let mut twins: BTreeMap<Hash, String> = BTreeMap::new();
-        for (k, e) in &self.index { if left.contains(&e.hash) && !going.contains(k) { twins.entry(e.hash).or_insert_with(|| k.clone()); } }
+        for (k, e) in &self.index { if left.contains(&e.hash) && !going.contains(k) && !self.given_away(e) { twins.entry(e.hash).or_insert_with(|| k.clone()); } }
         for k in twins.into_values() { self.hold(&k); }
+    }
+    /// Whether this version only still lies here: this very device has said just now that it goes, or that something else takes its place,
+    /// and that is not done on the disk yet.
+    fn given_away(&self, e: &Entry) -> bool {
+        !self.flaw.is(107) && self.recs.get(&e.id).is_some_and(|r| !r.wants(&e.hash) && (r.gone_in(&e.hash) == self.life || r.body.live.iter().any(|b| b.0.life == self.life && b.1.by == self.me)))
     }
     /// Whether this place is left out here.
     pub fn leaves_out(&self, path: &str) -> bool { self.skip.has(path) }
@@ -742,7 +767,13 @@ impl Core {
     pub fn merge(&mut self, id: Id, r: &Rec) -> bool {
         let changed = match self.recs.get_mut(&id) {
             Some(x) if self.flaw.is(1) => { let c = x != r; *x = r.clone(); c }
-            Some(x) => x.join(r),
+            Some(x) => {
+                let before: Vec<(Hash, u64)> = x.body.live.iter().map(|b| (b.1.hash, b.1.by)).collect();
+                let c = x.join(r);
+                if self.wrote.len() > 4096 { self.wrote.clear(); }
+                if c && !self.flaw.is(110) { self.wrote.extend(before.into_iter().filter(|b| !x.body.live.iter().any(|n| n.1.hash == b.0)).map(|b| ((id, b.0), b.1))); }
+                c
+            }
             None => { self.recs.insert(id, r.clone()); true }
         };
         if changed { self.new_recs.insert(id); self.mend(&id); self.still_held(&id); self.have_it(&id); }
@@ -924,7 +955,7 @@ impl Core {
         e.place = vec![d];
         if (e.size > 0 || !r.body.live.iter().any(|b| b.1.hash == e.hash)) && !self.flaw.is(25) {
             let old = e.bodies(r);
-            let by = r.body.live.iter().find(|b| old.contains(&b.0) && b.1.hash == e.hash).map_or(self.me, |b| b.1.by);
+            let by = r.body.live.iter().find(|b| old.contains(&b.0) && b.1.hash == e.hash).map(|b| b.1.by).or_else(|| self.wrote.get(&(e.id, e.hash)).copied()).unwrap_or(self.me);
             r.body.write(&old, d2, Body { hash: e.hash, size: e.size, mtime: e.mtime, by });
             e.dots = vec![d2];
         }
@@ -1206,6 +1237,7 @@ impl Core {
     /// A person chose: this version goes. If another version lies beside it, that one takes the plain name. The file itself has to be
     /// taken away first.
     pub fn discard(&mut self, k: &str) {
+        self.by_us(k);
         let id = self.index.get(k).map(|e| e.id);
         self.gone(k);
         // the other one is chosen, and that is said aloud: if somebody else chooses the other way round at the same time, both stay
@@ -1434,7 +1466,9 @@ impl Core {
                 if same(&e.path, &i.path) || (k == key(&i.path) && leaf(&e.path) == leaf(&i.path)) {
                     if e.hash != i.hash { ops.push(Op::Swap { key: k, item: i.clone() }); continue; }
                     if (&e.dots, &e.place, e.main) != (&i.dots, &i.place, i.main) { ops.push(Op::Known { key: k.clone(), item: i.clone() }); }
-                    if e.mtime != i.mtime { ops.push(Op::Time { key: k, mtime: i.mtime }); }
+                    // or an earlier version put it in place with the time of another file: nobody touched it since, so that is set right
+                    let wrong = e.stat.mtime.abs_diff(i.mtime) >= 2_000_000_000 && !self.undated.contains(&k) && !self.flaw.is(112);
+                    if e.mtime != i.mtime || wrong { ops.push(Op::Time { key: k, mtime: i.mtime }); }
                 } else { ops.push(Op::Rename { from: k, to: i.path.clone(), place: i.place.clone() }); }
             }
             for i in want { later.push(Op::Create { item: i.clone() }); }
@@ -1454,15 +1488,18 @@ impl Core {
     /// The file is really there, so what is new about it holds for it too.
     pub fn did_know(&mut self, k: &str, i: &Item) { if let Some(e) = self.index.get_mut(k) { (e.dots, e.place, e.main) = (i.dots.clone(), i.place.clone(), i.main); self.new_index.insert(k.into()); } }
     /// A file has its new name.
-    pub fn did_rename(&mut self, from: &str, to: &str, place: &[Dot], stat: Stat) { if let Some(mut e) = self.take_entry(from) { (e.path, e.stat) = (to.into(), stat); if !self.flaw.is(9) { e.place = place.to_vec(); } self.put_entry(e); } }
+    pub fn did_rename(&mut self, from: &str, to: &str, place: &[Dot], stat: Stat) { self.by_us(from); if let Some(mut e) = self.take_entry(from) { (e.path, e.stat) = (to.into(), stat); if !self.flaw.is(9) { e.place = place.to_vec(); } self.put_entry(e); } }
     /// New contents are in place.
     pub fn did_put(&mut self, i: &Item, stat: Stat) {
+        self.by_us(&key(&i.path));
         self.put_entry(Entry { id: i.id, path: i.path.clone(), hash: i.hash, size: i.size, mtime: i.mtime, dots: i.dots.clone(), place: i.place.clone(), main: i.main, stat });
     }
     /// A file is no longer here, by the engine's own doing.
-    pub fn did_remove(&mut self, k: &str) { self.take_entry(k); }
+    pub fn did_remove(&mut self, k: &str) { self.by_us(k); self.take_entry(k); }
+    /// What lies there goes, or gets another name, by the engine's own doing.
+    fn by_us(&mut self, k: &str) { if let Some(e) = self.index.get(k) { self.ours.insert((k.into(), e.hash), e.stat.mtime); } }
     /// The time was set.
-    pub fn did_time(&mut self, k: &str, mtime: i64, stat: Stat) { if let Some(e) = self.index.get_mut(k) { (e.mtime, e.stat) = (mtime, stat); self.new_index.insert(k.into()); } }
+    pub fn did_time(&mut self, k: &str, mtime: i64, stat: Stat) { if let Some(e) = self.index.get_mut(k) { (e.mtime, e.stat) = (mtime, stat); self.new_index.insert(k.into()); if stat.mtime.abs_diff(mtime) >= 2_000_000_000 { self.undated.insert(k.into()); } } }
     /// A folder is there.
     pub fn did_mkdir(&mut self, p: &str) { self.dirs.insert(key(p), (p.into(), true)); }
     /// A folder is away, or could not be taken away because something unknown is in it.

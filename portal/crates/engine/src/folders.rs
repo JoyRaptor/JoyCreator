@@ -35,7 +35,11 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     core::{Inner, hex, random, unhex},
-    facts, pictures,
+    facts,
+    folder_map::{self, Want},
+    folder_move,
+    folder_record::Record,
+    pictures,
     watch::base64,
 };
 
@@ -62,6 +66,7 @@ struct Running {
 #[derive(Default)]
 pub(crate) struct Folders {
     hub: Option<Hub>,
+    record: Option<Record>,
     lines: HashMap<DeviceId, Running>,
     over: VecDeque<u64>,
     /// When a line that ended by itself may begin again, and the pause after that.
@@ -88,14 +93,14 @@ impl Folders {
 }
 
 /// What the service calls a device.
-fn number(id: &DeviceId) -> u64 {
+pub(crate) fn number(id: &DeviceId) -> u64 {
     let hash = Sha256::digest(id.0);
     u64::from_le_bytes(std::array::from_fn(|i| hash[i]))
 }
 
 /// The own devices here and their numbers. Those whose number is not theirs alone are left out: nobody could tell them
 /// apart, and one could be given what is meant for the other.
-fn own(inner: &Inner) -> Vec<(DeviceId, u64)> {
+pub(crate) fn own(inner: &Inner) -> Vec<(DeviceId, u64)> {
     let peers: Vec<(DeviceId, bool)> =
         lock(&inner.door).peers().map(|(id, p)| (*id, p.rights.is_mine())).collect();
     let mut times: HashMap<u64, usize> = HashMap::from([(number(&inner.me), 1)]);
@@ -106,12 +111,13 @@ fn own(inner: &Inner) -> Vec<(DeviceId, u64)> {
     own.filter(|(_, n)| times[n] == 1).collect()
 }
 
-fn hub_of(inner: &Inner) -> Result<Hub, String> {
+pub(crate) fn hub_of(inner: &Inner) -> Result<Hub, String> {
     lock(&inner.folders).hub.clone().ok_or_else(|| "Shared folders are not running.".into())
 }
 
 /// `known`: the list of paired devices could be read. Only then does somebody missing from it count as removed.
-pub(crate) fn start(inner: &Arc<Inner>, known: bool) {
+/// `record`: where to write down what was taken away or renamed here, see [`crate::folder_record`].
+pub(crate) fn start(inner: &Arc<Inner>, known: bool, record: Option<PathBuf>) {
     let dir = inner.data_dir.join("folders");
     let (hub, events) = match Hub::start(&dir, number(&inner.me), inner.card.name.as_str()) {
         Ok(started) => started,
@@ -125,23 +131,41 @@ pub(crate) fn start(inner: &Arc<Inner>, known: bool) {
             let _ = hub.drop_device(*gone);
         }
     }
-    lock(&inner.folders).hub = Some(hub);
+    {
+        let mut f = lock(&inner.folders);
+        f.record = record.map(|dir| Record::start(hub.clone(), dir));
+        f.hub = Some(hub);
+    }
     let me = Arc::downgrade(inner);
     thread::spawn(move || tell(&me, &events));
+    let me = inner.clone();
+    inner.spawn("portal-folder-map", move || folder_map::keep(&me));
 }
 
 /// Before the threads are waited for.
 pub(crate) fn shut_down(inner: &Inner) {
-    let hub = {
+    folder_map::stir(inner);
+    // Nothing is taken or let go of while the service ends.
+    let _alone = inner.folder_map.alone();
+    let (hub, record) = {
         let mut f = lock(&inner.folders);
         let all: Vec<DeviceId> = f.lines.keys().copied().collect();
         for peer in all {
             f.end(&peer);
         }
-        f.hub.take()
+        (f.hub.take(), f.record.take())
     };
     if let Some(hub) = hub {
         hub.stop();
+    }
+    // Not before: while the service runs, the record may still be waiting for its answer.
+    drop(record);
+}
+
+/// Something changed in a folder, or one is not kept any more.
+pub(crate) fn ring(inner: &Inner) {
+    if let Some(r) = &lock(&inner.folders).record {
+        r.ring();
     }
 }
 
@@ -165,7 +189,8 @@ fn tell(me: &Weak<Inner>, events: &Receiver<Event>) {
                     changed.push(f);
                 }
             }
-            Ok(Event::Offered(o)) => inner.emit("folder_offer", offer_json(&inner, &o)),
+            // It lands by itself, or the event `folder_offer` asks about it.
+            Ok(Event::Offered(_)) => folder_map::stir(&inner),
             Ok(Event::OtherVersion { device, newer }) => {
                 lock(&inner.folders).versions.insert(device, newer);
                 // It comes with every try to connect.
@@ -177,9 +202,11 @@ fn tell(me: &Weak<Inner>, events: &Receiver<Event>) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
         if !changed.is_empty() && since.elapsed() >= TOGETHER {
+            ring(&inner);
             for f in changed.drain(..) {
                 inner.emit("folder", json!({"id": hex(&f)}));
             }
+            folder_map::stir(&inner);
         }
     }
 }
@@ -211,6 +238,7 @@ pub(crate) fn meet(inner: &Arc<Inner>, peer: DeviceId) {
 pub(crate) fn ready(inner: &Arc<Inner>, peer: DeviceId) {
     lock(&inner.folders).again.remove(&peer);
     meet(inner, peer);
+    folder_map::stir(inner);
 }
 
 /// Lines that ended by themselves, when their pause is over.
@@ -344,11 +372,13 @@ pub(crate) fn closed(inner: &Arc<Inner>, talk: &Arc<Talk>) {
             f.again.remove(&peer);
         }
     }
+    folder_map::closed(inner, talk);
     meet(inner, peer);
 }
 
 /// The owner removed it, or no longer calls it their own: nothing is shared with it any more, also after pairing again.
 pub(crate) fn forget_device(inner: &Inner, id: DeviceId) {
+    folder_map::forget_device(inner, id);
     let hub = {
         let mut f = lock(&inner.folders);
         f.end(&id);
@@ -387,7 +417,7 @@ fn mode_word(m: Mode) -> &'static str {
     }
 }
 
-fn why_not(r: Refuse) -> String {
+pub(crate) fn why_not(r: Refuse) -> String {
     match r {
         Refuse::NotThere => "It is not there.".into(),
         Refuse::Other(by) => format!("{by} already keeps this folder the same. Two at once would fight."),
@@ -453,7 +483,7 @@ fn state_json(s: &State, who: &HashMap<u64, String>) -> Value {
     })
 }
 
-fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
+fn folder_json(inner: &Inner, hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     let mut out = state_json(&hub.state(&f.id).unwrap_or_default(), who);
     out["id"] = hex(&f.id).into();
     out["name"] = f.name.as_str().into();
@@ -461,10 +491,11 @@ fn folder_json(hub: &Hub, f: &hub::Setup, who: &HashMap<u64, String>) -> Value {
     out["mode"] = mode_word(f.mode).into();
     out["paused"] = f.paused.into();
     out["leave_out"] = json!(f.skip);
+    folder_map::about(inner, f, &mut out);
     out
 }
 
-fn offer_json(inner: &Inner, o: &Offer) -> Value {
+pub(crate) fn offer_json(inner: &Inner, o: &Offer) -> Value {
     json!({"id": hex(&o.id), "name": o.name, "mode": mode_word(o.mode), "from": who(inner).get(&o.from),
            "files": o.files, "bytes": o.bytes, "receives": o.receives})
 }
@@ -501,6 +532,15 @@ fn words(args: &Value, key: &str) -> Vec<String> {
     args[key].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_owned)).collect()
 }
 
+/// The same, where one that is no text must not be passed over: he would think that it was heard.
+fn all_words(args: &Value, key: &str) -> Result<Vec<String>, String> {
+    match &args[key] {
+        Value::Null => Ok(vec![]),
+        Value::Array(all) if all.iter().all(Value::is_string) => Ok(words(args, key)),
+        _ => Err(format!("\"{key}\" is not a list of texts.")),
+    }
+}
+
 fn whole_path(args: &Value) -> Result<PathBuf, String> {
     let path = PathBuf::from(text(args, "path")?);
     path.is_absolute().then_some(path).ok_or_else(|| "Choose a whole folder path.".into())
@@ -511,11 +551,28 @@ fn folder(hub: &Hub, args: &Value) -> Result<hub::Setup, String> {
     hub.folders().into_iter().find(|f| Some(f.id) == id).ok_or_else(|| NO_FOLDER.into())
 }
 
-/// An own device, as the service calls it.
-fn device(inner: &Inner, id: &str) -> Result<u64, String> {
+/// An own device.
+fn device(inner: &Inner, id: &str) -> Result<DeviceId, String> {
     let id = unhex::<32>(id).map(DeviceId);
     let found = own(inner).into_iter().find(|o| Some(o.0) == id);
-    found.map(|o| o.1).ok_or_else(|| "Folders are shared only with devices that are yours.".into())
+    found.map(|o| o.0).ok_or_else(|| "Folders are shared only with devices that are yours.".into())
+}
+
+/// The same for what helps when a move cannot be made good, because a drive is away for good: it can be let go of, or
+/// shown where it lies.
+fn at_rest(inner: &Inner, f: hub::Setup) -> Result<hub::Setup, String> {
+    if folder_map::at_it(inner, &f.id) { stays(inner, f) } else { Ok(f) }
+}
+
+/// Nothing else is done with a folder while it is on its way to another place.
+fn stays(inner: &Inner, f: hub::Setup) -> Result<hub::Setup, String> {
+    if folder_map::at_it(inner, &f.id) {
+        return Err("It is being moved to another place. Wait until that is done.".into());
+    }
+    if folder_map::is_moving(inner, &f.id) {
+        return Err("Its drive went away while it was being moved. It goes on when the drive is back. If it does not come back, show where the folder lies now.".into());
+    }
+    Ok(f)
 }
 
 fn offered(hub: &Hub, args: &Value) -> Result<Offer, String> {
@@ -684,14 +741,14 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
     Ok(match cmd {
         "folders" => {
             let who = who(inner);
-            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(&hub, f, &who)).collect();
-            let offers: Vec<Value> = hub.offers().iter().map(|o| offer_json(inner, o)).collect();
+            let all: Vec<Value> = hub.folders().iter().map(|f| folder_json(inner, &hub, f, &who)).collect();
+            let offers = folder_map::asks(inner, &hub);
             let versions = lock(&inner.folders).versions.clone();
             let versions: Vec<Value> =
                 versions.iter().map(|(d, newer)| json!({"id": who.get(d), "newer": newer})).collect();
             json!({"folders": all, "offers": offers, "versions": versions})
         }
-        "folder_state" => folder_json(&hub, &folder(&hub, args)?, &who(inner)),
+        "folder_state" => folder_json(inner, &hub, &folder(&hub, args)?, &who(inner)),
         "folder_ready" => json!(hub::READY.iter().map(|(name, what)| json!({"name": name, "what": what})).collect::<Vec<_>>()),
         "folder_look_at" => {
             let (path, leave) = (whole_path(args)?, words(args, "leave_out"));
@@ -709,20 +766,24 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
                 "keep" => Mode::Keep,
                 _ => return Err("That purpose is not known.".into()),
             };
-            let with = words(args, "with").iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
+            let with = all_words(args, "with")?.iter().map(|d| device(inner, d)).collect::<Result<Vec<_>, _>>()?;
             let name = args["name"].as_str().filter(|n| !n.trim().is_empty()).map(str::to_owned);
             let name = name.or_else(|| path.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
-            let leave = words(args, "leave_out");
+            let leave = all_words(args, "leave_out")?;
             later(inner, move |inner| {
-                // What is left out must be known before anybody hears of a file.
-                let first = if leave.is_empty() { &with[..] } else { &[] };
-                let id = hub.add(&path, &name, mode, first).map_err(why_not)?;
+                let _alone = inner.folder_map.alone();
+                // What is left out, and who shall have it, must be known before anybody hears of a file.
+                let id = hub.add(&path, &name, mode, &[]).map_err(why_not)?;
                 if !leave.is_empty() {
                     saved(hub.leave_out(&id, leave))?;
-                    for d in &with {
-                        saved(hub.share(&id, *d))?;
-                    }
                 }
+                // It may be one that was let go of here before.
+                folder_map::again_here(inner, id)?;
+                for d in &with {
+                    folder_map::choose(inner, id, *d, Want::On)?;
+                    saved(hub.share(&id, number(d)))?;
+                }
+                folder_map::stir(inner);
                 inner.emit("folder", json!({"id": hex(&id)}));
                 Ok(json!({"id": hex(&id)}))
             })
@@ -742,7 +803,12 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             // Only of a folder that is the same on all is there a choice; the engine takes every other one as it is.
             let mode = if args["receive"].as_bool() == Some(true) { Mode::Keep } else { offer.mode };
             later(inner, move |inner| {
+                let _alone = inner.folder_map.alone();
                 hub.accept_as(&offer, &path, mode, leave).map_err(why_not)?;
+                folder_map::taken_from(inner, offer.id, offer.from);
+                let receives = offer.mode == Mode::Same && mode == Mode::Keep;
+                folder_map::choose(inner, offer.id, inner.me, if receives { Want::Receive } else { Want::On })?;
+                folder_map::stir(inner);
                 inner.emit("folder", json!({"id": hex(&offer.id)}));
                 Ok(json!({"id": hex(&offer.id)}))
             })
@@ -750,27 +816,62 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
         // Only receive here, or take part like the others again. Never deletes. `extra` in the state says how many files
         // the second one sends to all devices: the page asks first.
         "folder_receive" => {
-            let (id, on) = (folder(&hub, args)?.id, flag(args, "on")?);
+            let (f, on) = (stays(inner, folder(&hub, args)?)?, flag(args, "on")?);
+            if f.mode != Mode::Same {
+                return Err("There is nothing to choose: one of the devices only gives.".into());
+            }
+            let id = f.id;
             later(inner, move |inner| {
-                let set = hub.set_mode(&id, if on { Mode::Keep } else { Mode::Same });
-                if !set.map_err(why_not)? {
-                    return Err("There is nothing to choose: one of the devices only gives.".into());
+                let _alone = inner.folder_map.alone();
+                // The careful one is known before it is done, the other one after: a stop in between changes nothing.
+                if on {
+                    folder_map::choose(inner, id, inner.me, Want::Receive)?;
+                    folder_map::settle(inner, &hub);
+                } else {
+                    hub.set_mode(&id, Mode::Same).map_err(why_not)?;
+                    folder_map::choose(inner, id, inner.me, Want::On)?;
                 }
+                folder_map::stir(inner);
                 inner.emit("folder", json!({"id": hex(&id)}));
                 Ok(json!({}))
             })
         }
         // The person moved it and shows where it lies now.
         "folder_moved" => {
-            let (id, path) = (folder(&hub, args)?.id, whole_path(args)?);
+            let (id, path) = (at_rest(inner, folder(&hub, args)?)?.id, whole_path(args)?);
             later(inner, move |inner| {
+                let _alone = inner.folder_map.alone();
                 hub.moved(&id, &path).map_err(|r| match r {
                     Refuse::NotThere => "That is another folder. Choose the one that was moved.".into(),
                     Refuse::Other(_) => "It still lies where it was.".into(),
                     r => why_not(r),
                 })?;
+                folder_move::shown(inner, &hub, id, &path);
                 inner.emit("folder", json!({"id": hex(&id)}));
                 Ok(json!({}))
+            })
+        }
+        // Joy Portal moves it. The answer comes when it is done, which takes as long as copying to another drive takes.
+        "folder_move" => {
+            let (id, path) = (folder(&hub, args)?.id, whole_path(args)?);
+            // For tests: copy it, as to another drive.
+            let apart = args["apart"].as_bool() == Some(true);
+            later(inner, move |inner| folder_move::go(inner, &hub, id, &path, apart))
+        }
+        // He was told that it landed here.
+        "folder_seen" => {
+            folder_map::seen(inner, folder(&hub, args)?.id);
+            json!({})
+        }
+        // Everything that is shared, and where it is.
+        "folder_map" => folder_map::map(inner, &hub),
+        // Whether a folder is on a device, from any device for any.
+        "folder_set" => {
+            let id = unhex::<16>(text(args, "id")?).ok_or(NO_FOLDER)?;
+            let (device, want) = (text(args, "device")?.to_owned(), text(args, "want")?.to_owned());
+            later(inner, move |inner| {
+                let _alone = inner.folder_map.alone();
+                folder_map::set(inner, &hub, id, &device, &want)
             })
         }
         "folder_diary" => {
@@ -821,10 +922,19 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             }
             saved(hub.rename(&folder(&hub, args)?.id, name))?
         }
-        "folder_pause" => saved(hub.pause(&folder(&hub, args)?.id, flag(args, "on")?))?,
+        "folder_pause" => saved(hub.pause(&stays(inner, folder(&hub, args)?)?.id, flag(args, "on")?))?,
         "folder_leave_out" => saved(hub.leave_out(&folder(&hub, args)?.id, words(args, "what")))?,
-        "folder_share" => saved(hub.share(&folder(&hub, args)?.id, device(inner, text(args, "with")?)?))?,
-        "folder_unshare" => saved(hub.unshare(&folder(&hub, args)?.id, device(inner, text(args, "with")?)?))?,
+        // The same as `folder_set` for that device: on, or off, wherever it has it from.
+        "folder_share" | "folder_unshare" => {
+            let (id, with) = (folder(&hub, args)?.id, device(inner, text(args, "with")?)?);
+            let want = if cmd == "folder_share" { Want::On } else { Want::Off };
+            folder_map::choose(inner, id, with, want)?;
+            let with = number(&with);
+            // At once here; that device and the others hear of the wish.
+            let done = saved(if want == Want::On { hub.share(&id, with) } else { hub.unshare(&id, with) })?;
+            folder_map::stir(inner);
+            done
+        }
         "folder_look" => {
             match args["id"].as_str() {
                 Some(_) => hub.look(&folder(&hub, args)?.id),
@@ -837,10 +947,14 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             json!({})
         }
         "folder_forget" => {
-            let id = folder(&hub, args)?.id;
+            let id = at_rest(inner, folder(&hub, args)?)?.id;
             later(inner, move |inner| {
-                saved(hub.forget(&id))?;
-                inner.emit("folder", json!({"id": hex(&id)}));
+                let _alone = inner.folder_map.alone();
+                folder_move::again(inner);
+                // Off on this device, for all of them: else the others would only offer it again.
+                folder_map::choose(inner, id, inner.me, Want::Off)?;
+                folder_map::settle(inner, &hub);
+                folder_map::stir(inner);
                 Ok(json!({}))
             })
         }
@@ -980,12 +1094,15 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             json!({})
         }
         "folder_pace" => {
-            hub.pace(match text(args, "pace")? {
+            let pace = text(args, "pace")?;
+            hub.pace(match pace {
                 "full" => Pace::Full,
                 "gentle" => Pace::Gentle,
                 "small" => Pace::Small,
                 _ => return Err("\"pace\" is full, gentle or small.".into()),
             });
+            // Nothing begins to land on a line that costs.
+            folder_map::line_is(inner, pace != "small");
             json!({})
         }
         _ => return Err("This version of Joy Portal cannot do that.".into()),

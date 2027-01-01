@@ -104,18 +104,12 @@ final class PortalOmniDesk {
         SharedPreferences wishes = wishes(page);
         bar.reversed = wishes.getBoolean("omni_reverse", false);
         bar.pinkNames(wishes.getBoolean("omni_pink", false));
-        bar.light(light(page));
     }
 
     /** What he chose in the live screen's More list: that screen's own preferences, by the name Android gives them. */
     static SharedPreferences wishes(Activity page) {
         String name = PortalScreenActivity.class.getName(), app = page.getPackageName() + ".";
         return page.getSharedPreferences(name.startsWith(app) ? name.substring(app.length()) : name, Context.MODE_PRIVATE);
-    }
-
-    /** The light he chose for his trackpad. */
-    static String light(Context c) {
-        return c.getSharedPreferences(KEPT, Context.MODE_PRIVATE).getString("touch", "circuit");
     }
 
     boolean keep() {
@@ -162,18 +156,32 @@ final class PortalOmniDesk {
         List<String> rows = new ArrayList<>();
         if (k.what == PortalKeys.Do.FAVORITE) {
             rows.add(page.getString(R.string.portal_omni_unfavor));
+            rows.add(page.getString(R.string.portal_omni_look));
             PortalOmniSheet.list(page, k.sub, rows, i -> {
-                keys.unfavor(k.arg);
-                keep();
+                if (i == 1) {
+                    PortalActivity.dress(page);
+                } else {
+                    keys.unfavor(k.arg);
+                    keep();
+                }
             });
+            return;
+        }
+        String sends = PortalKeys.shortcut(k);
+        String title = sends.isEmpty() ? k.label : sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends;
+        if (k.what != PortalKeys.Do.ENTRY || !k.app) {
+            rows.add(page.getString(R.string.portal_omni_look));
+            PortalOmniSheet.list(page, title, rows, i -> PortalActivity.dress(page));
             return;
         }
         String owner = keys.owner();
         rows.add(page.getString(R.string.portal_omni_edit));
         rows.add(page.getString(k.entry.own ? R.string.portal_omni_remove : R.string.portal_omni_hide));
-        String sends = PortalKeys.shortcut(k);
-        PortalOmniSheet.list(page, sends.equals(k.entry.desc) ? sends : k.entry.desc + "   " + sends, rows, i -> {
-            if (i == 1) {
+        rows.add(page.getString(R.string.portal_omni_look));
+        PortalOmniSheet.list(page, title, rows, i -> {
+            if (i == 2) {
+                PortalActivity.dress(page);
+            } else if (i == 1) {
                 profiles.hide(owner, k.entry);
                 keep();
             } else {

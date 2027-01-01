@@ -1,6 +1,6 @@
 # FILES-1: the engine behind the file explorer, phone and PC
 
-**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 pieces 1, 2 and part of 4 of 10 built and tested on the PC, not connected yet; the phone film chooser is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 PC: engine and the designer's page run together since 12-30. Phone: the same engine answers in the phone's page since 12-31, without a screen yet and not proven on a real phone. The phone's chooser for films, overlays, pictures and sounds in Studio is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/files-rulings-1231` (cut from `claude/portal-folders`)  ·  **Checked:** 2026-12-31
 
 The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
 
@@ -216,6 +216,27 @@ on-device proof only under the phone lock, on folders the test made.
 3. **Where it lives:** the designer proposed to him that the Library grows into it on the phone and that it is
    the Files page on the PC. Not answered yet; the engine is the same either way.
 
+## The owner's answers (12-31)
+1. **Where it lives:** with the Library on the phone, not a room of its own. Portal cannot do without it, and any
+   room that asks for a file should be able to use it.
+2. **Joy Portal with folder sync may become a product of its own** as well as part of Joy Creator. So the explorer
+   must stand without Joy Creator: flexible and secure.
+3. **Google Play:** "shoot for the moon": Joy Creator itself asks Google for full access first. Only if they refuse,
+   ask again for less. A Joy Portal app of its own is the backup. The build from the website has everything together.
+   He was told Joy Creator will likely be refused, and wants to ask all the same.
+4. **Deleting outside the Joy folder:** YES. "It's a file explorer. Of course it should be able to work." It deletes
+   wherever it can see. Ours to build around it: into Recently deleted with one Undo, and one warning when the thing
+   lies in a folder kept the same on his devices.
+
+What Google's page says (support.google.com, answer 10467955, read 12-31), for whoever writes the request: file
+managers, search on the device, backup, document management and phone transfer are named as permitted uses, only
+where that is the app's main purpose and its store text says so. Named as NOT permitted: reaching media files, and
+any screen where a person selects single files. So the request, also Joy Creator's, must rest on managing files; the
+choosers must never be the reason given. A refusal does not count against the account and an app already out stays
+out, but refusals repeated without a change can lead to a suspension, which does (answer 9899234, read 12-31): ask
+once, well; appeal; then take the permission out before sending again. Changed or undeclared use can cost the app or the developer account. The present Play build
+removes the permission (`app/src/play/AndroidManifest.xml`).
+
 ## Where it stands (12-29)
 **Piece 1 is built for the PC side and for any place with a plain path: `portal/crates/explore`.** It only reads.
 `files_home`, `files_list` (one folder, or all folders at once with no path) and `files_kinds` answer through
@@ -384,9 +405,71 @@ is tidied, not finished; between devices; the warning for kept folders; the real
 Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine
 two folders are on different drives), no network share, no memory card, no file over 4 MB, Linux and Mac not run.
 
+**Piece 7: whole drives, live lists, the phone's own files** (12-31, after the owner's answers).
+- *Drives* (`places.rs` `Around`, `win-host/src/drives.rs`): `files_folders {}` lists every drive that answers, marked
+  `drive: true`. They are looked through and worked in, but not searched for the newest files. Shut, so neither shown
+  nor reachable by path: Windows, Program Files, ProgramData, AppData, the engine's own folder; on the phone
+  `Android/data` and `Android/obb`. A folder he chose himself inside a shut one stays his. Never moved, renamed or
+  binned: Documents and its like, DCIM and its like, and any folder around a chosen one.
+- *Live lists* (`watch.rs`): the last four folders listed are looked at every 1.5 s, slower where the disk is slow, for
+  ten minutes after the last list. `files_changed` is told once for each change, whoever made it. The newest files are
+  walked again at most once a minute. `files_watch {paths: []}` or `background {on}` stops it.
+- *The phone* (`crates/android/src/files.rs`, `PortalOwnFiles.java`): storage and cards as folders while "All files
+  access" is on, nothing at all while it is off; pictures, films and covers from Android; opening in another app; the
+  gallery hears of each change. `app_files_access {ask}` asks him. `/preview/` serves the small pictures.
+- *A bin of our own* (`bin.rs`), because Android has none: a hidden folder at the top of each storage, by renaming
+  only. `files_deleted`, `files_restore {items: [id]}`, and `files_undo` as before. **Nothing empties it: the owner decides.**
+- *Before deleting*: `files_bin_ask` names the devices it would leave as well (`others`, `reaches`). `in_kept` is false
+  where a deletion reaches nobody (a folder that only receives, or a safe copy of another's).
+- *Proven on made-up files:* a real file of 4 GB and a bit copied whole (by hand, `--ignored`); ten guards broken on
+  purpose, each caught.
+- *Open:* a thing deleted in the Joy Creator folder from the explorer goes into this bin, not into Joy Creator's own
+  Trash. It comes back from here, but there are two places to look.
+
+## Piece 8 (12-31): another of his own devices
+Branch `claude/files-far`, contract 1.25 (0x0A00 to 0x0A02). Asked for by the owner in the designer's chat: carry a file with
+one thumb from a folder, through the tree, into a folder of another computer.
+- `device: "<id>"` on `files_home`, `files_list`, `files_folders`, `files_kinds`, `files_preview`, `files_preview_drop`. `can` of
+  another device is `["copy"]` or empty. Everything else there is refused.
+- `files_put {from, to: {device, path}, how: copy|move}` answers `{job, how}`; `files_job` carries `to: {device, path}`.
+- The device that gets the files fetches them itself (`crates/explore/src/far.rs`, `crates/engine/src/filesfar.rs`) through the
+  same copying as at home: numbers, reading back, diary, undo. Nothing is pushed into it.
+- A move: the original is read again, compared with the SHA-256 of what was read back over there, and then goes into the bin here.
+- One `files_undo`: first the originals come back, only then what is over there goes into the bin there. If an original cannot
+  come back, or the other device is away, nothing over there is touched.
+- A cut is waited out for ten minutes and goes on where it was. When either program is started anew the job ends: no half file,
+  every original in its place, and it has to be put again.
+Proof: `crates/explore/tests/far.rs` (8), `crates/engine/tests/files_far.rs` (5, two real engines on loopback, 90 MB with two cuts,
+a right taken back in the middle, a restart in the middle), six guards broken on purpose: five caught, the sixth (`..`) is
+refused a second time by the disk layer.
+On real devices (the lead, 12-31, PC and Note 9 over home Wi-Fi): copy, move and undo of 60 MB, same checksum, 12 s (the old
+way takes as long: it is the Wi-Fi or the phone); the phone app stopped in the middle left the original whole and nothing half;
+300 small files as a move and back, 15 s.
+Since then, branch `claude/files-far-2`: small files (up to 256 KiB) are fetched up to 64 at a time, `many`. 300 files of 20 KB
+between two engines without a network: 2.9 s before, 2.4 s after; the gain is in the waiting, which needs a real Wi-Fi to show.
+A copy or move cut by closing the program is told: `files_home` carries `unfinished: [{id, what, first, count, to, undo?}]` until
+`files_unfinished {seen: [id]}`. The page has to show it.
+Owner, 12-31: his devices may fetch files from anywhere on each other, moved or copied, always clear which (a toggle he can flip
+while carrying; the look is the designer's). Branch `claude/files-fetch`: `files_put {from: [{device, path}], to: {device: "here",
+path}, how}`. The other device does its ordinary checked put towards this one (`give`), so a move's original goes into its own bin
+only after the copy was compared; one undo brings it back first. Between two engines; not yet on real devices.
+Owner, 12-31: Recently deleted empties itself after 30 days, or when room is short, and tells him; he can empty all or part now.
+Same branch: `files_deleted {sort: "size"}`, `files_empty`, `files_home.emptied`, `files_emptied_seen`. Short is under 2 GB (or a
+twentieth of a small card); the oldest go first, only until there is twice that, never what was deleted within the last day.
+Looked at every ten minutes while Portal runs. Only where the bin is the engine's own (the phone); the PC keeps Windows' bin.
+Branch `claude/files-again`: `files_again {id}` carries on a copy or move that was cut, on one device or between two: tested by
+ending the program at every step of a local copy and move, and by closing either app in the middle, both ways. What had arrived
+is read again here and not sent again; one undo covers both tries. The pages' calls and events are in `CONTRACT.md`, section 9.
+A half-filled folder that an ending of the program left can now be taken back as well.
+This replaces "nothing is ever deleted for good" for that bin. A phone clock set far ahead would empty it early.
+Not tried: Wi-Fi going away in the middle on real devices, a third device that asks for another's offer (one line checks it, no test).
+Not built: fetching from another device into a folder here with `files_put`; the older "fetch" still does that.
+
 ## What is not proven
-The PC engine: nothing from a page, nothing by hand. The phone chooser: nothing on a real phone. Pieces 3 and 5
-to 10 are not built; piece 4 in part (above).
+On a real phone: nothing of the phone's own files (permission, small pictures, opening, the bin, memory cards). On a PC: sticks,
+shares of other computers and files that lie only in the cloud were not tried by hand. Not built: moving previews, sound waves,
+fonts as ABC, opening our own files in their room, searching across devices, the chooser in the other rooms,
+and the smaller version for the store should Google refuse full access.
 
 ## Specs, handoffs and evidence
 - `portal/SPEC.md` (bridge, working rules), `portal/PLAN.md` (how pieces are tested), `portal/CONTRACT.md`

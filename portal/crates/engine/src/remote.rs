@@ -497,6 +497,10 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::Refused(m) => m.kind == Kind::SyncTalk as u16 || m.kind == Kind::SyncData as u16,
         _ => false,
     };
+    let files = match a.message() {
+        Message::Refused(m) => m.kind == Kind::FilesAsk as u16,
+        _ => false,
+    };
     match a.into_message() {
         Message::Pen(m) => crate::pen::came(inner, talk, &m),
         Message::PenGone(m) => crate::pen::gone(inner, peer, m.stream),
@@ -533,6 +537,11 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::BarNow(m) => crate::bar::now_came(inner, peer, &m),
         Message::BarIcon(m) => crate::bar::icon_came(inner, peer, &m),
         Message::BarSaid(m) => crate::bar::said_came(inner, peer, &m),
+        Message::WebFind(m) => crate::websearch::asked(inner, talk, m),
+        Message::WebFound(m) => crate::websearch::came(inner, peer, &m),
+        Message::BrushAsk(m) => crate::brushes::asked(inner, talk, m),
+        Message::BrushSaid(m) => crate::brushes::said_came(inner, peer, &m),
+        Message::BrushPicture(m) => crate::brushes::picture_came(inner, peer, &m),
         Message::Media(m) => {
             let action = match m.key {
                 MediaKey::PlayPause => MediaAction::Play,
@@ -581,7 +590,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         Message::PowerWatch(m) => crate::power::asked(inner, talk, m.req),
         Message::PowerNow(m) => crate::power::came(inner, peer, &m),
         Message::Whereabouts(m) => crate::whereabouts::came(inner, peer, &m),
-        Message::PadIs(m) => crate::pads::came(inner, peer, &m),
+        Message::PadIs(m) => crate::pads::came(inner, peer, m.pad, m.record.reveal()),
+        Message::PadWhole(m) => crate::pads::came(inner, peer, m.pad, m.record.reveal()),
         Message::AppsAsk(m) => serve(inner, talk, m.req, move |inner| apps_of(inner, peer, m.req)),
         Message::Apps(m) => apps_came(inner, talk, &m),
         Message::KeyListen(m) => crate::listen::asked(inner, talk, &m),
@@ -675,6 +685,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::think::ended(inner, m.req)
                 && !crate::texts::ended(inner, m.req)
                 && !crate::bar::ended(inner, m.req, Some(m.why))
+                && !crate::brushes::ended(inner, m.req, Some(m.why))
+                && !crate::websearch::ended(inner, m.req, Some(m.why))
                 && !crate::hop::ended(inner, m.req)
                 && !crate::feel::ended(inner, m.req)
                 && !crate::dropping::ended(inner, m.req) {
@@ -683,11 +695,19 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
         }
         Message::LockTalk(m) => crate::lockfar::came(inner, talk, m.what, m.bytes.as_slice()),
         Message::LockPiece(m) => crate::lockfar::piece_came(inner, talk, m.bytes.as_slice()),
+        Message::FilesAsk(m) => crate::filesfar::asked(inner, talk, m.req, m.bytes.as_slice()),
+        Message::FilesSaid(m) => crate::filesfar::said(inner, talk, m.req, m.end, m.bytes.as_slice(), false),
+        Message::FilesBytes(m) => crate::filesfar::said(inner, talk, m.req, m.end, m.bytes.as_slice(), true),
         Message::SyncTalk(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), true),
         Message::SyncData(m) => crate::folders::came(inner, talk, m.line, m.bytes.as_slice(), false),
+        Message::FoldersHere(m) => crate::folder_map::here_came(inner, talk, &m),
+        Message::FolderWish(m) => crate::folder_map::wish_came(inner, talk, &m),
         Message::Refused(_) | Message::NotUnderstood(_) => {
             if sync {
                 return crate::folders::refused(inner, talk);
+            }
+            if files {
+                return crate::filesfar::refused(inner, talk);
             }
             if let Some(req) = about
                 && !crate::watch::ended(inner, req, None)
@@ -697,6 +717,8 @@ pub(crate) fn act(inner: &Arc<Inner>, talk: &Arc<Talk>, a: Allowed) {
                 && !crate::think::ended(inner, req)
                 && !crate::texts::ended(inner, req)
                 && !crate::bar::ended(inner, req, None)
+                && !crate::brushes::ended(inner, req, None)
+                && !crate::websearch::ended(inner, req, None)
                 && !crate::hop::ended(inner, req)
                 && !crate::feel::ended(inner, req)
                 && !crate::dropping::ended(inner, req)
@@ -728,7 +750,7 @@ fn refuse(talk: &Arc<Talk>, req: Id, why: Fail) {
 }
 
 /// Send, waiting while the lane is full. False when it can never go.
-fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
+pub(crate) fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
     loop {
         match talk.send(m) {
             Ok(()) => return true,
@@ -741,7 +763,7 @@ fn push(inner: &Inner, talk: &Talk, m: &Message) -> bool {
 }
 
 /// Run work that reads the disk away from the conversation's thread.
-fn serve_long(
+pub(crate) fn serve_long(
     inner: &Arc<Inner>,
     talk: &Arc<Talk>,
     req: Id,
@@ -1395,6 +1417,7 @@ fn failed(inner: &Inner, talk: &Arc<Talk>, req: Id, why: Fail) {
 /// A conversation ended: what was asked over it will get no answer.
 pub(crate) fn closed(inner: &Inner, talk: &Arc<Talk>) {
     crate::listen::closed(inner, talk);
+    crate::filesfar::closed(inner, talk);
     crate::sound::closed(inner, talk);
     // Clips that were on their way over this conversation will not come.
     let mut clips = Vec::new();

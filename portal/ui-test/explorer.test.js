@@ -76,3 +76,87 @@ test('files that hardly ever have a picture are known, so that their rows stay l
   assert.ok(!R_.plain({ kind: 'other', ratio: 1.5 }));
   assert.ok(R_.shape({ kind: 'text' }) < R_.shape({ kind: 'picture' }));
 });
+
+test('on the phone: its storage and a card are two disks, and names get the slash of their device', () => {
+  const P = '/storage/emulated/0';
+  assert.strictEqual(R.how([`${P}/DCIM/a.jpg`], `${P}/Joy`), 'move');
+  assert.strictEqual(R.how([`${P}/DCIM/a.jpg`], '/storage/1A2B-3C4D/Joy'), 'copy');
+  assert.strictEqual(R.join(`${P}/Joy`, 'Sea'), `${P}/Joy/Sea`);
+  assert.strictEqual(R.join('D:\\Art\\', 'Sea'), 'D:\\Art\\Sea');
+  assert.ok(!R.sense([`${P}/Joy`], `${P}/Joy/Sea`, 'move'));
+});
+
+test('the same path on two devices is two things', () => {
+  const a = { path: 'D:\\Art\\a.png' }, b = { ...a, dev: 'pc' };
+  assert.notStrictEqual(R.key(a), R.key(b));
+  assert.deepStrictEqual([R.loc(a), R.loc(b)], [a.path, { device: 'pc', path: a.path }]);
+  assert.deepStrictEqual([R.bare(R.loc(a)), R.bare(R.loc(b))], [a.path, a.path]);
+});
+
+test('a job to a folder on another device names the folder', () => {
+  assert.strictEqual(R.ended({ what: 'copy', to: { device: 'pc', path: 'D:\\Art\\Sea' }, state: 'done', count: 1, first: 'Tide' }).includes('Sea'), true);
+});
+
+test('into a folder of another device: what it can take, and a move only where this one can', () => {
+  const mine = [{ path: '/a' }], theirs = [{ path: 'D:\\a', dev: 'pc' }], all = ['move', 'copy', 'bin'];
+  assert.ok(R.may(mine, ['copy'], all, 'copy'));
+  assert.ok(R.may(mine, ['copy'], all, 'move'));
+  assert.ok(!R.may(mine, ['copy'], ['copy'], 'move') && !R.may(mine, ['copy'], ['copy', 'move'], 'move'), 'the original has to go into the bin here');
+  assert.ok(!R.may(mine, [], all, 'copy'));
+  assert.ok(!R.may(theirs, all, all, 'copy'), 'from another device never into a chosen folder');
+  assert.ok(!R.may([], ['copy'], all, 'copy'));
+});
+
+test('a full path is looked for under the folders a device shares', () => {
+  assert.deepStrictEqual(R.shared('D:\\Art\\Sea\\Deep.png', ['Art', 'Films']), ['Art/Sea/Deep.png']);
+  assert.deepStrictEqual(R.shared('D:\\art\\Art\\x.png', ['Art']), ['Art/Art/x.png', 'Art/x.png']);
+  assert.deepStrictEqual(R.shared('C:\\Secret\\x.png', ['Art']), []);
+});
+
+test('taking back says what it will do and what it did', () => {
+  assert.deepStrictEqual(R.undoes({ what: 'copy', count: 1 }, 'Tide.png'), { put: 'Remove the copy', did: 'The copy of Tide.png is removed.' });
+  assert.strictEqual(R.undoes({ what: 'copy', count: 3 }, 'Tide.png').put, 'Remove the copies');
+  assert.deepStrictEqual(R.undoes({ what: 'move', count: 1 }, 'Tide.png'), { did: 'Tide.png is back where it was.' });
+  assert.deepStrictEqual(R.undoes({ what: 'link', count: 1 }, 'Tide.png'), {});
+});
+
+test('a file of another device comes into a chosen folder only where both can', () => {
+  const l = [{ dev: 'pc', path: 'C:\\a' }], out = ['copy', 'copy_out', 'move_out'];
+  assert.ok(R.brings(l, ['fetch'], out, 'copy')); assert.ok(R.brings(l, ['fetch'], out, 'move'));
+  assert.ok(!R.brings(l, ['fetch'], ['copy', 'copy_out'], 'move')); assert.ok(!R.brings(l, ['move'], out, 'copy'));
+  assert.ok(!R.brings([...l, { dev: 'tab', path: 'b' }], ['fetch'], out, 'copy')); assert.ok(!R.brings([{ path: 'a' }], ['fetch'], out, 'copy'));
+});
+test('what was cut off is said as it is', () => {
+  const u = { first: 'Rain.jpg', count: 1, to: { device: 'pc', path: 'C:\\Pictures' } };
+  assert.strictEqual(R.cutoff({ ...u, what: 'copy' }, 'Laptop'), 'Copying Rain.jpg to Pictures on Laptop was cut off. Nothing was changed.');
+  assert.match(R.cutoff({ ...u, what: 'move', count: 3, undo: 'x', to: '/a/Camera' }, ''), /^Moving Rain\.jpg and 2 more to Camera was cut off\. The rest is still where it was\.$/);
+});
+test('what left Recently deleted by itself, and when the rest will', () => {
+  assert.strictEqual(R.emptied({ old: { count: 2, bytes: 3e9 }, room: { count: 1, bytes: 2e9 } }), 'Recently deleted cleared 2 old files (3.0 GB) and 1 file to make room (2.0 GB).');
+  assert.strictEqual(R.emptied({}), ''); assert.strictEqual(R.left(864e5, 0), '1 day left'); assert.strictEqual(R.left(0, 5), 'goes today'); assert.strictEqual(R.left(864e5 * 3.2, 0), '4 days left');
+});
+test('things gathered from several places go in one deed', () => {
+  const l = [{ path: '/a/1.jpg' }, { path: '/b/2.jpg' }, { dev: 'pc', path: 'C:\\x\\3.jpg' }];
+  assert.deepStrictEqual(R.groups(l).map(g => g.length), [2, 1]);
+  assert.deepStrictEqual(R.absent(l, '/a', 'here').map(f => f.path), ['/b/2.jpg', 'C:\\x\\3.jpg']);
+  const d = R.joined([{ what: 'move', state: 'done', count: 2, undo: 'a', failed: [] }, { what: 'move', state: 'failed', count: 0, failed: [{ why: 'x' }] }, { what: 'move', state: 'done', count: 1, undo: 'b' }]);
+  assert.strictEqual(d.count, 3); assert.strictEqual(d.state, 'done'); assert.deepStrictEqual(d.undo, ['a', 'b']); assert.strictEqual(d.failed.length, 1);
+  assert.strictEqual(R.joined([{ state: 'done', count: 1, undo: 'a' }]).undo, 'a');
+});
+test('a cut job that goes on brings its own step back, and a no for now may be asked again', () => {
+  const d = R.joined([{ state: 'done', count: 2, undo: 'a' }, { state: 'failed', count: 1, undo: 'b', again: 'b1' }]);
+  assert.deepStrictEqual(d.cuts.map(c => [c.id, c.undo]), [['b1', 'b']]);
+  assert.deepStrictEqual(R.kept(d.undo, d.cuts), ['a']); assert.deepStrictEqual(R.kept('b', d.cuts), []); assert.deepStrictEqual(R.kept(undefined, d.cuts), []);
+  assert.ok(R.later('That device cannot be reached right now.')); assert.ok(!R.later('That cannot be carried on any more'));
+});
+test('a folder that came in at once is one thing among the newest, his own files are not', () => {
+  const l = []; for (let i = 0; i < 40; i++) l.push({ path: `/Holiday/${i}.jpg`, at: 1e9 - i * 900 }); l.splice(5, 0, { path: '/Camera/mine.jpg', at: 1e9 - 4000 });
+  for (let i = 0; i < 8; i++) l.push({ path: `/Camera/${i}.jpg`, at: 9e8 - i * 1000 });
+  const b = R.bunched(l); assert.strictEqual(b.length, 10); assert.strictEqual(b[0].count, 40); assert.strictEqual(b[0].go, '/Holiday'); assert.strictEqual(b[1].path, '/Camera/mine.jpg');
+  const slow = Array.from({ length: 30 }, (_, i) => ({ path: `/Camera/${i}.jpg`, at: 1e9 - i * 36e5 })); assert.strictEqual(R.bunched(slow).length, 30);
+});
+test('a device name breaks only where a word ends', () => {
+  assert.deepStrictEqual(R.worded('SURFACESTUDIO', 84).l, ['SURFACESTUDIO']); assert.ok(R.worded('SURFACESTUDIO', 84).stretch < 80);
+  assert.deepStrictEqual(R.worded('GUN-SAMSUNG', 84).l, ['GUN-', 'SAMSUNG']); assert.strictEqual(R.worded('GUN-SAMSUNG', 84).stretch, 0);
+  assert.deepStrictEqual(R.worded('JoyRoom', 84).l, ['Joy', 'Room']);
+});

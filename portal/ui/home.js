@@ -174,13 +174,15 @@ const HandKeys = (() => {
     const each = d ? [d, ...(q.devices || []).filter(x => x.id !== d.id)] : [];
     const w = q.ways, copies = !w ? [] : has([{ id: 'way', kind: 'choice', open: true, words: 'What I copy goes to my devices', now: w.now, all: w.all }, w.need && (w.press === 'Turn it on' ? { id: 'allow', kind: 'do', words: w.press, note: w.need } : { id: 'allow', kind: 'fix', words: w.need, yes: w.press })]);
     const go = (id, words) => ({ id, kind: 'go', words });
+    // Quicker with three fingers on the touchpad itself; here for one hand.
+    const pace = q.pace == null || !d || d.kind !== 'computer' ? null : { id: 'pace', kind: 'choice', words: 'Touchpad speed', now: String(q.pace), all: [...new Set([50, 70, 85, 100, 120, 150, 200, 300, q.pace])].sort((a, b) => a - b).map(n => [String(n), n + '%']), note: 'Or slide three fingers sideways on the touchpad.' };
     // Only once a pen was here. No page says that there is none, and nothing comes up when a new one is met.
     const pen = q.pens && q.pens.length ? go('pen', 'What the pen’s buttons do') : null;
     const know = q.know == null || !(q.devices || []).some(x => x.mine) ? null : go('know', 'Which devices know each other');
-    const all = has([stay, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), know, pen, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
+    const all = has([stay, pace, ...copies.map(c => ({ ...c, open: false })), pins, ...each.map(x => ({ id: 'its:' + x.id, kind: 'group', words: x.name, now: x.mine ? 'My own device' : '', rows: about(x) })), know, pen, go('design', 'Look and design'), go('texts', 'Messages on your computer'), go('wall', `Choose this ${one}’s picture`), { id: 'ownwall', kind: 'do', words: `Use the ${one}’s own wallpaper` }]);
     const at = page === 'omni' ? [copies.length || pins ? 'Copies marked secret are never read. The rest goes where you say.' : '', has([...copies, pins])]
       : page === 'device' && d ? [says(d), actions(d).filter(a => ['screen', 'type', 'send'].includes(a[0])).map(a => go(a[0] + ':' + d.id, a[1])).concat(its)]
-        : page === 'room' && d ? [says(d), has([...its, pen, stay])]
+        : page === 'room' && d ? [says(d), has([pace, ...its, pen, stay])]
           : page === 'files' && stay ? ['Files can come in while Joy Portal is closed, if I stay connected.', [stay]] : ['', []];
     return at[0] && at[1].length ? { say: at[0], rows: at[1], all: { say: 'Here is everything.', rows: all } } : { say: 'What would you like to change?', rows: all, all: null };
   }
@@ -327,8 +329,9 @@ const HandKeys = (() => {
   const back = document.createElement('button');
   back.type = 'button';
   back.id = 'leave';
-  back.textContent = '‹ Back to Joy Portal';
-  $('stage').appendChild(back);
+  back.setAttribute('aria-label', 'Back to Joy Portal');
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  document.body.insertBefore(back, $('scr'));
   const menu = document.createElement('dialog');
   menu.className = 'joybot';
   menu.innerHTML = '<h2 tabindex="-1" autofocus>Joybot</h2>' + root.PortalReal.sign('', 'close', 'Close', '', '', ' data-m="close"') + '<div class="here"></div><div class="dl2"><button type="button" data-m="stay" class="stay" role="switch" aria-checked="false"><span>Stay connected</span><b>Off</b></button><p class="stayw">Your own devices can reach this ' + hand() + ' while Joy Portal is closed; Android shows a small notice, and it uses some battery.</p><button type="button" data-m="design">Look and design</button><div class="pins"></div><button type="button" data-m="texts">Messages on your computer</button><button type="button" data-m="wall">Choose this ' + hand() + '’s picture</button><button type="button" data-m="ownwall">Use the ' + hand() + '’s own wallpaper</button></div><div class="dl2 its"></div><div class="dl2 rest"><button type="button" data-m="all">All settings</button></div>';
@@ -337,7 +340,7 @@ const HandKeys = (() => {
   // What the chat shows of this page, and what he touched there. Sent anew whenever something in it has changed, so that a card
   // always says what is true. `chat` is the page, and empty while the chat is not open.
   let staying = null, chat = '', told = '';
-  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, limits, ai, pens: state.pen.pens, know: state.know, demote: state.demote, brought: state.brought });
+  const offer = () => root.PortalHome.options(chat, { d: about ? state.devices.find(x => x.id === about) : room.middle(), devices: state.devices, ways: root.PortalReal.ways(real.data), stay: staying, pace: root.PortalLivePace && !about ? root.PortalLivePace.now() : null, limits, ai, pens: state.pen.pens, know: state.know, demote: state.demote, brought: state.brought });
   // Who came through whom, asked when he may want to take one off.
   const cameBy = done => Promise.all(state.devices.filter(d => more(state.devices, d)).map(d => ask('brought', { id: d.id }).then(r => [d.id, know_.brought(r)], () => [d.id, []])))
     .then(L => { state.brought = Object.fromEntries(L.filter(x => x[1].length)); done(); });
@@ -352,6 +355,7 @@ const HandKeys = (() => {
   portal.on('joybot_set', ({ id, value, keep }) => {
     const [k, a] = String(id).split(/:(.*)/s), v = String(value), sorry = e => { if (chat) tell(e && e.message || String(e)); else fail(e); }; // once the chat has gone, the page says it
     if (k === 'stay') ask('app_stay', { on: value === true }).then(() => stay(), sorry);
+    else if (k === 'pace') root.PortalLivePace.set(+v).then(() => tell());
     else if (k === 'way') real.way(v);
     else if (k === 'allow') real.allow();
     else if (k === 'limit') ask('clip_limits', { [a]: +v }).then(l => { limits = l; tell(); }, sorry);
@@ -445,10 +449,90 @@ const HandKeys = (() => {
   const mine_ = on => { state.kept = on; try { localStorage.setItem('portalFiles', on ? 'mine' : 'theirs'); } catch (e) { /* for this run */ } };
   const inDesign = () => !document.body.classList.contains('home') && !room.shown();
 
+  // His files: the PC's own explorer (portal/windows/ui/explorer.js), by finger. It has a place of its own that is never drawn anew, because
+  // a finger that carries a file loses it when the element it came down on goes. Until the engine answers for this phone's files,
+  // and in a build without the explorer, Files stays the page it was.
+  const mineOf = id => state.devices.find(d => d.id === id);
+  const files = root.PortalExplorer && root.PortalExplorer.start({
+    touch: true, bin: 'Recently deleted', cmd: far, on: (n, f) => portal.on(n, f), redraw() { root.PortalFiles = files && files.known; draw(); }, stops: id => paint.stops(!id || id === 'here' ? real.data.me : (mineOf(id) || {}).color),
+    name: id => !id || id === 'here' ? hand() === 'tablet' ? 'Tablet' : 'Phone' : (mineOf(id) || { name: 'that device' }).name, others: () => state.devices.length > 0,
+    devices: () => [{ id: 'here', name: hand() === 'tablet' ? 'Tablet' : 'Phone', kind: 'phone', state: 'online', mine: true, wall: state.walls.me }].concat(state.devices.map(d => ({ id: d.id, name: d.name, kind: d.kind, state: d.state, mine: d.mine, wall: state.walls[d.id] }))),
+    older: id => older.has(id), alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false,
+    // For the row of folders: what is kept the same with other devices, and whether Android lets the page see everything already.
+    kept: () => !keep || !keep.known() ? [] : [...keep.data.folders.map(f => { const [words, n] = root.PortalFolders.say(f, state.devices, keep.data.versions); return { fo: 'open', id: f.id, name: f.name, path: f.path, n, still: !!f.paused, words }; }), ...keep.data.offers.map(o => ({ fo: 'offer', id: o.id, name: o.name, n: 1, words: 'Take it?' }))],
+    sees: () => !!(state.access && state.access.allowed), mapped: () => !!(keep && keep.data.map && keep.data.map.folders && keep.data.map.folders.length), out() {}, drag() {},
+    send: (id, paths) => ask('send_files', { to: id, paths }).then(r => r && r.job), get: (id, paths, l) => names_(id, paths, l).then(p => ask('fetch', { from: id, paths: p })).then(r => r && r.job), flying: () => rides(),
+    addPlace: () => ask('app_pick_place').then(() => true, e => { fail(e); return false; }), shaped: q => { if (shell) for (const k of ['wide', 'find', 'look']) shell.classList.toggle(k, !!q[k]); },
+    // The wall goes on in the drawer: the very picture that is behind the page now.
+    ground(c) { const b = $('bg'), p = b.getBoundingClientRect(), q = c.parentElement.getBoundingClientRect(), t = c.offsetTop, w = c.offsetWidth, h = c.offsetHeight, k = b.width / (p.width || 1); if (!w || !h || !b.width) return; c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(b, (q.left - p.left) * k, (q.top + t - p.top) * k, w * k, h * k, 0, 0, w * k, h * k); }
+  });
+  // A device whose Joy Portal does not know the explorer's questions yet still shows what it shares, by name, and gives it.
+  const older = new Set(), asks = [];
+  portal.on('browse', d => { for (const q of asks.splice(0)) if (q.to === d.to && q.path === (d.path || '')) q.yes(d.items || []); else asks.push(q); });
+  const look_ = (to, path) => new Promise((yes, no) => {
+    const q = { to, path, yes }, late = setTimeout(() => { if (asks.includes(q)) asks.splice(asks.indexOf(q), 1); no(new Error(`${(mineOf(to) || { name: 'That device' }).name} does not answer right now.`)); }, 9000);
+    asks.push(q); q.yes = l => { clearTimeout(late); yes(l); }; q.no = e => { clearTimeout(late); no(e); };
+    ask('browse', { to, path }).then(r => { if (r && !r.pending && asks.includes(q)) { asks.splice(asks.indexOf(q), 1); q.yes(r.items || []); } }, e => { clearTimeout(late); if (asks.includes(q)) asks.splice(asks.indexOf(q), 1); no(e); });
+  });
+  function far(name, a) {
+    const to = a && a.device; if (!to || to === 'here') return ask(name, a);
+    // The drawer may ask for the places before the page has heard that this device is an older one.
+    if (!older.has(to)) return ask(name, a).then(r => name === 'files_home' && r ? { ...r, can: [...new Set([...(r.can || []), 'get'])] } : r).catch(e => { if (name !== 'files_home' && !(name === 'files_folders' && !a.path)) throw e; return simple(to, name, a).then(r => { if (name === 'files_home') older.add(to); return r; }); });
+    return simple(to, name, a);
+  }
+  // Getting still goes by the names of the folders a device shares. A file the explorer shows by its full path is looked up there, and
+  // taken only when the one that lies there has the same name and size: never another one.
+  async function names_(to, paths, l) {
+    if (older.has(to)) return paths;
+    const roots = (await look_(to, '')).filter(i => i.dir).map(i => i.path || i.name), out = [];
+    for (const [i, p] of paths.entries()) {
+      const f = (l && l[i]) || {}; let hit = '';
+      for (const c of root.PortalExplorer.rules.shared(p, roots)) {
+        const at = c.lastIndexOf('/'), there = await look_(to, at < 0 ? '' : c.slice(0, at)).catch(() => []), name = c.slice(at + 1).toLowerCase();
+        if (there.some(q => q.name.toLowerCase() === name && !!q.dir === !!f.dir && (q.dir || q.size === f.size))) { hit = c; break; }
+      }
+      if (!hit) throw new Error(`${(mineOf(to) || { name: 'That device' }).name} only gives what is in a folder it shares. ${f.name || 'This'} is not in one.`);
+      out.push(hit);
+    }
+    return out;
+  }
+  async function simple(to, name, a) {
+    const item = i => ({ id: i.path, name: i.name, path: i.path, dir: !!i.dir, size: i.size || 0, at: i.at, kind: i.dir ? 'folder' : paint.kindOf(i.name), on: [to] }), of = l => [l.filter(i => i.dir).map(item).sort((x, y) => x.name.localeCompare(y.name)), l.filter(i => !i.dir).map(item).sort((x, y) => y.at - x.at)];
+    if (name === 'files_home') { const [folders, recent] = of(await look_(to, '')); return { folders, recent, more: false, can: ['get'] }; }
+    if (name === 'files_list' && a.path) { const [folders, items] = of(await look_(to, a.path)), q = a.after ? [] : items.slice(0, a.count || 500); return { items: q, folders, total: items.length, more: false }; }
+    if (name === 'files_folders') { let at = ''; return { folders: of(await look_(to, a.path || ''))[0].map(f => ({ path: f.path, name: f.name, inside: true, on: [to] })), levels: String(a.path || '').split('/').filter(Boolean).map(n => ({ name: n, path: at += (at ? '/' : '') + n })) }; }
+    if (name === 'files_list') { const q = String(a.text || '').toLowerCase(), l = of(await look_(to, ''))[1]; return { items: l.filter(f => (!q || f.name.toLowerCase().includes(q)) && (!a.kinds || !a.kinds.length || a.kinds.includes(f.kind))), folders: [], more: false }; }
+    if (name === 'files_kinds') return { kinds: {} };
+    if (name === 'files_preview') return { form: 'none' };
+    throw new Error('That device cannot do that yet.');
+  }
+  let shell = null, above = '', shelf = '';
+  const onFiles = () => state.view === 'files' && !!files && files.known;
+  // Whether Android lets Joy Portal see the phone's files at all. Asked again each time he comes back: he may have changed it there.
+  const access = more => ask('app_files_access', more || {}).then(a => { const had = state.access && state.access.allowed; state.access = a && 'allowed' in a ? a : null; if (files && a && a.allowed && had === false) return files.again(); draw(); }, () => { state.access = null; });
+  const rides = () => { if (files) for (const j of state.jobs) files.ride(j); };
+  function filesPage() {
+    if (!shell) {
+      shell = document.createElement('div'); shell.className = 'fxp';
+      shell.innerHTML = '<header class="fxh"><h1 class="ti" data-act="up" role="button" aria-label="Up a level">Files</h1><button type="button" class="orb" data-act="joybot" aria-label="Joybot: settings"><img src="art/bot.png" alt=""></button></header><div class="fxs"></div>';
+      shell.querySelector('h1').after(files.$tools);
+    }
+    shell.querySelector('h1').className = 'ti ' + (typeof S === 'undefined' ? '' : S.title);
+    if (shell.parentNode !== home) { home.replaceChildren(shell); above = null; }
+    drawn = ''; document.body.classList.add('fx-phone');
+    if (files.air) return;                                  // nothing changes under his hand; it is drawn when he has put it down
+    files.mount(shell.querySelector('.fxs')); files.devs(); files.wire(); rides();
+    const first = files.at === 'here' && !files.path && files.q == null && !files.look;
+    const html = notes(state) + (files.at === 'here' && state.access && !state.access.allowed && state.access.askable ? '<div class="fx-ask"><p>Android keeps your files hidden until you allow Joy Portal to see them.</p><button type="button" class="fx-go" data-act="seefiles">Show my files</button></div>' : '') + (first ? transfers(state) : '');
+    const row = first ? JSON.stringify([files.host.kept(), files.host.sees(), files.host.mapped()]) : ''; if (first && row !== shelf) { shelf = row; files.piles(); }
+    if (html !== above) { above = html; files.$above.innerHTML = html; requestAnimationFrame(dress); }
+  }
+
   let drawn = '';
   function draw() {
     news();
     if (state.view === 'room') return;
+    if (onFiles()) return filesPage();
     const html = render(state, typeof S === 'undefined' ? '' : S.title);
     if (html === drawn) return;
     drawn = html;
@@ -608,7 +692,7 @@ const HandKeys = (() => {
   // Ask again for what the open screen shows.
   function lookAgain() {
     if (state.view === 'omni') real.clips();
-    if (state.view === 'files') real.browse(real.data.path);
+    if (state.view === 'files') { if (onFiles()) files.load(true); else real.browse(real.data.path); }
     if (state.view === 'fresh') real.justNow();
   }
 
@@ -619,6 +703,7 @@ const HandKeys = (() => {
       draw();
       ask('app_jobs').then(j => { state.jobs = j || []; draw(); }, fail);
       if (keep) keep.load();
+      if (files) { access(); if (!files.known) files.start(); }
       return devices().then(lookAgain);
     }, fail);
   }
@@ -666,6 +751,7 @@ const HandKeys = (() => {
 
   function go(view) {
     if (document.body.classList.contains('early')) root.dispatchEvent(new Event('portal-first'));
+    if (view !== state.view && files) { files.gone(); document.body.classList.remove('fx-phone'); }
     if (view !== state.view) { if (view === 'pen') penOn(); else if (state.view === 'pen') penOff(); }
     state.view = view;
     state.message = '';
@@ -673,7 +759,7 @@ const HandKeys = (() => {
       drawn = '';
       home.innerHTML = '';
       news();
-      room.open('', 'room');
+      room.open('');
       return;
     }
     room.hide();
@@ -699,6 +785,7 @@ const HandKeys = (() => {
   }
 
   function up() {
+    if (onFiles() && files.up()) return true;
     const to = parent(state);
     if (to === 'closeread') real.closeRead();
     else if (to === 'choosenone') real.unpick();
@@ -712,10 +799,11 @@ const HandKeys = (() => {
   }
 
   const ACT = {
+    seefiles() { access({ ask: true }); },
     up,
     home() { leaveAdd(); state.auto = !state.devices.length; go(state.devices.length ? 'room' : 'add'); },
     omni() { leaveAdd(); real.data.said = ''; go('omni'); real.devices(state.devices); real.status(); real.auto(); real.alone(); real.clips(); },
-    files() { leaveAdd(); if (keep && keep.count()) mine_(true); if (keep) keep.load(); go('files'); real.devices(state.devices); real.browse(real.data.path); },
+    files() { leaveAdd(); if (keep && keep.count()) mine_(true); if (keep) keep.load(); if (files && !files.known) files.start(); go('files'); real.devices(state.devices); if (!onFiles()) real.browse(real.data.path); },
     fresh() { leaveAdd(); go('fresh'); real.devices(state.devices); real.justNow(); },
     fix() {
       if (state.about && state.about.problem) return state.about.lost ? ACT.startover() : refresh();
@@ -793,6 +881,11 @@ const HandKeys = (() => {
   const again = () => { if (!document.hidden && menu.open && here) real.alone(); };
   addEventListener('focus', again);
   document.addEventListener('visibilitychange', again);
+  // A tap on the drawn page can change it before the browser sends its click, which would then press what lies under the finger on
+  // the new page: such a click began elsewhere and is nobody's.
+  let began = null;
+  addEventListener('pointerdown', e => { began = e.target; }, true);
+  addEventListener('click', e => { if (e.detail && began && began.id === 'fx' && e.target !== began) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   home.addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
     const was = held;
@@ -878,8 +971,13 @@ const HandKeys = (() => {
   });
   portal.on('app_jobs', j => { state.jobs = j || []; draw(); });
   portal.on('app_scanned', code => { state.theirs = code; if (state.view === 'add') { state.typing = true; ACT.join(); } else draw(); });
+  portal.on('app_design', d => { design(true); if (d && d.screen && typeof goScreen === 'function') goScreen(d.screen); });
   portal.on('app_resume', () => { wake(); refresh(); });
   portal.on('error', d => {
+    // A question of the files page that got no answer: that page says it, once. An older Joy Portal does not know the question.
+    const ours = /^(That device could not answer|That device does not allow this|It is not there any more)/.test(d.text), mine = ours ? asks.filter(q => q.no) : [];
+    if (ours && !mine.length && state.view === 'files' && files && files.at !== 'here' && older.has(files.at)) return;
+    if (mine.length) { for (const q of mine) { asks.splice(asks.indexOf(q), 1); q.no(new Error(/could not answer/.test(d.text) ? `${(mineOf(q.to) || { name: 'That device' }).name} needs the newest Joy Portal to show its files here.` : d.text)); } return; }
     state.message = d.text;
     state.joining = false;
     if (state.view === 'number') state.view = 'add';

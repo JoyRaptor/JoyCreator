@@ -12,7 +12,9 @@
 //! index, where the program is told to keep it, and the previews, in a
 //! folder of the program's own under a limit.
 
+pub mod bin;
 pub mod disk;
+pub mod far;
 pub mod hands;
 pub mod index;
 pub mod kinds;
@@ -21,12 +23,13 @@ pub mod places;
 pub mod preview;
 pub mod put;
 pub mod shape;
+mod watch;
 
 use disk::{Disk, RealDisk};
 use hands::{Hands, Shell};
 use index::Index;
 use list::{Ask, Item, Page};
-use places::{Fault, Place, Places};
+use places::{Around, Fault, Place, Places};
 use preview::{Cache, Maker, Want};
 use put::{How, Report, Run, Work};
 use serde_json::{Value, json};
@@ -36,8 +39,19 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
+/// The path a page names: as text, or with the device it is on.
+fn path_of(v: &Value) -> String {
+    v.as_str()
+        .or_else(|| v["path"].as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// How the explorer tells the pages something they did not ask for: a name and what goes with it.
 pub type Tell = Arc<dyn Fn(&str, Value) + Send + Sync>;
+
+/// Notes what went out of the bin by itself, until he was told.
+const EMPTIED: &str = "emptied.json";
 
 /// The most shapes remembered; beyond that they are forgotten and read again when asked for.
 const SHAPES: usize = 20_000;
@@ -72,7 +86,14 @@ struct Inner {
     running: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Things from outside his folders that he dropped in: each list is good for one use, until a time.
     tickets: Mutex<HashMap<String, (Vec<PathBuf>, i64)>>,
+    /// The folders a page shows now, looked at again and again.
+    watch: Mutex<watch::Watch>,
 }
+
+/// Why a folder of the system, or one around it, stays where it is.
+const NEEDED: &str = "That folder is needed where it is";
+/// Why a folder with something of the system in it is not copied.
+const SYSTEM: &str = "There is something of the system in that folder";
 
 /// How long a drop from outside may wait to be put somewhere.
 const TICKET_MS: i64 = 120_000;
@@ -125,6 +146,34 @@ fn write<T>(lock: &RwLock<T>, value: T) {
 }
 
 impl Explore {
+    /// Lets go for good of what was in the bin long enough, or what is in the way when room is short, and notes it to
+    /// tell him. To be called now and then; `now` in milliseconds since 1970.
+    pub fn sweep_bin(&self, now: i64) {
+        let Some(work) = read(&self.inner.work) else {
+            return;
+        };
+        let Some(own) = work.shell.as_ref().and_then(|s| s.own_bin()) else {
+            return;
+        };
+        let (old, room) = own.sweep(now);
+        if old.count + room.count == 0 {
+            return;
+        }
+        let mut told = Inner::emptied(&work);
+        for (why, went) in [("old", old), ("room", room)] {
+            if went.count > 0 {
+                told[why] = json!({
+                    "count": told[why]["count"].as_u64().unwrap_or(0) + went.count,
+                    "bytes": told[why]["bytes"].as_u64().unwrap_or(0) + went.bytes,
+                });
+            }
+        }
+        let _ = std::fs::write(work.dir.join(EMPTIED), told.to_string());
+        if let Some(tell) = read(&self.inner.tell) {
+            tell("files_emptied", told);
+        }
+    }
+
     /// `here` is this device's id, as the pages know it. `places` are the
     /// folders the person lets the explorer show. Made like this, every
     /// answer is read from the disk as it is at that moment.
@@ -145,8 +194,27 @@ impl Explore {
                 work: RwLock::new(None),
                 running: Mutex::default(),
                 tickets: Mutex::default(),
+                watch: Mutex::default(),
             }),
         }
+    }
+
+    /// Whole drives, and what in them is not for the explorer. Before the
+    /// other parts: a folder of the program's own may lie on one of them.
+    pub fn around(self, around: Around) -> Self {
+        self.set_around(around);
+        self
+    }
+
+    /// As [`Explore::around`], later: a stick came or went.
+    pub fn set_around(&self, around: Around) {
+        let now = read(&self.inner.places).with(&*self.inner.disk, around);
+        write(&self.inner.places, now);
+    }
+
+    /// Whether nobody looks at the pages: then no folder is looked at either.
+    pub fn rest(&self, on: bool) {
+        self.inner.rest(&self.inner, on);
     }
 
     /// Keeps the index in this file between starts, and reads it now if it
@@ -248,7 +316,8 @@ impl Explore {
 
     /// Replaces the folders the explorer may show. What was remembered of the old ones is dropped.
     pub fn set_places(&self, places: Vec<Place>) {
-        write(&self.inner.places, Places::new(&*self.inner.disk, places));
+        let now = read(&self.inner.places).instead(&*self.inner.disk, places);
+        write(&self.inner.places, now);
         write(&self.inner.index, None);
         // A folder he took away leaves nothing behind: not in the saved index, not among the previews.
         if let Some(file) = read(&self.inner.store) {
@@ -351,10 +420,8 @@ impl Inner {
             at = up;
         };
         let full = rest.iter().rev().fold(real, |p, name| p.join(name));
-        read(&self.places)
-            .all()
-            .iter()
-            .any(|place| full.starts_with(&place.path) || path.starts_with(&place.path))
+        let places = read(&self.places);
+        places.holding(&full).is_some() || places.holding(path).is_some()
     }
 
     /// Writes the index beside its old file and puts it in its place, so a
@@ -418,6 +485,7 @@ impl Inner {
             "files_home" => {
                 let ask = ask(args)?;
                 let index = self.index(me);
+                self.newest_listed(me);
                 let (shelves, page) = index.home(&places, &ask)?;
                 let folders: Vec<Value> = shelves
                     .iter()
@@ -428,14 +496,44 @@ impl Inner {
                         })
                     })
                     .collect();
-                Ok(json!({
+                let mut home = json!({
                     "folders": folders, "recent": self.items(&page.items), "more": page.more, "after": page.mark,
                     "cut": page.cut, "as_of": index.as_of, "can": self.can(),
-                }))
+                });
+                // What was cut by the last ending of the program, until he was told.
+                let cut = read(&self.work).map_or_else(Vec::new, |work| put::unfinished(&work));
+                if !cut.is_empty() {
+                    home["unfinished"] = cut.into();
+                }
+                let emptied = read(&self.work).map_or(Value::Null, |work| Self::emptied(&work));
+                if emptied.is_object() {
+                    home["emptied"] = emptied;
+                }
+                Ok(home)
             }
             "files_put" => self.put(args, &places, me),
+            "files_again" => self.again(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
             "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
+            "files_unfinished" => {
+                // What he was told of is not told again.
+                let work = self.work()?;
+                for id in args["seen"].as_array().into_iter().flatten() {
+                    let id = id.as_str().unwrap_or_default();
+                    if put::noted(&work, id, "about") {
+                        put::note(&work, id, "told")?;
+                    }
+                }
+                Ok(json!({"unfinished": put::unfinished(&work)}))
+            }
+            "files_deleted" => self.deleted(args),
+            "files_empty" => self.empty(args),
+            "files_emptied_seen" => {
+                let _ = std::fs::remove_file(self.work()?.dir.join(EMPTIED));
+                Ok(json!({}))
+            }
+            "files_restore" => self.restore(args, &places),
+            "files_watch" => self.watch(args, me),
             "files_open" => self.open(args, &places),
             "files_drag" => self.drag(args, &places),
             "files_undo" => {
@@ -458,10 +556,13 @@ impl Inner {
                 let ask = ask(args)?;
                 match args["path"].as_str() {
                     Some(path) if !path.is_empty() => {
-                        Ok(self.page(&list::folder(disk, &places, path, &ask)?))
+                        let page = list::folder(disk, &places, path, &ask)?;
+                        self.listed(me, places.resolve(disk, path)?.0, page.print);
+                        Ok(self.page(&page))
                     }
                     _ => {
                         let index = self.index(me);
+                        self.newest_listed(me);
                         let mut page = self.page(&index.newest(&ask)?);
                         page["as_of"] = index.as_of.into();
                         Ok(page)
@@ -606,9 +707,15 @@ impl Inner {
         let Some(work) = read(&self.work) else {
             return Vec::new();
         };
-        let mut can = vec!["move", "copy", "rename", "new_folder", "undo"];
+        let mut can = vec!["move", "copy", "rename", "new_folder", "undo", "fetch"];
         if let Some(shell) = &work.shell {
-            can.extend(["link", "bin", "drag"]);
+            can.push("bin");
+            if shell.windows() {
+                can.extend(["link", "drag"]);
+            }
+            if shell.deleted().is_some() {
+                can.push("deleted");
+            }
             if shell.opens() {
                 can.push("open");
             }
@@ -638,11 +745,11 @@ impl Inner {
         }
         // Both are asked: our list of endings, and the system about this very file.
         if put::runs(&seen.name) || shell.runs(&real) {
-            return Err("That is a program or a script. The explorer does not run things; open it from Windows if you mean to".into());
+            return Err("That is a program or a script. The explorer does not run things".into());
         }
         shell.open(&real).map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => "No program is set up to open that".to_string(),
-            _ => "Windows could not open that".to_string(),
+            _ => "That could not be opened".to_string(),
         })?;
         Ok(json!({"ok": true}))
     }
@@ -670,6 +777,9 @@ impl Inner {
             let (real, place) = self.changeable(places, path)?;
             if real == place.path {
                 return Err("A whole place cannot be dragged out".into());
+            }
+            if places.has_shut(&real) {
+                return Err(SYSTEM.into());
             }
             let seen = disk.seen(&real).map_err(|_| "That is no longer there")?;
             if seen.link {
@@ -722,6 +832,9 @@ impl Inner {
             let (real, place) = self.changeable(places, path)?;
             if real == place.path {
                 return Err("A whole place cannot be put in the bin".into());
+            }
+            if places.stays(&real) {
+                return Err(NEEDED.into());
             }
             let mut up = real.parent();
             while let Some(dir) = up.filter(|dir| dir.starts_with(&place.path)) {
@@ -790,6 +903,182 @@ impl Inner {
         Ok(answer)
     }
 
+    /// `files_deleted`: what he can bring back from here, the last one first.
+    /// With `sort: "size"` the largest first.
+    fn deleted(&self, args: &Value) -> Result<Value, Fault> {
+        let as_of = now_ms();
+        let mut all = self
+            .work()?
+            .shell
+            .as_ref()
+            .and_then(|s| s.deleted())
+            .ok_or("What was deleted is in the system's own bin")?;
+        if args["sort"] == "size" {
+            all.sort_by_key(|d| std::cmp::Reverse(d.size));
+        }
+        let bytes: u64 = all.iter().map(|d| d.size).sum();
+        let items: Vec<Value> = all
+            .iter()
+            .take(list::PAGE)
+            .map(|d| {
+                let name = d.was.file_name().unwrap_or_default().to_string_lossy();
+                let kind = if d.dir {
+                    kinds::FOLDER
+                } else {
+                    kinds::of(&name, None)
+                };
+                json!({"id": d.id, "name": name, "was": d.was.to_string_lossy(), "dir": d.dir, "size": d.size,
+                       "at": d.at, "until": d.at + bin::KEPT * 86_400_000, "kind": kind})
+            })
+            .collect();
+        Ok(json!({"items": items, "count": all.len(), "bytes": bytes, "as_of": as_of}))
+    }
+
+    /// `files_empty {items: [id]}` or `{all: true, as_of}`: gone for good, now. All is all that he was shown: what went
+    /// in after `as_of` stays.
+    fn empty(&self, args: &Value) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let shell = work.shell.clone();
+        let own = shell
+            .as_ref()
+            .and_then(|s| s.own_bin())
+            .ok_or("What was deleted is in the system's own bin")?;
+        let all = own.list();
+        let (mut some, mut failed) = (Vec::new(), Vec::new());
+        match (args["items"].as_array(), args["all"] == true) {
+            (Some(ids), false) if !ids.is_empty() => {
+                for id in ids.iter().take(list::PAGE) {
+                    match all.iter().find(|d| id == d.id.as_str()) {
+                        Some(one) if !some.contains(&one) => some.push(one),
+                        Some(_) => {}
+                        None => {
+                            failed.push(json!({"id": id, "why": "That is no longer in the bin"}))
+                        }
+                    }
+                }
+            }
+            (None, true) => {
+                let as_of = args["as_of"]
+                    .as_i64()
+                    .ok_or("It was not said what he was shown")?;
+                some.extend(all.iter().filter(|d| d.at <= as_of));
+            }
+            _ => return Err("It was not said what should go".into()),
+        }
+        let (mut gone, mut bytes) = (0u64, 0u64);
+        for one in some {
+            match own.erase(&one.id) {
+                Ok(()) => {
+                    gone += 1;
+                    bytes += one.size;
+                }
+                Err(e) => failed.push(json!({"id": one.id, "why": put::why(&e)})),
+            }
+        }
+        // The large part, behind the answer.
+        std::thread::spawn(move || {
+            if let Some(own) = shell.as_ref().and_then(|s| s.own_bin()) {
+                own.clean();
+            }
+        });
+        Ok(json!({"gone": gone, "bytes": bytes, "failed": failed}))
+    }
+
+    /// What went out of the bin by itself and he was not told of yet.
+    fn emptied(work: &Work) -> Value {
+        std::fs::read(work.dir.join(EMPTIED))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    /// `files_restore {items: [id]}`: back to where each lay. A folder that
+    /// is gone since is made again; a name that is taken gets a number.
+    fn restore(&self, args: &Value, places: &Places) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let no = "What was deleted is in the system's own bin";
+        let shell = work.shell.clone().ok_or(no)?;
+        let all = shell.deleted().ok_or(no)?;
+        let Some(ids) = args["items"].as_array().filter(|i| !i.is_empty()) else {
+            return Err("Nothing was given to bring back".into());
+        };
+        let (mut back, mut failed, mut told) = (Vec::new(), Vec::new(), Vec::new());
+        for id in ids.iter().take(list::PAGE) {
+            let id = id.as_str().unwrap_or_default();
+            let Some(one) = all.iter().find(|d| d.id == id) else {
+                failed.push(json!({"id": id, "why": "That is no longer in the bin"}));
+                continue;
+            };
+            match self.bring_back(&work, &*shell, one, places) {
+                Ok(to) => {
+                    if let Some(up) = to.parent().filter(|up| !told.contains(&up.to_path_buf())) {
+                        told.push(up.to_path_buf());
+                    }
+                    shell.changed(std::slice::from_ref(&to));
+                    back.push(to.to_string_lossy().into_owned());
+                }
+                Err(why) => failed.push(json!({"id": id, "why": why})),
+            }
+        }
+        for dir in &told {
+            self.changed(dir);
+        }
+        Ok(json!({"count": back.len(), "back": back, "failed": failed}))
+    }
+
+    fn bring_back(
+        &self,
+        work: &Work,
+        shell: &dyn Shell,
+        one: &bin::Deleted,
+        places: &Places,
+    ) -> Result<PathBuf, Fault> {
+        let no = "It cannot go back to where it lay";
+        let (up, name) = one
+            .was
+            .parent()
+            .zip(one.was.file_name().and_then(|n| n.to_str()))
+            .ok_or(no)?;
+        // The deepest folder of the old path that is still there must be one the explorer may show.
+        let mut gone = Vec::new();
+        let mut at = up;
+        let mut dir = loop {
+            match at
+                .to_str()
+                .ok_or(no)
+                .map(|p| places.resolve(&*self.disk, p))
+            {
+                Ok(Ok((real, _))) => break real,
+                _ if self.disk.seen(at).is_ok() => return Err(no.into()),
+                _ => {
+                    let (above, name) = at.parent().zip(at.file_name()).ok_or(no)?;
+                    if places::unseen(&name.to_string_lossy()) {
+                        return Err(no.into());
+                    }
+                    gone.push(name);
+                    at = above;
+                }
+            }
+        };
+        for name in gone.into_iter().rev() {
+            dir = dir.join(name);
+            work.hands.new_dir(&dir).map_err(|e| put::why(&e))?;
+        }
+        for n in 1..=put::NUMBERS {
+            let to = dir.join(if n == 1 {
+                name.to_string()
+            } else {
+                put::numbered(name, n, one.dir)
+            });
+            match shell.unbin(&one.id, &to) {
+                Ok(()) => return Ok(to),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(put::why(&e)),
+            }
+        }
+        Err("Too many things of that name are there".into())
+    }
+
     /// As [`Places::resolve`], for a thing that is to be moved, renamed or
     /// binned: the asked path itself may not be a link or junction. Resolving
     /// follows one to where it leads, and what would then be changed is the
@@ -817,20 +1106,15 @@ impl Inner {
         }
     }
 
-    /// `files_put`: checks what was asked, decides how, and begins the job behind the answer.
-    fn put(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
-        let work = self.work()?;
-        let disk = &*self.disk;
-        let path_of = |v: &Value| {
-            v.as_str()
-                .or_else(|| v["path"].as_str())
-                .unwrap_or_default()
-                .to_string()
-        };
-        let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
-        if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
-            return Err("That is not a folder".into());
-        }
+    /// Whether a path comes with another device's name: it must never be taken for one of this device.
+    fn far(&self, v: &Value) -> bool {
+        v["device"]
+            .as_str()
+            .is_some_and(|d| d != "here" && d != self.here)
+    }
+
+    /// What `files_put` names: paths in his folders, and what he dropped in from outside.
+    fn given(&self, args: &Value, places: &Places) -> Result<Vec<PathBuf>, Fault> {
         let mut sources = Vec::new();
         if let Some(ticket) = args["ticket"].as_str() {
             let unknown = || "That drop is no longer known".to_string();
@@ -844,25 +1128,14 @@ impl Inner {
                 return Err(unknown());
             }
             for path in paths {
-                if disk.seen(&path).is_ok_and(|seen| seen.link) {
-                    return Err("A link is left where it is".into());
-                }
-                let real = disk.real(&path).map_err(|_| "That is no longer there")?;
-                if real
-                    .file_name()
-                    .is_none_or(|n| places::ours(&n.to_string_lossy()))
-                {
-                    return Err("That cannot be brought in".into());
-                }
-                sources.push(real);
+                sources.push(self.dropped(&path)?);
             }
         }
         for from in args["from"].as_array().into_iter().flatten() {
-            let (real, place) = self.changeable(places, &path_of(from))?;
-            if real == place.path {
-                return Err("A whole place cannot be moved or copied".into());
+            if self.far(from) {
+                return Err("That device is not this one".into());
             }
-            sources.push(real);
+            sources.push(self.source(places, &path_of(from))?);
         }
         if sources.is_empty() {
             return Err("Nothing was given to put there".into());
@@ -870,15 +1143,130 @@ impl Inner {
         if sources.len() > list::PAGE {
             return Err("That is too many at once".into());
         }
+        Ok(sources)
+    }
+
+    /// One thing that was dropped in from outside his folders.
+    fn dropped(&self, path: &Path) -> Result<PathBuf, Fault> {
+        if self.disk.seen(path).is_ok_and(|seen| seen.link) {
+            return Err("A link is left where it is".into());
+        }
+        let real = self
+            .disk
+            .real(path)
+            .map_err(|_| "That is no longer there")?;
+        if real
+            .file_name()
+            .is_none_or(|n| places::ours(&n.to_string_lossy()))
+        {
+            return Err("That cannot be brought in".into());
+        }
+        Ok(real)
+    }
+
+    /// One thing in his folders.
+    fn source(&self, places: &Places, path: &str) -> Result<PathBuf, Fault> {
+        let (real, place) = self.changeable(places, path)?;
+        if real == place.path {
+            return Err("A whole place cannot be moved or copied".into());
+        }
+        Ok(real)
+    }
+
+    /// The things of a job that is carried on, looked at anew with every refusal of the first time, each in its old
+    /// place in the list. `None`: it is not there any more.
+    fn given_again(&self, about: &put::About, places: &Places, how: How) -> Result<Vec<Option<PathBuf>>, Fault> {
+        let mut all = Vec::new();
+        for (n, path) in about.from.iter().enumerate() {
+            let there = match self.disk.seen(Path::new(path)) {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                _ if n < about.outside => Some(self.dropped(Path::new(path))?),
+                _ => Some(self.source(places, path)?),
+            };
+            all.push(there);
+        }
+        let there: Vec<PathBuf> = all.iter().flatten().cloned().collect();
+        if there.is_empty() {
+            return Err("What was to go is no longer there".into());
+        }
+        self.may_go(&there, places, how)?;
+        Ok(all)
+    }
+
+    /// `files_again {id}`: a copy or move that was cut goes on with what has not arrived.
+    fn again(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let old = put::latest(&work, args["id"].as_str().unwrap_or_default());
+        let (how, about) = put::over(&work, &old)?;
+        let to = about.to.as_str().ok_or("That cannot be carried on any more")?;
+        let (dest, _) = places.resolve(&*self.disk, to)?;
+        if !self.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let done = put::done_with(&work, &old);
+        let sources = self
+            .given_again(&about, places, how)?
+            .into_iter()
+            .zip(&about.from)
+            // What is done with and gone from there is where it should be; what is only gone is said to be.
+            .filter_map(|(now, was)| match now {
+                Some(now) => Some(now),
+                None if done.contains(was) => None,
+                None => Some(was.into()),
+            })
+            .collect();
+        Ok(self.begin_put(work, sources, about.outside, dest, how, Some(old), me))
+    }
+
+    /// Nothing of the system goes along, and what the system needs stays where it is.
+    fn may_go(&self, sources: &[PathBuf], places: &Places, how: How) -> Result<(), Fault> {
+        if how == How::Move && sources.iter().any(|s| places.stays(s)) {
+            return Err(NEEDED.into());
+        }
+        if sources.iter().any(|s| places.has_shut(s)) {
+            return Err(SYSTEM.into());
+        }
+        Ok(())
+    }
+
+    /// `files_put`: checks what was asked, decides how, and begins the job behind the answer.
+    fn put(&self, args: &Value, places: &Places, me: &Arc<Inner>) -> Result<Value, Fault> {
+        let work = self.work()?;
+        let disk = &*self.disk;
+        if self.far(&args["to"]) {
+            return Err("That device is not this one".into());
+        }
+        let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
+        if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
+            return Err("That is not a folder".into());
+        }
+        let sources = self.given(args, places)?;
         let how = match args["how"].as_str() {
             Some(word) => How::of(word).ok_or("That is not a way to put something")?,
             // As Windows does when nothing is held down: within a drive it moves, to another it copies.
             None if sources.iter().all(|s| work.hands.one_volume(s, &dest)) => How::Move,
             None => How::Copy,
         };
-        if how == How::Link && work.shell.is_none() {
+        self.may_go(&sources, places, how)?;
+        if how == How::Link && !work.shell.as_ref().is_some_and(|s| s.windows()) {
             return Err("Shortcuts cannot be made here yet".into());
         }
+        // The dropped ones come first.
+        let outside = sources.len() - args["from"].as_array().map_or(0, Vec::len);
+        Ok(self.begin_put(work, sources, outside, dest, how, None, me))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn begin_put(
+        &self,
+        work: Arc<Work>,
+        sources: Vec<PathBuf>,
+        outside: usize,
+        dest: PathBuf,
+        how: How,
+        old: Option<String>,
+        me: &Arc<Inner>,
+    ) -> Value {
         let id = put::fresh_id();
         let stop = Arc::new(AtomicBool::new(false));
         self.running
@@ -886,18 +1274,23 @@ impl Inner {
             .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), stop.clone());
         let (me, job) = (me.clone(), id.clone());
-        std::thread::spawn(move || me.run_put(&work, &job, &sources, &dest, how, &stop));
-        Ok(json!({"job": id, "how": how.word()}))
+        std::thread::spawn(move || {
+            me.run_put(&work, &job, &sources, outside, &dest, how, old.as_deref(), &stop)
+        });
+        json!({"job": id, "how": how.word()})
     }
 
     /// The job itself, on its own thread: tells how far it is, and at its end what it did.
+    #[allow(clippy::too_many_arguments)]
     fn run_put(
         &self,
         work: &Work,
         id: &str,
         sources: &[PathBuf],
+        outside: usize,
         dest: &Path,
         how: How,
+        old: Option<&str>,
         stop: &AtomicBool,
     ) {
         let tell = read(&self.tell);
@@ -924,7 +1317,7 @@ impl Inner {
                 told["count"] = report.done.into();
                 told["kept_both"] = json!(report.kept_both);
                 told["failed"] = failed.into();
-                if report.done > 0 {
+                if report.done > 0 || (old.is_some() && !put::done_with(work, id).is_empty()) {
                     told["undo"] = id.into();
                 }
             }
@@ -941,8 +1334,24 @@ impl Inner {
         };
         let report = match Run::begin(work, id, how.word(), stop, &mut tick) {
             Ok(mut run) => {
-                for source in sources {
-                    run.one(source, dest, how, None, false);
+                let about = put::About {
+                    from: sources.iter().map(|s| s.to_string_lossy().into_owned()).collect(),
+                    outside,
+                    to: dest.to_string_lossy().into(),
+                    of: None,
+                };
+                let begun = put::about(work, id, &about).and_then(|()| match old {
+                    Some(old) => put::carry(work, old, id, None).map(|()| put::went_on(work, old, id)),
+                    None => Ok(()),
+                });
+                match begun {
+                    Ok(()) => {
+                        run.take_up();
+                        for source in sources {
+                            run.one(source, dest, how, None, false);
+                        }
+                    }
+                    Err(why) => run.report.failed.push((dest.to_string_lossy().into_owned(), why)),
                 }
                 run.end()
             }
@@ -957,7 +1366,7 @@ impl Inner {
             .remove(id);
         let state = if report.stopped {
             "stopped"
-        } else if report.done == 0 {
+        } else if report.done == 0 && !(old.is_some() && report.failed.is_empty()) {
             "failed"
         } else {
             "done"
@@ -998,6 +1407,10 @@ impl Inner {
                 run.end();
                 return Err("A whole place cannot be renamed here".into());
             };
+            if places.stays(&real) {
+                run.end();
+                return Err(NEEDED.into());
+            }
             run.one(&real, up, How::Move, Some(name), false);
             up.to_path_buf()
         };
@@ -1036,29 +1449,36 @@ impl Inner {
         let shown = |seen: &disk::Seen| {
             seen.dir && !seen.link && !seen.hidden && !places::unseen(&seen.name)
         };
+        let told =
+            |dir: &Path, seen: &disk::Seen| shown(seen) && !places.shut(&dir.join(&seen.name));
         // Whether a folder has folders of its own. One too big to tell quickly is said to have.
         let inside = |dir: &Path| {
             let (mut looked, mut found) = (0, false);
             let _ = disk.each(dir, &mut |seen| {
                 looked += 1;
-                found = shown(&seen);
+                found = told(dir, &seen);
                 !found && looked < PEEK
             });
             found || looked >= PEEK
         };
         let entry = |path: &Path, name: &str| json!({"path": path.to_string_lossy(), "name": name, "inside": inside(path), "on": [self.here]});
         let Some(path) = args["path"].as_str().filter(|p| !p.is_empty()) else {
-            let folders: Vec<Value> = places
+            let mut folders: Vec<Value> = places
                 .all()
                 .iter()
                 .map(|p| entry(&p.path, &p.name))
                 .collect();
+            folders.extend(places.drives().iter().map(|p| {
+                let mut drive = entry(&p.path, &p.name);
+                drive["drive"] = true.into();
+                drive
+            }));
             return Ok(json!({"folders": folders, "levels": [], "hidden": 0}));
         };
         let (real, place) = places.resolve(disk, path)?;
         let (mut names, mut hidden) = (Vec::new(), 0u64);
         disk.each(&real, &mut |seen| {
-            if shown(&seen) {
+            if told(&real, &seen) {
                 names.push(seen.name);
             } else if seen.dir {
                 hidden += 1;

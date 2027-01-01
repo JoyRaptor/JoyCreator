@@ -2,6 +2,8 @@
 
 mod bar;
 mod bell;
+mod brushes;
+mod websearch;
 mod clips;
 mod colors;
 mod listen;
@@ -27,9 +29,13 @@ mod pair;
 mod remote;
 mod dropping;
 mod explore;
+mod filesfar;
 mod feel;
 mod lockfar;
 mod facts;
+mod folder_map;
+mod folder_move;
+mod folder_record;
 mod folders;
 mod media;
 mod pen;
@@ -45,11 +51,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use core::{LOST, start_over};
-pub use explore::preview;
-pub use joyportal_explore::hands::Shell as FileShell;
+pub use explore::{disk_room, preview};
+pub use joyportal_explore::{
+    bin::{Deleted, OwnBin},
+    hands::Shell as FileShell,
+    places::{Around, Place},
+};
 pub use power::Power;
 pub use joyportal_contract::messages::Hold;
-pub use host::{Button, FieldKind, Grab, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};
+pub use host::{Button, FieldKind, Grab, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program, Installed};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{
     Frame, LiveSource, PointerImage, PointerLook, PointerNews, ScreenInfo, ScreenSource, SourceStep,
@@ -111,6 +121,9 @@ pub struct Config {
     pub relay: Relay,
     /// What this computer or phone can do.
     pub host: Option<Arc<dyn Host>>,
+    /// Where to write down what the shared folders took away or renamed here, for another program that keeps copies of their files. Only on
+    /// the phone, for Joy Creator (`tasks/specs/FOLDER_DELETE.md`).
+    pub folder_record: Option<PathBuf>,
 }
 
 /// Receives each event as `{"name":…,"data":…}`.
@@ -145,6 +158,13 @@ impl Engine {
     pub fn send_as_is(&self, to: [u8; 32], m: &joyportal_contract::Message) -> bool {
         let talk = self.inner.talk_for(joyportal_contract::DeviceId(to), m);
         talk.is_some_and(|t| t.send(m).is_ok())
+    }
+
+    /// For tests only: every connection breaks off, as when the Wi-Fi goes. New ones are made by themselves.
+    #[doc(hidden)]
+    pub fn cut_lines(&self) {
+        let talks = self.inner.state().talks.clone();
+        talks.iter().for_each(|t| t.link().close());
     }
 
     /// For tests only: a statement signed by this device, whatever it says.

@@ -3,7 +3,7 @@
 //! The order is always: write down what is about to happen and flush; do it; make the disk settle; only then write "done".
 //! Everything here runs the same on a real disk and in the pretend world of the tests.
 use crate::core::*;
-use crate::diary::{Noted, Notes, Step, Watcher};
+use crate::diary::{Noted, Notes, Step, Trace, Watcher};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -97,7 +97,8 @@ pub trait Disk {
     /// it returns only when that would survive a power cut.
     fn save(&mut self, core: &mut Core, plans: &[(u64, Op)], flush: bool) -> Res<()>;
     /// Writes down what happened, for the person to read, and what is needed to go on with that after a restart, as page number `page`.
-    fn note(&mut self, _page: u64, _steps: &[Step], _n: Notes) -> Res<()> { Ok(()) }
+    /// The `traces` outlast a power cut from here on, also if the notebook does not know this page then: they were done all the same.
+    fn note(&mut self, _page: u64, _steps: &[Step], _traces: &[Trace], _n: Notes) -> Res<()> { Ok(()) }
     /// All notes that were written down, up to page `pages`. What came after that belongs to something that the notebook does not know,
     /// because of a crash, and is forgotten.
     fn noted(&mut self, _pages: u64) -> Noted { Noted::default() }
@@ -172,6 +173,7 @@ impl<D: Disk> Engine<D> {
     /// Starts, with what was written down before and a new random name for this run. Puts right what a crash left half done.
     pub fn open(mut core: Core, plans: Vec<(u64, Op)>, disk: D, life: u64) -> Res<Self> {
         core.reused = disk.reuses();
+        core.ours.clear();
         if core.alone.len() > 500 { core.alone.clear(); }
         core.alone.insert(life, 0);
         (core.life, core.seq) = (life, 0); // never go on counting where the notebook stopped: it may be a copy or an old one
@@ -217,7 +219,7 @@ impl<D: Disk> Engine<D> {
         self.take_back(); // before the list says that it was deleted
         self.core.tell.extend(&self.core.new_recs);
         self.core.count += flush as u64;
-        let news = self.watch.news(&self.core);
+        let (news, traces) = self.watch.news(&self.core);
         // what is taken back here still lies there until the next plan is done
         if !self.core.dropped.is_empty() {
             let c = &self.core;
@@ -225,15 +227,19 @@ impl<D: Disk> Engine<D> {
             self.core.dropped = left;
         }
         let notes = self.watch.notes();
-        self.note(&news, notes)?;
+        self.note(&news, &traces, notes)?;
+        self.core.ours.clear();
         self.disk.save(&mut self.core, plans, flush)
     }
     /// The list is written before the notebook, and the notebook says how much of it counts.
-    fn note(&mut self, steps: &[Step], n: Notes) -> Res<()> {
-        if steps.is_empty() && n.is_empty() { return Ok(()); }
+    fn note(&mut self, steps: &[Step], traces: &[Trace], n: Notes) -> Res<()> {
+        if steps.is_empty() && traces.is_empty() && n.is_empty() { return Ok(()); }
         self.core.pages += 1;
-        self.disk.note(self.core.pages, steps, n)
+        self.disk.note(self.core.pages, steps, traces, n)
     }
+    /// Whether everything that this program ever did in the folder is written down: nothing is under way, or was cut off and not looked
+    /// at again.
+    pub fn all_noted(&self) -> bool { self.open.is_empty() && self.core.ours.is_empty() && !self.core.again && !self.watch.has_found() }
     /// Everything up to now is about to be told to somebody. Written down first: else after a restart it would seem that nobody knows it.
     pub fn told(&mut self) -> Res<()> { let old = self.core.alone.clone(); if self.core.told() { if let Err(e) = self.save(false) { self.core.alone = old; return Err(e); } } Ok(()) }
     /// The damaged files that were counted at the last look, and that nobody is asked about.
@@ -262,7 +268,13 @@ impl<D: Disk> Engine<D> {
                 let there = self.disk.stat(to)?;
                 let it_is = there.is_some_and(|t| if e.stat.ino != 0 { t.ino == e.stat.ino } else { t == e.stat });
                 // the numbers from before stay: if they do not fit, the next look reads the file
-                if it_is || (there.is_some() && self.disk.stat(&e.path)?.is_none()) { self.core.did_rename(from, to, place, e.stat); }
+                if it_is || (there.is_some() && self.disk.stat(&e.path)?.is_none()) {
+                    // Another file may have lain there, and a person took the old one away: then this program renamed nothing, and must
+                    // not say so. Some disks give a file another number at each start; its length and its time tell them apart.
+                    let sure = it_is || there.is_some_and(|t| (t.size, t.mtime) == (e.stat.size, e.stat.mtime)) || self.core.flaw.is(111);
+                    self.core.did_rename(from, to, place, e.stat);
+                    if !sure { self.core.ours.remove(&(from.clone(), e.hash)); }
+                }
                 // neither name is there: a rename cannot do that, so a person took it away, and the next look will say so
             }
             Op::Create { item } => { if self.core.index.contains_key(&key(&item.path)) { return Ok(true); } match self.disk.read(&item.path)? { Some((b, s)) => if b.hash == item.hash { self.core.did_put(item, touched(s, item)) }, None => return Ok(self.disk.stat(&item.path)?.is_none()) } }
@@ -396,7 +408,7 @@ impl<D: Disk> Engine<D> {
         if l.held == 0 && (all_read || self.impatient) { self.core.joining = false; }
         self.save(true)?;
         // what could not be read yet has been here all along, too
-        if all_read || self.impatient { if let Some(k) = self.watch.settled(&self.core) { self.note(&[], Notes { known: Some(k), ..Notes::default() })?; self.save(false)?; } }
+        if all_read || self.impatient { if let Some(k) = self.watch.settled(&self.core) { self.note(&[], &[], Notes { known: Some(k), ..Notes::default() })?; self.save(false)?; } }
         Ok(l)
     }
 

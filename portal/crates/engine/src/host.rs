@@ -165,6 +165,17 @@ pub struct OpenWindows {
     pub open: Vec<OpenWindow>,
 }
 
+/// A program that is installed here. Its file is never told to another device.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Installed {
+    /// As the program calls itself.
+    pub name: String,
+    /// Its file.
+    pub path: String,
+    /// The name the system starts it by when it is an app of its store; else empty.
+    pub store: String,
+}
+
 /// A file or folder in an allowed place.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Item {
@@ -291,6 +302,34 @@ pub trait Host: Send + Sync {
         let _ = window;
         not_here()
     }
+    /// Which of these programs (named as [`Program::id`]) are installed, in the same order. May take seconds.
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<Installed>>, String> {
+        let _ = apps;
+        not_here()
+    }
+    /// The brushes of the ZBrush that runs here, as `(id, name)`. An id says nothing of where things lie here.
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        not_here()
+    }
+    /// The PNG in this brush; an error when it has none.
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        let _ = id;
+        not_here()
+    }
+    /// The brush in use. May take seconds.
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        not_here()
+    }
+    /// Take this brush, and say which is in use then. May take seconds.
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        let _ = id;
+        not_here()
+    }
+    /// Look for these words on a site, in the window that shows it (true) or in a new one (false). May take seconds.
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        let _ = (site, words);
+        not_here()
+    }
     /// Start a program: by its store name when there is one, else by its file. May take long.
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         let _ = (path, store);
@@ -345,9 +384,23 @@ pub trait Host: Send + Sync {
         let _ = path;
         not_here()
     }
+    /// Where folders go that this device takes by itself, each into its own folder there. It need not exist yet.
+    /// `None`: nothing lands by itself here, he is asked for the place.
+    fn landing(&self) -> Option<PathBuf> {
+        None
+    }
     /// The folders the owner chose on this device, by name and real path, for this device's own file pages.
     fn folders(&self) -> Vec<(String, PathBuf)> {
         Vec::new()
+    }
+    /// Whole drives beside those folders, the system's folders in them that stay shut, and folders that stay where
+    /// they are. The ids of the drives are given by the engine. Asked often: it must answer at once.
+    fn around(&self) -> crate::Around {
+        crate::Around::default()
+    }
+    /// Whether the receive folder is one he looks into. On a phone it only holds what arrives for a moment.
+    fn shows_received(&self) -> bool {
+        true
     }
     /// The system's own bin and shortcuts. `None`: this device's own file pages only show, and change nothing.
     fn file_shell(&self) -> Option<Arc<dyn crate::FileShell>> {

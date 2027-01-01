@@ -138,7 +138,6 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         top.title();
         top.name.setText(computer);
         PortalSkin.Pad surface = new PortalSkin.Pad(this);
-        surface.lit = true;
         touch(surface);
         PortalTypeRoom room = new PortalTypeRoom(this, top, surface, desk.bar,
                 PortalOmniDesk.wishes(this).getBoolean("omni_right", false));
@@ -364,11 +363,27 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
         return b;
     }
 
+    /** How fast he has it for this computer. */
+    private double paced = 1;
+
     /** The touchpad stays usable while the keyboard is open. A click first sends what was said, then locks it. */
     private void touch(PortalSkin.Pad surface) {
+        double start = PortalPace.start(PortalPace.wide(this, to), false);
         pad = new PortalPad(new PortalPad.Out() {
             @Override public void move(double dx, double dy) {
                 waiting.move(dx, dy);
+            }
+
+            @Override public void pace(@Nullable Double dx) {
+                if (dx == null) {
+                    PortalPace.keep(PortalTypeActivity.this, to, false, paced);
+                    pad.pace = start * PortalPace.of(PortalTypeActivity.this, to, false);
+                    surface.postDelayed(() -> surface.say(""), 900);
+                    return;
+                }
+                paced = PortalPace.slid(paced, dx);
+                pad.pace = start * paced;
+                surface.say(getString(R.string.portal_pace_now, PortalPace.percent(paced)));
             }
 
             @Override public void scroll(int dx, int dy) {
@@ -383,14 +398,13 @@ public final class PortalTypeActivity extends AppCompatActivity implements Porta
                 if (!down && desk != null) desk.keys.clicked();
             }
         });
+        paced = PortalPace.of(this, to, false);
+        pad.pace = start * paced;
         float density = getResources().getDisplayMetrics().density;
         PortalGlow glow = new PortalGlow(surface);
-        glow.style(PortalOmniDesk.light(this));
         surface.setOnTouchListener((v, e) -> {
-            if (surface.lit) {
-                glow.attached();
-                glow.touch(e);
-            }
+            glow.attached();
+            glow.touch(e);
             int action = e.getActionMasked(), i = e.getActionIndex();
             long t = e.getEventTime();
             if (turned(e, density)) {

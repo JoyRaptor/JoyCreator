@@ -870,7 +870,7 @@ fn without_a_shell_nothing_is_binned_and_no_shortcut_is_made() {
     let sub = text(&tree.at("shown/sub"));
     assert_eq!(
         call(&explore, "files_home", json!({})).unwrap()["can"],
-        json!(["move", "copy", "rename", "new_folder", "undo"])
+        json!(["move", "copy", "rename", "new_folder", "undo", "fetch"])
     );
     assert_eq!(
         call(
@@ -1320,4 +1320,198 @@ fn the_mark_of_the_internet_travels_with_a_copy() {
         json!({"from": [text(&plain)], "to": sub, "how": "copy"}),
     );
     assert!(fs::read(stream(&tree.at("shown/sub/plain.bin"))).is_err());
+}
+
+/// Ends the program at a step: from there on nothing reaches the disk, and the diary is as it was then.
+struct Ending {
+    left: std::sync::atomic::AtomicI64,
+    jobs: PathBuf,
+    kept: PathBuf,
+}
+
+impl Ending {
+    fn step(&self) -> io::Result<()> {
+        let left = self.left.fetch_sub(1, Ordering::SeqCst);
+        if left == 0 {
+            fs::create_dir_all(&self.kept).unwrap();
+            for file in fs::read_dir(&self.jobs).unwrap().flatten() {
+                fs::copy(file.path(), self.kept.join(file.file_name())).unwrap();
+            }
+        }
+        if left <= 0 { Err(io::ErrorKind::Other.into()) } else { Ok(()) }
+    }
+}
+
+struct EndingHands(Arc<Ending>);
+struct EndingSink(Box<dyn Sink>, Arc<Ending>);
+
+impl Sink for EndingSink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.1.step()?;
+        self.0.write(bytes)
+    }
+    fn finish(self: Box<Self>, at: i64) -> io::Result<()> {
+        self.1.step()?;
+        self.0.finish(at)
+    }
+}
+
+impl Hands for EndingHands {
+    fn new_file(&self, path: &Path) -> io::Result<Box<dyn Sink>> {
+        self.0.step()?;
+        Ok(Box::new(EndingSink(RealHands.new_file(path)?, self.0.clone())))
+    }
+    fn new_dir(&self, path: &Path) -> io::Result<()> {
+        self.0.step()?;
+        RealHands.new_dir(path)
+    }
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        self.0.step()?;
+        RealHands.rename(from, to)
+    }
+    fn remove_file(&self, path: &Path) -> io::Result<()> {
+        self.0.step()?;
+        RealHands.remove_file(path)
+    }
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        self.0.step()?;
+        RealHands.remove_dir(path)
+    }
+    fn one_volume(&self, _: &Path, _: &Path) -> bool {
+        false
+    }
+}
+
+/// The real disk, with every folder on a volume of its own.
+struct Apart;
+
+impl Hands for Apart {
+    fn new_file(&self, path: &Path) -> io::Result<Box<dyn Sink>> {
+        RealHands.new_file(path)
+    }
+    fn new_dir(&self, path: &Path) -> io::Result<()> {
+        RealHands.new_dir(path)
+    }
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        RealHands.rename(from, to)
+    }
+    fn remove_file(&self, path: &Path) -> io::Result<()> {
+        RealHands.remove_file(path)
+    }
+    fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        RealHands.remove_dir(path)
+    }
+    fn one_volume(&self, _: &Path, _: &Path) -> bool {
+        false
+    }
+}
+
+fn with_hands(tree: &Tree, hands: Arc<dyn Hands>) -> (Explore, Told) {
+    let told: Told = Arc::default();
+    let keep = told.clone();
+    let place = Place { id: "shown".into(), name: "Shown".into(), path: tree.at("shown") };
+    let explore = Explore::new(Arc::new(RealDisk), "pc", vec![place])
+        .listen(Arc::new(move |name, data| keep.lock().unwrap().push((name.into(), data))))
+        .writes(tree.at("own"), hands, Some(Arc::new(PretendShell(tree.at("bin")))));
+    (explore, told)
+}
+
+fn ended(told: &Told, job: &Value) -> Value {
+    for _ in 0..2000 {
+        if let Some((_, j)) =
+            told.lock().unwrap().iter().find(|(n, j)| n == "files_job" && j["job"] == *job && j["state"] != "moving")
+        {
+            return j.clone();
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("it never ended");
+}
+
+/// Every file under a folder, with what is in it, and every folder.
+fn all_in(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    fn walk(top: &Path, dir: &Path, all: &mut Vec<(String, Vec<u8>)>) {
+        for e in fs::read_dir(dir).unwrap().flatten() {
+            let path = e.path();
+            let name = path.strip_prefix(top).unwrap().to_string_lossy().replace('\\', "/");
+            if path.is_dir() {
+                all.push((name + "/", Vec::new()));
+                walk(top, &path, all);
+            } else {
+                all.push((name, fs::read(&path).unwrap()));
+            }
+        }
+    }
+    let mut all = Vec::new();
+    walk(dir, dir, &mut all);
+    all.sort();
+    all
+}
+
+#[test]
+fn what_an_ending_of_the_program_cut_at_any_step_goes_on() {
+    // The last one is not carried on: what the cut left is taken back at once.
+    for (how, on) in [("copy", true), ("move", true), ("copy", false)] {
+        let mut step = 0;
+        loop {
+            let tree = Tree::new(&format!("goeson-{how}-{on}-{step}"));
+            for (n, rest) in ["Trip/a.bin", "Trip/in/b.bin", "Trip/z.bin", "one.bin"].iter().enumerate() {
+                tree.write(&format!("shown/from/{rest}"), &bytes(3000, n as u8));
+            }
+            tree.write("shown/sub/one.bin", b"his own");
+            let (from, sub) = (tree.at("shown/from"), tree.at("shown/sub"));
+            let (from_was, sub_was) = (all_in(&from), all_in(&sub));
+            let want: Vec<(String, Vec<u8>)> = from_was
+                .iter()
+                .map(|(n, b)| (if n == "one.bin" { "one (2).bin".into() } else { n.clone() }, b.clone()))
+                .chain(sub_was.clone())
+                .collect::<std::collections::BTreeMap<_, _>>()
+                .into_iter()
+                .collect();
+            let (jobs, kept) = (tree.at("own").join("jobs"), tree.at("own").join("kept"));
+            let ending = Arc::new(Ending { left: step.into(), jobs: jobs.clone(), kept: kept.clone() });
+            let (explore, told) = with_hands(&tree, Arc::new(EndingHands(ending)));
+            let args = json!({"from": [text(&from.join("Trip")), text(&from.join("one.bin"))], "to": text(&sub), "how": how});
+            let job = call(&explore, "files_put", args).unwrap()["job"].clone();
+            ended(&told, &job);
+            drop(explore);
+            let what = format!("{how}, ended at step {step}");
+            if !kept.exists() {
+                assert!(step > 20, "{what}: it was never cut");
+                break;
+            }
+            for file in fs::read_dir(&kept).unwrap().flatten() {
+                fs::copy(file.path(), jobs.join(file.file_name())).unwrap();
+            }
+            let (explore, told) = with_hands(&tree, Arc::new(Apart));
+            let cut = call(&explore, "files_home", json!({})).unwrap()["unfinished"].clone();
+            assert_eq!((cut.as_array().unwrap().len(), &cut[0]["id"]), (1, &job), "{what}");
+            let mut undo = cut[0]["undo"].clone();
+            if !on {
+                if !undo.is_null() {
+                    let back = call(&explore, "files_undo", json!({"undo": undo})).unwrap();
+                    assert_eq!(back["stayed"], json!([]), "{what}");
+                }
+                assert_eq!((all_in(&from), all_in(&sub)), (from_was, sub_was), "{what}, taken back at once");
+                step += 1;
+                continue;
+            }
+            if cut[0]["again"] == true {
+                let again = call(&explore, "files_again", json!({"id": job})).unwrap();
+                assert_eq!(again["how"], how);
+                let end = ended(&told, &again["job"]);
+                assert_eq!((&end["state"], &end["failed"]), (&json!("done"), &json!([])), "{what}: {end}");
+                undo = end["undo"].clone();
+                assert!(call(&explore, "files_home", json!({})).unwrap()["unfinished"].is_null(), "{what}");
+                assert!(call(&explore, "files_again", json!({"id": job})).is_err(), "{what}: twice");
+                assert!(call(&explore, "files_undo", json!({"undo": job})).is_err(), "{what}: only half of it");
+            }
+            assert_eq!(all_in(&sub), want, "{what}");
+            assert_eq!(all_in(&from), if how == "copy" { from_was.clone() } else { Vec::new() }, "{what}");
+            let back = call(&explore, "files_undo", json!({"undo": undo})).unwrap();
+            assert_eq!(back["stayed"], json!([]), "{what}");
+            assert_eq!((all_in(&from), all_in(&sub)), (from_was, sub_was), "{what}, taken back");
+            step += 1;
+        }
+    }
 }

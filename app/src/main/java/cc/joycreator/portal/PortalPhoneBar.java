@@ -87,10 +87,6 @@ final class PortalPhoneBar extends LinearLayout {
         end.setLayoutParams(p);
     }
 
-    void light(String style) {
-        glow.style(style);
-    }
-
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         glow.attached();

@@ -31,11 +31,11 @@
     return P(A) + end(B[0]) + P(B).replace('M', 'L') + end(A[0]) + 'Z';
   }
 
-  // look: {fin, edge, glow}, the buttons' own finish and strengths. Full and flat are solid; the others are glass with a lit edge.
+  // look: {fin, edge, glow, fat}, the buttons' own finish and strengths; `fat`: larger, with thicker grips, for a small ring. Full and flat are solid; the others are glass with a lit edge.
   function draw(can, eye = HOME, look = {}) {
     const solid = /^(full|flat)$/.test(look.fin || ''), glow = look.glow == null ? .6 : look.glow, lit = .55 + .45 * Math.min(1, look.edge == null ? .65 : look.edge), line = (d, w, g, k = '') => `<path d="${d}" fill="none" stroke="${g}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${k}/>`;
     // A rod or an arc; and a flat shape in the same manner.
-    const rod = (d, g, w = 4.4) => solid ? line(d, w - 1.100, g, 'class="ln"') : (glow > .02 ? line(d, w + 6, g, `class="gw" opacity="${f(.13 * glow)}"`) + line(d, w + 2.800, g, `class="gw" opacity="${f(.2 * glow)}"`) : '') + (t => `<path class="bk" d="${t}"/><path class="in" d="${t}" fill="${g}"/><path d="${t}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`)(tube(d, (w - .800) / 2));
+    const fat = !!look.fat, rod = (d, g, w = fat ? 5.6 : 4.4) => solid ? line(d, w - 1.100, g, 'class="ln"') : (glow > .02 ? line(d, w + 6, g, `class="gw" opacity="${f(.13 * glow)}"`) + line(d, w + 2.800, g, `class="gw" opacity="${f(.2 * glow)}"`) : '') + (t => `<path class="bk" d="${t}"/><path class="in" d="${t}" fill="${g}"/><path d="${t}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`)(tube(d, (w - .800) / 2));
     const plate = (d, c, g, dark) => solid ? `<path d="${d}" fill="${c}" stroke="${c}" stroke-width=".4" stroke-linejoin="round"/>${dark ? `<path d="${d}" fill="#05030f" opacity="${dark}"/>` : ''}` : `<path class="bk" d="${d}"/><path class="in" d="${d}" fill="${c}"/><path d="${d}" fill="none" stroke="${g}" stroke-width=".85" stroke-linejoin="round" opacity="${f(lit)}"/>`;
    
     const E = { right: see('right', eye), up: see('up', eye), left: see('left', eye) }, has = (k, a) => (can[DEED[k]] || '').includes(a === 'v' ? 'v' : can.axes[a].send), pt = (a, r) => [50 + E[a][0] * r, 50 + E[a][1] * r];
@@ -70,14 +70,14 @@
         bits.push([-near * turn, `<g data-g="s:${a}"${flat}><circle class="hit dot" cx="${f(k)}" cy="${f(l)}" r="8.500"/><path class="th" d="${P([[50, 50], [k, l]])}" stroke="${L[0]}"/><g class="mv" data-mv="s">${faces.join('')}</g></g>`]);
       }
       if (has('m', a)) {
-        const [x, y] = pt(a, 41 * turn), [u, v] = pt(a, 25.5 * turn), w = [-uy / (len || 1) * 4.200, ux / (len || 1) * 4.200], g = grad('gzm' + a, [50, 50], [x, y], L), o = [ux / (len || 1) * turn, uy / (len || 1) * turn];
+        const [x, y] = pt(a, 41 * turn), [u, v] = pt(a, 25.5 * turn), wd = fat ? 5.200 : 4.200, w = [-uy / (len || 1) * wd, ux / (len || 1) * wd], g = grad('gzm' + a, [50, 50], [x, y], L), o = [ux / (len || 1) * turn, uy / (len || 1) * turn];
         const chev = [5, 10, 15, 20].map(r => { const h = [50 + o[0] * (r + 2.200), 50 + o[1] * (r + 2.200)], t = n => [50 + o[0] * r + n * w[0] * .5, 50 + o[1] * r + n * w[1] * .5]; return P([t(1), h, t(-1)]); }).join('');
-        bits.push([near * turn, `<g data-g="m:${a}"${flat}><circle class="hit dot" cx="${f((x + u) / 2)}" cy="${f((y + v) / 2)}" r="8.500"/><g class="mv" data-mv="sh">${rod(P([[50, 50], [u, v]]), g)}</g><path class="mv fl" data-mv="fl" d="${chev}" stroke="#fff"/>`
+        bits.push([near * turn, `<g data-g="m:${a}"${flat}><circle class="hit dot" cx="${f((x + u) / 2)}" cy="${f((y + v) / 2)}" r="${fat ? 10 : 8.500}"/><g class="mv" data-mv="sh">${rod(P([[50, 50], [u, v]]), g)}</g><path class="mv fl" data-mv="fl" d="${chev}" stroke="#fff"/>`
           + `<g class="mv" data-mv="tip">${plate(P([[x, y], [u + w[0], v + w[1]], [u - w[0], v - w[1]]]) + 'Z', L[1], L[1])}${solid ? `<path d="${P([[x, y], [u, v], [u - w[0], v - w[1]]])}Z" fill="#05030f" opacity=".2"/>` : ''}<text class="${solid ? 'dkt' : ''}" x="${f(u * .73 + x * .27)}" y="${f(v * .73 + y * .27 + 1.500)}">${name.toUpperCase()}</text></g></g>`]);
       }
     }
     s += bits.sort((a, b) => a[0] - b[0]).map(b => b[1]).join('');
-    return `<svg class="gz" viewBox="0 0 100 100"><defs>${defs}</defs><circle class="bd" cx="50" cy="50" r="50"/>${s}</svg><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
+    return `<svg class="gz${fat ? ' fat' : ''}" ${fat ? 'data-wide="81" viewBox="9.500 9.500 81 81"' : 'viewBox="0 0 100 100"'}><defs>${defs}</defs><circle class="bd" cx="50" cy="50" r="${fat ? 40.5 : 50}"/>${s}</svg><span class="amt"></span><span class="no"><svg class="ic" viewBox="0 0 24 24"><path class="s" d="M6 6l12 12M18 6 6 18"/></svg></span>`;
   }
 
   // The three directions alone, for choosing what they are called.
@@ -93,7 +93,7 @@
   }
 
   const $ = (q, e) => e.querySelector(q);
-  const units = (q, e) => { const r = q.svg.getBoundingClientRect(), k = 100 / Math.min(r.width, r.height); return [(e.clientX - r.left - r.width / 2) * k, (e.clientY - r.top - r.height / 2) * k]; };
+  const units = (q, e) => { const r = q.svg.getBoundingClientRect(), k = (+q.svg.dataset.wide || 100) / Math.min(r.width, r.height); return [(e.clientX - r.left - r.width / 2) * k, (e.clientY - r.top - r.height / 2) * k]; };
   // `real` is along the true direction; what is sent has the program's sign, what is shown has his own.
   const say = (q, phase, by) => { q.by = by; q.hear({ handle: DEED[q.k], axis: q.name, by: +(q.k === 's' ? by : by * q.sign).toFixed(4), phase, ...(q.space ? { space: q.space } : {}), ...(q.gain < .5 ? { fine: true } : {}) }); };
 
@@ -166,5 +166,5 @@
     $('.no', q.el).classList.remove('on');
     $('.amt', q.el).textContent = '';
   }
-  window.PadHandle = { draw, tiny, down, move, up, HUE, HOME, snap: v => v == null ? snap : snap = v };
+  window.PadHandle = { draw, tiny, down, move, up, learned, HUE, HOME, snap: v => v == null ? snap : snap = v };
 })();

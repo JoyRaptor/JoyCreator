@@ -342,7 +342,7 @@ final class PortalVolume extends View {
         float to = Math.min(hi, level);
         if (to > lo) {
             paint.setColor(0xFF000000);
-            paint.setShader(new LinearGradient(x0, y0, x1, y1, new int[]{PortalSkin.BLUE, PortalSkin.VIOLET, PortalSkin.PINK}, null, Shader.TileMode.CLAMP));
+            paint.setShader(new LinearGradient(x0, y0, x1, y1, PortalLook.back(), null, Shader.TileMode.CLAMP));
             paint.setAlpha(70);
             paint.setStrokeWidth(15 * dp);
             c.drawLine(x0 + w * lo, y0 + h * lo, x0 + w * to, y0 + h * to, paint);
@@ -380,7 +380,7 @@ final class PortalVolume extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2 * dp);
         paint.setColor(0xFF000000);
-        paint.setShader(new LinearGradient(start, y, end, y, new int[]{PortalSkin.BLUE, PortalSkin.VIOLET, PortalSkin.PINK}, null, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(start, y, end, y, PortalLook.back(), null, Shader.TileMode.CLAMP));
         c.drawCircle(x, y, 17 * dp, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);

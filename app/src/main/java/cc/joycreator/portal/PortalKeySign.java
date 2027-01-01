@@ -92,7 +92,7 @@ final class PortalKeySign extends View {
             c.drawPath(parts[1], p);
         }
         p.setStyle(Paint.Style.FILL);
-        int[] colors = {PortalInk.mix(0xFFFFFFFF, 0xFF121214, dark), PortalSkin.PINK, 0xFFFFFFFF};
+        int[] colors = {PortalInk.mix(0xFFFFFFFF, 0xFF121214, dark), PortalLook.tones()[0], 0xFFFFFFFF};
         for (int i = 0; i < 3; i++) {
             if (parts[i] == null) continue;
             p.setColor(colors[i]);

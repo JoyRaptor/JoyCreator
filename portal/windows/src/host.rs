@@ -4,7 +4,7 @@
 //! keys, volume or clipboard. What would have happened is written to `effects.log`.
 
 use crate::smooth::Pointer;
-use joyportal_engine::{Button, FieldKind, Grab, Hold, Host, Input, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
+use joyportal_engine::{Button, FieldKind, Grab, Hold, Host, Input, Installed, Item, MediaAction, NowPlaying, OpenWindow, OpenWindows};
 use serde_json::{json, Value};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
@@ -32,6 +32,51 @@ fn note(log: &Path, what: &str) {
     }
 }
 
+/// The drives and the system's folders, as they were at the last look. A share of a computer that is off can take many
+/// seconds to answer, so nobody waits for a look longer than a moment.
+#[derive(Default)]
+struct Drives {
+    now: Mutex<(joyportal_engine::Around, Option<std::time::Instant>)>,
+    looking: std::sync::atomic::AtomicBool,
+}
+
+impl Drives {
+    /// How long a look is good for.
+    const FRESH: std::time::Duration = std::time::Duration::from_secs(5);
+    /// How long the first one is waited for.
+    const FIRST: std::time::Duration = std::time::Duration::from_millis(400);
+
+    fn around(self: &Arc<Self>) -> joyportal_engine::Around {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (known, at) = lock(&self.now).clone();
+        if at.is_some_and(|at| at.elapsed() < Self::FRESH) {
+            return known;
+        }
+        let (done, wait) = std::sync::mpsc::channel();
+        if !self.looking.swap(true, SeqCst) {
+            let me = self.clone();
+            std::thread::spawn(move || {
+                let drives = win_host::drives::drives();
+                let around = joyportal_engine::Around {
+                    shut: win_host::drives::shut(&drives),
+                    fixed: win_host::drives::fixed(),
+                    drives: drives
+                        .into_iter()
+                        .map(|(name, path)| joyportal_engine::Place { id: String::new(), name, path })
+                        .collect(),
+                };
+                *lock(&me.now) = (around, Some(std::time::Instant::now()));
+                me.looking.store(false, SeqCst);
+                let _ = done.send(());
+            });
+        }
+        if at.is_none() {
+            let _ = wait.recv_timeout(Self::FIRST);
+        }
+        lock(&self.now).0.clone()
+    }
+}
+
 pub struct WinHost {
     /// Where received files land. Always shared.
     receive: Mutex<PathBuf>,
@@ -41,6 +86,10 @@ pub struct WinHost {
     input: Arc<Mutex<win_host::input::Input>>,
     pointer: OnceLock<Pointer>,
     dry: Option<PathBuf>,
+    /// The drives, looked at now and then on a thread of their own.
+    drives: Arc<Drives>,
+    /// Where shared folders go that this computer takes by itself. Not said: none does.
+    landing: OnceLock<PathBuf>,
     /// Dry run only: stands in for the clipboard watcher, to show nothing echoes.
     pub echo: OnceLock<std::sync::mpsc::Sender<win_host::clipboard::Content>>,
 }
@@ -62,8 +111,15 @@ impl WinHost {
             input: Arc::default(),
             pointer: OnceLock::new(),
             dry: dry.then(|| data.join("effects.log")),
+            drives: Arc::default(),
+            landing: OnceLock::new(),
             echo: OnceLock::new(),
         }
+    }
+
+    /// Said once, at the start.
+    pub fn lands_in(&self, path: PathBuf) {
+        let _ = self.landing.set(path);
     }
 
     fn would(&self, what: &str) -> bool {
@@ -315,6 +371,41 @@ impl Host for WinHost {
         win_host::taskbar::store_id(window).map_err(said)
     }
 
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<Installed>>, String> {
+        let found = win_host::installed::find(apps).into_iter();
+        Ok(found.map(|f| f.map(|f| Installed { name: f.name, path: f.path, store: f.store })).collect())
+    }
+
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        Ok(win_host::zbrush::list().map_err(said)?.into_iter().map(|b| (b.id, b.name)).collect())
+    }
+
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        win_host::zbrush::picture(id).map_err(said)
+    }
+
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        if self.would("brush_now") {
+            return Ok(None);
+        }
+        win_host::zbrush::now().map_err(said)
+    }
+
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        if self.would("brush_pick") {
+            return Ok(Some(id.to_owned()));
+        }
+        win_host::zbrush::pick(id).map_err(said)
+    }
+
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        // Only that something came, never what.
+        if self.would("web_search") {
+            return Ok(true);
+        }
+        win_host::websearch::search(site, words, &mut self.keys()).map_err(said)
+    }
+
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         if self.would("start_program") {
             return Ok(());
@@ -377,6 +468,10 @@ impl Host for WinHost {
         };
         let log: crate::screens::Log = std::sync::Arc::new(move |what: &str| note(&file, what));
         Some(std::sync::Arc::new(crate::screens::DryScreens { real, log }))
+    }
+
+    fn landing(&self) -> Option<PathBuf> {
+        self.landing.get().cloned()
     }
 
     fn folder_at(&self, x: i32, y: i32) -> Option<PathBuf> {
@@ -627,6 +722,14 @@ impl Host for WinHost {
 
     fn folders(&self) -> Vec<(String, PathBuf)> {
         self.roots()
+    }
+
+    // A dry run has only its own folders: a test must never meet his real ones.
+    fn around(&self) -> joyportal_engine::Around {
+        if self.dry.is_some() {
+            return joyportal_engine::Around::default();
+        }
+        self.drives.around()
     }
 
     // A dry run changes no files, unless a test asks for it (`JOYPORTAL_DRY_FILES=1`) and has a data folder of its own.

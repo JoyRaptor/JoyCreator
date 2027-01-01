@@ -154,7 +154,7 @@ fn each_action_needs_exactly_its_own_right() {
         }
     }
     assert_eq!(
-        actions, 60,
+        actions, 63,
         "an action was added: is its right the right one?"
     );
 }
@@ -181,8 +181,9 @@ fn what_is_for_own_devices_alone_passes_only_between_them() {
             assert!(!did(&t.say(&d, &m)) && t.conn.send(&d, &m).is_err());
         }
     }
-    // The folder service's two, the lock screen's two, and four about who is his own.
-    assert_eq!(kinds, 9);
+    // The folder service's two, the two of who keeps what, the lock screen's two, the three of the file
+    // explorer, and four about who is his own.
+    assert_eq!(kinds, 14);
 }
 
 #[test]
@@ -263,7 +264,7 @@ fn an_answer_needs_a_question_that_is_still_open() {
             }
         }
     }
-    assert_eq!(answers, 58);
+    assert_eq!(answers, 63);
 }
 
 #[test]
@@ -570,7 +571,7 @@ fn an_open_request_cannot_be_opened_again_except_the_same_transfer() {
         .into_iter()
         .filter(|m| !m.kind().answers().is_empty())
         .collect();
-    assert_eq!(asks.len(), 24);
+    assert_eq!(asks.len(), 26);
     for first in &asks {
         for second in &asks {
             let mut t = Them::greeted(&d);

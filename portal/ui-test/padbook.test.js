@@ -28,10 +28,15 @@ test('what is sent keeps to the contract: names, places, limits', () => {
   for (const m of B.MODS) assert.ok(ok(B.toStep(m).keys), m);
   for (const key in B.READY) {
     const d = B.toPad(B.ready(key));
-    assert.ok(JSON.stringify(d).length < 16000 && d.parts.length <= 48 && (d.tabs || []).length <= 8);
+    // A pad for older devices keeps to the smaller limits (CONTRACT.md, Pads).
+    const long = d.format === 3;
+    assert.ok(JSON.stringify(d).length < (long ? 60000 : 16000) && d.parts.length <= (long ? 160 : 48) && (d.tabs || []).length <= 8, key);
+    assert.ok(Object.keys(d.own || {}).length <= 80);
     for (const p of d.parts) {
       for (const k of ['x', 'y', 'w', 'h']) assert.ok(p[k] >= 0 && p[k] <= 1);
       assert.ok(p.x + p.w <= 1.001 && p.y + p.h <= 1.001, `${key} ${p.label} is off the pad`);
+      if (p.wide) assert.ok(p.wide.x >= 0 && p.wide.y >= 0 && p.wide.x + p.wide.w <= 1.001 && p.wide.y + p.wide.h <= 1.001, `${key} ${p.label} is off the wide pad`);
+      assert.ok((p.items || []).length <= (long ? 32 : 6) && Object.keys(p.own || {}).length <= 20 && (p.items || []).every(i => !i || (i.steps || []).length <= 8));
       const lists = [p.steps, p.onHold, p.onDouble, p.up, p.down, p.left, p.right, p.shifted && p.shifted.steps, ...(p.items || []).map(i => i && i.steps)].filter(Boolean);
       for (const s of lists.flat()) for (const k of (s.keys || '').split('+').filter(Boolean)) assert.ok(ok(k), `${key}: ${k}`);
       assert.ok([p.onHold, p.repeat, p.stays].filter(Boolean).length <= 1 && !(p.onDouble && (p.repeat || p.stays)));
@@ -92,8 +97,10 @@ test('a touchpad and a mouse button come back as what they are, and so does ever
 });
 
 test('sideways a pad opens in two halves, nothing over anything, and one that cannot be cut stays whole', () => {
-  for (const k of ['krita', 'photoshop', 'youtube', 'zbrush', 'blender']) for (const tab of [0, 1, 2]) {
-    const L = B.ready(k).parts.filter(p => p.tab == null || p.tab === tab), lay = B.sideways(L);
+  // Only pages without a wide layout of their own are cut in two.
+  for (const k of ['krita', 'blender']) for (const tab of [0, 1, 2]) {
+    const L = B.ready(k).parts.filter(p => (p.tab == null || p.tab === tab) && p.only !== 'wide'), lay = B.sideways(L);
+    if (L.every(p => p.wide || p.only === 'tall')) continue;
     assert.ok(lay, `${k} ${tab}`);
     const R = L.map(p => ({ ...lay(p), corner: (p.look || {}).shape === 'corner' }));
     for (const r of R) assert.ok(r.x >= 0 && r.y >= -.01 && r.x + r.w <= 1.001 && r.y + r.h <= 1.02, `${k} ${tab} inside`);
@@ -122,4 +129,73 @@ test('a ready pad he only pressed takes the newest layout; one he changed stays 
 test('a number stays a number', () => {
   const d = { name: 'x', programs: ['krita'], sites: [], title: [], look: {}, parts: [{ t: 'dial', x: 0, y: 0, w: .4, h: .34, s: [] }, { t: 'num', x: .1, y: .1, w: .2, h: .1, s: [] }] };
   assert.deepStrictEqual(B.fromPad(clean(B.toPad(d))).parts.map(p => p.t), ['dial', 'num']);
+});
+
+// ---------- one pad for each ready one, however often it is saved
+// The engine's own rules for an id: the same pad again changes nothing, another one is refused, a deleted one too.
+function engine() {
+  const all = new Map(), gone = new Set();
+  let made = 0;
+  return { all, gone, save: async p => {
+    const id = p.id || 'new' + ++made, old = all.get(id), plain = JSON.stringify({ ...p, id: 0, version: 0 });
+    if (old || gone.has(id)) {
+      if (old && old.plain === plain) return old.pad;
+      if (gone.has(id) || p.version !== old.pad.version) throw Object.assign(new Error('This pad was changed on Phone.'), gone.has(id) ? {} : { pad: old.pad });
+    }
+    const pad = { ...JSON.parse(JSON.stringify(p)), id, version: 1 };
+    all.set(id, { pad, plain });
+    return pad;
+  } };
+}
+test('a ready pad saved ten times, by a dial that was still turning, is one pad', async () => {
+  const e = engine();
+  for (let i = 0; i < 10; i++) await B.saveReady(B.ready('krita'), e.save);
+  assert.equal(e.all.size, 1);
+  assert.match([...e.all.keys()][0], /^[0-9a-f]{32}$/);
+});
+test('each ready pad has its own id, the same on every device', () => {
+  const ids = Object.keys(B.READY).flatMap(k => [0, 1, 2].map(n => B.readyId(k, n)));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(B.readyId('krita'), B.readyId('krita'));
+});
+test('one he deleted comes back as a new one, and one he changed is never written over', async () => {
+  const e = engine(), first = await B.saveReady(B.ready('krita'), e.save);
+  e.all.delete(first.id); e.gone.add(first.id);
+  assert.notEqual((await B.saveReady(B.ready('krita'), e.save)).id, first.id);
+  const f = engine(), his = { ...B.ready('vlc'), name: 'Mine' };
+  await B.saveReady(his, f.save);
+  await assert.rejects(B.saveReady(B.ready('vlc'), f.save), x => x.pad.name === 'Mine');
+  assert.equal(f.all.size, 1);
+});
+test('another failure is told and tried no second time', async () => {
+  let n = 0;
+  await assert.rejects(B.saveReady(B.ready('vlc'), async () => { n++; throw new Error('The pad could not be saved.'); }), /could not be saved/);
+  assert.equal(n, 1);
+});
+test('his pad for a program stands for the ready one', () => {
+  const r = B.ready('krita');
+  assert.equal(B.standsFor([{ ...r, id: 'a' }, { ...B.ready('vlc'), id: 'b' }], r).length, 1);
+  assert.equal(B.standsFor([{ ...B.ready('youtube'), id: 'y' }], B.ready('youtube')).length, 1);
+  assert.equal(B.standsFor([], r).length, 0);
+});
+
+test('the search key is the page\'s own: it is kept with the pad and holds no steps', () => {
+  const pad = B.toPad(B.ready('youtube')), key = pad.parts.filter(p => p.own && p.own.does === 'search');
+  assert.strictEqual(key.length, 1); assert.deepStrictEqual(key[0].steps, []);
+  assert.strictEqual(B.fromPad(JSON.parse(JSON.stringify(pad))).parts.filter(p => p.does === 'search').length, 1);
+});
+
+test('the words of a search stay within 400 bytes, and no letter is cut in two', () => {
+  assert.strictEqual(B.short('  Garfield '), 'Garfield');
+  const s = B.short('\u{1F431}'.repeat(150)); assert.strictEqual(new TextEncoder().encode(s).length, 400); assert.ok(!s.includes('\uFFFD'));
+});
+
+test('a key that came with a ready pad needs no word, and one from elsewhere does', () => {
+  const eraser = B.fromPad(clean(B.toPad(B.ready('krita')))).parts.find(p => p.s2 && p.s2[0] === 'delete');
+  assert.ok(B.ours('krita', eraser));
+  assert.ok(B.ours('krita', { ...eraser, say: ['Press E', 'shifted: Press Delete'] }));
+  assert.ok(!B.ours('krita', { ...eraser, s: ['alt+f4'] }));
+  assert.ok(!B.ours('krita', { ...eraser, hold: ['ctrl+w'] }));
+  assert.ok(!B.ours('', eraser));
+  assert.ok(!B.ours('zbrush', eraser));
 });

@@ -242,6 +242,7 @@ pub fn all() -> Vec<Message> {
         }
         .into(),
         PadIs { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
+        PadWhole { pad: Id([7; 16]), record: Private::new("{}").unwrap() }.into(),
         AppsAsk { req }.into(),
         Apps { req, list: Private::new("[]").unwrap() }.into(),
         KeyListen { req, label: Line::tidy("Undo") }.into(),
@@ -260,6 +261,11 @@ pub fn all() -> Vec<Message> {
         BarNow { req, now: good(Private::new("{}")) }.into(),
         BarIcon { req, app: Line::tidy("krita"), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         BarSaid { req, act: BarAct::Switch, error: Line::tidy("That window is closed.") }.into(),
+        BrushAsk { req, act: BrushAct::Pick, which: good(Private::new("[\"Clay\"]")) }.into(),
+        BrushSaid { req, act: BrushAct::Now, said: good(Private::new("{}")) }.into(),
+        BrushPicture { req, which: good(Private::new("Clay")), png: good(Bytes::new(*b"\x89PNG")) }.into(),
+        WebFind { req, site: good(Line::new("youtube")), words: good(Private::new("Garfield")) }.into(),
+        WebFound { req, here: true, error: good(Line::new("")) }.into(),
         MachineMark { mark: [7; 32] }.into(),
         Standing { who: me, own: false, age_ms: 1500 }.into(),
         Vouch {
@@ -531,7 +537,23 @@ pub fn all() -> Vec<Message> {
         ThinkNow { req, ready: true, model: good(Line::new("openrouter/free")) }.into(),
         SyncTalk { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         SyncData { line: 7, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        FoldersHere {
+            all: good(List::new(vec![FolderHere {
+                id: req,
+                name: good(Line::new("Skizzen")),
+                how: 1,
+                now: 2,
+                files: 1200,
+                bytes: 9_000_000,
+                behind: 3,
+            }])),
+        }
+        .into(),
+        FolderWish { id: req, who: THEM, want: 2, n: 5, by: me }.into(),
         LockTalk { what: 3, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         LockPiece { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        FilesAsk { req, bytes: good(Bytes::new(*b"{}")) }.into(),
+        FilesSaid { req, end: 1, bytes: good(Bytes::new(*b"{}")) }.into(),
+        FilesBytes { req, end: 0, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]
 }

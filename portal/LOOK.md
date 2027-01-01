@@ -56,7 +56,7 @@ One app, two sizes. A person who knows one side should recognise the other witho
 |---|---|
 | Ground | Near black, the drawn wall very faint behind it |
 | Type | Archivo, wide; big black capitals for the title only |
-| Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away |
+| Power | Left of the name: a plug, or a battery as full as it is; amber with its number at 20 or less; nothing when away. In a tight row on the PC it stands on the line below the name; a charge is never cut |
 | Asleep, away | A moon and dimmed; dimmer still with a dashed edge |
 | Clips, as a list | A thin faint wire from each small device down the left, a dot where it has the clip; the time at the right |
 | Clips, as squares | Columns of one width, each clip as tall as what is in it, at most ten lines; fewer clips than columns share the whole width, one alone goes all the way across; a picture is only the picture, never wider than 16:9 |
@@ -277,3 +277,10 @@ without one it goes back.
 - **What another device did is said, never asked**: one short note at the top left (`PortalKnow.note`), its own light in the device's color, gone after twelve seconds. Several of one kind join into one line. It never covers Joybot.
 - **The map of folders** (`map.js`): folders left, devices right, a line where a folder is. A line is as full as the folder is there, runs while something moves, ends in an open ring where it waits for room, and has an arrow for a safe copy. A tap on one side and then on the other joins or takes off. The last line of a folder stays. It opens from "What is where" under the folder list, on phone and PC, once the engine answers `folder_map`.
 - **A folder lands by itself**: the same short note, "Joy Creator is now here too", with "Move it" and "Not on this one"; several at once are one note without buttons. The page that asks is left for an offer that says `why` it could not land.
+
+## Where he changes the keys of Type and Screen
+
+- **Look and design has a page "Type and Screen"** (`SC.keys`, 2026-12-31). It shows what the phone's typing and live screens draw natively: the touchpad, the row of keys, Enter with the sign over it. They wear the room's look, so nothing is set twice; what is changed here is only for these two screens.
+- **A tap on a part, then "Just this one"**: the touchpad, all keys of the row together, or Enter. Shape, finish, roundness and colors can differ. The light under the finger is one for the whole screen.
+- `lookOut` sends it as `parts: {pad, row, enter}`; `PortalLook.part(name)` hands it to `PortalSkin.Pad` and to each `Cap`. A new part needs its name in both, `one-look.test.js` watches that.
+- **One sign, one meaning.** The computer with its keyboard says that typing goes straight to the computer, and stands only over Enter. The way back from the writing box to the keys is three small keys.

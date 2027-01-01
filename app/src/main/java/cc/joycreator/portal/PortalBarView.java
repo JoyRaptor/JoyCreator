@@ -3,7 +3,6 @@ package cc.joycreator.portal;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -43,7 +42,7 @@ final class PortalBarView {
                     ));
             name = line(c, PortalSkin.INK, 16);
             name.setTypeface(ResourcesCompat.getFont(c, R.font.archivo_variable));
-            if (Build.VERSION.SDK_INT >= 26) name.setFontVariationSettings("'wdth' 120, 'wght' 600");
+            PortalLook.of(c).title(name, true);
             word = line(c, PortalSkin.DIM, 13);
             word.setTypeface(PortalSkin.plex(c));
             word.setPadding(PortalSkin.dp(c, 8), 0, 0, 0);

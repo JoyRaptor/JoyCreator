@@ -59,6 +59,8 @@ pub struct Shell {
     pub played_asks: std::sync::atomic::AtomicUsize,
     pub like_a_phone: AtomicBool,
     pub share: PathBuf,
+    /// Where folders go that this device takes by itself; `None`: it takes none.
+    pub landing: Mutex<Option<PathBuf>>,
     pub field: Mutex<Option<(FieldKind, u64)>>,
     pub screens: Mutex<Option<Arc<FakeScreens>>>,
     pub pointed: Mutex<Vec<(i32, i32)>>,
@@ -71,6 +73,10 @@ pub struct Shell {
     /// The made-up windows; `None`: this device cannot say.
     pub open: Mutex<Option<OpenWindows>>,
     pub looks: AtomicUsize,
+    /// What is installed; `None`: it cannot say.
+    pub installed: Mutex<Option<Vec<(String, joyportal_engine::Installed)>>>,
+    /// The brush in use; `None`: ZBrush is not open.
+    pub brush: Mutex<Option<String>>,
     /// Keys, and what the key bar asked, in the order it came.
     pub did: Mutex<Vec<String>>,
     /// The made-up bin; `None`: this device has none, and its file pages only show.
@@ -88,7 +94,16 @@ struct Bin(PathBuf);
 
 impl joyportal_engine::FileShell for Bin {
     fn bin(&self, path: &std::path::Path) -> std::io::Result<Option<String>> {
-        std::fs::rename(path, self.0.join(path.file_name().unwrap())).map(|()| None)
+        let name = path.file_name().unwrap();
+        // A bin of this name gives back what it took.
+        let token = self.0.ends_with("gives-back").then(|| name.to_string_lossy().into_owned());
+        std::fs::rename(path, self.0.join(name)).map(|()| token)
+    }
+    fn unbin(&self, token: &str, was: &std::path::Path) -> std::io::Result<()> {
+        if was.exists() {
+            return Err(std::io::ErrorKind::AlreadyExists.into());
+        }
+        std::fs::rename(self.0.join(token), was)
     }
     fn shortcut(&self, target: &std::path::Path, dir: &std::path::Path) -> std::io::Result<PathBuf> {
         let at = dir.join(format!("{} - Shortcut.lnk", target.file_name().unwrap().to_string_lossy()));
@@ -233,6 +248,9 @@ impl Host for Shell {
     fn machine(&self) -> Option<Machine> {
         self.machine.lock().unwrap().clone()
     }
+    fn landing(&self) -> Option<PathBuf> {
+        self.landing.lock().unwrap().clone()
+    }
     fn screen_locked(&self) -> Option<bool> {
         *self.locked.lock().unwrap()
     }
@@ -252,8 +270,34 @@ impl Host for Shell {
         }
         self.note(format!("front {window}"))
     }
+    fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
+        if site != "youtube" {
+            return Err("That site cannot be searched from here.".into());
+        }
+        self.note(format!("search {words}"))?;
+        Ok(words != "new")
+    }
     fn store_id(&self, window: u64) -> Result<String, String> {
         Ok(if window == 7 { "Shop.App!Main".into() } else { String::new() })
+    }
+    fn installed(&self, apps: &[String]) -> Result<Vec<Option<joyportal_engine::Installed>>, String> {
+        let all = self.installed.lock().unwrap().clone().ok_or(NOT_HERE)?;
+        Ok(apps.iter().map(|a| all.iter().find(|(app, _)| app == a).map(|(_, i)| i.clone())).collect())
+    }
+    fn brushes(&self) -> Result<Vec<(String, String)>, String> {
+        let now = self.brush.lock().unwrap().clone().ok_or("ZBrush is not open.")?;
+        Ok(["Clay", "Move", now.as_str()].iter().map(|b| (format!("Set\\{b}.ZBP"), (*b).to_owned())).collect())
+    }
+    fn brush_picture(&self, id: &str) -> Result<Vec<u8>, String> {
+        self.note(format!("picture {id}"))?;
+        if id.contains("Move") { Err("none".into()) } else { Ok([b"\x89PNG", id.as_bytes()].concat()) }
+    }
+    fn brush_now(&self) -> Result<Option<String>, String> {
+        Ok(self.brush.lock().unwrap().clone())
+    }
+    fn brush_pick(&self, id: &str) -> Result<Option<String>, String> {
+        self.note(format!("brush {id}"))?;
+        if id.contains("Move") { Err("In ZBrush, put a 3D tool in Edit mode first.".into()) } else { Ok(Some(id.to_owned())) }
     }
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         self.note(format!("start {path}{store}"))
@@ -417,7 +461,36 @@ pub struct Device {
     pub shell: Arc<Shell>,
 }
 
+/// With `JOYPORTAL_SHOW_LOG`, a test that fails says what the folder service of each device wrote down.
+impl Drop for Device {
+    fn drop(&mut self) {
+        if !std::thread::panicking() || std::env::var_os("JOYPORTAL_SHOW_LOG").is_none() {
+            return;
+        }
+        let mut dirs = vec![self.data()];
+        while let Some(d) = dirs.pop() {
+            for f in fs::read_dir(d).into_iter().flatten().flatten() {
+                if f.path().is_dir() {
+                    dirs.push(f.path());
+                } else if f.path().extension().is_some_and(|x| x == "log") {
+                    let text = fs::read_to_string(f.path()).unwrap_or_default();
+                    eprintln!("--- {} {}\n{text}", self.name, f.path().display());
+                }
+            }
+        }
+    }
+}
+
 impl Device {
+    /// Where the app keeps its own. `JOYPORTAL_TEST_DATA`: elsewhere than the folders, as on a phone, whose shared storage
+    /// has no locks for files.
+    pub fn data(&self) -> PathBuf {
+        match std::env::var_os("JOYPORTAL_TEST_DATA") {
+            Some(d) => PathBuf::from(d).join(self.dir.path().file_name().unwrap()),
+            None => self.dir.path().join("data"),
+        }
+    }
+
     pub fn new(name: &'static str) -> Device {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join("share")).unwrap();
@@ -445,17 +518,25 @@ impl Device {
     pub fn start_as(&self, kind: Kind, speaks: Option<u16>) -> Node {
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = events.clone();
-        // A restart wants its old loopback port, which a call of the engine just stopped may hold a moment longer.
+        // A restart wants its old loopback port, which a call of the engine just stopped may hold for ten seconds more. Windows
+        // would silently give it another one, and nothing on loopback could find it again.
+        if let Some(port) = fs::read_to_string(self.data().join("local-port")).ok().and_then(|p| p.parse::<u16>().ok()) {
+            let end = Instant::now() + Duration::from_secs(15);
+            while std::net::UdpSocket::bind(("127.0.0.1", port)).is_err() && Instant::now() < end {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
         let mut tries = 0;
         let engine = loop {
             let config = Config {
-                data_dir: self.dir.path().join("data"),
+                data_dir: self.data(),
                 receive_dir: self.inbox(),
                 name: self.name.into(),
                 kind,
                 vault: Box::new(self.vault.clone()),
                 relay: Relay::Off,
                 host: Some(self.shell.clone()),
+                folder_record: Some(self.dir.path().join("joyportal")),
             };
             let sink = sink.clone();
             let said: joyportal_engine::EventFn =
@@ -470,7 +551,7 @@ impl Device {
                     tries += 1;
                     // Another test took the port while this one was away: a new one, and it finds the others itself.
                     if tries == 30 {
-                        let _ = std::fs::remove_file(self.dir.path().join("data/local-port"));
+                        let _ = fs::remove_file(self.data().join("local-port"));
                     }
                 }
                 Err(why) => panic!("{why}"),

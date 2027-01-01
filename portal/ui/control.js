@@ -9,7 +9,7 @@
   function Sender(send, soon, later, lost) {
     // Movement does not wait for each answer (the phone can be slow to give one): a few may be on their way.
     // A click or key goes only when all before it are answered, so it always lands where the pointer was.
-    const ABROAD = 6;
+    const ABROAD = 6, PRESS_MS = 40;
     let queue = [], abroad = 0, click = false, resting = false, waiting = false, life = 0;
     const held = { button: new Set(), key: new Set() };
     const merges = t => t === 'move' || t === 'scroll';
@@ -42,6 +42,13 @@
       const back = () => { if (mine === life) { abroad--; click = false; } return mine === life; };
       send(ev).then(() => {
         if (!back()) return;
+        // A tap is down and up in one: some programs (ZBrush's own notes) only see a button that stays down a moment.
+        const up = queue[0];
+        if (ev.t === 'button' && ev.down && up && up.t === 'button' && up.b === ev.b && !up.down) {
+          resting = true;
+          later(() => { resting = false; if (mine === life) flush(); }, PRESS_MS);
+          return;
+        }
         // A click goes at once; movement waits for the next frame and gathers meanwhile.
         if (queue.length && !merges(queue[0].t)) flush(); else wake();
       }, e => {
@@ -91,18 +98,22 @@
 
   // out is a Sender. One finger moves; tap clicks; two-finger tap right-clicks; two fingers scroll;
   // tap, then press and move, drags.
-  function Trackpad(out) {
+  function Trackpad(out, pace = { his: 1, start: 1 }) {
     const f = new Map();
+    // pace.his: how fast he set it; pace.start: what that computer's screen asks for. Three fingers slid sideways set the first. A
+    // touchpad inside a pad is given the page's own, so that both are always equally fast.
     let most = 0, moved = false, started = 0, lastTap = -1e9, lastAt = null, drag = 'no';
 
     function end() {
       if (drag === 'yes') out.button('left', false);
+      if (moved && most === 3 && f.size) out.pace && out.pace(null);
       drag = 'no';
       f.clear();
       most = 0;
     }
 
     return {
+      pace,
       down(id, x, y, t) {
         if (!f.size) {
           started = t;
@@ -126,9 +137,10 @@
           if (drag === 'ready') { out.button('left', true); drag = 'yes'; }
           return;                                  // the slop itself does not move anything
         }
-        if (most === 1) out.move(dx * SPEED, dy * SPEED);
+        if (most === 1) out.move(dx * SPEED * pace.his * pace.start, dy * SPEED * pace.his * pace.start);
         // Fingers up shows what is further down, as on the phone.
         else if (most === 2) out.scroll(Math.round(-dx * NOTCH / f.size), Math.round(dy * NOTCH / f.size));
+        else if (most === 3 && out.pace) out.pace(dx / 3);
       },
       up(id, x, y, t) {
         if (!f.delete(id) || f.size) return;
@@ -136,6 +148,7 @@
         if (drag === 'yes') out.button('left', false);
         else if (quick && most === 1) { out.click('left'); lastTap = t; lastAt = [x, y]; }
         else if (quick && most === 2) out.click('right');
+        else if (moved && most === 3 && out.pace) out.pace(null);
         drag = 'no';
         most = 0;
       },

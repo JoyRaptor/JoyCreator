@@ -235,3 +235,64 @@ fn k7_old_lists() {
         stops(&[&a, &b]);
     }
 }
+
+/// The laptop and the desktop let the folder go and join anew, and all that is left of before is the old phone, which only receives.
+/// It never tells what it knows, so nobody must wait for it: neither while it is there nor while it lies in a drawer.
+#[test]
+fn k8_only_the_one_that_receives_is_left() {
+    for away in [false, true] {
+        let (r, a, b, c, f, l) = three(if away { "k8b" } else { "k8a" }, 5);
+        until("all", 20, || (0..5).all(|i| has(&c, &format!("P/{i}.jpg"))));
+        put(&c, "mine.md", b"written on the old phone");
+        for d in [&a, &b] { d.hub.forget(&f).unwrap(); }
+        let (a2, b2) = (r.0.join("a2"), r.0.join("b2"));
+        for x in [&a2, &b2] { fs::create_dir_all(x).unwrap(); }
+        fs::write(a2.join("one.md"), b"one").unwrap();
+        ms(300);
+        let (oa, ob) = (offered(&a, &f), offered(&b, &f));
+        a.hub.accept(&oa, &a2).unwrap();
+        b.hub.accept(&ob, &b2).unwrap();
+        if away { for x in &l[1..] { x.cut.store(true, Relaxed); } }
+        until("one", 20, || fs::read(b2.join("one.md")).is_ok_and(|x| x == b"one"));
+        fs::write(b2.join("two.md"), b"two").unwrap();
+        until("two", 20, || fs::read(a2.join("two.md")).is_ok_and(|x| x == b"two"));
+        until("done", 30, || [&a, &b].iter().all(|d| matches!(st(d, &f).now, Now::Same | Now::Alone)));
+        // what the phone had stays there, and it gave nothing
+        assert!((0..5).all(|i| has(&c, &format!("P/{i}.jpg"))) && has(&c, "mine.md") && tree(&a2).len() == 2);
+        if !away {
+            until("the phone receives", 20, || reads(&c, "one.md") == b"one" && reads(&c, "two.md") == b"two");
+            // now it takes part again, and all of it comes
+            assert!(c.hub.set_mode(&f, Mode::Same).unwrap());
+            until("all of it", 30, || [&a2, &b2].iter().all(|x| x.join("mine.md").exists() && x.join("P/4.jpg").exists()));
+        }
+        stops(&[&a, &b, &c]);
+    }
+}
+
+/// "Take part again" in the very moment in which something is deleted elsewhere: as soon as the screen says that a file is only here,
+/// it goes to all. The news must not be forgotten because it was not written down yet.
+#[test]
+fn k9_takes_part_again_while_news_come() {
+    // so many that nobody asks whether the deletions were meant
+    let (_r, a, b, c, f, _l) = three("k9", 150);
+    for i in 0..16 {
+        let p = format!("n{i}.md");
+        c.hub.set_mode(&f, Mode::Keep).unwrap();
+        until("it is said there", 20, || st(&a, &f).with.iter().any(|w| w.device == 3 && w.receives));
+        put(&a, &p, format!("note {i}").as_bytes());
+        until("everywhere", 20, || has(&b, &p) && has(&c, &p));
+        quiet(&[&a, &b, &c], &f);
+        ms(100); // whoever deletes it in the very instant in which it arrives gets it once more
+        let paused = i % 4 == 3;
+        fs::remove_file(b.at.join(&p)).unwrap();
+        let t = Instant::now();
+        while st(&c, &f).extra == 0 { std::thread::yield_now(); assert!(t.elapsed() < Duration::from_secs(20), "{p} was never told: {:?}", st(&b, &f).now); }
+        if paused { c.hub.pause(&f, true).unwrap(); }
+        assert!(c.hub.set_mode(&f, Mode::Same).unwrap());
+        if paused { c.hub.pause(&f, false).unwrap(); }
+        until(&format!("{p} comes back everywhere"), 20, || has(&a, &p) && has(&b, &p) && has(&c, &p));
+        quiet(&[&a, &b, &c], &f);
+        until("nothing is only here", 20, || st(&c, &f).extra == 0);
+    }
+    stops(&[&a, &b, &c]);
+}

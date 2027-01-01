@@ -6,8 +6,8 @@ use std::{
     collections::{HashMap, HashSet},
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
+    sync::{Arc, Weak},
+    time::{Duration, Instant},
 };
 
 use joyportal_contract::{
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 
 use crate::{
     core::{Inner, hex, random},
-    host::{NOT_HERE, OpenWindow},
+    host::{Installed, NOT_HERE, OpenWindow},
     profiles,
 };
 
@@ -33,6 +33,11 @@ const STORE: &str = "shell:AppsFolder\\";
 /// The longest list on the wire.
 const LIST_MAX: usize = 64_000;
 const FILE: &str = "bar-programs.json";
+/// The programs of the pads that come ready, as `READY` in `padbook.js` names them.
+const READY: [&str; 7] = ["krita", "photoshop", "media center", "vlc", "afterfx", "zbrush", "blender"];
+/// The most programs that are looked up, and how long what was found is believed.
+const SEEK_MAX: usize = 60;
+const BELIEVED: Duration = Duration::from_secs(600);
 
 pub(crate) const TOO_OLD: &str = "That computer needs the newest Joy Portal for its key bar.";
 const NOT_OWN: &str = "That computer does not count this device as its own.";
@@ -82,9 +87,18 @@ pub(crate) struct Bars {
     front: Option<(u64, Value)>,
     /// Oldest first.
     pins: Vec<Pin>,
-    /// Whose windows this device wants to hear of, over any connection, and what it asked.
-    wanted: HashSet<DeviceId>,
+    /// Whose windows this device wants to hear of, over any connection, and for which of its screens; and what it asked.
+    wanted: HashMap<DeviceId, HashSet<String>>,
     theirs: HashMap<DeviceId, (Arc<Talk>, Id)>,
+    /// The programs of pads: where they are installed here, and since when that is known.
+    there: HashMap<String, Option<Installed>>,
+    sought: Option<(Instant, Vec<String>)>,
+    seeking: bool,
+    /// Whose pictures each conversation has: they cross once, not at each watch.
+    faces_told: Vec<(Weak<Talk>, HashSet<String>)>,
+    /// On the phone: the pictures of another computer's programs, and which of them this watch has shown.
+    faces: HashMap<(DeviceId, String), String>,
+    shown: HashMap<DeviceId, HashSet<String>>,
 }
 
 pub(crate) fn load(dir: &Path) -> Bars {
@@ -145,6 +159,91 @@ fn arrange(order: &mut Vec<Kept>, next: &mut u32, open: &[OpenWindow]) {
     }
 }
 
+/// `media center` is the program of `media center 32`: a number at the end is only its version.
+fn same(asked: &str, id: &str) -> bool {
+    let (asked, id) = (asked.to_lowercase(), id.to_lowercase());
+    let version = |rest: &str| rest.strip_prefix(' ').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    asked == id || id.strip_prefix(asked.as_str()).is_some_and(version)
+}
+
+/// The programs pads are for. Only these are looked up, and only these are told of: nobody hears what else is installed.
+fn of_pads(inner: &Inner) -> Vec<String> {
+    let bare = |p: String| {
+        let p = file_of(&p).trim().to_lowercase();
+        p.strip_suffix(".exe").map(str::to_owned).unwrap_or(p)
+    };
+    let mut all: Vec<String> = READY.iter().map(|r| (*r).to_owned()).collect();
+    for p in crate::pads::programs(inner).into_iter().map(bare) {
+        if !p.is_empty() && p.len() <= 64 && !all.contains(&p) && all.len() < SEEK_MAX {
+            all.push(p);
+        }
+    }
+    all
+}
+
+/// Look up the programs of pads when that is due, on a thread of its own: it can take seconds.
+fn seek(inner: &Arc<Inner>) {
+    let all = of_pads(inner);
+    {
+        let mut bars = lock(&inner.bars);
+        let known = bars.sought.as_ref().is_some_and(|(at, those)| at.elapsed() < BELIEVED && *those == all);
+        if bars.seeking || known {
+            return;
+        }
+        bars.seeking = true;
+    }
+    let me = inner.clone();
+    let started = inner.spawn("portal-seek", move || {
+        let found = me.host.installed(&all);
+        let mut bars = lock(&me.bars);
+        bars.seeking = false;
+        bars.sought = Some((Instant::now(), all.clone()));
+        match found {
+            Ok(found) => bars.there = all.into_iter().zip(found).collect(),
+            // Not something this device can tell.
+            Err(_) => bars.there = HashMap::new(),
+        }
+        drop(bars);
+        me.bar_bell.ring();
+    });
+    if !started {
+        lock(&inner.bars).seeking = false;
+    }
+}
+
+/// The pictures of those programs, to each conversation once.
+fn faces(inner: &Inner) {
+    let (who, there): (Vec<(Arc<Talk>, Id, HashSet<String>)>, Vec<(String, String)>) = {
+        let mut bars = lock(&inner.bars);
+        bars.faces_told.retain(|(t, _)| t.strong_count() > 0);
+        let place = |f: &Installed| if f.store.is_empty() { f.path.clone() } else { format!("{STORE}{}", f.store) };
+        let there: Vec<_> = bars.there.iter().filter_map(|(a, f)| Some((a.clone(), place(f.as_ref()?)))).collect();
+        let who = bars.watchers.iter().map(|w| {
+            let told = bars.faces_told.iter().find(|(t, _)| std::ptr::eq(t.as_ptr(), Arc::as_ptr(&w.talk)));
+            let has = told.map(|t| t.1.clone()).unwrap_or_default();
+            (w.talk.clone(), w.req, has.union(&w.icons).cloned().collect())
+        });
+        (who.collect(), there)
+    };
+    for (talk, req, has) in who {
+        for (app, path) in there.iter().filter(|(a, _)| !has.contains(a)) {
+            let png = inner.host.icon(path).ok().and_then(|p| Bytes::new(p).ok()).filter(|p| !p.as_slice().is_empty());
+            // A lane that is full takes the rest at the next look.
+            if let Some(png) = png
+                && talk.send(&BarIcon { req, app: Line::tidy(app), png }.into()).is_err()
+            {
+                break;
+            }
+            let mut bars = lock(&inner.bars);
+            let weak = Arc::downgrade(&talk);
+            match bars.faces_told.iter_mut().find(|(t, _)| t.ptr_eq(&weak)) {
+                Some((_, apps)) => drop(apps.insert(app.clone())),
+                None => bars.faces_told.push((weak, HashSet::from([app.clone()]))),
+            }
+        }
+    }
+}
+
 /// The windows as they are told, in order. A title only where one program has several.
 fn windows_of(order: &[Kept], open: &[OpenWindow]) -> (Vec<Value>, Vec<Told>) {
     let known = order.iter().filter_map(|k| Some((k, open.iter().find(|w| w.id == k.id)?)));
@@ -192,11 +291,28 @@ fn look(inner: &Inner) {
             bars.front = None;
         }
         let front = bars.front.as_ref().map(|f| f.1.clone());
-        let mut text = json!({"front": front, "windows": windows}).to_string();
-        while text.len() > LIST_MAX {
+        let mut programs: Vec<Value> = bars
+            .there
+            .iter()
+            .map(|(a, f)| {
+                let name = |f: &Installed| if f.name.trim().is_empty() { a.clone() } else { f.name.clone() };
+                let name = f.as_ref().map(name).unwrap_or_default();
+                json!({"app": a, "name": Line::<128>::tidy(&name).as_str()})
+            })
+            .collect();
+        programs.sort_by_key(|p| p["app"].to_string());
+        let say = |windows: &[Value]| {
+            let mut now = json!({"front": front, "windows": windows});
+            if !programs.is_empty() {
+                now["programs"] = programs.clone().into();
+            }
+            now.to_string()
+        };
+        let mut text = say(&windows);
+        while text.len() > LIST_MAX && !windows.is_empty() {
             windows.pop();
             told.pop();
-            text = json!({"front": front, "windows": windows}).to_string();
+            text = say(&windows);
         }
         moved(bars, &told);
         // Kept ones that are not open are shown too.
@@ -259,7 +375,7 @@ fn own(inner: &Inner, peer: DeviceId) -> bool {
 }
 
 /// The thread that looks, for as long as somebody watches.
-fn keep_looking(inner: &Inner) {
+fn keep_looking(inner: &Arc<Inner>) {
     loop {
         // One that is no longer an own device hears nothing more, whichever right it lost.
         let guests: Vec<DeviceId> = watchers(inner).into_iter().filter(|p| !own(inner, *p)).collect();
@@ -271,7 +387,9 @@ fn keep_looking(inner: &Inner) {
                 return;
             }
         }
+        seek(inner);
         look(inner);
+        faces(inner);
         inner.bar_bell.wait(PACE);
     }
 }
@@ -388,11 +506,23 @@ fn pin(inner: &Inner, peer: DeviceId, app: &str) -> Result<(), String> {
     bars.save()
 }
 
+fn found(app: &str, f: &Installed) -> Pin {
+    Pin { app: app.to_owned(), path: f.path.clone(), store: f.store.clone() }
+}
+
 fn launch(inner: &Arc<Inner>, peer: DeviceId, app: &str) -> Result<(), String> {
-    let known = lock(&inner.bars).pins.iter().find(|p| p.app == app).cloned();
-    let pin = known.ok_or("That program is not kept here. Open it on the computer and add it again.")?;
+    let known = {
+        let bars = lock(&inner.bars);
+        let pin = bars.pins.iter().find(|p| p.app == app).cloned();
+        pin.map(Some).or_else(|| bars.there.get(app).map(|f| f.as_ref().map(|f| found(app, f))))
+    };
+    let pin = match known {
+        Some(pin) => pin.ok_or("That program is not installed on the computer.")?,
+        None if lock(&inner.bars).seeking => return Err("Still looking for that program. Try again.".into()),
+        None => return Err("That program is not kept here. Open it on the computer and add it again.".into()),
+    };
     // The topmost of its windows comes first.
-    if let Some(w) = inner.host.windows()?.open.iter().find(|w| app_of(w) == app) {
+    if let Some(w) = inner.host.windows()?.open.iter().find(|w| same(app, &app_of(w))) {
         return inner.host.bring_front(w.id);
     }
     // Starting one can take long, and nothing waits for it.
@@ -418,24 +548,42 @@ fn ask(inner: &Inner, to: DeviceId) -> Result<(), String> {
         return Err("That device does not let this one control it.".into());
     }
     // Remembered first: the answer may be quicker than we are.
-    let before = lock(&inner.bars).theirs.insert(to, (talk.clone(), req));
+    let before = {
+        let mut bars = lock(&inner.bars);
+        bars.shown.remove(&to);
+        bars.theirs.insert(to, (talk.clone(), req))
+    };
     if let Some((talk, req)) = before {
         let _ = talk.send(&Cancel { req }.into());
     }
     talk.send(&m).map_err(|_| "That device cannot be reached right now.".to_owned())
 }
 
-/// `bar_watch {on: true}`. Asked again, everything is told again: a page may just have opened.
-pub(crate) fn watch(inner: &Inner, to: DeviceId) -> Result<Value, String> {
+/// `bar_watch {on: true}`. Asked again, everything is told again: a page may just have opened. `by` names the screen that
+/// asks, so that one that closes does not end it for another.
+pub(crate) fn watch(inner: &Inner, to: DeviceId, by: &str) -> Result<Value, String> {
+    if by.len() > 20 {
+        return Err("\"by\" is too long.".into());
+    }
     ask(inner, to)?;
-    lock(&inner.bars).wanted.insert(to);
+    let mut bars = lock(&inner.bars);
+    let screens = bars.wanted.entry(to).or_default();
+    if screens.len() < 8 {
+        screens.insert(by.to_owned());
+    }
     Ok(json!({}))
 }
 
-/// `bar_watch {on: false}`.
-pub(crate) fn unwatch(inner: &Inner, to: DeviceId) -> Value {
+/// `bar_watch {on: false}`: it ends when no screen wants it any more.
+pub(crate) fn unwatch(inner: &Inner, to: DeviceId, by: &str) -> Value {
     let was = {
         let mut bars = lock(&inner.bars);
+        if let Some(screens) = bars.wanted.get_mut(&to) {
+            screens.remove(by);
+            if !screens.is_empty() {
+                return json!({});
+            }
+        }
         bars.wanted.remove(&to);
         bars.theirs.remove(&to)
     };
@@ -449,7 +597,7 @@ pub(crate) fn unwatch(inner: &Inner, to: DeviceId) -> Value {
 pub(crate) fn again(inner: &Inner, to: DeviceId) {
     let due = {
         let bars = lock(&inner.bars);
-        bars.wanted.contains(&to) && !bars.theirs.contains_key(&to)
+        bars.wanted.contains_key(&to) && !bars.theirs.contains_key(&to)
     };
     if due {
         let _ = ask(inner, to);
@@ -465,13 +613,37 @@ pub(crate) fn now_came(inner: &Inner, peer: DeviceId, m: &BarNow) {
         && let Ok(mut now @ Value::Object(_)) = serde_json::from_str(m.now.reveal())
     {
         now["to"] = hex(&peer.0).into();
+        // Pictures that came in an earlier watch do not come again.
+        let again: Vec<(String, String)> = {
+            let mut guard = lock(&inner.bars);
+            let bars = &mut *guard;
+            let shown = bars.shown.entry(peer).or_default();
+            let of = |list: &str| {
+                now[list].as_array().into_iter().flatten().filter_map(|p| Some(p["app"].as_str()?.to_owned())).collect()
+            };
+            let (programs, open): (Vec<String>, Vec<String>) = (of("programs"), of("windows"));
+            let due = programs.into_iter().filter(|a| !open.contains(a) && !shown.contains(a));
+            due.filter_map(|a| bars.faces.get(&(peer, a.clone())).map(|f| (a, f.clone()))).collect()
+        };
         inner.emit("bar", now);
+        for (app, png) in again {
+            lock(&inner.bars).shown.entry(peer).or_default().insert(app.clone());
+            inner.emit("bar_icon", json!({"to": hex(&peer.0), "app": app, "png": png}));
+        }
     }
 }
 
 pub(crate) fn icon_came(inner: &Inner, peer: DeviceId, m: &BarIcon) {
     if mine(inner, peer, m.req) {
         let png = crate::watch::base64(m.png.as_slice());
+        {
+            let mut bars = lock(&inner.bars);
+            let app = m.app.as_str().to_owned();
+            bars.shown.entry(peer).or_default().insert(app.clone());
+            if bars.faces.len() < 400 {
+                bars.faces.insert((peer, app), png.clone());
+            }
+        }
         inner.emit("bar_icon", json!({"to": hex(&peer.0), "app": m.app.as_str(), "png": png}));
     }
 }

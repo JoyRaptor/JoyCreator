@@ -12,7 +12,7 @@ PC both load that one file. Here is only how the pieces talk.
 ## Phone -> its engine
 | Command | Does |
 |---|---|
-| `bar_watch {to, on}` | begin or end hearing about that PC's windows. Only between own devices. Asked again, everything is told again; it goes on by itself after a lost connection |
+| `bar_watch {to, on, by}` | begin or end hearing about that PC's windows. Only between own devices. Asked again, everything is told again; it goes on by itself after a lost connection. `by` names the screen that asks ("pads" for Controls, nothing for the key bar): it ends when the last one has ended it |
 | `input {to, ev:[…]}` | as before; new events below, in order with keys, clicks and text |
 
 New events in `ev`:
@@ -22,7 +22,7 @@ New events in `ev`:
 | `{t:"bar", do:"chars", s:"…"}` | each character as a virtual key press (`VkKeyScanExW` with the layout of the window in front); Unicode only for what that layout does not have. What the phone holds stays held: only the Shift, Ctrl or Alt a character still needs is added, and comes up right after it (Ctrl held and "v" is Ctrl+V). Never logged |
 | `{t:"bar", do:"switch", window:"<id>"}` | bring that window to the front, out of minimized too |
 | `{t:"bar", do:"pin", app:"<app id>"}` | remember where that open program lies, so that it can be started later |
-| `{t:"bar", do:"launch", app:"<app id>"}` | switch to its window if it has one, else start it. Only programs that were pinned; the phone never names a path |
+| `{t:"bar", do:"launch", app:"<app id>"}` | switch to its window if it has one, else start it. Only programs that were pinned or that a pad is for; the phone never names a path |
 | `{t:"bar", do:"lock"}` | `LockWorkStation` |
 | `{t:"bar", do:"obs", ask:"ToggleRecord"}` | an obs-websocket request. For now the answer is `bar_said` "OBS is not connected to Joy Portal yet." |
 | `{t:"bar", do:"media", key:"play\|next\|prev\|up\|down\|mute"}` | what the `media` command does, in order with the keys. Needs the right to media |
@@ -36,6 +36,8 @@ of that `input` still go there, so no key stays down.
   their program the first time, new ones at the end, and it never reshuffles. `profile` is an id of the data file, or "".
   `front.window` is "" for the desktop and the task bar (profile `desktop`). While the window switcher is in front, `front`
   stays what it was; a dialog counts as its program's window. `front` can be null.
+- `bar` also has `programs: [{app, name}]` once that PC has looked (1 to 3 s after the first watch): the programs of pads,
+  `name` "" when it is not installed. Without the key the PC cannot tell. See PADS.md.
 - `bar_icon {to, app, png}` (base64): once for each program and watch.
 - `bar_said {to, do, error}`: only when something could not be done, in plain words. It reaches only a phone that watches.
   `do:"watch"`: the PC does not tell this device its windows, or no longer does.

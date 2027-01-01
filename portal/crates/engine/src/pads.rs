@@ -9,25 +9,39 @@ use std::{
     sync::Arc,
 };
 
-use joyportal_contract::{DeviceId, Id, messages::PadIs, wire::Private};
+use joyportal_contract::{
+    DeviceId, Id, Message,
+    messages::{PadIs, PadWhole},
+    wire::Private,
+};
 use joyportal_link::{Talk, lock};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::core::{Inner, hex, random, unhex};
 
-/// 2: the second actions, rings, shift, turning and louder and quieter. A pad without them stays 1, for older apps.
-const FORMAT: u64 = 2;
+/// 2: the second actions, rings, shift, turning and louder and quieter. 3: a second place for each part, longer lists and
+/// what only the page reads (contract 1.25). A pad without them stays as low as it can, for older apps.
+const FORMAT: u64 = 3;
 /// Steps of each action beside `steps`.
 const MORE_STEPS: usize = 4;
 const ITEMS_MAX: usize = 6;
+/// Places of one list since format 3, and the steps of each.
+const LONG_MAX: usize = 32;
+const LONG_STEPS: usize = 8;
+/// What the page keeps for itself, on a part and on the pad.
+const OWN_MAX: usize = 20;
+const PAD_OWN_MAX: usize = 80;
 /// Lists chosen by a switch or a condition.
 const CASES_MAX: usize = 4;
 const TABS_MAX: usize = 8;
 const PADS_MAX: usize = 200;
-/// A record as it travels.
-const RECORD_MAX: usize = 16_000;
+/// A record as it travels, and the largest one `PadIs` carries.
+const RECORD_MAX: usize = 60_000;
+const RECORD_SMALL: usize = 16_000;
 const PARTS_MAX: usize = 48;
+/// Since format 3.
+const PARTS_LONG: usize = 160;
 const STEPS_MAX: usize = 16;
 const LINEAGE: usize = 32;
 const KINDS: [&str; 9] = ["key", "hold", "stick", "slider", "label", "ring", "shift", "turn", "handle"];
@@ -134,9 +148,10 @@ fn steps_of(v: &Value, max: usize) -> Result<Vec<Value>, String> {
 }
 
 /// The names a theme gives a look. Unknown ones are the theme's to ignore.
-fn look(v: &Value) -> Result<Value, String> {
+/// `corner`, the shape of a key beside a round thing, only on a pad of format 3 (`long`).
+fn look(v: &Value, long: bool) -> Result<Value, String> {
     let mut out = Map::new();
-    for key in ["color", "shape", "style"] {
+    for key in ["color", "shape", "style", "corner"].into_iter().take(if long { 4 } else { 3 }) {
         if let Some(s) = v[key].as_str() {
             let s = line(s, 24).ok_or("This is not a pad: a name is too long.")?;
             out.insert(key.into(), s.into());
@@ -145,8 +160,57 @@ fn look(v: &Value) -> Result<Value, String> {
     Ok(out.into())
 }
 
-/// What else a part has since format 2.
-fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
+/// Names, numbers and yes or no that only the page reads. Nothing in it runs or is asked about.
+fn page_own(v: &Value, many: usize) -> Result<Value, String> {
+    let no = || "This is not a pad: what the page keeps is too much.".to_owned();
+    let given = v.as_object().filter(|o| o.len() <= many).ok_or_else(no)?;
+    let mut out = Map::new();
+    for (key, v) in given {
+        let good = match v {
+            Value::String(s) => line(s, 48).is_some(),
+            Value::Bool(_) | Value::Number(_) => true,
+            _ => false,
+        };
+        if !good || line(key, 32).is_none() {
+            return Err(no());
+        }
+        out.insert(key.clone(), v.clone());
+    }
+    Ok(out.into())
+}
+
+fn spot(p: &Value) -> Result<Vec<(&'static str, f64)>, String> {
+    ["x", "y", "w", "h"]
+        .into_iter()
+        .map(|k| p[k].as_f64().filter(|n| (0.0..=1.0).contains(n)).map(|n| (k, n)))
+        .collect::<Option<_>>()
+        .ok_or_else(|| "This is not a pad: a place is off it.".into())
+}
+
+/// What else a part has since format 3.
+fn newest(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
+    let no = |what: &str| format!("This is not a pad: {what}.");
+    if p["wide"].is_object() {
+        let wide: Map<String, Value> = spot(&p["wide"])?.into_iter().map(|(k, n)| (k.to_owned(), n.into())).collect();
+        part.insert("wide".into(), wide.into());
+    }
+    if let Some(s) = p["only"].as_str() {
+        let s = ["wide", "tall"].into_iter().find(|a| *a == s).ok_or_else(|| no("an unknown layout"))?;
+        part.insert("only".into(), s.into());
+    }
+    for key in ["form", "job"] {
+        if let Some(s) = p[key].as_str() {
+            part.insert(key.into(), line(s, 24).ok_or_else(|| no("a name is too long"))?.into());
+        }
+    }
+    if !p["own"].is_null() {
+        part.insert("own".into(), page_own(&p["own"], OWN_MAX)?);
+    }
+    Ok(())
+}
+
+/// What else a part has since format 2. `long`: the pad says it is format 3.
+fn more(p: &Value, long: bool, part: &mut Map<String, Value>) -> Result<(), String> {
     let no = |what: &str| format!("This is not a pad: {what}.");
     for key in ACTIONS {
         if !p[key].is_null() {
@@ -193,7 +257,7 @@ fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
         part.insert("id".into(), text(&p["id"], 16)?.into());
     }
     if p["look"].is_object() {
-        part.insert("look".into(), look(&p["look"])?);
+        part.insert("look".into(), look(&p["look"], long)?);
     }
     // A sequence that runs more than once: the page counts and stops, so that it ends when the page does.
     let number = |key: &str, least: u64, most: u64| match &p[key] {
@@ -210,10 +274,25 @@ fn more(p: &Value, part: &mut Map<String, Value>) -> Result<(), String> {
         }
     }
     if let Some(items) = p["items"].as_array() {
-        if items.len() > ITEMS_MAX {
+        if items.len() > if long { LONG_MAX } else { ITEMS_MAX } {
             return Err(no("too many places in a ring"));
         }
-        let items = items.iter().map(|i| if i.is_null() { Ok(Value::Null) } else { labelled(i) });
+        let place = |i: &Value| -> Result<Value, String> {
+            if i.is_null() || !long {
+                return if i.is_null() { Ok(Value::Null) } else { labelled(i) };
+            }
+            let mut out = json!({"steps": steps_of(&i["steps"], LONG_STEPS)?});
+            for (key, max) in [("label", 24), ("icon", 32)] {
+                if let Some(s) = i[key].as_str() {
+                    out[key] = line(s, max).ok_or_else(|| no("a label is too long"))?.into();
+                }
+            }
+            if !i["own"].is_null() {
+                out["own"] = page_own(&i["own"], 4)?;
+            }
+            Ok(out)
+        };
+        let items = items.iter().map(place);
         part.insert("items".into(), items.collect::<Result<Vec<_>, _>>()?.into());
     }
     if !p["repeat"].is_null() {
@@ -257,7 +336,7 @@ fn actions(part: &Value) -> Vec<(String, &Vec<Value>)> {
     };
     let all = named
         .chain(shifted)
-        .chain(numbered("items", "item", ITEMS_MAX))
+        .chain(numbered("items", "item", LONG_MAX))
         .chain(numbered("turns", "turn", ITEMS_MAX))
         .chain(numbered("shifted", "shifted", CASES_MAX))
         .chain(numbered("when", "when", CASES_MAX));
@@ -281,7 +360,9 @@ fn clean(v: &Value) -> Result<Value, String> {
         return Err(no("its format is not one this version knows"));
     }
     let name = v["name"].as_str().and_then(|n| line(n, 40)).filter(|n| !n.is_empty()).ok_or_else(|| no("no name"))?;
-    let parts = v["parts"].as_array().filter(|p| p.len() <= PARTS_MAX).ok_or_else(|| no("too many parts"))?;
+    let long = v["format"] == 3;
+    let most = if long { PARTS_LONG } else { PARTS_MAX };
+    let parts = v["parts"].as_array().filter(|p| p.len() <= most).ok_or_else(|| no("too many parts"))?;
     let mut out = Vec::new();
     for p in parts {
         let kind = p["kind"].as_str().filter(|k| KINDS.contains(k)).ok_or_else(|| no("an unknown part"))?;
@@ -292,16 +373,16 @@ fn clean(v: &Value) -> Result<Value, String> {
                 part.insert(key.into(), line(s, max).ok_or_else(|| no("a label is too long"))?.into());
             }
         }
-        for key in ["x", "y", "w", "h"] {
-            let n = p[key].as_f64().filter(|n| (0.0..=1.0).contains(n)).ok_or_else(|| no("a place is off it"))?;
-            part.insert(key.into(), n.into());
-        }
+        part.extend(spot(p)?.into_iter().map(|(k, n)| (k.to_owned(), n.into())));
         let steps = p["steps"].as_array().map(Vec::as_slice).unwrap_or_default();
         if steps.len() > STEPS_MAX {
             return Err(no("too many steps"));
         }
         part.insert("steps".into(), steps.iter().map(step).collect::<Result<Vec<_>, _>>()?.into());
-        more(p, &mut part)?;
+        more(p, long, &mut part)?;
+        if long {
+            newest(p, &mut part)?;
+        }
         out.push(Value::Object(part));
     }
     let tabs = words(&v["tabs"], TABS_MAX, 24).map_err(|_| no("too many tabs, or a long name"))?;
@@ -316,6 +397,14 @@ fn clean(v: &Value) -> Result<Value, String> {
         return Err(no("a switch is not there"));
     }
     let follows = &v["for"];
+    let newer = |p: &Value| {
+        let long = |i: &Value| {
+            i["icon"].is_string() || i["own"].is_object() || i["steps"].as_array().is_some_and(|s| s.len() > MORE_STEPS)
+        };
+        ["wide", "only", "form", "job", "own"].iter().any(|k| !p[*k].is_null())
+            || p["look"]["corner"].is_string()
+            || p["items"].as_array().is_some_and(|l| l.len() > ITEMS_MAX || l.iter().any(long))
+    };
     // Format 2 only when something needs it, so that an older app still reads a plain pad.
     let new = |p: &Value| {
         let kind = p["kind"].as_str().unwrap_or_default();
@@ -324,7 +413,9 @@ fn clean(v: &Value) -> Result<Value, String> {
             || p.as_object().is_some_and(|o| o.keys().any(|k| !plain.contains(&k.as_str())))
             || p["steps"].as_array().into_iter().flatten().any(|s| s["media"] == "louder" || s["media"] == "quieter")
     };
-    let format = if out.iter().any(new) || !tabs.is_empty() || v["look"].is_object() { 2 } else { 1 };
+    let format = if long && (out.len() > PARTS_MAX || out.iter().any(newer) || v["own"].is_object() || v["look"]["corner"].is_string()) {
+        3
+    } else if out.iter().any(new) || !tabs.is_empty() || v["look"].is_object() { 2 } else { 1 };
     let mut pad = json!({"format": format, "name": name, "parts": out,
         "for": {"programs": words(&follows["programs"], 8, 64)?, "sites": words(&follows["sites"], 8, 40)?,
                 "title": words(&follows["title"], 8, 40)?}});
@@ -332,7 +423,10 @@ fn clean(v: &Value) -> Result<Value, String> {
         pad["tabs"] = tabs.into();
     }
     if v["look"].is_object() {
-        pad["look"] = look(&v["look"])?;
+        pad["look"] = look(&v["look"], long)?;
+    }
+    if long && v["own"].is_object() {
+        pad["own"] = page_own(&v["own"], PAD_OWN_MAX)?;
     }
     Ok(pad)
 }
@@ -434,6 +528,14 @@ fn view(pads: &Pads, id: &str, r: &Record) -> Value {
     pad
 }
 
+/// The programs his pads are for.
+pub(crate) fn programs(inner: &Inner) -> Vec<String> {
+    let pads = lock(&inner.pads);
+    let of = |r: &Record| r.pad["for"]["programs"].as_array().cloned().unwrap_or_default();
+    let all = pads.all.values().filter(|r| !r.deleted).flat_map(of);
+    all.filter_map(|p| p.as_str().map(str::to_owned)).collect()
+}
+
 pub(crate) fn list(inner: &Inner) -> Value {
     let pads = lock(&inner.pads);
     let mut ids: Vec<&String> = pads.all.iter().filter(|(_, r)| !r.deleted).map(|(id, _)| id).collect();
@@ -497,9 +599,19 @@ fn own(inner: &Inner, id: DeviceId) -> bool {
     inner.peer(&id).is_some_and(|p| p.rights.is_mine())
 }
 
-fn message(id: &str, r: &Record) -> Option<joyportal_contract::Message> {
+fn message(id: &str, r: &Record) -> Option<Message> {
     let pad = Id(unhex::<16>(id)?);
-    Some(PadIs { pad, record: Private::new(r.travels().to_string()).ok()? }.into())
+    let record = r.travels().to_string();
+    Some(if record.len() > RECORD_SMALL {
+        PadWhole { pad, record: Private::new(record).ok()? }.into()
+    } else {
+        PadIs { pad, record: Private::new(record).ok()? }.into()
+    })
+}
+
+/// A device of before 1.25 keeps the version it has of a pad that is too large for it.
+fn takes(talk: &Talk, m: &Message) -> bool {
+    !matches!(m, Message::PadWhole(_)) || talk.knows(m.kind())
 }
 
 /// These changed: say so to the shell and to the other own devices.
@@ -510,7 +622,7 @@ fn changed(inner: &Inner, ids: &[String]) {
         ids.iter().filter_map(|id| pads.all.get(id).and_then(|r| message(id, r))).collect()
     };
     for talk in talks.iter().filter(|t| t.is_ready() && own(inner, t.peer())) {
-        for m in &messages {
+        for m in messages.iter().filter(|m| takes(talk, m)) {
             let _ = talk.send(m);
         }
     }
@@ -536,7 +648,7 @@ pub(crate) fn pass(inner: &Inner) {
             pads.told.push(talk.clone());
             pads.all.iter().filter_map(|(id, r)| message(id, r)).collect()
         };
-        for m in &messages {
+        for m in messages.iter().filter(|m| takes(talk, m)) {
             if talk.send(m).is_err() {
                 // Not yet allowed or not yet able: try at the next chance.
                 lock(&inner.pads).told.retain(|t| !Arc::ptr_eq(t, talk));
@@ -688,15 +800,15 @@ pub(crate) fn run(
 // ---------------------------------------------------------------- from another device
 
 /// An own device says how a pad is there. Nothing is run. Two changes made apart are both kept.
-pub(crate) fn came(inner: &Inner, peer: DeviceId, m: &PadIs) {
+pub(crate) fn came(inner: &Inner, peer: DeviceId, pad: Id, record: &str) {
     if !own(inner, peer) {
         return;
     }
-    let Some(mut theirs) = serde_json::from_str(m.record.reveal()).ok().as_ref().and_then(Record::read) else {
+    let Some(mut theirs) = serde_json::from_str(record).ok().as_ref().and_then(Record::read) else {
         return;
     };
     theirs.earlier = Value::Null;
-    let id = hex(&m.pad.0);
+    let id = hex(&pad.0);
     let mut tell = HashSet::new();
     let mut back = None;
     {

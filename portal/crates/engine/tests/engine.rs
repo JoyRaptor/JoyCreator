@@ -424,6 +424,7 @@ fn one_that_lost_its_key_starts_over_and_the_old_entry_is_asked_about() {
         vault: Box::new(a.vault.clone()),
         relay: Relay::Off,
         host: None,
+        folder_record: None,
     };
     let why = Engine::start_local(config, std::sync::Arc::new(|_| ())).err().unwrap();
     assert!(why.starts_with(joyportal_engine::LOST), "{why}");

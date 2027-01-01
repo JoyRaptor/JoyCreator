@@ -17,6 +17,9 @@ pub struct Setup {
     pub receive: PathBuf,
     pub name: String,
     pub relay: Relay,
+    /// Where shared folders of his other devices go: `Joy Portal` in his own folder. Not among his documents, which
+    /// another program often keeps in a cloud.
+    pub landing: PathBuf,
     /// This computer only, nothing announced. For tests.
     pub loopback: bool,
     /// Touch no pointer, keys, volume or clipboard. For tests.
@@ -38,6 +41,7 @@ impl Setup {
                 Some(t) => t.join("received"),
                 None => home.join("Downloads").join("Joy Portal"),
             },
+            landing: test.as_ref().unwrap_or(&home).join("Joy Portal"),
             data,
             name: var("JOYPORTAL_NAME")
                 .or_else(|| var("COMPUTERNAME"))
@@ -89,6 +93,9 @@ impl Real {
         // Only a default: the engine remembers the owner's own choice.
         let _ = std::fs::create_dir_all(&setup.receive);
         let host = Arc::new(WinHost::new(&setup.data, setup.receive.clone(), setup.dry));
+        if setup.landing.is_absolute() {
+            host.lands_in(setup.landing);
+        }
         let early = Arc::new(Mutex::new(Some(Vec::new())));
         let keep = early.clone();
         let on_event: EventFn = Arc::new(move |event: String| {
@@ -109,6 +116,7 @@ impl Real {
             vault: Box::new(WindowsVault),
             relay: setup.relay,
             host: Some(host.clone()),
+            folder_record: None,
         };
         let engine = if setup.loopback {
             joyportal_engine::Engine::start_local(config, on_event)?

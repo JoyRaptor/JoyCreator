@@ -76,6 +76,8 @@ pub struct Page {
     pub left_out: u32,
     /// The walk stopped at its limit: there may be more that was not looked at.
     pub cut: bool,
+    /// Of one folder: a number that changes when anything it shows does. Not told to the page.
+    pub print: u64,
 }
 
 /// Where an item stands in the order: newest first, and among those of one
@@ -265,6 +267,33 @@ pub(crate) fn count_of(ask: &Ask) -> usize {
     }
 }
 
+/// A number for a thing as it is now: another name, size or time gives another one.
+fn print(seen: &Seen) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hash = std::collections::hash_map::DefaultHasher::new();
+    // The time of a folder changes with what is in it, which this list does not show.
+    let at = if seen.dir { 0 } else { seen.at };
+    (&seen.name, seen.dir, seen.size, at).hash(&mut hash);
+    hash.finish()
+}
+
+/// A number for everything a list of this folder shows: the same as
+/// [`Page::print`] while nothing in it changed.
+pub fn print_of(disk: &dyn Disk, places: &Places, dir: &Path) -> std::io::Result<u64> {
+    let mut sum = 0u64;
+    disk.each(dir, &mut |seen| {
+        let left = seen.hidden
+            || seen.link
+            || unseen(&seen.name)
+            || (seen.dir && places.shut(&dir.join(&seen.name)));
+        if !left {
+            sum = sum.wrapping_add(print(&seen));
+        }
+        true
+    })?;
+    Ok(sum)
+}
+
 /// One page of one folder. The folders in it come with the first page, by
 /// name without regard to capitals, [`PAGE`] at a time: more of them are asked
 /// for with [`Ask::folders_after`], and then only folders are answered.
@@ -281,6 +310,10 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
         if seen.hidden || seen.link || unseen(&seen.name) {
             return true;
         }
+        if seen.dir && places.shut(&dir.join(&seen.name)) {
+            return true;
+        }
+        page.print = page.print.wrapping_add(print(&seen));
         if seen.dir {
             page.folders_total += 1;
             if after.is_none() || only_folders {
@@ -325,9 +358,10 @@ pub fn folder(disk: &dyn Disk, places: &Places, path: &str, ask: &Ask) -> Result
 /// its files count for both.
 pub(crate) fn walk(
     disk: &dyn Disk,
-    places: &[Place],
+    allowed: &Places,
     each: &mut dyn FnMut(&[usize], &Path, Seen),
 ) -> (u32, bool) {
+    let places = allowed.all();
     let (mut left_out, mut looked_at, mut cut) = (0, 0u64, false);
     // Outer places first, so that a place inside another is met on the way.
     // One that is not met, because it lies in a hidden folder of the outer
@@ -360,7 +394,10 @@ pub(crate) fn walk(
                     return true;
                 }
                 if seen.dir {
-                    below.push(dir.join(&seen.name));
+                    let inner = dir.join(&seen.name);
+                    if !allowed.shut(&inner) {
+                        below.push(inner);
+                    }
                 } else {
                     each(&within, &dir, seen);
                 }
@@ -384,7 +421,7 @@ pub fn newest(disk: &dyn Disk, places: &Places, ask: &Ask) -> Result<Page, Fault
     let count = count_of(ask);
     let mut best = Best::new(count + 1);
     let mut page = Page::default();
-    let (left_out, cut) = walk(disk, places.all(), &mut |_, dir, seen| {
+    let (left_out, cut) = walk(disk, places, &mut |_, dir, seen| {
         let Some(kind) = sieve.kind(disk, dir, &seen) else {
             return;
         };
@@ -421,7 +458,7 @@ pub fn home(disk: &dyn Disk, places: &Places, ask: &Ask) -> Result<(Vec<Shelf>, 
     let mut page = Page::default();
     let mut counts = vec![0u64; places.all().len()];
     let mut three: Vec<Best> = places.all().iter().map(|_| Best::new(3)).collect();
-    let (left_out, cut) = walk(disk, places.all(), &mut |within, dir, seen| {
+    let (left_out, cut) = walk(disk, places, &mut |within, dir, seen| {
         let r = rank(seen.at, &dir.join(&seen.name));
         for &n in within {
             counts[n] += 1;
@@ -466,7 +503,7 @@ pub fn home(disk: &dyn Disk, places: &Places, ask: &Ask) -> Result<(Vec<Shelf>, 
 /// How many files of each kind there are in all places, by name alone.
 pub fn kinds_count(disk: &dyn Disk, places: &Places) -> (Vec<(&'static str, u64)>, bool) {
     let mut counts: Vec<(&'static str, u64)> = kinds::all().iter().map(|k| (*k, 0)).collect();
-    let (_, cut) = walk(disk, places.all(), &mut |_, _, seen| {
+    let (_, cut) = walk(disk, places, &mut |_, _, seen| {
         let kind = kinds::of(&seen.name, None);
         if let Some(c) = counts.iter_mut().find(|c| c.0 == kind) {
             c.1 += 1;

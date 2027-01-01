@@ -31,8 +31,8 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
     let names: BTreeMap<u64, String> = (1..9).map(|i| (i, format!("D{i}"))).collect();
     for d in 0..n {
         let core = Core { me: d as u64 + 1, names: names.clone(), flaw, gives: give && d == 0, keep: only_gets(d), kept: one && !only_gets(d), joining: only_gets(d), young: Some(BTreeSet::new()), ..Default::default() };
-        let w = World { name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: 0, busy: 0, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
-            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: true, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], looked: 0, low: 0, known: Noted::default() };
+        let w = World { unsure: BTreeSet::new(), name: d + 1, fs: Fs::default(), undo: vec![], saved: (core.clone(), vec![]), durable: (core.clone(), vec![]), mirror: core, rng: rng.clone(), book: book.clone(), crash, race: 0, busy: 0, gap: r(2) == 0, numbers: r(4) != 0, reuse: r(3) == 0, coarse: r(5) == 0,
+            drift: [0, 0, -1_000_000, 1_000_000][r(4)], inos: d as u64 * 1_000_000, vacated: BTreeMap::new(), tight: true, quiet: false, tally: 0, away: false, dark: None, late: vec![], late_saved: vec![], late_durable: vec![], pages: vec![], traces: vec![], looked: 0, low: 0, known: Noted::default() };
         c.devs.push(Dev { eng: None, w: Some(w) });
         c.start(d, false);
     }
@@ -261,6 +261,7 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
                         let copied = r(3) == 0;
                         if copied { x.ino = w.ino(); }
                         w.say(format!("renames {from} to {p}: {o}{}", if copied { " (by copying)" } else { "" }));
+                        w.fs.folk.insert(key(&p));
                         dirs_for(w, &p);
                         w.fs.files.insert(key(&p), (p.clone(), x));
                         m.mine.insert(o, d); m.name(o, p);
@@ -387,11 +388,22 @@ fn calm_world(seed: u64, flaw: Flaw, group: Group, names_again: bool, ruin: bool
         m.did.extend(m.mine.iter().map(|x| (*x.0, *x.1))); m.ever.extend(m.mine.iter().map(|x| (*x.0, *x.1)));
         for (w, d) in &m.mine { m.first.entry(*w).or_insert(*d); }
         for o in 0..n { if let Some(e) = wrong_list(&mut c, o, &mut lay[o], &m, crash > 0, &mut hist[o]) { return Err(fail(&c, format!("LIST on D{}: {e}", o + 1))); } }
+        for o in 0..n { if let Some(e) = wrong_record(c.devs[o].eng.as_ref().unwrap()) { return Err(fail(&c, format!("RECORD on D{}: {e}", o + 1))); } }
         m.mine.clear();
         // what somebody is still asked about shows in the list only after the answer
         m.did.retain(|x| (0..n).any(|o| c.questions(o).values().any(|w| *w == x.0)));
     }
     Ok(sums)
+}
+/// What lay here at any time as another version of the same file as these contents.
+fn beside(pages: &[(u64, Vec<Step>, joyportal_sync::diary::Notes)], id: &Id, of: Option<u64>) -> BTreeSet<u64> {
+    let (mut lies, mut out) = (BTreeSet::new(), BTreeSet::new());
+    for s in pages.iter().flat_map(|p| &p.1).filter(|s| s.id == *id) {
+        if let Some(x) = &s.was { lies.remove(&what(&x.hash)); }
+        if let Some(x) = &s.now { lies.insert(what(&x.hash)); }
+        if of.is_some_and(|w| lies.contains(&w)) { out.extend(lies.iter().copied()); }
+    }
+    out
 }
 /// What a device wrote down since the last rest must lead from what lay there to what lies there, and name who did it. `lay` is brought up
 /// to date: what lay there at each rest, and how long the list was then. After a crash it goes on from an earlier one.
@@ -421,6 +433,8 @@ fn wrong_list(c: &mut Case, o: usize, lay: &mut Vec<(usize, BTreeMap<(String, u6
         if crash || old.contains(t) { continue; }
         // two versions of one file have one name: whoever renames one renames both
         let kin: BTreeSet<u64> = if t.what() == What::Renamed { e.core.recs.get(&t.id).into_iter().flat_map(|r| r.body.live.iter().map(|b| what(&b.1.hash)).chain(r.dead.iter().map(|b| what(&b.hash))).chain(r.past.iter().map(|p| u64::from_be_bytes(*p))).chain(r.place.live.iter().flat_map(|p| if let joyportal_sync::core::Place::Gone { over, .. } = &p.1 { over.iter().map(what).collect() } else { vec![] }))).collect() } else { BTreeSet::new() };
+        // also if they are two files by now
+        let kin: BTreeSet<u64> = if t.what() == What::Renamed { kin.into_iter().chain(beside(&e.disk.pages, &t.id, w.0)).collect() } else { kin };
         let who: Vec<usize> = m.did.iter().filter(|x| Some(x.0) == w.0 || Some(x.0) == w.1 || kin.contains(&x.0)).map(|x| x.1 + 1).collect();
         let own = |x: &Option<joyportal_sync::diary::Side>| x.as_ref().is_some_and(|x| x.path.contains(" ("));
         // it gets its own name back, and this one did nothing to it since: that is nobody's doing

@@ -123,6 +123,9 @@ pub(crate) struct Inner {
     pub pads: Mutex<crate::pads::Pads>,
     pub hub: Mutex<crate::hub::Hub>,
     pub bars: Mutex<crate::bar::Bars>,
+    pub far: Mutex<crate::filesfar::Far>,
+    pub brushes: Mutex<crate::brushes::Brushes>,
+    pub searches: Mutex<crate::websearch::Searches>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
     /// Signs what this device says of another, so that others can pass it on.
@@ -137,6 +140,8 @@ pub(crate) struct Inner {
     pub lockfar: Mutex<crate::lockfar::Far>,
     /// Taken last: nothing else is locked while it is held but the door.
     pub folders: Mutex<crate::folders::Folders>,
+    /// Which device keeps which folder, and what he wishes. Its own locks; none is held while another is taken.
+    pub folder_map: crate::folder_map::Map,
     pub jobs: Mutex<Jobs>,
     /// Never held while anything else is locked.
     pub joybot: Mutex<crate::joybot::Joybot>,
@@ -277,6 +282,7 @@ pub(crate) fn start(
     let bars = crate::bar::load(&config.data_dir);
     let think = crate::think::Think::load(&config.data_dir);
     let host = config.host.unwrap_or_else(|| Arc::new(NoHost));
+    let folder_map = crate::folder_map::Map::load(&config.data_dir);
     let inner = Arc::new(Inner {
         me,
         speaks,
@@ -309,6 +315,9 @@ pub(crate) fn start(
         pads: Mutex::new(pads),
         hub: Mutex::default(),
         bars: Mutex::new(bars),
+        far: Mutex::default(),
+        brushes: Mutex::default(),
+        searches: Mutex::default(),
         bar_bell: Default::default(),
         intro: Mutex::new(intro),
         plays: Mutex::new(plays),
@@ -324,6 +333,7 @@ pub(crate) fn start(
         feels: Mutex::default(),
         lockfar: Mutex::new(lockfar),
         folders: Mutex::default(),
+        folder_map,
         joybot: Mutex::default(),
         think: Mutex::new(think),
         held: Mutex::default(),
@@ -358,12 +368,14 @@ pub(crate) fn start(
     for id in crate::intro::sweep(&inner) {
         crate::commands::cleanup(&inner, id);
     }
-    crate::folders::start(&inner, trust.trouble().is_none());
+    crate::folders::start(&inner, trust.trouble().is_none(), config.folder_record);
     crate::lockfar::start(&inner);
     let me = inner.clone();
     inner.spawn("portal-accept", move || me.accept());
     let me = inner.clone();
     inner.spawn("portal-keeper", move || me.keep(&mut trust));
+    let me = inner.clone();
+    inner.spawn("portal-bin", move || crate::explore::mind_bin(&me));
     let me = inner.clone();
     inner.spawn("portal-news", move || crate::jobs::follow(&me, &news));
     let me = inner.clone();
@@ -634,6 +646,7 @@ impl Inner {
     /// `background {on}`.
     pub(crate) fn rest(&self, on: bool) {
         if self.resting.swap(on, Ordering::SeqCst) != on {
+            crate::explore::rest(self, on);
             let talks = self.state().talks.clone();
             for talk in talks {
                 talk.rest(on);

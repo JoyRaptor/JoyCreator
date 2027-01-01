@@ -166,6 +166,20 @@ choice! {
 }
 
 choice! {
+    /// What a pad asks about the brushes of the program that runs there. Since 1.25.
+    BrushAct {
+        /// Which there are, and then which is in use.
+        All = 1,
+        /// The pictures of these.
+        Pictures = 2,
+        /// Take this one.
+        Pick = 3,
+        /// Which is in use. Only in answers.
+        Now = 4,
+    }
+}
+
+choice! {
     /// What a press at a place of the screen would take hold of. Since 1.20.
     Hold {
         /// Nothing that moves or changes a window's size.
@@ -351,6 +365,27 @@ record! {
         who: DeviceId,
         /// As in `Vouch`, on the way to it, the one that stands for it last. Empty: the signer stands for it itself.
         through: List<DeviceId, 8>,
+    }
+}
+
+record! {
+    /// One folder that is kept the same, as the device that says it has it.
+    FolderHere {
+        /// Which.
+        id: Id,
+        /// What it is called there.
+        name: Line<128>,
+        /// 1 the same, 2 only receives, 3 gives, 4 a safe copy. Others: a later version's.
+        how: u8,
+        /// 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is
+        /// stuck, 9 still counting. Others: a later version's.
+        now: u8,
+        /// Files there.
+        files: u64,
+        /// Bytes there.
+        bytes: u64,
+        /// Files still to come.
+        behind: u64,
     }
 }
 
@@ -963,6 +998,14 @@ messages! {
         record: Private<16_384>,
     };
 
+    /// The same as `PadIs`, for a pad whose record is too large for it. Since 1.25.
+    0x0221 PadWhole (Talk, Does(Right::Screen), 64_100) {
+        /// The pad.
+        pad: Id,
+        /// As in `PadIs`.
+        record: Private<64_000>,
+    };
+
     /// Which programs have a window open there?
     0x0211 AppsAsk (Talk, Does(Right::Screen), 16) {
         /// Names this request.
@@ -1055,6 +1098,57 @@ messages! {
         /// Why not, in plain words.
         error: Line<256>,
     };
+
+    /// A pad's row of brushes (ZBrush). Only an own device may. Since 1.25.
+    0x0222 BrushAsk (Talk, Does(Right::Control), 8_300) {
+        /// Names the request.
+        req: Id,
+        /// What is asked.
+        act: BrushAct,
+        /// A JSON list of brushes, as they were named in the answer to `All`.
+        which: Private<8192>,
+    } where |m| m.act != BrushAct::Now;
+
+    /// The answer, as JSON; CONTRACT.md, "Brushes". Private: a brush may be named after anything.
+    0x0223 BrushSaid (Talk, Answer, 64_100) {
+        /// The request.
+        req: Id,
+        /// `All`: the list, and more comes. `Pictures`: all were sent. `Now`: the one in use.
+        act: BrushAct,
+        /// What there is to say.
+        said: Private<64_000>,
+    };
+
+    /// The picture of one.
+    0x0224 BrushPicture (Talk, Answer, 33_300) {
+        /// The request.
+        req: Id,
+        /// The brush.
+        which: Private<256>,
+        /// A PNG; empty when it has none.
+        png: Bytes<32768>,
+    };
+
+    /// Look for something on a site, on that computer. Since 1.25.
+    0x0225 WebFind (Talk, Does(Right::Control), 600) {
+        /// Names the request.
+        req: Id,
+        /// Which site, by the name the computer knows it by; never an address.
+        site: Line<32>,
+        /// What to look for.
+        words: Private<400>,
+    };
+
+    /// How that went.
+    0x0226 WebFound (Talk, Answer, 300) {
+        /// The request.
+        req: Id,
+        /// In the window that showed the site; else one was opened.
+        here: bool,
+        /// Why not, in plain words; empty when it went well.
+        error: Line<256>,
+    };
+
     /// Which app on which machine I am, for the device that hears it alone: the same again after a reinstall, when my
     /// key is a new one. CONTRACT.md, "Installed again". Since 1.22.
     0x021C MachineMark (Talk, Own, 32) {
@@ -1657,6 +1751,28 @@ messages! {
         bytes: Bytes<SYNC_MAX>,
     } where |m| !m.bytes.as_slice().is_empty();
 
+    /// The folders this device keeps the same with others, all of them, in place of what it said before. No places and no
+    /// names of files. CONTRACT.md, "What is where". Since 1.24.
+    0x0802 FoldersHere (Talk, Own, 22_100) {
+        /// The first 128.
+        all: List<FolderHere, 128>,
+    };
+
+    /// His wish for one folder and one device: whether it is to be kept there. Of two, the one with the higher `n`
+    /// counts, and at the same `n` the more careful one. Since 1.24.
+    0x0803 FolderWish (Talk, Own, 89) {
+        /// The folder.
+        id: Id,
+        /// The device it is about.
+        who: DeviceId,
+        /// 0 not there, 1 there, 2 there, but only receiving.
+        want: u8,
+        /// One more than the highest known of this folder and device when it was made.
+        n: u64,
+        /// The device it was made on.
+        by: DeviceId,
+    } where |m| m.want <= 2 && m.n > 0;
+
     // ---- 0x0900-0x0901: the lock screen from afar ----
 
     /// One step of the lock screen from afar, between an own device and a computer: keys swapped, a number asked, a
@@ -1674,6 +1790,37 @@ messages! {
         /// The piece.
         bytes: Bytes<65552>,
     };
+
+    // ---- 0x0A00-0x0A02: the file explorer on another own device ----
+
+    /// The file explorer of an own device asks another: to look into its folders, or to fetch what is offered into
+    /// one. The words are JSON; whoever is asked works every path out itself. Since 1.25.
+    0x0A00 FilesAsk (Talk, Own, 60020) {
+        /// Made by the asker; the answer carries it.
+        req: Id,
+        /// What is asked.
+        bytes: Bytes<60000>,
+    } where |m| !m.bytes.as_slice().is_empty();
+
+    /// A piece of the answer in words. Since 1.25.
+    0x0A01 FilesSaid (Talk, Own, 60021) {
+        /// The ask.
+        req: Id,
+        /// 0 more comes, 1 that was all, 2 no, and why.
+        end: u8,
+        /// The words.
+        bytes: Bytes<60000>,
+    } where |m| m.end <= 2;
+
+    /// A piece of the answer in bytes of a file or a small picture. Since 1.25.
+    0x0A02 FilesBytes (Files, Own, 60021) {
+        /// The ask.
+        req: Id,
+        /// 0 more comes, 1 that was all.
+        end: u8,
+        /// The bytes.
+        bytes: Bytes<60000>,
+    } where |m| m.end <= 1;
 }
 
 impl Kind {
@@ -1698,8 +1845,12 @@ impl Kind {
             // 1.21 is the lock screen's.
             Kind::MachineMark | Kind::Standing | Kind::Vouch | Kind::Gone => 22,
             Kind::Parted => 23,
+            Kind::FoldersHere | Kind::FolderWish => 24,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
+            Kind::FilesAsk | Kind::FilesSaid | Kind::FilesBytes => 25,
+            Kind::PadWhole | Kind::BrushAsk | Kind::BrushSaid | Kind::BrushPicture => 25,
+            Kind::WebFind | Kind::WebFound => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,
@@ -1735,6 +1886,8 @@ impl Kind {
             Kind::FreshAsk => &[Kind::FreshList, Kind::Failed],
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
+            Kind::WebFind => &[Kind::WebFound, Kind::Failed],
+            Kind::BrushAsk => &[Kind::BrushSaid, Kind::BrushPicture, Kind::Failed],
             Kind::BarWatch => &[Kind::BarNow, Kind::BarIcon, Kind::BarSaid, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
             Kind::WatchAsk => &[
@@ -1809,6 +1962,11 @@ impl Message {
             Message::BarNow(m) => m.req,
             Message::BarIcon(m) => m.req,
             Message::BarSaid(m) => m.req,
+            Message::WebFind(m) => m.req,
+            Message::WebFound(m) => m.req,
+            Message::BrushAsk(m) => m.req,
+            Message::BrushSaid(m) => m.req,
+            Message::BrushPicture(m) => m.req,
             Message::FreshList(m) => m.req,
             Message::SmallPicture(m) => m.req,
             Message::ReadFile(m) => m.req,
@@ -1849,6 +2007,7 @@ impl Message {
             | Message::BarNow(_)
             | Message::BarIcon(_)
             | Message::BarSaid(_)
+            | Message::BrushPicture(_)
             | Message::FileFrom(_)
             | Message::FileKept(_)
             | Message::Watching(_)
@@ -1857,6 +2016,7 @@ impl Message {
             | Message::PointerShape(_)
             | Message::PointerIs(_) => false,
             Message::Piece(p) => p.last,
+            Message::BrushSaid(m) => m.act != BrushAct::All,
             m => m.kind().class() == Class::Answer,
         }
     }

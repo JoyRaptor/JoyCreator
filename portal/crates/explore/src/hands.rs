@@ -79,6 +79,23 @@ pub trait Shell: Send + Sync {
         let _ = path;
         false
     }
+    /// What lies in the bin and can come back from here, the last one first.
+    /// `None`: the system has a bin of its own, which he opens himself.
+    fn deleted(&self) -> Option<Vec<crate::bin::Deleted>> {
+        None
+    }
+    /// That bin itself, where it is the engine's own: only then can it be emptied from here.
+    fn own_bin(&self) -> Option<&crate::bin::OwnBin> {
+        None
+    }
+    /// Whether there are shortcuts here, and other programs' windows to drag to.
+    fn windows(&self) -> bool {
+        true
+    }
+    /// These paths are not what they were: a phone's gallery wants to know.
+    fn changed(&self, paths: &[PathBuf]) {
+        let _ = paths;
+    }
     /// Makes a shortcut to `target` in the folder `dir` and says where it is.
     /// Never over something that is there.
     fn shortcut(&self, target: &Path, dir: &Path) -> io::Result<PathBuf>;
@@ -124,7 +141,8 @@ impl Sink for RealSink {
     fn finish(self: Box<Self>, at: i64) -> io::Result<()> {
         if let Ok(ms) = u64::try_from(at) {
             let when = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms);
-            self.0.set_modified(when)?;
+            // Older phones do not allow it on their shared storage. A copy with today's date is still a whole copy.
+            let _ = self.0.set_modified(when);
         }
         self.0.sync_all()
     }

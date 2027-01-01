@@ -291,7 +291,7 @@ final class PortalLockBox extends ViewGroup {
             int n = Math.min(count, 14);
             float step = Math.min(20 * dp, getWidth() / (n + 1f)), from = x - (n - 1) * step / 2;
             paint.setColor(0xFFFFFFFF);
-            paint.setShader(new LinearGradient(x - 90 * dp, 0, x + 90 * dp, 0, 0xFFFF4F9A, 0xFF9A66FF, Shader.TileMode.CLAMP));
+            paint.setShader(new LinearGradient(x - 90 * dp, 0, x + 90 * dp, 0, PortalLook.tones()[0], PortalLook.tones()[1], Shader.TileMode.CLAMP));
             for (int i = 0; i < n; i++) {
                 paint.setAlpha(60);
                 c.drawCircle(from + i * step, y, 8 * dp, paint);

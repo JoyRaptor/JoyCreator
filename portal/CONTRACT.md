@@ -1,4 +1,4 @@
-# Joy Portal: the contract, version 1.23
+# Joy Portal: the contract, version 1.25
 
 Every piece of Portal is built on this. The code in `crates/contract` says the same; if the two ever differ, that is a
 bug to report, not a choice. A test compares every message, field, record and choice below with the code.
@@ -142,7 +142,7 @@ two alike in one folder, the later one gets " (2)" before its last dot. When bro
 
 ## 5. Versions
 
-A version is major.minor. Now 1.23. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
+A version is major.minor. Now 1.25. 1.1 added `FieldNow`; 1.2 the live screen (0x0400 to 0x0407) and the right `Screen`; 1.3 `MediaWatch`, `MediaNow` and `ClipPaste`; 1.4 `DropAsk`, `DropAt` and `DropInto`; 1.5 `WallWatch` and `WallNow`; 1.6 the four text-message kinds; 1.7 `PowerWatch` and `PowerNow`; 1.8 `Whereabouts`; 1.9 `Rest`; later ones say it where they are described. 1.21 is the lock screen's. An older device is
 never sent what it does not know, and all else is as before.
 
 - **Other major:** they cannot talk. The connection ends, and the screen is told which device needs the update. The major
@@ -254,6 +254,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | Hold | 0 None, 1 Move, 2 Left, 3 Right, 4 Top, 5 Bottom, 6 TopLeft, 7 TopRight, 8 BottomLeft, 9 BottomRight |
 | PointerLook | 0 Own, 1 Arrow, 2 Text, 3 Link, 4 Busy, 5 Move, 6 EastWest, 7 NorthSouth, 8 Falling, 9 Rising, 10 Cross, 11 No |
 | BarAct | 1 Mask, 2 Chars, 3 Switch, 4 Pin, 5 Launch, 6 Lock, 7 Obs |
+| BrushAct | 1 All, 2 Pictures, 3 Pick, 4 Now |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
 | Shelf | 1 Screenshots, 2 Downloads |
@@ -274,6 +275,7 @@ it or without it.
 | Fresh | root 4 · path path · size 8 · changed_ms 8 |
 | Said | me yes/no · text private text ≤ 8000. One line of the talk with the AI: his, or else Joybot's |
 | Stays | who key · through up to 8 key. Since 1.23 |
+| FolderHere | id id · name text ≤ 128 · how 1 · now 1 · files 8 · bytes 8 · behind 8. Since 1.24. See "What is where" |
 | Seen | size 8 · changed_ms 8. A file as the asker last saw it |
 | Point | at_us 4 · x 4 · y 4 · pressure 2 · tilt_x ±2 · tilt_y ±2 · twist 2 · flags 1. See "Pen" |
 
@@ -413,6 +415,12 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x021E | Vouch | Talk | own device | 1800 | by key · who key · at_ms 8 · name text ≤ 64 · device DeviceKind · through up to 8 key · signature 64 bytes · relay text ≤ 256 · addrs up to 12 text ≤ 64. Since 1.22. `by` is not `who`. See "Introducing own devices" |
 | 0x021F | Gone | Talk | own device | 49 | who key · age_ms 8 · seen_ms 8 · again yes/no. Since 1.22. See "Introducing own devices" |
 | 0x0220 | Parted | Talk | own device | 9500 | by key · who key · at_ms 8 · guest yes/no · again yes/no · stays up to 32 Stays · signature 64 bytes · seen_ms 8 · age_ms 8 · told_ms 8. Since 1.23. `by` is not `who`; with an all-zero signature `stays` is empty. See "What stays when one goes" |
+| 0x0221 | PadWhole | Talk | Screen | 64100 | pad id · record private text ≤ 64_000. Since 1.25. A pad too large for `PadIs`; own devices only; see "Pads" |
+| 0x0222 | BrushAsk | Talk | Control | 8300 | req id · act BrushAct · which private text ≤ 8192. Since 1.25. Own devices only. `act` is not Now; see "Brushes" |
+| 0x0223 | BrushSaid | Talk | answer | 64100 | req id · act BrushAct · said private text ≤ 64_000. Since 1.25. All does not end the request, the others do |
+| 0x0224 | BrushPicture | Talk | answer | 33300 | req id · which private text ≤ 256 · png bytes ≤ 32768. Since 1.25. Does not end the request |
+| 0x0225 | WebFind | Talk | Control | 600 | req id · site text ≤ 32 · words private text ≤ 400. Since 1.25. See "Searching a site" |
+| 0x0226 | WebFound | Talk | answer | 300 | req id · here yes/no · error text ≤ 256. Since 1.25 |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -483,7 +491,14 @@ together by name.
 
 `PictureGot`, `KeyAsk` and `WatchWishes` are taken only for a watch that runs. None of these ends the request.
 
-### Joybot's AI (since 1.19)
+#### Searching a site (since 1.25)
+
+`WebFind` names a site the computer knows (`youtube`) and what to look for, never an address: the computer makes the
+address itself and escapes the words. It brings the window that shows the site forward, leaves its full screen and goes to
+the results in the same tab (`here` yes), or opens them in its usual browser (`here` no). `error` says in plain words why
+it did neither. A locked computer does nothing.
+
+## Joybot's AI (since 1.19)
 
 | Number | Name | Lane | Needs | Max | Fields and limits |
 |---|---|---|---|---|---|
@@ -502,6 +517,8 @@ See "Joybot's AI" below.
 |---|---|---|---|---|---|
 | 0x0800 | SyncTalk | Talk | own device | 60012 | line 8 · bytes bytes ≤ 60000. A frame of the folder service. No bytes: that line is over |
 | 0x0801 | SyncData | Files | own device | 60012 | line 8 · bytes bytes ≤ 60000. At least 1 byte. The same, for contents of files |
+| 0x0802 | FoldersHere | Talk | own device | 22100 | all up to 128 FolderHere. Since 1.24. The folders this device keeps, in place of what it said before |
+| 0x0803 | FolderWish | Talk | own device | 89 | id id · who key · want 1 · n 8 · by key. Since 1.24. `want`: 0 not there, 1 there, 2 there, but only receiving. `n` is at least 1 |
 
 *Own device* means every right there is, on both sides: they are neither taken from nor sent to anyone else. What is in
 a frame is the folder service's own affair (`crates/sync`). Frames keep their order on each lane, and one that cannot be
@@ -512,6 +529,38 @@ connection, with a number at random; the other follows the first `SyncTalk` whos
 that very connection with that number. All other frames are ignored. When the connection ends, the line ends with it.
 When one side ends only the line, it says so with an empty `SyncTalk`, and the first device begins a new one after 2 s,
 then after twice as long each time, at most 5 minutes.
+
+**What is where (since 1.24).** Every own device knows which of them keeps which folder, and a folder can be put on any
+of them, or taken off, from any other.
+
+*What a device has* it says itself, with `FoldersHere`: at each connection, after a change, at most every 3 s and every
+10 s when only numbers changed, and not while it rests. `how`: 1 the same, 2 only receives, 3 gives, 4 a safe copy; 0 with `now` 4: it does not
+keep it yet and asks its person first (only what an own device offered it), and any other 0 is passed over.
+`now`: 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is stuck,
+9 still counting, so that nobody knows yet how much it is. `behind`: files still to come. There is no place in it and no
+name of a file. A device speaks only for itself; of one that is away the last word counts, with its age.
+
+*What he wishes* is a `FolderWish`: this folder, on that device, yes, no, or only receiving. It is a state and not an
+order. For each folder and device every own device keeps the newest one, on its disk, and tells it to each other own
+device that has said another one or none; so it also reaches a device that was away for a month, through any other.
+Newest is the highest `n`; at the same `n` "not there" counts before "only receiving", and that before "there". The `n` of
+a new one is the time it was made, in milliseconds since 1970, but at least the highest known `n` plus one. An `n` further
+than 2^30 (12 days) above the highest known and the present time counts as that much above them, so whoever says a huge
+number does not have the last word. On a new connection all wishes go before the first `FoldersHere`: whoever hears of a
+folder knows by then whether he wants it.
+
+*Who does what:* a device that keeps the folder offers it to `who` or stops, if `who` is an own device of its own. `who`
+itself takes it or lets it go; its files stay. All others only remember it and pass it on.
+
+*What cannot be done from afar.* No message can name a place: a device takes a folder only into its own folder for that,
+and asks its person if files are there. A folder that it kept before goes on where it lies, but wished from afar only if
+all that lies there is as it was when it was let go: what was put there since is nobody's. What only receives, or was kept as a safe copy, takes part again only by a tap
+on that very device, also after it was off in between or the app was installed anew: how a folder was kept is written
+down inside it. A folder can only be switched if it is shared already. A device that was removed or made a guest is off
+the map on every device that hears of it, and what was wished for it before means nothing any more, also when it is his
+again; each finds that out for itself, and no "not there" is sent for it. What a removed device or a guest chose since
+then does not count either, whoever passes it on, nor what is said to be `by` this device and was not: whoever hears
+that says the wish it had once more, with a higher `n`.
 
 ### The lock screen from afar (0x0900 to 0x0901)
 
@@ -524,6 +573,48 @@ Between an own device and a computer whose lock screen service is put in (`LOCKS
 service's own affair (`crates/lockscreen`): the two keys swapped, a fresh 32 bytes between the two machines (never shown to anybody; not the pairing number), a handshake, sealed presses, what
 shows. Portal only carries: whatever is typed is sealed between the device and the service, and neither Portal nor
 anyone on the way can read it. A computer with no such service answers every step with "none" and nothing else happens.
+
+### The file explorer on another own device (since 1.25; 0x0A00 to 0x0A02, kept to 0x0A0F)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0A00 | FilesAsk | Talk | own device | 60020 | req id · bytes bytes ≤ 60000. At least 1 byte. What is asked, in JSON |
+| 0x0A01 | FilesSaid | Talk | own device | 60021 | req id · end 1 · bytes bytes ≤ 60000. A piece of the answer in words. end: 0 more comes, 1 that was all, 2 no, and why |
+| 0x0A02 | FilesBytes | Files | own device | 60021 | req id · end 1 · bytes bytes ≤ 60000. A piece of the answer in bytes. end: 0 more comes, 1 that was all |
+
+These, and only these, can name a place on another device, and only between two devices that are each other's own. "No
+message can name a place" stays for folders kept the same. Who is asked works every path out itself, inside the folders
+and drives its own explorer shows, with the refusals it has at home: no way up, no link, no system folder, nothing of
+Portal's own. What can be asked (`do`), and nothing else:
+
+- `look`: `files_home`, `files_list`, `files_folders`, `files_kinds` as its own page gets them. `picture`,
+  `picture_bytes`: a small picture of a file, as its own page gets it.
+- `put {offer, sizes, to}` (the size of each thing, null for a folder): come for these things and copy them into that folder. Answers `{job}` at once. **Nothing is
+  pushed**: the device asked comes for them with `things {offer, i, rel, each}` and `bytes {offer, i, rel, from}` (at
+  most 4 MiB each), or `many {offer, files: [[i, rel]]}` for up to 64 files of at most 256 KiB (answered with a length in
+  4 bytes, a JSON list of what each looked like before and after it was read, null where it is to be asked for by itself,
+  and the bytes in a row), which the offering device answers for that offer, that device, and those things only. It writes
+  beside the place, reads the copy back, and gives it its name when it is whole. A taken name gets a number.
+- `done {offer}`, then `report {offer}` the other way: what was done, with the size and SHA-256 of every file as read
+  back. In a move the offering device reads each original again, compares, and only then puts it into its own bin.
+  What changed meanwhile, or did not go whole, stays.
+- `put` with `again` (the cut job over there) and `gone` (places in the list not to ask for): goes on where that job was
+  cut. The device asked knows by its own diary what it has, reads those copies once more, and asks only for the rest. Only
+  for the device whose job it was, and not when it was taken back. The report names the sums of both, so that a move's
+  originals are compared as ever. `give` with `again` does the same for what was asked for.
+- `give {key, from, how, to}`: the device asking wants these things into that folder of its own. The device asked then does
+  a `put` to it, exactly as above and with the same refusals, so a move's originals go into the bin where they lie, and only
+  after the copy was compared. `given {key}`: how far that is, as `files_job` says it. `stop {offer}` ends it. Only for the
+  device that asked.
+- `going {job}`: whether that job still runs. `undo {job}`: what that job put there goes into the bin there, each thing
+  only if it is as it was put. Only for the device whose job it was. For what was asked for
+  with `give`, the originals come out of the bin first; if one cannot, what was got stays.
+
+Nothing in this list renames or opens anything on the device asked, or moves it about there; the one thing that can leave
+it is the original of a `give` that is a move, into that device's own bin. After a cut the fetching goes on
+where it was, for up to ten minutes; then it ends, its half file is removed, and every original is where it was. When
+either of the two stops being the other's own device it ends at the next piece. A device asks at most 16 at a time; one
+more is answered "busy".
 
 ### Kept free
 
@@ -634,6 +725,40 @@ access key. The key is kept like a password and never logged. When both are off,
 iroh project's servers**; `net` must prove that with a test. No published message depends on a server, so they can change
 at any time. Which setting a fresh Portal begins with is the owner's to say; until then it is *off*. What the free servers are fit for:
 `LICENCES.md`.
+
+### The file pages' own calls
+
+Calls of this device's pages (`files_…`), not messages. An answer is `{ok, data}` or `{ok: false, error}`, the error in
+words for him. Another own device is named with `device`; where it is not said, a call is for this device only. What can
+be done is in `can` of `files_home`, and a page offers only that.
+
+| Call | What it does |
+|---|---|
+| `files_home {device?}` | `folders`, `recent`, `can`, and, of this device only, `unfinished` and `emptied` (below) |
+| `files_put {from, to, how}` | `how`: copy, move, link. Answers `{job, how}` at once. `from`: paths, or `{device, path}` all of one device; `to`: a path or `{device, path}`. One of the two is always this device |
+| `files_cancel {job}` | Ends it. What is whole stays and can be taken back |
+| `files_undo {undo}` | One step back for the whole job, on both devices, both tries of one that was carried on. Answers `{back, stayed}`. "cannot be reached right now" in the error: it may be tried later |
+| `files_unfinished {seen?: [id]}` | What closing the app cut: `[{id, what, first, count, to, from?, undo?, again}]`. Those in `seen` are not told any more. `from: {device}` when it was to come from there |
+| `files_again {id}` | Carries such a job on: the same kind, every refusal and comparing of the first time, nothing that has arrived is sent twice. Answers as `files_put`, with a new job; the old one can then be neither carried on nor taken back by itself |
+| `files_deleted {sort?: "size"}` | Recently deleted: `{items, count, bytes, as_of}`, the last first, or the largest. Each with `until`: when it goes by itself (ms) |
+| `files_restore {items: [id]}` | Back to where each lay |
+| `files_empty {items: [id]}` or `{all: true, as_of}` | **Gone for good, no way back: a page asks once before.** `all` is what was there at `as_of`. Answers `{gone, bytes, failed}` |
+| `files_emptied_seen {}` | He was told what `emptied` says |
+
+`can` of this device: `move`, `copy`, `rename`, `new_folder`, `undo`, `bin`, `deleted` (a bin of our own, which the calls
+above are for; Windows has its own), `open`, `link`, `drag`, `fetch` (things of another device can come into a folder
+here). `can` of another device: `copy` (things can be put there), `copy_out`, `move_out` (things can come from there; a
+move only where it has a bin).
+
+`unfinished[].again` is false while the other device is away or no longer his, and when none of the things is there any
+more. Things on another device are not looked at for this: `files_again` then says it.
+
+| Event | When |
+|---|---|
+| `files_job {job, what, from?, to, name, done, total, state}` | While it goes, and once at its end. `state` is `moving` until then: `done`, `stopped` or `failed`, with `count`, `kept_both`, `failed: [{path, why}]`, `undo?`, and `again?`: the id for `files_again` when the other device was lost |
+| `files_changed {device, path}` | What is in that folder is not what it was; an empty path: anywhere on that device |
+| `files_emptied {old?, room?}` | Something went out of Recently deleted by itself, each `{count, bytes}`: after 30 days, or the oldest because room was short (never what was deleted within the last day). The same is in `files_home.emptied` until `files_emptied_seen` |
+| `files_preview_ready {device, path, side, …}` | The small picture that `files_preview` said to wait for |
 
 ## 10. Safety
 
@@ -1066,7 +1191,23 @@ to that device can be switched to. `title` is empty unless a program has more th
 when nobody watches; `Cancel`, a lost right and the end of the connection end it. What cannot be done is answered with
 `BarSaid`, over the watch; without one nobody is told.
 
-A program is started only from the list on that computer, which `Pin` adds to: no message names a path.
+A program is started only from the list on that computer, which `Pin` adds to, or when a pad is for it: no message names a
+path.
+
+**The programs of pads (since 1.25).** `now` also has `"programs": [{app, name}]` once the computer has looked: the
+programs the ready pads and its own pads are for, and no others. `app` is the file's name in lower case without `.exe`; a
+number at the end of the real one is its version and does not matter (`media center` is `Media Center 32`). `name` is
+empty when it is not installed. They are looked up in App Paths, the Start menu's shortcuts and the packages of the
+Store. Their pictures are `BarIcon`s too, each sent once for a connection: the device keeps them.
+
+### Brushes (since 1.25)
+
+A pad can show the brushes of the ZBrush that runs on the computer. Only an own device with the right to control may ask.
+`All` is answered by `BrushSaid` All, `{"all": [{id, name}], "error"?}`, and then by `BrushSaid` Now, `{"now": id or null,
+"error"?}`, because the program takes a moment to say which one is in use. `Pictures` names at most 40 and is answered by
+a `BrushPicture` for each (an empty one where there is none), then `BrushSaid` Pictures. `Pick` names one and is answered
+by Now. An id is the brush file's place inside the program's own folder; the computer takes only files with that ending
+in its two folders of brushes. Nothing is watched: it is asked only when a pad asks.
 
 ## Joybot's AI (since 1.19)
 
@@ -1117,6 +1258,28 @@ An own device may ask which programs have a window open (`Apps`, JSON): for each
 no room), `front`, and `site`. No window title is sent. `site` is set only for a browser showing one of the sites the
 computer itself knows, and is that site's name alone. A pad's `for.programs` holds ids, `for.sites` site names.
 
+### Format 3 (since 1.25)
+
+A pad says `"format": 3` only when it uses something below; otherwise it stays format 1 or 2, which older devices take.
+
+| Field | Limit |
+|---|---|
+| `parts` | at most 160 |
+| `parts[].wide` | `{x, y, w, h}`, 0 to 1: the part's second place, for a region that lies wide. `x y w h` are the upright place |
+| `parts[].only` | `wide` or `tall`: the part is in that layout alone |
+| `parts[].form` | at most 24 bytes: what the page draws for that `kind` (`loop`, `half`, `vol`, `word`, `scr`, `mod`, `ribbon`, `tips`, `pile`, `cross`) |
+| `parts[].job` | at most 24 bytes: the name of what a scrub key or ring does. Only a name: what runs are the part's own steps |
+| `parts[].items` | at most 32, each `{steps (≤ 8), label, icon, own (≤ 4)}` |
+| `parts[].look.corner`, `look.corner` | the shape of a key beside a round thing: `hug`, `quarter`, `wedge`, `chop`, `drop`, `bracket` |
+| `parts[].own`, `own` | what only the page reads: at most 20 on a part and 80 on the pad, names ≤ 32 bytes, each a word (≤ 48 bytes), a number or yes or no |
+
+A device keeps and passes on every name in `own`, also one it does not know, and so does the page: a newer version can add one there
+without a new contract. Nothing in `own`, `form` or `job` is ever run, and no step may stand there: `ask` looks at steps only, and those are all in the
+fields that hold steps.
+
+A record may have 60,000 bytes. Up to 16,000 it travels as `PadIs`, above that as `PadWhole`. A device before 1.25 does not get a
+`PadWhole` and keeps the version it has; of a format 3 pad that is small enough it says no, and keeps its own as well.
+
 ## Pads (format 1, since 1.11)
 
 A pad is a JSON object. Only these fields are read; all others are dropped when it arrives.
@@ -1141,7 +1304,7 @@ nothing for such a control until `pad_allow`, on the device that runs it; change
 `tried` turns true at the first run. Nothing runs because a pad arrived.
 
 **Sharing** is between own devices only (`PadIs`, on every new connection all of them, then each change). The record is
-`{version, by, deleted, lineage, pad}`, at most 16,000 bytes; `lineage` are fingerprints (first 8 bytes of SHA-256 of
+`{version, by, deleted, lineage, pad}`, at most 16,000 bytes (60,000 since 1.25); `lineage` are fingerprints (first 8 bytes of SHA-256 of
 `deleted` and the pad) of the versions it came from, newest first, at most 32. A device takes a record that came from its
 own, answers with its own when that came from the other, and otherwise both were made apart: **both are kept.** The one
 with the higher (version, fingerprint) keeps the id; the other gets the name `<name> (from <device>)` and an id made of

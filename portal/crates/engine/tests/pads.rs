@@ -183,3 +183,44 @@ fn what_a_switch_or_a_condition_leads_to_asks_and_limits_hold() {
         na.refused("pad_save", save(key(bad)));
     }
 }
+
+#[test]
+fn a_pad_with_two_layouts_travels_whole_and_only_steps_can_ask() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let part = |n: usize| {
+        json!({"kind": "slider", "form": "half", "job": "Zoom", "x": 0, "y": 0, "w": 1, "h": 1, "steps": [],
+               "wide": {"x": 0.5, "y": 0.0, "w": 0.5, "h": 1.0}, "up": [{"keys": "b"}], "label": format!("Part {n}"),
+               "items": (0..12).map(|_| json!({"steps": [{"keys": "b"}], "icon": "brush",
+                                               "own": {"opens": true}})).collect::<Vec<_>>(),
+               "look": {"shape": "corner", "corner": "chop"}, "own": {"side": "l", "per": 0.02, "thin": true, "n": 12, "tk": 1.5, "tp": -0.4, "len": 2.2, "turn": 0.5, "sn": 15, "kind": "gyro", "later": "x"}})
+    };
+    let pad = |parts: Vec<Value>| json!({"format": 3, "name": "Paint", "for": {}, "parts": parts, "own": {"0.Shift": "Line"}});
+    let big = pad((0..50).map(part).collect());
+    let made = na.ok("pad_save", json!({"pad": big}));
+    assert_eq!((&made["format"], &made["own"]["0.Shift"], &made["parts"][3]["ask"]), (&json!(3), &json!("Line"), &json!(false)));
+    for key in ["form", "job", "wide", "items", "own", "look"] {
+        assert_eq!(made["parts"][3][key], big["parts"][3][key], "{key}");
+    }
+    assert!(made["parts"].to_string().len() > 20_000);
+    until("shared", || (named(&nb) == ["Paint"]).then_some(()));
+    assert_eq!(nb.ok("pads", json!({}))[0]["parts"], made["parts"]);
+
+    // A place far down a list is judged like any other.
+    let mut p = part(0);
+    p["items"][11]["steps"] = json!([{"keys": "delete"}]);
+    assert_eq!(na.ok("pad_save", json!({"pad": pad(vec![p])}))["parts"][0]["ask"], true);
+    // Nothing of the new, nothing of the new format; and what the page keeps is only names, numbers and yes or no.
+    let mut plain = pad(vec![json!({"kind": "key", "x": 0, "y": 0, "w": 1, "h": 1, "steps": [{"keys": "b"}]})]);
+    plain.as_object_mut().unwrap().remove("own");
+    assert_eq!(na.ok("pad_save", json!({"pad": plain}))["format"], 1);
+    for (key, bad) in [("own", json!({"a": {"keys": "b"}})), ("own", json!({"a": "x".repeat(60)})),
+                       ("wide", json!({"x": 2, "y": 0, "w": 1, "h": 1})), ("only", json!("both"))] {
+        let mut p = part(0);
+        p[key] = bad;
+        na.refused("pad_save", json!({"pad": pad(vec![p])}));
+    }
+    na.refused("pad_save", json!({"pad": pad((0..161).map(part).collect())}));
+}

@@ -243,7 +243,7 @@ final class PortalLoupe extends View {
             paint.setColor(0x99080510);
             c.drawCircle(x, y, 6 * dp, paint);
             paint.setStrokeWidth(2 * dp);
-            paint.setColor(0xFFFF4F9A);
+            paint.setColor(PortalLook.tones()[0]);
             c.drawCircle(x, y, 6 * dp, paint);
         }
         c.restore();
@@ -261,7 +261,7 @@ final class PortalLoupe extends View {
     }
 
     private static Shader lit(float x, float y, float r) {
-        return new LinearGradient(x - r, y - r, x + r, y + r, 0xFFFF4F9A, 0xFF8A4DFF, Shader.TileMode.CLAMP);
+        return new LinearGradient(x - r, y - r, x + r, y + r, PortalLook.tones()[0], PortalLook.tones()[1], Shader.TileMode.CLAMP);
     }
 
     private void badge(Canvas c, float x, float y, float r) {

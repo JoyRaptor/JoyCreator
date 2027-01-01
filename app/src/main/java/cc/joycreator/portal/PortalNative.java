@@ -37,6 +37,9 @@ final class PortalNative {
     /** Who shows this phone's screen to a computer that watches it: its methods are called on engine threads. */
     static native void show(PortalShow show);
 
+    /** Who reaches this phone's own files for the file pages, before {@link #start}: its methods are called on engine threads. */
+    static native void files(PortalOwnFiles files);
+
     /** Which app on which phone this is, before {@link #start}: own devices know it again after a reinstall by a hash. */
     static native void machine(String id, String install);
 

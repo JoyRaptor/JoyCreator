@@ -149,6 +149,7 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             let also = crate::intro::removed(inner, id, everywhere, kept(args)?.as_deref())?;
             also.iter().for_each(|g| cleanup(inner, g.0));
             cleanup(inner, id);
+            crate::explore::forget_pictures(inner);
             Ok(json!({"also": crate::intro::names(&also)}))
         }
         "brought" => {
@@ -224,9 +225,11 @@ fn run(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Result<Value, String> {
             Ok(Value::Null)
         }
         "bar_watch" => match args["on"].as_bool().ok_or("\"on\" is missing.")? {
-            true => crate::bar::watch(inner, online(inner, args, "to")?),
-            false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?)),
+            true => crate::bar::watch(inner, online(inner, args, "to")?, args["by"].as_str().unwrap_or("")),
+            false => Ok(crate::bar::unwatch(inner, device(inner, args, "to")?, args["by"].as_str().unwrap_or(""))),
         },
+        "brushes" | "brush_pics" | "brush_pick" => crate::brushes::command(inner, online(inner, args, "to")?, cmd, args),
+        "web_search" => crate::websearch::command(inner, online(inner, args, "to")?, args),
         "media" => media(inner, args),
         "plays" => {
             // A page that shows them is open: look once.
@@ -428,6 +431,7 @@ fn kept(args: &Value) -> Result<Option<Vec<DeviceId>>, String> {
 
 /// All that goes with a device that is out of the door already.
 pub(crate) fn cleanup(inner: &Arc<Inner>, id: DeviceId) {
+    crate::brushes::forget(inner, id);
     // Each conversation tells the device it was removed, lets go of what it held and closes.
     for talk in inner.talks(id) {
         for heard in talk.tick(inner.now_ms()) {

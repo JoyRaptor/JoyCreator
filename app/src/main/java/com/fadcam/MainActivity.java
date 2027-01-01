@@ -1216,6 +1216,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     @Override
     protected void onStart() {
         super.onStart();
+        cc.joycreator.portal.PortalStayService.appOpened(this);
     }
 
     @Override

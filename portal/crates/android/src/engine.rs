@@ -1,16 +1,19 @@
 //! The one engine of this process. Nothing here knows about Java, so it is tested on a PC.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     thread,
     time::{Duration, Instant},
 };
 
-use joyportal_engine::{Config, Engine, EventFn, Host, Input, Kind, Machine, Power, Relay, Vault, VideoSink};
+use joyportal_engine::{
+    Around, Config, Engine, EventFn, FileShell, Host, Input, Kind, Machine, Power, Relay, Vault, VideoSink,
+};
 use joyportal_screen::ScreenSource;
 use serde_json::json;
 
+use crate::files::{self, Files};
 use crate::show::{self, Screens, Shelf, hand};
 
 /// What [`Slot::start`] answers when the key that guards the paired devices is gone.
@@ -27,11 +30,45 @@ pub static SHELF: Shelf = Shelf::new();
 
 /// What the phone's engine can do here: put text on the clipboard (it goes to the app as an event that the app keeps to
 /// itself, never shown to the page, never logged), and, where Java offers it, show its screen and be touched.
-struct Phone(EventFn, Option<Arc<dyn show::Phone>>, Option<Machine>);
+/// Then the folder for shared folders that it takes by itself, and who reaches its own files.
+struct Phone(EventFn, Option<Arc<dyn show::Phone>>, Option<Machine>, Option<PathBuf>, Option<Arc<dyn Files>>);
+
+/// `Joy Portal` where he sees his own files, in the same user's part as the folder the app was given for received ones.
+fn landing(receive: &Path) -> Option<PathBuf> {
+    let rest = receive.strip_prefix("/storage/emulated").ok()?;
+    let user = rest.components().next()?.as_os_str().to_str()?;
+    user.parse::<u32>().ok()?;
+    Some(Path::new("/storage/emulated").join(user).join("Joy Portal"))
+}
 
 impl Host for Phone {
     fn machine(&self) -> Option<Machine> {
         self.2.clone()
+    }
+
+    fn landing(&self) -> Option<PathBuf> {
+        self.3.clone()
+    }
+
+    fn folders(&self) -> Vec<(String, PathBuf)> {
+        self.4.as_ref().map(|f| f.volumes()).unwrap_or_default()
+    }
+
+    fn around(&self) -> Around {
+        files::around(&self.folders())
+    }
+
+    // What arrived is moved on to Downloads at once.
+    fn shows_received(&self) -> bool {
+        false
+    }
+
+    fn file_shell(&self) -> Option<Arc<dyn FileShell>> {
+        self.4.clone().map(|f| Arc::new(files::Shell::new(f)) as _)
+    }
+
+    fn thumbnail(&self, path: &Path, side: u16) -> Result<Vec<u8>, String> {
+        self.4.as_ref().and_then(|f| f.picture(path, side)).ok_or_else(|| "There is no picture of that.".into())
     }
 
     fn set_clipboard(&self, text: &str) -> Result<(), String> {
@@ -65,17 +102,23 @@ pub struct Slot(
     Mutex<Option<Arc<dyn VideoSink>>>,
     Mutex<Option<Arc<dyn show::Phone>>>,
     Mutex<Option<Machine>>,
+    Mutex<Option<Arc<dyn Files>>>,
 );
 
 impl Slot {
     /// Empty.
     pub const fn new() -> Slot {
-        Slot(Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None))
+        Slot(Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None))
     }
 
     /// Who shows this phone's screen, from the next start on.
     pub fn set_phone(&self, phone: Arc<dyn show::Phone>) {
         *self.2.lock().unwrap_or_else(PoisonError::into_inner) = Some(phone);
+    }
+
+    /// Who reaches this phone's own files, from the next start on.
+    pub fn set_files(&self, files: Arc<dyn Files>) {
+        *self.4.lock().unwrap_or_else(PoisonError::into_inner) = Some(files);
     }
 
     /// Which app on which phone this is, from the next start on.
@@ -103,8 +146,9 @@ impl Slot {
         name: String,
         vault: Box<dyn Vault>,
         events: EventFn,
+        folder_record: Option<PathBuf>,
     ) -> String {
-        self.start_with(data_dir, receive_dir, name, vault, events, false)
+        self.start_with(data_dir, receive_dir, name, vault, events, folder_record, false)
     }
 
     fn start_with(
@@ -114,12 +158,14 @@ impl Slot {
         name: String,
         vault: Box<dyn Vault>,
         events: EventFn,
+        folder_record: Option<PathBuf>,
         local: bool,
     ) -> String {
         let mut slot = self.lock();
         if slot.is_some() {
             return String::new();
         }
+        let lands = landing(&receive_dir);
         let config = Config {
             data_dir,
             receive_dir,
@@ -131,7 +177,10 @@ impl Slot {
                 events.clone(),
                 self.2.lock().unwrap_or_else(PoisonError::into_inner).clone(),
                 self.3.lock().unwrap_or_else(PoisonError::into_inner).clone(),
+                lands,
+                self.4.lock().unwrap_or_else(PoisonError::into_inner).clone(),
             ))),
+            folder_record,
         };
         let started = if local {
             Engine::start_local(config, events)
@@ -204,7 +253,11 @@ impl Default for Slot {
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::HashMap, path::Path};
+    use std::{
+        collections::HashMap,
+        path::Path,
+        sync::atomic::{AtomicBool, Ordering},
+    };
 
     use joyportal_engine::VaultError;
     use zeroize::Zeroizing;
@@ -238,6 +291,7 @@ mod tests {
             "Test".into(),
             Box::new(vault.clone()),
             Arc::new(|_| {}),
+            None,
             true,
         )
     }
@@ -283,12 +337,100 @@ mod tests {
     fn the_clipboard_goes_to_the_app_as_an_event() {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let keep = seen.clone();
-        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None, None);
+        let phone = Phone(Arc::new(move |json| keep.lock().unwrap().push(json)), None, None, None, None);
         assert!(phone.screens().is_none() && phone.pointer_to(1, 1).is_err());
         assert_eq!(phone.set_clipboard("say \"hi\"\n"), Ok(()));
         let sent: serde_json::Value = serde_json::from_str(&seen.lock().unwrap()[0]).unwrap();
         assert_eq!(sent["name"], "app_clipboard");
         assert_eq!(sent["data"]["text"], "say \"hi\"\n");
+    }
+
+    /// A phone with one storage, which is a folder of the test's.
+    struct Storage {
+        top: PathBuf,
+        allowed: AtomicBool,
+        changed: Mutex<Vec<PathBuf>>,
+    }
+
+    impl Files for Storage {
+        fn volumes(&self) -> Vec<(String, PathBuf)> {
+            self.allowed.load(Ordering::SeqCst).then(|| ("Internal storage".into(), self.top.clone())).into_iter().collect()
+        }
+        fn picture(&self, _: &Path, _: u16) -> Option<Vec<u8>> {
+            Some(vec![0xff, 0xd8, 0xff, 1])
+        }
+        fn open(&self, path: &Path) -> bool {
+            path.extension().is_some_and(|e| e == "txt")
+        }
+        fn changed(&self, paths: &[PathBuf]) {
+            self.changed.lock().unwrap().extend_from_slice(paths);
+        }
+    }
+
+    #[test]
+    fn the_phones_own_files_are_shown_changed_and_brought_back() {
+        let (slot, dir, vault) = (Slot::new(), tempfile::tempdir().unwrap(), Memory::default());
+        // Without the `\\?\` that Windows puts in front, as the explorer tells paths.
+        let real = std::fs::canonicalize(dir.path()).unwrap();
+        let top = PathBuf::from(real.to_str().unwrap().trim_start_matches(r"\\?\")).join("storage");
+        for name in ["DCIM/Camera", "Download", "Android/data/other.app", "Android/media/other.app"] {
+            std::fs::create_dir_all(top.join(name)).unwrap();
+        }
+        let (photo, note) = (top.join("DCIM/Camera/a.jpg"), top.join("Download/note.txt"));
+        std::fs::write(&photo, "photo").unwrap();
+        std::fs::write(&note, "note").unwrap();
+        std::fs::write(top.join("Android/data/other.app/secret.txt"), "no").unwrap();
+        let storage = Arc::new(Storage { top: top.clone(), allowed: AtomicBool::new(false), changed: Mutex::default() });
+        slot.set_files(storage.clone());
+        assert_eq!(start(&slot, dir.path(), &vault), "");
+        let ask = |cmd: &str, args: serde_json::Value| -> serde_json::Value {
+            serde_json::from_str(&slot.command(&json!({"cmd": cmd, "args": args}).to_string())).unwrap()
+        };
+        let names = |list: &serde_json::Value| -> Vec<String> {
+            list.as_array().unwrap().iter().map(|i| i["name"].as_str().unwrap().to_owned()).collect()
+        };
+        // Not allowed yet: nothing is shown, not even the folder where things arrive for a moment.
+        let none = ask("files_home", json!({}))["data"].clone();
+        assert!(names(&none["folders"]).is_empty() && names(&none["recent"]).is_empty(), "{none}");
+        assert_eq!(ask("files_list", json!({"path": top}))["ok"], false);
+
+        // Allowed, at once and without a new start. Other apps' folders stay shut.
+        storage.allowed.store(true, Ordering::SeqCst);
+        let home = ask("files_home", json!({}))["data"].clone();
+        let mut recent = names(&home["recent"]);
+        recent.sort();
+        assert_eq!((names(&home["folders"]), recent), (vec!["Internal storage".into()], vec!["a.jpg".into(), "note.txt".into()]));
+        let can: Vec<&str> = home["can"].as_array().unwrap().iter().filter_map(|c| c.as_str()).collect();
+        assert_eq!(can, ["move", "copy", "rename", "new_folder", "undo", "fetch", "bin", "deleted", "open"]);
+        let android = top.join("Android");
+        assert_eq!(names(&ask("files_list", json!({"path": android}))["data"]["folders"]), ["media"]);
+        assert_eq!(ask("files_list", json!({"path": android.join("data")}))["ok"], false);
+
+        // The folders of the phone stay; what is in them goes to the bin and comes back.
+        for stays in [&top, &android, &top.join("DCIM"), &top.join("DCIM/Camera")] {
+            assert_eq!(ask("files_bin", json!({"items": [stays]}))["ok"], false, "{stays:?}");
+        }
+        let gone = ask("files_bin", json!({"items": [photo]}))["data"].clone();
+        assert_eq!((&gone["count"], photo.exists()), (&json!(1), false), "{gone}");
+        assert_eq!(names(&ask("files_deleted", json!({}))["data"]["items"]), ["a.jpg"]);
+        assert_eq!(ask("files_undo", json!({"undo": gone["undo"]}))["data"]["back"], 1);
+        assert_eq!(std::fs::read_to_string(&photo).unwrap(), "photo");
+        assert_eq!(*storage.changed.lock().unwrap(), [photo.clone(), photo.clone()], "the gallery heard of both");
+
+        assert_eq!(ask("files_open", json!({"path": note}))["ok"], true);
+        assert_eq!(ask("files_open", json!({"path": photo}))["error"], "No program is set up to open that");
+
+        // For good, when he says so: only that one, and only out of the bin.
+        ask("files_bin", json!({"items": [photo]}));
+        let id = ask("files_deleted", json!({"sort": "size"}))["data"]["items"][0]["id"].clone();
+        assert_eq!(ask("files_empty", json!({"items": [id]}))["data"]["gone"], 1);
+        assert_eq!(ask("files_deleted", json!({}))["data"]["count"], 0);
+        assert!(note.exists() && !photo.exists());
+
+        // Taken back in Android's settings: nothing is shown any more.
+        storage.allowed.store(false, Ordering::SeqCst);
+        assert_eq!(ask("files_list", json!({"path": top}))["ok"], false);
+        slot.stop();
     }
 
     #[test]

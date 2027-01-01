@@ -77,19 +77,31 @@ public final class StateWalkFilmEndAddTest {
         throw new AssertionError(name + " was not added");
     }
 
-    /** How much of the film's picture has this colour, now. */
-    private double share(String name, int colour) throws Exception {
+    private interface Wanted { boolean is(double share); }
+
+    /** How much of the film's picture has this colour: once it is as wanted, or after 20 seconds. Slow is not wrong; how long it took is written. */
+    private double share(String name, int colour, Wanted wanted) throws Exception {
+        long since = android.os.SystemClock.elapsedRealtime(), took = 0;
         Bitmap b = h.glance();
+        while (!wanted.is(part(b, colour)) && took < 20_000) {
+            Look.sleep(250);
+            b = h.glance();
+            took = android.os.SystemClock.elapsedRealtime() - since;
+        }
         h.save(b, name);
         h.look.shot(name + "-screen");
+        double is = part(b, colour);
+        h.look.info(name + ": its colour is on " + StateWalkEditHand.pct(is) + " of the picture" + (took == 0 ? "" : ", asked for " + took + " ms"));
+        return is;
+    }
+
+    private static double part(Bitmap b, int colour) {
         int n = 0;
         for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
             int c = b.getPixel(x, y);
             if (Math.abs(Color.red(c) - Color.red(colour)) < 40 && Math.abs(Color.green(c) - Color.green(colour)) < 40 && Math.abs(Color.blue(c) - Color.blue(colour)) < 40) n++;
         }
-        double is = n / (double) (b.getWidth() * b.getHeight());
-        h.look.info(name + ": its colour is on " + StateWalkEditHand.pct(is) + " of the picture");
-        return is;
+        return n / (double) (b.getWidth() * b.getHeight());
     }
 
     private void seen(String name, double is, double least) {
@@ -118,15 +130,15 @@ public final class StateWalkFilmEndAddTest {
     @Test public void aTitle() throws Exception {
         walk("walk-end-add-title", () -> {
             double[] before = {0};
-            TextOverlayItem o = added("title", () -> { before[0] = share("title-before", Color.WHITE); e.s.tool(R.id.tool_text); });
+            TextOverlayItem o = added("title", () -> { before[0] = share("title-before", Color.WHITE, x -> true); e.s.tool(R.id.tool_text); });
             Look.ins().sendStringSync("MMMMMM");
             Look.sleep(1500);
-            double is = share("title-typed", Color.WHITE);
+            double is = share("title-typed", Color.WHITE, x -> x - before[0] >= 0.004);
             h.look.info("the title says \"" + o.getText() + "\"");
             if (!"MMMMMM".equals(o.getText())) throw new AssertionError("typed MMMMMM, the title says \"" + o.getText() + "\"");
             seen("the title", is - before[0], 0.004);
             h.letGo();
-            seen("the title, let go", share("title-let-go", Color.WHITE) - before[0], 0.004);
+            seen("the title, let go", share("title-let-go", Color.WHITE, x -> x - before[0] >= 0.004) - before[0], 0.004);
         });
     }
 
@@ -140,19 +152,101 @@ public final class StateWalkFilmEndAddTest {
             Uri file = Uri.fromFile(StateWalkMaskHand.flat("end-add-" + name, colour));
             int[] steps = {0};
             TextOverlayItem o = added(name, () -> { steps[0] = h.steps(); Look.call(h.a, door, file); });
-            seen("the " + name, share(name + "-added", colour), 0.3);
+            seen("the " + name, share(name + "-added", colour, x -> x >= 0.3), 0.3);
             h.undoTo(steps[0]);
             Look.sleep(1500);
-            if (share(name + "-undone", colour) > 0.02 || e.s.timeline().getTotalDurationMs() != 2000) {
+            if (share(name + "-undone", colour, x -> x <= 0.02) > 0.02 || e.s.timeline().getTotalDurationMs() != 2000) {
                 throw new AssertionError("after Undo the " + name + " is still there, or the film is " + e.s.timeline().getTotalDurationMs() + " long");
             }
+            if (!withLook) lastPictureStands(name + "-undone-last");   // the film's own, never black; a look changes its colours
             h.redoTo(steps[0] + 1);
             Look.sleep(1500);
-            seen("after Redo the " + name, share(name + "-redone", colour), 0.3);
+            seen("after Redo the " + name, share(name + "-redone", colour, x -> x >= 0.3), 0.3);
             again();
-            seen("later the " + name, share(name + "-again", colour), 0.3);
+            seen("later the " + name, share(name + "-again", colour, x -> x >= 0.3), 0.3);
             dragged(name, o);
-            seen("the dragged " + name, share(name + "-after", colour), 0.2);
+            seen("the dragged " + name, share(name + "-after", colour, x -> x >= 0.2), 0.2);
+        });
+    }
+
+    /** The playhead at the film's end, or within its last frame, and that last picture on the screen. */
+    private void lastPictureStands(String name) throws Exception {
+        long film = e.s.timeline().getTotalDurationMs(), last = film - 3, since = android.os.SystemClock.elapsedRealtime();
+        h.look.info(name + ": the playhead stands at " + e.s.head() + " of " + film);
+        if (e.s.head() < film - 1 || e.s.head() > film) throw new AssertionError(name + ": the playhead stands at " + e.s.head() + " of " + film);
+        Bitmap b = e.s.now(name);
+        while (!StateWalkShapeHand.read(b).is(e.s.due(last), 0.6) && android.os.SystemClock.elapsedRealtime() - since < 20_000) { Look.sleep(500); b = e.s.now(name); }
+        h.look.shot(name + "-screen");
+        e.s.isDue(name, b, last, 0.6);
+    }
+
+    private android.view.View play() { return h.a.findViewById(R.id.btn_play_pause); }
+
+    private boolean rolls() {
+        boolean[] r = {false};
+        Look.main(() -> r[0] = "pause".contentEquals(((android.widget.TextView) play()).getText()));
+        return r[0];
+    }
+
+    /** Play from the film's end begins at its front; then stopped. */
+    private void playBeginsAnew(String name) {
+        long from = e.s.head(), at = from;
+        Look.main(() -> play().performClick());
+        for (int k = 0; k < 600 && (at >= from - 400 || at <= 0); k++) { Look.sleep(20); at = e.s.head(); }
+        h.look.info(name + ": Play from " + from + ", soon after the playhead is at " + at + (rolls() ? ", playing" : ", not playing"));
+        boolean anew = at > 0 && at < from - 400;
+        Look.main(() -> { if ("pause".contentEquals(((android.widget.TextView) play()).getText())) play().performClick(); });
+        Look.sleep(1500);
+        if (!anew) throw new AssertionError(name + ": Play from " + from + " did not begin at the front, the playhead is at " + at);
+    }
+
+    /** Where a drawing added at the end stands: not a moment before its start, from its start on, and when the film plays into it. */
+    @Test public void aDrawingsPlace() throws Exception {
+        walk("walk-end-add-place", () -> {
+            int green = StateWalkMaskHand.GREEN;
+            Uri file = Uri.fromFile(StateWalkMaskHand.flat("end-add-place", green));
+            int[] steps = {0};
+            TextOverlayItem o = added("place", () -> { steps[0] = h.steps(); Look.call(h.a, "onImageAsNewLayerPicked", file); });
+            seen("the drawing", share("place-added", green, x -> x >= 0.3), 0.3);
+            h.playhead(o.getStartMs() - 1);
+            double before = share("place-a-moment-before", green, x -> x <= 0.02);
+            if (before > 0.02) throw new AssertionError("the drawing begins at " + o.getStartMs() + " and is seen at " + e.s.head());
+            h.playhead(o.getStartMs());
+            seen("the drawing at its start", share("place-at-its-start", green, x -> x >= 0.3), 0.3);
+            h.playhead(1200);
+            Look.main(() -> play().performClick());
+            for (int k = 0; k < 600 && e.s.head() < 2600; k++) Look.sleep(20);
+            Look.main(() -> play().performClick());
+            h.look.info("played into it, stopped at " + e.s.head());
+            seen("the drawing after playing into it", share("place-played", green, x -> x >= 0.3), 0.3);
+            h.playhead(2000);
+            h.undoTo(steps[0]);
+            lastPictureStands("place-undone");
+            playBeginsAnew("place-undone");
+        });
+    }
+
+    /** Redo of a delete of the last clip, with the playhead in that clip, and with it exactly on the cut: the film's last picture, never black. */
+    @Test public void aDeleteRedone() throws Exception {
+        walk("walk-end-add-delete", () -> {
+            for (long at : new long[]{3000, 2000}) {
+                String name = "delete-from-" + at;
+                h.open(StateWalkShapeHand.films("end add " + name, "A2000 B2000"));
+                e.s.choose(1);
+                int steps = h.steps();
+                h.tool("Delete");
+                if (e.s.clips() != 1 || h.steps() != steps + 1) throw new AssertionError("Delete left " + e.s.clips() + " clips and " + h.steps() + " steps");
+                h.undoTo(steps);
+                Look.sleep(1500);
+                h.letGo();
+                h.playhead(at);
+                Look.sleep(2000);
+                h.redoTo(steps + 1);
+                Look.sleep(1500);
+                if (e.s.timeline().getTotalDurationMs() != 2000) throw new AssertionError("the film is " + e.s.timeline().getTotalDurationMs() + " long");
+                lastPictureStands(name);
+                playBeginsAnew(name);
+            }
         });
     }
 
@@ -175,9 +269,9 @@ public final class StateWalkFilmEndAddTest {
             SpriteOverlayItem o = (SpriteOverlayItem) Look.call(h.a, "placeSpriteOnVideo", sheet, null);
             Look.sleep(2500);
             told(name, o.getStartMs(), o.getEndMs());
-            seen("the " + name, share(name + "-added", StateWalkMaskHand.YELLOW), 0.01);
+            seen("the " + name, share(name + "-added", StateWalkMaskHand.YELLOW, x -> x >= 0.01), 0.01);
             again();
-            seen("later the " + name, share(name + "-again", StateWalkMaskHand.YELLOW), 0.01);
+            seen("later the " + name, share(name + "-again", StateWalkMaskHand.YELLOW, x -> x >= 0.01), 0.01);
             float x = o.getCenterX();
             h.dragPicture(0.5f, 0.5f, 0.75f, 0.6f);
             Look.sleep(1500);

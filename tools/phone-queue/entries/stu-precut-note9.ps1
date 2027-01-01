@@ -4,8 +4,9 @@ param([string]$Out)
 # Row STU-precut: what the FFmpeg inside the app makes of the command it cut clips out of large films with until 2027-01-01. Clips at 5,
 # 11, 20 and 50 s from two small TEST films of the test's own: size, length, first and last sound. About a minute, no screen, no sound.
 #
-# THE APP STAYS AS IT IS: it is not installed, cleared or removed here, and the test calls nothing of it but its FFmpeg. Written for the
-# app of claude/portal-folders a1f1ce0795. Only the test part goes on, and off again at the end if it was not there before.
+# THE APP STAYS AS IT IS: it is not installed, cleared or removed here, and the test calls nothing of it but its FFmpeg. Written for any
+# app with the project's key and FFmpegKit in it; built against claude/portal-folders a1f1ce0795.
+# Only the test part goes on, and off again at the end if it was not there before.
 # WHAT IT WRITES: ten small films in the app's own cache, folder TEST_precut. Nothing in /sdcard. They go by their names, when the test
 # ends and again here. Cut off in the middle (cable, power), they and the test part stay until this entry runs again: it then begins by
 # removing them; the test part is then left on, because this entry can no longer know that it put it there.
@@ -49,6 +50,9 @@ try {
 if ($names -cnotmatch "(?<![\w.])$([regex]::Escape($pkg))\.test(?![\w.])") { Add-Result "FAIL setup: the test part does not name $pkg.test; nothing done"; exit 0 }
 $before = Get-AppSum
 if (-not $before) { Add-Result "FAIL setup: the app is not on this phone; nothing done"; exit 0 }
+# Which build it is does not decide anything; it is only told. The key, the package and the classes the test needs decide.
+$is = (Invoke-Sh "dumpsys package $pkg" | Out-String)
+Add-Result ("found: $pkg, version " + $(if ($is -match 'versionName=(\S+)') { $Matches[1] }) + ", put on " + $(if ($is -match 'lastUpdateTime=([^\r\n]+)') { $Matches[1].Trim() }) + ", sha256 " + $before)
 $focus = (Invoke-Sh "dumpsys window | grep mCurrentFocus") -join " "
 if ($focus -match "com\.google|gms|permissioncontroller|systemui|$([regex]::Escape($pkg))") { Add-Result "FAIL setup: $focus is in front; nothing done"; exit 0 }
 $work = (Invoke-Sh "dumpsys activity services $pkg" | Out-String)

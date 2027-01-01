@@ -236,8 +236,8 @@ public final class StateWalkReorderStripTest {
         float x = on.exactCenterX();
         Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
         try {
-            for (int i = 1; i <= 120; i++) {
-                x = on.exactCenterX() + on.width() * (0.2f + 0.1f * i / 120) * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, one time and a half, no place twice
+            for (int i = 1; i <= 160; i++) {
+                x = on.exactCenterX() + on.width() * (0.2f + 0.1f * i / 160) * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, twice, no place twice
                 Look.touch(t, android.view.MotionEvent.ACTION_MOVE, x, y);
                 Look.sleep(20);   // a step of the finger for each picture of the screen
                 Look.main(() -> {

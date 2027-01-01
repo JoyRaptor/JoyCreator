@@ -97,7 +97,10 @@ public final class StateWalkMaskPagesTest {
     @Test public void aDocument() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-mask-document")) {
             JoyFolderForWalks.choose(Look.app());
-            onFolder(f -> DocText.saveAs(f, WORDS, "# A page to mask\n\nWords in the middle of the page, enough of them to fill it.\n\n- one\n- two\n- three\n", null));
+            // Longer than its box: under a shorter page the preview leaves the box empty and the film fills it (seen in run 53127516047), which is not the mask's doing
+            StringBuilder words = new StringBuilder("# A page to mask\n\nWords in the middle of the page, enough of them to fill it.\n\n");
+            for (int i = 1; i <= 30; i++) words.append("- ").append(i).append('\n');
+            onFolder(f -> DocText.saveAs(f, WORDS, words.toString(), null));
             try {
                 walk(h, "document", p -> {
                     TextOverlayItem o = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.8f, 0f);

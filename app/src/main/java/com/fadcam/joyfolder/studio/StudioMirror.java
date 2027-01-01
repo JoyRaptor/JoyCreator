@@ -749,6 +749,12 @@ public final class StudioMirror {
         return false;
     }
 
+    /**
+     * A copy leaves this much. Android's folder service may write into the room the system keeps to itself: a film that did
+     * not fit went in, and after it no app could save anything, this one included (emulator, 2027-01-01).
+     */
+    private static final long LEFT_FREE = 32L * 1024 * 1024;
+
     private static String copyIn(Context c, JoyFolder jf, State st, Source src, String workRel,
                                  String projectName, Result res, FolderIndex.Look look, Progress progress) {
         String key = src.key();
@@ -774,6 +780,9 @@ public final class StudioMirror {
                     return same;
                 }
             }
+            String on = jf.fs.diskPath();
+            long room = on == null ? 0 : new File(on).getUsableSpace();
+            if (room > 0 && src.size + LEFT_FREE > room) throw new IOException("not enough space");
             String dir = jf.prepareDir(Placement.What.IMPORT, workRel, null, null);
             String name = readableMediaName(src.name, projectName);
             Log.i(TAG, "copying " + name + " into the folder, " + src.size / (1024 * 1024) + " MB");

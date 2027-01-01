@@ -176,14 +176,16 @@ public class FolderChangeTest extends EdgeChecks {
             a[0].getAvatarRigs().add(AvatarRig.create("OursMeanwhile"));
             check(new ProjectStorage(app).save(a[0]), "saved");
             check(until(60_000, () -> says(Y, "FolderA.joyproject", "OursMeanwhile")), "its copy is in the new folder");
-            JsonObject theirs = JsonParser.parseString(Emu.shell("cat /sdcard/" + X + "/FolderA.joyproject").replace("\"Start\"", "\"TheirsMeanwhile\"")).getAsJsonObject();
+            String was = Emu.shell("cat /sdcard/" + X + "/FolderA.joyproject");
+            check(was.contains("\"Start\""), "the first folder's copy is as it was");
+            JsonObject theirs = JsonParser.parseString(was.replace("\"Start\"", "\"TheirsMeanwhile\"")).getAsJsonObject();
             JsonObject block = theirs.getAsJsonObject("joyFolder");
             if (!block.has("saves")) block.add("saves", new JsonObject());
             block.getAsJsonObject("saves").addProperty("another", 1);
-            File f = new File(app.getExternalFilesDir(null), "theirs.joyproject");   // where the shell may read
-            Files.write(f.toPath(), theirs.toString().getBytes(StandardCharsets.UTF_8));
-            Emu.shell("cp " + f.getPath() + " /sdcard/" + X + "/FolderA.joyproject");
-            f.delete();
+            Uri there = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree(X), "primary:" + X + "/FolderA.joyproject");
+            try (java.io.OutputStream o = app.getContentResolver().openOutputStream(there, "wt")) {
+                o.write(theirs.toString().getBytes(StandardCharsets.UTF_8));
+            }
             check(says(X, "FolderA.joyproject", "TheirsMeanwhile"), "the other device's work is in the first folder");
         });
         step("back to the first folder", () -> {
@@ -219,6 +221,7 @@ public class FolderChangeTest extends EdgeChecks {
                 @Override public void onStep(String what) { }
                 @Override public void onFile(long done, long of) {
                     moved.add(done / 1_000_000 + " of " + of / 1_000_000);
+                    if (moved.size() <= 2) android.os.SystemClock.sleep(350);   // a quick machine copies it all between two counts
                     if (moved.size() == 2) { StudioMirror.folderChanges(app, tree(X)); JoyFolderHome.choose(app, tree(X)); back[0] = true; }
                 }
             });
@@ -255,6 +258,8 @@ public class FolderChangeTest extends EdgeChecks {
             try {
                 StudioMirror.Result r = go(Y, null);
                 check(r.full, "it is known that there is no room: " + r.problems);
+                long now = android.os.Environment.getExternalStorageDirectory().getUsableSpace();
+                check(now > 32L << 20, "and the phone is not filled to the last: " + (now >> 20) + " MB left");
                 check(StudioMirror.stillToCopy(app) >= 1, "and what is missing still counts: " + StudioMirror.stillToCopy(app));
                 check(!Emu.shell("ls -R /sdcard/" + Y).contains(".joytmp"), "no half film is left there");
                 check(trashed(X).isEmpty() && trashed(Y).isEmpty(), "nothing in the Trash on either side: " + trashed(X) + trashed(Y));

@@ -202,6 +202,11 @@ public final class BlendModeGlEffect implements GlEffect {
         @NonNull private final Clip fxClip;
         @NonNull private final Clip clip;
         @Nullable private final Clip matteClip;
+        /** STU-pipfilter: the clip's look, put on its picture before all the rest; null for none, and then nothing below is used. */
+        @Nullable private final com.fadcam.ui.faditor.effects.LookTablePass.Look look;
+        @Nullable private com.fadcam.ui.faditor.effects.LookTablePass lookTable;
+        @Nullable private com.fadcam.ui.faditor.compositor.LookedPicture lookedPicture;
+        private static final float[] NO_KEY = com.fadcam.ui.faditor.model.ChromaKey.packParams(null);
         /** Editor time at this piece's presentation time 0; the FX keys read the editor clock. */
         private final long fxEditorTimeOffsetMs;
         /** P010: this clip is bent, so its program can also sample a bottom-up mesh stamp. */
@@ -242,6 +247,11 @@ public final class BlendModeGlEffect implements GlEffect {
             super(/* useHighPrecisionColorComponents= */ false, /* texturePoolCapacity= */ 1);
             this.clip = clip;
             this.matteClip = matteClip;
+            this.look = com.fadcam.ui.faditor.effects.LookTablePass.Look.of(clip.getEffectStack());
+            if (look != null) {
+                lookTable = new com.fadcam.ui.faditor.effects.LookTablePass(context);
+                lookedPicture = new com.fadcam.ui.faditor.compositor.LookedPicture();
+            }
             this.fxEditorTimeOffsetMs = editorTimeOffsetMs;
             this.overlay = new PipFrameOverlay(context, clip, editorTimeOffsetMs);
             // Option 2 (§4): masked PiPs stay on the CPU Canvas path where MaskPathBuilder clips.
@@ -327,6 +337,14 @@ public final class BlendModeGlEffect implements GlEffect {
                 if (masked && !stamp) overlayTex = 0;
                 boolean onGpu = overlayTex != 0;
                 if (overlayTex == 0) overlayTex = overlay.getTextureId(presentationTimeUs);
+                boolean keyDone = false;
+                if (look != null && !(onGpu && glOverlay.lastTextureLooked()) && overlay.activeAt(presentationTimeUs) && lookTable.ready(look)) {
+                    int looked = lookedPicture.draw(lookTable, look, overlayTex, false, frameW, frameH, keyColor, keyParams);
+                    if (looked != 0) {
+                        overlayTex = looked;
+                        keyDone = true;
+                    }
+                }
                 glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", overlayTex, 1);
                 if (bent) {
                     glProgram.setFloatUniform("uOverlayYUp", stamp ? 1f : 0f);
@@ -354,7 +372,7 @@ public final class BlendModeGlEffect implements GlEffect {
                 glProgram.setSamplerTexIdUniform("uMatteTexSampler0", matteTex, 2);
                 glProgram.setFloatUniform("uBlendMode", mode);
                 glProgram.setFloatsUniform("uKeyColor", keyColor);
-                glProgram.setFloatsUniform("uKeyParams", keyParams);
+                glProgram.setFloatsUniform("uKeyParams", keyDone ? NO_KEY : keyParams);
                 glProgram.setFloatUniform("uMatteOn", matteOn ? 1f : 0f);
                 // Per-object FX (M7). Resolved at the playhead so a keyed parameter animates,
                 // exactly as an adjustment layer's does — same stack, same resolver.
@@ -373,6 +391,7 @@ public final class BlendModeGlEffect implements GlEffect {
                             frameW, frameH, bentMaskShapes);
                 }
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);   // as LaneCompositor: left on another unit, the film came one picture late under a webcam
                 GlUtil.checkGlError();
             } catch (Exception e) {
                 throw new VideoFrameProcessingException(e);
@@ -425,6 +444,8 @@ public final class BlendModeGlEffect implements GlEffect {
                 glOverlay.release();
                 if (matteOverlay != null) matteOverlay.release();
                 if (glMatteOverlay != null) glMatteOverlay.release();
+                if (lookTable != null) lookTable.release();
+                if (lookedPicture != null) lookedPicture.release();
                 glProgram.delete();
                 super.release();
             } catch (Exception e) {

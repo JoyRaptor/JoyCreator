@@ -1091,6 +1091,9 @@
     <string name="faditor_cancel">Cancel</string>
     <string name="faditor_exporting">Exporting…</string>
     <string name="faditor_exporting_percent">Exporting… %1$d%%</string>
+    <string name="faditor_export_once_more">Trying once more…</string>
+    <string name="faditor_export_once_more_percent">Trying once more… %1$d%%</string>
+    <string name="studio_export_once_more_preview">Trying the export once more. The picture is back in a moment.</string>
     <string name="faditor_export_preparing">Preparing export…</string>
     <string name="faditor_export_compositing">Compositing video…</string>
     <string name="faditor_export_finalizing">Finalising…</string>
@@ -3179,6 +3182,8 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="mic_is_back">The microphone is working again.</string>
     <string name="mic_gave_nothing">The microphone stopped giving sound, so the end of this recording is silent.</string>
     <string name="sound_has_gaps">The phone was too busy to keep all the sound. Some moments in this recording are silent.</string>
+    <string name="sound_stopped">The sound has stopped. The recording goes on without sound.</string>
+    <string name="webcam_sound_stopped">The sound in the webcam\'s film has stopped. The screen recording goes on.</string>
     <string name="sound_still_saving">Saving the end of the recording. This can take a few seconds.</string>
     <string name="mic_not_allowed">Joy Creator isn\'t allowed to use the microphone, so this recording has no sound.</string>
     <string name="screen_stay_ready_title">Stay ready to record</string>
@@ -3204,6 +3209,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="toast_failed_open_file">Couldn\'t open the file to save the recording</string>
     <string name="record_no_room_to_start">There is not enough room on this phone to record. Free up some space and try again.</string>
     <string name="record_stopped_low_space">The phone is almost full, so the recording stopped. Everything recorded so far is saved.</string>
+    <string name="record_saving">Saving your recording</string>
+    <string name="record_next_waits">The next recording starts when this one is saved.</string>
+    <string name="record_next_dark">Not recording. The screen went dark while your last recording was being saved.</string>
+    <string name="record_lost">Your recording from %1$s could not be saved. The app or the phone stopped before any of it reached the storage.</string>
+    <string name="record_lost_long">Your recording from %1$s (%2$s) could not be saved. The app or the phone stopped before it reached the storage.</string>
+    <string name="record_refused_still_saving">Not recording. Your last recording is still being saved. Try again in a moment.</string>
     <string name="record_stopped_nothing_kept">The recording stopped before any of it could be saved. Make some room on the phone, then try again.</string>
     <string name="record_stopped_write_problem">The recording could not be saved any more, so it stopped. Everything recorded up to then is kept.</string>
     <string name="toast_cannot_write_custom_dir">Couldn\'t save to the folder you chose</string>

@@ -167,7 +167,9 @@ public class ShortTakeTest {
         tell(Constants.INTENT_ACTION_PAUSE_RECORDING);
         SystemClock.sleep(1500);
         stop(from);
-        film("carried on", filmed);
+        TakeTrouble.Piece p = film("carried on", filmed);
+        // Said, not claimed: where pictures come slowly the old recorder loses sound. Its check comes with that mend.
+        Log.i(TAG, String.format(java.util.Locale.US, "sound %.1f of %.1f s: CAP-oldsound", p.soundTo - p.soundFrom, filmed));
     }
 
     private void withoutSound(boolean old) throws Exception {

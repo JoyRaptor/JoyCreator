@@ -134,6 +134,44 @@ public final class StateWalkTitleUndoTest {
         }
     }
 
+    /**
+     * As it was seen (run 53112554219): small capitals and another font given to the title while its drawer is open, the words typed, Undo
+     * touched, and the title not on the screen 2.5 s later. Each step is looked at both ways, as the screen and as the preview alone.
+     */
+    @Test public void asItWasSeen() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-undo-seen")) {
+            StateWalkTitleHand t = new StateWalkTitleHand(h);
+            FaditorProject p = StateWalkTitleHand.films("title undo seen", 0.86f, 0.18f, 500, 5500);
+            t.f.ownFilms();
+            h.open(p);
+            TextOverlayItem o = t.addTitle(500, "Hill lane");
+            h.playhead(AT);
+            t.drawer(o, 0.5f, 0.5f, "Text");
+            Look.main(() -> { o.setTextCase(TextOverlayItem.CASE_SMALL_CAPS); o.setFontFamily("serif"); });
+            Look.call(h.a, "refreshOverlayPreview");
+            Look.sleep(1500);
+            stands(h, "1-small-capitals", seen(h, "1-small-capitals"));
+            h.touchPicture(0.5f, 0.5f);
+            Look.sleep(2500);
+            Look.main(() -> { EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor"); e.setSelection(e.length()); });
+            t.type(" My Mill");
+            h.look.shot("2-typed-screen");
+            stands(h, "2-typed-seen", seen(h, "2-typed"));
+            h.look.tap(h.a.findViewById(R.id.btn_undo));
+            Look.sleep(2500);
+            h.look.shot("3-undone-screen");
+            int n = seen(h, "3-undone");
+            Look.sleep(6000);
+            seen(h, "3-undone-8s");
+            for (TextOverlayItem i : h.project().getTimeline().getTextOverlays()) if (i.getText() != null && i.getText().startsWith("Hill"))
+                h.look.info("after Undo: \"" + i.getText() + "\", font " + i.getFontFamily() + ", case " + i.getTextCase() + ", size " + i.getSizeFraction()
+                        + ", from " + i.getStartMs() + " to " + i.getEndMs() + ", x " + i.getCenterX());
+            stands(h, "3-undone-seen", n);
+            film(h, "4-film");
+            h.end();
+        }
+    }
+
     /** Undo, and at once the film. */
     @Test public void theFilmAfterUndo() throws Exception { walk("film", false, true); }
 

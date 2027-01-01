@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -15,6 +16,8 @@ import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.ai.AIChatState;
@@ -90,7 +93,7 @@ public final class JoybotCutAskTest {
 
     @Test public void unlocksAndCutsBoth() throws Exception {
         String pid = project(true, true), id = mics(pid).get(0).getId();
-        try (ScriptedAi ai = new ScriptedAi(); ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (ScriptedAi ai = new ScriptedAi(); Chat s = open(pid)) {
             refused(s, ai, pid, ON);
             shot("cut-ask-locked");
             ai.script("Done, and the guest is cut along.", ScriptedAi.calls("set_layer_flags", new JSONObject().put("layer", id).put("locked", false)), cut());
@@ -105,7 +108,7 @@ public final class JoybotCutAskTest {
 
     @Test public void cutsWithoutIt() throws Exception {
         String pid = project(false, false), id = mics(pid).get(0).getId();
-        try (ScriptedAi ai = new ScriptedAi(); ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (ScriptedAi ai = new ScriptedAi(); Chat s = open(pid)) {
             refused(s, ai, pid, AGAIN);
             shot("cut-ask-unheard");
             ai.script("Cut, the guest is as it was.", cut(id));
@@ -119,7 +122,7 @@ public final class JoybotCutAskTest {
     /** The person asks for something else: the old card lets go, and nothing is cut. */
     @Test public void itsMomentIsPast() throws Exception {
         String pid = project(true, true);
-        try (ScriptedAi ai = new ScriptedAi(); ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+        try (ScriptedAi ai = new ScriptedAi(); Chat s = open(pid)) {
             refused(s, ai, pid, ON);
             ai.script("It is ten seconds long.");
             type(s, "carry on with the second thing we spoke of");
@@ -133,7 +136,7 @@ public final class JoybotCutAskTest {
     }
 
     /** He is asked for the cut, and can't: the card is there, with what comes of each way. */
-    private void refused(ActivityScenario<ChatAssistantActivity> s, ScriptedAi ai, String pid, String first) throws Exception {
+    private void refused(Chat s, ScriptedAi ai, String pid, String first) throws Exception {
         ai.script("The guest's microphone stops me.", cut());
         type(s, "do the first thing we spoke of");
         over(s, "The guest's microphone stops me.");
@@ -144,21 +147,61 @@ public final class JoybotCutAskTest {
 
     private static void shot(String name) throws Exception { Emu.save(Emu.screen(), new File(Emu.dir("cut-ask"), name + ".png")); }
 
-    private ActivityScenario<ChatAssistantActivity> open(String pid) {
+    private Chat open(String pid) {
         ActivityScenario<ChatAssistantActivity> s = ActivityScenario.launch(new Intent(app, ChatAssistantActivity.class)
                 .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid));
         Emu.sleep(3500);
-        return s;
+        return new Chat(s);
     }
 
-    private static void type(ActivityScenario<ChatAssistantActivity> s, String say) {
+    /**
+     * The open chat. ActivityScenario's own onActivity first waits for a screen that stands still, and Joybot goes on moving in the chat,
+     * so on a slow machine that never comes: here the chat is read between two pictures, and the tests wait for its words.
+     */
+    private static final class Chat implements AutoCloseable {
+        private final ActivityScenario<ChatAssistantActivity> its;
+
+        Chat(ActivityScenario<ChatAssistantActivity> its) { this.its = its; }
+
+        private static void onMain(Runnable r) {
+            Throwable[] t = {null};
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> { try { r.run(); } catch (Throwable e) { t[0] = e; } });
+            if (t[0] != null) throw new AssertionError(t[0].getMessage(), t[0]);
+        }
+
+        void onActivity(ActivityScenario.ActivityAction<ChatAssistantActivity> does) {
+            onMain(() -> {
+                ChatAssistantActivity open = null;
+                for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                    if (a instanceof ChatAssistantActivity) open = (ChatAssistantActivity) a;
+                }
+                if (open == null) throw new AssertionError("the chat is not in front");
+                does.perform(open);
+            });
+        }
+
+        /** Left first, so that nothing moves any more when the scenario waits for that. */
+        @Override public void close() {
+            onMain(() -> {
+                for (Stage g : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED}) {
+                    for (Activity a : new ArrayList<>(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(g))) {
+                        if (a instanceof ChatAssistantActivity) a.finish();
+                    }
+                }
+            });
+            Emu.sleep(1500);
+            its.close();
+        }
+    }
+
+    private static void type(Chat s, String say) {
         s.onActivity(a -> {
             ((EditText) a.findViewById(R.id.chat_input)).setText(say);
             a.findViewById(R.id.chat_send).performClick();
         });
     }
 
-    private static void over(ActivityScenario<ChatAssistantActivity> s, String last) {
+    private static void over(Chat s, String last) {
         for (int i = 0; i < 80 && !all(s).contains(last); i++) Emu.sleep(500);
         Emu.sleep(1500);
         assertTrue("he never came to “" + last + "”: " + all(s), all(s).contains(last));
@@ -173,7 +216,7 @@ public final class JoybotCutAskTest {
 
     private static List<TextView> chat(ChatAssistantActivity a) { return texts(a.findViewById(R.id.chat_messages), new ArrayList<>()); }
 
-    private static String all(ActivityScenario<ChatAssistantActivity> s) {
+    private static String all(Chat s) {
         StringBuilder b = new StringBuilder();
         s.onActivity(a -> { for (TextView t : chat(a)) b.append(t.getText()).append('\n'); });
         return b.toString();
@@ -185,13 +228,13 @@ public final class JoybotCutAskTest {
         return n;
     }
 
-    private static int live(ActivityScenario<ChatAssistantActivity> s, String words) {
+    private static int live(Chat s, String words) {
         int[] n = {0};
         s.onActivity(a -> { for (TextView t : chat(a)) if (t.isClickable() && t.isEnabled() && t.getText().toString().equals(words)) n[0]++; });
         return n[0];
     }
 
-    private static void tap(ActivityScenario<ChatAssistantActivity> s, String words, int times) {
+    private static void tap(Chat s, String words, int times) {
         TextView[] b = {null};
         s.onActivity(a -> {
             for (TextView t : chat(a)) if (t.isClickable() && t.getText().toString().equals(words)) b[0] = t;

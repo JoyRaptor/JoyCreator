@@ -953,12 +953,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /**
-     * STU-exportretry: the preview holds no decoder while the export rests before its second try, and nothing here builds
-     * or starts a player until {@link #takeBackFromExport}: not Play, an edit, nor the return to the app. False always else.
+     * STU-exportretry, STU-exportback: the preview holds no decoder while the export screen is open, nor while the export
+     * rests before a second try, and nothing here builds or starts a player until {@link #takeBackFromExport}: not Play, an
+     * edit, nor the return to the app. False always else.
      */
     private boolean lent;
-
-    public boolean isLentForExport() { return lent; }
 
     /** Let every decoder go, and keep away from them until {@link #takeBackFromExport}. */
     public void lendForExport() {

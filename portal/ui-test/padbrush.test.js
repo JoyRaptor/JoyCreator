@@ -106,3 +106,18 @@ test('the ready pad has both: the row for a computer that tells its brushes, the
   const back = B.fromPad(JSON.parse(JSON.stringify(B.toPad(B.ready('zbrush')))));
   assert.deepStrictEqual(back.parts.map(p => [p.t, p.brush]), B.ready('zbrush').parts.map(p => [p.t, p.brush]));
 });
+
+test('a brush ZBrush asks about first is not taken: he hears it, and it shows when ZBrush has it after all', () => {
+  const s = ready();
+  R.pick(s, id('Clay'));
+  assert.match(R.heard(s, id('Standard')).error, /has not taken Clay.*on the computer/);
+  assert.strictEqual(R.shown(s), id('Standard'));
+  assert.ok(s.stuck > 0);
+  assert.deepStrictEqual(R.heard(s, null, 'ZBrush is busy. Look at its window.'), {}, 'asking again is silent');
+  assert.deepStrictEqual(R.heard(s, id('Standard')), {}); assert.ok(s.stuck > 0);
+  assert.deepStrictEqual(R.heard(s, id('Clay')), {});
+  assert.deepStrictEqual([R.shown(s), s.stuck], [id('Clay'), 0]);
+  R.pick(s, id('Move')); assert.match(R.gaveUp(s).error, /has not taken Move/); assert.ok(s.stuck > 0);
+  R.pick(s, id('Move')); R.heard(s, id('Move')); assert.deepStrictEqual([R.shown(s), s.stuck], [id('Move'), 0]);
+  R.pick(s, id('Move')); assert.deepStrictEqual(R.heard(s, id('Move')), {}, 'the one he has already is simply there');
+});

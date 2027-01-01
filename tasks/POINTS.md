@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 553 points**
+**Total open: 551 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 155 |
+| Studio | 153 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 35 |
 | Wave 1 | 12 |
-| **Total** | **553** |
+| **Total** | **551** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (155)
+## Studio (153)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -151,7 +151,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-fastfirst | Group B, by reading: the very first clip, sped up, whose sound begins late loses the late start times (1 - 1/speed) of its sound: 0.06 s at 0.17 s late, 0.83 s at 2.5 s late (1.5x). After STU-latesound | 1 | Surface, 1-1 | Surface |
 | EXP-stallwords | Group B, by reading: an export that stands still says nothing for 300 s, then stops with the advice to let the phone cool down, a guess that was wrong for STU-precut. Say something after 90 s, no advice that is a guess; Cancel in that state walked too, as it was only read | 1 | Surface, 1-1 | Surface |
 | DOC-onepixel | Group B, last in the line: DocDrawerTest.samePixelsTwiceAndStripsMatchDirect is one pixel off (y 2823, x 76, 263 rows below the seam, ab7f56 against a57549), with and without STU-docpage; green on the emulator 19 Dec and 0 pixels on a Note 9 on 10 Dec, so something changed since (53148845300) | 1 | Surface, 1-1 | Surface |
-| STU-exportback | By reading: coming back to the app in mid-export, the preview takes the phone's decoders again, which may make the export fail. The guard of STU-exportretry with one more state; own commit behind it | 1 | Surface, 1-1 | Surface |
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
@@ -183,7 +182,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
-| STU-gifroom | Group B, by reading: the look at free space before an export counts a GIF's film also when it is already made, so on a nearly full phone a second export may be refused though there is room; nothing is lost. Count only the GIFs still to be made; with the next piece that touches ExportService | 1 | Surface, 1-1 | Surface |
 
 ## JoyBrush (90)
 
@@ -1661,3 +1659,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 a short document fills its page in the preview: STU-docpage closed, -1; CAP-lostfilm landed (a recording that could not be saved is told, once, with its length; it had no row, 0); found: FOLD-whichfolder +2, FOLD-oldfolder +2, FOLD-deletedagain +1, STU-fastfirst +1, EXP-stallwords +1, DOC-onepixel +1. Total 553
 - 2027-01-01 STU-holesread landed 3 to 1. Total 551
 - 2027-01-01 80 icons of our own landed (10da987e56), the clapperboards after the owner's sketch; the two of the hover widget wait for its contract; found: CAP-openclose +1, SH2-iconcredit +1. Total 553
+- 2027-01-01 STU-exportback and STU-gifroom landed and closed, -2 (96d7a91bcc: the preview keeps away from the decoders until the export is over, 6 of 6 on the emulator, full run 53145486797; no phone). ExportOnceMoreReturnTest may be red until its mended test lands (surface/stu-exportholes-oncemore). Total 551

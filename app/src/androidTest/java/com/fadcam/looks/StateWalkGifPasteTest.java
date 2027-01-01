@@ -76,7 +76,7 @@ public final class StateWalkGifPasteTest {
 
     /** The square shows this colour in the middle of the picture, and the film is seen beside it. */
     private void due(String when, Bitmap seen, int n, Bitmap bare) {
-        int is = seen.getPixel(StateWalkMaskHand.W / 2, StateWalkMaskHand.H / 2), x = StateWalkMaskHand.W * 41 / 100, y = StateWalkMaskHand.H / 2;
+        int is = seen.getPixel(StateWalkMaskHand.W / 2, StateWalkMaskHand.H / 2), x = StateWalkMaskHand.W / 5, y = StateWalkMaskHand.H / 2;
         h.look.info(when + ": in the middle #" + Integer.toHexString(is) + ", due #" + Integer.toHexString(COLOURS[n])
                 + "; beside it #" + Integer.toHexString(seen.getPixel(x, y)) + ", the film #" + Integer.toHexString(bare.getPixel(x, y)));
         if (apart(is, COLOURS[n]) >= 90) throw new AssertionError(when + " #" + Integer.toHexString(is) + " in the middle, due #" + Integer.toHexString(COLOURS[n]));

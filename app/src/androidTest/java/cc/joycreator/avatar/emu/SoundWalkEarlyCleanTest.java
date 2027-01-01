@@ -145,7 +145,7 @@ public final class SoundWalkEarlyCleanTest {
                 SoundWalkRig.ui(() -> { line(w).opened(); return null; });
                 w.check(up(w, SAYS, 5000) != null, "it says how many");
                 w.shot("line");
-                w.tap("Put it right");
+                w.tap("=Put it right");
                 w.check(up(w, "The phone is too full", 8000) != null, "the phone full: told");
                 w.shot("full");
                 w.check(play(w, old) == 3 && !made.exists(), "and nothing changed: " + play(w, old) + " of 3 as before");
@@ -155,7 +155,7 @@ public final class SoundWalkEarlyCleanTest {
             Files.copy(right.toPath(), made.toPath(), StandardCopyOption.REPLACE_EXISTING);
             Emu.sleep(6000);
             SoundWalkRig.ui(() -> { line(w).opened(); return null; });
-            w.tap("Put it right");
+            w.tap("=Put it right");
             for (int i = 0; i < 50 && play(w, made) < 3; i++) Emu.sleep(300);
             w.check(play(w, made) == 3, "all three play the right copy: " + play(w, made));
             w.shot("put-right");
@@ -179,7 +179,7 @@ public final class SoundWalkEarlyCleanTest {
             SoundWalkRig.ui(() -> { line(w).opened(); return null; });
             w.see(SAYS, 5000);
             CountDownLatch held = hold("MAKES");
-            w.tap("Put it right");
+            w.tap("=Put it right");
             w.shot("making");
             SoundWalkRig.ui(() -> { w.a.finish(); return null; });
             Emu.sleep(2000);
@@ -241,7 +241,7 @@ public final class SoundWalkEarlyCleanTest {
             w.tap("=Export now");
             w.check(up(w, "runs early", 10_000) != null, "Export now: the same question");
             w.shot("export-now");
-            w.tap("Put it right");
+            w.tap("=Put it right");
             w.check(up(w, "Press Export again", 15_000) != null, "put right, and it says to press Export again");
             w.check(play(w, ClosedCopy.right(old)) == 3 && w.filesTold() == told, "all right now, and no film was made");
         });

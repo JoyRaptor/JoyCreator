@@ -20,6 +20,8 @@ import com.fadcam.ui.livestrip.LiveStrip;
  * leaves the app or films again. After two minutes nobody waits any longer, and the person hears that it is not certain.
  */
 public final class ClosingFilm {
+    /** Nobody waits longer for a film. */
+    public static final long AT_MOST_MS = RecordingService.CLOSES_AT_MOST_MS;
     private static final long LOOK_MS = 500;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -33,7 +35,7 @@ public final class ClosingFilm {
     /** Stop was pressed. */
     public ClosingFilm(@NonNull Context c) {
         app = c.getApplicationContext();
-        MAIN.postDelayed(unsure, RecordingService.CLOSES_AT_MOST_MS);
+        MAIN.postDelayed(unsure, AT_MOST_MS);
     }
 
     /** Told on the main thread, once, when nobody waits for the film any longer, however that came. */
@@ -68,6 +70,7 @@ public final class ClosingFilm {
                     saved.run();
                 } catch (RuntimeException e) {
                     FLog.e("ClosingFilm", "The film is saved; who was to say so could not", e);
+                    RecorderSays.warn(app, R.string.library_recording_saved);       // only the screen's recorders have somebody who says it
                 }
             }
         }

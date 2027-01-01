@@ -3567,6 +3567,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onResume() {
         super.onResume();
+        androidx.core.content.ContextCompat.registerReceiver(this, unplugged, new android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         // A chat inside this editor (TAB-1 K7b) stays where it is; one on its own screen has gone.
         if (chatPane == null) leaveChatPanel(); else chatPane.onResume();
         runEditorTitle();
@@ -4006,6 +4008,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.removeCallbacks(playheadUpdater);
         stopPictureTimer();   // it runs on the wall's clock: coming back later it would play on by itself
         smallFilmsPlay = false;   // they are parked below: a wish to play that is still set does not start them again
+        filmSound().giveNow();
+        unregisterReceiver(unplugged);
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -14401,6 +14405,39 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!isPlaying && editorTimeline != null) editorTimeline.setPlayheadDrawOffsetMs(0);
         // Where only the sound played, no player tells the small pictures to stop: this does.
         if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
+        filmSound().plays(isPlaying);
+    }
+
+    // -- the phone's sound (STU-soundtaken) --
+
+    private final com.fadcam.ui.faditor.audio.FilmSound.Film filmForSound = new com.fadcam.ui.faditor.audio.FilmSound.Film() {
+        @Override public boolean isOn() { return filmIsOn(); }
+        @Override public boolean recordsVoice() { return recordingVoice(); }
+        @Nullable @Override public com.fadcam.ui.faditor.model.Timeline timeline() { return project == null ? null : project.getTimeline(); }
+        @Override public boolean isSilent(@NonNull Uri file) { return fileIsSilent(file); }
+        @Override public void pause() { pauseForOthers(); }
+    };
+    @Nullable private com.fadcam.ui.faditor.audio.FilmSound filmSound;
+
+    private com.fadcam.ui.faditor.audio.FilmSound filmSound() {
+        if (filmSound == null) filmSound = new com.fadcam.ui.faditor.audio.FilmSound(this, filmForSound);
+        return filmSound;
+    }
+
+    /** The film plays, loads to play on, or is about to start: in a gap between two clips too. */
+    private boolean filmIsOn() {
+        return audioTailActive || imagePlaybackActive || playIntent.isArming(android.os.SystemClock.uptimeMillis())
+                || (playerManager != null && playerManager.getPlayWhenReady() && (transitionPlaybackActive || !playerManager.isEnded()));
+    }
+
+    /** The headphones are pulled out: the film does not go on aloud. */
+    private final android.content.BroadcastReceiver unplugged = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { pauseForOthers(); }
+    };
+
+    /** As the play button pauses; a voice being recorded goes on. */
+    private void pauseForOthers() {
+        if (!recordingVoice() && btnPlayPause != null && filmIsOn()) btnPlayPause.performClick();
     }
 
     // ── Time display helpers ─────────────────────────────────────────
@@ -59711,6 +59748,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         voiceTake = take;
+        filmSound().giveNow();
         if (somethingPlays) {
             boolean silent = com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed();
             JoyToast.makeText(this, silent ? R.string.studio_toast_playback_muted_to_prevent_feedback_use : R.string.studio_toast_recording_voiceover_timeline_playing,

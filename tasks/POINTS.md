@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 534 points**
+**Total open: 543 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 154 |
-| JoyBrush | 90 |
+| Studio | 152 |
+| JoyBrush | 91 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 110 |
+| FadCam freedom | 115 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
-| Store and legal | 29 |
+| Store and legal | 34 |
 | Wave 1 | 12 |
-| **Total** | **534** |
+| **Total** | **543** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (154)
+## Studio (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -174,15 +174,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
 | STU-longtitle | LANDED 1-1, both steps (afa3bbcbaa): no fonts kept in the text. A letter typed in the MIDDLE of 500 small capitals costs the editor 1.2 ms (155 before, emulator); no letter is lost (53142114160). In the whole app typing at the END was not quicker (529 to 510, 492 to 501 ms), the middle was not measured there; short titles the same. Left: the Note 9, the whole app's time a letter at the end and in the middle; Greek small capitals by reading only | 1 | Surface, 1-1 | Surface |
 | STU-endadd | MENDED and landed 1-1 (4443d6155a) with STU-botsound: a small video or one-picture sprite added at the film's very end is in the exported film, one Undo takes back both; Joybot's too, his small video with its sound. Left, Note 9: a small video at the very end, export, watch to the end, one Undo; the same with a sprite; Joybot's with sound, by ear. (One begun before the end and reaching past it is cut there, as ruled; an older app drops the mark at its next save) | 1 | Surface, 12-31 | Surface |
-| STU-joybotcuts | MEASURED 1-1: ONE cut by Joybot inside a clip is enough: titles and sounds later in the same clip stand off their word by the length cut out (five cuts: 4.7 s); bookmarks and the next clip are right, cuts by hand (struck words, Clean) and "cut the fillers" too. Mend written: the same map as Clean. Right after STU-startdrag | 2 | Surface, 1-1 | Surface |
+| STU-joybotcuts | LANDED 1-1 (ae5201d8ec, two green full runs): every cut by Joybot goes through the same map as Clean, so titles, sounds and webcams keep their word. Left, two Note 9 looks: a title while the film plays over the cuts; Joybot takes the ums out of a real recording. StateWalkWebcamTest.joybotCutsFive can go red at "one Undo" on a slow machine (picture taken too early); the walk waits from BOTSTRIKE on | 1 | Surface, 1-1 | Surface |
 | STU-botlanes | GROUP A, by reading: Joybot moves a second microphone as a whole and never cuts it, so a talk of two people falls apart by everything he cut out. Words the person names are cut in the other microphones too, and he says so; ums and quiet places stay where another microphone speaks, as Clean does; music stays whole. One Undo; red first, behind STU-botstrike | 2 | Surface, 1-1 | Surface |
-| STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
 | STU-gifroom | Group B, by reading: the look at free space before an export counts a GIF's film also when it is already made, so on a nearly full phone a second export may be refused though there is room; nothing is lost. Count only the GIFs still to be made; with the next piece that touches ExportService | 1 | Surface, 1-1 | Surface |
 
-## JoyBrush (90)
+## JoyBrush (91)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -222,6 +221,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
 | JB-newersays | GROUP A, RED 53144586529 (same version: the other device's drawing is in no file any more): another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 2 | Surface, 1-1 | Surface |
+| JB-samesecond | Group B, seen in 53146107896: another device's drawing that lands within the same second as our own save is not noticed and gets written over (file dates count whole seconds). Mended on surface/jb-newersays; green run to come | 1 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
 | JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
@@ -342,7 +342,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (110)
+## FadCam freedom (115)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -408,6 +408,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-twoclosing | LANDED 1-1 (9077b5be29): every film still closing keeps a service, its notification and the phone awake, two minutes at most, also when a second, short take was stopped and Capture left. A phone build may carry CAP-leaveclose again. Left, Note 9: two quick takes, Capture left at once, both films whole; not tried on Android 14; the cases' stand-in film never closes | 1 | Surface, 1-1 | Surface |
 | CAP-savedtoosoon | GROUP A, seen in a picture of 53133133558: the banner says "Recording saved" while the middle of Capture still says "Saving your recording". Saved is said only when the film is closed: banner, notification, widget, Joybot, for our camera, the screen recorders and the webcam's film; which of them say it too soon today is being looked up. Behind CAP-lostfilm, on top of it | 1 | Surface, 1-1 | Surface |
 | CAP-screenslowclose | GROUP A, by reading: a screen film whose storage needs over 30 s to close: the recorder stops waiting, says "saved", and its service and notification (ScreenRecordingService) end while the last pieces are written. Red first; held by CAP-twoclosing's list | 1 | Surface, 1-1 | Surface |
+| CAP-micrefused | GROUP A, by reading: on Android 14 a screen film with the microphone can end when the phone refuses the microphone. Written (f1295f5856): the film goes on and the microphone is asked for again. Red, green and an Android 14 run to come | 2 | Surface, 1-1 | Surface |
+| CAP-webcamdies | GROUP A, by reading: the webcam's film is lost when its floating window's service ends in mid-take. Red first, behind CAP-micrefused | 2 | Surface, 1-1 | Surface |
+| CAP-ownsoundrefused | Group B, by reading: if Android will not open the phone's OWN sound at all, a screen film is lost. Then: film on in silence, never with the microphone unasked, and say so once. On SCREENSOUND's head, red first | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
@@ -481,7 +484,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (29)
+## Store and legal (34)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -499,7 +502,8 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
 | SH2-j | 14-day closed test with 12 testers runs; production-access answers drafted and sent | 2 | [checklist F](launch/store/release-checklist.md) | owner |
 | SH2-k | One-time history scrub right before public (runbook ready, 45-minute quiet window) | 3 | [SHOW-2](jobs/SHOW-2_store_and_legal.md) | worker |
-| SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
+| SH2-l | The owner, 1-1: Joy Creator leaves the GPL for a licence of its own (read, not reuse; nobody else sells it). Only possible once no FadCam code and no GPL library is left: until then LICENSE stays as it is. Left: the final text, a lawyer's look | 1 | owner, 1-1 | owner |
+| SH2-ffmpeg | Replace the GPL ffmpeg-kit (it holds x264) before any sale: our own build without x264, or Android's own tools, by [the plan](audits/FFMPEG_REPLACEMENT_PLAN.md); reverse and two fallbacks need another encoder first; a phone comparison before and after | 5 | owner, 1-1 | Surface |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 | SH2-o | A store page for each part of the app (owner, 12-26): the main page led by the sizzle, and nine more, each with its name, icon, words, pictures and a video that begins with that room and ends in the shared sizzle. Plan, names, search words and what each needs first: [PAGES](launch/store/PAGES.md). Pages are drafted per finished room; the owner enters them after the first release | 5 | [PAGES](launch/store/PAGES.md) | worker |
 | PORTAL-cams | Remote's cameras as a section in Joy Portal, and a button to it in Capture; the screens and the browser page stay as they are. Waits for the owner's yes and for Portal's merge | 2 | [PAGES](launch/store/PAGES.md) | worker |
@@ -1642,3 +1646,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-stillscreen landed, 1 stays for the Note 9. Total 529
 - 2027-01-01 STU-longtitle 2 to 1, landed; new CAP-savedtoosoon +1. Total 529
 - 2027-01-01 CAP-twoclosing landed, 2 to 1; found: CAP-screenslowclose +1, STU-botlanes +2, STU-healnear +1, STU-bunchcut 1 to 3. Total 534
+- 2027-01-01 STU-joybotcuts landed, 2 to 1; STU-botwebcam closed -1; found: CAP-micrefused +2, CAP-webcamdies +2, CAP-ownsoundrefused +1, JB-samesecond +1; the owner leaves the GPL: SH2-ffmpeg +5, SH2-l reworded. Total 543

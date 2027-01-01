@@ -156,6 +156,51 @@ public final class StateWalkTitleEdgeTest {
         return wrong[0];
     }
 
+    /** One letter typed into the middle of 5,000, in capitals: how long the editor over the title takes, without and with its drawn letters. */
+    @Test public void aLetterInALongTitle() throws Exception {
+        StringBuilder b = new StringBuilder();
+        while (b.length() < 5000) b.append(b.length() % 400 > 390 ? "\n" : WORDS + " ");
+        String words = b.substring(0, 5000);
+        TextOverlayItem o = title(words, "default", TextOverlayItem.CASE_ALL_CAPS);
+        double[] took = new double[2];
+        Class<?> kind = Class.forName("com.fadcam.ui.faditor.overlay.DrawnLetters");
+        java.lang.reflect.Constructor<?> make = kind.getDeclaredConstructor();
+        make.setAccessible(true);
+        Method follow = kind.getDeclaredMethod("follow", EditText.class, TextOverlayItem.class);
+        follow.setAccessible(true);
+        for (int round = 0; round < 2; round++) for (int as = 0; as < 2; as++) {
+            boolean drawn = as == 1;
+            List<Double> ms = new ArrayList<>();
+            Throwable[] wrong = {null};
+            Look.main(() -> {
+                try {
+                    EditText e = new EditText(Look.app());
+                    e.setSingleLine(false);
+                    e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 40);
+                    Object letters = drawn ? make.newInstance() : null;
+                    if (drawn) e.setTransformationMethod((android.text.method.TransformationMethod) letters);
+                    e.setText(words);
+                    for (int i = -3; i < 30; i++) {
+                        long from = System.nanoTime();
+                        if (i > -3) e.getText().insert(2500, "a");
+                        o.setText(e.getText().toString());
+                        if (drawn) follow.invoke(letters, e, o);
+                        e.measure(android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(1200, android.view.View.MeasureSpec.EXACTLY));
+                        e.layout(0, 0, 900, 1200);
+                        e.getLayout().getPrimaryHorizontal(2501);
+                        if (i >= 0) ms.add((System.nanoTime() - from) / 1e6);
+                    }
+                    o.setText(words);
+                } catch (Throwable t) { wrong[0] = t; }
+            });
+            if (wrong[0] != null) throw new AssertionError(wrong[0]);
+            Collections.sort(ms);
+            took[as] = ms.get(ms.size() / 2);
+            android.util.Log.i("OwedLook", "INFO  title-edge: a letter in 5000, " + (drawn ? "with the drawn letters" : "as before") + ", round " + round + ": middle " + took[as] + " ms, longest " + ms.get(ms.size() - 1) + " ms of " + ms.size());
+        }
+        if (took[1] - took[0] > 16) throw new AssertionError("a letter typed into 5000 takes " + took[1] + " ms, as before " + took[0]);
+    }
+
     @Test public void theCursorStandsOnTheDrawnLetters() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-cursor")) {
             StateWalkTitleHand t = new StateWalkTitleHand(h);

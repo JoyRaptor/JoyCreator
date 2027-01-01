@@ -142,12 +142,13 @@ public class ProjectStorage {
         // mergeTrackFlagsIfStale (and the "recent projects" sort) depend on. Bumping it
         // here, once, right before every write, guarantees it always reflects "the
         // moment this save happened" regardless of what the caller touched.
+        // Only a save that says something new: see SameAsSaved.
         project.touch();
+        final long now = project.getLastModified();
         final long seq = SAVE_SEQ.incrementAndGet();
-        String json = jsonForSave(project);
-        boolean ok = writeProjectJson(project.getId(), json, seq, false);
-        if (ok) project.setDiskLastModifiedAtLastSync(project.getLastModified());
-        return ok;
+        Written w = writeProjectTree(project.getId(), treeForSave(project), seq, false);
+        settle(project, w, now);
+        return w != Written.NO;
     }
 
     /**
@@ -176,12 +177,18 @@ public class ProjectStorage {
         // The project is read on the caller's thread (no CME); making the text of what was read is not its business.
         final JsonObject read = treeForSave(project);
         lastWrite = ioExecutor.submit(() -> {
-            String json = gson.toJson(read);
             // Queued: dropped if a later save from this storage has already been written.
-            if (writeProjectJson(id, json, seq, true)) {
-                project.setDiskLastModifiedAtLastSync(syncedLastModified);
-            }
+            settle(project, writeProjectTree(id, read, seq, true), syncedLastModified);
         });
+    }
+
+    private enum Written { YES, /** the file says it already, and was left alone */ SAME, NO }
+
+    /** The project's time after a save made at {@code now}: that, or the file's own when there was nothing new to save. */
+    private static void settle(@NonNull FaditorProject project, @NonNull Written w, long now) {
+        if (w == Written.YES) project.setDiskLastModifiedAtLastSync(now);
+        long onDisk = project.getDiskLastModifiedAtLastSync();
+        if (w == Written.SAME && onDisk >= 0 && project.getLastModified() == now) project.restoreLastModified(onDisk);
     }
 
     /**
@@ -279,10 +286,6 @@ public class ProjectStorage {
     }
 
     /** Only the disk writer can attest that an empty edit was explicitly saved. */
-    private String jsonForSave(FaditorProject project) {
-        return gson.toJson(treeForSave(project));
-    }
-
     private JsonObject treeForSave(FaditorProject project) {
         JsonObject json = gson.toJsonTree(project).getAsJsonObject();
         if (!hasAnyContent(project) && !project.hasLoadSkips()) json.addProperty("savedEmptyTimeline", true);
@@ -309,34 +312,138 @@ public class ProjectStorage {
 
     /** A write that is not one of a run of saves (a load-time migration): never dropped as older. */
     private boolean writeProjectJson(@NonNull String projectId, @NonNull String json) {
-        return writeProjectJson(projectId, json, SAVE_SEQ.incrementAndGet(), false);
+        return writeProject(projectId, json, null, SAVE_SEQ.incrementAndGet(), false) == Written.YES;
+    }
+
+    private Written writeProjectTree(@NonNull String projectId, @NonNull JsonObject tree, long seq, boolean droppable) {
+        return writeProject(projectId, null, tree, seq, droppable);
+    }
+
+    /** What the file this storage last read or wrote says ({@link SameAsSaved}), and that file's stamp. */
+    private static final class Said {
+        final long[] stamp;
+        /** Of its text; of what it says without the black, made only once it is asked for. */
+        final String text;
+        final boolean black;
+        String print;
+
+        Said(long[] stamp, String json) { this(stamp, SameAsSaved.ofText(json), SameAsSaved.mayHaveBlack(json), null); }
+
+        private Said(long[] stamp, String text, boolean black, String print) {
+            this.stamp = stamp;
+            this.text = text;
+            this.black = black;
+            this.print = print;
+        }
+
+        Said at(long[] written) { return new Said(written, text, black, print); }
+    }
+
+    private final java.util.concurrent.ConcurrentHashMap<String, Said> saidOnDisk =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Projects whose last write failed: the next save writes, whatever the file says. */
+    private final java.util.Set<String> writeFailed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * True when the file says all of this already. Not when it is gone, cannot be read, or is not the one this storage last
+     * read or wrote (its time and length), not after a write that failed, and not in any doubt: a save too many costs a date, one too few costs work. Call under the write lock.
+     *
+     * @param mine what {@code json} says, as it would be remembered once written
+     */
+    private boolean onDiskAlready(@NonNull String projectId, @NonNull File file, @NonNull JsonObject tree, @NonNull Said mine) {
+        try {
+            long[] seen = seenOnDisk.get(projectId);
+            if (seen == null || writeFailed.contains(projectId) || !file.isFile() || !file.canRead() || DiskStamp.differs(seen, file)) return false;
+            Said there = saidOnDisk.get(projectId);
+            if (there == null || !java.util.Arrays.equals(there.stamp, seen)) {
+                there = new Said(seen, readWhole(file));
+                saidOnDisk.put(projectId, there);
+            }
+            if (there.text.equals(mine.text)) return true;
+            // The black laid under what outlasts the film may be all that differs: only when one has it and the other not, so that
+            // a film that has it is not read twice at every change.
+            if (there.black == mine.black) return false;
+            if (there.print == null) there.print = SameAsSaved.print(gson, gson.fromJson(readWhole(file), JsonObject.class), plainBlack());
+            mine.print = SameAsSaved.print(gson, tree, plainBlack());
+            return there.print.equals(mine.print);
+        } catch (Exception doubt) {
+            FLog.w(TAG, "Could not tell whether the save is new, so it is written: " + projectId, doubt);
+            return false;
+        }
+    }
+
+    /** A save with nothing new turned the file into its own backup all the same: a project saved only once still gets one. */
+    private static void backUpOnce(@NonNull File projectDir, @NonNull File file) {
+        File bak = new File(projectDir, PROJECT_FILE + ".bak"), part = new File(projectDir, PROJECT_FILE + ".bak.part");
+        if (bak.exists()) return;
+        try {
+            java.nio.file.Files.copy(file.toPath(), part.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            if (!part.renameTo(bak)) part.delete();
+        } catch (IOException e) {
+            part.delete();
+            FLog.w(TAG, "No backup beside " + file, e);
+        }
+    }
+
+    private volatile JsonObject plainBlack;
+
+    /** The black Studio lays under what outlasts the film, as it is written when nobody did anything to it. */
+    private JsonObject plainBlack() {
+        JsonObject black = plainBlack;
+        if (black != null) return black;
+        com.fadcam.ui.faditor.model.Clip c = new com.fadcam.ui.faditor.model.Clip(Uri.parse("file:///black"), 1000);
+        c.setImageClip(true);
+        c.setAudioMuted(true);
+        c.setDisplayName(com.fadcam.ui.faditor.model.SpineTail.AUTO_BLANK_NAME);
+        FaditorProject p = new FaditorProject("black");
+        p.getTimeline().addClip(c);
+        black = gson.toJsonTree(p).getAsJsonObject().getAsJsonObject("timeline").getAsJsonArray("clips").get(0).getAsJsonObject();
+        plainBlack = black;
+        return black;
     }
 
     /**
      * Atomic write of a pre-serialized project JSON string. Safe to run off the main thread.
      * One at a time per project, across every ProjectStorage in the process.
      *
+     * @param json     what to write, or null for {@code tree}: then nothing is written when the file says it already
      * @param seq      the save's number (see {@link #SAVE_SEQ})
      * @param droppable a queued save: skipped (false is returned) when this storage has already
      *                  written a later one, so it cannot put an older project back
      */
-    private boolean writeProjectJson(@NonNull String projectId, @NonNull String json,
-                                     long seq, boolean droppable) {
+    private Written writeProject(@NonNull String projectId, @Nullable String json, @Nullable JsonObject tree,
+                                 long seq, boolean droppable) {
         File projectDir = getProjectDir(projectId);
         synchronized (writeLock(projectDir)) {
             Long newest = newestWritten.get(projectId);
             if (droppable && newest != null && newest > seq) {
                 FLog.d(TAG, "Dropped a queued save that a later one overtook: " + projectId);
-                return false;
+                return Written.NO;
             }
-            boolean ok = writeProjectJsonLocked(projectId, projectDir, json);
-            if (ok) {
-                if (newest == null || newest < seq) newestWritten.put(projectId, seq);
-                seenOnDisk.put(projectId, DiskStamp.of(new File(projectDir, PROJECT_FILE)));
+            File file = new File(projectDir, PROJECT_FILE);
+            if (json == null) json = gson.toJson(tree);
+            Said mine = tree == null ? null : new Said(null, json);
+            boolean same = mine != null && onDiskAlready(projectId, file, tree, mine);
+            if (same) {
+                backUpOnce(projectDir, file);
+                LastLooked.put(context, projectId, System.currentTimeMillis());
+                // The folder's copy may still be owed from before: every save asks for it.
+                com.fadcam.joyfolder.studio.StudioMirror.onProjectSaved(context, projectId);
+            }
+            boolean ok = same || writeProjectJsonLocked(projectId, projectDir, json);
+            if (ok) writeFailed.remove(projectId);
+            else writeFailed.add(projectId);
+            if (ok && (newest == null || newest < seq)) newestWritten.put(projectId, seq);
+            if (ok && !same) {
+                long[] stamp = DiskStamp.of(file);
+                seenOnDisk.put(projectId, stamp);
+                if (mine != null) saidOnDisk.put(projectId, mine.at(stamp));
+                else saidOnDisk.remove(projectId);
             }
             SaveWatcher w = saveWatcher;
             if (w != null) w.saved(projectId, ok);
-            return ok;
+            return same ? Written.SAME : ok ? Written.YES : Written.NO;
         }
     }
 
@@ -937,7 +1044,8 @@ public class ProjectStorage {
             if (s != null) result.add(s);
         }
 
-        result.sort((a, b) -> Long.compare(b.lastModified, a.lastModified));
+        for (int i = 0; i < result.size(); i++) result.set(i, result.get(i).lookedAt(LastLooked.get(context, result.get(i).id)));
+        result.sort((a, b) -> Long.compare(b.usedAt, a.usedAt));
         return result;
     }
 
@@ -1032,6 +1140,7 @@ public class ProjectStorage {
         // Delete everything in the directory, subfolders included (assets/, media/, backups/…).
         // Deleting only the top-level files left every subfolder, and the media in it, on disk forever.
         boolean gone = deleteTree(dir);
+        LastLooked.forget(context, projectId);
         if (gone) FLog.i(TAG, "Project deleted: " + projectId);
         return gone;
     }
@@ -1915,6 +2024,8 @@ public class ProjectStorage {
             if (clip.isOverlayAudioEnabled()) {
                 clipJson.addProperty("overlayAudioEnabled", true);
             }
+            // Added at the film's very end (AddedAtEnd). Only when true, as above.
+            if (clip.isHoldsFilm()) clipJson.addProperty("holdsFilm", true);
             // Per-clip voice-chain opt-in. Omit-at-default (absent => false), so projects
             // saved before it stay byte-identical.
             if (clip.isVoiceFxEnabled()) {
@@ -2496,6 +2607,7 @@ public class ProjectStorage {
         if (hasValue(clipObj, "overlayAudioEnabled")) {
             clip.setOverlayAudioEnabled(clipObj.get("overlayAudioEnabled").getAsBoolean());
         }
+        if (hasValue(clipObj, "holdsFilm")) clip.setHoldsFilm(clipObj.get("holdsFilm").getAsBoolean());
         // Per-clip voice-chain opt-in — tolerant absence = false.
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());
@@ -4620,6 +4732,8 @@ public class ProjectStorage {
     public static class ProjectSummary {
         @NonNull public final String id, name;
         public final long createdAt, lastModified;
+        /** When it was last in hand on this phone, worked on or only looked at: what the lists go by. */
+        public final long usedAt;
         /** The film's first clip. */
         @Nullable public final String videoUri;
         /**
@@ -4635,12 +4749,24 @@ public class ProjectStorage {
 
         public ProjectSummary(@NonNull String id, @NonNull String name, long createdAt, long lastModified,
                               @Nullable String videoUri, @Nullable String coverUri) {
+            this(id, name, createdAt, lastModified, lastModified, videoUri, coverUri);
+        }
+
+        private ProjectSummary(@NonNull String id, @NonNull String name, long createdAt, long lastModified, long usedAt,
+                               @Nullable String videoUri, @Nullable String coverUri) {
+            this.usedAt = usedAt;
             this.id = id;
             this.name = name;
             this.createdAt = createdAt;
             this.lastModified = lastModified;
             this.videoUri = videoUri;
             this.coverUri = coverUri;
+        }
+
+        /** The same, last looked at then; a look from before its last change says nothing. */
+        @NonNull
+        public ProjectSummary lookedAt(long at) {
+            return at <= usedAt ? this : new ProjectSummary(id, name, createdAt, lastModified, at, videoUri, coverUri);
         }
     }
 }

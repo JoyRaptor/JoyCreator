@@ -23,13 +23,15 @@ import java.util.TreeMap;
  */
 @RunWith(AndroidJUnit4.class)
 public final class SoundWalkLateSoundPreviewTest {
-    @Test public void preview() throws Exception {
-        SoundWalkRig w = new SoundWalkRig("latesound-preview");
+    @Test public void preview() throws Exception { played("latesound-preview", 1, 2); }
+
+    /** So many plays take more than the quarter of an hour that a class has: the last way is {@link SoundWalkLateAfterPreviewTest}'s. */
+    static void played(String walk, int... ways) throws Exception {
+        SoundWalkRig w = new SoundWalkRig(walk);
         Uri hum = address(w, film(w, "hum"), false), whole = address(w, film(w, "late-0"), false);
-        for (int i = 1; i < WAYS.length; i++) {
-            int way = i;
+        for (int way : ways) {
             long length = way == 1 ? 17_000 : way == 3 ? 23_000 : 20_000;
-            w.step("the preview, " + WAYS[i], () -> {
+            w.step("the preview, " + WAYS[way], () -> {
                 TreeMap<Integer, Double> right = SoundWalkPlayerEar.played(w, project(w, 1, way(way, whole, hum)), length);
                 int all = way == 3 ? 19 : 16;
                 w.check(right.size() == all, "preview, in time, " + WAYS[way] + ": " + right.size() + " of " + all + " clicks");

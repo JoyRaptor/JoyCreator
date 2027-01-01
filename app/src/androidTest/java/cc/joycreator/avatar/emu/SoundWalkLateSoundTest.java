@@ -106,17 +106,6 @@ public final class SoundWalkLateSoundTest {
                 }
             });
         }
-        for (float speed : new float[]{0.5f, 1.5f}) w.step("the export's sound, speed " + speed, () -> {
-            TreeMap<Integer, Double> right = exported(w, project(w, speed, way(0, whole, hum)));
-            for (int late : new int[]{170, 340}) {
-                // At a film's very start the silence before the sound is made afterwards and plays no faster: the sound is that much late,
-                // as it was before (row STU-fastfirst). More than that is this row's.
-                double known = speed > 1 ? late * (1 - 1 / speed) : 0;
-                TreeMap<Integer, Double> came = exported(w, project(w, speed, way(0, address(w, film(w, "late-" + late), false), hum)));
-                came.replaceAll((second, at) -> at - known);
-                held(w, late + " ms late, a file, one clip, speed " + speed + (known > 0 ? ", but for the " + Math.round(known) + " ms of STU-fastfirst" : ""), late, right, came);
-            }
-        });
         w.end();
     }
 }

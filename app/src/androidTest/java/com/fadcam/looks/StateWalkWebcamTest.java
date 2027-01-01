@@ -92,7 +92,7 @@ public final class StateWalkWebcamTest {
 
     /** @param closed the film closed up; else its words are jumped over and the timeline is as long as it was */
     private void look(String when, boolean closed) {
-        for (long m : MOMENTS) h.look.step(when + "-preview-" + m, () -> inStep(when + " at " + m, h.preview(closed ? m - before(m) : m, when + "-" + m)));
+        for (long m : MOMENTS) h.look.step(when + "-preview-" + m, () -> inStep(when + " at " + m, f.preview(when + "-" + m, 3, closed ? m - before(m) : m)));
     }
 
     private void film(String film) throws Exception {

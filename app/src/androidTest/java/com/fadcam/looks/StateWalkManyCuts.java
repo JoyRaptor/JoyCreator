@@ -35,12 +35,13 @@ import java.util.Collections;
  * 0-4000, film B 4000-7000; a title, a sound and a bookmark lie late over A, a second title over B. Each stays on the word it was put
  * on, in the preview and in the film, and one Undo brings all back. By hand the words are struck out in the transcript: a jump, so the
  * timeline keeps its length and the film skips them. By Joybot they are cut out for good, with Studio open; once only one of them, in
- * the middle. There a title also lies over the last cut: it begins and ends on its words, as the same cut by hand (Clean) has it.
+ * the middle. There a title also lies over the last three cuts: it begins and ends on its words, as the same cut by hand (Clean) has it. (That cut
+ * leaves nothing shorter than a second, or than it was: so this one is long enough to be over a second afterwards.)
  *
  * <p>Each walk exports a film, which takes an emulator minutes, and a class has 15 of them: so three classes walk it.</p>
  */
 abstract class StateWalkManyCuts {
-    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, NEXT = 4500, GONE = 1000, OVER = 2100, OVER_END = 2900;
+    private static final int TITLE = 3000, SOUND = 3200, MARK = 3400, NEXT = 4500, GONE = 1000, OVER = 1050, OVER_END = 2900;
 
     private StateWalkMaskHand h;
     private StateWalkFilmHand f;
@@ -126,8 +127,10 @@ abstract class StateWalkManyCuts {
         onTheirWords("as made", 0);
     }
 
-    /** The title over the last cut: {@code before} ms were cut before it, {@code all} up to its end. */
-    private void over(String when, long before, long all) {
+    /** The title over the last cuts, which begins and ends between two of them. */
+    private void over(String when, long[][] cuts) {
+        long before = 0, all = 0;
+        for (long[] c : cuts) { if (c[1] <= OVER) before += c[1] - c[0]; if (c[1] <= OVER_END) all += c[1] - c[0]; }
         long[] is = new long[2];
         Look.main(() -> { is[0] = h.item("over").getStartMs(); is[1] = h.item("over").getEndMs(); });
         String told = when + ": the title over the cut is off its first word by " + (is[0] - OVER + before) + " ms and off its last by " + (is[1] - OVER_END + all) + " ms";
@@ -136,13 +139,13 @@ abstract class StateWalkManyCuts {
     }
 
     final void joybot(String walk, boolean beginning, long[][] cuts) throws Exception {
-        final long GONE = gone(cuts), last = cuts[cuts.length - 1][1] - cuts[cuts.length - 1][0];
+        final long GONE = gone(cuts);
         try (StateWalkMaskHand hand = new StateWalkMaskHand(walk)) {
             h = hand;
             f = new StateWalkFilmHand(h);
             over = true;
             open(walk, beginning);
-            over("as made", 0, 0);
+            over("as made", new long[0][]);
             Look.sleep(4000);                                        // what came before is saved by the clock
             Bitmap word = f.preview("0-title", 1, TITLE + 200), next = f.preview("0-next", 1, NEXT + 200);
             int before = h.steps();
@@ -164,7 +167,7 @@ abstract class StateWalkManyCuts {
                 if (Math.abs(all - (7000 - GONE)) > 2 || h.steps() != before + 1) throw new AssertionError(all + " ms, " + (h.steps() - before) + " steps; " + f.told());
             });
             h.look.step("2-all-on-their-words", () -> onTheirWords("cut by Joybot", GONE));
-            h.look.step("2-over-the-cut", () -> over("cut by Joybot", GONE - last, GONE));
+            h.look.step("2-over-the-cut", () -> over("cut by Joybot", cuts));
             long[] at = {TITLE + 200 - GONE, NEXT + 200 - GONE};
             Bitmap[] seen = f.previews("3-after", 1, at);
             h.look.step("3-the-same-pictures", () -> {
@@ -178,13 +181,13 @@ abstract class StateWalkManyCuts {
                 onTheirWords("undone", 0);
                 h.redoTo(before + 1);
                 onTheirWords("done again", GONE);
-                over("done again", GONE - last, GONE);
+                over("done again", cuts);
             });
             Look.sleep(4000);                                        // saved by the clock
             h.leaveAndReopen();
             h.look.step("6-saved-and-opened-again", () -> {
                 onTheirWords("opened again", GONE);
-                over("opened again", GONE - last, GONE);
+                over("opened again", cuts);
             });
             h.end();
         }

@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.Player;
 
+import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.BlendSound;
 import com.fadcam.ui.faditor.model.Clip;
@@ -17,6 +18,8 @@ import com.fadcam.ui.faditor.model.PreviewClock;
 import com.fadcam.ui.faditor.model.VolumeKeyframe;
 
 import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 /**
@@ -33,6 +36,14 @@ public final class BlendHeadSound {
     private static final long BETWEEN_JUMPS_MS = 700;
     /** A jump takes its time, and the film goes on meanwhile: it goes this far ahead and waits there for the film. */
     private static final long LEAD_MS = 150, MOST_LEAD_MS = 1200;
+    /** The playhead ticks twenty times a second: whether the clip was changed is not asked each time. */
+    private static final long LOOK_MS = 250;
+    /** Reads the films' openings: a long film's would hold up the picture on the main thread. */
+    private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "blend-sound-read");
+        t.setDaemon(true);
+        return t;
+    });
 
     @NonNull private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -41,6 +52,8 @@ public final class BlendHeadSound {
     @Nullable private AudioClip sound;
     /** What it was made for: another clip, or the same one changed, is made anew. */
     @Nullable private String madeFor;
+    @Nullable private Clip lookedAt;
+    private long lookedMs;
     private Supplier<Float> level = () -> 1f;
     private boolean playing;
     private long jumpedAt;
@@ -52,7 +65,8 @@ public final class BlendHeadSound {
     public BlendHeadSound(@NonNull Context context) { this.context = context; }
 
     /**
-     * Has it ready to play. Cheap when it is already.
+     * Has it ready to play. Cheap when it is already. The file is read on another thread: until that is through there is no second
+     * sound, and the picture does not wait for it.
      *
      * @param startMs where {@code next} starts on the timeline
      * @param level   0 while the clip or its lane is muted, else the film's sound-group volume
@@ -60,15 +74,34 @@ public final class BlendHeadSound {
     public void ready(@NonNull Clip next, long blendMs, long startMs, @NonNull Uri film, boolean voiceBypassed,
                       @NonNull Supplier<Float> level) {
         this.level = level;
+        long now = SystemClock.uptimeMillis();
+        if (next == lookedAt && now - lookedMs < LOOK_MS) return;
+        lookedAt = next;
+        lookedMs = now;
+        long beganNs = System.nanoTime();
         String clean = next.getCleanSoundFile();
         Uri file = clean != null && new File(clean).isFile() ? Uri.fromFile(new File(clean)) : film;
         String key = key(next, blendMs, startMs, file, voiceBypassed);
+        long keyUs = (System.nanoTime() - beganNs) / 1000;
         if (key.equals(madeFor)) return;
         release();
+        lookedAt = next;
         madeFor = key;
         sound = BlendSound.headSound(next, blendMs, startMs, file);
-        player = new AudioClipPreviewPlayer(context, sound, -1, voiceBypassed, sound.isVoiceFxEnabled(), () -> this.level.get());
-        player.prepareAsync();
+        AudioClipPreviewPlayer made = new AudioClipPreviewPlayer(context, sound, -1, voiceBypassed, sound.isVoiceFxEnabled(), () -> this.level.get());
+        player = made;
+        READER.execute(() -> {
+            long readNs = System.nanoTime();
+            made.readSource();
+            long readMs = (System.nanoTime() - readNs) / 1_000_000;
+            main.post(() -> {
+                if (player != made || !made.foundSound()) return;   // let go meanwhile, or nothing to hear
+                long makeNs = System.nanoTime();
+                made.prepareAsync();
+                FLog.i("PreviewTiming", "blend-sound read=" + readMs + " ms on its own thread, made=" + (System.nanoTime() - makeNs) / 1000
+                        + " us and looked=" + keyUs + " us on the main thread");
+            });
+        });
     }
 
     /** Whether there is a second sound to hear under the transition, now. */
@@ -118,6 +151,7 @@ public final class BlendHeadSound {
             begin();
         }
     }
+
     private void begin() {
         waitsAt = -1;
         if (player == null) return;
@@ -138,6 +172,7 @@ public final class BlendHeadSound {
         waitsAt = -1;
         main.removeCallbacks(begin);
         madeFor = null;
+        lookedAt = null;
         sound = null;
         if (player != null) player.release();
         player = null;

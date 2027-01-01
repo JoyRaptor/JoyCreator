@@ -138,19 +138,24 @@ public final class StateWalkTitleUndoTest {
      * As it was seen (run 53112554219): small capitals and another font given to the title while its drawer is open, the words typed, Undo
      * touched, and the title not on the screen 2.5 s later. Each step is looked at both ways, as the screen and as the preview alone.
      */
-    @Test public void asItWasSeen() throws Exception {
-        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-undo-seen")) {
+    @Test public void asItWasSeen() throws Exception { seenCase("seen", true); }
+
+    /** The other font alone. */
+    @Test public void theFontAlone() throws Exception { seenCase("font", false); }
+
+    private static void seenCase(String as, boolean smallCapitals) throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-title-undo-" + as)) {
             StateWalkTitleHand t = new StateWalkTitleHand(h);
-            FaditorProject p = StateWalkTitleHand.films("title undo seen", 0.86f, 0.18f, 500, 5500);
+            FaditorProject p = StateWalkTitleHand.films("title undo " + as, 0.86f, 0.18f, 500, 5500);
             t.f.ownFilms();
             h.open(p);
             TextOverlayItem o = t.addTitle(500, "Hill lane");
             h.playhead(AT);
             t.drawer(o, 0.5f, 0.5f, "Text");
-            Look.main(() -> { o.setTextCase(TextOverlayItem.CASE_SMALL_CAPS); o.setFontFamily("serif"); });
+            Look.main(() -> { if (smallCapitals) o.setTextCase(TextOverlayItem.CASE_SMALL_CAPS); o.setFontFamily("serif"); });
             Look.call(h.a, "refreshOverlayPreview");
             Look.sleep(1500);
-            stands(h, "1-small-capitals", seen(h, "1-small-capitals"));
+            stands(h, "1-in-its-font", seen(h, "1-in-its-font"));
             h.touchPicture(0.5f, 0.5f);
             Look.sleep(2500);
             Look.main(() -> { EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor"); e.setSelection(e.length()); });

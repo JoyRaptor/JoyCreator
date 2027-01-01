@@ -4,7 +4,8 @@
 # limit: 900
 . "$HERE_LIB/lib_owed.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
-door() { adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room "$@" >/dev/null; }
+# The phone's own shell splits words at spaces, and a film's name has spaces: every word goes over in quotes.
+door() { adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity -e room $(printf " '%s'" "$@")" >/dev/null; }
 words() { python3 - <<'END'
 import re
 s = open("/tmp/ui.xml", encoding="utf-8", errors="replace").read()
@@ -31,7 +32,7 @@ for n in 1 2 3 4 5; do
     name="Camera 2026-12-31 20.0$n"
     door library; settle 8; dump "before_$n"
     grep -qF "$name" /tmp/ui.xml && say "INFO $n has a card" || say "INFO $n has NO card in view"
-    tap_text "$name" >/dev/null 2>&1; settle 7; shot "tapped_$n"; dump "tapped_$n"
+    tap_text "=$name" >/dev/null 2>&1; settle 7; shot "tapped_$n"; dump "tapped_$n"
     say "INFO $n tapped: $(words)"
     adb shell input keyevent KEYCODE_BACK; settle 3
 done

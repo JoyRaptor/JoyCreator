@@ -1159,6 +1159,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);
                 return true;
             });
+            pipeline.setPicturesStoppedListener(() -> {
+                if (recordingState == ScreenRecordingState.STOPPING) return;        // it is closed in a moment anyway
+                com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_stopped);
+                backgroundHandler.post(this::stopDualStreamWebcam);
+            });
             pipeline.startRecording();
 
             // Tee the screen mic PCM into the webcam audio encoder (Decision 4).
@@ -1235,6 +1240,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
      * sibling DocumentFile in the same directory. Returns false on failure.
      */
     private boolean configureWebcamOutput(WebcamEncoderPipeline.Builder builder) {
+        webcamOutputFile = null;
+        webcamOutputUri = null;
         try {
             if (outputFile != null) {
                 String base = outputFile.getAbsolutePath();
@@ -1349,7 +1356,25 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             FLog.w(TAG, "Error stopping webcam pipeline", e);
         }
         closeWebcamPfd();
+        if (!pipeline.hasPictures()) removeEmptyWebcamFile();
         FLog.i(TAG, "Dual-stream webcam recording finalized");
+    }
+
+    /** CAP-webcamdies: only for a webcam film that never got one picture; it never moved on to a second file either. */
+    private void removeEmptyWebcamFile() {
+        File file = webcamOutputFile;
+        android.net.Uri uri = webcamOutputUri;
+        webcamOutputFile = null;
+        webcamOutputUri = null;
+        try {
+            if (file != null && file.exists() && !file.delete()) FLog.w(TAG, "The webcam's empty file stays");
+            if (uri != null) {
+                androidx.documentfile.provider.DocumentFile d = androidx.documentfile.provider.DocumentFile.fromSingleUri(this, uri);
+                if (d != null && d.exists()) d.delete();
+            }
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "The webcam's empty file stays", e);
+        }
     }
 
     private void closeWebcamPfd() {

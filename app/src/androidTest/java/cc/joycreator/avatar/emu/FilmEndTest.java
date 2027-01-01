@@ -99,7 +99,8 @@ public class FilmEndTest extends EdgeChecks {
         long[] ends = ends(f);
         check(Math.abs(Math.max(ends[0], ends[1]) - really) < 150, what + ": the film was made as meant, picture to " + ends[0] + " ms, sound to " + ends[1]);
         int last = lastPiece(f);
-        check(last == 1 == !what.contains("several"), "NOT TRIED unless this passes: the last piece holds " + last + " pictures");
+        // (with sound to the end the writers close the piece otherwise: that film was never read wrong, it is the one to compare with)
+        if (!what.contains("sound to the end")) check(last == 1 == !what.contains("several"), "NOT TRIED unless this passes: the last piece holds " + last + " pictures");
         check(Math.abs(real - really) < 150, what + ": Joy Creator reads " + real + " ms, really " + really);
         Log.i(Emu.TAG, "STANDIN " + what + ": Android's own reader says " + android + " ms, really " + really
                 + (Math.abs(android - really) <= 500 ? "" : ", WRONG") + "; FFprobe runs here: " + VideoLengths.ffprobeRuns());
@@ -207,12 +208,15 @@ public class FilmEndTest extends EdgeChecks {
             String id = keep(p);
             second(u -> u.equals(Uri.fromFile(silent)) ? 5000 : u.equals(Uri.fromFile(late)) ? 5200 : 0);
             List<String> said = listen();
+            whoSaves();
             FaditorEditorActivity a = editor(id);
             String says = app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()) == 0 ? "?"
                     : app.getString(app.getResources().getIdentifier("studio_film_end_many", "string", app.getPackageName()), "1, 3", "5 s");
             boolean told = until(60_000, () -> said.contains(says));
             boolean covered = (Boolean) get(a, "openingOverlayPending");
+            boolean seen = until(3000, FilmEndTest::stands);        // it grows in for 0.4 s
             shot("shorter-told");
+            check(seen, "the sentence stands on the screen, whole");
             check(!covered, "the opening's cover is gone when it says so");
             check(told, "it says: " + says + " (heard: " + said + ")");
             Timeline now = timeline(a);
@@ -302,6 +306,76 @@ public class FilmEndTest extends EdgeChecks {
             return call(a, "scheduleAutoSave");
         });
         return until(12_000, () -> new ProjectStorage(app).load(id).getTimeline().getTextOverlays().size() == had + 1);
+    }
+
+    /** The same kind of project with nothing too long in it: what its opening alone saves by the clock, to compare with. Told in the log, not checked. */
+    @Test public void hOpenedOnly() {
+        step("opened only", () -> {
+            File silent = film(true, 50, 0, 0, 0), late = film(true, 50, 0, 5.2, 3.5);
+            FaditorProject p = new FaditorProject("TEST film end opened only");
+            Timeline t = p.getTimeline();
+            t.addClip(new Clip(Uri.fromFile(silent), 5000));
+            TextOverlayItem title = new TextOverlayItem("past the end", 0xFFFFFFFF, 0.5f, 0.5f, 0.08f, 0f);
+            title.setTimeRange(3500, 6000);
+            t.addTextOverlay(title);
+            AudioClip sound = new AudioClip(Uri.fromFile(late), 5200);
+            sound.setOffsetMs(3600);
+            sound.setLayerId("audio");
+            t.addAudioClip(sound, false);
+            String id = keep(p);
+            long was = new File(st.projectDir(id), "project.json").lastModified();
+            whoSaves();
+            FaditorEditorActivity a = editor(id);
+            Emu.sleep(8000);
+            Log.i(Emu.TAG, "OPENED ONLY: saved by itself: " + (new File(st.projectDir(id), "project.json").lastModified() != was));
+            close(a);
+        });
+    }
+
+    /** From the next editor on, the log says who asks for the save by the clock. */
+    private void whoSaves() {
+        android.app.Application all = (android.app.Application) app.getApplicationContext();
+        all.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityPreCreated(android.app.Activity a, android.os.Bundle b) {
+                if (!(a instanceof FaditorEditorActivity)) return;
+                all.unregisterActivityLifecycleCallbacks(this);
+                try {
+                    Object save = get(a, "autoSaveRunnable");
+                    java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("autoSaveHandler");
+                    f.setAccessible(true);
+                    f.set(a, new android.os.Handler(android.os.Looper.getMainLooper()) {
+                        @Override public boolean sendMessageAtTime(android.os.Message m, long at) {
+                            if (m.getCallback() == save) Log.i(Emu.TAG, "WHO SAVES", new Throwable());
+                            return super.sendMessageAtTime(m, at);
+                        }
+                    });
+                } catch (Exception e) {
+                    Log.w(Emu.TAG, "WHO SAVES: not known", e);
+                }
+            }
+            @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityStarted(android.app.Activity a) { }
+            @Override public void onActivityResumed(android.app.Activity a) { }
+            @Override public void onActivityPaused(android.app.Activity a) { }
+            @Override public void onActivityStopped(android.app.Activity a) { }
+            @Override public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityDestroyed(android.app.Activity a) { }
+        });
+    }
+
+    /** The banner's card is whole on the screen, and not see-through any more. */
+    private static boolean stands() {
+        try {
+            return ui(() -> {
+                android.view.ViewGroup g = com.fadcam.ui.dialogkit.JoyBanner.showing();
+                if (g == null || g.getChildCount() == 0) return false;
+                android.view.View card = g.getChildAt(0);
+                android.graphics.Rect r = new android.graphics.Rect();
+                return card.isShown() && card.getAlpha() > .98f && card.getGlobalVisibleRect(r) && r.height() >= card.getHeight() * .9f && r.width() >= card.getWidth() * .9f;
+            });
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static long starts(Timeline t) { return t.getTextOverlays().get(0).getStartMs(); }

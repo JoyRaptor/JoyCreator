@@ -120,7 +120,9 @@ public final class PressWaitsTest extends LeftAndBackCase {
         choose.setAccessible(true);
         java.io.File out = new java.io.File(rig.app.getFilesDir(), "avatar-emu/folder");
         out.mkdirs();
+        picker(true);           // the walk switches it off
         choose.invoke(null, rig.app, out, new StringBuilder());
+        picker(false);
         android.net.Uri tree = com.fadcam.joyfolder.android.JoyFolderHome.treeUri(rig.app);
         prefs.setCustomStorageUri(String.valueOf(tree));
         androidx.documentfile.provider.DocumentFile root = androidx.documentfile.provider.DocumentFile.fromTreeUri(rig.app, tree);

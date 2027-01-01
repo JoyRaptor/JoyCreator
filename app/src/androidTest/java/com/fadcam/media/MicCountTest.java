@@ -26,6 +26,9 @@ import java.util.Locale;
  * CAP-screensound: nobody reads the microphone for a while, so it throws sound away. Does Android's count of samples go on for what
  * it threw away? And does the app's own clock put the sound after it in its right place? Nothing is recorded, only numbers are
  * kept (log tag MicCount).
+ *
+ * <p>ON A REAL PHONE ONLY WITH THE OWNER THERE: it opens the real microphone in the owner's room. So never from a phone queue, and
+ * it skips itself on a phone unless it is given {@code ownerIsThere=true}.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public class MicCountTest {
@@ -49,7 +52,10 @@ public class MicCountTest {
     @Test public void whatIsThrownAway() {
         Instrumentation ins = InstrumentationRegistry.getInstrumentation();
         android.content.Context app = ins.getTargetContext();
-        if (Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish")) {
+        boolean emulator = Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish");
+        Assume.assumeTrue("SKIPPED: a real phone's microphone is opened only with its owner there",
+                emulator || "true".equals(InstrumentationRegistry.getArguments().getString("ownerIsThere")));
+        if (emulator) {
             ins.getUiAutomation().grantRuntimePermission(app.getPackageName(), android.Manifest.permission.RECORD_AUDIO);
         }
         Assume.assumeTrue("SKIPPED: the app may not hear the microphone",

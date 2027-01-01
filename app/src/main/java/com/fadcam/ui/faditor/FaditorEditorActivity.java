@@ -36982,24 +36982,40 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
 
+    /** Whether the composite had a picture on the screen when it last told its set. */
+    private boolean compositeWasUp;
+
     /**
-     * What the composite takes is hidden here at once. What it gives back it still shows until its next frame, so its own view
-     * waits for that one: a title changed in its open drawer stood there twice, the old words under the new (STU-casedouble).
+     * What the composite gives back it still shows until its next frame, so its own view waits for that one: a title changed in its
+     * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes is hidden here at once; only in a
+     * project nobody has changed since it opened are both drawings surely the same, and there its own view stays until the composite
+     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). Not for the
+     * composite's very first frame, which is on the screen already when it tells.
      */
     private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
                                   @NonNull java.util.Set<String> ids) {
-        boolean told = compositeOverlays.equals(ids);
+        boolean told = compositeOverlays.equals(ids), up = composite.isPresented(), first = up && !compositeWasUp;
         compositeOverlays = new java.util.HashSet<>(ids);
-        if (!composite.isPresented() || ids.containsAll(hiddenOverlays)) {
+        compositeWasUp = up;
+        boolean same = !undoManager.hasChangedSinceOpen() && (objectDrawer == null || !objectDrawer.isShowing());
+        if (!up || first || !same && ids.containsAll(hiddenOverlays)) {
+            composite.whenTaken(null);
             hideOverlays(ids);
             return;
         }
         if (told) return;       // on its way
-        java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
-        both.addAll(ids);
-        hideOverlays(both);
+        if (!same) {
+            java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
+            both.addAll(ids);
+            hideOverlays(both);
+        }
         // The composite is given its new plan later in this same turn: that plan's first frame is the one to wait for.
-        composite.whenDrawn(() -> hideOverlays(compositeOverlays));
+        composite.whenDrawn(() -> {
+            java.util.Set<String> still = new java.util.HashSet<>(hiddenOverlays);
+            still.retainAll(compositeOverlays);
+            hideOverlays(still);
+        });
+        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays));
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */

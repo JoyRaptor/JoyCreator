@@ -204,6 +204,9 @@ ICONS.update({
 })
 
 # Where the rooms already have the picture, that one is used again, letter for letter.
+# ic_close is a back arrow in every place that shows it, so it stays one.
+ICONS['ic_close'] = chev(180)
+
 OURS = {
     'ic_settings': 'ic_nav_setup', 'ic_home': 'ic_room_lobby', 'ic_speed_24': 'ic_fx_speed',
     'ic_broadcast_on_personal_24': 'ic_nav_remote', 'ic_notification_icon': 'ic_room_capture',

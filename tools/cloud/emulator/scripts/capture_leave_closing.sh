@@ -43,7 +43,12 @@ def inside(f):
         out[k] = (len(t), max(t) if t else 0.0)
     bad = subprocess.run(["ffmpeg", "-v", "error", "-i", "/tmp/film.mp4", "-f", "null", "-"], capture_output=True, text=True).stderr
     return out, len([l for l in bad.split("\n") if l and "non monoton" not in l and "Last message" not in l])
-def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=False):
+def case(name, *a, **k):
+    for go in range(3):         # the emulator's own camera sometimes gives no picture for ten seconds and then fails
+        if filmed(name, *a, **k): return
+        j.say("INFO", "%s: the take did not begin, try %d of 3; nothing was tried in it" % (name, go + 1))
+    j.check(False, name + ": no take began, this case shows nothing")
+def filmed(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=False):
     print("######## " + name, flush=True)
     j.sh("am force-stop " + j.PKG); time.sleep(2)
     j.sh("mkdir -p %s; touch %s/TEST_mark" % (FILES, FILES)); time.sleep(1); j.sh("logcat -c")
@@ -51,20 +56,25 @@ def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=Fal
     for go in range(2):         # a slow emulator may take half a minute to open the probe's door
         door("slow-storage", "--ei ms %d" % max(ms, 1), "" if after is None else "--ei after_ms %d" % after)
         if wait("field: ok slow-storage", 40): break
-    else: return j.check(False, name + ": the probe did not answer, nothing was tried")
+    else: return False
     time.sleep(1)
     rec = capture()
-    if not rec: return j.check(False, name + ": the Record button is not there")
+    if not rec: return False
     j.tap_xy(rec.cx, rec.cy)
-    if not wait("first picture drawn into the film", 40): return j.check(False, name + ": the film did not begin, nothing was tried")
+    if not wait("first picture drawn into the film", 40): return False
     time.sleep(secs)
+    if "stopRecording sequence initiated" in log(): return False        # it ended by itself: a press now would begin another one
     j.tap_xy(rec.cx, rec.cy)
-    if not j.check(wait("stopRecording sequence initiated", 15), name + ": the take was stopped"): return
+    if not j.check(wait("stopRecording sequence initiated", 15), name + ": the take was stopped"): return True
     time.sleep(2); before = adj()
     if leave: j.key("KEYCODE_SLEEP" if dark else "KEYCODE_HOME"); time.sleep(3)
     j.say("INFO", "%s: Android's number for the app, Capture on screen %s, %s later %s (900 and more: first to go); recorder's service there: %s"
           % (name, before, "dark" if dark else "left" if leave else "still there,", adj(), service()))
-    if dark: j.check("FadCam:RecordingService" in j.sh("dumpsys power"), name + ": the phone is kept awake while the film closes")
+    if dark:
+        closing = "Muxer released and file closed" not in log()
+        awake = "FadCam:RecordingService" in j.sh("dumpsys power")
+        j.check(closing, name + ": the film is still being closed when the phone is asked whether it is kept awake")
+        j.check(awake, name + ": the phone is kept awake while the film closes")
     drained = wait("FINAL RECORDING STATS", 40)
     time.sleep(2); l = log()
     m = re.findall(r"Video: (\d+) samples, last pts=([0-9.]+)s", l); a = re.findall(r"Audio: (\d+) samples, last pts=([0-9.]+)s", l)
@@ -94,6 +104,7 @@ def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=Fal
         j.shot(name + "_opened_again")
         j.say("INFO", "%s: opened again: the person is told: %s" % (name, told))
         j.check(len(films()) > 0, name + ": the film is still there after the next start")
+    return True
 time.sleep(1)
 capture(); door("begin", "--es what plain", "--es recorder old"); time.sleep(4)
 j.say("INFO", "the probe: " + " / ".join(re.findall(r"field: (.*)", log())[-3:]))

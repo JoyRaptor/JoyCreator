@@ -33,3 +33,4 @@ joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/brush/imports/AbrRe
 joybrush-android/src/test/kotlin/cc/joycreator/joybrush/android/library/TwoPhonesTest.kt | 2 tests | Windows does not rename onto a file that is there | runs: Linux does
 tools/jvm-harness/run-latefilm.sh | the whole suite | no ffmpeg on this machine | runs: tools/cloud/run-tests.sh installs ffmpeg before the Studio list (not run if that fails)
 tools/jvm-harness/run-latefilm.sh | the whole suite | no built Media3 on this machine | not checked: whether the cloud has the patched Media3 built when the Studio list runs
+tools/jvm-harness/run-gifnote.sh | an older app opening the same project | GIFNOTE_BASE is not set | NEVER runs: it needs the older commits, which the GitHub checkout does not have; by hand: GIFNOTE_BASE=<git rev>

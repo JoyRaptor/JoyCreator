@@ -454,6 +454,66 @@ public class FilmEndTest extends EdgeChecks {
         });
     }
 
+    /** A film of an hour, opened when nothing is known of it (as after an update that measures anew) and once more: how long the reading takes is in the app's own line "Index scanned"; here, how long the screen stood still. */
+    @Test public void jAnHourMeasuredAnew() {
+        step("an hour", () -> {
+            File f = hour();
+            FaditorProject p = new FaditorProject("TEST film end an hour");
+            p.getTimeline().addClip(new Clip(Uri.fromFile(f), 3_600_000));
+            String id = keep(p);
+            Log.i(Emu.TAG, "HOUR: " + f.length() / 1024 + " KB");
+            for (int visit = 1; visit <= 2; visit++) {
+                long[] most = {0, android.os.SystemClock.uptimeMillis()};
+                android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+                Runnable[] beat = new Runnable[1];
+                beat[0] = () -> {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    most[0] = Math.max(most[0], now - most[1]);
+                    most[1] = now;
+                    main.postDelayed(beat[0], 20);
+                };
+                main.post(beat[0]);
+                FaditorEditorActivity a = editor(id);
+                Emu.sleep(10_000);
+                main.removeCallbacks(beat[0]);
+                Log.i(Emu.TAG, "HOUR: opening " + visit + ", the longest the screen stood still, the opening and 10 s after it: " + most[0] + " ms");
+                check(timeline(a).getClip(0).getOutPointMs() == 3_600_000, "opening " + visit + ": the clip stays whole: " + timeline(a).getClip(0).getOutPointMs());
+                close(a);
+            }
+            long started = android.os.SystemClock.elapsedRealtime(), real = RealFilmLength.of(app, f, Uri.fromFile(f));
+            check(Math.abs(real - 3_600_000) < 300, "it is measured right: " + real + " ms, now in " + (android.os.SystemClock.elapsedRealtime() - started) + " ms");
+        });
+    }
+
+    /** The first 2.5 s of picture and a second of sound, over and over. */
+    private File hour() throws Exception {
+        File f = new File(app.getFilesDir(), "TEST-film-end-" + files.size() + "-hour.mp4");
+        files.add(f);
+        noCopy(f);
+        OldRecorder.set(app, false);
+        FilmFile film = FilmFile.at(f.getPath(), new FileLine());
+        int sound = film.addTrack(soundIs), picture = film.addTrack(pictureIs);
+        film.start();
+        long k = 0;
+        for (int i = 0; i < 3600 * FPS; i++) {
+            long us = i * 1_000_000L / FPS;
+            for (long at; (at = k * 1024 * 1_000_000L / RATE) <= us; k++) write(film, sound, at(sounds.get((int) (k % 47) + 2), at));
+            write(film, picture, at(pictures.get(i % KEY), us));
+        }
+        film.stop();
+        film.release();
+        f.setLastModified(System.currentTimeMillis() - 600_000);
+        return f;
+    }
+
+    private static Sample at(Sample s, long us) {
+        Sample x = new Sample();
+        x.us = us;
+        x.flags = s.flags;
+        x.data = s.data;
+        return x;
+    }
+
     /** Both clips cut by the fault, one of the first film trimmed by hand, and a last one with a title and a sound; a sound stands right after the first cut. */
     private FaditorProject cut(File take, long wrong, File other, long wrong2) {
         FaditorProject p = new FaditorProject("TEST film end back");

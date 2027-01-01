@@ -28,6 +28,7 @@ mod pair;
 mod remote;
 mod dropping;
 mod explore;
+mod filesfar;
 mod feel;
 mod lockfar;
 mod facts;
@@ -156,6 +157,13 @@ impl Engine {
     pub fn send_as_is(&self, to: [u8; 32], m: &joyportal_contract::Message) -> bool {
         let talk = self.inner.talk_for(joyportal_contract::DeviceId(to), m);
         talk.is_some_and(|t| t.send(m).is_ok())
+    }
+
+    /// For tests only: every connection breaks off, as when the Wi-Fi goes. New ones are made by themselves.
+    #[doc(hidden)]
+    pub fn cut_lines(&self) {
+        let talks = self.inner.state().talks.clone();
+        talks.iter().for_each(|t| t.link().close());
     }
 
     /// For tests only: a statement signed by this device, whatever it says.

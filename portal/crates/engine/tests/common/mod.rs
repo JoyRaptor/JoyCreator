@@ -94,7 +94,16 @@ struct Bin(PathBuf);
 
 impl joyportal_engine::FileShell for Bin {
     fn bin(&self, path: &std::path::Path) -> std::io::Result<Option<String>> {
-        std::fs::rename(path, self.0.join(path.file_name().unwrap())).map(|()| None)
+        let name = path.file_name().unwrap();
+        // A bin of this name gives back what it took.
+        let token = self.0.ends_with("gives-back").then(|| name.to_string_lossy().into_owned());
+        std::fs::rename(path, self.0.join(name)).map(|()| token)
+    }
+    fn unbin(&self, token: &str, was: &std::path::Path) -> std::io::Result<()> {
+        if was.exists() {
+            return Err(std::io::ErrorKind::AlreadyExists.into());
+        }
+        std::fs::rename(self.0.join(token), was)
     }
     fn shortcut(&self, target: &std::path::Path, dir: &std::path::Path) -> std::io::Result<PathBuf> {
         let at = dir.join(format!("{} - Shortcut.lnk", target.file_name().unwrap().to_string_lossy()));

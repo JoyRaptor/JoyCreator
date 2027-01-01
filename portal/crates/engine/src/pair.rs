@@ -122,6 +122,11 @@ fn end(inner: &Inner) {
     }
 }
 
+/// Whether we are joining this device. That begins before our desk knows of it: the connection is made first.
+pub(crate) fn joins(inner: &Inner, peer: DeviceId) -> bool {
+    inner.state().pairing.joining == Some(peer)
+}
+
 /// A conversation ended.
 pub(crate) fn closed(inner: &Arc<Inner>, peer: DeviceId) {
     if inner.talks(peer).is_empty() {

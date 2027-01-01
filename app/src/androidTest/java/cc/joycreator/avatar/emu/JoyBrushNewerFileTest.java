@@ -99,7 +99,7 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         String said = "";
         try {
             DrawingLayers.write(app, drawing, layers);
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (Exception e) {
             said = String.valueOf(e.getMessage());
         }
         check(said.startsWith(WORDS), "a room that asks for its layers hears the same: " + said);

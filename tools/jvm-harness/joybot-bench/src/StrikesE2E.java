@@ -103,24 +103,24 @@ final class StrikesE2E {
         TroubleE2E.fixture = JoybotBench.read(new File(JoybotBench.HOME, "fixtures/studio-basic.project.json"));
         for (boolean voice : new boolean[]{false, true}) {
             String on = voice ? " in a sound" : " in a film clip", p = spoken(voice);
-            // By hand: from 70 ms before a struck word to 50 ms after it, those that touch in one.
+            // By hand: from 70 ms before a struck word to 50 ms after it, at most half way to a word that stays; those that touch in one.
             TroubleE2E.Told t = EffectsE2E.ask(p, "strike old house", "strike_words", "{\"words\":\"old house\"}");
-            is("old house struck" + on, cuts(p, voice), "730-2050 3000-3300");
+            is("old house struck" + on, cuts(p, voice), "800-2050 3000-3300");
             TroubleE2E.check("old house struck" + on + ": one Undo takes it back", t.undone() && cuts(p, voice).equals("3000-3300"), cuts(p, voice));
             t = EffectsE2E.ask(p, "strike every the", "strike_words", "{\"words\":\"the\",\"each\":true}");
-            is("every the struck" + on, cuts(p, voice), "430-850 2430-2750 3000-3300");
+            is("every the struck" + on, cuts(p, voice), "500-800 2450-2750 3000-3300");
             t = EffectsE2E.ask(p, "bring the second the back", "strike_words", "{\"words\":\"the\",\"which\":2,\"restore\":true}");
-            is("one of them brought back" + on, cuts(p, voice), "430-850 3000-3300");
+            is("one of them brought back" + on, cuts(p, voice), "500-800 3000-3300");
             t = EffectsE2E.ask(p, "bring the back", "strike_words", "{\"words\":\"the\",\"restore\":true}");
             is("all brought back" + on, cuts(p, voice), "3000-3300");
         }
         // "Cut the ums" cuts them as the same words struck by hand: 70 ms before and 50 ms after each stayed to be heard.
         String ums = spoken(false);
-        TroubleE2E.Told u = umsIn(ums, "the um cut", "2030-2450 3000-3300", "1 filler word");
+        TroubleE2E.Told u = umsIn(ums, "the um cut", "2050-2450 3000-3300", "1 filler word");
         TroubleE2E.check("the um cut: one Undo takes it back", u.undone() && cuts(ums, false).equals("3000-3300"), cuts(ums, false));
-        ums("an um right against a kept word", 1f, words(w("go", 0, 400), w("um", 500, 700), w("on", 700, 1100)), "430-750", "1 filler word");
-        ums("two ums side by side", 1f, words(w("go", 0, 400), w("um", 500, 700), w("uh", 700, 900), w("on", 1200, 1500)), "430-950", "2 filler words");
-        ums("two ums with a crumb between", 1f, words(w("go", 0, 400), w("um", 500, 700), w("uh", 880, 1000), w("on", 1200, 1500)), "430-1050", "2 filler words");
+        ums("an um right against a kept word", 1f, words(w("go", 0, 400), w("um", 500, 700), w("on", 700, 1100)), "450-700", "1 filler word");
+        ums("two ums side by side", 1f, words(w("go", 0, 400), w("um", 500, 700), w("uh", 700, 900), w("on", 1200, 1500)), "450-950", "2 filler words");
+        ums("two ums with a crumb between", 1f, words(w("go", 0, 400), w("um", 500, 700), w("uh", 880, 1000), w("on", 1200, 1500)), "450-1050", "2 filler words");
         ums("ums at the very start and end", 1f, words(w("um", 0, 200), w("go", 500, 900), w("uh", 3800, 4000)), "0-250 3730-4000", "2 filler words");
         ums("played twice as fast", 2f, words(w("go", 0, 400), w("um", 1000, 2000), w("on", 2500, 2900)), "930-2050", "1 filler word");
         // Struck already: by hand it is out and not counted again; only marked, by comparing two listens, it is still heard and goes now.
@@ -137,7 +137,7 @@ final class StrikesE2E {
         String p = spoken(false);
         EffectsE2E.person(p, x -> x.getTimeline().getClip(0).setOutPointMs(1700));
         TroubleE2E.Told t = EffectsE2E.ask(p, "strike old house", "strike_words", "{\"words\":\"old house\"}");
-        is("a word over the edge of the clip stays", cuts(p, false), "730-1250 3000-3300");
+        is("a word over the edge of the clip stays", cuts(p, false), "800-1200 3000-3300");
         TroubleE2E.check("and he says it is still heard", last(t).contains("Still heard") && last(t).contains("house"), last(t));
         EffectsE2E.person(p, x -> x.getTimeline().getClip(0).getTranscript().setStruckRange(3, 3, false));
         t = EffectsE2E.ask(p, "strike house", "strike_words", "{\"words\":\"house\"}");

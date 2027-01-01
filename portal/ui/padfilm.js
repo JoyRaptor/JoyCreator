@@ -12,7 +12,8 @@
   const picture = n => /^[0-9a-f]{32}\.(jpg|png|webp)$/.test(n || '') ? '/preview/' + n : '';
   // A short press of the finger on the line is a place; so is where it is let go. The ends are easy to hit.
   const along = (x, l, w) => Math.min(1, Math.max(0, (x - l - 4) / Math.max(1, w - 8)));
-  const rules = { clock, left, at, picture, along };
+  const unplayed = (m, name) => `${m.do === 'seek' ? 'The film stayed where it was.' : name ? `${name} did not start.` : 'It did not start.'} ${m.error || ''}`.trim();
+  const rules = { clock, left, at, picture, along, unplayed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = rules; return; }
 
   const room = root.PadRoom, H = room && room.hands, portal = root.portal, bg = document.getElementById('bg');
@@ -24,7 +25,7 @@
   const light = document.createElement('style'); light.textContent = '#stage:has(>#padroom.hunting)>:not(#bg):not(#padroom),body:has(#padroom.hunting)>#scr{visibility:hidden!important}.cine{position:absolute;left:0;top:0;pointer-events:none;overflow:hidden}.cine i{position:absolute;inset:0;background:center 22%/cover no-repeat;opacity:0;transition:opacity .9s}.cine i.on{opacity:1}.cine:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,#05030c99,#05030c5c 45%,#05030c1a 80%)}'; document.head.append(light);
 
   const films = {}, knows = new Set(), refused = new Set();
-  let watched = '', drag = null, drawn = '', shownArt = null, seek = null, ticking = 0;
+  let picked_ = '', watched = '', drag = null, drawn = '', shownArt = null, seek = null, ticking = 0;
   const here = () => H.on().id, kodi = d => !!d && /^(kodi|jellyfin)/.test(root.PadBook.program(d.programs && d.programs[0]) || '');
   const open = () => room.shown() && !room.page() && !room.building() && !room.S.shut && !room.S.away && !room.S.off && kodi(room.cur());
   const film = () => films[here()];
@@ -33,6 +34,12 @@
     knows.add(m.to);
     films[m.to] = m.title ? { ...m, heard: Date.now() } : null;
     if (m.to === here()) look();
+  });
+  // It was asked and could not be done: said where he is now, and the line goes back to where the film really is.
+  portal.on('film_failed', m => {
+    if (m.to !== here() || !open()) return;
+    room.toast(unplayed(m, picked_)); picked_ = '';
+    if (m.do === 'seek') tell({ watch: true }).catch(() => 0);
   });
   // How often a lean to the side may repeat: once while a film runs, as often as he likes in the library, a few times where nobody knows.
   H.calm = () => !knows.has(here()) ? 4 : film() ? 1 : Infinity;
@@ -118,7 +125,7 @@
       const b = x.target.closest('button');
       if (!b) return;
       if (b.dataset.f) { shut(); return; }
-      portal.cmd('film', { to, do: 'play', id: b.dataset.id }).then(() => shut(), y => say(y.message));
+      picked_ = (b.querySelector('b') || b).textContent.trim(); portal.cmd('film', { to, do: 'play', id: b.dataset.id }).then(() => shut(), y => say(y.message));
     });
     box.focus(); ask();                                       // without words: what was added last
   }

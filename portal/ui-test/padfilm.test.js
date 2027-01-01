@@ -22,3 +22,8 @@ test('the joystick of the remote survives the way to the engine and back, with i
   const d = B.ready('kodi'), p = B.fromPad(JSON.parse(JSON.stringify(B.toPad(d)))).parts[0];
   assert.deepStrictEqual([p.t, p.rush, p.s, p.up, p.down], ['stick', 1, ['enter'], ['up'], ['down']]);
 });
+test('a film that did not start says so by its name, and why', () => {
+  assert.strictEqual(R.unplayed({ do: 'play', error: 'That computer is busy.' }, 'Claude test film'), 'Claude test film did not start. That computer is busy.');
+  assert.strictEqual(R.unplayed({ do: 'play' }, ''), 'It did not start.');
+  assert.strictEqual(R.unplayed({ do: 'seek', error: 'That computer could not do it.' }, 'x'), 'The film stayed where it was. That computer could not do it.');
+});

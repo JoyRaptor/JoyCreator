@@ -25,7 +25,7 @@ import java.util.Collections;
 
 /**
  * STATE walk (STU-botwebcam): a screen film and the webcam filmed with it, silent as Studio puts it in. Five short
- * stretches go out of the film by Joybot's cut. Film and webcam are
+ * stretches go out of the film by Joybot's cut and by his "cut the fillers" (a jump, as a word struck by hand). Film and webcam are
  * the same recording here, so at any moment the small picture must show the frame the large one shows: in the preview and in the film,
  * at three places, and after leaving and opening again.
  */
@@ -148,6 +148,10 @@ public final class StateWalkWebcamTest {
         DirectRunner.Result r = DirectRunner.run(Look.app(), h.project().getId(), Collections.singletonList(step), "Joybot: cut", null, null);
         AIChatState.liveWriteRequest = "";
         if (r.error != null || !r.changed) throw new AssertionError("he could not: " + r.error + " / " + r.details);
+    }
+
+    @Test public void joybotCutsTheFillers() throws Exception {
+        walk("walk-webcam-fillers", false, () -> joybot("walk-webcam-fillers", Idea.Step.of("cut_all_fillers", "clipId", f.timeline().getClip(0).getId())));
     }
 
     @Test public void joybotCutsFive() throws Exception {

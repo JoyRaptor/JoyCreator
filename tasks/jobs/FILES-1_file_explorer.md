@@ -449,6 +449,15 @@ Since then, branch `claude/files-far-2`: small files (up to 256 KiB) are fetched
 between two engines without a network: 2.9 s before, 2.4 s after; the gain is in the waiting, which needs a real Wi-Fi to show.
 A copy or move cut by closing the program is told: `files_home` carries `unfinished: [{id, what, first, count, to, undo?}]` until
 `files_unfinished {seen: [id]}`. The page has to show it.
+Owner, 12-31: his devices may fetch files from anywhere on each other, moved or copied, always clear which (a toggle he can flip
+while carrying; the look is the designer's). Branch `claude/files-fetch`: `files_put {from: [{device, path}], to: {device: "here",
+path}, how}`. The other device does its ordinary checked put towards this one (`give`), so a move's original goes into its own bin
+only after the copy was compared; one undo brings it back first. Between two engines; not yet on real devices.
+Owner, 12-31: Recently deleted empties itself after 30 days, or when room is short, and tells him; he can empty all or part now.
+Same branch: `files_deleted {sort: "size"}`, `files_empty`, `files_home.emptied`, `files_emptied_seen`. Short is under 2 GB (or a
+twentieth of a small card); the oldest go first, only until there is twice that, never what was deleted within the last day.
+Looked at every ten minutes while Portal runs. Only where the bin is the engine's own (the phone); the PC keeps Windows' bin.
+This replaces "nothing is ever deleted for good" for that bin. A phone clock set far ahead would empty it early.
 Not tried: Wi-Fi going away in the middle on real devices, a third device that asks for another's offer (one line checks it, no test).
 Not built: fetching from another device into a folder here with `files_put`; the older "fetch" still does that.
 

@@ -2839,6 +2839,9 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="button_state_tint_title">Farbton des schwebenden Buttons bei Aufnahme</string>
     <string name="record_no_room_to_start">Auf diesem Handy ist nicht genug Platz für eine Aufnahme. Schaffe etwas Platz und versuche es nochmal.</string>
     <string name="record_stopped_low_space">Das Handy ist fast voll, deshalb wurde die Aufnahme gestoppt. Alles bis dahin ist gespeichert.</string>
+    <string name="record_saving">Deine Aufnahme wird gespeichert</string>
+    <string name="record_next_waits">Die nächste Aufnahme beginnt, sobald diese gespeichert ist.</string>
+    <string name="record_next_dark">Keine Aufnahme. Der Bildschirm ging aus, während deine letzte Aufnahme gespeichert wurde.</string>
     <string name="record_stopped_write_problem">Die Aufnahme konnte nicht weiter gespeichert werden und wurde gestoppt. Alles bis dahin bleibt erhalten.</string>
     <string name="faditor_m12_select_clip_first">Wähle zuerst einen Clip auf der Hauptspur</string>
     <string name="faditor_m12_select_object_first">Wähle zuerst ein Objekt auf einer Ebene</string>

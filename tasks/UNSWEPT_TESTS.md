@@ -59,6 +59,7 @@ JoyBrush's state walks are not in this list because they are in the sweep alread
 | `com.fadcam.looks.StateWalkFlipCropTest` | Studio | Flip on a cropped clip | emulator | 12-31, run 52903858809: green | 6.9 |
 | `com.fadcam.looks.StateWalkFrameTest` | Studio | The frame you pause on is the frame that "Export single frame" saves | emulator | 12-31, run 53033355713 (branch): green | 10.0 |
 | `com.fadcam.looks.StateWalkKeysTest` | Studio | Keys and their curves, set by hand | emulator | 12-31, run 52956667576: green | 12.8 |
+| `com.fadcam.looks.StateWalkLettersKeptTest` | Studio | 30 letters typed into a long title, a short one and a plain field are all there (added 2027-01-01, not in the counts above) | emulator | 01-01, run 53142114160 (branch): green | 12.6 |
 | `com.fadcam.looks.StateWalkLookTablesTest` | Studio | Every look's colours are the same in the preview and the film | emulator | 12-31, run 53035788290 (branch): green, 1 of today's 4 methods | 7.6 |
 | `com.fadcam.looks.StateWalkLoopTest` | Studio | The Loop tool: a clip that goes round, at two speeds | emulator | 12-31, run 52905054343: green | 5.7 |
 | `com.fadcam.looks.StateWalkMaskAidsTest` | Studio | A new mask shows only its inside; its rim is drawn while editing | emulator | 12-31, run 52999131634: green | 4.3 |
@@ -491,7 +492,7 @@ Start each with `tools\cloud-build.ps1 avatar-emu joy-creator "<list>"`. "Unseen
 13. 26 min, unseen since 12-31 20:46
 
    ```
-   com.fadcam.looks.StateWalkLookTablesTest,com.fadcam.looks.StateWalkSmallCapsTest,com.fadcam.looks.StateWalkTitleFitTest,com.fadcam.looks.StateWalkTimeBoxesTest
+   com.fadcam.looks.StateWalkLookTablesTest,com.fadcam.looks.StateWalkSmallCapsTest,com.fadcam.looks.StateWalkTitleFitTest,com.fadcam.looks.StateWalkTimeBoxesTest,com.fadcam.looks.StateWalkLettersKeptTest
    ```
 
 ### Night 1: Capture's walks

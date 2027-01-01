@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 529 points**
+**Total open: 531 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 149 |
+| Studio | 151 |
 | JoyBrush | 89 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **529** |
+| **Total** | **531** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (149)
+## Studio (151)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -150,7 +150,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
-| STU-undotitle | GROUP B. Undo with the keyboard up: the title is nowhere on the PREVIEW for 0.4 to 3 s on emulators and comes back by itself; the exported film has it every time (53116805516, 53116173043). Cause: handOverOverlays hides its own view before the GL preview has drawn it. Mend written: a plain title or picture keeps its own view until then; what has a key, mask, blend or effect is hidden at once, also in a project just opened (there STU-openlook may show it raw, by reading). Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
+| STU-undotitle | MENDED and landed 1-1 (57686651b8): after Undo the title stands in every frame (nowhere for 0.4 to 3.8 s before), and a green screen no longer shows raw as it comes in, which STU-openlook had brought. Left: Redo's picture up to 2.2 s late on a slow machine (own cause); the finger on the words right after Undo not seen yet; one raw frame after Undo of a DELETED green screen, as ever. Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
 | STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
 | STU-holesread | GROUP B, by reading: also wrong where a film's sound has holes: the waveform, scrubbing with lips and word sync (PcmSidecar), HeardReader, Studio Voice, one of Joybot's ways of listening; unsure: reversed copies, quick edit, the words of films stamped in bunches. All from the one shared place of STU-exportholes, waveform and scrubbing first, after STU-cleanholes. REVERSED pieces are wrong, measured with FFmpeg on a PC: 20 s with 171 ms holes come out 18.3 s long, sound up to 1.7 s early at the end: right behind STU-cleanholes. Quick edit's filters keep the holes. Studio Voice copies and cleaned stretches kept as .wav are not put right either | 3 | Surface, 1-1 | Surface |
 | STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
@@ -159,6 +159,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-strikeundo | GROUP A. SEEN 1-1 in a run: strike words, another clip becomes the chosen one, Undo: the words are back on the page but still cut out of the film. Striking by hand with another clip chosen is apart the same way. The step keeps its clip and cuts; rest: on opening such a clip's words, one line with Put back and Keep | 2 | Surface, 1-1 | Surface |
 | STU-botstrike | By reading: Joybot's word strike and restore change only the strikes and say the words are skipped; the film would still play them. Bench check first; group A if it shows | 1 | Surface, 1-1 | Surface |
 | STU-wordedit | By reading: a struck word that is slid in time or emptied leaves its cut at the old place; it should take the cut along, one Undo. Red first, behind group A. (Correcting a word does have its Undo step: the living word drawer records one; the old dialog without one is called by nobody) | 1 | Surface, 1-1 | Surface |
+| STU-botretime | By reading, group B, after STU-wordedit: Joybot's retime_words moves struck words without their cut and makes bold words plain. Same file mends it (WordCutsFollow); red first | 1 | Surface, 1-1 | Surface |
+| STU-relinkplays | Group B, lands after STU-giftrack: a lost VIDEO on the film's track replaced: the preview goes black once played into it or the playhead is put on it, until something makes the player anew (53125311295, seen on giftrack; plain asked); the film is right, nothing is lost, Undo and Redo bring it back. Mend written: one helper in applyRelink, only when a main clip was replaced | 1 | Surface, 1-1 | Surface |
 | STU-opensaves | MENDED and landed 1-1 (4243c6bf94): a project opened and left unchanged is not written again, so it does not pass for newer; the lists go by the last edit or the last look on this phone. Left, Note 9: an older project opened and left keeps its date and is there; one thing changed, left, opened again is there; a returning person's first start | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
@@ -1620,3 +1622,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-sounddies part B landed, 2 to 1; STU-holesread 2 to 3; new BOT-spintap +1. Total 526
 - 2027-01-01 STU-transfade landed, 3 to 1; BOT-spintap out again, it is BOT-cover -1. Total 523
 - 2027-01-01 found: CAP-twoclosing +2, STU-strikefreeze +2, VIS-firstlooks +1; CAP-startrefused 2 to 3. Total 529
+- 2027-01-01 STU-undotitle landed (1 stays for the Note 9 and Redo); found: STU-botretime +1, STU-relinkplays +1. Total 531

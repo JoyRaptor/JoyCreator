@@ -1,0 +1,738 @@
+package com.fadcam.ui.lobby.comic;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.LightingColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
+
+import com.fadcam.R;
+import com.fadcam.ui.motion.Motion;
+import com.fadcam.ui.type.Type;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The lobby as one page of slanted panels: every room is there at once. A panel carries on with the last thing made in its
+ * room, its cut corner begins something new. Panels give way to the finger, and the page flies into the one that is let go.
+ *
+ * <p>Four layers lie at four depths ({@link ComicDepth}): the pictures furthest back, the graffiti wall, the windows with
+ * their corners, and the names. They shift with how the phone is turned, or with the mouse.</p>
+ *
+ * <p>The page draws itself. Over each panel and corner lies an unseen view for the screen reader, the keyboard and the hover
+ * label; touches go to the page.</p>
+ */
+@SuppressLint("ViewConstructor")
+public final class ComicPage extends FrameLayout {
+
+    public interface Host {
+        void open(@NonNull String key, boolean fresh);
+
+        /** A finger rests on a room. False: nothing to offer. */
+        boolean hold(@NonNull String key);
+
+        /** Two fingers rest on the page. */
+        void tune();
+
+        /** How far the page has flown into a room, 0..1. */
+        void away(float e);
+    }
+
+    private static final int INK = 0xFFFFFFFF, INK_SUB = 0xEBFFFFFF, INK_WHEN = 0x9EFFFFFF, DARK = 0xFF07070B;
+    private static final float GO_S = .30f, BACK_S = .36f;
+
+    private final Host host;
+    private final float d;
+    private final List<ComicRoom> rooms = new ArrayList<>();
+    private ComicLayout.Panel[] at = new ComicLayout.Panel[0];
+    private float[] names = new float[0], lit = new float[0], speed = new float[0];
+    private final ComicDepth depth;
+    private final ComicTilt tilt;
+
+    private int top;
+    private boolean front, leftHand;
+    /** Under the finger, the mouse or the keyboard: a panel's number, 100 more for its corner; -1 for none. */
+    private int touched = -1;
+    private float eyeX, eyeY, wantX, wantY;
+    private boolean mouse;
+    private long before;
+
+    // flying in and out
+    private int into = -1;
+    private float gone;
+    private boolean leaving, left;
+
+    /** The big panel's moving picture, which the lobby plays ({@code LobbyHeroMotion}). */
+    @Nullable private View reel;
+    @Nullable private ImageView reelArt;
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), shade = new Paint(Paint.ANTI_ALIAS_FLAG),
+            flat = new Paint(Paint.ANTI_ALIAS_FLAG), wall = new Paint(Paint.FILTER_BITMAP_FLAG), haze = new Paint();
+    private final TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG), small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final Matrix matrix = new Matrix();
+    private final Shader dusk = new LinearGradient(0, 0, 0, 1, new int[]{0xDB040409, 0x73040409, 0x00040409}, new float[]{0, .5f, 1}, Shader.TileMode.CLAMP);
+    private Shader hazeTop, hazeFoot;
+    private final Typeface plain, strong;
+    private final List<View> spots = new ArrayList<>();
+
+    /** A picture, ready to draw. */
+    private static final class Art {
+        Bitmap of;
+        BitmapShader shader;
+        LinearGradient corner;
+        int from, to;
+    }
+
+    private Art[] arts = new Art[0];
+
+    public ComicPage(@NonNull Context c, @NonNull Host host) {
+        super(c);
+        this.host = host;
+        d = getResources().getDisplayMetrics().density;
+        depth = ComicDepth.read(c);
+        name.setTypeface(Type.display(c, Type.BLACK));
+        plain = Type.display(c, Type.MEDIUM);
+        strong = Type.display(c, Type.BOLD);
+        small.setTypeface(plain);
+        setWillNotDraw(false);
+        setClipChildren(false);
+        setId(R.id.lobby_comic);
+        Bitmap print = BitmapFactory.decodeResource(getResources(), R.drawable.studio_backdrop_graffiti, still());
+        if (print != null) {
+            BitmapShader s = new BitmapShader(print, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            matrix.setScale(520f / print.getWidth(), 520f / print.getWidth());
+            s.setLocalMatrix(matrix);
+            wall.setShader(s);
+            wall.setColorFilter(new LightingColorFilter(0xFFC4C4D0, 0));
+            wall.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
+        }
+        tilt = new ComicTilt(this, (x, y) -> {
+            if (mouse) return;
+            wantX = x;
+            wantY = y;
+            if (Math.abs(x - eyeX) > .004f || Math.abs(y - eyeY) > .004f) postInvalidateOnAnimation();
+        });
+        tuned();
+    }
+
+    private static BitmapFactory.Options still() {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inScaled = false;
+        o.inPreferredConfig = Bitmap.Config.RGB_565;
+        return o;
+    }
+
+    @NonNull ComicDepth depth() { return depth; }
+
+    /** The depths were changed. */
+    void tuned() {
+        tilt.eye.reach = depth.reach;
+        tilt.eye.rest = depth.rest;
+        invalidate();
+    }
+
+    /** What stands above the page (the logo and its buttons), in px. */
+    public void setHead(int px) {
+        if (top == px) return;
+        top = px;
+        place();
+        requestLayout();
+    }
+
+    /** The view that plays the big panel's picture, and the picture in it. It is moved in here. */
+    public void setReel(@NonNull View v, @NonNull ImageView art) {
+        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        reel = v;
+        reelArt = art;
+        v.setMinimumHeight(0);
+        v.setClickable(false);
+        v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        addView(v, 0, new LayoutParams(1, 1));
+    }
+
+    /** The rooms in the order they stand, the big one first. */
+    public void setRooms(@NonNull List<ComicRoom> next) {
+        boolean same = next.size() == rooms.size();
+        for (int i = 0; same && i < next.size(); i++) same = next.get(i).key.equals(rooms.get(i).key);
+        String in = into >= 0 && into % 100 < rooms.size() ? rooms.get(into % 100).key : null;
+        rooms.clear();
+        rooms.addAll(next);
+        int n = rooms.size();
+        if (!same) {
+            names = new float[n];
+            lit = new float[n];
+            speed = new float[n];
+            arts = new Art[n];
+            name.setTextSize(100);
+            for (int i = 0; i < n; i++) names[i] = name.measureText(caps(rooms.get(i))) / 100f;
+            touched = -1;
+            int now = -1;                                  // the room they are in may stand elsewhere by now: fly back to there
+            for (int i = 0; i < n; i++) if (rooms.get(i).key.equals(in)) now = i;
+            into = now < 0 ? -1 : now + (into >= 100 ? 100 : 0);
+            if (now < 0) gone = 0;
+            place();
+        }
+        spotWords(!same);
+        invalidate();
+    }
+
+    private static String caps(ComicRoom r) { return r.title.toUpperCase(java.util.Locale.getDefault()); }
+
+    private float w() { return getWidth() / d; }
+
+    private float h() { return getHeight() / d; }
+
+    private void place() {
+        if (getWidth() == 0 || rooms.isEmpty()) { at = new ComicLayout.Panel[0]; return; }
+        float y = top / d + 2;
+        at = ComicLayout.place(w(), h() - y - 12, names, lit, leftHand);
+        for (ComicLayout.Panel p : at) down(p, y);
+    }
+
+    private static void down(ComicLayout.Panel p, float y) {
+        for (float[] q : new float[][]{p.poly, p.whole, p.corner}) for (int i = 1; i < q.length; i += 2) q[i] += y;
+        p.markY += y;
+        p.nameY += y;
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        float gw = w / d, gh = h / d;
+        hazeTop = new RadialGradient(gw * .78f, 0, Math.max(1, gw * 1.1f), 0xFF1B0F33, 0x001B0F33, Shader.TileMode.CLAMP);
+        hazeFoot = new RadialGradient(0, gh, Math.max(1, gw), 0xFF0A1C33, 0x000A1C33, Shader.TileMode.CLAMP);
+        place();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        if (at.length == 0) return;
+        if (reel != null) {
+            float[] q = at[0].box();
+            float mx = spare(ComicDepth.PICTURE), w = q[2] + 2 * mx, h = q[3] + 2 * mx;
+            int pw = Math.round(w * d), ph = Math.round(h * d);
+            reel.measure(MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY));
+            reel.layout(0, 0, pw, ph);
+        }
+        for (int i = 0; i < at.length && i * 2 + 1 < spots.size(); i++) {
+            lay(spots.get(i * 2), ComicLayout.box(at[i].whole));
+            lay(spots.get(i * 2 + 1), ComicLayout.box(at[i].corner));
+        }
+    }
+
+    private void lay(View v, float[] q) {
+        v.layout(Math.round(q[0] * d), Math.round(q[1] * d), Math.round((q[0] + q[2]) * d), Math.round((q[1] + q[3]) * d));
+    }
+
+    /** How much more of a picture there must be round its window, so that its edge never shows. */
+    private float spare(int layer) { return Math.abs(depth.depth[layer]) + Math.abs(depth.depth[ComicDepth.WINDOW]) + 1; }
+
+    // ---- what the screen reader, the keyboard and the hover label meet -----------------------------------
+
+    @SuppressLint("ViewConstructor")
+    private final class Spot extends View {
+        final int what;
+
+        Spot(int what) {
+            super(ComicPage.this.getContext());
+            this.what = what;
+            setClickable(true);
+            setFocusable(true);
+            if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);
+            setOnClickListener(v -> go(what));
+            setOnFocusChangeListener((v, has) -> {
+                if (has && !isInTouchMode()) touch(what);
+                else if (touched == what) touch(-1);
+            });
+        }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent e) { return false; }
+    }
+
+    private void spotWords(boolean anew) {
+        if (anew) {
+            for (View v : spots) removeView(v);
+            spots.clear();
+            for (int i = 0; i < rooms.size(); i++) for (int k = 0; k < 2; k++) {
+                Spot s = new Spot(i + k * 100);
+                spots.add(s);
+                addView(s, new LayoutParams(1, 1));
+            }
+            requestLayout();
+        }
+        for (int i = 0; i < rooms.size(); i++) {
+            ComicRoom r = rooms.get(i);
+            String open = r.own ? getContext().getString(R.string.lobby_comic_carry, r.title, r.last, r.when)
+                    : getContext().getString(R.string.lobby_comic_enter, r.title, r.last);
+            String fresh = getContext().getString(R.string.lobby_comic_fresh, r.title, r.fresh);
+            say(spots.get(i * 2), open);
+            say(spots.get(i * 2 + 1), fresh);
+        }
+    }
+
+    private static void say(View v, String words) {
+        if (words.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return;
+        v.setContentDescription(words);
+        TooltipCompat.setTooltipText(v, words);
+    }
+
+    // ---- fingers ---------------------------------------------------------------------------------------
+
+    private float downX, downY;
+    private long downAt;
+    private boolean slid, held;
+    private final Runnable rest = this::rested, two = this::bench;
+
+    private void rested() {
+        if (touched < 0 || slid || into >= 0 || rooms.size() <= touched % 100) return;
+        if (host.hold(rooms.get(touched % 100).key)) {
+            held = true;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            touch(-1);
+        }
+    }
+
+    private void bench() {
+        held = true;
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        touch(-1);
+        host.tune();
+    }
+
+    private int hit(MotionEvent e) { return ComicLayout.hit(at, e.getX() / d, e.getY() / d); }
+
+    private void touch(int what) {
+        if (touched == what) return;
+        touched = what;
+        invalidate();
+    }
+
+    @SuppressLint("ClickableViewAccessibility")          // each panel and corner has a view of its own for that
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                if (into >= 0) return true;
+                int first = hit(e);
+                if (first < 0) return false;
+                downX = e.getX();
+                downY = e.getY();
+                downAt = e.getEventTime();
+                slid = held = false;
+                touch(first);
+                postDelayed(rest, 620);
+                return true;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                removeCallbacks(rest);
+                removeCallbacks(two);
+                if (e.getPointerCount() == 2 && !held) {
+                    slid = true;
+                    touch(-1);
+                    held = true;                          // two fingers open nothing when they lift
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    postDelayed(two, 450);
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (held || into >= 0) return true;
+                float mx = Math.abs(e.getX() - downX), my = Math.abs(e.getY() - downY);
+                if (!slid && Math.hypot(mx, my) > slop) {
+                    slid = true;
+                    removeCallbacks(rest);
+                }
+                if (!slid) return true;
+                // A quick pull straight down is the search; a finger that goes sideways or rested first is choosing a panel.
+                if (mx > slop || e.getEventTime() - downAt > 260) {
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    touch(hit(e));
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                stopWaiting();
+                int what = touched;
+                if (held || into >= 0) return true;
+                if (what < 0) return true;
+                if (slid && hit(e) != what) { touch(-1); return true; }
+                playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                go(what);
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                stopWaiting();
+                if (into < 0) touch(-1);
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    private void stopWaiting() {
+        removeCallbacks(rest);
+        removeCallbacks(two);
+    }
+
+    @Override
+    public boolean dispatchHoverEvent(MotionEvent e) {
+        boolean byMouse = e.isFromSource(InputDevice.SOURCE_MOUSE) || e.isFromSource(InputDevice.SOURCE_STYLUS);
+        if (byMouse && into < 0) {
+            boolean out = e.getActionMasked() == MotionEvent.ACTION_HOVER_EXIT;
+            mouse = !out;
+            wantX = out ? 0 : 2 * e.getX() / Math.max(1, getWidth()) - 1;
+            wantY = out ? 0 : 2 * e.getY() / Math.max(1, getHeight()) - 1;
+            touch(out ? -1 : hit(e));
+            postInvalidateOnAnimation();
+        }
+        return super.dispatchHoverEvent(e) || byMouse;
+    }
+
+    // ---- in and out ------------------------------------------------------------------------------------
+
+    private void go(int what) {
+        if (into >= 0 || what % 100 >= rooms.size()) return;
+        ComicRoom r = rooms.get(what % 100);
+        if (Motion.reduced(getContext())) {
+            touch(-1);
+            host.open(r.key, what >= 100);
+            return;
+        }
+        into = what;
+        touched = what;
+        leaving = true;
+        left = false;
+        before = 0;
+        postInvalidateOnAnimation();
+    }
+
+    /** The page is in front of the person, or not. In front again, it flies back out of the room they were in. */
+    public void setFront(boolean now) {
+        if (front == now) return;
+        front = now;
+        boolean calm = Motion.reduced(getContext());
+        tilt.listen(now && !calm);
+        if (now) {
+            removeCallbacks(stayed);
+            if (into >= 0) comeBack();
+        } else if (into < 0) {
+            touch(-1);
+        }
+        before = 0;
+        invalidate();
+    }
+
+    private void comeBack() {
+        leaving = false;
+        left = false;
+        touched = -1;
+        before = 0;
+        postInvalidateOnAnimation();
+    }
+
+    /** The room did not open (a question came instead, or nothing could be opened). */
+    private final Runnable stayed = () -> { if (front && left) comeBack(); };
+
+    @Override
+    protected void onDetachedFromWindow() {
+        tilt.listen(false);
+        front = false;
+        stopWaiting();
+        removeCallbacks(stayed);
+        super.onDetachedFromWindow();
+    }
+
+    // ---- moving ----------------------------------------------------------------------------------------
+
+    /** One step of everything that moves. True while something still does. */
+    private boolean step() {
+        long now = android.os.SystemClock.uptimeMillis();
+        float dt = before == 0 ? .016f : Math.min(.034f, (now - before) / 1000f);
+        before = now;
+        boolean more = false, moved = false;
+        boolean calm = Motion.reduced(getContext());
+        for (int i = 0; i < lit.length; i++) {
+            float to = touched >= 0 && touched % 100 == i ? 1 : 0;
+            if (calm) { moved |= lit[i] != to; lit[i] = to; continue; }
+            if (Math.abs(to - lit[i]) < .002f && Math.abs(speed[i]) < .01f) { moved |= lit[i] != to; lit[i] = to; speed[i] = 0; continue; }
+            speed[i] += ((to - lit[i]) * 260 - speed[i] * 25) * dt;
+            lit[i] = Math.max(-.08f, lit[i] + speed[i] * dt);
+            moved = more = true;
+        }
+        if (moved) place();
+        if (into >= 0 && !left) {
+            gone = Math.max(0, Math.min(1, gone + (leaving ? dt / GO_S : -dt / BACK_S)));
+            more = true;
+            if (leaving && gone >= 1) {
+                left = true;
+                more = false;
+                final int what = into;
+                post(() -> {
+                    if (what % 100 < rooms.size()) host.open(rooms.get(what % 100).key, what >= 100);
+                    postDelayed(stayed, 900);
+                });
+            } else if (!leaving && gone <= 0) {
+                into = -1;
+            }
+            host.away(ease(gone));
+        }
+        float k = 1 - (float) Math.exp(-dt * 11);
+        if (Math.abs(wantX - eyeX) > .002f || Math.abs(wantY - eyeY) > .002f) {
+            eyeX += (wantX - eyeX) * k;
+            eyeY += (wantY - eyeY) * k;
+            more = true;
+        }
+        return more;
+    }
+
+    private static float ease(float p) { return p * p * p * (p * (p * 6 - 15) + 10); }
+
+    // ---- drawing ---------------------------------------------------------------------------------------
+
+    @Override
+    protected void dispatchDraw(@NonNull Canvas c) {
+        boolean more = step();
+        float w = w(), h = h(), e = ease(gone);
+        int all = c.save();
+        c.scale(d, d);
+        c.drawColor(0xFF05050A);
+        float zoom = 1 + (float) Math.log(1 + e * 6) * .2f;
+        haze.setShader(hazeTop);
+        c.drawRect(0, 0, w, h, haze);
+        haze.setShader(hazeFoot);
+        c.drawRect(0, 0, w, h, haze);
+        if (wall.getShader() != null) {
+            c.save();
+            c.scale(zoom, zoom, w / 2, h / 2);
+            c.translate(depth.x(ComicDepth.WALL, eyeX), depth.y(ComicDepth.WALL, eyeY));
+            c.drawRect(-60, -60, w + 60, h + 60, wall);
+            c.restore();
+        }
+        int at0 = into < 0 ? -1 : into % 100;
+        if (at0 >= 0 && at0 < at.length && e > 0) {
+            float[] q = into >= 100 ? at[at0].corner : at[at0].whole, b = ComicLayout.box(q);
+            float mx = b[0] + b[2] / 2, my = b[1] + b[3] / 2;
+            if (into >= 100) { mx = at[at0].markX; my = at[at0].markY; }
+            float k = Math.max(w / b[2], h / b[3]) * (into >= 100 ? 4.2f : 1.35f);
+            float s = (float) Math.exp(Math.log(Math.max(1, k)) * e);
+            c.translate(mx + (w / 2 - mx) * e, my + (h / 2 - my) * e);
+            c.scale(s, s);
+            c.translate(-mx, -my);
+        }
+        for (int i = 0; i < at.length; i++) if (i != at0) panel(c, i, 0);
+        if (at0 >= 0 && at0 < at.length) {
+            flat.setColor(Math.round(150 * e) << 24 | 0x040409);
+            c.drawRect(-w, -h, 2 * w, 2 * h, flat);
+            panel(c, at0, e);
+        }
+        c.restoreToCount(all);
+        if (more) postInvalidateOnAnimation();
+        else before = 0;
+    }
+
+    private Art art(int i) {
+        ComicRoom r = rooms.get(i);
+        Art a = arts[i];
+        if (a == null) a = arts[i] = new Art();
+        Bitmap want = r.picture;
+        if (want == null && r.standIn != 0 && (a.of == null || a.shader == null)) want = BitmapFactory.decodeResource(getResources(), r.standIn, still());
+        if (want != null && want != a.of) {
+            a.of = want;
+            a.shader = new BitmapShader(want, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        }
+        if (a.corner == null || a.from != r.from || a.to != r.to) {
+            a.from = r.from;
+            a.to = r.to;
+            a.corner = new LinearGradient(0, 0, 1, 1, r.from, r.to, Shader.TileMode.CLAMP);
+        }
+        return a;
+    }
+
+    private void panel(Canvas c, int i, float e) {
+        ComicLayout.Panel p = at[i];
+        ComicRoom r = rooms.get(i);
+        Art a = art(i);
+        boolean fresh = into >= 100 && into % 100 == i;
+        float eq = fresh ? 0 : e;
+        float wx = depth.x(ComicDepth.WINDOW, eyeX), wy = depth.y(ComicDepth.WINDOW, eyeY);
+        float px = depth.x(ComicDepth.PICTURE, eyeX) - wx, py = depth.y(ComicDepth.PICTURE, eyeY) - wy;
+        c.save();
+        c.translate(wx, wy);
+
+        float[] poly = p.poly;
+        if (eq > 0) {                                      // the cut corner closes as the page flies in
+            float[] o = p.whole;
+            float[] full = leftHand ? new float[]{o[0], o[1], o[2], o[3], o[4], o[5], o[6], o[7], o[6], o[7]}
+                    : new float[]{o[0], o[1], o[2], o[3], o[4], o[5], o[4], o[5], o[6], o[7]};
+            poly = poly.clone();
+            for (int k = 0; k < poly.length; k++) poly[k] += (full[k] - poly[k]) * eq;
+        }
+        float[] b = ComicLayout.box(poly);
+        rounded(path, poly, 5 * (1 - eq));
+        float mx = spare(ComicDepth.PICTURE);
+        if (a.shader != null) {
+            float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
+            matrix.setScale(s, s);
+            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, b[1] + b[3] / 2 - a.of.getHeight() * s / 2 + py);
+            a.shader.setLocalMatrix(matrix);
+            fill.setShader(a.shader);
+        } else {
+            gradient(a, b);
+        }
+        c.drawPath(path, fill);
+        if (i == 0) reel(c, b, mx, px, py);
+        float dark = Math.min(b[3], Math.max(74, b[3] * .42f));
+        matrix.setScale(1, dark);
+        matrix.postTranslate(0, b[1]);
+        dusk.setLocalMatrix(matrix);
+        shade.setShader(dusk);
+        shade.setAlpha(Math.round(255 * (1 - eq)));
+        c.drawPath(path, shade);
+
+        if (eq < 1) {
+            rounded(path, p.corner, 4);
+            float[] q = ComicLayout.box(p.corner);
+            gradient(a, q);
+            fill.setAlpha(Math.round(255 * (1 - eq)));
+            c.drawPath(path, fill);
+            fill.setAlpha(255);
+            int mid = blend(r.from, r.to, .5f), ink = light(mid) ? DARK : INK;
+            if (fresh && e > 0) {                          // something new begins in the dark, not in a flood of colour
+                flat.setColor(Math.round(238 * e) << 24 | 0x07070D);
+                c.drawPath(path, flat);
+            }
+            mark(c, r.mark, p.markX, p.markY, i == 0 ? 20 : 16, ink, Math.round(255 * (1 - eq) * (fresh ? Math.max(0, 1 - 2.5f * e) : 1)));
+        }
+
+        if (eq < .7f) {
+            c.translate(depth.x(ComicDepth.NAME, eyeX) - wx, depth.y(ComicDepth.NAME, eyeY) - wy);
+            words(c, p, r, touched == 100 + i, Math.round(255 * (1 - eq / .7f)));
+        }
+        c.restore();
+    }
+
+    private void gradient(Art a, float[] b) {
+        matrix.setScale(b[2], b[3]);
+        matrix.postTranslate(b[0], b[1]);
+        a.corner.setLocalMatrix(matrix);
+        fill.setShader(a.corner);
+    }
+
+    private void reel(Canvas c, float[] b, float mx, float px, float py) {
+        if (reel == null || reelArt == null || reel.getVisibility() != VISIBLE || reel.getWidth() == 0) return;
+        android.graphics.drawable.Drawable now = reelArt.getDrawable();
+        if (now == null || now instanceof com.fadcam.ui.lobby.LobbyHeroPlaceholder) return;
+        c.save();
+        c.clipPath(path);
+        float s = Math.max((b[2] + 2 * mx) * d / reel.getWidth(), (b[3] + 2 * mx) * d / reel.getHeight()) / d;
+        c.translate(b[0] + b[2] / 2 + px, b[1] + b[3] / 2 + py);
+        c.scale(s, s);
+        c.translate(-reel.getWidth() / 2f, -reel.getHeight() / 2f);
+        drawChild(c, reel, getDrawingTime());
+        c.restore();
+    }
+
+    private void words(Canvas c, ComicLayout.Panel p, ComicRoom r, boolean fresh, int alpha) {
+        name.setTextSize(p.nameSize);
+        name.setColor(INK);
+        name.setAlpha(alpha);
+        c.drawText(caps(r), p.nameX, p.nameY, name);
+        float size = (p.nameSize > 34 ? 15.5f : 13) * Math.min(1.3f, Math.max(1, getResources().getConfiguration().fontScale)), y = p.nameY + size + 5;
+        small.setTextSize(size);
+        small.setTypeface(fresh ? strong : plain);
+        small.setColor(fresh ? INK : INK_SUB);
+        small.setAlpha(small.getAlpha() * alpha / 255);
+        float x = p.nameX, room = p.words;
+        String line = fresh ? r.fresh : r.last;
+        if (!fresh && !r.own && !line.isEmpty()) {         // a play mark: this shows what can be done, it is nobody's work
+            flat.setColor(blend(r.from, INK, .35f));
+            flat.setAlpha(alpha);
+            path.rewind();
+            path.moveTo(x, y - size * .72f);
+            path.lineTo(x + size * .62f, y - size * .35f);
+            path.lineTo(x, y + size * .02f);
+            path.close();
+            c.drawPath(path, flat);
+            x += size * .95f;
+            room -= size * .95f;
+        }
+        CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
+        c.drawText(cut, 0, cut.length(), x, y, small);
+        if (fresh || r.when.isEmpty() || !r.own) return;
+        float used = small.measureText(cut, 0, cut.length()) + 10;
+        if (p.words > 240 && used + small.measureText(r.when) < room) {
+            small.setColor(INK_WHEN);
+            small.setAlpha(small.getAlpha() * alpha / 255);
+            c.drawText(r.when, x + used, y, small);
+        }
+    }
+
+    private void mark(Canvas c, ComicRoom.Mark m, float x, float y, float s, int ink, int alpha) {
+        flat.setColor(ink);
+        flat.setAlpha(alpha);
+        float w = s * .1f;
+        if (m == ComicRoom.Mark.RECORD) { c.drawCircle(x, y, s * .42f, flat); return; }
+        if (m == ComicRoom.Mark.PLUS) {
+            path.rewind();
+            path.moveTo(x - s / 2, y - w); path.lineTo(x - w, y - w); path.lineTo(x - w, y - s / 2); path.lineTo(x + w, y - s / 2);
+            path.lineTo(x + w, y - w); path.lineTo(x + s / 2, y - w); path.lineTo(x + s / 2, y + w); path.lineTo(x + w, y + w);
+            path.lineTo(x + w, y + s / 2); path.lineTo(x - w, y + s / 2); path.lineTo(x - w, y + w); path.lineTo(x - s / 2, y + w);
+            path.close();
+            c.drawPath(path, flat);
+            return;
+        }
+        flat.setStyle(Paint.Style.STROKE);
+        flat.setStrokeWidth(s * .2f);
+        path.rewind();
+        path.moveTo(x - s * .52f, y); path.lineTo(x + s * .34f, y);
+        path.moveTo(x + s * .02f, y - s * .42f); path.lineTo(x + s * .42f, y); path.lineTo(x + s * .02f, y + s * .42f);
+        c.drawPath(path, flat);
+        flat.setStyle(Paint.Style.FILL);
+    }
+
+    /** These points with their corners taken off a little. */
+    private static void rounded(Path o, float[] p, float r) {
+        o.rewind();
+        int n = p.length / 2;
+        for (int i = 0; i < n; i++) {
+            int a = (i + n - 1) % n * 2, b = i * 2, c = (i + 1) % n * 2;
+            float ax = p[a] - p[b], ay = p[a + 1] - p[b + 1], cx = p[c] - p[b], cy = p[c + 1] - p[b + 1];
+            float la = (float) Math.hypot(ax, ay), lc = (float) Math.hypot(cx, cy), q = Math.min(r, Math.min(la, lc) / 2);
+            if (q < .05f) { if (i == 0) o.moveTo(p[b], p[b + 1]); else o.lineTo(p[b], p[b + 1]); continue; }
+            float x = p[b] + ax / la * q, y = p[b + 1] + ay / la * q;
+            if (i == 0) o.moveTo(x, y); else o.lineTo(x, y);
+            o.quadTo(p[b], p[b + 1], p[b] + cx / lc * q, p[b + 1] + cy / lc * q);
+        }
+        o.close();
+    }
+
+    private static int blend(int a, int b, float f) { return androidx.core.graphics.ColorUtils.blendARGB(a | 0xFF000000, b | 0xFF000000, f); }
+
+    private static boolean light(int c) {
+        return .299f * (c >> 16 & 255) + .587f * (c >> 8 & 255) + .114f * (c & 255) > 138;
+    }
+}

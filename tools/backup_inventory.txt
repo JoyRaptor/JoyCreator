@@ -126,6 +126,7 @@ prefs | joybot_tips | travels | which tips were shown
 prefs | joybot_voice | travels | a choice
 prefs | settings_joybot | travels | choices
 prefs | library_prefs | travels | choices
+prefs | lobby_comic | travels | choices
 prefs | lobby_hero | travels | choices
 prefs | nav_palette | travels | the person's picks
 prefs | studio_drawer | travels | choices

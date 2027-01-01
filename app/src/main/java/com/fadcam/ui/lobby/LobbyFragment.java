@@ -138,6 +138,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static final int ROOM_VIZ      = 4;
     private static final int ROOM_JOYBRUSH = 5;
     private static final int ROOM_TEXTLAB  = 6;
+    /** The two panels of the page that are no room of their own. */
+    private static final String PANEL_LIBRARY = "library", PANEL_PORTAL = "portal";
 
     /** Ink for the dark room gradients: pure white, studio_tokens.xml {@code s_on_room}. */
     private static int onRoom(@NonNull android.content.Context c) {
@@ -193,6 +195,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             this::onOverlays;
     private View heroWash, heroBar;
     private TextView heroTag, heroEmpty, heroName, heroSub, heroAction;
+    /** The lobby as one page of panels (owner, 2027-01-01); null when the person keeps the lobby as it was. */
+    @Nullable private com.fadcam.ui.lobby.comic.ComicPage comic;
     private TextView statIcon, statText, wordmark;
     private TextView libraryCount;
     private View hairline, hairlineFill;
@@ -219,8 +223,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     public void onViewCreated(@NonNull View v, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(v, savedInstanceState);
         // TAB-1 §K: two columns on a wide window (the same views, moved). Phones unchanged.
+        final boolean panels = com.fadcam.ui.lobby.comic.ComicPrefs.on(requireContext());
         wideLobby = LobbyWide.wanted(requireContext());
-        if (wideLobby) LobbyWide.apply(v); else LobbyTight.watch(v);
+        if (!panels) { if (wideLobby) LobbyWide.apply(v); else LobbyTight.watch(v); }
 
         iconFont = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
         projectStorage = new ProjectStorage(requireContext());
@@ -250,7 +255,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     @Override public boolean onPreDraw() {
                         root.getViewTreeObserver().removeOnPreDrawListener(this);
                         int h = root.getHeight();
-                        if (h > 0 && hero != null) {
+                        if (h > 0 && hero != null && comic == null) {
                             int grown = hero.getHeight();      // what the weight gave it
                             int lo = Math.round(h * HERO_SHARE);
                             int hi = Math.round(h * HERO_SHARE_MAX);
@@ -484,6 +489,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         buildRooms();
         buildNewRow();
         buildFloor();
+        if (panels) buildComic(v);
         startStatCycle();
     }
 
@@ -571,6 +577,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (marqueeSettle != null) ui.removeCallbacks(marqueeSettle);
         marquee = null;
         marqueeScroll = null;
+        comic = null;
+        comicRooms.clear();
         super.onDestroyView();
     }
 
@@ -582,6 +590,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** The hero moves only while the lobby is in front, shown, and not under an overlay. */
     private void syncHeroMotion() {
+        if (comic != null) comic.setFront(isResumed() && !isHidden() && (getActivity() == null
+                || getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0));
         if (heroMotion == null) return;
         boolean covered = getActivity() != null
                 && getActivity().getSupportFragmentManager().getBackStackEntryCount() > 0;
@@ -834,6 +844,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * snap, so the whole class of ordering bugs that produced disappears.
      */
     private void paintMarquee() {
+        if (comic != null) return;
         if (marquee == null) return;
         marquee.removeAllViews();
 
@@ -1244,6 +1255,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     private void paintHero() {
         if (hero == null) return;
+        if (comic != null) active = comicFirst();          // the big panel is the one that moves
         Room r = room();
 
         heroBar.setBackground(linearGradient(r.gradA, r.gradB));
@@ -1432,6 +1444,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             paintNothingYet(r);
         }
         paintExample(r, ex);
+        if (comic != null) {                               // the page writes its own words
+            for (View w : new View[]{heroTag, heroEmpty, heroWash, heroBar}) w.setVisibility(View.GONE);
+            hero.setVisibility(hasContent || demo != null ? View.VISIBLE : View.INVISIBLE);
+            paintComic();
+            return;
+        }
 
         // The biggest control on the screen announced NOTHING: it is a FrameLayout whose
         // children are pictures and whose text lives in siblings. Everything the eye gets
@@ -1806,6 +1824,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     private void paintRecents() {
         if (recentsRow == null) return;
+        if (comic != null) { paintComic(); return; }
         // The same cards again (each read of the phone ends here): left standing, not taken down and slid in anew.
         String says = rowSays();
         if (says != null && says.equals(rowSays)) { paintLibraryCount(); return; }
@@ -2176,7 +2195,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         card.setContentDescription(getString(R.string.lobby_a11y_recent,
                 item.name, kindWords(item.kind), ago(item.when)));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(card, card.getContentDescription());
-        card.setOnClickListener(v -> {
+        card.setOnClickListener(v -> openRecent(item));
+        Motion.press(card);
+        return card;
+    }
+
+    /** What a recent thing opens: its own room on it, or the Library's viewer. */
+    private void openRecent(Recent item) {
             if (!com.fadcam.ui.library.OpenOnce.ok()) return;
             if (item.drawingFile != null) { openDrawing(item.drawingFile); return; }
             if (item.libraryItem != null) {
@@ -2195,9 +2220,6 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     && com.fadcam.ui.library.LibraryGlance.openMedia(getActivity(), item.thumbUri,
                             item.image, item.category, item.name)) return;
             openLibrary(false);
-        });
-        Motion.press(card);
-        return card;
     }
 
 
@@ -2798,6 +2820,239 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         floorRow.addView(cell);
     }
 
+    // ── the page of panels (owner's pick, 2027-01-01) ───────────────────────────────────────────
+
+    /** The order they stand in: what the owner wants people to see first (also in the Play Store). */
+    private static final String[] PANELS = {"room_studio", "room_capture", "room_joybrush", "room_avatar", "room_textlab",
+            "room_sprite_lab", PANEL_LIBRARY, PANEL_PORTAL, "room_viz_lab"};
+    private final java.util.Map<String, com.fadcam.ui.lobby.comic.ComicRoom> comicRooms = new java.util.HashMap<>();
+    /** What the Capture panel shows and opens. */
+    @Nullable private Recent newestTake;
+
+    /** The page goes under the logo's row; all that stood below that row steps aside. The big panel keeps the hero's moving picture. */
+    private void buildComic(@NonNull View v) {
+        LinearLayout column = v.findViewById(R.id.lobby_root);
+        View bar = (View) v.findViewById(R.id.lobby_chrome).getParent();
+        for (int i = 0; i < column.getChildCount(); i++) {
+            View k = column.getChildAt(i);
+            if (k != bar && k != hairline) k.setVisibility(View.GONE);
+        }
+        v.findViewById(R.id.lobby_banner_scrim).setVisibility(View.GONE);      // nothing lies over the graffiti
+        comic = new com.fadcam.ui.lobby.comic.ComicPage(requireContext(), new com.fadcam.ui.lobby.comic.ComicPage.Host() {
+            @Override public void open(@NonNull String key, boolean fresh) { if (isAdded()) openPanel(key, fresh); }
+            @Override public boolean hold(@NonNull String key) {
+                return isAdded() && cc.joycreator.rooms.RoomHold.menu(requireActivity(), key);
+            }
+            @Override public void tune() { if (isAdded() && comic != null) com.fadcam.ui.lobby.comic.ComicTuner.show(comic); }
+            @Override public void away(float e) { bar.setAlpha(1f - e); }
+        });
+        FrameLayout page = (FrameLayout) column.getParent();
+        page.addView(comic, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.addOnLayoutChangeListener((b, l, t, r, bt, ol, ot, or, ob) -> { if (comic != null) comic.setHead(bt); });
+        comic.setReel(hero, heroArt);
+    }
+
+    /** Which room stands in the big panel, as a place in {@link #rooms}. */
+    private int comicFirst() {
+        for (String key : panelOrder()) for (int i = 0; i < rooms.size(); i++) if (key.equals(roomKey(rooms.get(i).id))) return i;
+        return 0;
+    }
+
+    /** The last room used changes places with the big one, when the person wants that; nothing else ever moves. */
+    private String[] panelOrder() {
+        String[] o = PANELS.clone();
+        if (!com.fadcam.ui.lobby.comic.ComicPrefs.lastFirst(requireContext())) return o;
+        String last = com.fadcam.ui.lobby.comic.ComicPrefs.lastRoom(requireContext());
+        for (int i = 1; i < o.length; i++) if (o[i].equals(last)) { o[i] = o[0]; o[0] = last; }
+        return o;
+    }
+
+    private void paintComic() {
+        if (comic == null || !isAdded()) return;
+        List<com.fadcam.ui.lobby.comic.ComicRoom> out = new ArrayList<>();
+        for (String key : panelOrder()) {
+            com.fadcam.ui.lobby.comic.ComicRoom p = panel(key);
+            if (p != null) out.add(p);
+        }
+        comic.setRooms(out);
+    }
+
+    /** One panel as it stands now; null when this version of the app has no such room. */
+    @Nullable
+    private com.fadcam.ui.lobby.comic.ComicRoom panel(@NonNull String key) {
+        Room r = null;
+        for (Room x : rooms) if (key.equals(roomKey(x.id))) r = x;
+        boolean library = key.equals(PANEL_LIBRARY), portal = key.equals(PANEL_PORTAL);
+        if (r == null && !library && !(portal && portalDoor() != null)) return null;
+        com.fadcam.ui.lobby.comic.ComicRoom p = comicRooms.get(key);
+        if (p == null) {
+            p = library ? new com.fadcam.ui.lobby.comic.ComicRoom(key, getString(R.string.lobby_library), G_LIBRARY_A, G_LIBRARY_B)
+                    : portal ? new com.fadcam.ui.lobby.comic.ComicRoom(key, getString(R.string.lobby_comic_portal), Studio.ARMED_LIGHT, Studio.ROOM_STUDIO)
+                    : new com.fadcam.ui.lobby.comic.ComicRoom(key, r.title, r.gradA, r.gradB);
+            comicRooms.put(key, p);
+        }
+        String art = null, name = null;
+        long when = 0;
+        int hint, fresh, still;
+        if (library) {
+            hint = R.string.lobby_comic_for_library; fresh = R.string.lobby_comic_new_library; still = R.drawable.lobby_room_library;
+            p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.PLUS;
+            p.own = libraryItems > 0 && !folderAway;
+            p.last = p.own ? getResources().getQuantityString(R.plurals.library_count, libraryItems, libraryItems) : getString(hint);
+            p.fresh = getString(fresh);
+            p.standIn = still;
+            if (p.own) collage(p); else { p.picture = null; p.source = null; }
+            return p;
+        }
+        if (portal) {
+            p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.ARROW;
+            p.own = false;
+            p.last = getString(R.string.lobby_comic_for_portal);
+            p.fresh = getString(R.string.lobby_comic_new_portal);
+            p.standIn = R.drawable.lobby_room_portal;
+            return p;
+        }
+        switch (r.id) {
+            case ROOM_STUDIO:
+                hint = R.string.lobby_comic_for_studio; fresh = R.string.lobby_comic_new_studio; still = R.drawable.lobby_room_studio;
+                if (!projects.isEmpty()) { ProjectStorage.ProjectSummary s = projects.get(0); name = s.name; art = s.coverUri; when = s.usedAt; }
+                break;
+            case ROOM_CAPTURE:
+                hint = R.string.lobby_comic_for_capture; fresh = R.string.lobby_comic_new_capture; still = R.drawable.lobby_room_capture;
+                p.mark = com.fadcam.ui.lobby.comic.ComicRoom.Mark.RECORD;
+                newestTake = null;
+                for (Recent t : recents) {
+                    if (t.kind != Kind.RECORDING && t.kind != Kind.SCREEN && t.kind != Kind.STREAM && t.kind != Kind.PHOTO) continue;
+                    newestTake = t; name = sentence(kindWords(t.kind)); art = t.thumbUri; when = t.when;
+                    break;
+                }
+                break;
+            case ROOM_SPRITE:
+                hint = R.string.lobby_comic_for_sprites; fresh = R.string.lobby_comic_new_sprites; still = R.drawable.lobby_room_sprites;
+                if (newestSheet != null) { name = newestSheet.name; art = newestSheet.thumb; when = newestSheet.modified; }
+                break;
+            case ROOM_AVATAR: {
+                hint = R.string.lobby_comic_for_avatar; fresh = R.string.lobby_comic_new_avatar; still = R.drawable.lobby_room_avatar;
+                cc.joycreator.avatar.AvatarLobbyHero.Shown a = cc.joycreator.avatar.AvatarLobbyHero.read(requireContext());
+                if (a != null) { name = a.name; art = a.image; }
+                else if (newestCharacter != null) { name = newestCharacter.name; art = newestCharacter.thumb; when = newestCharacter.modified; }
+                break;
+            }
+            case ROOM_VIZ: {
+                hint = R.string.lobby_comic_for_music; fresh = R.string.lobby_comic_new_music; still = R.drawable.lobby_room_music;
+                com.fadcam.vislab.room.LobbyHero.Shown s = com.fadcam.vislab.room.LobbyHero.read(requireContext());
+                if (s != null) { name = s.name; art = s.image; }
+                break;
+            }
+            case ROOM_TEXTLAB: {
+                hint = R.string.lobby_comic_for_titles; fresh = R.string.lobby_comic_new_titles; still = R.drawable.lobby_room_titles;
+                cc.joycreator.textlab.TlLobbyHero.Shown s = cc.joycreator.textlab.TlLobbyHero.read(requireContext());
+                if (s != null) { name = s.name; art = s.image; }
+                break;
+            }
+            default:
+                hint = R.string.lobby_comic_for_joybrush; fresh = R.string.lobby_comic_new_joybrush; still = R.drawable.lobby_room_joybrush;
+                if (!drawings.isEmpty()) { name = drawings.get(0).name; art = drawings.get(0).thumbPath; when = drawings.get(0).modified; }
+                break;
+        }
+        p.own = name != null;
+        p.last = p.own ? name : getString(hint);
+        p.when = p.own && when > 0 ? ago(when) : "";
+        p.fresh = getString(fresh);
+        p.standIn = still;
+        panelPicture(p, p.own ? art : null);
+        return p;
+    }
+
+    private static String sentence(@NonNull String caps) {
+        return caps.isEmpty() ? caps : caps.substring(0, 1).toUpperCase(Locale.getDefault()) + caps.substring(1).toLowerCase(Locale.getDefault());
+    }
+
+    /** Reads a panel's picture, once; until it is there the panel shows last time's small copy. */
+    private void panelPicture(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p, @Nullable String uri) {
+        if (uri == null || uri.isEmpty()) { p.picture = null; p.source = null; return; }
+        if (uri.equals(p.source) && p.picture != null) return;
+        p.source = uri;
+        Bitmap ready = THUMBS.get(uri);
+        p.picture = ready != null ? ready : LobbyMemory.picture(uri);
+        if (ready != null) return;
+        final android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            Bitmap b = THUMBS.get(uri);
+            if (b == null) {
+                b = com.fadcam.ui.lobby.comic.ComicCollage.atMost(decodeFrame(uri), 1280);
+                if (b == null) { UNREADABLE.add(uri); return; }
+                UNREADABLE.remove(uri);
+                THUMBS.put(uri, b);
+                LobbyMemory.keepPicture(app, uri, b, false);
+            }
+            final Bitmap got = b;
+            ui.post(() -> {
+                if (comic == null || !uri.equals(p.source)) return;
+                p.picture = got;
+                comic.invalidate();
+            });
+        });
+    }
+
+    /** The Library's panel: the newest things in it, side by side. */
+    private void collage(@NonNull com.fadcam.ui.lobby.comic.ComicRoom p) {
+        final List<String> uris = new ArrayList<>();
+        for (Recent t : recents) if (t.thumbUri != null && !t.thumbUri.isEmpty() && uris.size() < 7) uris.add(t.thumbUri);
+        String source = android.text.TextUtils.join("|", uris);
+        if (uris.size() < 2) { p.picture = null; p.source = null; return; }
+        if (source.equals(p.source)) return;
+        p.source = source;
+        THUMB_IO.execute(() -> {
+            List<Bitmap> got = new ArrayList<>();
+            for (String u : uris) {
+                Bitmap b = THUMBS.get(u);
+                if (b == null) b = com.fadcam.ui.lobby.comic.ComicCollage.atMost(decodeFrame(u), 480);
+                if (b != null) got.add(b);
+            }
+            Bitmap page = com.fadcam.ui.lobby.comic.ComicCollage.of(got);
+            ui.post(() -> {
+                if (comic == null || page == null || !source.equals(p.source)) return;
+                p.picture = page;
+                comic.invalidate();
+            });
+        });
+    }
+
+    /** Into a room from its panel, from the search or from Joybot: on with the last thing, or something new. */
+    private void openPanel(@NonNull String key, boolean fresh) {
+        if (key.equals(PANEL_LIBRARY)) { if (fresh) openImport(); else openLibrary(false); return; }
+        if (key.equals(PANEL_PORTAL)) {
+            Intent door = portalDoor();
+            if (door != null) startActivity(door);
+            return;
+        }
+        for (int i = 0; i < rooms.size(); i++) {
+            Room r = rooms.get(i);
+            if (!roomKey(r.id).equals(key)) continue;
+            com.fadcam.ui.lobby.comic.ComicPrefs.entered(requireContext(), key);
+            active = i;
+            avatarShown = r.id == ROOM_AVATAR ? cc.joycreator.avatar.AvatarLobbyHero.read(requireContext()) : null;
+            heroPart = r.id == ROOM_SPRITE ? newestSheet : r.id == ROOM_AVATAR && avatarShown == null ? newestCharacter : null;
+            if (fresh) startNewInRoom();
+            else if (r.id == ROOM_CAPTURE && newestTake != null) openRecent(newestTake);
+            else if (r.id == ROOM_JOYBRUSH && !drawings.isEmpty()) openDrawing(drawings.get(0).file);   // the one on the panel
+            else enterRoom();
+            return;
+        }
+    }
+
+    /** Joy Portal, in a version of the app that has it. */
+    @Nullable
+    private Intent portalDoor() {
+        try {
+            return (Intent) Class.forName("cc.joycreator.portal.PortalActivity")
+                    .getMethod("intent", android.content.Context.class).invoke(null, requireContext());
+        } catch (ReflectiveOperationException | RuntimeException none) {
+            return null;
+        }
+    }
+
     /** DR2-e: the search palette, over the lobby. */
     private void openPalette() {
         if (isAdded()) com.fadcam.ui.nav.SearchPalette.show(this, this::openRoomByKey);
@@ -2805,6 +3060,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** DR2-e: the palette and the floor fan enter a room (by its launch key) exactly as the dial and New do. */
     private void openRoomByKey(@NonNull String key, boolean makeNew) {
+        if (comic != null) { openPanel(key, makeNew); return; }
         for (int i = 0; i < rooms.size(); i++) {
             if (!roomKey(rooms.get(i).id).equals(key)) continue;
             active = i; paintMarquee(); paintHero();
@@ -2832,7 +3088,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      */
     private void paintBotLine() {
         if (botLine == null) return;
-        if (botDismissed) { botLine.setVisibility(View.GONE); return; }
+        if (botDismissed || comic != null) { botLine.setVisibility(View.GONE); return; }
 
         String message = null;
         String yesLabel = null;
@@ -3374,6 +3630,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      */
     @Nullable
     private com.fadcam.ui.lobby.hero.HeroExample.Kind exampleOf(@NonNull Room r, boolean hasContent) {
+        if (comic != null) return null;                    // its buttons can't be reached inside a panel; the demo plays there
         if (hasContent || folderAway) return null;
         if (r.id == ROOM_VIZ) return com.fadcam.ui.lobby.hero.HeroExample.Kind.MUSIC;
         if (r.id == ROOM_TEXTLAB) return com.fadcam.ui.lobby.hero.HeroExample.Kind.TITLES;

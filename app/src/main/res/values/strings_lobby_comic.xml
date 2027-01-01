@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lobby as one page of panels: what each room is for, what its corner begins, and what a screen reader says. -->
+<resources>
+    <string name="lobby_comic_portal">Portal</string>
+    <string name="lobby_comic_for_studio">Cut a film</string>
+    <string name="lobby_comic_for_capture">Film anything</string>
+    <string name="lobby_comic_for_joybrush">Paint with thick paint</string>
+    <string name="lobby_comic_for_avatar">Bring it alive</string>
+    <string name="lobby_comic_for_titles">Film titles</string>
+    <string name="lobby_comic_for_sprites">Make it hop</string>
+    <string name="lobby_comic_for_music">See your music</string>
+    <string name="lobby_comic_for_library">All you make</string>
+    <string name="lobby_comic_for_portal">Your PC, right here</string>
+    <string name="lobby_comic_new_studio">New film</string>
+    <string name="lobby_comic_new_capture">Record</string>
+    <string name="lobby_comic_new_joybrush">New painting</string>
+    <string name="lobby_comic_new_avatar">New character</string>
+    <string name="lobby_comic_new_titles">New title</string>
+    <string name="lobby_comic_new_sprites">New sprite</string>
+    <string name="lobby_comic_new_music">New scene</string>
+    <string name="lobby_comic_new_library">Bring in</string>
+    <string name="lobby_comic_new_portal">Send</string>
+    <!-- "Studio: carry on with Moonwalk, 2h ago" -->
+    <string name="lobby_comic_carry">%1$s: carry on with %2$s, %3$s</string>
+    <string name="lobby_comic_enter">%1$s: %2$s</string>
+    <string name="lobby_comic_fresh">%1$s: %2$s</string>
+    <!-- The hidden bench for depth -->
+    <string name="lobby_comic_names">Names</string>
+    <string name="lobby_comic_windows">Windows</string>
+    <string name="lobby_comic_wall">Graffiti</string>
+    <string name="lobby_comic_pictures">Pictures</string>
+    <string name="lobby_comic_reach">Tilt</string>
+    <string name="lobby_comic_rest">Settle</string>
+    <string name="lobby_comic_flip_x">Flip X</string>
+    <string name="lobby_comic_flip_y">Flip Y</string>
+    <string name="lobby_comic_back">Reset</string>
+    <string name="lobby_comic_copy">Copy</string>
+    <string name="lobby_comic_done">Done</string>
+    <string name="lobby_comic_copied">Copied. Paste it to Claude.</string>
+</resources>

@@ -446,7 +446,9 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
     /** It has run for a while and no picture reached the film. */
     private void noPicture() {
         if (state != State.FILMING || film == null) return;
-        stopFor(film.picturesWritten() > 0 ? R.string.record_picture_gone : R.string.record_did_not_start);
+        boolean filmed = film.picturesWritten() > 0;
+        if (!filmed) empty.neverStarted();
+        stopFor(filmed ? R.string.record_picture_gone : R.string.record_did_not_start);
     }
 
     /** @param why it never began; null for a take that is over */
@@ -479,12 +481,7 @@ final class TwoCameraTake implements TwoTake, TwoCameras.Host {
         if (place != null) {
             place.close();
             if (!began) place.giveUp(service);
-            else if (empty.removeIfEmpty(service)) kept = false;
-            else if (!pictures && place.removeWithoutPictures(service)) {
-                // Sound and not one picture (the cameras gave none): that is no film, and it must not lie among the takes.
-                kept = false;
-                FLog.w(TAG, "no picture reached the film; its file is not kept");
-            }
+            else if (empty.removeWhenRead(service, pictures)) kept = false;
         }
         if (why != null) RecorderSays.warn(service, why);
         else if (began && !kept && !told) RecorderSays.warn(service, R.string.record_stopped_nothing_kept);

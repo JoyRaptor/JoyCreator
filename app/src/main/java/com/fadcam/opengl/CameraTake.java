@@ -239,7 +239,10 @@ public final class CameraTake implements CameraFilm {
             filmless = FilmWatch.filmless();
             TakeSound s = prefs.isRecordAudioEnabled() ? microphone(f) : null;
             take.start(System.nanoTime());
-            pictures.start(f, at -> filmless ? -1 : at);
+            pictures.start(f, at -> {
+                while (EngineWait.picturesLateForTest && !over) android.os.SystemClock.sleep(20);
+                return filmless ? -1 : at;
+            });
             if (s != null) s.start(f);
             gadgets.start(true);
             cc.joycreator.record.TakeTimes.slowStart();

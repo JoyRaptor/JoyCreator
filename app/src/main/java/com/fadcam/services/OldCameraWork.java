@@ -1868,8 +1868,6 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                 
                 // Stop and release the GL pipeline
                 long pictures = -1;      // -1: nobody knows, and then the file is judged by what is in it
-                // The old recorder's count missed pictures, so its file is read before it goes; ours keeps the rule it has.
-                final boolean readFirst = glRecordingPipeline instanceof com.fadcam.opengl.GLRecordingPipeline;
                 if (glRecordingPipeline != null) {
                     try {
                         FLog.d(TAG, "Stopping the take's recorder");
@@ -1884,8 +1882,8 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
                     }
                 }
 
-                // A file that got sound and not one picture is no take: it goes, and the person has been told.
-                final boolean kept = !(readFirst ? ending.removeWhenRead(this, pictures != 0) : ending.removeIfEmpty(this, pictures != 0)) && began;
+                // A file with nothing of a take in it goes (EmptyTake), and the person has been told.
+                final boolean kept = !ending.removeWhenRead(this, pictures != 0) && began;
                 final int fullMessage = storageStopMessage;
                 storageStopMessage = 0;
                 if (fullMessage != 0) {
@@ -5948,6 +5946,7 @@ final class OldCameraWork extends android.content.ContextWrapper implements cc.j
     private void noFilm(com.fadcam.opengl.CameraFilm watched) {
         if (recordingState != RecordingState.IN_PROGRESS || isStopping || glRecordingPipeline != watched) return;
         boolean filmed = watched.picturesWritten() > 0;
+        if (!filmed && !(begunAgain && filmedBefore)) emptyTake.neverStarted();
         if (begunAgain && !filmed) {
             FLog.e(TAG, "No picture again: stopping the take");
             com.fadcam.media.RecorderSays.warn(this, filmedBefore ? R.string.record_picture_gone : R.string.record_did_not_start);

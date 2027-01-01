@@ -45,6 +45,12 @@ public final class WhatIsInTest {
         stays("an ordinary film with long sound", box("ftyp", new byte[8]), box("moov", listed(SOUND, "soun", 60, 1024)), box("mdat", new byte[9]));
         goes("an ordinary film with a little sound", box("ftyp", new byte[8]), box("moov", listed(SOUND, "soun", 20, 1024)), box("mdat", new byte[9]));
 
+        surely(true, "fifteen seconds of sound", open, piece(SOUND, 0, 703));
+        surely(true, "an empty file", new byte[0]);
+        surely(false, "one picture behind long sound", open, piece(SOUND, 0, 703), piece(PICTURE, 0, 1));
+        surely(false, "cut off in the sound", cut(join(open, piece(SOUND, 0, 703)), 20));
+        surely(false, "a box nobody knows", open, box("what", new byte[40]));
+
         // In doubt it stays.
         stays("cut off in a piece's list", cut(join(open, piece(SOUND, 0, 10)), 530));
         stays("cut off in the sound itself", cut(join(open, piece(SOUND, 0, 10)), 20));
@@ -66,11 +72,19 @@ public final class WhatIsInTest {
 
     static void stays(String what, byte[]... film) throws IOException { check(!may(film), "stays: " + what); }
 
-    static boolean may(byte[]... film) throws IOException {
+    static void surely(boolean none, String what, byte[]... film) throws IOException {
+        check(ask(WhatIsIn::surelyNoPicture, film) == none, (none ? "surely no picture: " : "not sure: ") + what);
+    }
+
+    interface Question { boolean of(java.nio.channels.FileChannel in) throws IOException; }
+
+    static boolean may(byte[]... film) throws IOException { return ask(WhatIsIn::nothingWorthKeeping, film); }
+
+    static boolean ask(Question q, byte[]... film) throws IOException {
         File f = File.createTempFile("what-is-in", ".mp4");
         try {
             Files.write(f.toPath(), join(film));
-            try (FileInputStream in = new FileInputStream(f)) { return WhatIsIn.nothingWorthKeeping(in.getChannel()); }
+            try (FileInputStream in = new FileInputStream(f)) { return q.of(in.getChannel()); }
         } finally {
             f.delete();
         }

@@ -358,6 +358,8 @@ final class ScreenSession implements ScreenWork {
     private void noPicture(ScreenFilm watched) {
         if (state != State.FILMING || film != watched) return;
         boolean filmed = watched.picturesWritten() > 0;
+        EmptyTake e = empty;
+        if (!filmed && !filmedBefore && e != null) e.neverStarted();
         if (again && !filmed) {
             told = true;
             RecorderSays.warn(service, filmedBefore ? R.string.record_picture_gone : R.string.record_did_not_start);
@@ -426,8 +428,8 @@ final class ScreenSession implements ScreenWork {
         if (b != null) b.close();
         EmptyTake e = empty;
         empty = null;
-        // A file that got sound and not one picture is no take: it goes, and the person has been told.
-        return f != null && b != null && !(e != null && e.removeIfEmpty(service, pictures));
+        // A file with nothing of a take in it goes (EmptyTake), and the person has been told.
+        return f != null && b != null && !(e != null && e.removeWhenRead(service, pictures));
     }
 
     // ---- the end

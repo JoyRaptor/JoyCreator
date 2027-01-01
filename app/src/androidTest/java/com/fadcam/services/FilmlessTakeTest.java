@@ -33,6 +33,38 @@ public class FilmlessTakeTest {
 
     @Test public void screenGivesUpAndSaysSo() { givesUp(false); }
 
+    @Test public void cameraFilmedAndItsNextPieceDidNot() throws Exception { filmedBefore(true); }
+
+    @Test public void screenFilmedAndItsNextPieceDidNot() throws Exception { filmedBefore(false); }
+
+    /** A take that did film goes on in a new file, and that one gets sound only: it did start, so both stay (CAP-shortlost). */
+    private void filmedBefore(boolean camera) throws Exception {
+        go(camera, true);
+        long end = SystemClock.elapsedRealtime() + 40_000;
+        while (SystemClock.elapsedRealtime() < end && (rig.take() == null || rig.take().length() < 5000)) SystemClock.sleep(300);
+        SystemClock.sleep(6000);
+        FilmWatch.filmlessForTest.set(1);
+        Object work = camera ? TakeTrouble.camera()
+                : TakeTrouble.field(TakeTrouble.service(com.fadcam.fadrec.services.ScreenRecordingService.class), "work");
+        rig.ins.runOnMainSync(() -> {
+            try {
+                TakeTrouble.call(work, "beginAgain", new Class<?>[]{boolean.class}, true);
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        end = SystemClock.elapsedRealtime() + 60_000;
+        while (SystemClock.elapsedRealtime() < end && !rig.said(R.string.record_picture_gone)) SystemClock.sleep(500);
+        assertTrue("nobody was told that the picture is gone: " + rig.heard(), rig.said(R.string.record_picture_gone));
+        SystemClock.sleep(10_000);
+        java.io.File[] all = rig.fresh().toArray(new java.io.File[0]);
+        java.util.Arrays.sort(all, java.util.Comparator.comparingLong(java.io.File::lastModified));
+        assertEquals("both pieces are kept: " + rig.fresh(), 2, all.length);
+        assertTrue("the first has its pictures", TakeRig.track(all[0], "video/")[0] > 3);
+        assertEquals("the second has none", 0, TakeRig.track(all[1], "video/")[0], 0);
+        assertTrue("and its sound", TakeRig.track(all[1], "audio/")[1] > 3);
+    }
+
     /** Paused for longer than the watch waits: that is no fault. */
     @Test public void aPauseIsNotAFault() {
         FilmWatch.filmlessForTest.set(1);

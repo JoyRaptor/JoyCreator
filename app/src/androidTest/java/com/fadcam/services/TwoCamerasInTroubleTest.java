@@ -68,10 +68,12 @@ public class TwoCamerasInTroubleTest {
         TakeTrouble.call(TakeTrouble.service(DualCameraRecordingService.class), "cameraLost", new Class<?>[]{boolean.class}, false);
         SystemClock.sleep(8000);
         assertTrue("it goes on", t.rig.prefs.isRecordingInProgress());
+        int files = t.rig.fresh().size();
         go(false);
         SystemClock.sleep(8000);
         List<TakeTrouble.Piece> all = t.kept();
         assertFalse("nothing is kept", all.isEmpty());
+        assertEquals("a file of a take that did film went: " + all, files, all.size());
         assertTrue("LOST: " + all, all.get(0).pictureTo > 14 && all.get(0).soundTo > 14);
         assertEquals("told once", "dual_second_camera_lost", t.rig.heard());
     }

@@ -479,7 +479,9 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
     private void noPicture() {
         CameraFilm f = film;
         if (state != State.FILMING || away || f == null) return;
-        stopFor(f.picturesWritten() > 0 ? R.string.record_picture_gone : R.string.record_did_not_start);
+        boolean filmed = f.picturesWritten() > 0;
+        if (!filmed) empty.neverStarted();
+        stopFor(filmed ? R.string.record_picture_gone : R.string.record_did_not_start);
     }
 
     /** @param why it never began; null for a take that is over */
@@ -493,10 +495,11 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         watch.cancel();
         care.stop();
         CameraFilm f = film;
-        long pictures = f == null ? 0 : f.picturesWritten();
+        long sofar = f == null ? 0 : f.picturesWritten();
         quietly("the film", () -> {
             if (f != null) f.stopRecording();
         });
+        long pictures = f == null ? 0 : Math.max(sofar, f.picturesWritten());      // the last ones come while it is closed
         TwoCameras c = cameras;
         cameras = null;
         quietly("the camera", () -> {
@@ -509,7 +512,7 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         if (to != null) {
             to.close();
             if (!began) to.giveUp(service);
-            else if (empty.removeIfEmpty(service) && files <= 1) kept = false;
+            else if (empty.removeWhenRead(service, f == null || pictures > 0) && files <= 1) kept = false;
         }
         if (why != null) RecorderSays.warn(service, why);
         else if (began && !kept && !told) RecorderSays.warn(service, R.string.record_stopped_nothing_kept);

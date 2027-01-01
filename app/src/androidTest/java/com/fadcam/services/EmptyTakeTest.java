@@ -52,20 +52,40 @@ public class EmptyTakeTest {
         assertFalse("a file that is no video stays", goes("not a video at all, whatever its name says".getBytes(), false));
     }
 
-    /** Our recorder keeps the rule it has: it counts for itself, and what it counted no picture in goes, whatever else is in it. */
-    @Test public void oursGoesByItsOwnCount() throws IOException {
-        byte[] sound = both(opening, both(box("moof", new byte[60]), box("mdat", new byte[900])));
-        for (boolean pictures : new boolean[]{false, true}) {
-            put(sound);
-            EmptyTake t = new EmptyTake();
-            t.made(app, f, null);
-            assertEquals(!pictures, t.removeIfEmpty(app, pictures));
-            assertEquals(pictures, f.exists());
+    /** A person stopped it: sound they may want stays, a moment of it goes. */
+    @Test public void soundAlone() throws IOException {
+        assertTrue("half a second of sound goes", goes(sound(24), false));
+        assertFalse("three seconds of sound stay", goes(sound(141), false));
+    }
+
+    /** The recorder gave up by itself before any picture, and said so: then sound alone goes, if the file surely has no picture. */
+    @Test public void neverStarted() throws IOException {
+        assertTrue("fifteen seconds of sound go", gaveUp(sound(703)));
+        assertTrue("an empty file goes", gaveUp(new byte[0]));
+        assertFalse("one picture after all stays", gaveUp(both(sound(141), piece(1, 1))));
+        assertFalse("cut off: it stays", gaveUp(java.util.Arrays.copyOf(sound(141), sound(141).length - 20)));
+        assertFalse("what it cannot read stays", gaveUp(both(opening, both(box("moof", new byte[60]), box("mdat", new byte[900])))));
+        assertFalse("no video at all stays", gaveUp("not a video at all, whatever its name says".getBytes()));
+    }
+
+    /** A new take begins while the last one, which never started, is still being closed: neither is judged by the other. */
+    @Test public void twoTakesAtOnce() throws IOException {
+        File second = new File(app.getCacheDir(), "TEST_take_2.mp4");
+        try {
+            put(sound(141));
+            EmptyTake one = new EmptyTake(), two = new EmptyTake();
+            one.made(app, f, null);
+            one.neverStarted();
+            java.nio.file.Files.write(second.toPath(), sound(141));
+            two.made(app, second, null);
+            assertTrue("the one that never started goes", one.removeWhenRead(app, false));
+            assertFalse(f.exists());
+            assertEquals("the second one's note is still there", second.getAbsolutePath(), app.getSharedPreferences("open_take", 0).getString("file", null));
+            assertFalse("the one the person stopped stays", two.removeWhenRead(app, false));
+            assertTrue(second.exists());
+        } finally {
+            second.delete();
         }
-        put(opening);
-        EmptyTake t = new EmptyTake();
-        t.made(app, f, null);
-        assertTrue("an opening with no film goes", t.removeIfEmpty(app));
     }
 
     /** The storage has not finished: what is in the file now says nothing about the take. */
@@ -82,6 +102,7 @@ public class EmptyTakeTest {
         try {
             assertFalse("it was judged before it was closed", goes(opening, true));
             assertFalse("it was judged before it was closed, with no picture counted", goes(opening, false));
+            assertFalse("it was judged before it was closed, in a take that never started", gaveUp(sound(141)));
         } finally {
             slow.countDown();
         }
@@ -125,9 +146,14 @@ public class EmptyTakeTest {
 
     private boolean goes(byte[] what) throws IOException { return goes(what, true); }
 
-    private boolean goes(byte[] what, boolean pictures) throws IOException {
+    private boolean goes(byte[] what, boolean pictures) throws IOException { return judged(what, pictures, false); }
+
+    private boolean gaveUp(byte[] what) throws IOException { return judged(what, false, true); }
+
+    private boolean judged(byte[] what, boolean pictures, boolean gaveUp) throws IOException {
         put(what);
         EmptyTake t = new EmptyTake();
+        if (gaveUp) t.neverStarted();
         t.made(app, f, null);
         boolean said = t.removeWhenRead(app, pictures);
         assertEquals("it says what it did", said, !f.exists());
@@ -136,6 +162,29 @@ public class EmptyTakeTest {
 
     private void put(byte[] what) throws IOException {
         try (FileOutputStream o = new FileOutputStream(f)) { o.write(what); }
+    }
+
+    /** A film written piece by piece, with a picture and a sound track and so many pieces of sound, 1024 steps of 48000 each. */
+    private static byte[] sound(int pieces) {
+        byte[] tracks = both(both(track(1, "vide"), track(2, "soun")), box("mvex", both(trex(1), trex(2))));
+        return both(both(box("ftyp", new byte[20]), box("moov", tracks)), piece(2, pieces));
+    }
+
+    private static byte[] piece(int track, int pieces) {
+        return both(box("moof", box("traf", both(box("tfhd", ints(0, track)), box("trun", ints(0, pieces))))), box("mdat", new byte[50]));
+    }
+
+    private static byte[] track(int id, String kind) {
+        byte[] hdlr = both(ints(0, 0), both(kind.getBytes(), new byte[13]));
+        return box("trak", both(box("tkhd", ints(0, 0, 0, id)), box("mdia", both(box("mdhd", ints(0, 0, 0, 48_000)), box("hdlr", hdlr)))));
+    }
+
+    private static byte[] trex(int id) { return box("trex", ints(0, id, 1, 1024, 0, 0)); }
+
+    private static byte[] ints(int... all) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(4 * all.length);
+        for (int i : all) b.putInt(i);
+        return b.array();
     }
 
     private static byte[] box(String type, byte[] in) {

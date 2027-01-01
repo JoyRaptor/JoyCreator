@@ -48,6 +48,12 @@ final class WhatIsIn {
         return w.sure && !w.picture && w.sound <= SOUND_WORTH_KEEPING_S;
     }
 
+    /** Read to its last byte, and not one picture in it. However much sound there is. */
+    static boolean surelyNoPicture(@NonNull FileChannel in) throws IOException {
+        WhatIsIn w = of(in);
+        return w.sure && !w.picture;
+    }
+
     @NonNull static WhatIsIn of(@NonNull FileChannel in) throws IOException {
         WhatIsIn w = new WhatIsIn();
         try {

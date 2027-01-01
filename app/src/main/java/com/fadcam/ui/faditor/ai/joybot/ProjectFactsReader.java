@@ -63,7 +63,7 @@ public final class ProjectFactsReader {
             cf.inMs = c.getInPointMs();
             cf.captionsOn = c.isCaptionsEnabled();
             readSpeech(cf, c.getTranscripts(), active(c.getActiveNamedTranscript(), c.getTranscripts()),
-                    c.getRemovedSpans());
+                    c.getRemovedSpans(), c.getInPointMs(), c.getOutPointMs());
             List<long[]> silences = c.getSilenceCandidates();
             if (silences != null) {
                 for (long[] s : silences) {
@@ -87,7 +87,7 @@ public final class ProjectFactsReader {
             cf.muted = ac.isMuted();
             cf.captionsOn = ac.isCaptionsEnabled();
             readSpeech(cf, ac.getTranscripts(), active(ac.getActiveNamedTranscript(), ac.getTranscripts()),
-                    ac.getRemovedSpans());
+                    ac.getRemovedSpans(), ac.getInPointMs(), ac.getOutPointMs());
             f.audio.add(cf);
         }
 
@@ -200,7 +200,7 @@ public final class ProjectFactsReader {
     }
 
     private static void readSpeech(ProjectFacts.ClipFacts cf, List<NamedTranscript> all,
-                                   @Nullable NamedTranscript nt, List<long[]> removed) {
+                                   @Nullable NamedTranscript nt, List<long[]> removed, long inMs, long outMs) {
         for (NamedTranscript t : all) {
             if (t != null && "synth".equalsIgnoreCase(t.engine)) { cf.synthesized = true; break; }
         }
@@ -209,6 +209,7 @@ public final class ProjectFactsReader {
         long firstMs = -1, lastMs = -1;
         for (TranscriptWord w : nt.transcript.words) {
             boolean filler = w.struck || Fillers.isFiller(w.text);
+            if (filler && (w.endMs <= inMs || w.startMs >= outMs)) continue;   // the clip does not play it, so it is no um to offer
             if (Fillers.isCut(w.startMs, w.endMs, removed)) { if (filler) cf.fillersCut++; continue; }
             if (filler) {
                 cf.fillersLeft++;

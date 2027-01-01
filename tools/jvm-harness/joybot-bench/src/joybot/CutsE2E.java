@@ -287,11 +287,10 @@ public final class CutsE2E {
     }
 
     /**
-     * The picture a second after each cut: the film's moment and the webcam's are one. By hand only for a webcam that is
-     * heard: Clean leaves a silent one as it was, a fault with a row of its own (STU-cleanwebcam).
+     * The picture a moment after each cut: the film's moment and the webcam's are one, by hand (Clean) and by him.
      */
     private static void inStep(String name) {
-        for (boolean his : webcam == 2 ? new boolean[]{false, true} : new boolean[]{true}) {
+        for (boolean his : new boolean[]{false, true}) {
             layers(1f);
             Timeline tl;
             if (his) {
@@ -366,21 +365,36 @@ public final class CutsE2E {
         for (long[] c : cuts) { if (c[0] > from) pieces.add(piece(in, from, c[0])); from = c[1]; }
         pieces.add(piece(in, from, end));
         FilmGapCut cut = new FilmGapCut(tl, clip, in, pieces);
-        // A webcam filmed with the clip: the editor's Clean asks PipsAlong, which knows only those that are heard.
+        // A webcam filmed with the clip: the editor's Clean asks PipsAlong, with the film's own stand-in first.
         com.fadcam.ui.faditor.audio.PipsAlong pips = com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, true);
         List<long[]> spans = new ArrayList<>();
         for (long[] c : cuts) spans.add(new long[]{in.sourceToTimelineMs(c[0]), in.sourceToTimelineMs(c[1])});
-        com.fadcam.ui.faditor.audio.PipsAlong.Swap pictures = pips.cut(tl, pips.sounds(), spans);
+        List<AudioClip> with = new ArrayList<>(Collections.singletonList(in));
+        with.addAll(pips.sounds());
+        com.fadcam.ui.faditor.audio.PipsAlong.Swap pictures = pips.cut(tl, with, spans);
         cut.swapIn();
         pictures.in(tl);
         cut.close(Collections.emptyList(), pictures.made);
+        undo = () -> { cut.swapOut(); pictures.out(tl); };
+    }
+
+    /** Takes the last cut by hand back, as its Undo step does. */
+    private static Runnable undo;
+
+    /** One Undo of Clean: the webcam is whole, at its place, and one with the film again. */
+    private static void cleanUndone(String name) {
+        layers(1f);
+        Timeline tl = cutByHand(cuts(false), new long[1]);
+        int pieces = tl.getOverlayClips().size();
+        undo.run();
+        Clip c = tl.getOverlayClips().get(0);
+        check(name + ": Clean and one Undo, the webcam is one with the film again", pieces == 6 && tl.getOverlayClips().size() == 1 && c.getOverlayStartMs() == 0
+                && c.getInPointMs() == 0 && c.getOutPointMs() == LONG && tl.findLinkedClip(tl.getClip(0)) == c && tl.findLinkedClip(c) == tl.getClip(0),
+                pieces + " pieces, then " + tl.getOverlayClips().size() + " from " + c.getInPointMs() + " at " + c.getOverlayStartMs());
     }
 
     private static void asByHand(String what, float speed, long[][] cuts) {
-        int mine = webcam;
-        if (mine == 1) webcam = 2;   // a silent webcam goes along as one that is heard does (Clean itself: STU-cleanwebcam)
         Map<String, String> hand = byHand(speed, cuts);
-        webcam = mine;
         for (boolean one : new boolean[]{true, false}) {
             if (!one && cuts.length == 1) continue;
             String name = what + (one ? "" : ", one by one");
@@ -435,16 +449,19 @@ public final class CutsE2E {
             asByHand("five cuts" + with, 1f, cuts(false));
             asByHand("five cuts from the beginning" + with + " at speed 2", 2f, cuts(true));
             inStep("five cuts" + with);
+            cleanUndone("five cuts" + with);
         }
         webcam = 5;
         inStep("five cuts, with a silent webcam that ends at 17 s");
         for (webcam = 3; webcam < 5; webcam++) {
-            layers(1f);
-            DirectRunner.run(ctx, PID, script(cuts(false)), "Joybot: cut", null, null);
-            List<Clip> now = st.load(PID).getTimeline().getOverlayClips();
-            long at = now.get(0).getOverlayStartMs(), due = webcam == 3 ? 0 : 2500;
-            check("a webcam " + (webcam == 3 ? "cut loose" : "moved") + " is one picture still, where its film is",
-                    now.size() == 1 && at == due && now.get(0).getInPointMs() == 0 && now.get(0).getOutPointMs() == LONG, now.size() + " pieces, the first at " + at);
+            for (boolean his : new boolean[]{false, true}) {
+                layers(1f);
+                if (his) DirectRunner.run(ctx, PID, script(cuts(false)), "Joybot: cut", null, null);
+                List<Clip> now = (his ? st.load(PID).getTimeline() : cutByHand(cuts(false), new long[1])).getOverlayClips();
+                long at = now.get(0).getOverlayStartMs(), due = webcam == 3 ? 0 : 2500;
+                check("a webcam " + (webcam == 3 ? "cut loose" : "moved") + (his ? ", his" : ", by hand") + ": one picture still, where its film is",
+                        now.size() == 1 && at == due && now.get(0).getInPointMs() == 0 && now.get(0).getOutPointMs() == LONG, now.size() + " pieces, the first at " + at);
+            }
         }
         webcam = 0;
         otherEdits(2f, false);

@@ -96,6 +96,9 @@ object ArchiveCarrying {
 /** Thrown by every function here. The message is the whole error report, so it says what is wrong. */
 open class JbArchiveException(message: String) : Exception(message)
 
+/** JB-newerfile: the drawing is from an app newer than this one. It is whole: nothing older may be opened in its place, and nothing saved over it. */
+class JbArchiveNewer(message: String = ArchivePlain.NEWER) : JbArchiveException(message)
+
 /**
  * A save was given a tile without its bytes ([SparseContents]) and the older file cannot stand in for it (no record of
  * the last save, another file, a tile that is not there as remembered). Nothing was written and the older file is as it
@@ -1279,6 +1282,26 @@ object JbArchive {
         throw JbArchiveException("this archive cannot be read: ${e.javaClass.simpleName}: ${brief(e)}")
     }
 
+    /**
+     * JB-newerfile: whether [file] says it was saved by an app newer than this one. Only its document is looked at, so the
+     * rest may hold anything this app does not know. False for a file that is not there or is no drawing. Never throws.
+     */
+    fun isNewer(file: File): Boolean = try {
+        file.isFile && java.util.zip.ZipFile(file).use { zip ->
+            zip.getEntry(DOCUMENT_NAME)?.let { e -> saysNewer(zip.getInputStream(e).use { it.readBytes() }) } ?: false
+        }
+    } catch (_: Exception) { false } catch (_: OutOfMemoryError) { false }
+
+    /** The same of a drawing that can only be read from its start (the copy in the person's folder). Closes [input]. */
+    fun isNewer(input: java.io.InputStream): Boolean = try {
+        java.util.zip.ZipInputStream(input.buffered()).use { zip ->
+            generateSequence { zip.nextEntry }.firstOrNull { it.name == DOCUMENT_NAME } != null && saysNewer(zip.readBytes())
+        }
+    } catch (_: Exception) { false } catch (_: OutOfMemoryError) { false }
+
+    private fun saysNewer(document: ByteArray): Boolean =
+        (DocJson.fileVersion(document.toString(Charsets.UTF_8)) ?: 0) > cc.joycreator.joybrush.core.doc.DOC_VERSION
+
     /** Reads a `.joybrush` off disk. The file is closed before this returns. */
     fun open(file: File, legacyBrushes: ((String) -> BrushPreset?)? = null): JbContents =
         open(file, legacyBrushes, null)
@@ -1292,9 +1315,9 @@ object JbArchive {
             FileInputStream(file).use { read(it, legacyBrushes, pngVerifier) }
         } catch (e: JbArchiveException) {
             // PLAIN-ERRORS: the plain sentence in front, the archive's report behind it (ArchivePlain).
-            throw ArchivePlain.led(ArchivePlain.DAMAGED, e)
+            throw ArchivePlain.opening(file, e)
         } catch (e: Exception) {
-            throw JbArchiveException(ArchivePlain.lead(ArchivePlain.DAMAGED, "${file.name} cannot be opened: ${brief(e)}"))
+            throw ArchivePlain.opening(file, JbArchiveException("${file.name} cannot be opened: ${brief(e)}"))
         }
     }
 
@@ -1338,9 +1361,9 @@ object JbArchive {
                 if (!handedOver) try { zip.close() } catch (_: Exception) {}
             }
         } catch (e: JbArchiveException) {
-            throw ArchivePlain.led(ArchivePlain.DAMAGED, e)
+            throw ArchivePlain.opening(file, e)
         } catch (e: Exception) {
-            throw JbArchiveException(ArchivePlain.lead(ArchivePlain.DAMAGED, "${file.name} cannot be opened: ${brief(e)}"))
+            throw ArchivePlain.opening(file, JbArchiveException("${file.name} cannot be opened: ${brief(e)}"))
         }
     }
 

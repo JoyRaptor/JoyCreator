@@ -53,11 +53,23 @@ public final class StateWalkPipWaitsTest {
     private static final long AT_ONCE = 400;
     private static final long FROM = 1000, TO = 5000, FILM = 7000;
 
-    private interface Mid { void run(Watch w) throws Exception; }
+    interface Mid { void run(Watch w) throws Exception; }
 
     // -- the project ------------------------------------------------------------------------------------------------
 
-    private static FaditorProject film(String name) throws Exception {
+    /** One picture, cut near its end: two clips are played by the player. */
+    static FaditorProject film(String name) throws Exception { return cut(still(name), 6500); }
+
+    static FaditorProject cut(FaditorProject p, long at) throws Exception {
+        p.getTimeline().getClip(0).setOutPointMs(at);
+        Clip rest = still("rest").getTimeline().getClip(0);
+        rest.setOutPointMs(FILM - at);
+        p.getTimeline().addClip(rest);
+        return p;
+    }
+
+    /** One picture alone: the editor's own timer plays it, and no player does. */
+    static FaditorProject still(String name) throws Exception {
         FaditorProject p = new FaditorProject("TEST walk waits " + name);
         Clip c = new Clip(Uri.fromFile(StateWalkMaskHand.flat("green", StateWalkMaskHand.GREEN)), 3_600_000);
         c.setImageClip(true);
@@ -68,7 +80,7 @@ public final class StateWalkPipWaitsTest {
     }
 
     /** A small film on a lane: orange block (A), blue block (B), or A with a tone that is heard (S). */
-    private static Clip small(FaditorProject p, char film, String lane, float x, long from, long to, float speed) throws Exception {
+    static Clip small(FaditorProject p, char film, String lane, float x, long from, long to, float speed) throws Exception {
         Clip c = film == 'S' ? heard() : StateWalkShapeHand.clip(film, (int) ((to - from) * speed));
         if (film == 'S') c.setOutPointMs(to - from);
         c.setAudioMuted(film != 'S');
@@ -165,28 +177,29 @@ public final class StateWalkPipWaitsTest {
     // -- the eye ----------------------------------------------------------------------------------------------------
 
     /** The small film was sent to a place of its source. */
-    private static final class Sent {
+    static final class Sent {
         long wall, clock, to, want;
         boolean loading;
         Clip clip;
     }
 
-    private static final class Moment {
+    static final class Moment {
         long wall, clock;
-        boolean plays;
+        boolean plays, told;    // the project plays; the small films were told so
         final Map<Clip, Long> off = new IdentityHashMap<>();    // playing small films: their place less the one they should have
-        final Map<Clip, Integer> state = new IdentityHashMap<>();
+        final Map<Clip, Integer> state = new IdentityHashMap<>(), voices = new IdentityHashMap<>();    // how many players sound it now
+        final Map<Clip, Float> loud = new IdentityHashMap<>();
     }
 
-    private static final class Shot {
+    static final class Shot {
         long wall, clock;
         Bitmap is;
         boolean a, b;
     }
 
     /** Looks at the small films' players on every turn of the main thread, and at the screen beside that. */
-    private static final class Watch {
-        final Object layer;
+    static final class Watch {
+        final Object layer, editor;
         final List<Moment> moments = Collections.synchronizedList(new ArrayList<>());
         final List<Sent> sent = Collections.synchronizedList(new ArrayList<>());
         final List<Shot> shots = Collections.synchronizedList(new ArrayList<>());
@@ -215,16 +228,23 @@ public final class StateWalkPipWaitsTest {
                 Moment m = new Moment();
                 m.wall = SystemClock.uptimeMillis();
                 m.clock = clock();
-                m.plays = (Boolean) Look.get(layer, "masterPlaying");
+                m.told = (Boolean) Look.get(layer, "masterPlaying");
+                m.plays = m.told || (Boolean) Look.get(editor, "imagePlaybackActive") || (Boolean) Look.get(editor, "transitionPlaybackActive");
                 see((ExoPlayer) Look.get(layer, "player"), (Clip) Look.get(layer, "active"), m);
                 Object[] more = (Object[]) Look.get(layer, "extraLive");
                 if (more != null) for (Object e : more) if (e != null) see((ExoPlayer) Look.get(e, "player"), (Clip) Look.get(e, "clip"), m);
+                Object tier = Look.get(layer, "soundTier");
+                Object[] beside = tier == null ? null : (Object[]) Look.get(tier, "voices");
+                if (beside != null) for (Object v : beside) if (v != null) heard((ExoPlayer) Look.get(v, "player"), (Clip) Look.get(v, "clip"), m);
                 moments.add(m);
                 main.postDelayed(this, 8);
             }
         };
 
-        Watch(Shows h) { layer = h.layer; }
+        Watch(StateWalkMaskHand h) {
+            editor = h.a;
+            layer = Look.get(h.a, "overlayVideoLayer");
+        }
 
         long clock() { return (Long) Look.get(layer, "currentTimeMs"); }
 
@@ -253,8 +273,15 @@ public final class StateWalkPipWaitsTest {
                     private void note(Map<Clip, List<Long>> in) { in.computeIfAbsent(clips.get(p), x -> new ArrayList<>()).add(SystemClock.uptimeMillis()); }
                 });
             }
+            heard(p, c, m);
             m.state.put(c, p.getPlaybackState());
             if (p.isPlaying()) m.off.put(c, p.getCurrentPosition() - c.overlaySourceMsAt(m.clock));
+        }
+
+        private static void heard(ExoPlayer p, Clip c, Moment m) {
+            if (p == null || c == null || !p.isPlaying() || p.getVolume() <= 0) return;
+            m.voices.merge(c, 1, Integer::sum);
+            m.loud.put(c, p.getVolume());
         }
 
         void start() {
@@ -294,23 +321,18 @@ public final class StateWalkPipWaitsTest {
         }
     }
 
-    /** The layer that shows small films, of the editor that is open now. */
-    private static final class Shows {
-        final Object layer;
-        Shows(StateWalkMaskHand h) { layer = Look.get(h.a, "overlayVideoLayer"); }
-    }
 
-    private static Watch play(StateWalkMaskHand h, FaditorProject p, long ms, Mid mid) throws Exception {
+    static Watch play(StateWalkMaskHand h, FaditorProject p, long ms, Mid mid) throws Exception {
         h.open(p);
         h.letGo();
         h.playhead(0);
         Look.sleep(2000);
-        Watch w = new Watch(new Shows(h));
+        Watch w = new Watch(h);
         long from = SystemClock.uptimeMillis();
         w.start();
         try {
             press(h);
-            if (mid != null) mid.run(w);
+            if (mid != null) try { mid.run(w); } catch (AssertionError e) { h.look.step("what-is-done-in-between", () -> { throw e; }); }
             while (SystemClock.uptimeMillis() - from < ms) Look.sleep(50);
         } finally { w.stop(); }
         Rect c = h.canvas();
@@ -328,7 +350,7 @@ public final class StateWalkPipWaitsTest {
         return w;
     }
 
-    private static void press(StateWalkMaskHand h) {
+    static void press(StateWalkMaskHand h) {
         View play = h.a.findViewById(R.id.btn_play_pause);
         Look.main(play::performClick);
     }
@@ -336,20 +358,23 @@ public final class StateWalkPipWaitsTest {
     // -- what is judged ---------------------------------------------------------------------------------------------
 
     /** The project's own small film {@code n}: what is saved and opened is not the clip made here. */
-    private static Clip its(StateWalkMaskHand h, int n) { return h.project().getTimeline().getOverlayClips().get(n); }
+    static Clip its(StateWalkMaskHand h, int n) { return h.project().getTimeline().getOverlayClips().get(n); }
 
     /**
      * From {@code after} on: seen while due, sent at most once while it loads, in step once it is there.
      * {@code loads}: sendings while loading that a pause or a jump of the playhead asks for.
      */
-    private static void judge(StateWalkMaskHand h, Watch w, String name, int n, boolean orange, long after, int loads) {
+    static void judge(StateWalkMaskHand h, Watch w, String name, int n, boolean orange, long after, int loads) {
         Clip c = its(h, n);
         long start = c.getOverlayStartMs(), to = start + Math.round((c.getOutPointMs() - c.getInPointMs()) / (double) c.getSpeedMultiplier());
         h.look.step(name, () -> {
             long due = -1, ready = -1, seen = -1, seenAt = -1;
+            int looks = 0, untold = 0;
             for (Moment m : w.moments) {
                 if (m.wall < after || !m.plays || m.clock < start || m.clock >= to) continue;
                 if (due < 0) due = m.wall;
+                looks++;
+                if (!m.told) untold++;
                 if (ready < 0 && m.off.containsKey(c)) ready = m.wall;
             }
             if (due < 0) throw new AssertionError("NOT TRIED: the playhead never came to it in play");
@@ -375,7 +400,9 @@ public final class StateWalkPipWaitsTest {
             StringBuilder told = new StringBuilder();
             for (Sent s : w.sent) if (s.clip == c && told.length() < 1500) told.append(s.wall - due).append(s.loading ? "L" : "").append(">").append(s.to).append("(").append(s.want).append(") ");
             h.look.info(name + ": sent, ms after it was due > to (should be): " + told);
+            h.look.info(name + ": told that nothing plays in " + untold + " of " + looks + " looks while the project played");
             h.look.info(name + ": loaded, ms after it was due: " + since(w.loaded.get(c), due) + "; its first picture drawn: " + since(w.drew.get(c), due));
+            if (untold > looks / 10) throw new AssertionError("it was told that nothing plays in " + untold + " of " + looks + " looks while the project played");
             if (seen < 0) throw new AssertionError("it was not seen while it was due, sent " + all + " times");
             if (loading > 1 + loads) throw new AssertionError("it was sent " + loading + " times while it loaded");
             if (middle < 0) throw new AssertionError("NOT TRIED: it did not play after it was seen");
@@ -394,13 +421,19 @@ public final class StateWalkPipWaitsTest {
     private static void atOnce(StateWalkMaskHand h, Watch w, String name, int n, long from) {
         Clip c = its(h, n);
         h.look.step(name + "-at-once", () -> {
-            long again = -1;
+            long again = -1, stands = -1;
             boolean stood = false;
+            int ranOn = 0;
             for (Moment m : w.moments) {
                 if (m.wall < from) continue;
-                if (!m.plays) stood = true;
+                if (!m.plays) {
+                    if (!stood) stands = m.wall;
+                    stood = true;
+                    if (m.wall > stands + 300 && m.off.containsKey(c)) ranOn++;
+                }
                 else if (stood && m.clock >= c.getOverlayStartMs()) { again = m.wall; break; }
             }
+            if (ranOn > 0) throw new AssertionError("it played on while the project stood still, in " + ranOn + " looks");
             if (again < 0) throw new AssertionError("NOT TRIED: it did not stand still and play again");
             for (Sent s : w.sent) if (s.clip == c && s.wall >= again - 100) {
                 h.look.info(name + ": sent " + (s.wall - again) + " ms after all played again");
@@ -420,6 +453,14 @@ public final class StateWalkPipWaitsTest {
             FaditorProject p = film("one");
             small(p, 'A', "first", 0.5f, FROM, TO, 1);
             judge(h, play(h, p, 9000, null), "one", 0, true, 0, 0);
+
+            p = still("one still");
+            small(p, 'A', "first", 0.5f, FROM, TO, 1);
+            judge(h, play(h, p, 9000, null), "one-over-a-still", 0, true, 0, 0);
+
+            p = still("sound still");
+            small(p, 'S', "first", 0.5f, FROM, TO, 1);
+            judge(h, play(h, p, 9000, null), "with-sound-over-a-still", 0, true, 0, 0);
 
             p = film("sound");
             small(p, 'S', "first", 0.5f, FROM, TO, 1);
@@ -455,17 +496,21 @@ public final class StateWalkPipWaitsTest {
             new StateWalkEditHand(h).s.ownFilms();
             long[] when = {0};
 
-            FaditorProject p = film("paused");
-            small(p, 'A', "first", 0.5f, FROM, TO, 1);
-            Watch w = play(h, p, 11_000, x -> {
-                x.untilItLoads(its(h, 0));
-                when[0] = SystemClock.uptimeMillis();
-                press(h);
-                Look.sleep(700);
-                press(h);
-            });
-            judge(h, w, "paused-while-loading", 0, true, when[0] + 700, 1);
-            atOnce(h, w, "paused-while-loading", 0, when[0]);
+            FaditorProject p;
+            Watch w;
+            for (String as : new String[]{"paused-while-loading", "paused-over-a-still"}) {
+                p = as.endsWith("still") ? still(as) : film(as);
+                small(p, 'A', "first", 0.5f, FROM, TO, 1);
+                w = play(h, p, 11_000, x -> {
+                    x.untilItLoads(its(h, 0));
+                    when[0] = SystemClock.uptimeMillis();
+                    press(h);
+                    Look.sleep(700);
+                    press(h);
+                });
+                judge(h, w, as, 0, true, when[0] + 700, 1);
+                atOnce(h, w, as, 0, when[0]);
+            }
 
             p = film("dragged");
             small(p, 'A', "first", 0.5f, FROM, TO, 1);
@@ -524,15 +569,11 @@ public final class StateWalkPipWaitsTest {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-waits-after")) {
             new StateWalkEditHand(h).s.ownFilms();
             for (String as : new String[]{"plain", "looks", "over-a-cut"}) {
-                FaditorProject p = film("after " + as);
+                FaditorProject p = as.equals("over-a-cut") ? still("after " + as) : film("after " + as);
                 boolean cut = as.equals("over-a-cut");
                 Clip first = small(p, 'A', "first", cut ? 0.25f : 0.5f, FROM, 3000, 1), second = small(p, 'B', cut ? "second" : "first", cut ? 0.75f : 0.5f, 3000, 6000, 1);
-                if (cut) {
-                    p.getTimeline().getClip(0).setOutPointMs(3000);
-                    Clip rest = film("rest").getTimeline().getClip(0);
-                    rest.setOutPointMs(FILM - 3000);
-                    p.getTimeline().addClip(rest);
-                }
+                if (cut) cut(p, 3000);
+
                 if (as.equals("looks")) { warm(first); warm(second); }
                 Watch w = play(h, p, 9000, null);
                 judge(h, w, "after-" + as + "-the-first", 0, true, 0, 0);
@@ -558,7 +599,7 @@ public final class StateWalkPipWaitsTest {
             for (long lasts : new long[]{5_000, 600_000}) {
                 File f = new File(Look.app().getFilesDir(), "TEST_walk_waits_" + lasts + ".m4a");
                 if (!f.exists()) tone(f, null, lasts);
-                FaditorProject p = film("sound " + lasts);
+                FaditorProject p = still("sound " + lasts);
                 AudioClip s = new AudioClip(Uri.fromFile(f), lasts);
                 long in = lasts > 10_000 ? lasts / 2 : 0;
                 s.setInPointMs(in);

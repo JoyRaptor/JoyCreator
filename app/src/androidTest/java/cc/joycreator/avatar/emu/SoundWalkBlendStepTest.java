@@ -167,12 +167,13 @@ public final class SoundWalkBlendStepTest extends BlendWalk {
             w.step("by turns", () -> {
                 turn(w, "first play, not counted", false);
                 double[][] sum = new double[2][4];
-                for (int i = 0; i < 12; i++) {
+                int turns = emulator() ? 4 : 12;   // a slow cloud machine runs out of its quarter of an hour with twelve
+                for (int i = 0; i < turns; i++) {
                     int on = i % 4 == 0 || i % 4 == 3 ? 1 : 0;   // on off off on: what gets slower or faster meanwhile falls on both
                     double[] g = turn(w, (on == 1 ? "ON " : "OFF") + " " + (i + 1), on == 1);
                     sum[on][0] += g[0];
                     sum[on][1] = Math.max(sum[on][1], g[1]);
-                    sum[on][2] += g[2] / 6;
+                    sum[on][2] += g[2] * 2 / turns;
                     sum[on][3] = Math.max(sum[on][3], g[3]);
                 }
                 w.say(String.format(Locale.US, "INFO  blend-turn: all: ON %.0f holds, longest %.0f ms, half a second in %.0f ms, player at most %.0f ms; OFF %.0f holds, longest %.0f ms, half a second in %.0f ms",

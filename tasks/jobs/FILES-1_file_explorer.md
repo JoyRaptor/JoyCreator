@@ -457,6 +457,10 @@ Owner, 12-31: Recently deleted empties itself after 30 days, or when room is sho
 Same branch: `files_deleted {sort: "size"}`, `files_empty`, `files_home.emptied`, `files_emptied_seen`. Short is under 2 GB (or a
 twentieth of a small card); the oldest go first, only until there is twice that, never what was deleted within the last day.
 Looked at every ten minutes while Portal runs. Only where the bin is the engine's own (the phone); the PC keeps Windows' bin.
+Branch `claude/files-again`: `files_again {id}` carries on a copy or move that was cut, on one device or between two: tested by
+ending the program at every step of a local copy and move, and by closing either app in the middle, both ways. What had arrived
+is read again here and not sent again; one undo covers both tries. The pages' calls and events are in `CONTRACT.md`, section 9.
+A half-filled folder that an ending of the program left can now be taken back as well.
 This replaces "nothing is ever deleted for good" for that bin. A phone clock set far ahead would empty it early.
 Not tried: Wi-Fi going away in the middle on real devices, a third device that asks for another's offer (one line checks it, no test).
 Not built: fetching from another device into a folder here with `files_put`; the older "fetch" still does that.

@@ -1450,10 +1450,11 @@ fn all_in(dir: &Path) -> Vec<(String, Vec<u8>)> {
 
 #[test]
 fn what_an_ending_of_the_program_cut_at_any_step_goes_on() {
-    for how in ["copy", "move"] {
+    // The last one is not carried on: what the cut left is taken back at once.
+    for (how, on) in [("copy", true), ("move", true), ("copy", false)] {
         let mut step = 0;
         loop {
-            let tree = Tree::new(&format!("goeson-{how}-{step}"));
+            let tree = Tree::new(&format!("goeson-{how}-{on}-{step}"));
             for (n, rest) in ["Trip/a.bin", "Trip/in/b.bin", "Trip/z.bin", "one.bin"].iter().enumerate() {
                 tree.write(&format!("shown/from/{rest}"), &bytes(3000, n as u8));
             }
@@ -1486,6 +1487,15 @@ fn what_an_ending_of_the_program_cut_at_any_step_goes_on() {
             let cut = call(&explore, "files_home", json!({})).unwrap()["unfinished"].clone();
             assert_eq!((cut.as_array().unwrap().len(), &cut[0]["id"]), (1, &job), "{what}");
             let mut undo = cut[0]["undo"].clone();
+            if !on {
+                if !undo.is_null() {
+                    let back = call(&explore, "files_undo", json!({"undo": undo})).unwrap();
+                    assert_eq!(back["stayed"], json!([]), "{what}");
+                }
+                assert_eq!((all_in(&from), all_in(&sub)), (from_was, sub_was), "{what}, taken back at once");
+                step += 1;
+                continue;
+            }
             if cut[0]["again"] == true {
                 let again = call(&explore, "files_again", json!({"id": job})).unwrap();
                 assert_eq!(again["how"], how);

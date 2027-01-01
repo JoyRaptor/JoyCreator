@@ -128,6 +128,13 @@ public final class PipsAlong {
         return swap(tl, now);
     }
 
+    /** {@code pip}, filmed with a film clip, without the stretches taken out of that clip: silent or heard, it is one recording with it. */
+    @NonNull
+    public static Swap filmed(@NonNull Timeline tl, @NonNull Clip pip, @NonNull List<long[]> spans) {
+        List<Clip> pieces = without(pip, spans);
+        return swap(tl, pieces == null ? Collections.emptyMap() : Collections.singletonMap(pip, pieces));
+    }
+
     /** The stretch that is missing at a cut comes back, in those that were cut there too. */
     @NonNull
     public Swap back(@NonNull Timeline tl, long atMs, long goneMs) {

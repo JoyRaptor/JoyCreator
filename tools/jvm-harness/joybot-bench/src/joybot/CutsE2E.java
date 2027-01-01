@@ -193,7 +193,8 @@ public final class CutsE2E {
         keyed.addPropertyKeyframeAt("x", keyed.getStartMs() + 1400, 0.8f);
         TextOverlayItem tied = title(tl, "tied", Math.round(28_000 * k), Math.round(31_000 * k));
         tl.attachOverlayToHostUnderStart(tied);
-        sound(tl, "music", 0, 50_000, "bed");
+        webcam(tl);
+        sound(tl, "music", 0, tl.getTotalDurationMs(), "bed");             // under the whole film
         sound(tl, "in", Math.round(10_300 * k), 300, "small");
         sound(tl, "late", Math.round(26_000 * k), 900, "small");
         com.fadcam.ui.faditor.model.AdjustmentLayer g = new com.fadcam.ui.faditor.model.AdjustmentLayer();
@@ -220,15 +221,96 @@ public final class CutsE2E {
             m.put("title " + t.getText(), t.getStartMs() + "-" + (t.getEndMs() == Long.MAX_VALUE ? "end" : "" + t.getEndMs()) + tie
                     + ("with keys".equals(t.getText()) ? " " + new com.google.gson.Gson().toJson(t.timelinePose()) : ""));
         }
-        for (AudioClip s : tl.getAudioClips()) m.put("sound " + s.getSourceUri().getLastPathSegment(), s.getOffsetMs() + "-" + s.getEndOnTimelineMs());
+        for (AudioClip s : tl.getAudioClips()) m.merge("sound " + s.getSourceUri().getLastPathSegment(), s.getOffsetMs() + "-" + s.getEndOnTimelineMs()
+                + " from " + s.getInPointMs() + " to " + s.getOutPointMs() + " of the song", (x, y) -> x + " and " + y);
         for (com.fadcam.ui.faditor.model.AdjustmentLayer l : tl.getAdjustmentLayers()) m.put("grade", l.getStartMs() + "-" + l.getEndMs());
         for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : tl.getWaveformOverlays()) m.put("visualizer " + w.getId(), w.getStartMs() + "-" + w.getEndMs());
+        for (Clip c : tl.getOverlayClips()) {
+            String with = "no clip";
+            for (int i = 0; i < tl.getClipCount(); i++) if (tl.getClip(i).getId().equals(c.getLinkedClipId())) with = "clip " + i;
+            m.merge("webcam", c.getOverlayStartMs() + "+" + c.getTrimmedDurationMs() + " from " + c.getInPointMs() + ", one with " + with, (x, y) -> x + "; " + y);
+        }
         m.put("bookmark", "" + mark);
+        m.put("black at the end", com.fadcam.ui.faditor.model.SpineTail.plan(tl).neededMs + " ms");
         return m;
+    }
+
+    /** 0: none; 1: silent, as Studio puts a screen recording's webcam in; 2: heard. */
+    private static int webcam;
+
+    private static void webcam(Timeline tl) {
+        if (webcam == 0) return;
+        Clip a = tl.getClip(0), c = new Clip(android.net.Uri.parse("file:///bench/media/webcam.mp4"), LONG);
+        c.setInPointMs(0);
+        c.setOutPointMs(LONG);
+        c.setSpeedMultiplier(a.getSpeedMultiplier());
+        c.setLayerId("video");
+        c.setAudioMuted(webcam == 1);
+        c.setOverlayAudioEnabled(webcam == 2);
+        Timeline.linkClips(a, c);
+        tl.addOverlayClip(c);
+    }
+
+    private static void compare(String name, Map<String, String> hand, List<Idea.Step> steps) {
+        String was = DoItE2E.json();
+        AIChatState.drainSteps(PID);
+        AIChatState.liveWriteRequest = "cuts-" + name;
+        DirectRunner.Result r = DirectRunner.run(ctx, PID, steps, "Joybot: cut", null, null);
+        AIChatState.liveWriteRequest = "";
+        check(name + ": he could", r.error == null && r.changed, r.error + " / " + r.details);
+        Map<String, String> his = places(st.load(PID).getTimeline(), MarkBook.load(dir()).points.get(0).timeMs);   // saved, and opened again
+        for (Map.Entry<String, String> e : hand.entrySet()) {
+            check(name + ": " + e.getKey() + " as by hand", e.getValue().equals(his.get(e.getKey())), "by hand " + e.getValue() + ", his " + his.get(e.getKey()));
+        }
+        check(name + ": one Undo", DirectRunner.undo(ctx, PID) && was.equals(DoItE2E.json()) && MarkBook.load(dir()).points.get(0).timeMs == MARK, "not all is back");
+    }
+
+    /** The picture a second after each cut: the film's moment and the webcam's are one, by hand and by him. */
+    private static void inStep(String name) {
+        for (boolean his : new boolean[]{false, true}) {
+            layers(1f);
+            Timeline tl;
+            if (his) {
+                DirectRunner.run(ctx, PID, script(cuts(false)), "Joybot: cut", null, null);
+                tl = st.load(PID).getTimeline();
+            } else {
+                tl = cutByHand(cuts(false), new long[1]);
+            }
+            StringBuilder off = new StringBuilder();
+            for (int i = 0; i < tl.getClipCount() - 1; i++) {
+                long at = tl.getClipStartMs(i) + 300, film = tl.getClip(i).getInPointMs() + 300, cam = -1;
+                for (Clip c : tl.getOverlayClips()) if (at >= c.getOverlayStartMs() && at < c.getOverlayStartMs() + c.getTrimmedDurationMs()) cam = c.getInPointMs() + at - c.getOverlayStartMs();
+                if (cam != film) off.append(" clip ").append(i).append(": ").append(cam < 0 ? "no webcam" : (cam - film) + " ms");
+            }
+            check(name + (his ? ": his" : ": by hand") + ", the webcam is in step", off.length() == 0, "off by" + off);
+        }
+    }
+
+    /** Another speed for the clip, and the two clips changed about: the hand's own steps against his. */
+    private static void otherEdits(float speed, boolean turned) {
+        layers(1f);
+        Timeline tl = st.load(PID).getTimeline();
+        MarkerWorkspace.State m = MarkBook.load(dir());
+        tl.marks().set(m);
+        com.fadcam.ui.faditor.undo.ClipSpeedEdit edit = new com.fadcam.ui.faditor.undo.ClipSpeedEdit(tl, tl.getClip(0));
+        Map<String, Long> before = tl.beginStructural();
+        if (turned) tl.moveClip(0, 1); else edit.set(speed);
+        tl.endStructural(before);
+        Map<String, String> hand = places(tl, m.points.get(0).timeMs);
+        layers(1f);
+        compare(turned ? "the two clips changed about" : "the clip at " + speed + "x", hand, Collections.singletonList(turned
+                ? new Idea.Step("apply_edit_script", HistoryE2E.args("script", "{\"version\":1,\"description\":\"Turn them\",\"operations\":[{\"type\":\"REORDER_CLIPS\",\"newOrder\":[\"b\",\"a\"]}]}"))
+                : new Idea.Step("set_clip_speed", HistoryE2E.args("clipId", "a", "speed", speed))));
     }
 
     private static Map<String, String> byHand(float speed, long[][] cuts) {
         layers(speed);
+        long[] mark = new long[1];
+        Timeline tl = cutByHand(cuts, mark);
+        return places(tl, mark[0]);
+    }
+
+    private static Timeline cutByHand(long[][] cuts, long[] mark) {
         Timeline tl = st.load(PID).getTimeline();
         MarkerWorkspace.State m = MarkBook.load(dir());
         tl.marks().set(m);
@@ -238,9 +320,16 @@ public final class CutsE2E {
         for (long[] c : cuts) { if (c[0] > from) pieces.add(piece(in, from, c[0])); from = c[1]; }
         pieces.add(piece(in, from, LONG));
         FilmGapCut cut = new FilmGapCut(tl, 0, in, pieces);
+        // A webcam filmed with the clip: the editor's Clean asks PipsAlong, which knows only those that are heard.
+        com.fadcam.ui.faditor.audio.PipsAlong pips = com.fadcam.ui.faditor.audio.PipsAlong.heard(tl, true);
+        List<long[]> spans = new ArrayList<>();
+        for (long[] c : cuts) spans.add(new long[]{in.sourceToTimelineMs(c[0]), in.sourceToTimelineMs(c[1])});
+        com.fadcam.ui.faditor.audio.PipsAlong.Swap pictures = pips.cut(tl, pips.sounds(), spans);
         cut.swapIn();
-        cut.close(Collections.emptyList(), Collections.emptyList());
-        return places(tl, m.points.get(0).timeMs);
+        pictures.in(tl);
+        cut.close(Collections.emptyList(), pictures.made);
+        mark[0] = m.points.get(0).timeMs;
+        return tl;
     }
 
     private static void asByHand(String what, float speed, long[][] cuts) {
@@ -249,17 +338,7 @@ public final class CutsE2E {
             if (!one && cuts.length == 1) continue;
             String name = what + (one ? "" : ", one by one");
             layers(speed);
-            String was = DoItE2E.json();
-            AIChatState.drainSteps(PID);
-            AIChatState.liveWriteRequest = "cuts-" + name;
-            DirectRunner.Result r = DirectRunner.run(ctx, PID, one ? script(cuts) : each(cuts), "Joybot: cut", null, null);
-            AIChatState.liveWriteRequest = "";
-            check(name + ": he could", r.error == null && r.changed, r.error + " / " + r.details);
-            Map<String, String> his = places(st.load(PID).getTimeline(), MarkBook.load(dir()).points.get(0).timeMs);   // saved, and opened again
-            for (Map.Entry<String, String> e : hand.entrySet()) {
-                check(name + ": " + e.getKey() + " as by hand", e.getValue().equals(his.get(e.getKey())), "by hand " + e.getValue() + ", his " + his.get(e.getKey()));
-            }
-            check(name + ": one Undo", DirectRunner.undo(ctx, PID) && was.equals(DoItE2E.json()) && MarkBook.load(dir()).points.get(0).timeMs == MARK, "not all is back");
+            compare(name, hand, one ? script(cuts) : each(cuts));
         }
     }
 
@@ -285,6 +364,17 @@ public final class CutsE2E {
             asByHand("five cuts at speed " + speed, speed, cuts(false));
             asByHand("five cuts from the beginning at speed " + speed, speed, cuts(true));
         }
+        for (webcam = 1; webcam < 3; webcam++) {
+            String with = webcam == 1 ? ", with its silent webcam" : ", with its webcam that is heard";
+            asByHand("one cut" + with, 1f, single);
+            asByHand("five cuts" + with, 1f, cuts(false));
+            asByHand("five cuts from the beginning" + with + " at speed 2", 2f, cuts(true));
+            inStep("five cuts" + with);
+        }
+        webcam = 0;
+        otherEdits(2f, false);
+        otherEdits(0.5f, false);
+        otherEdits(1f, true);
         joybot("Joybot, cut the fillers", Collections.singletonList(Idea.Step.of("cut_all_fillers", "clipId", "a")));
         check("five fillers are skipped", CutJumps.of(st.load(PID).getTimeline()).count() == 0, "his Undo left some");
         System.out.println("\n" + pass + " passed, " + fail + " failed");

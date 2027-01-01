@@ -29,6 +29,10 @@ use std::time::Instant;
 
 /// How much is fetched at a time.
 pub const BLOCK: usize = 4 << 20;
+/// A file up to this size is fetched together with others.
+const SMALL: u64 = 256 << 10;
+/// The most files fetched together. Stopping waits for no more than these.
+pub const TOGETHER: usize = 64;
 /// How much is read at a time to compare an original.
 const CHUNK: usize = 1 << 20;
 /// How deep a folder is gone into.
@@ -46,6 +50,11 @@ pub trait Source: Send + Sync {
     fn things(&self, i: usize, rel: &str, each: bool) -> io::Result<Value>;
     /// Bytes of a file from `from` on, at most `most`; fewer where the file ends.
     fn bytes(&self, i: usize, rel: &str, from: u64, most: usize) -> io::Result<Vec<u8>>;
+    /// Small files whole, several at once, each by its thing and its place in it: what it looked like, the same
+    /// before and after it was read, and its bytes. `None`: this one is to be fetched by itself.
+    fn many(&self, files: &[(usize, String)]) -> io::Result<Vec<Option<(Value, Vec<u8>)>>> {
+        Ok(files.iter().map(|_| None).collect())
+    }
     /// The job here has ended, with what it did.
     fn done(&self, report: Value);
 }
@@ -62,6 +71,12 @@ struct Both {
     stop: Arc<AtomicBool>,
     /// The piece fetched last: a file is read from front to back in smaller steps.
     block: Mutex<Option<(PathBuf, u64, Vec<u8>)>>,
+    /// Small files still to come, in the order they will be asked for.
+    soon: Mutex<Vec<(PathBuf, u64)>>,
+    /// Those that were fetched together and not copied yet.
+    small: Mutex<HashMap<PathBuf, (Seen, Vec<u8>)>>,
+    /// The one of them that is being copied.
+    now: Mutex<Option<PathBuf>>,
     /// Things whose names cannot be given here.
     odd: Mutex<Vec<(PathBuf, Fault)>>,
 }
@@ -78,6 +93,64 @@ impl Both {
                 .map(|(i, rel)| (i, rel.join("/")))
                 .ok_or_else(|| io::ErrorKind::NotFound.into()),
         )
+    }
+
+    /// A small file that was fetched with others; fetches it, and those after it, when it is one of those to come.
+    fn together<T>(&self, path: &Path, take: impl Fn(&Seen, &[u8]) -> T) -> io::Result<Option<T>> {
+        {
+            let mut small = lock(&self.small);
+            if let Some((seen, bytes)) = small.get(path) {
+                let found = take(seen, bytes);
+                // The one before it is done with.
+                let before = lock(&self.now).replace(path.to_path_buf());
+                if let Some(before) = before.filter(|b| b != path) {
+                    small.remove(&before);
+                }
+                return Ok(Some(found));
+            }
+        }
+        let some: Vec<PathBuf> = {
+            let mut soon = lock(&self.soon);
+            let Some(at) = soon.iter().position(|(p, _)| p == path) else {
+                return Ok(None);
+            };
+            let mut room = BLOCK as u64;
+            let count = soon[at..]
+                .iter()
+                .take(TOGETHER)
+                .take_while(|(_, size)| {
+                    let fits = *size <= room;
+                    room = room.saturating_sub(*size);
+                    fits
+                })
+                .count();
+            // What lies before it was passed over and will not be asked for again.
+            soon.drain(..at + count).skip(at).map(|(p, _)| p).collect()
+        };
+        let asked = some
+            .iter()
+            .filter_map(|p| self.far(p))
+            .collect::<io::Result<Vec<_>>>()?;
+        let got = self.heard(self.source.many(&asked))?;
+        let mut small = lock(&self.small);
+        if small.values().map(|(_, bytes)| bytes.len()).sum::<usize>() > 8 * BLOCK {
+            small.clear();
+        }
+        for (path, one) in some.iter().zip(got) {
+            if let Some((seen, bytes)) = one {
+                let seen = seen_of(&seen)?;
+                // Anything that does not fit together is fetched by itself, with all that is checked there.
+                if !seen.dir
+                    && !seen.link
+                    && !seen.away
+                    && seen.size == bytes.len() as u64
+                    && seen.size <= SMALL
+                {
+                    small.insert(path.clone(), (seen, bytes));
+                }
+            }
+        }
+        Ok(small.get(path).map(|(seen, bytes)| take(seen, bytes)))
     }
 
     fn heard<T>(&self, answer: io::Result<T>) -> io::Result<T> {
@@ -124,8 +197,17 @@ impl Disk for Both {
         let (i, rel) = at?;
         let all = self.heard(self.source.things(i, &rel, true))?;
         let mut left_out = u32::try_from(all["left_out"].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
+        let mut soon = Vec::new();
         for thing in all["items"].as_array().into_iter().flatten() {
             let seen = seen_of(thing)?;
+            if !seen.dir
+                && !seen.link
+                && !seen.away
+                && seen.size <= SMALL
+                && put::safe_name(&seen.name).is_ok()
+            {
+                soon.push((dir.join(&seen.name), seen.size));
+            }
             // The name becomes a path here, so it is judged here, whatever the other device is.
             if let Err(why) = put::safe_name(&seen.name) {
                 left_out = left_out.saturating_add(1);
@@ -136,6 +218,9 @@ impl Disk for Both {
                 break;
             }
         }
+        // A folder is gone through by name, and a folder in it before what comes after it.
+        soon.sort();
+        lock(&self.soon).splice(0..0, soon);
         Ok(left_out)
     }
 
@@ -144,6 +229,9 @@ impl Disk for Both {
             return self.disk.seen(path);
         };
         let (i, rel) = at?;
+        if let Some(seen) = self.together(path, |seen, _| seen.clone())? {
+            return Ok(seen);
+        }
         seen_of(&self.heard(self.source.things(i, &rel, false))?)
     }
 
@@ -152,6 +240,13 @@ impl Disk for Both {
             return self.disk.read(path, from, most);
         };
         let (i, rel) = at?;
+        let part = |_: &Seen, bytes: &[u8]| {
+            let from = usize::try_from(from).unwrap_or(usize::MAX).min(bytes.len());
+            bytes[from..bytes.len().min(from + most)].to_vec()
+        };
+        if let Some(bytes) = self.together(path, part)? {
+            return Ok(bytes);
+        }
         let mut block = lock(&self.block);
         if let Some((of, start, bytes)) = &*block
             && of == path
@@ -185,6 +280,7 @@ pub struct Offer {
     sources: Vec<PathBuf>,
     /// Dropped in from outside his folders, by the window itself.
     outside: Vec<bool>,
+    sizes: Vec<Option<u64>>,
     total: u64,
     done: AtomicU64,
     told: Mutex<Option<Instant>>,
@@ -194,9 +290,9 @@ pub struct Offer {
 }
 
 impl Offer {
-    /// How many things there are.
-    pub fn count(&self) -> usize {
-        self.sources.len()
+    /// The size of each thing; `None` for a folder.
+    pub fn sizes(&self) -> Vec<Option<u64>> {
+        self.sizes.clone()
     }
 
     /// The word for what is done.
@@ -356,8 +452,13 @@ impl Explore {
             &AtomicBool::new(false),
             &mut |_, _| {},
         )?;
+        put::about(&work, &id, &sources, &json!({"device": device, "path": to}));
         let stop = Arc::new(AtomicBool::new(false));
         lock(&inner.running).insert(id.clone(), stop.clone());
+        let sources_sizes = sources
+            .iter()
+            .map(|s| inner.disk.seen(s).ok().filter(|s| !s.dir).map(|s| s.size))
+            .collect();
         let total = sources
             .iter()
             .map(|s| match inner.disk.seen(s) {
@@ -377,6 +478,7 @@ impl Explore {
             to: to.into(),
             how,
             sources,
+            sizes: sources_sizes,
             total,
             done: AtomicU64::new(0),
             told: Mutex::new(None),
@@ -457,6 +559,31 @@ impl Explore {
             true
         })?;
         Ok(json!({"items": items, "left_out": left_out + ours}))
+    }
+
+    /// Answers [`Source::many`] on the giving device.
+    pub fn offer_many(
+        &self,
+        offer: &Offer,
+        files: &[(usize, String)],
+    ) -> io::Result<Vec<Option<(Value, Vec<u8>)>>> {
+        let (mut all, mut room) = (Vec::new(), BLOCK);
+        for (i, rel) in files.iter().take(TOGETHER) {
+            self.still(offer, *i)?;
+            let look = || offer.path(&*self.inner.disk, *i, rel).ok();
+            let one = look()
+                .filter(|(_, seen)| {
+                    !seen.dir && !seen.link && !seen.away && seen.size <= SMALL.min(room as u64)
+                })
+                .and_then(|(_, seen)| {
+                    let bytes = self.offer_bytes(offer, *i, rel, 0, SMALL as usize).ok()?;
+                    let after = look()?.1;
+                    (after == seen && bytes.len() as u64 == seen.size).then(|| (told(&seen), bytes))
+                });
+            room -= one.as_ref().map_or(0, |(_, bytes)| bytes.len());
+            all.push(one);
+        }
+        Ok(all)
     }
 
     /// Answers [`Source::bytes`] on the giving device.
@@ -606,17 +733,18 @@ impl Explore {
         Ok(stayed)
     }
 
-    /// Fetches what `by` offers into the folder `to` here, `count` things. Answers with the job's id at once.
+    /// Fetches what `by` offers into the folder `to` here: as many things as there are `sizes`, which
+    /// only help to fetch small ones together. Answers with the job's id at once.
     pub fn receive(
         &self,
         to: &str,
-        count: usize,
+        sizes: &[Option<u64>],
         by: &str,
         source: Arc<dyn Source>,
     ) -> Result<String, Fault> {
         let inner = self.inner.clone();
         let work = inner.work()?;
-        if count == 0 || count > crate::list::PAGE {
+        if sizes.is_empty() || sizes.len() > crate::list::PAGE {
             return Err("That is too many at once".into());
         }
         let (dest, _) = read(&inner.places).resolve(&*inner.disk, to)?;
@@ -628,9 +756,9 @@ impl Explore {
         // The diary is there before the answer, so that it can always be taken back by this id.
         Run::begin(&work, &id, &from_far(by), &stop, &mut |_, _| {})?;
         lock(&inner.running).insert(id.clone(), stop.clone());
-        let job = id.clone();
+        let (job, sizes) = (id.clone(), sizes.to_vec());
         std::thread::spawn(move || {
-            let report = fetch(&inner, &work, &job, &dest, count, &source, &stop);
+            let report = fetch(&inner, &work, &job, &dest, &sizes, &source, &stop);
             lock(&inner.running).remove(&job);
             inner.changed(&dest);
             source.done(report);
@@ -683,17 +811,25 @@ fn fetch(
     work: &Work,
     id: &str,
     dest: &Path,
-    count: usize,
+    sizes: &[Option<u64>],
     source: &Arc<dyn Source>,
     stop: &Arc<AtomicBool>,
 ) -> Value {
     let top = PathBuf::from(format!("far-{id}"));
+    let soon = sizes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, size)| Some((top.join(i.to_string()), size.filter(|s| *s <= SMALL)?)))
+        .collect();
     let both = Arc::new(Both {
         disk: inner.disk.clone(),
         source: source.clone(),
         top: top.clone(),
         stop: stop.clone(),
         block: Mutex::new(None),
+        soon: Mutex::new(soon),
+        now: Mutex::default(),
+        small: Mutex::default(),
         odd: Mutex::default(),
     });
     let work = Work {
@@ -706,7 +842,7 @@ fn fetch(
     let mut run = Run::again(&work, id, stop, &mut quiet);
     run.sums = Some(Vec::new());
     let mut whole = Vec::new();
-    for i in 0..count {
+    for i in 0..sizes.len() {
         let src = top.join(i.to_string());
         // The name it gets here is the one it has there, if that can be a name here.
         let named = both.seen(&src).map_err(|e| put::why(&e)).and_then(|seen| {

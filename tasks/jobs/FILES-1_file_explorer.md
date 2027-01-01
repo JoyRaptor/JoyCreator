@@ -442,7 +442,14 @@ one thumb from a folder, through the tree, into a folder of another computer.
 Proof: `crates/explore/tests/far.rs` (8), `crates/engine/tests/files_far.rs` (5, two real engines on loopback, 90 MB with two cuts,
 a right taken back in the middle, a restart in the middle), six guards broken on purpose: five caught, the sixth (`..`) is
 refused a second time by the disk layer.
-Not tried: two real devices, a real Wi-Fi, a third device that asks for another's offer (one line checks it, no test).
+On real devices (the lead, 12-31, PC and Note 9 over home Wi-Fi): copy, move and undo of 60 MB, same checksum, 12 s (the old
+way takes as long: it is the Wi-Fi or the phone); the phone app stopped in the middle left the original whole and nothing half;
+300 small files as a move and back, 15 s.
+Since then, branch `claude/files-far-2`: small files (up to 256 KiB) are fetched up to 64 at a time, `many`. 300 files of 20 KB
+between two engines without a network: 2.9 s before, 2.4 s after; the gain is in the waiting, which needs a real Wi-Fi to show.
+A copy or move cut by closing the program is told: `files_home` carries `unfinished: [{id, what, first, count, to, undo?}]` until
+`files_unfinished {seen: [id]}`. The page has to show it.
+Not tried: Wi-Fi going away in the middle on real devices, a third device that asks for another's offer (one line checks it, no test).
 Not built: fetching from another device into a folder here with `files_put`; the older "fetch" still does that.
 
 ## What is not proven

@@ -381,6 +381,55 @@ pub(crate) fn note(work: &Work, id: &str, k: &str) -> Result<(), Fault> {
         .map_err(|_| "The step could not be written down".into())
 }
 
+/// Notes what a job is about, to tell him should it be cut: the first thing's name, how many, and where they go.
+pub(crate) fn about(work: &Work, id: &str, sources: &[PathBuf], to: &Value) {
+    let first = sources
+        .first()
+        .and_then(|p| p.file_name())
+        .unwrap_or_default();
+    let line =
+        json!({"k": "about", "first": first.to_string_lossy(), "count": sources.len(), "to": to});
+    let _ = add_line(&diary_file(work, id), &line);
+}
+
+/// The jobs that were cut by an ending of the program and that he was not told of yet, the last one first.
+pub(crate) fn unfinished(work: &Work) -> Vec<Value> {
+    let mut all: Vec<(std::time::SystemTime, Value)> = Vec::new();
+    for file in std::fs::read_dir(jobs_dir(work))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let lines = lines(&file.path());
+        let has = |k: &str| lines.iter().any(|l| l["k"] == k);
+        let cut = lines.iter().any(|l| l["k"] == "end" && l["cut"] == true);
+        let Some(about) = lines.iter().find(|l| l["k"] == "about") else {
+            continue;
+        };
+        let id = file
+            .path()
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        if !cut || has("told") || has("undone") || !is_id(&id) {
+            continue;
+        }
+        let when = file
+            .metadata()
+            .and_then(|m| m.modified())
+            .unwrap_or(std::time::UNIX_EPOCH);
+        let mut one = json!({"id": id, "what": lines[0]["what"], "first": about["first"], "count": about["count"], "to": about["to"]});
+        // Something of it may be there already, and can be taken back.
+        if has("did") || has("far") {
+            one["undo"] = one["id"].clone();
+        }
+        all.push((when, one));
+    }
+    all.sort_by_key(|(when, _)| std::cmp::Reverse(*when));
+    all.into_iter().map(|(_, one)| one).collect()
+}
+
 /// The folders a job put things into.
 pub(crate) fn did_in(work: &Work, id: &str) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = Vec::new();

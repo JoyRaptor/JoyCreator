@@ -580,9 +580,11 @@ Portal's own. What can be asked (`do`), and nothing else:
 
 - `look`: `files_home`, `files_list`, `files_folders`, `files_kinds` as its own page gets them. `picture`,
   `picture_bytes`: a small picture of a file, as its own page gets it.
-- `put {offer, count, to}`: come for these things and copy them into that folder. Answers `{job}` at once. **Nothing is
+- `put {offer, sizes, to}` (the size of each thing, null for a folder): come for these things and copy them into that folder. Answers `{job}` at once. **Nothing is
   pushed**: the device asked comes for them with `things {offer, i, rel, each}` and `bytes {offer, i, rel, from}` (at
-  most 4 MiB each), which the offering device answers for that offer, that device, and those things only. It writes
+  most 4 MiB each), or `many {offer, files: [[i, rel]]}` for up to 64 files of at most 256 KiB (answered with a length in
+  4 bytes, a JSON list of what each looked like before and after it was read, null where it is to be asked for by itself,
+  and the bytes in a row), which the offering device answers for that offer, that device, and those things only. It writes
   beside the place, reads the copy back, and gives it its name when it is whole. A taken name gets a number.
 - `done {offer}`, then `report {offer}` the other way: what was done, with the size and SHA-256 of every file as read
   back. In a move the offering device reads each original again, compares, and only then puts it into its own bin.

@@ -248,3 +248,53 @@ fn a_restart_over_there_or_a_right_taken_back_leaves_the_original_and_nothing_ha
     std::thread::sleep(Duration::from_millis(200));
     assert!(there(&to).is_empty());
 }
+
+#[test]
+fn a_move_that_was_cut_by_closing_the_app_is_told_once() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (from, to) = (resolved(&a.shell.share), resolved(&b.shell.share));
+    let film = from.join("Claude test.mp4");
+    write_random(&film, 160 << 20);
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    assert!(na.ok("files_home", json!({}))["unfinished"].is_null());
+    let put = begin(&na, &[&film], &to, "move");
+    na.event("files_job", |j| j["job"] == put["job"] && j["done"].as_u64().unwrap() > 0);
+    drop(na);
+    let na = a.start();
+    let desk = na.other();
+    let cut = na.ok("files_home", json!({}))["unfinished"].clone();
+    assert_eq!(cut.as_array().unwrap().len(), 1, "{cut}");
+    let one = &cut[0];
+    assert_eq!((&one["first"], &one["count"], &one["what"]), (&json!("Claude test.mp4"), &json!(1), &json!("move")));
+    assert_eq!((&one["to"]["device"], &one["undo"]), (&json!(desk), &put["job"]));
+    assert!(film.exists());
+    assert!(nb.ok("files_home", json!({"device": nb.other()}))["unfinished"].is_null(), "told to the other device");
+    until("nothing half is left", || there(&to).iter().all(|n| !n.ends_with(".joypart")).then_some(()));
+    // Until he was told, also after another start; and then no more.
+    drop(na);
+    let na = a.start();
+    assert_eq!(na.ok("files_home", json!({}))["unfinished"], cut);
+    assert_eq!(na.ok("files_unfinished", json!({"seen": [put["job"]]}))["unfinished"], json!([]));
+    assert!(na.ok("files_home", json!({}))["unfinished"].is_null());
+}
+
+/// Not a check but a clock: `cargo test --test files_far -- --ignored --nocapture clock`.
+#[test]
+#[ignore = "only tells how long it takes"]
+fn clock_of_many_small_files() {
+    let (a, b) = (device("Phone"), device("Desk"));
+    let (from, to) = (resolved(&a.shell.share).join("Claude test"), resolved(&b.shell.share));
+    fs::create_dir_all(from.join("inner")).unwrap();
+    for n in 0..300 {
+        write_random(&from.join(if n % 2 == 0 { format!("{n}.bin") } else { format!("inner/{n}.bin") }), 20_000);
+    }
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let begun = std::time::Instant::now();
+    let put = begin(&na, &[&from], &to, "copy");
+    let done = end(&na, &put);
+    eprintln!("CLOCK 300 small files: {} ms, {}", begun.elapsed().as_millis(), done["state"]);
+}

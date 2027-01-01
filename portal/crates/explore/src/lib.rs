@@ -465,14 +465,31 @@ impl Inner {
                         })
                     })
                     .collect();
-                Ok(json!({
+                let mut home = json!({
                     "folders": folders, "recent": self.items(&page.items), "more": page.more, "after": page.mark,
                     "cut": page.cut, "as_of": index.as_of, "can": self.can(),
-                }))
+                });
+                // What was cut by the last ending of the program, until he was told.
+                let cut = read(&self.work).map_or_else(Vec::new, |work| put::unfinished(&work));
+                if !cut.is_empty() {
+                    home["unfinished"] = cut.into();
+                }
+                Ok(home)
             }
             "files_put" => self.put(args, &places, me),
             "files_new_folder" | "files_rename" => self.name(cmd, args, &places),
             "files_bin_ask" | "files_bin" => self.bin(cmd, args, &places),
+            "files_unfinished" => {
+                // What he was told of is not told again.
+                let work = self.work()?;
+                for id in args["seen"].as_array().into_iter().flatten() {
+                    let id = id.as_str().unwrap_or_default();
+                    if put::noted(&work, id, "about") {
+                        put::note(&work, id, "told")?;
+                    }
+                }
+                Ok(json!({"unfinished": put::unfinished(&work)}))
+            }
             "files_deleted" => self.deleted(),
             "files_restore" => self.restore(args, &places),
             "files_watch" => self.watch(args, me),
@@ -1135,6 +1152,7 @@ impl Inner {
         };
         let report = match Run::begin(work, id, how.word(), stop, &mut tick) {
             Ok(mut run) => {
+                put::about(work, id, sources, &dest.to_string_lossy().into());
                 for source in sources {
                     run.one(source, dest, how, None, false);
                 }

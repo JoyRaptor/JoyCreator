@@ -24,7 +24,7 @@ use joyportal_contract::{
 };
 use joyportal_explore::{
     Explore,
-    far::{BLOCK, Offer, Source},
+    far::{BLOCK, Offer, Source, TOGETHER},
     preview::Made,
 };
 use joyportal_link::{LinkError, SendError, Talk, lock};
@@ -304,7 +304,10 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
             args["device"] = "here".into();
             let mut found = explore.command(cmd, &args).unwrap_or_else(|| Err("That cannot be done here".into()))?;
             if cmd == "files_home" {
-                // From afar things are only put here.
+                // What did not finish here is this device's own to tell. From afar things are only put here.
+                if let Some(home) = found.as_object_mut() {
+                    home.remove("unfinished");
+                }
                 found["can"] = if explore.takes() { json!(["copy"]) } else { json!([]) };
             }
             Ok(Answer::Words(found))
@@ -326,8 +329,8 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
         }
         "put" => {
             let source = Fetch { inner: Arc::downgrade(inner), from: by, offer: text("offer").to_owned() };
-            let count = usize::try_from(what["count"].as_u64().unwrap_or(0)).unwrap_or(0);
-            let job = explore.receive(text("to"), count, &hex(&by.0), Arc::new(source))?;
+            let sizes: Vec<Option<u64>> = what["sizes"].as_array().into_iter().flatten().map(Value::as_u64).collect();
+            let job = explore.receive(text("to"), &sizes, &hex(&by.0), Arc::new(source))?;
             Ok(Answer::Words(json!({"job": job})))
         }
         "going" => Ok(Answer::Words(json!({"going": explore.receiving(text("job"))}))),
@@ -350,6 +353,21 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
         "report" => {
             let report = lock(&inner.far).reports.get(&(by, text("offer").to_owned())).cloned();
             Ok(Answer::Words(report.ok_or(GONE)?))
+        }
+        "many" => {
+            let offering = offered()?;
+            let files: Vec<(usize, String)> = what["files"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(TOGETHER)
+                .map(|f| {
+                    let i = usize::try_from(f[0].as_u64().unwrap_or(u64::MAX)).unwrap_or(usize::MAX);
+                    (i, f[1].as_str().unwrap_or("..").to_owned())
+                })
+                .collect();
+            let all = explore.offer_many(&offering.offer, &files).map_err(|e| code(&e))?;
+            Ok(Answer::Bytes(bundle(&all)))
         }
         "done" => {
             if let Ok(offering) = offered() {
@@ -374,6 +392,33 @@ fn serve(inner: &Arc<Inner>, by: DeviceId, what: &Value) -> Result<Answer, Strin
         }
         _ => Err("That cannot be done here".into()),
     }
+}
+
+/// Small files in one answer: the length of a list, the list of what each looked like, and then their bytes in a row.
+fn bundle(all: &[Option<(Value, Vec<u8>)>]) -> Vec<u8> {
+    let list: Vec<&Value> = all.iter().map(|one| one.as_ref().map_or(&Value::Null, |(seen, _)| seen)).collect();
+    let list = json!(list).to_string().into_bytes();
+    let mut out = (list.len() as u32).to_be_bytes().to_vec();
+    out.extend_from_slice(&list);
+    all.iter().flatten().for_each(|(_, bytes)| out.extend_from_slice(bytes));
+    out
+}
+
+fn unbundle(all: &[u8]) -> Option<Vec<Option<(Value, Vec<u8>)>>> {
+    let (len, rest) = all.split_at_checked(4)?;
+    let (list, mut rest) = rest.split_at_checked(u32::from_be_bytes(len.try_into().ok()?) as usize)?;
+    let list: Vec<Value> = serde_json::from_slice(list).ok()?;
+    let mut out = Vec::with_capacity(list.len());
+    for seen in list {
+        if seen.is_null() {
+            out.push(None);
+            continue;
+        }
+        let (bytes, more) = rest.split_at_checked(usize::try_from(seen["size"].as_u64()?).ok()?)?;
+        rest = more;
+        out.push(Some((seen, bytes.to_vec())));
+    }
+    rest.is_empty().then_some(out)
 }
 
 fn code(e: &io::Error) -> String {
@@ -435,6 +480,23 @@ impl Source for Fetch {
         match self.ask(json!({"do": "bytes", "i": i, "rel": rel, "from": from}), BLOCK)? {
             Answer::Bytes(b) => Ok(b),
             Answer::Words(_) => Err(io::ErrorKind::InvalidData.into()),
+        }
+    }
+
+    fn many(&self, files: &[(usize, String)]) -> io::Result<Vec<Option<(Value, Vec<u8>)>>> {
+        let bad = || io::Error::from(io::ErrorKind::InvalidData);
+        // Long paths: then they come one by one.
+        if files.iter().map(|(_, rel)| rel.len() * 2 + 32).sum::<usize>() > PIECE {
+            return Ok(files.iter().map(|_| None).collect());
+        }
+        let answer = match self.ask(json!({"do": "many", "files": files}), BLOCK + (256 << 10)) {
+            // A device that cannot do this yet gives them one by one.
+            Err(e) if e.kind() == io::ErrorKind::InvalidData => return Ok(files.iter().map(|_| None).collect()),
+            answer => answer?,
+        };
+        match answer {
+            Answer::Bytes(b) => unbundle(&b).filter(|all| all.len() == files.len()).ok_or_else(bad),
+            Answer::Words(_) => Err(bad()),
         }
     }
 
@@ -579,7 +641,7 @@ fn put(inner: &Arc<Inner>, to: DeviceId, args: &Value) -> Result<Value, String> 
     let offer = explore.offer(args, &hex(&to.0), dest)?;
     let offering = Arc::new(Offering { offer: offer.clone(), taken: AtomicBool::new(false), ended: AtomicBool::new(false) });
     lock(&inner.far).offers.insert(offer.id.clone(), offering.clone());
-    let what = json!({"do": "put", "offer": offer.id, "count": offer.count(), "to": dest});
+    let what = json!({"do": "put", "offer": offer.id, "sizes": offer.sizes(), "to": dest});
     let job = words(inner, to, &what).map_err(No::words).and_then(|said| {
         let job = said["job"].as_str().ok_or("That device gave no answer that makes sense")?.to_owned();
         explore.offer_taken(&offer, &job)?;

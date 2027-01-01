@@ -117,7 +117,7 @@ impl Two {
         way.over = Some(Mutex::new(tx));
         let job = self
             .desk
-            .receive(&to, offer.count(), "phone", Arc::new(way))
+            .receive(&to, &offer.sizes(), "phone", Arc::new(way))
             .unwrap();
         self.phone.offer_taken(&offer, &job).unwrap();
         let report = rx.recv_timeout(Duration::from_secs(60)).unwrap();
@@ -168,6 +168,8 @@ struct Way {
     /// Done before the piece of that number is fetched; its error is what the fetching gets.
     at_piece: Option<Box<dyn Fn(u64) -> io::Result<()> + Send + Sync>>,
     over: Option<Mutex<mpsc::Sender<Value>>>,
+    /// Whether small files come together, and how many times they were asked for so.
+    many: Option<Arc<AtomicU32>>,
 }
 
 impl Way {
@@ -179,6 +181,7 @@ impl Way {
             twist: None,
             at_piece: None,
             over: None,
+            many: None,
         }
     }
 }
@@ -196,6 +199,13 @@ impl Source for Way {
             at(from)?;
         }
         self.phone.offer_bytes(&self.offer, i, rel, from, most)
+    }
+    fn many(&self, files: &[(usize, String)]) -> io::Result<Vec<Option<(Value, Vec<u8>)>>> {
+        let Some(asked) = &self.many else {
+            return Ok(files.iter().map(|_| None).collect());
+        };
+        asked.fetch_add(1, Ordering::SeqCst);
+        self.phone.offer_many(&self.offer, files)
     }
     fn done(&self, report: Value) {
         self.over
@@ -500,7 +510,12 @@ fn only_into_folders_shown_there_and_only_the_same_device_takes_it_back() {
             .offer(&json!({"from": [a.to_string_lossy()]}), "desk", &to)
             .unwrap();
         two.desk
-            .receive(&to, n, "phone", Arc::new(Way::straight(&two.phone, offer)))
+            .receive(
+                &to,
+                &vec![None; n],
+                "phone",
+                Arc::new(Way::straight(&two.phone, offer)),
+            )
             .is_ok()
     };
     for bad in [
@@ -541,4 +556,87 @@ fn only_into_folders_shown_there_and_only_the_same_device_takes_it_back() {
     }
     assert_eq!(two.desk.receive_undo(&job, "phone").unwrap()["back"], 1);
     assert_eq!(two.there(), Vec::<String>::new());
+}
+
+#[test]
+fn small_files_come_together_and_each_is_still_checked() {
+    let two = Two::new("many");
+    for n in 0..150u32 {
+        let at = match n % 3 {
+            0 => format!("phone/shown/Trip/{n}.txt"),
+            1 => format!("phone/shown/Trip/inner/{n}.txt"),
+            _ => format!("phone/shown/Trip/inner/deep/{n}.txt"),
+        };
+        two.write(&at, &big(n as u8, n as usize * 40));
+    }
+    two.write("phone/shown/Trip/large.bin", &big(9, 5 << 20));
+    let loose: Vec<PathBuf> = (0..20)
+        .map(|n| two.write(&format!("phone/shown/loose{n}.txt"), &big(n, 900)))
+        .collect();
+    let mut from = vec![two.at("phone/shown/Trip")];
+    from.extend(loose);
+    let from: Vec<&Path> = from.iter().map(PathBuf::as_path).collect();
+    let (asked, pieces) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    let (a, p) = (asked.clone(), pieces.clone());
+    let end = two.put(&from, "move", |o| {
+        let mut way = Way::straight(&two.phone, o);
+        way.many = Some(a);
+        way.at_piece = Some(Box::new(move |_| {
+            p.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }));
+        way
+    });
+    assert_eq!(
+        (&end["state"], &end["count"], &end["failed"]),
+        (&json!("done"), &json!(21), &json!([])),
+        "{end}"
+    );
+    assert!(from.iter().all(|p| !p.exists()), "an original stayed");
+    for n in [0u32, 1, 2, 76, 149] {
+        let sub = ["", "inner/", "inner/deep/"][n as usize % 3];
+        assert!(
+            fs::read(two.at(&format!("desk/shown/in/Trip/{sub}{n}.txt"))).unwrap()
+                == big(n as u8, n as usize * 40)
+        );
+    }
+    // 170 small ones in a handful of asks, and only the large one by itself.
+    let (asked, pieces) = (asked.load(Ordering::SeqCst), pieces.load(Ordering::SeqCst));
+    assert!(
+        asked <= 8 && pieces <= 3,
+        "{asked} asks for many, {pieces} for one"
+    );
+    two.back(end["undo"].as_str().unwrap());
+    assert!(from.iter().all(|p| p.exists()));
+    assert_eq!(two.there(), Vec::<String>::new());
+}
+
+#[test]
+fn what_is_asked_for_together_leads_out_no_more_than_one_by_one() {
+    let two = Two::new("manyout");
+    let trip = two.write("phone/shown/Trip/one.txt", b"1");
+    two.write("phone/shown/beside.txt", b"2");
+    two.write("phone/shown/Trip/.joy-portal/state", b"ours");
+    two.write("phone/shown/Trip/large.bin", &big(1, 300 << 10));
+    let ask = json!({"from": [{"path": trip.parent().unwrap().to_string_lossy()}], "how": "copy"});
+    let offer = two.phone.offer(&ask, "desk", "x").unwrap();
+    let files: Vec<(usize, String)> = [
+        "one.txt",
+        "../beside.txt",
+        r"..\beside.txt",
+        ".joy-portal/state",
+        "",
+        "none",
+        "large.bin",
+    ]
+    .iter()
+    .map(|r| (0, r.to_string()))
+    .collect();
+    let got = two.phone.offer_many(&offer, &files).unwrap();
+    assert_eq!(
+        got.iter().map(Option::is_some).collect::<Vec<_>>(),
+        [true, false, false, false, false, false, false]
+    );
+    offer.stop();
+    assert!(two.phone.offer_many(&offer, &files).is_err());
 }

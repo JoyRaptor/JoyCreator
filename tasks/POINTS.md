@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 523 points**
+**Total open: 529 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 147 |
+| Studio | 149 |
 | JoyBrush | 89 |
-| VisLab | 5 |
+| VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 108 |
+| FadCam freedom | 111 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **523** |
+| **Total** | **529** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (147)
+## Studio (149)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -141,6 +141,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-framewrong | "Export single frame" near a clip's start saved the frame before, and an exported film of two clips lacked 8 of 135 pictures round the cut: ON THE EMULATOR, whose own decoder loses four pictures near the start of every clip (shown: Android's decoder alone loses them; the software decoder gives 135 of 135; bare Media3 loses the same as Studio). Nothing of ours to mend so far. Owed: the phone's answer (tools/phone-queue/entries/stu-framewrong-note9.ps1: two different films one after the other, today's build, the single frames; 135 due). Closes when a phone gives them whole. 12-31: each clip's export there also waits 20 s at its end ("Forcing EOS after missing 4 frames"), most likely for those same four pictures: look for that line in the Note 9 export's log | 3 | Surface, 12-31 | Note 9 sitting |
 | STU-timerhand | MENDED and landed 12-31: a title becomes a timer or counter by hand in its drawer, tab Text (Off, Count down, Count up; this title or the whole film; hours to thousandths), Off gives the words back. Left: made once by hand on a phone; Hours, Frames and Thousandths not pressed; count up and whole film read in the preview only, not in a film; no typed start number (the title's length sets it) unless the owner asks | 1 | walk 7, 12-31 | Surface |
 | STU-transfade | LANDED 1-1 (7e8b99e9f7): under a transition both clips are heard, the first going down, the second up, in film and preview; a project with a transition exports differently from now on. Left: play pressed INSIDE a blend, the second sound comes about a second late on a slow machine (its player is made only then; make it ready while the playhead rests there; SoundWalkBlendPreviewTest is red for it); Note 9 entry stu-transfade and the owner's ear for the crossing (one line, BlendSound.up) | 1 | walk 7, 12-31 | Surface |
+| STU-strikefreeze | Group A until the file says otherwise: words struck by hand on a clip with a webcam, the exported film's own picture stands still at least 150 ms after each jump, right again by 700 ms (53116314028; older than joybotcuts). Joybot's cuts do not. Not known: in the file or only the emulator's reading, and without a webcam. Suspect: LaneRoute sends a clip with jumps the older drawing road. Red on surface/stu-strikefreeze | 2 | Surface, 1-1 | Surface |
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
@@ -241,10 +242,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 
-## VisLab (5)
+## VisLab (6)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| VIS-firstlooks | On a NEW Joy folder the built-in looks are all written in one job on the folder's one thread; whatever else needs the folder waits behind it (166 s on an emulator, a document's page and looks came late; seconds on a phone by the code's own note). Write each look as a small job of its own. Note 9: fresh install, new folder, open a document's drawer first thing | 1 | Surface, 1-1 | Surface, behind the wrap-up |
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). **Owner's hands (12-17):** R1 needs Android's 'Start now' screen-capture consent, which agents never tap; R2 needs a real finger (adb input passes obscured-touch filtering). Ava close-out lane. | owner |
 
@@ -330,7 +332,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (108)
+## FadCam freedom (111)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -392,7 +394,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-webcamtail | At Stop the webcam's film beside a screen film does not wait for the last pictures inside its encoder (by reading; a few on a quick phone, more on a slow one). Red counts pictures given and written; the mend waits 3 s at most. After CAP-leaveclose | 1 | Surface, 1-1 | Surface |
 | CAP-poweroff | A phone switched off or crashing in mid-take may lose the last 5 to 30 s, as the film is never pressed onto the storage (fsync), by reading. Measure its cost on the Note 9 first | 1 | Surface, 1-1 | Surface |
 | CAP-screentail | The same in the old screen recorder's own film (ScreenRecordingPipeline 1016 to 1100). After CAP-oldsound | 1 | Surface, 1-1 | Surface |
-| CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound | 2 | Surface, 1-1 | Surface |
+| CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound. RED 1-1 (53119713819), 22 of 24, both screen recorders: the old one goes on saying it records and drops the press in silence; ours keeps it and FILMS BY SURPRISE, after Stop, with the phone locked and after 10 s, and an error while stopping is uncaught | 3 | Surface, 1-1 | Surface |
+| CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing | 2 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
@@ -1616,3 +1619,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-pipstays landed, 2 to 1. Total 525
 - 2027-01-01 CAP-sounddies part B landed, 2 to 1; STU-holesread 2 to 3; new BOT-spintap +1. Total 526
 - 2027-01-01 STU-transfade landed, 3 to 1; BOT-spintap out again, it is BOT-cover -1. Total 523
+- 2027-01-01 found: CAP-twoclosing +2, STU-strikefreeze +2, VIS-firstlooks +1; CAP-startrefused 2 to 3. Total 529

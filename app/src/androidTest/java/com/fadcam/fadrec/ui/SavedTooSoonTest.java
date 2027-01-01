@@ -1,5 +1,6 @@
 package com.fadcam.fadrec.ui;
 
+import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

@@ -2,8 +2,13 @@ package com.fadcam.looks;
 
 import static org.junit.Assume.assumeTrue;
 
+import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.UiAutomation;
+import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.view.View;
@@ -18,7 +23,12 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+
 import cc.joycreator.joybrush.android.JoyBrushActivity;
+import cc.joycreator.joybrush.android.library.DrawingLibrary;
+import cc.joycreator.joybrush.androidkit.io.JbArchive;
+import cc.joycreator.joybrush.core.doc.Layer;
 
 /**
  * STU-w-paintframe: Add, Add image, "Paint on this frame in JoyBrush". A red picture slides over a blue film. A few strokes across the
@@ -81,10 +91,15 @@ public final class StateWalkPaintFrameTest {
         h.look.shot("painted");
     }
 
-    private static void inStudio(StateWalkMaskHand h, String how) throws Exception {
+    private static Activity studio(StateWalkMaskHand h, String how) throws Exception {
         Activity in = null;
         for (int i = 0; i < 180 && !(in instanceof FaditorEditorActivity); i++) { Look.sleep(500); in = Look.resumed(); }
         h.look.shot("after-" + how.replace(' ', '-'));
+        return in;
+    }
+
+    private static void inStudio(StateWalkMaskHand h, String how) throws Exception {
+        Activity in = studio(h, how);
         if (in != h.a) throw new AssertionError(how + " leads to " + in + ", not to the Studio screen it came from");
         Look.sleep(4000);
     }
@@ -161,5 +176,98 @@ public final class StateWalkPaintFrameTest {
             if (pictures(h) != 1 || h.steps() != steps) throw new AssertionError("nothing was painted, yet there are " + pictures(h) + " pictures and " + (h.steps() - steps) + " new steps");
             h.end();
         }
+    }
+
+    private static JoyBrushActivity front(String when) {
+        Activity in = null;
+        for (int i = 0; i < 80; i++) { Look.sleep(500); in = Look.resumed(); if (in instanceof JoyBrushActivity && Look.call(Look.get(in, "canvas"), "getBoardDocument") != null) break; }
+        if (!(in instanceof JoyBrushActivity)) throw new AssertionError(when + ": " + in + " is in front, not JoyBrush");
+        Look.sleep(4000);
+        return (JoyBrushActivity) in;
+    }
+
+    /** What the drawing's own file holds on the layer that was painted on. */
+    private static boolean keptAsDrawing(File drawing) throws Exception {
+        Layer on = JbArchive.INSTANCE.open(drawing, null).getDoc().getLayers().get(1);
+        return !on.getCels().get(0).getTiles().isEmpty() || !on.getCels().get(0).getSlabs().isEmpty() || !on.getCels().get(0).getLooks().isEmpty();
+    }
+
+    /**
+     * Painted, and not sent yet: the phone is turned, the screen is built anew from what Android keeps (as after the app was ended),
+     * Android's Home is pressed and the app fetched back. Nothing is lost, and Back still takes the paint to Studio. The painting also
+     * stays a drawing of its own in JoyBrush.
+     */
+    @Test public void turnedRebuiltAndHomeLoseNothing() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-paintframe-home")) {
+            h.open(slidingRed("paint frame home"));
+            JoyBrushActivity jb = toJoyBrush(h);
+            File drawing = DrawingLibrary.fileToOpen(Look.app(), jb.getIntent());
+            paint(h, jb);
+            try {
+                Look.ins().getUiAutomation().setRotation(UiAutomation.ROTATION_FREEZE_90);
+                Look.sleep(5000);
+                h.look.shot("turned");
+                Look.ins().getUiAutomation().setRotation(UiAutomation.ROTATION_FREEZE_0);
+                Look.sleep(5000);
+            } finally { Look.ins().getUiAutomation().setRotation(UiAutomation.ROTATION_UNFREEZE); }
+            JoyBrushActivity turned = front("after the turn");
+            Look.main(turned::recreate);
+            Look.sleep(3000);
+            JoyBrushActivity anew = front("built anew");
+            if (anew == turned) throw new AssertionError("the screen was not built anew, so nothing can be said");
+            h.look.shot("built-anew");
+            Look.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
+            Look.sleep(8000);
+            h.look.step("home-keeps-the-drawing", () -> { if (!keptAsDrawing(drawing)) throw new AssertionError("the strokes are not in the drawing's file after Home"); });
+            ((ActivityManager) Look.app().getSystemService(Context.ACTIVITY_SERVICE)).getAppTasks().get(0).moveToFront();
+            front("fetched back");
+            h.look.shot("fetched-back");
+            Look.back();
+            Activity in = studio(h, "Back after all that");
+            if (!(in instanceof FaditorEditorActivity)) throw new AssertionError("Back leads to " + in);
+            int n = 0;
+            for (int i = 0; i < 60 && n < 2; i++) {
+                Look.sleep(500);
+                n = 0;
+                for (TextOverlayItem o : ((FaditorProject) Look.get(in, "project")).getTimeline().getTextOverlays()) if (o.isImage()) n++;
+            }
+            h.look.shot("in-studio");
+            if (n != 2) throw new AssertionError("the painting did not come back: " + n + " pictures over the film, not 2");
+            if (!keptAsDrawing(drawing)) throw new AssertionError("the painting is no drawing in JoyBrush any more");
+            h.end();
+        }
+    }
+
+    /** Who wants the whole frame as a picture still gets it by JoyBrush's ordinary ways out: here Share. */
+    @Test public void anOrdinaryExportHasTheWholeFrame() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-paintframe-whole")) {
+            h.open(slidingRed("paint frame whole"));
+            JoyBrushActivity jb = toJoyBrush(h);
+            paint(h, jb);
+            long since = System.currentTimeMillis() - 1000;
+            Look.main(() -> Look.call(jb, "startSharePicture"));
+            File[] png = {null};
+            for (int i = 0; i < 60 && png[0] == null; i++) { Look.sleep(1000); png[0] = newest(Look.app().getCacheDir(), since); }
+            if (png[0] == null) throw new AssertionError("no picture was made");
+            Look.sleep(3000);
+            Bitmap b = BitmapFactory.decodeFile(png[0].getPath());
+            h.look.shot("shared");
+            h.save(b, "the-whole-frame");
+            int corner = b.getPixel(b.getWidth() / 20, b.getHeight() * 19 / 20), middle = b.getPixel(b.getWidth() / 2, b.getHeight() / 2);
+            h.look.info("the picture is " + b.getWidth() + " x " + b.getHeight() + ", its corner " + Integer.toHexString(corner) + ", its middle " + Integer.toHexString(middle));
+            if (Color.alpha(corner) != 255 || Color.blue(corner) < 90) throw new AssertionError("the film's blue is not in the corner: " + Integer.toHexString(corner));
+            if (middle == corner) throw new AssertionError("the strokes are not in it");
+            h.end();
+        }
+    }
+
+    private static File newest(File in, long since) {
+        File best = null;
+        File[] all = in.listFiles();
+        if (all != null) for (File f : all) {
+            File g = f.isDirectory() ? newest(f, since) : f.getName().endsWith(".png") && f.lastModified() >= since && f.length() > 0 ? f : null;
+            if (g != null && (best == null || g.lastModified() > best.lastModified())) best = g;
+        }
+        return best;
     }
 }

@@ -279,7 +279,7 @@ impl Desk {
     }
 
     /// Whether a pairing message from this device would be read at all.
-    pub(crate) fn hears(&self, from: &DeviceId) -> bool {
+    pub fn hears(&self, from: &DeviceId) -> bool {
         match &self.stage {
             Stage::Shut => false,
             Stage::Open { .. } => true,

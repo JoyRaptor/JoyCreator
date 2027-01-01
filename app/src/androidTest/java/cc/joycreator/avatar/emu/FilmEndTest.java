@@ -357,14 +357,17 @@ public class FilmEndTest extends EdgeChecks {
 
     // ---- CAP-lengthback: the end that was cut off before the mend
 
+    /** What the app read, before the mend, of a take of 5.2 s that stopped on one picture (emulator run 53055874730). */
+    private static final long SHORT = 4468;
     private static final String ASKS = "The end of a film was cut off", BACK = "Put it back", LEAVE = "Leave it";
 
     /** A project with both faults: one question; closed unanswered it comes again; the ends come back, what follows moves along, one Undo. */
     @Test public void eTheEndComesBack() {
         step("put back", () -> {
             File take = film(true, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
-            long wrong = wrong(take), wrong2 = wrong(other), real = really(take), real2 = really(other);
-            check(wrong > 0 && real - wrong > 500 && wrong2 > 0 && real2 - wrong2 > 500, "both were read short before: " + wrong + " of " + real + " ms, " + wrong2 + " of " + real2);
+            long wrong = SHORT, wrong2 = wrong(other), real = RealFilmLength.of(app, take, Uri.fromFile(take)), real2 = really(other);
+            check(wrong(take) == SHORT, "the app knows what it once read: " + wrong(take));
+            check(real - wrong > 500 && wrong2 > 0 && real2 - wrong2 > 500, "both were read short before: " + wrong + " of " + real + " ms, " + wrong2 + " of " + real2);
             String id = keep(cut(take, wrong, other, wrong2));
 
             FaditorEditorActivity a = editor(id);
@@ -405,7 +408,7 @@ public class FilmEndTest extends EdgeChecks {
     @Test public void fLeftIsLeft() {
         step("left", () -> {
             File take = film(false, 50, 0, 5.2, 3.5), other = asset("player/half_silent_4min_in_pieces.mp4");
-            long wrong = wrong(take), wrong2 = wrong(other);
+            long wrong = SHORT, wrong2 = wrong(other);
             String id = keep(cut(take, wrong, other, wrong2));
             FaditorEditorActivity a = editor(id);
             Emu.tapText(LEAVE, 60_000);
@@ -424,7 +427,7 @@ public class FilmEndTest extends EdgeChecks {
     @Test public void iNoEndToPutBack() {
         step("no end to put back", () -> {
             File take = film(true, 50, 0, 5.2, 3.5);        // one that was read short before, so the question knows the film
-            check(wrong(take) > 0, "it was read short before: " + wrong(take));
+            check(wrong(take) == SHORT, "it was read short before: " + wrong(take));
             FaditorProject p = new FaditorProject("TEST film end none to put back");
             p.getTimeline().addClip(new Clip(Uri.fromFile(take), 8200));
             second(u -> 5200);

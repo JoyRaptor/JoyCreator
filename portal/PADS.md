@@ -88,6 +88,13 @@ the phone's engine keeps them in `brush-pictures/`, so they cross once. `brush_p
 take a brush, one to ask which is in use. A script's file is never removed: ZBrush may open it late and would show an error. Nothing is
 handed to a ZBrush that is starting, busy or showing a question, and nothing here starts one.
 
+On the pad (`portal/ui/padbrush.js`): on the whole screen a row of five pictures and "All", small and sideways the Draw key shows the brush he
+has and holding it brings the same six. Tapping a brush is drawing. Lit: he has it and draws; a thin outline: he has it, and Move, Scale or
+Rotate is on. Without a list from the computer the pad keeps its Draw and Brushes keys (parts marked `brush:'old'` and `brush:'new'` in
+`padbook.js`). In the editor the row is "Last five" (one taken from All comes first, one tapped in the row stays) or "My five" (`job:'My five'`:
+nothing moves, holding one puts another in its place). The five are kept on the phone, for each computer. The PC's own page does not load this
+file yet and shows the old keys.
+
 ## In the real app (2026-12-26)
 
 `portal/ui/padbook.js` holds the ready pads and turns a pad of the page into the engine's form and back; `padroom.js` is the screen and the

@@ -82,7 +82,7 @@
   // ---------- a part's look: the theme everywhere, then this pad's, then its own
   const STYLE = { btn: 'finish', shift: 'finish', bar: 'bars', hbar: 'bars', dial: 'dials', stick: 'sticks', touch: 'pad', mb: 'finish', giz: 'finish', loop: 'ring', half: 'bars', vol: 'bars', cross: 'sticks', mod: 'finish', scr: 'finish' };
   // Drawn by padparts.js, words and all. The others keep their faces: a touchpad, a number, a ring of tools, the parts of a controller.
-  const DRAWN = /^(btn|shift|mb|bar|hbar|dial|stick|ball|loop|half|vol|word|mod|scr|ribbon|tips|pile|cross)$/, drawn = p => (DRAWN.test(p.t) || PP.turns(p)) && !p.code;
+  const DRAWN = /^(btn|shift|mb|bar|hbar|dial|stick|ball|loop|half|vol|word|mod|scr|ribbon|tips|brushes|pile|cross)$/, drawn = p => (DRAWN.test(p.t) || PP.turns(p)) && !p.code;
   const lookOf = (d, p) => {
     const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : d && d.programs && !d.controller && hues[hueKey(d)] || THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
     for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] || v[n] === 'round' : k && (CAT[k].o[v[n]] || p.t === 'loop' && v[n] === 'dial'))) o[n] = v[n];
@@ -156,17 +156,18 @@
     if (p.code) { if (taught(p)) dressed(l, 'finish', T_ => { btn(c, T_.shape, T_.finish, 3, 3, w - 6, h - 6, { hot, on: p.alt ? .5 : 0 }); el.classList.toggle('dk', T_.finish === 'full' || T_.finish === 'flat' && !!hot); }); return; }
     // A key shines in the pad's color and wears its own on its sign; everything else wears its own.
     const st = stateOf(d), key = PP.KEY.test(p.t), tint = o.look && COLORS[o.look.color] ? colorOf(d, o) : null, body = key ? colorOf(d, { t: p.t }) : colorOf(d, o), corner_ = z && z.corner, sub = p.t === 'mod' ? subOf(d, p) : '', was = small;
-    const time = p.t === 'half' && timeOf(d, p), name = named_(d, p, o), slim = tight(d);
+    const time = p.t === 'half' && timeOf(d, p), its = brushed() && (p.t === 'brushes' || p.brush === 'key' && window.PadBrushes.wears(on.id)), name = its ? '' : named_(d, p, o), slim = tight(d);
     const now = { ...p, v: p.t === 'word' || p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : o.v == null ? knows(d, p) : o.v, a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot, rx: o.rx, ry: o.ry, ax: o.ax, am: o.am };
     if (m_.kind === 'xyz') Object.assign(now, lettersOf(d, o));
     if (p.t === 'ribbon') { now.list = blends(p).map(i => i.l); now.unset = o.v == null; }
     small = 'archivo';
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
-      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: signOf(d, p, o), hot,
-      on: p.alt ? .5 : o.on || p.mode && st.mode === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
+      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: its ? '' : signOf(d, p, o), hot,
+      on: p.alt ? .5 : o.on || p.mode && (st.mode || its && 'q') === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
       sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
+    if (its) window.PadBrushes.ink(c, o, w, h, body, st.mode, hot);
     small = was;
     if (now.tips) el.tips = now.tips;
   }
@@ -213,7 +214,7 @@
 
   // ---------- parts
   const WAYS = { btn: [['s', '']], bar: [['up', 'Sliding up'], ['down', 'Sliding down']], hbar: [['up', 'Sliding right'], ['down', 'Sliding left']], dial: [['up', 'Turning right'], ['down', 'Turning left']], stick: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], ball: [], shift: [], ring: [], giz: [], txt: [], num: [], touch: [], mb: [],
-    loop: [['up', 'Turning right'], ['down', 'Turning left']], half: [['up', 'Sliding up'], ['down', 'Sliding down']], vol: [['up', 'Louder'], ['down', 'Quieter'], ['s', 'Tapping the speaker']], word: [['up', 'Sliding right'], ['down', 'Sliding left']], scr: [['up', 'Sliding right'], ['down', 'Sliding left'], ['s', 'Tap does']], mod: [['s', 'Holds']], ribbon: [], tips: [], cross: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']],
+    loop: [['up', 'Turning right'], ['down', 'Turning left']], half: [['up', 'Sliding up'], ['down', 'Sliding down']], vol: [['up', 'Louder'], ['down', 'Quieter'], ['s', 'Tapping the speaker']], word: [['up', 'Sliding right'], ['down', 'Sliding left']], scr: [['up', 'Sliding right'], ['down', 'Sliding left'], ['s', 'Tap does']], mod: [['s', 'Holds']], ribbon: [], tips: [], brushes: [['s', 'Tapping a brush']], cross: [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']],
     pile: [['up', 'The layer above'], ['down', 'The layer below'], ['right', 'Up, with Ctrl held'], ['left', 'Down, with Ctrl held']] };
   // The 3D handle is offered only where a program has a plug. Its keys ask once for each computer, like a pad's.
   // One he taught comes before the one that came with Portal. While the editor is open it lies with the pad, so Undo takes it back too.
@@ -293,7 +294,9 @@
   // Let go, it keeps what he set until the computer has said the new one.
   const rests = q => { const { o, el } = q; if (!q.known) { delete o.v; return; } setTimeout(() => { if (Object.values(at).some(k => k.o === o)) return; delete o.v; if (el.isConnected) ink(el); }, 900); };
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
-  const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide');
+  const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide') && (!p.brush || p.brush === 'key' || broad(d) || (p.brush === 'new') === brushed());
+  // Whether that computer can say which brushes its ZBrush has (padbrush.js). Until it does, the keys for it stand there.
+  const brushed = () => !!window.PadBrushes && window.PadBrushes.knows(on.id);
   // A page lies wide in a layout of its own when each of its parts has a place there; else it is opened like a book (sideways).
   // The small layout in the drawer, on a phone held upright.
   const tight = d => (S.mode === 'use' || building()) && innerWidth < innerHeight && broad(d);
@@ -592,6 +595,7 @@
   function jobsFor(o) {
     const d = S.pad, b = book(d);
     if (o.t === 'btn' && !o.does) { const L = B.jobsOf(b), now = o.s.length === 1 && L.some(j => j[0] === o.s[0]) ? o.s[0] : ''; return (now || !o.s.length ? [] : [['', label(b, o) || 'Keys', signOf(d, o, o) || 'keys', 1]]).concat(L.map(([s, n, i]) => [s, n, i, s === now]), [ANYKEYS]); }
+    if (o.t === 'brushes') return [['Last five', 'Last five', 'brushes', o.job !== 'My five'], ['My five', 'My five', 'pin', o.job === 'My five']];
     if (o.t === 'mod') return Object.entries(MODKEY).map(([k, n]) => [k, n, k === 'shift' ? 'shift' : '', o.keys === k]).concat([[...ANYKEYS, !o.keys]]);
     if (o.t === 'scr') return PP.SCRUBS.filter(r => r[0] === 'Any shortcut' || PP.jobIn(b, r[0])).map(r => [r[0], r[0], r[1], (o.job || '') === r[0]]);
     if (/^(bar|hbar|half|dial|loop|vol|word)$/.test(o.t)) return RUNS.map(([n, i]) => [n, i, runs(d, o, n)]).filter(r => r[2]).map(([n, i, j]) => [n, n, i, isRun(o, n, j)]).concat([ANYKEYS]);
@@ -602,6 +606,7 @@
   function setJob(id) {
     const d = S.pad, o = d.parts[S.sel], b = book(d);
     if (!o || id === '') return;
+    if (o.t === 'brushes') { mark(); if (id === 'My five') o.job = id; else delete o.job; draw(); bd.note(o.job ? 'On the pad, hold a brush to put another in its place' : 'A brush you take from All comes first'); return; }
     if (o.t === 'mod') act.mod(id); else if (o.t === 'scr') act.job(id); else if (id === 'any') { act.rec(o.t === 'btn' ? 's' : 'up'); S.rec.fresh = 1; } else if (o.t === 'stick' || o.t === 'cross') act.set(id); else {
       mark();
       if (o.t === 'btn') { for (const k of ['l', 'ic', 'mode', 'opens', 'role', 'more', 'needs', 'guess', 'rep', 'turns', 'at', 'when', 'times', 'every', 'hold', 'dbl']) delete o[k]; o.s = [id]; if (/^ctrl\+(shift\+)?z$/.test(id)) o.rep = 8; }
@@ -1159,6 +1164,7 @@
     if (p.t === 'mod') { holds(q, e); return; }
     if (p.t !== 'shift' && (p.t !== 'giz' || PP.turns(p))) { el.classList.add('dn'); ink(el); }
     if (p.does) return;
+    if ((p.t === 'brushes' || p.brush === 'key') && brushed()) { q.br = 1; window.PadBrushes.down(q, e); ink(el); return; }
     if (PP.turns(p)) { if (!letter(q, e) && !q.dim) grasp(q); return; }
     if (plays[p.t] || p.more) { begins(q, e); return; }
     if (p.t === 'touch' && pointer) { q.tp = 1; pointer.down(e.pointerId, e.clientX, e.clientY, Date.now()); return; }
@@ -1199,6 +1205,7 @@
     }
     q.lx = e.clientX; q.ly = e.clientY;
     if (p.t === 'mod' || p.does) return;
+    if (q.br) { window.PadBrushes.move(q, e); return; }
     if (q.play) { goes(q, e, mx, my); return; }
     if (PP.turns(p)) {
       if (q.dead) return;
@@ -1231,6 +1238,7 @@
     if (q.tp) { if (up) pointer.up(e.pointerId, e.clientX, e.clientY, Date.now()); else pointer.cancel(); q.el.classList.remove('dn'); ink(q.el); } else {
       const { p, el } = q;
       if (p.t === 'mod') { frees(q); return ends(); }
+      if (q.br) { window.PadBrushes.up(q, up); return ends(); }
       if (q.play) { stops(q, up, e); return ends(); }
       if (p.does) { if (up) { if (p.does === 'snap') window.PadHandle.snap(!window.PadHandle.snap()); else { S.sheet = 'axes'; S.late = 1; } } el.classList.remove('dn'); ink(el); return ends(); }
       if (PP.turns(p)) { if (q.pull) pulled(q, up); if (q.btn) { out.button(q.btn, false); q.keys.reverse().forEach(keyUp); } else if (q.dim && up) lacks(q.d, q.i, { l: q.dim }); }
@@ -1336,6 +1344,8 @@
       return true;
     },
     resize() { if (!shown) return; inkAll(); if (building()) bd.aimed(); }, S, list: all,
+    // For padbrush.js: the same places, signs and drawing; `draws` does a part's own steps and says that he draws now.
+    hands: { root, cur, ink, sign: ic, on: () => on, redraw: () => { if (S.mode !== 'edit' && !fingers) draw(); else S.late = 1; }, draws: (d, i) => { stateOf(d).mode = 'q'; tell_(); run(d, i, 'steps'); } },
     // For the PC's own page (portal/windows/ui/hub.js), which sets `hub`.
     hub: null, draw, begin, pressed, remove: d => act.remove(d), apps: () => apps, cross, sign: d => sign(appOf(d), d.name),
     // A press on the controller that is being taught: a new part comes onto the canvas, a known one lights up.

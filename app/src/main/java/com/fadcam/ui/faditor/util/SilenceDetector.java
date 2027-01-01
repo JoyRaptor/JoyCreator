@@ -297,7 +297,7 @@ public class SilenceDetector {
             codec.start();
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            boolean inputDone = false;
+            boolean inputDone = false, past = false;
             boolean outputDone = false;
             long timeoutUs = 10_000;
 
@@ -306,7 +306,7 @@ public class SilenceDetector {
                     int inIdx = codec.dequeueInputBuffer(timeoutUs);
                     if (inIdx >= 0) {
                         ByteBuffer inBuf = codec.getInputBuffer(inIdx);
-                        int size = inBuf == null ? -1 : extractor.readSampleData(inBuf, 0);
+                        int size = inBuf == null || past ? -1 : extractor.readSampleData(inBuf, 0);
                         if (size < 0) {
                             codec.queueInputBuffer(inIdx, 0, 0, 0,
                                     MediaCodec.BUFFER_FLAG_END_OF_STREAM);
@@ -315,16 +315,9 @@ public class SilenceDetector {
                             long pts = extractor.getSampleTime();
                             codec.queueInputBuffer(inIdx, 0, size, pts, 0);
                             extractor.advance();
-                            // Once we're past the range, stop feeding and flush EOS;
-                            // the output-side break below ends the loop.
-                            if (pts >= endMs * 1000L) {
-                                int eosIdx = codec.dequeueInputBuffer(timeoutUs);
-                                if (eosIdx >= 0) {
-                                    codec.queueInputBuffer(eosIdx, 0, 0, 0,
-                                            MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                                }
-                                inputDone = true;
-                            }
+                            // Past the range: the next free buffer carries the end. A decoder keeps its last pieces
+                            // until it is told, and when that was tried only once a busy one was waited for for ever.
+                            past = pts >= endMs * 1000L;
                         }
                     }
                 }

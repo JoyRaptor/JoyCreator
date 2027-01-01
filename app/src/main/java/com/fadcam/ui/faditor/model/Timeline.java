@@ -2549,6 +2549,7 @@ public class Timeline {
             speedsOf = before;
             speedsWere.clear();
             takenFrom.clear();
+            alongWithFilm.clear();
             for (Clip c : clips) speedsWere.put(c.getId(), speedOf(c));
             marks.open(this, before);
         }
@@ -2559,6 +2560,11 @@ public class Timeline {
     public void filmTakenOut(@NonNull String clipId) { takenFrom.add(clipId); }
 
     private final java.util.Set<String> takenFrom = new java.util.HashSet<>();
+
+    /** Within an open bracket: these sounds and floating videos are microphones of the same talk, so they lose what the film under them loses. */
+    public void cutAlong(@NonNull java.util.Collection<String> ids) { alongWithFilm.addAll(ids); }
+
+    private final java.util.Set<String> alongWithFilm = new java.util.HashSet<>();
 
     /** Whether a structural bracket is open now (an edit nested inside it defers to it). */
     public boolean hasOpenStructural() {
@@ -2763,7 +2769,7 @@ public class Timeline {
             for (Clip c : clips) now.put(c.getId(), speedOf(c));
             CutPieces cut = CutPieces.of(speedsWere, beforeStarts, now, after, takenFrom, ms -> riderDeltaAt(null, ms, beforeStarts, moved));
             if (cut != null) {
-                cut.follow(this, res);
+                cut.follow(this, res, alongWithFilm);
                 res.cutUp = true;
                 return res;
             }

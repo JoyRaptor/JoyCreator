@@ -20,8 +20,8 @@ import java.nio.charset.StandardCharsets;
  * The room's unsaved work, kept in the app's own files while the room is out of sight (KNOWN-LAB-01): Android may
  * end the app behind another one, and the look, its words and its undo steps lived only in memory. Written when the
  * room goes out of sight with changes (and after a change Joybot makes behind the chat); gone after a save, a
- * "Don't save" or a clean leave, but only by the room that wrote it ({@link #drop}). Not for a Studio title's
- * look (its way back is Studio, which a new start does not have). Pure Java: the JVM harness tests it.
+ * "Don't save" or a clean leave, but only by the room that wrote it ({@link #drop}). A Studio title's look has a file
+ * of its own ({@link TlTitleDraft}). Pure Java: the JVM harness tests it.
  */
 final class TlDraft {
 
@@ -37,6 +37,8 @@ final class TlDraft {
     @Nullable final JSONObject undo;
     /** The text this was read from, so the room that takes it back owns the file ({@link #drop}). */
     @Nullable String source;
+    /** "Use on the title" was pressed: the changes are Studio's to save ({@link TlTitleDraft#found}). */
+    boolean used;
 
     TlDraft(@NonNull String look, @NonNull String words, @NonNull String savedLook, @NonNull String savedWords,
             @Nullable String key, @NonNull String name, @Nullable JSONObject undo) {
@@ -59,6 +61,7 @@ final class TlDraft {
         o.put("savedWords", savedWords);
         if (key != null) o.put("key", key);
         o.put("name", name);
+        if (used) o.put("used", true);
         if (undo != null) o.put("undo", undo);
         return o.toString();
     }
@@ -75,6 +78,7 @@ final class TlDraft {
                     o.optString("savedWords"), o.has("key") ? o.optString("key") : null, o.optString("name"),
                     o.optJSONObject("undo"));
             d.source = json;
+            d.used = o.optBoolean("used");
             return d;
         } catch (Exception e) {
             return null;

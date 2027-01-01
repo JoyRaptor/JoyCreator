@@ -12,17 +12,21 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.R;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Manages persisted customization for app shortcuts: custom label and icon per shortcut id.
  */
 public class ShortcutsPreferences {
 
-    private static final String PREFS = "shortcuts_prefs";
+    private static final String PREFS = "shortcuts_prefs", JOY = "joy_creator";
 
     private final SharedPreferences sp;
     private final Context ctx;
@@ -129,7 +133,7 @@ public class ShortcutsPreferences {
 
     private static String keyLabel(String id) { return "label_" + id; }
     private static String keyIcon(String id) { return "icon_" + id; }
-    private static String keyIconRes(String id) { return "iconRes_" + id; }
+    private static String keyIconRes(String id) { return "picture_" + id; }
     private static String fileName(String id) { return id + ".png"; }
 
     private static Bitmap toSquare(Bitmap src) {
@@ -150,27 +154,32 @@ public class ShortcutsPreferences {
         }
     }
 
-    /**
-     * Stores a drawable resource id to be used as the custom icon for this shortcut.
-     * Clears any previously saved bitmap path, since the resource will take precedence.
-     */
-    public void setCustomIconRes(@NonNull String shortcutId, int resId) {
-        sp.edit().putInt(keyIconRes(shortcutId), resId).apply();
-        // Clear old bitmap path to avoid confusion
-        sp.edit().remove(keyIcon(shortcutId)).apply();
+    // ---- Joy Creator's own picture on a button. It is kept as a word: a picture's number in the app is another one after an update.
+
+    public void useJoyPicture(@NonNull String shortcutId) {
+        clearCustomIcon(shortcutId);
+        sp.edit().putString(keyIconRes(shortcutId), JOY).apply();
     }
 
-    /**
-     * Returns the stored custom icon resource id, or 0 if none.
-     */
+    /** That picture, or 0 when the button has another. */
     public int getCustomIconRes(@NonNull String shortcutId) {
-        return sp.getInt(keyIconRes(shortcutId), 0);
+        return JOY.equals(sp.getString(keyIconRes(shortcutId), null)) ? R.mipmap.ic_launcher : 0;
     }
 
-    /**
-     * Clears the custom icon resource id for this shortcut.
-     */
     public void clearCustomIconRes(@NonNull String shortcutId) {
         sp.edit().remove(keyIconRes(shortcutId)).apply();
+    }
+
+    /** The numbers older versions kept: what they meant is not known any more. */
+    @NonNull public List<String> numbers() {
+        List<String> all = new ArrayList<>();
+        for (String key : sp.getAll().keySet()) if (key.startsWith("iconRes_")) all.add(key);
+        return all;
+    }
+
+    public void drop(@NonNull List<String> numbers) {
+        SharedPreferences.Editor e = sp.edit();
+        for (String key : numbers) e.remove(key);
+        e.apply();
     }
 }

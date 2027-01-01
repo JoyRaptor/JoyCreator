@@ -1,5 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_icon_description">Выберите значок и название для вашего приложения. Это изменит его вид на главном экране.</string>
     <string name="check_for_updates">Проверить наличие обновлений</string>
     <string name="accessibility_thumbnail_progress">%1$d%% просмотрено</string>
     <string name="fadsec_info">Joy Creator бесплатный и с открытым исходным кодом. Подробнее: нажми «посмотреть исходный код» ниже.</string>
@@ -402,7 +401,6 @@
     <string name="watermark_custom_text_hint">Введите пользовательский текст</string>
     <string name="watermark_custom_text_empty">Не установлено</string>
     <string name="helper_watermark_custom_text">Добавьте пользовательскую строку текста, которая будет отображаться ниже временной метки и местоположения (если включено) в вашем водяном знаке.\n\nПримеры: ABC-1234 (видеорегистратор), Камера №3, Конференц-зал A</string>
-    <string name="helper_app_icon_option" translatable="false">Выберите альтернативный значок запуска.</string>
     <!-- End watermark unified strings -->
     <string name="torch_shortcut_short_label">Фонарик</string>
     <string name="torch_shortcut_long_label">Переключить фонарик</string>
@@ -536,10 +534,6 @@
     <string name="shortcuts_customize_dialog_save">Сохранить</string>
     <string name="shortcuts_customize_action_rename">Переименовать</string>
     <string name="shortcuts_customize_action_change_icon">Изменить значок</string>
-    <string name="shortcuts_choose_icon_title">Изменить значок ярлыка</string>
-    <string name="shortcuts_choose_icon_desc">Выберите значок для этого ярлыка. Вы можете выбрать из набора значков приложения или выбрать изображение из галереи.</string>
-    <string name="shortcuts_choose_from_app_icons">Выбрать из значков приложения</string>
-    <string name="shortcuts_choose_from_gallery">Выбрать из галереи</string>
     <string name="shortcuts_customize_action_reset">Сбросить по умолчанию</string>
     <string name="shortcuts_customize_sheet_desc">Установите пользовательское имя и значок для этого ярлыка.</string>
     <string name="shortcuts_rename_helper">Совет: Оставьте пустым, чтобы использовать имя по умолчанию.</string>
@@ -885,28 +879,6 @@
 
 
 
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Иконка приложения</string>
-    <string name="setting_app_icon_desc">Изменить иконку запуска приложения и имя</string>
-    <string name="app_icon_dialog_title">Выбрать иконку приложения</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">Иконка приложения изменена</string>
-    <string name="app_icon_preview">Превью иконки приложения</string>
-    <!-- Launcher alias label for the Black icon: use a single space to appear blank -->
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
 
     <!-- Misc -->
     <string name="changelog_label">Что нового</string>
@@ -954,7 +926,6 @@
     <string name="location_icon_description">Иконка местоположения</string>
     <string name="location_embedding_icon_description">Иконка встраивания местоположения</string>
 
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
 
     <!-- Onboarding Strings -->
     <string name="onboarding_intro_line1">Открытый исходный код,</string>
@@ -2930,7 +2901,6 @@ Joy Creator использует фрагментированный формат
     <string name="settings_appearance_title">Внешний вид</string>
     <string name="setting_theme">Тема</string>
     <string name="setting_language">Язык</string>
-    <string name="setting_app_icon">Иконка приложения</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Включено</string>

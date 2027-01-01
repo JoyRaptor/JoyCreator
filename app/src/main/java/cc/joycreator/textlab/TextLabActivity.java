@@ -74,6 +74,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     public static final String EXTRA_LOOK_ID = "lookId";
     /** A Studio title's look (JSON) to edit; the room returns {@link #EXTRA_RESULT_LOOK}. */
     public static final String EXTRA_TITLE_LOOK = "titleLook";
+    /** Which Studio title it is ({@link TlTitleDraft#place}): its unsaved changes are kept under this. */
+    static final String EXTRA_TITLE_PLACE = "titlePlace";
     public static final String EXTRA_WORDS = "words";
     public static final String EXTRA_RESULT_LOOK = "resultLook";
     /** The keyboard comes up on the words ("Type my words" in the lobby). */
@@ -128,6 +130,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      * the draft was editing, until the shelf has it; the draft as last written (written again only when changed).
      */
     private boolean draftOffered, draftTaken;
+    /** A Studio title's ({@link #EXTRA_TITLE_PLACE}); the changes are being used on it; Studio has them. */
+    @Nullable private String titlePlace;
+    private boolean using, handedBack;
     @Nullable private String pendingKey, draftWritten;
     /** The room is not the screen in front (Joybot's chat or another screen is over it, or it is put away). */
     private boolean away;
@@ -161,6 +166,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
         Intent in = getIntent();
         titleMode = in.hasExtra(EXTRA_TITLE_LOOK);
+        titlePlace = titleMode ? in.getStringExtra(EXTRA_TITLE_PLACE) : null;
         if (sendBtn != null) sendBtn.setVisibility(titleMode ? View.GONE : View.VISIBLE);
         // A Studio title comes to be adjusted: its sliders are there. Otherwise as the person last had the room.
         simple = !titleMode && (state != null ? state.getBoolean(SIMPLE, true) : getSharedPreferences("textlab", MODE_PRIVATE).getBoolean(SIMPLE, true));
@@ -173,7 +179,14 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         showChips();
         // KNOWN-LAB-01: unsaved work from a room Android closed. Coming back to that room (state is set): as it was.
         // Opening the room afresh: the look asked for, then the question whether to bring the changes back.
-        TlDraft draft = titleMode ? null : TlDraft.read(TlDraft.file(getFilesDir()));
+        java.io.File kept = draftFile();
+        TlDraft draft = kept == null ? null : TlDraft.read(kept);
+        if (titlePlace != null) {
+            java.io.File files = getFilesDir();
+            android.content.Context app = getApplicationContext();
+            JoyFolderHome.io().execute(() -> TlTitleDraft.sweep(files,
+                    id -> com.fadcam.ui.faditor.project.ProjectStorage.isOn(app, id), System.currentTimeMillis()));
+        }
         if (draft != null && state != null) {
             restoreDraft(draft);
             loadFolder(null, false);
@@ -193,7 +206,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 chooseItem(i >= 0 ? i : 0, in.getStringExtra(EXTRA_WORDS) == null);
             }
             loadFolder(in.getStringExtra(EXTRA_LOOK_FILE));
-            if (draft != null) offerDraft(draft);
+            if (draft != null && titleMode) offerTitleDraft(draft);
+            else if (draft != null) offerDraft(draft, false);
             else startTyping();
         }
         setLight(TitleLook.SWAY);
@@ -201,16 +215,32 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     // ---- unsaved work kept while the room is out of sight (KNOWN-LAB-01) -----------------------------
 
-    private void offerDraft(@NonNull TlDraft d) {
+    /** This room's draft: one for the room, one for each Studio title. Null for a title nobody named. */
+    @Nullable
+    private java.io.File draftFile() {
+        if (!titleMode) return TlDraft.file(getFilesDir());
+        return titlePlace == null ? null : TlTitleDraft.file(getFilesDir(), titlePlace);
+    }
+
+    /** The title is on screen as Studio has it; the draft fills the room only when it is asked for. */
+    private void offerTitleDraft(@NonNull TlDraft d) {
+        TlTitleDraft.Found found = TlTitleDraft.found(d, savedLook, savedWords);
+        if (found != TlTitleDraft.Found.IN_THE_TITLE) offerDraft(d, found == TlTitleDraft.Found.OFFER_TITLE_CHANGED);
+        else if (!TlTitleEdit.notSavedYet(titlePlace)) TlDraft.delete(draftFile());
+    }
+
+    private void offerDraft(@NonNull TlDraft d, boolean titleChanged) {
         draftOffered = true;
+        String body = getString(R.string.textlab_draft_body, d.name);
+        if (titleChanged) body += " " + getString(R.string.textlab_draft_title_changed);
         // two answers and no way past: a stray tap that closed this would let the next change replace the draft
-        TlSheet.mustChoose(this, getString(R.string.textlab_draft_title), getString(R.string.textlab_draft_body, d.name),
+        TlSheet.mustChoose(this, getString(R.string.textlab_draft_title), body,
                 getString(R.string.textlab_draft_bring), () -> {
                     draftOffered = false;
                     restoreDraft(d);
                 }, getString(R.string.textlab_draft_let_go), () -> {
                     draftOffered = false;
-                    TlDraft.delete(TlDraft.file(getFilesDir()));
+                    TlDraft.delete(draftFile());
                     startTyping();
                 });
     }
@@ -238,16 +268,20 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** The draft's look, words, undo steps and "as saved" back on screen; the look it was editing once the shelf has it. */
     private void restoreDraft(@NonNull TlDraft d) {
         typeFirst = false;   // their own words are back
+        // A title opened again is compared with what it is now; it may have changed since the draft was kept.
+        boolean titleNow = titleMode && look != null;
         try {
-            choose(new JSONObject(d.look), d.words, false);
+            choose(new JSONObject(d.look), titleNow && d.words.equals(d.savedWords) ? null : d.words, false);
         } catch (Exception e) {
             Log.w(TAG, "draft not read", e);
             return;
         }
         draftTaken = true;
         draftWritten = d.source;   // this room's now
-        savedLook = d.savedLook;
-        savedWords = d.savedWords;
+        if (!titleNow) {
+            savedLook = d.savedLook;
+            savedWords = d.savedWords;
+        }
         undo.load(d.undo);
         editing = null;
         pendingKey = null;
@@ -266,7 +300,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     /** Out of sight: keep the unsaved work, or take away this room's draft when it is no longer needed. */
     private void keepDraft() {
-        if (titleMode || look == null || draftOffered) return;   // a draft being offered is not touched
+        if (look == null || draftOffered) return;   // a draft being offered is not touched
         keepDraft(false);
     }
 
@@ -276,9 +310,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      * thread then; {@link #draftTurn} keeps an older one from landing after a newer.
      */
     private void keepDraft(boolean soon) {
-        if (titleMode || look == null || draftOffered) return;
+        java.io.File f = draftFile();
+        if (f == null || look == null || draftOffered || handedBack) return;   // handed back: gone once Studio has saved
         main.removeCallbacks(draftSoon);
-        java.io.File f = TlDraft.file(getFilesDir());
         final int turn;
         synchronized (TlDraft.class) {
             turn = ++draftTurn;
@@ -291,6 +325,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         try {
             TlDraft d = new TlDraft(look.toString(), words, savedLook, savedWords,
                     editing != null ? editing.key : pendingKey, nameOf(), undo.save());
+            d.used = using;
             if (soon) JoyFolderHome.io().execute(() -> writeDraft(f, d, turn));
             else writeDraft(f, d, turn);
         } catch (Exception e) {
@@ -1310,10 +1345,14 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         try {
             JSONObject out = new JSONObject(look.toString());
             out.put("sample", words);
+            using = true;
+            keepDraft(false);   // if the app ends before Studio has saved, they are offered again
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESULT_LOOK, out.toString()));
             // a look picked from the shelf in the room is the title's look now (its key lights Studio's Look row)
             if (!TlTitleEdit.deliver(out.toString(), editing != null ? editing.key : null,
-                    editing != null ? editing.name : null)) {
+                    editing != null ? editing.name : null, titlePlace)) {
+                using = false;
+                keepDraft(false);
                 JoyToast.error(this, R.string.textlab_studio_closed,
                         Toast.LENGTH_LONG).show();
                 return;
@@ -1321,6 +1360,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         } catch (Exception e) {
             return;
         }
+        handedBack = true;
         dirty = false;
         finish();
     }

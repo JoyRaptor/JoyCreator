@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.dualcam.DualCameraConfig;
-import com.fadcam.shortcuts.AppIcon;
 import com.fadcam.streaming.RemoteStreamManager;
 
 import java.util.HashSet;
@@ -97,17 +96,15 @@ public class SharedPreferencesManager {
         return context.getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE).getBoolean("auto_update_check_enabled", false);
     }
 
-    public String getCurrentAppIcon() { return words(Constants.PREF_APP_ICON, Constants.APP_ICON_DEFAULT); }
+    // The app stands under its own icon and name only, whatever an older version kept (FR1-appicons).
 
-    public int getCurrentAppIconResId() { return getAppIconResId(getCurrentAppIcon()); }
+    public String getCurrentAppIcon() { return Constants.APP_ICON_DEFAULT; }
 
-    public int getAppIconResId(String iconKey) { return AppIcon.of(iconKey).picture; }
+    public int getCurrentAppIconResId() { return R.mipmap.ic_launcher; }
 
-    /** The name to go by with that icon; none at all with the blank one. */
-    public String getAppIconDisplayName() {
-        AppIcon i = AppIcon.of(getCurrentAppIcon());
-        return i == AppIcon.BLANK ? "" : context.getString(i == AppIcon.JOY ? R.string.app_name : i.name);
-    }
+    public int getAppIconResId(String iconKey) { return R.mipmap.ic_launcher; }
+
+    public String getAppIconDisplayName() { return context.getString(R.string.app_name); }
 
     public static String DEFAULT_CLOCK_CARD_COLOR = "#673AB7";
 

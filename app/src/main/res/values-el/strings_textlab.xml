@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Επανάληψη: %1$s</string>
     <string name="textlab_redo_none">Δεν υπάρχει τίποτα για επανάληψη</string>
     <string name="textlab_no_tilt">Αυτό το τηλέφωνο δεν έχει αισθητήρα κλίσης: μόνο Ακίνητο και Λικνισμός.</string>
-    <string name="textlab_studio_closed">Το Studio έκλεισε, οπότε το στιλ δεν μπόρεσε να γυρίσει στον τίτλο. Αποθήκευσέ το ως στιλ.</string>
+    <string name="textlab_studio_closed">Το Studio έκλεισε. Οι αλλαγές σου κρατήθηκαν και θα σου προταθούν όταν ανοίξεις ξανά αυτόν τον τίτλο. Μπορείς και να τις αποθηκεύσεις ως στιλ.</string>
     <string name="textlab_save_first_rename">Αποθήκευσέ το πρώτα ως δικό σου στιλ· μετά μπορεί να μετονομαστεί.</string>
     <string name="textlab_save_as_title">Αποθήκευση ως νέο στιλ</string>
     <string name="textlab_saved">Αποθηκεύτηκε</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Αυτό το στιλ δεν μπόρεσε να σχεδιαστεί σε αυτό το τηλέφωνο. Δοκίμασε άλλο στιλ· οι τίτλοι σου εξακολουθούν να φαίνονται ως απλές λέξεις.</string>
     <string name="textlab_draft_title">Οι αλλαγές σου που δεν αποθηκεύτηκαν</string>
     <string name="textlab_draft_body">Οι αλλαγές σου στο %1$s δεν αποθηκεύτηκαν την προηγούμενη φορά. Να τις φέρω πίσω;</string>
+    <string name="textlab_draft_title_changed">Ο τίτλος έχει αλλάξει από τότε.</string>
     <string name="textlab_draft_bring">Φέρ\' τες πίσω</string>
     <string name="textlab_draft_let_go">Άφησέ τες</string>
 </resources>

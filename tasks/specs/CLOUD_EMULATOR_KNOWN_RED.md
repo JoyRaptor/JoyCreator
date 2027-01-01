@@ -44,7 +44,7 @@ after the test's ten seconds; it waits sixty now, not yet proven).
 
 ## The emulator died: never a known fault
 
-PicksAwkward, SlideFilmLeftOut, StudioSoundHeard, ToastOnTop, RoomLeftovers, SpriteLabImpatient, TitleScreenEdge, SpriteLabSafe and
+TitleScreenPicksAwkward (then PicksAwkward), SlideFilmLeftOut, StudioSoundHeard, ToastOnTop, RoomLeftovers, SpriteLabImpatient, TitleScreenEdge, SpriteLabSafe and
 TitleScreenImpatient (each ...Test) did not run. All three deaths came straight after a MusicScape class (MusicScapeFilm, MusicShare,
 ShareInterrupted) whose process had just been killed. One is proven: a fault in the emulator's own graphics driver (`goldfish_sync`).
 The other two left no cause in the logs. Listing these would hide tests that prove nothing. Instead five classes now run

@@ -175,6 +175,11 @@ public final class JoyFolderHome {
         jf.nameless = nameless;
     }
 
+    /** Two addresses of one and the same place. */
+    public static boolean samePlace(Uri a, Uri b) {
+        return a != null && b != null && addressOf(a).equals(addressOf(b));
+    }
+
     private static String addressOf(Uri tree) {
         return com.fadcam.joyfolder.FolderNames.address(tree.getAuthority(), DocumentsContract.getTreeDocumentId(tree));
     }

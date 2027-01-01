@@ -572,7 +572,7 @@ public abstract class Constants {
     public static final String INTENT_ACTION_REINITIALIZE_LOCATION =
         "com.fadcam.INTENT_ACTION_REINITIALIZE_LOCATION";
 
-    // ----- App Icon Preference -----
+    /** The home-screen icon once chosen; read no more, the app stands under its own. */
     public static final String PREF_APP_ICON = "app_icon";
 
     // ----- Avatar Eye Color Preference -----
@@ -585,22 +585,7 @@ public abstract class Constants {
     public static final String HEADER_LOGO_DEFAULT = "default";
     public static final String HEADER_LOGO_AVATAR  = "avatar";
 
-    public static final String APP_ICON_DEFAULT = "default"; // Original icon
-    public static final String APP_ICON_ALTERNATIVE = "alternative"; // Detective icon
-    public static final String APP_ICON_FADED = "faded"; // Faded icon
-    public static final String APP_ICON_PAKISTAN = "pakistan"; // MadeInPK icon
-    public static final String APP_ICON_NOOR = "noor"; // Noor icon
-    public static final String APP_ICON_BAT = "bat"; // FadBat icon
-    public static final String APP_ICON_REDBINARY = "redbinary"; // RedBinary icon
-    public static final String APP_ICON_NOTES = "notes"; // Notes icon
-    public static final String APP_ICON_CALCULATOR = "calculator"; // Calculator icon
-    public static final String APP_ICON_CLOCK = "clock"; // Clock icon
-    public static final String APP_ICON_WEATHER = "weather"; // Weather icon
-    public static final String APP_ICON_FOOTBALL = "football"; // Football game icon
-    public static final String APP_ICON_CAR = "car"; // Car icon
-    public static final String APP_ICON_JET = "jet"; // Jet fighter icon
-    public static final String APP_ICON_MINIMAL = "minimal";
-    public static final String APP_ICON_BLACK = "black"; // Full black icon
+    public static final String APP_ICON_DEFAULT = "default";
     // Quick speed preference key for press-and-hold quick speed
     public static final String PREF_QUICK_SPEED = "pref_quick_speed";
     public static final float DEFAULT_QUICK_SPEED = 2.0f;

@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Rétablir : %1$s</string>
     <string name="textlab_redo_none">Rien à rétablir</string>
     <string name="textlab_no_tilt">Ce téléphone n\'a pas de capteur d\'inclinaison : seulement Fixe et Balancement.</string>
-    <string name="textlab_studio_closed">Studio a été fermé, le look n\'a donc pas pu retourner au titre. Enregistre-le plutôt comme look.</string>
+    <string name="textlab_studio_closed">Studio a été fermé. Tes modifications sont conservées et te seront proposées quand tu rouvriras ce titre. Tu peux aussi les enregistrer comme look.</string>
     <string name="textlab_save_first_rename">Enregistre-le d\'abord comme ton propre look ; ensuite tu pourras le renommer.</string>
     <string name="textlab_save_as_title">Enregistrer comme nouveau look</string>
     <string name="textlab_saved">Enregistré</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Ce look n\'a pas pu être dessiné sur ce téléphone. Essaie un autre look ; tes titres s\'affichent quand même en simples mots.</string>
     <string name="textlab_draft_title">Tes modifications non enregistrées</string>
     <string name="textlab_draft_body">Tes modifications de %1$s n\'ont pas été enregistrées la dernière fois. Les récupérer ?</string>
+    <string name="textlab_draft_title_changed">Le titre a été modifié depuis.</string>
     <string name="textlab_draft_bring">Les récupérer</string>
     <string name="textlab_draft_let_go">Les abandonner</string>
 </resources>

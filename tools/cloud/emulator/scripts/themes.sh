@@ -11,13 +11,13 @@
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r'; }
 say() { dump "$1"; echo "== $1: $(front)"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-30}; }
 tap_nth() { dump; local xy; xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" "$2") && [ -n "$xy" ] && { echo "tap $1 #$2 at $xy"; tap $xy; }; }
-# Setup > the Appearance chip (scrolls to its group) > the hub's "Theme, language and icon" row, then WAIT for the
+# Setup > the Appearance chip (scrolls to its group) > the hub's "Theme and language" row, then WAIT for the
 # Appearance page (its Language row). Run 48483976412: "=Appearance" #1 is the group's label (not clickable), so the
 # page only opened by luck on the next fuzzy tap.
 appearance() {
     tap_text "Setup" >/dev/null 2>&1; settle 4
     tap_text "=Appearance" >/dev/null 2>&1; settle 3
-    tap_text "Theme, language and icon" || tap_nth "=Appearance" 1 || echo "no Appearance row"
+    tap_text "Theme and language" || tap_nth "=Appearance" 1 || echo "no Appearance row"
     wait_for "=Language" 15 || echo "Appearance page did not open"
     settle 1
 }

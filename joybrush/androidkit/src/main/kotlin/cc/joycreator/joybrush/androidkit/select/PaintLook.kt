@@ -31,6 +31,8 @@ internal class PaintLook(
     private val unread = HashSet(keys)
     private val ready = HashMap<Long, ByteArray?>()
     private var wanted: Long? = null
+    /** Being read just now: neither in [unread] any more nor in [ready] yet. */
+    private var inHand: Long? = null
     private var near = 0L
     private var asked = false
     private var failed: Throwable? = null
@@ -64,7 +66,8 @@ internal class PaintLook(
                     turn(::readSome)
                     return t
                 }
-                unread.add(key); wanted = key
+                if (key != inHand) unread.add(key)
+                wanted = key
                 if (!asked) { asked = true; ask = true }
             }
             if (ask) turn(::readSome)
@@ -77,9 +80,9 @@ internal class PaintLook(
         try {
             do {
                 if (gone()) break
-                val key = synchronized(lock) { next()?.also { unread.remove(it) } } ?: break
+                val key = synchronized(lock) { next()?.also { unread.remove(it); inHand = it } } ?: break
                 val t = read(key)
-                synchronized(lock) { ready[key] = t; lock.notifyAll() }
+                synchronized(lock) { ready[key] = t; inHand = null; lock.notifyAll() }
             } while (now() - from < TURN_NS)
         } catch (e: Throwable) {
             synchronized(lock) { failed = e }

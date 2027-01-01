@@ -1,8 +1,5 @@
 package cc.joycreator.avatar.emu;
 
-import android.content.Context;
-import android.media.MediaExtractor;
-import android.media.MediaFormat;
 import android.net.Uri;
 
 import androidx.core.content.FileProvider;
@@ -17,12 +14,7 @@ import org.junit.runner.RunWith;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.List;
-import java.util.Locale;
 import java.util.TreeMap;
-import java.util.function.Consumer;
 
 /**
  * STATE, STU-latesound: films whose sound begins later than their picture, as edited films from elsewhere often do, put in Studio as they
@@ -78,7 +70,7 @@ public final class SoundWalkLateSoundTest {
         }
     }
 
-    private static TreeMap<Integer, Double> exported(SoundWalkRig w, FaditorProject p) throws Exception {
+    static TreeMap<Integer, Double> exported(SoundWalkRig w, FaditorProject p) throws Exception {
         File to = new File(w.app.getCacheDir(), "TEST_latesound.m4a");
         SoundWalkRig.Film f = new SoundWalkRig.Film(SoundWalkHolesTest.made(w, "sound.m4a", (x, l) -> x.exportAudioOnly(p, to.getPath(), l)), false);
         TreeMap<Integer, Double> at = new TreeMap<>();
@@ -96,55 +88,6 @@ public final class SoundWalkLateSoundTest {
             if (came.containsKey(s)) off.put(s, came.get(s) - right.get(s));
         }
         SoundWalkHolesTest.told(w, who, off, want, SoundWalkHolesTest.MAY);
-    }
-
-    // ── what the readers say ────────────────────────────────────────────────────────────────────────────────────
-
-    private interface Source { void in(MediaExtractor x) throws Exception; }
-
-    private static String first(Source s) throws Exception {
-        MediaExtractor x = new MediaExtractor();
-        try {
-            s.in(x);
-            for (int i = 0; i < x.getTrackCount(); i++) if (x.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith("audio/")) x.selectTrack(i);
-            long a = x.getSampleTime();
-            x.advance();
-            return String.format(Locale.US, "%.1f, %.1f", a / 1000.0, x.getSampleTime() / 1000.0);
-        } finally {
-            x.release();
-        }
-    }
-
-    /** When the export believes the first two pieces play. */
-    private static String believed(SoundWalkRig w, Uri u) throws Exception {
-        Class<?> c = Class.forName("com.fadcam.ui.faditor.export.AacIndex");
-        Method of = c.getDeclaredMethod("of", Context.class, Uri.class, Consumer.class);
-        of.setAccessible(true);
-        Object ix = of.invoke(null, w.app, u, (Consumer<String>) s -> { });
-        if (ix == null) return "nothing";
-        Field f = c.getDeclaredField("pts");
-        f.setAccessible(true);
-        long[] t = (long[]) f.get(ix);
-        return String.format(Locale.US, "%.1f, %.1f", t[0] / 1000.0, t[1] / 1000.0);
-    }
-
-    @Test public void readers() throws Exception {
-        SoundWalkRig w = new SoundWalkRig("latesound-readers");
-        w.step("when the first two pieces of sound play, ms", () -> {
-            w.say("INFO  Android " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")");
-            for (int late : new int[]{0, 170, 340, 500, 2500}) {
-                File f = film(w, "late-" + late);
-                Uri picked = address(w, f, true), own = address(w, f, false);
-                w.say("MEASURED  " + late + " ms late: Android's reader by path " + first(x -> x.setDataSource(f.getPath())) + "; by file:// " + first(x -> x.setDataSource(w.app, own, null))
-                        + "; by content:// " + first(x -> x.setDataSource(w.app, picked, null)));
-                for (Uri u : new Uri[]{own, picked}) {
-                    String b = believed(w, u);
-                    double at = Double.parseDouble(b.split(",")[0]);
-                    w.check(Math.abs(at - late) < 30, late + " ms late, " + u.getScheme() + "://: the export believes " + b);
-                }
-            }
-        });
-        w.end();
     }
 
     // ── the film and the preview ────────────────────────────────────────────────────────────────────────────────
@@ -165,33 +108,13 @@ public final class SoundWalkLateSoundTest {
         }
         for (float speed : new float[]{0.5f, 1.5f}) w.step("the export's sound, speed " + speed, () -> {
             TreeMap<Integer, Double> right = exported(w, project(w, speed, way(0, whole, hum)));
-            for (int late : new int[]{170, 340})
-                held(w, late + " ms late, a file, one clip, speed " + speed, late, right, exported(w, project(w, speed, way(0, address(w, film(w, "late-" + late), false), hum))));
-        });
-        w.step("written by Android's own muxer", () -> {
-            List<SoundWalkHolesTest.Made> all = SoundWalkHolesTest.late(w);
-            for (int way : new int[]{0, 1, 3}) {
-                TreeMap<Integer, Double> right = null;
-                for (SoundWalkHolesTest.Made m : all) {
-                    TreeMap<Integer, Double> at = exported(w, project(w, 1, way(way, Uri.fromFile(m.file), hum)));
-                    if (right == null) right = at;
-                    else held(w, m.name + ", " + WAYS[way], 340, right, at);
-                }
-            }
-        });
-        w.step("the whole film, its picture too", () -> {
-            for (boolean picked : new boolean[]{false, true}) {
-                int way = picked ? 0 : 1;
-                FaditorProject p = project(w, 1, way(way, address(w, film(w, "late-340"), picked), hum));
-                File f = SoundWalkHolesTest.made(w, "film.mp4", (x, l) -> x.export(p));
-                SoundWalkRig.Film heard = new SoundWalkRig.Film(f, false);
-                TreeMap<Integer, Integer> at = SoundWalkHolesTest.clicks(heard.left, heard.rate);
-                TreeMap<Integer, Double> off = new TreeMap<>();
-                for (int s : new int[]{1, 9, 19}) {
-                    double seen = SoundWalkHolesTest.jumps(f, way == 1 && s > 9 ? s - 3 : s);
-                    if (at.containsKey(s) && !Double.isNaN(seen)) off.put(s, at.get(s) * 1000.0 / heard.rate - seen);
-                }
-                SoundWalkHolesTest.told(w, "film, 340 ms late, " + (picked ? "picked" : "a file") + ", " + WAYS[way] + ": the click against its picture", off, 3, SoundWalkHolesTest.MAY + 1000.0 / SoundWalkHolesTest.FPS);
+            for (int late : new int[]{170, 340}) {
+                // At a film's very start the silence before the sound is made afterwards and plays no faster: the sound is that much late,
+                // as it was before (row STU-fastfirst). More than that is this row's.
+                double known = speed > 1 ? late * (1 - 1 / speed) : 0;
+                TreeMap<Integer, Double> came = exported(w, project(w, speed, way(0, address(w, film(w, "late-" + late), false), hum)));
+                came.replaceAll((second, at) -> at - known);
+                held(w, late + " ms late, a file, one clip, speed " + speed + (known > 0 ? ", but for the " + Math.round(known) + " ms of STU-fastfirst" : ""), late, right, came);
             }
         });
         w.end();

@@ -69,9 +69,17 @@ final class StudioVoiceRecipe {
     /**
      * Pass 1 (FFmpeg, input 0 = the source after -ss): the dialogue at 48 kHz, padded, written as raw
      * float for {@link StudioVoiceDenoiser}. The cleaner runs between pass 1 and pass 2.
+     *
+     * @param read how a film whose sound has holes is read (STU-holesread); the source is then opened at {@code read.fromS}. Else null
      */
-    static String prepareGraph(String layout, long startMs, long endMs, long prerollMs) {
-        return "[0:a:0]atrim=duration=" + seconds(endMs - startMs + prerollMs) + ",asetpts=PTS-STARTPTS"
+    static String prepareGraph(String layout, long startMs, long endMs, long prerollMs,
+                               com.fadcam.ui.faditor.export.SoundHoles.Read read) {
+        String span = "atrim=duration=" + seconds(endMs - startMs + prerollMs);
+        if (read != null) {
+            double in = (startMs - prerollMs) / 1000.0 - read.fromS;
+            span = String.format(Locale.US, "%s,atrim=start=%.6f:end=%.6f", read.filters, in, in + (endMs - startMs + prerollMs) / 1000.0);
+        }
+        return "[0:a:0]" + span + ",asetpts=PTS-STARTPTS"
                 + (surround(layout) ? ",pan=mono|c0=FC" : "") + ",aresample=48000,apad=pad_len=2400[out]";
     }
 

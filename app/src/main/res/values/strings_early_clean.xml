@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-cleanholes: cleaned sound made before its film's holes were kept. Said as a project opens, and before an export. -->
+<resources>
+    <plurals name="early_clean_says">
+        <item quantity="one">The cleaned sound of %1$d clip runs early.</item>
+        <item quantity="other">The cleaned sound of %1$d clips runs early.</item>
+    </plurals>
+    <string name="early_clean_put_right">Put it right</string>
+    <string name="early_clean_export">The voice gets ahead of the picture. You can put it right first, or export it as it is.</string>
+    <string name="early_clean_looking">Looking at the cleaned sound…</string>
+    <string name="early_clean_making">Putting the cleaned sound right…</string>
+    <plurals name="early_clean_done">
+        <item quantity="one">The cleaned sound of %1$d clip is in time now.</item>
+        <item quantity="other">The cleaned sound of %1$d clips is in time now.</item>
+    </plurals>
+    <plurals name="early_clean_done_export">
+        <item quantity="one">The cleaned sound of %1$d clip is in time now. Press Export again.</item>
+        <item quantity="other">The cleaned sound of %1$d clips is in time now. Press Export again.</item>
+    </plurals>
+    <string name="early_clean_undo">Put cleaned sound right</string>
+    <string name="early_clean_no_room">The phone is too full to put the cleaned sound right. Nothing was changed. Free some space and try again.</string>
+    <string name="early_clean_failed">The cleaned sound could not be put right. Nothing was changed.</string>
+</resources>

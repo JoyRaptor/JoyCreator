@@ -6872,6 +6872,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Apply the relink: replace the clip/audio source, update the catalog, save. */
     private void applyRelink(int timelineIndex, @NonNull Uri newUri,
                              @NonNull String newName, long newDuration) {
+        if (gifRelink(timelineIndex, newUri, newName)) return;
         // Invalidate resolvability cache — sources may have changed
         resolvableCache.clear();
         unreadableSources.clear();   // a file put back in place is read again
@@ -6978,6 +6979,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         relinkPendingIndex = com.fadcam.ui.faditor.project.RelinkIndex.NONE;
+    }
+
+    /**
+     * A GIF in place of a clip's file, lost or not (STU-giftrack): its film is made, and {@link #applyRelink} goes on with that. A
+     * picture layer of the same lost file gets the GIF itself, in the same step.
+     */
+    private boolean gifRelink(int timelineIndex, @NonNull Uri picked, @NonNull String name) {
+        final Timeline tl = project.getTimeline();
+        final Uri was = com.fadcam.ui.faditor.util.GifRelink.had(tl, timelineIndex);
+        if (was == null) return false;
+        boolean layer = com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex);
+        final int clip = layer ? com.fadcam.ui.faditor.util.GifRelink.clipOf(tl, was) : timelineIndex;
+        if (layer && (clip == com.fadcam.ui.faditor.project.RelinkIndex.NONE || isSourceResolvable(was))) return false;
+        return gifFirst(java.util.Collections.singletonList(picked), com.fadcam.ui.faditor.util.GifRelink.lasts(tl, was), R.string.gif_film_none_replaced, () -> {
+            com.fadcam.ui.faditor.util.GifFilm.Made made = gifWait.take(picked);
+            Uri film = Uri.fromFile(made.file), kept = copyUriToInternalStorage(picked, "images");
+            applyRelink(clip, film, name, made.ms);
+            com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
+            relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
+            syncTimelineOverlays();
+            saveProjectNow();
+        }, null);
     }
 
     /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */
@@ -13957,12 +13980,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         StringBuilder sb = new StringBuilder();
         java.util.List<String> left = notes.subjects(com.fadcam.ui.faditor.export.ExportNotes.Kind.LEFT_OUT);
         java.util.List<String> simpler = notes.subjects(com.fadcam.ui.faditor.export.ExportNotes.Kind.SIMPLER);
+        java.util.List<String> stands = notes.subjects(com.fadcam.ui.faditor.export.ExportNotes.Kind.STANDS);
         if (!left.isEmpty()) {
             sb.append(getString(R.string.faditor_export_notes_left_out, android.text.TextUtils.join(", ", left)));
         }
         if (!simpler.isEmpty()) {
             if (sb.length() > 0) sb.append('\n');
             sb.append(getString(R.string.faditor_export_notes_simpler, android.text.TextUtils.join(", ", simpler)));
+        }
+        if (!stands.isEmpty()) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(getString(R.string.gif_film_export_stands, android.text.TextUtils.join(", ", stands)));
         }
         FLog.w(TAG, "Export notes: " + notes.plainLines());
         return sb.toString();
@@ -58132,7 +58160,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.joyfolder.studio.ShareInbox.setOpenProject(project.getId(), project.getName());
         java.util.List<Uri> shared = com.fadcam.joyfolder.studio.ShareInbox.take(project.getId());
         // One share is one action, however many files: one Undo takes them all back out.
-        com.fadcam.ui.faditor.undo.OneStepInsert.run(shared, undoSteps(), this::insertSharedFile);
+        java.util.function.Consumer<java.util.List<Uri>> in = files -> com.fadcam.ui.faditor.undo.OneStepInsert.run(files, undoSteps(), this::insertSharedFile);
+        if (!gifFirst(shared, IMAGE_CLIP_DURATION_MS, R.string.gif_film_none_added, () -> in.accept(shared), in)) in.accept(shared);
         bringBackVoiceTakes();
     }
 
@@ -58156,7 +58185,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 uri, name, type, mime == null ? "" : mime));
     }
 
+    /** GIFs for the film's track become films first (STU-giftrack). */
+    @Nullable private com.fadcam.ui.faditor.util.GifWait gifWait;
+
+    /** Whether one of these is a GIF not ready yet: it is made ready behind a card with Cancel, and then {@code again} runs. */
+    private boolean gifFirst(@NonNull java.util.List<Uri> pictures, @NonNull Runnable again) {
+        return gifFirst(pictures, IMAGE_CLIP_DURATION_MS, R.string.gif_film_none_added, again, null);
+    }
+
+    /** @param others takes the files that are no GIFs when the person cancels */
+    private boolean gifFirst(@NonNull java.util.List<Uri> pictures, long atLeastMs, int cancelled, @NonNull Runnable again,
+                             @Nullable java.util.function.Consumer<java.util.List<Uri>> others) {
+        if (project == null || projectStorage == null) return false;
+        if (gifWait == null) gifWait = new com.fadcam.ui.faditor.util.GifWait(this, assetImportExecutor);
+        return gifWait.first(pictures, new File(projectStorage.projectDir(project.getId()), "assets"), atLeastMs,
+                () -> exportManager == null || project == null ? null : exportManager.filmSize(project), cancelled, again, others);
+    }
+
+    /** {@code still}, or the film made of the GIF that was picked; {@code kept} is that GIF as the project has it. */
+    @NonNull
+    private Clip gifClip(@NonNull Uri picked, @NonNull Uri kept, @NonNull Clip still) {
+        return gifWait == null ? still : gifWait.clip(picked, kept, still);
+    }
+
     private void insertAssetAtPlayhead(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
+        if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
+                && gifFirst(java.util.Collections.singletonList(item.uri), () -> insertAssetAtPlayhead(item))) return;
         try {
             // Best-effort persist the original grant first (helps large referenced
             // videos), then copy small assets into the project for durability.
@@ -58169,9 +58223,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Create the clip
             Clip newClip;
             if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE) {
-                newClip = newImageClip(uri);
-                newClip.setImageClip(true);
-                newClip.setAudioMuted(true);
+                Clip still = newImageClip(uri);
+                still.setImageClip(true);
+                still.setAudioMuted(true);
+                newClip = gifClip(item.uri, uri, still);
             } else if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                 // Audio files are added as audio clips, not video clips
                 long dur = getAudioDuration(uri);
@@ -58295,6 +58350,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Insert an asset at a specific timeline index (used by drag-drop).
      */
     private void insertAssetAtIndex(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item, int timelineIndex) {
+        if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
+                && gifFirst(java.util.Collections.singletonList(item.uri), () -> insertAssetAtIndex(item, timelineIndex))) return;
         try {
             try {
                 getContentResolver().takePersistableUriPermission(
@@ -58304,9 +58361,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             Clip newClip;
             if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE) {
-                newClip = newImageClip(uri);
-                newClip.setImageClip(true);
-                newClip.setAudioMuted(true);
+                Clip still = newImageClip(uri);
+                still.setImageClip(true);
+                still.setAudioMuted(true);
+                newClip = gifClip(item.uri, uri, still);
             } else if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                 long dur = getAudioDuration(uri);
                 AudioClip ac = new AudioClip(uri, dur);
@@ -58970,6 +59028,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void handleInternalPickerImageAsClipMultiAdd(@NonNull java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> ordered) {
         if (ordered.isEmpty() || project == null) return;
+        java.util.List<Uri> gifs = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.assetbrowser.AssetItem item : ordered) gifs.add(item.uri);
+        if (gifFirst(gifs, () -> handleInternalPickerImageAsClipMultiAdd(ordered))) return;
         showRemuxProgress();
         // Owner 12-13: at the playhead's nearest clip edge, not after the highlighted clip.
         final int baseInsert = insertIndexAtPlayhead();
@@ -59005,6 +59066,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Clip c = newImageClip(u);
                     c.setImageClip(true);
                     c.setAudioMuted(true);
+                    c = gifClip(ok.get(i).uri, u, c);
                     int at = baseInsert + i;
                     at = Math.max(0, Math.min(at, tl.getClipCount()));
                     tl.addClip(at, c);
@@ -59922,6 +59984,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * and add it to the timeline after the currently selected segment.
      */
     private void onImageAssetPicked(@NonNull Uri imageUri) {
+        final Uri picked = imageUri;
+        if (gifFirst(java.util.Collections.singletonList(picked), () -> onImageAssetPicked(picked))) return;
         try {
             // Copy content URI to internal storage so it survives app restart
             imageUri = copyUriToInternalStorage(imageUri, "images");
@@ -59937,6 +60001,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Clip imageClip = newImageClip(imageUri);
             imageClip.setImageClip(true);
             imageClip.setAudioMuted(true); // Images have no audio
+            imageClip = gifClip(picked, imageUri, imageClip);
 
             // Insert after the currently selected segment
             Timeline timeline = project.getTimeline();

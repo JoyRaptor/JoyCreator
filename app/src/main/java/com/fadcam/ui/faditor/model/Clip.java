@@ -690,6 +690,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.transcripts.addAll(other.transcripts);
         this.activeTranscriptIndex = other.activeTranscriptIndex;
         this.displayName = other.displayName;
+        this.gif = other.gif;
+        this.gifFilm = other.gifFilm;
         this.name = other.name; // split halves and duplicates keep the name (owner ruling 10-14)
         this.captionsEnabled = other.captionsEnabled;
         this.captionStyleId = other.captionStyleId;
@@ -1204,6 +1206,20 @@ public class Clip implements AudioParams, MotionBlurItem {
     @Nullable
     public String getDisplayName() {
         return displayName;
+    }
+
+    /** The GIF this clip's film was made of ({@code util.GifFilm}), with its see-through parts, and that film's file name. */
+    @Nullable private Uri gif;
+    @Nullable private String gifFilm;
+
+    /** The GIF behind this clip; null for any other, and once the clip has another film. */
+    @Nullable
+    public Uri getGif() { return gif != null && gifFilm != null && gifFilm.equals(sourceUri.getLastPathSegment()) ? gif : null; }
+
+    /** {@code gif} is what the film this clip has now was made of. */
+    public void setGif(@Nullable Uri gif) {
+        this.gif = gif;
+        this.gifFilm = gif == null ? null : sourceUri.getLastPathSegment();
     }
 
     public void setDisplayName(@Nullable String displayName) {

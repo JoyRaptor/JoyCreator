@@ -119,6 +119,7 @@ the change to stick — edit the flat lists (`clips`, `textOverlays`,
 | `inPointMs` | long | yes | 0 | Trim start (ms within source). |
 | `outPointMs` | long | yes | sourceDuration | Trim end (ms within source). |
 | `sourceDurationMs` | long | yes | — | Total duration of source media (ms). |
+| `gif` | string | no | — | The GIF this clip's film was made from (`project://` ref, beside the film in `assets/`). `sourceUri` is that film and is what plays, so an older app plays the clip and drops this note at its next save. |
 | `speedMultiplier` | float | no | 1.0 | Playback speed (0.1–10.0). |
 | `pitchCompensation` | bool | no | true | Whether pitch is corrected to normal when speed ≠ 1.0 (unchecked = "chipmunk"/"slow-mo drawl"). Written only when `false`. |
 | `audioMuted` | bool | no | false | Whether audio is muted. |

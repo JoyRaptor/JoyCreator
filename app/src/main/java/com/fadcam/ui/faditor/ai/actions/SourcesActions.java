@@ -191,11 +191,17 @@ final class SourcesActions {
         Timeline tl = ctx.project.getTimeline();
         Clip newClip;
         if (src.kind == Kind.PICTURE) {
-            // newImageClip(uri) + setImageClip(true) + setAudioMuted(true)
-            newClip = new Clip(stored, Math.max(100L, IMAGE_CLIP_DURATION_MS));
-            newClip.setSourceDurationMs(Math.max(IMAGE_CLIP_MAX_MS, Math.max(100L, IMAGE_CLIP_DURATION_MS)));
-            newClip.setImageClip(true);
-            newClip.setAudioMuted(true);
+            com.fadcam.ui.faditor.util.GifFilm.Made gif = com.fadcam.ui.faditor.util.GifFilm.of(ctx.app, stored,
+                    new File(new ProjectStorage(ctx.app).projectDir(ctx.projectId), "assets"), IMAGE_CLIP_DURATION_MS, null, null);
+            if (gif != null && gif.moves()) {
+                newClip = gif.clip(stored);
+            } else {
+                // newImageClip(uri) + setImageClip(true) + setAudioMuted(true)
+                newClip = new Clip(gif != null ? Uri.fromFile(gif.file) : stored, Math.max(100L, IMAGE_CLIP_DURATION_MS));
+                newClip.setSourceDurationMs(Math.max(IMAGE_CLIP_MAX_MS, Math.max(100L, IMAGE_CLIP_DURATION_MS)));
+                newClip.setImageClip(true);
+                newClip.setAudioMuted(true);
+            }
         } else {
             newClip = new Clip(stored, dur);
         }

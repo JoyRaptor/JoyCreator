@@ -6644,10 +6644,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         && project.getTimeline().getClipCount() > 0) {
                     // Kept in a local: selectSegment(-1) sets the field to -1, so passing the field back in
                     // deselected a second time and the relinked clip was never reloaded.
+                    final boolean none = selectedClipIndex < 0;
                     final int back = Math.max(0, Math.min(selectedClipIndex,
                             project.getTimeline().getClipCount() - 1));
                     selectSegment(-1);
                     selectSegment(back);
+                    if (none) selectSegment(-1);   // nothing was selected: that stays so
                     // Offer Consolidate so the same break cannot recur (spec 2.4)
                     if (!ProjectBundle.isConsolidated(FaditorEditorActivity.this, project)) {
                         StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.YES_NO)

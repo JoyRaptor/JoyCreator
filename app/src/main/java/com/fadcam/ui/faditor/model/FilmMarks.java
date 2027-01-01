@@ -173,7 +173,7 @@ public final class FilmMarks {
         for (MarkerWorkspace.Point p : state.points) if (p != null) p.timeMs = Math.max(0L, how.map(p.timeMs));
         for (MarkerWorkspace.Region r : new ArrayList<>(state.regions)) {
             if (r == null) continue;
-            long in = how.map(r.inMs), out = r.outMs <= r.inMs ? in : how.mapOut(r.outMs);
+            long in = how.map(r.inMs), out = r.outMs <= r.inMs ? in : how.mapOut(r.inMs, in, r.outMs);
             if (r.outMs <= r.inMs) r.inMs = r.outMs = Math.max(0L, in);
             else lay(r, new Spot(in, out <= in, -1), new Spot(out, out <= in, -1), false);
         }

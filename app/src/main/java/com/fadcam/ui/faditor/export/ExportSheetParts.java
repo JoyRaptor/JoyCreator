@@ -243,6 +243,12 @@ public final class ExportSheetParts {
     public interface Events {
         void onStarted();
 
+        /** STU-exportretry: the phone's encoder stopped; after a short rest the export starts again from the beginning. */
+        default void onOnceMore() { }
+
+        /** Told before each {@link #onProgress} of that second try, so a screen opened meanwhile says it too. */
+        default void onSecondTry() { }
+
         void onProgress(float progress, int item, int items, long bytes, long etaMs, @Nullable String phase);
 
         void onFinalizing();
@@ -269,7 +275,11 @@ public final class ExportSheetParts {
                     case ExportService.ACTION_EXPORT_STARTED:
                         e.onStarted();
                         break;
+                    case ExportService.ACTION_EXPORT_ONCE_MORE:
+                        e.onOnceMore();
+                        break;
                     case ExportService.ACTION_EXPORT_PROGRESS:
+                        if (intent.getBooleanExtra(ExportService.EXTRA_ONCE_MORE, false)) e.onSecondTry();
                         e.onProgress(
                                 intent.getFloatExtra(ExportService.EXTRA_PROGRESS, 0f),
                                 intent.getIntExtra(ExportService.EXTRA_PROGRESS_ITEM, -1),
@@ -304,6 +314,7 @@ public final class ExportSheetParts {
     public static void listen(@NonNull Context c, @NonNull BroadcastReceiver r) {
         IntentFilter filter = new IntentFilter();
         filter.addAction(ExportService.ACTION_EXPORT_STARTED);
+        filter.addAction(ExportService.ACTION_EXPORT_ONCE_MORE);
         filter.addAction(ExportService.ACTION_EXPORT_PROGRESS);
         filter.addAction(ExportService.ACTION_EXPORT_FINALIZING);
         filter.addAction(ExportService.ACTION_EXPORT_COMPLETED);

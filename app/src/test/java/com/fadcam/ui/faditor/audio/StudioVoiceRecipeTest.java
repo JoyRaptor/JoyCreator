@@ -46,7 +46,7 @@ public class StudioVoiceRecipeTest {
     // The neural cleaner runs between the two FFmpeg passes (FFmpegKit's arnndn fails on the phone),
     // so no pass may contain arnndn, and pass 2 must remove its 480-sample delay plus afftdn's 1200.
     @Test public void twoPassGraphsKeepTheNeuralStepOutOfFfmpeg() {
-        String prepare = StudioVoiceRecipe.prepareGraph("stereo", 1000, 5000, 250);
+        String prepare = StudioVoiceRecipe.prepareGraph("stereo", 1000, 5000, 250, null);
         assertEquals("[0:a:0]atrim=duration=4.250,asetpts=PTS-STARTPTS,aresample=48000,apad=pad_len=2400[out]", prepare);
         String finish = StudioVoiceRecipe.finishGraph("stereo", 48000, StudioVoiceRecipe.Strength.STRONG, 1000, 5000, 250);
         assertFalse(prepare.contains("arnndn") || finish.contains("arnndn"));
@@ -58,7 +58,7 @@ public class StudioVoiceRecipeTest {
     }
 
     @Test public void surroundCleansTheCentreAndTakesTheOtherChannelsFromTheSource() {
-        assertTrue(StudioVoiceRecipe.prepareGraph("5.1", 0, 3000, 0).contains(",pan=mono|c0=FC,"));
+        assertTrue(StudioVoiceRecipe.prepareGraph("5.1", 0, 3000, 0, null).contains(",pan=mono|c0=FC,"));
         assertEquals(1, StudioVoiceRecipe.cleanChannels("5.1(side)"));
         String finish = StudioVoiceRecipe.finishGraph("5.1(side)", 44100, StudioVoiceRecipe.Strength.GENTLE, 0, 3000, 0);
         assertTrue(finish, finish.contains("[1:a:0]atrim=duration=3.000"));

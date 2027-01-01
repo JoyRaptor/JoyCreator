@@ -37,7 +37,7 @@ public class WaveformExtractor {
     private static final String TAG = "WaveformExtractor";
     private static final int BUCKETS_PER_SEC = 60;   // visual time resolution (default tier)
     private static final int FFT_SIZE = 1024;        // power of two
-    private static final int CACHE_VERSION = 4; // 4: songs once misread are read again (DecodedSound.stillHolds); 3: span-limited extraction
+    private static final int CACHE_VERSION = 5; // 5: holes in a film's sound are kept; 4: songs once misread are read again (DecodedSound.stillHolds); 3: span-limited extraction
     private static final int LEVELS = 0x4C45564C;
     private static final int STEP = 0x53544550;
     /** Empty spectrum row used when a caller only needs amplitudes (timeline bars, W2). */
@@ -199,7 +199,7 @@ public class WaveformExtractor {
             extractor.selectTrack(track);
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
-            DecodedSound sound = new DecodedSound(fmt);
+            DecodedSound sound = new DecodedSound(fmt).inTime(context, uri);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
             if (startUs > 0) {
@@ -427,7 +427,7 @@ public class WaveformExtractor {
         if (!f.exists()) return null;
         try (DataInputStream in = new DataInputStream(
                 new java.io.BufferedInputStream(new FileInputStream(f)))) {
-            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), CACHE_VERSION, 3)) return null;
+            if (!DecodedSound.stillInTime(context, uri, f, in.readInt(), CACHE_VERSION, 3)) return null;
             long durationMs = in.readLong();
             long startOffsetMs = in.readLong();
             in.readLong();   // the step in whole milliseconds, as older apps keep it: readStep has the true one

@@ -4387,7 +4387,10 @@ open class JoyBrushActivity : Activity() {
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
                             // this one save thread; a file it does not remember is simply written whole.
                             val began = android.os.SystemClock.elapsedRealtime()
-                            writeIntoReserveIfFull(file!!) {
+                            // JB-newerfile: what lies there is not what this screen opened or last saved (another device's, by a
+                            // sync). From a newer app, it is not written over.
+                            if (savedStamp != stampOf(file!!) && JbArchive.isNewer(file)) throw cc.joycreator.joybrush.androidkit.io.JbArchiveNewer()
+                            writeIntoReserveIfFull(file) {
                                 if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file, given, workingSaveMemo)
                                 else { workingSaveMemo = null; JbArchive.save(file, contents) }
                             }
@@ -4396,6 +4399,7 @@ open class JoyBrushActivity : Activity() {
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
+                            savedStamp = stampOf(file)
                             recovery.rememberWorking(file)
                             val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
                             val kept = android.os.SystemClock.elapsedRealtime()
@@ -4608,29 +4612,34 @@ open class JoyBrushActivity : Activity() {
         }
     }
 
+    /** The working file as this screen's last save left it, by size and date (the file thread's own). */
+    private var savedStamp: String? = null
+    private fun stampOf(file: File) = "${file.length()}|${file.lastModified()}"
+
     /** Startup did not put the drawing on the canvas. Leaves the file alone and asks the person; see [drawingUnopened]. */
-    private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false) {
+    private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false, newer: Boolean = false) {
         // The reason is for the log. On the screen it would be a technical sentence nobody can act on.
         android.util.Log.w("JoyBrush", "the drawing was not opened: $detail")
         finishStartup(false)
         if (destroyed || benchMode || benchLifeFile != null) return
-        showDrawingDidNotOpen(file, lastSaveFailed)
+        showDrawingDidNotOpen(file, lastSaveFailed, newer)
     }
 
-    private fun showDrawingDidNotOpen(file: File?, lastSaveFailed: Boolean) {
+    private fun showDrawingDidNotOpen(file: File?, lastSaveFailed: Boolean, newer: Boolean) {
         drawingUnopened = true
         if (isFinishing) return
         unopenedDialog?.dismiss()
         // A file that would not open: the pop-up kit's file-error kind (Joybot checking the errors).
         val dialog = cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.ERROR_FILE)
-            .title(if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
+            .title(if (newer) "Made with a newer Joy Creator" else if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
             .message(
-                if (lastSaveFailed) "Your drawing is safe as it was last saved, but the newest marks may be missing."
+                if (newer) cc.joycreator.joybrush.androidkit.io.ArchivePlain.NEWER
+                else if (lastSaveFailed) "Your drawing is safe as it was last saved, but the newest marks may be missing."
                 else "Your saved drawing is safe and hasn't been changed. Nothing can be drawn here until it opens, " +
                     "because it couldn't be saved.")
             .cancelable(false)
             .negative(cc.joycreator.joybrush.android.R.string.jb_btn_close) { finish() }
-        if (file != null) {
+        if (file != null && !newer) {   // (this app will not open a newer one however often it tries)
             dialog.positive(if (lastSaveFailed) "Open saved drawing" else "Try again") {
                 unopenedDialog = null
                 drawingUnopened = false
@@ -4670,7 +4679,7 @@ open class JoyBrushActivity : Activity() {
                 // thread, so the owner got a crash loop instead of the sentence below. A failed
                 // restore must never take the app down — the drawing on disk is left untouched and
                 // the screen opens empty, which is recoverable; a dead process is not.
-                ui.post { startupFailed(file, e.message ?: e.javaClass.simpleName) }
+                ui.post { startupFailed(file, e.message ?: e.javaClass.simpleName, newer = e is cc.joycreator.joybrush.androidkit.io.JbArchiveNewer) }
                 return@execute
             }
             ui.post {
@@ -5029,7 +5038,8 @@ open class JoyBrushActivity : Activity() {
      * already there alone. UI thread.
      */
     private fun requestOpen(selection: StagedDrawing) {
-        if (destroyed) { selection.close(); return }
+        // A screen whose drawing did not open has none to replace: what it opened would be saved over the file that is safe.
+        if (destroyed || drawingUnopened) { selection.close(); return }
         saves.request(SaveReason.EXPLICIT, SaveDest.Open(selection))
     }
 

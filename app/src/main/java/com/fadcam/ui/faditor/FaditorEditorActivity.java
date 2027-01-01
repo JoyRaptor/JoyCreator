@@ -6098,6 +6098,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Project is already set from saved data, refresh time display
         refreshTotalTimeDisplay();
         repairEarlyBakes();
+        earlyClean.opened();
         if (stretchCards != null) stretchCards.opened();
         stepBack.edited();
         updateEditorTitle();
@@ -9492,6 +9493,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         };
     }
+
+    /** STU-cleanholes: cleaned sound that runs early: one line, and one button that puts it right. */
+    private final com.fadcam.ui.faditor.tools.sound.EarlyCleanLine earlyClean = new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine(this,
+            new com.fadcam.ui.faditor.tools.sound.EarlyCleanLine.Host() {
+        @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+        @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
+        @Override public void copiesChanged(@NonNull List<com.fadcam.ui.faditor.model.AudioParams> of) {
+            for (com.fadcam.ui.faditor.model.AudioParams p : of) {
+                if (p instanceof AudioClip) com.fadcam.ui.faditor.audio.SourceWaveform.refresh(FaditorEditorActivity.this, (AudioClip) p, () -> {
+                    if (editorTimeline != null) editorTimeline.invalidate();
+                });
+                else if (((Clip) p).isOverlayClip()) { if (overlayVideoLayer != null) overlayVideoLayer.refreshAudioFx(); }
+                else if (playerManager != null) playerManager.refreshCleanSound((Clip) p);
+            }
+            syncTimelineOverlays();
+            if (editorTimeline != null) editorTimeline.invalidate();
+            prepareAudioPlayer();
+            scheduleAutoSave();
+        }
+    });
 
     /** The same refresh a history step gets: layers moved in time, sound lanes included. */
     private void showLayerTimes(@NonNull Runnable change) {
@@ -18389,9 +18410,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         // Pre-flight check for missing media
-        if (stopForMissingMedia(() -> startOutOfProcessExport(audioOnly))) return;
+        if (stopForMissingMedia(() -> exportAfterEarlyClean(audioOnly))) return;
 
-        startOutOfProcessExport(audioOnly);
+        exportAfterEarlyClean(audioOnly);
+    }
+
+    /** STU-cleanholes: cleaned sound that runs early is said before the film is made. What was asked for is kept meanwhile. */
+    private void exportAfterEarlyClean(boolean audioOnly) {
+        final java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions = pendingMarkerExportRegions;
+        final boolean stems = pendingStemExport;
+        final long from = pendingRangeStartMs, to = pendingRangeEndMs;
+        pendingMarkerExportRegions = null;
+        pendingStemExport = false;
+        pendingRangeStartMs = pendingRangeEndMs = -1L;
+        earlyClean.beforeExport(() -> {
+            pendingMarkerExportRegions = regions;
+            pendingStemExport = stems;
+            pendingRangeStartMs = from;
+            pendingRangeEndMs = to;
+            startOutOfProcessExport(audioOnly);
+        });
     }
 
     /** Actually start the actual export start (called after user confirms) */

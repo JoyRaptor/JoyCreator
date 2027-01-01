@@ -262,6 +262,7 @@ public class CleanAudioAlignTest {
         check(!filled.equals(old) && filled.equals(got[1]) && filled.isFile() && runs[0] == 1 && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())),
                 "pressed for two clips at once, an old copy: a new one under its own name, made from it without cleaning again, the old one stays (" + runs[1] + " pass)");
         places(filled, "made from the old copy");
+        putRight(old, filled, film1, free, room, runs);
         int before = runs[1];
         check(filled.equals(pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0]) && runs[0] == 1 && runs[1] == before, "pressed again: the right copy at once");
         check(filled.delete() && old.delete(), "both copies taken away");
@@ -270,6 +271,27 @@ public class CleanAudioAlignTest {
         places(fresh, "cleaned anew");
         check(fresh.getName().matches("intime-fix-0-60000-[0-9a-f]{16}\\.m4a"), "the new name still says which stretch it holds (CleanSpan): " + fresh.getName());
         again(bakes, project, fresh);
+    }
+
+    /** What "Put it right" does with a copy (EarlyCleanLine): is it early where the clip plays it, and the right one made, once. */
+    static void putRight(File old, File filled, Object holes, java.lang.reflect.Field free, Object room, int[] runs) throws Exception {
+        Class<?> closed = Class.forName("com.fadcam.ui.faditor.audio.ClosedCopy"), h = Class.forName("com.fadcam.ui.faditor.export.SoundHoles");
+        Method right = closed.getMethod("right", File.class), early = closed.getMethod("early", h, String.class, long.class), make = closed.getMethod("make", File.class, h);
+        check(filled.equals(right.invoke(null, old)), "put right: under the name a new clean-up would have");
+        check("unlevelled-intime-fix-0-9-0123456789abcdef.m4a".equals(((File) right.invoke(null, new File("unlevelled-fix-0-9-0123456789abcdef.m4a"))).getName()), "put right: a copy that could not be levelled still says so");
+        check((Boolean) early.invoke(null, holes, old.getPath(), 60000L), "a clip that plays it all runs early");
+        check(!(Boolean) early.invoke(null, holes, old.getPath(), 1L), "one that ends before the first hole does not");
+        check(!(Boolean) early.invoke(null, holes, "/p/recording.m4a", 60000L), "nor a file that is no clean-up");
+        int had = runs[1];
+        check("MADE".equals("" + make.invoke(null, old, holes)) && runs[1] == had, "made before: taken, nothing done");
+        byte[] was = Files.readAllBytes(old.toPath());
+        check(filled.delete(), "taken away");
+        free.set(null, (java.util.function.ToLongFunction<File>) f -> 1000);
+        check("NO_ROOM".equals("" + make.invoke(null, old, holes)) && !filled.exists(), "put right, the phone full: said, nothing made");
+        free.set(null, room);
+        check("FAILED".equals("" + make.invoke(null, new File(old.getParentFile(), "fix-0-60000-ffffffffffffffff.m4a"), holes)), "put right, the copy is gone: said");
+        check("MADE".equals("" + make.invoke(null, old, holes)) && java.util.Arrays.equals(was, Files.readAllBytes(old.toPath())), "put right: made, the old one as it was");
+        places(filled, "put right");
     }
 
     /** Fix pressed on a clip that plays such a copy already: made from that copy, which has no holes, and right as it is. */

@@ -342,6 +342,7 @@ public final class ScreenSoundTest {
         check(s.lost == 0 && Math.abs(s.worst) <= 20 && s.fewer < 0.25, what + ": " + s.line);
     }
 
+    /** More than a second is missing. It does not ask for a lost click: a short run can lose sound between two of them. */
     private static void mustLose(String what, Seen s) { check(s.fewer + s.made > 1, what + ", it MUST lose sound: " + s.line); }
 
     public static void main(String[] a) {

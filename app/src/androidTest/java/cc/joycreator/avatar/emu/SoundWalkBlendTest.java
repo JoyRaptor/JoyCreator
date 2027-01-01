@@ -505,15 +505,15 @@ public final class SoundWalkBlendTest {
         }
     }
 
-    /** The same film with half as many pixels each way. */
-    private static File small(SoundWalkRig w, File film, String name) throws Exception {
+    /** The same film at another height. */
+    private static File sized(SoundWalkRig w, File film, String name, int height) throws Exception {
         File to = new File(w.app.getFilesDir(), name);
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Exception> bad = new AtomicReference<>();
         SoundWalkRig.ui(() -> {
             androidx.media3.transformer.EditedMediaItem item = new androidx.media3.transformer.EditedMediaItem.Builder(
                     androidx.media3.common.MediaItem.fromUri(Uri.fromFile(film))).setEffects(new androidx.media3.transformer.Effects(
-                    java.util.Collections.emptyList(), java.util.Collections.singletonList(androidx.media3.effect.Presentation.createForHeight(180)))).build();
+                    java.util.Collections.emptyList(), java.util.Collections.singletonList(androidx.media3.effect.Presentation.createForHeight(height)))).build();
             new androidx.media3.transformer.Transformer.Builder(w.app).addListener(new androidx.media3.transformer.Transformer.Listener() {
                 @Override public void onCompleted(@NonNull androidx.media3.transformer.Composition c, @NonNull ExportResult r) { done.countDown(); }
                 @Override public void onError(@NonNull androidx.media3.transformer.Composition c, @NonNull ExportResult r,
@@ -521,16 +521,20 @@ public final class SoundWalkBlendTest {
             }).build().start(item, to.getAbsolutePath());
             return null;
         });
-        if (!done.await(180, TimeUnit.SECONDS)) throw new AssertionError("the small film was not made in time");
+        if (!done.await(180, TimeUnit.SECONDS)) throw new AssertionError("the film of another size was not made in time");
         if (bad.get() != null) throw bad.get();
         return to;
     }
+
+    private static boolean emulator() { return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"); }
 
     private static String ms(double v) { return Double.isNaN(v) ? "-" : String.format(Locale.US, "%+.0f", v); }
 
     /**
      * How far from the playhead, at the same moment: the picture drawn of the first film, the picture drawn of the second, the second
-     * clip's sound, and a sound of a lane that starts inside the blend (at 5 s), which the app plays by other code.
+     * clip's sound, and a sound of a lane that starts inside the blend (at 5 s), which the app plays by other code. Judged on a phone
+     * only. On the cloud's emulator (01-01) the playhead itself went at half its speed, the second film never played
+     * live, and all of them were up to half a second and more apart, the lane's sound (864 ms) as far as the second clip's (810 ms).
      */
     private void inStep(SoundWalkRig w, String what, File a, File b, Transition.Type type) throws Exception {
         FaditorProject p = project(w, 0, clip(a, 0, 7000, 1f), clip(b, 1000, 8000, 1f));
@@ -542,7 +546,7 @@ public final class SoundWalkBlendTest {
         java.util.concurrent.atomic.AtomicLong drawn = new java.util.concurrent.atomic.AtomicLong(-1);
         Player[] tapped = new Player[1];
         StringBuilder s = new StringBuilder();
-        List<Double> sounds = new ArrayList<>();
+        List<Double> sounds = new ArrayList<>(), apart = new ArrayList<>();
         w.tap(R.id.btn_play_pause);
         long end = SystemClock.uptimeMillis() + 60_000, began = SystemClock.uptimeMillis();
         double at = 0;
@@ -567,6 +571,7 @@ public final class SoundWalkBlendTest {
                     if (!lanes.isEmpty() && lanes.get(0) != null && ((com.fadcam.ui.faditor.audio.live.LanePlayer) lanes.get(0)).isPlaying())
                         lane = ((com.fadcam.ui.faditor.audio.live.LanePlayer) lanes.get(0)).getCurrentPosition() - (head - 5000);
                     if (!Double.isNaN(sound)) sounds.add(sound);
+                    if (!Double.isNaN(sound) && !Double.isNaN(picture)) apart.add(sound - picture);
                     s.append(String.format(Locale.US, " %.2f s (clock %d): %s/%s/%s/%s;", head / 1000, SystemClock.uptimeMillis() - began,
                             one < 0 ? "-" : ms(one - head), ms(picture), ms(sound), ms(lane)));
                 }
@@ -577,6 +582,14 @@ public final class SoundWalkBlendTest {
         }
         w.say("INFO  " + w.walk + ": " + what + ", ms from the playhead: first picture/second picture/second sound/lane's sound:" + s);
         w.check(!sounds.isEmpty(), what + ": the second clip's sound played");
+        if (!emulator()) {
+            double off = 0, from = 0;
+            for (double d : sounds) off = Math.max(off, Math.abs(d));
+            for (double d : apart) from = Math.max(from, Math.abs(d));
+            w.check(off <= 300, what + ": the second clip's sound stays within 300 ms of the playhead: " + Math.round(off));
+            if (type != Transition.Type.CROSS_DISSOLVE) w.check(!apart.isEmpty() && from <= 300,
+                    what + ": and of its own moving picture, " + apart.size() + " looks: " + Math.round(from));
+        }
         SoundWalkRig.ui(() -> { w.a.finish(); return null; });   // its players go before the next one opens
         Emu.sleep(3000);
     }
@@ -585,12 +598,17 @@ public final class SoundWalkBlendTest {
         SoundWalkRig w = new SoundWalkRig("blend-step");
         w.project();
         File a = heard(w, "a", A, false), b = heard(w, "b", B, false);
-        File as = small(w, a, "TEST_blend_a_small.mp4"), bs = small(w, b, "TEST_blend_b_small.mp4");
+        File as = sized(w, a, "TEST_blend_a_small.mp4", 180), bs = sized(w, b, "TEST_blend_b_small.mp4", 180);
         try {
             w.step("dissolve, 640x360", () -> inStep(w, "dissolve, 640x360", a, b, Transition.Type.CROSS_DISSOLVE));
             w.step("dissolve, 320x180", () -> inStep(w, "dissolve, 320x180", as, bs, Transition.Type.CROSS_DISSOLVE));
             w.step("wipe, 640x360", () -> inStep(w, "wipe, 640x360", a, b, Transition.Type.WIPE_LEFT));
             w.step("wipe, 320x180", () -> inStep(w, "wipe, 320x180", as, bs, Transition.Type.WIPE_LEFT));
+            if (!emulator()) {
+                File al = sized(w, a, "TEST_blend_a_large.mp4", 1080), bl = sized(w, b, "TEST_blend_b_large.mp4", 1080);
+                w.step("dissolve, 1920x1080", () -> inStep(w, "dissolve, 1920x1080", al, bl, Transition.Type.CROSS_DISSOLVE));
+                w.step("wipe, 1920x1080", () -> inStep(w, "wipe, 1920x1080", al, bl, Transition.Type.WIPE_LEFT));
+            }
         } finally {
             w.end();
         }

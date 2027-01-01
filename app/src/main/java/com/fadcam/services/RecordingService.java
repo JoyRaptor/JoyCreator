@@ -30,6 +30,9 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.media.OldRecorder;
 import com.fadcam.media.RecorderSays;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Films with one camera, also with the app away. This is the service Android knows, under the name every screen, widget and
  * shortcut starts; what it is asked for are the intents named in {@link com.fadcam.Constants}. The work itself is done by a
@@ -75,8 +78,17 @@ public class RecordingService extends Service {
     private boolean wasOpen;
     private int last;
 
+    /** The films of services that ended for a new one, still being closed. The service that is there now stays for them (CAP-twoclosing). Main thread only. */
+    private static final Map<RecordingService, Notification> older = new LinkedHashMap<>();
+    @Nullable private static RecordingService now;
+    /** For them: a service that ends lets go of its own. */
+    @Nullable private static PowerManager.WakeLock awake;
+    /** It is this service's own film that is being closed. */
+    private boolean mine;
+
     @Override public void onCreate() {
         super.onCreate();
+        now = this;
         OldRecorder.read(this);
         // Ours only where a test asks for it, and never with the old recorder ticked: it cannot do all the old body does yet.
         work = !OldRecorder.camera() && CameraSession.chosen(this) ? new CameraSession(this) : new OldCameraWork(this);
@@ -100,6 +112,7 @@ public class RecordingService extends Service {
             answer();
             return START_STICKY;
         }
+        if (take && !mine) forgetClosing();      // the take's own notification serves for the older film too
         CameraWork w = work;
         if (w != null) return w.command(asked, flags, id);
         stopSelf(id);
@@ -107,7 +120,8 @@ public class RecordingService extends Service {
     }
 
     @Override public void onDestroy() {
-        forgetClosing();
+        if (now == this) now = null;
+        if (!older.containsKey(this)) forgetClosing();      // the two minutes for its film go on without it
         forgetNext();
         CameraWork w = work;
         work = null;
@@ -125,6 +139,7 @@ public class RecordingService extends Service {
             return;
         }
         closing = n;
+        mine = true;
         ends = false;
         main.postDelayed(words, WORDS_AFTER_MS);
         main.postDelayed(enough, CLOSES_AT_MOST_MS);
@@ -132,7 +147,14 @@ public class RecordingService extends Service {
 
     /** The film is closed, or could not be. */
     void closed() {
+        if (older.remove(this) != null) {
+            olderClosed();
+            return;
+        }
         if (closing == null) return;
+        mine = false;
+        main.removeCallbacks(enough);
+        if (!older.isEmpty()) return;       // notification and service stay for the film before this one
         forgetClosing();
         if (wasOpen && !open()) dropNext(R.string.record_next_dark);
         Intent asked = next;
@@ -146,15 +168,44 @@ public class RecordingService extends Service {
         if (ends) stopSelf(last);
     }
 
+    /** The film of a service that is gone is closed. */
+    private static void olderClosed() {
+        if (!older.isEmpty()) return;
+        if (awake != null && awake.isHeld()) awake.release();
+        if (now != null && !now.mine) now.closed();
+    }
+
+    /** Whether a film still needs this service, its own or an older one. */
+    private boolean held() {
+        if (!mine && older.isEmpty()) return false;
+        if (closing == null) {
+            closing = older.values().iterator().next();
+            answer();
+        }
+        return true;
+    }
+
+    /** This service ends over its film: the next one looks after it, and the phone stays awake for it as long as it may take. */
+    private void handOver() {
+        older.put(this, closing);
+        main.removeCallbacks(words);
+        closing = null;
+        if (awake == null) {
+            awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FadCam:RecordingService");
+            awake.setReferenceCounted(false);       // one for all of them; asked for again, its time begins anew
+        }
+        awake.acquire(CLOSES_AT_MOST_MS);
+    }
+
     /** The work has nothing more to do. */
     void end(int id) {
-        if (closing == null) stopSelf(id);
-        else ends = true;
+        if (held()) ends = true;
+        else stopSelf(id);
     }
 
     void endNotice(boolean remove) {
-        if (closing == null) stopForeground(remove);
-        else sayClosing();
+        if (held()) sayClosing();
+        else stopForeground(remove);
     }
 
     private void forgetClosing() {
@@ -209,7 +260,8 @@ public class RecordingService extends Service {
             forgetNext();
             if (take) answer();
             going = true;
-            forgetClosing();
+            if (mine) handOver();
+            else forgetClosing();
             stopSelf();
         }
         try {

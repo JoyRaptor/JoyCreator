@@ -103,6 +103,8 @@ public class VisualizerMaskTest extends WorkLossStorageTest {
         w.setCompositing(mask(false));
         check(stamp(p) == FaditorProject.MASKED_LAYER_SCHEMA_VERSION, "stamp: one with a mask gets the new one: " + stamp(p));
         check(!storage().fromJson(storage().toJson(p)).isLoadedFromNewerVersion(), "stamp: this app opens it to work on");
+        w.getCompositing().removeShape(0);
+        check(stamp(p) == plain && !savedViz(p).has("compositing"), "stamp: its last shape taken off, it is open to older apps at the next save");
         w.setCompositing(null);
         check(stamp(p) == plain, "stamp: with the mask gone it is open to older apps again");
     }

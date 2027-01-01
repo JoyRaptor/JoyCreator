@@ -16,6 +16,9 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.effects.LutManager;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.player.FaditorPlayerManager;
 
 import org.junit.Test;
@@ -28,7 +31,7 @@ import java.util.Locale;
 /**
  * STATE walk, the look goes with the picture (STU-looklag). While the film plays, the picture on the screen is behind the player: a little on
  * a quick phone, seconds on a slow one. Over a cut the look went with the player, so the old clip's last picture stood under the new one's
- * look. StateWalkLookPlayTest meets that now and then and counts it; here it is made sure.
+ * look. StateWalkLookPlayTest meets that now and then and counts it; here it is made sure, for the look, the effects, and crop and place.
  *
  * <p>Just before each cut the player's frames are led to a surface nobody sees. The player and the editor go on over the cut, the old
  * clip's picture stays on the screen: its own look has to stay with it. Then the frames come to the screen again, and the new clip's first
@@ -56,9 +59,57 @@ public final class StateWalkLookLagTest {
     @Test public void theOldPictureKeepsItsLook() throws Exception {
         try (StateWalkLookHand w = new StateWalkLookHand("walk-look-lag")) {
             Bitmap[][] looks = w.eachLookChosen("A4000 B4000 A4000 B4000", 2000, 6000, 10_000, 14_000);
-            w.step("3-held-picture", () -> heldPicture(w.h, w.e, looks[1]));
+            w.step("3-held-picture", () -> heldPicture(w.h, w.e, looks[1], StateWalkLookHand.LOOKS, COLOUR));
             w.h.end();
         }
+    }
+
+    /** A clip's effect card and its sliders go with its look. */
+    @Test public void theOldPictureKeepsItsEffects() throws Exception {
+        try (StateWalkLookHand w = new StateWalkLookHand("walk-look-lag-cards")) {
+            w.ownFilms();
+            FaditorProject p = StateWalkShapeHand.films("look lag cards", "A4000 B4000 A4000");
+            p.getTimeline().getClip(1).getOrCreateFx().add("invert");
+            p.getTimeline().getClip(2).getEffectStack().setExposure(0.8f);
+            w.open(p);
+            Bitmap[] seen = w.sees("1-cards", 2000, 6000, 10_000);
+            w.step("2-held-picture", () -> heldPicture(w.h, w.e, seen, new String[]{"nothing", "an effect card", "a slider"}, COLOUR));
+            w.h.end();
+        }
+    }
+
+    /** So do its crop and its place. */
+    @Test public void theOldPictureKeepsItsShape() throws Exception {
+        try (StateWalkLookHand w = new StateWalkLookHand("walk-look-lag-shape")) {
+            w.ownFilms();
+            FaditorProject p = StateWalkShapeHand.films("look lag shape", "A4000 B4000 A4000");
+            p.getTimeline().getClip(1).setCustomCropBounds(0.2f, 0, 0.6f, 1);
+            p.getTimeline().getClip(2).setSpineScale(0.6f);
+            for (Clip c : p.getTimeline().getClips()) StateWalkLookHand.look(c, LutManager.BUILTIN_WARM, 1);   // one look for all: the picture goes the same way
+            w.open(p);
+            Bitmap[] seen = w.sees("1-shape", 2000, 6000, 10_000);
+            w.step("2-held-picture", () -> heldPicture(w.h, w.e, seen, new String[]{"whole", "cropped", "small"}, SHAPE));
+            w.h.end();
+        }
+    }
+
+    /** How far a picture lies from another, and how far is too far. */
+    private interface Way { double off(Bitmap a, Bitmap b); }
+
+    /** Of 255, on the average point, where no clip has its moving block. */
+    private static final Way COLOUR = (a, b) -> StateWalkLookHand.apart(a, b, StateWalkLookHand.CLEAR) / StateWalkLookHand.NEAR;
+    /** The place of what is not black, in shares of the film. */
+    private static final Way SHAPE = (a, b) -> {
+        RectF p = StateWalkShapeHand.lit(a), q = StateWalkShapeHand.lit(b);
+        if (p == null || q == null) return p == q ? 0 : 99;
+        return Math.max(Math.max(Math.abs(p.left - q.left), Math.abs(p.right - q.right)), Math.max(Math.abs(p.top - q.top), Math.abs(p.bottom - q.bottom))) / 0.04;
+    };
+
+    /** Which of the clips' pictures at rest this one is like, or -1. */
+    private static int like(Bitmap b, Bitmap[] seen, Way way) {
+        int is = 0;
+        for (int k = 1; k < seen.length; k++) if (way.off(b, seen[k]) < way.off(b, seen[is])) is = k;
+        return way.off(b, seen[is]) <= 1 ? is : -1;
     }
 
     private static Bitmap screen(Rect on, RectF canvas) {
@@ -83,7 +134,12 @@ public final class StateWalkLookLagTest {
         }
     }
 
-    private static void heldPicture(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen) throws Exception {
+    private static void heldPicture(StateWalkMaskHand h, StateWalkEditHand e, Bitmap[] seen, String[] has, Way way) throws Exception {
+        for (int k = 1; k < seen.length; k++) {
+            double apart = way.off(seen[k], seen[k - 1]);
+            h.look.info(String.format(Locale.ROOT, "at rest clip %d (%s) and clip %d (%s) lie %.1f times the limit apart", k, has[k - 1], k + 1, has[k], apart));
+            if (apart < 2) throw new AssertionError("NOT TRIED: clips " + k + " and " + (k + 1) + " look alike at rest");
+        }
         View play = h.a.findViewById(R.id.btn_play_pause);
         h.letGo();
         h.playhead(0);
@@ -115,9 +171,8 @@ public final class StateWalkLookLagTest {
                 } finally {
                     Look.main(() -> player.setVideoSurface(screen));
                 }
-                char due = cut % 2 == 0 ? 'A' : 'B';
                 Taken t = take(h, e, on, canvas, cut, false);
-                while (new StateWalkLookPlayTest.Shown(t.picture).film != due && StateWalkLookPlayTest.player(h, e).at < at + 3300) {
+                while (like(t.picture, seen, way) != cut && StateWalkLookPlayTest.player(h, e).at < at + 3300) {
                     Look.sleep(100);
                     t = take(h, e, on, canvas, cut, false);
                 }
@@ -135,19 +190,13 @@ public final class StateWalkLookLagTest {
         for (int i = 0; i < taken.size(); i++) {
             Taken t = taken.get(i);
             h.save(t.picture, "3-held-picture-" + i);
-            StateWalkLookPlayTest.Shown shows = new StateWalkLookPlayTest.Shown(t.picture);
-            int is = 0;
-            for (int k = 1; k < seen.length; k++) if (StateWalkLookHand.apart(t.picture, seen[k], StateWalkLookHand.CLEAR) < StateWalkLookHand.apart(t.picture, seen[is], StateWalkLookHand.CLEAR)) is = k;
-            double off = StateWalkLookHand.apart(t.picture, seen[is], StateWalkLookHand.CLEAR);
-            boolean old = shows.film == ((t.cut - 1) % 2 == 0 ? 'A' : 'B');
-            int want = old ? t.cut - 1 : t.cut;
-            String line = String.format(Locale.ROOT, "cut %d, %s: film %c frame %d under clip %d's look %s (%.1f of 255 off), due clip %d's; %s", t.cut, t.held ? "picture held" : "given back",
-                    shows.film, shows.frame, is + 1, StateWalkLookHand.LOOKS[is], off, want + 1, t.told);
+            // A held picture is the old clip's by how it was made; nothing of the new one came to the screen.
+            int want = t.held ? t.cut - 1 : t.cut, is = like(t.picture, seen, way);
+            String line = String.format(Locale.ROOT, "cut %d, %s: the picture is %s, due is clip %d's (%s), %.1f times the limit off; %s", t.cut, t.held ? "the old one held" : "given back",
+                    is < 0 ? "like no clip's" : "like clip " + (is + 1) + "'s (" + has[is] + ")", want + 1, has[want], way.off(t.picture, seen[want]), t.told);
             h.look.info(line);
-            if (t.held && old && t.editorIsOver) tried[t.cut]++;
-            if (off > StateWalkLookHand.NEAR) wrong.add("NO LOOK KNOWN: " + line);
-            else if (is != want) wrong.add("MIXED: " + line);
-            if (!t.held && old) wrong.add("THE NEW CLIP NEVER CAME: " + line);
+            if (t.held && t.editorIsOver) tried[t.cut]++;
+            if (is != want) wrong.add((t.held ? is == t.cut ? "MIXED: " : "NOT ITS OWN: " : "THE NEW CLIP NEVER CAME AS IT IS: ") + line);
         }
         for (int cut = 1; cut < seen.length; cut++) if (tried[cut] == 0) wrong.add("NOT TRIED: at cut " + cut + " the old picture never stood with the editor in the new clip");
         if (!wrong.isEmpty()) throw new AssertionError(wrong.toString());

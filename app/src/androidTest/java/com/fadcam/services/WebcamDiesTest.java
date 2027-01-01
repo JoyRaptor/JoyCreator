@@ -6,9 +6,11 @@ import static org.junit.Assert.assertTrue;
 import android.content.Intent;
 import android.graphics.SurfaceTexture;
 import android.media.MediaCodec;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
 
@@ -24,12 +26,15 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * CAP-webcamdies: the encoder that makes the PICTURES of the webcam's own film breaks in the middle of a take. It is stopped behind
@@ -46,9 +51,12 @@ public class WebcamDiesTest {
     private Thread.UncaughtExceptionHandler was;
     private int encodersWere = -1;
     private boolean webcamWas;
+    private String began;
 
     @Before public void ready() throws Exception {
         t = new TakeTrouble();
+        long now = System.currentTimeMillis();
+        began = String.format(Locale.ROOT, "%d.%03d", now / 1000, now % 1000);
         copy = new File(t.rig.app.getCacheDir(), "TEST_webcam_dies.mp4");
         was = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
@@ -113,6 +121,34 @@ public class WebcamDiesTest {
             moves();
         }
         again(old);
+    }
+
+    /** A surface that is gone, twice: each is tried once and no more, and the next session without it shows the webcam again. */
+    @Test public void goneTwice() throws Exception {
+        webcam();
+        for (int i = 1; i <= 2; i++) {
+            SurfaceTexture over = new SurfaceTexture(0);
+            Surface gone = new Surface(over);
+            over.release();
+            assertTrue("no webcam to film", FloatingWebcamService.attachRecordingSurface(gone));
+            SystemClock.sleep(4000);
+            assertEquals("the app would have closed", null, closed);
+            assertEquals("tried so many times after " + i, i, logged("No session with what was there a moment ago"));
+            gone.release();
+        }
+        FloatingWebcamService.detachRecordingSurface();
+        moves();
+        assertEquals("said", "nothing", t.rig.heard());
+    }
+
+    /** How often the webcam's page wrote this since the test began. */
+    private int logged(String words) throws Exception {
+        int n = 0;
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(
+                t.rig.ins.getUiAutomation().executeShellCommand("logcat -d -T " + began + " -s FloatingWebcamService"))))) {
+            for (String l; (l = in.readLine()) != null; ) if (l.contains(words)) n++;
+        }
+        return n;
     }
 
     /** Before its first picture: there is no film of the webcam, and no empty file is left of it either. */

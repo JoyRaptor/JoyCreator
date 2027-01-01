@@ -17,7 +17,7 @@ $ph = "$tree\tools\phone.ps1"
 $apk = "$apkDir\app-default-arm64-v8a-debug.apk"
 $tapk = "$apkDir\app-default-debug-androidTest.apk"
 $pkg = "com.fadcam.beta"
-$test = "com.fadcam.looks.StateWalkPipLookTest#whatALookCostsWhilePlaying"
+$test = "com.fadcam.looks.StateWalkPipLookMovedTest#whatALookCostsWhilePlaying"
 New-Item -ItemType Directory -Force $Out | Out-Null
 $result = Join-Path $Out "result.txt"
 Set-Content -Path $result -Value @() -Encoding utf8

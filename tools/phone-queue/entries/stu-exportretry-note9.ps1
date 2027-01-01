@@ -1,4 +1,5 @@
 param([string]$Out)
+# NOT TO BE QUEUED: it saves projects and installs an app. It waits for the mark that keeps a test's project out of the Joy Creator folder.
 # DEVICE: note9 (a Joy Creator folder the person chose; the cloud emulator has none)
 # STALL-MIN: 15
 # Row STU-exportretry: an export whose encoder stops is made once more. Is the first try's half film out of the chosen folder before the

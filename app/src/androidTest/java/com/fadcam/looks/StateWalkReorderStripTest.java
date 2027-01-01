@@ -224,8 +224,7 @@ public final class StateWalkReorderStripTest {
     /** {places the playhead was seen at, drawer written and tool tiles written while the finger was down, both after the lift} and the changes of clip. */
     private static int[] drag(StateWalkMaskHand h, StateWalkFilmHand f, long cut) {
         h.playhead(cut);
-        Look.sleep(1500);   // a tap or a roll just before would take the finger for its own
-        android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
+       android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
         int[] now = {0, 0};
         android.text.TextWatcher[] w = {counts(now, 0), counts(now, 1)};
         Look.main(() -> { drawer.addTextChangedListener(w[0]); tile.addTextChangedListener(w[1]); });
@@ -234,11 +233,11 @@ public final class StateWalkReorderStripTest {
         java.util.Set<Long> places = new java.util.HashSet<>();
         int[] clip = {-1}, changes = {0}, held = {0, 0};
         long t = android.os.SystemClock.uptimeMillis();
-        float x = on.exactCenterX();
+        float from = on.exactCenterX() - on.width() * 0.2f, x = from;   // beside the playhead's own badge: held there a moment, that opens the marks
         Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
         try {
-            for (int i = 1; i <= 160; i++) {
-                x = on.exactCenterX() + on.width() * (0.2f + 0.1f * i / 160) * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, twice, no place twice
+            for (int i = 4; i <= 160; i++) {
+                x = from + on.width() * (0.18f + 0.1f * i / 160) * (float) Math.sin(i * Math.PI / 40);   // there, over to the other side, and back, twice, no place twice
                 Look.touch(t, android.view.MotionEvent.ACTION_MOVE, x, y);
                 Look.sleep(20);   // a step of the finger for each picture of the screen
                 Look.main(() -> {

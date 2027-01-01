@@ -6980,6 +6980,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         syncTimelineOverlays();
         // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
+        // Compared by the object: Clip has no equals of its own.
         if (!had.equals(tl.getClips())) playerAnew();
 
         // Continue relinking if more are missing

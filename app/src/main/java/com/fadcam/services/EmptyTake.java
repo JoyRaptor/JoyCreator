@@ -9,7 +9,8 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.SystemClock;
-import android.text.format.DateFormat;
+import android.provider.DocumentsContract;
+import android.text.format.DateUtils;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,7 +26,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
-import java.util.Date;
 
 /**
  * The file made for a take before its first picture. A take that got no film leaves nothing in the Library: its file is
@@ -135,7 +135,8 @@ public final class EmptyTake {
         int words = next(c, n);
         if (words == R.string.record_cut_short) RecorderSays.warn(c, words);
         if (words != R.string.record_lost) return;
-        String when = DateFormat.getTimeFormat(c).format(new Date(at));
+        // As the phone writes it, 12 or 24 hours; on a later day with its date.
+        String when = DateUtils.formatDateTime(c, at, DateUtils.FORMAT_SHOW_TIME | (DateUtils.isToday(at) ? 0 : DateUtils.FORMAT_SHOW_DATE));
         if (ms < 500) RecorderSays.warn(c, words, when);
         else RecorderSays.warn(c, R.string.record_lost_long, when, lasted(c, ms));
     }
@@ -146,6 +147,7 @@ public final class EmptyTake {
         if (name == null || new File("/proc/" + n.getInt(PID, 0)).exists()) return 0;
         boolean missed = n.getLong(AT, 0) > 0, more = n.getBoolean(MORE, false);
         long was = length(c, name);
+        if (was < 0 && !folderThere(c, name)) return 0;      // a card that was taken out: asked again at the next start
         if (!sweep(c, n) && was > 0) return R.string.record_cut_short;
         // No file any more: the person threw it away. A note from before says nothing about when.
         return was < 0 || !missed ? 0 : more ? R.string.record_cut_short : R.string.record_lost;
@@ -156,6 +158,20 @@ public final class EmptyTake {
         if (!name.startsWith("content:")) return new File(name).isFile() ? new File(name).length() : -1;
         DocumentFile d = DocumentFile.fromSingleUri(c, Uri.parse(name));
         return d != null && d.exists() ? d.length() : -1;
+    }
+
+    private static boolean folderThere(@NonNull Context c, @NonNull String name) {
+        if (!name.startsWith("content:")) {
+            File in = new File(name).getParentFile();
+            return in == null || in.isDirectory();
+        }
+        try {
+            Uri u = Uri.parse(name);
+            DocumentFile in = DocumentFile.fromSingleUri(c, DocumentsContract.buildDocumentUriUsingTree(u, DocumentsContract.getTreeDocumentId(u)));
+            return in == null || in.exists();
+        } catch (RuntimeException e) {          // it lies in no folder that was chosen
+            return true;
+        }
     }
 
     /** As the phone's language says it: 15 seconds; 2 minutes, 5 seconds; 1 hour, 3 minutes. */

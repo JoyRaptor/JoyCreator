@@ -10,7 +10,7 @@ import android.content.Context;
 import android.os.Process;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
-import android.text.format.DateFormat;
+import android.text.format.DateUtils;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -29,7 +29,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
-import java.util.Date;
 
 /** Only a file with no film at all is ever taken away; a file with any film, or one that makes no sense, stays. */
 @RunWith(AndroidJUnit4.class)
@@ -144,7 +143,8 @@ public class EmptyTakeTest {
                 assertEquals(Collections.singletonList(words), RecorderSays.saidForTest);
                 String says = told(words);
                 Log.i("EmptyTakeTest", "LOST | " + says);
-                assertTrue(says, says.contains(DateFormat.getTimeFormat(app).format(new Date(AT))));
+                assertTrue(says, says.contains(DateUtils.formatDateTime(app, AT, DateUtils.FORMAT_SHOW_TIME)));
+                assertTrue("a day later it says no date: " + says, says.contains(DateUtils.formatDateTime(app, AT, DateUtils.FORMAT_SHOW_DATE)));
                 if (app.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("en")) {
                     assertTrue(says, says.contains(ms == 0 ? "could not" : ms < 60_000 ? "(15 seconds)" : ms < 3_600_000 ? "(2 minutes, 5 seconds)" : "(1 hour, 3 minutes)"));
                 }
@@ -170,6 +170,36 @@ public class EmptyTakeTest {
             }
         } finally {
             shell(was.equals("12") || was.equals("24") ? "settings put system time_12_24 " + was : "settings delete system time_12_24");
+        }
+    }
+
+    /** Told on the same day it is the time alone. */
+    @Test public void todayHasNoDate() throws IOException {
+        put(new byte[0]);
+        lost(0, false);
+        long now = System.currentTimeMillis();
+        EmptyTake.notes(app).edit().putLong("at", now).commit();
+        EmptyTake.tell(app, EmptyTake.notes(app));
+        String says = told(R.string.record_lost);
+        Log.i("EmptyTakeTest", "LOST today | " + says);
+        assertTrue(says, says.contains(DateUtils.formatDateTime(app, now, DateUtils.FORMAT_SHOW_TIME)));
+        assertFalse(says, says.contains(DateUtils.formatDateTime(app, now, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_NO_YEAR)));
+    }
+
+    /** The folder itself is not there, as with a card that was taken out: nothing is said, and the next start asks again. */
+    @Test public void aCardTakenOutIsAskedAgain() throws IOException {
+        File card = new File(app.getCacheDir(), "TEST_card"), film = new File(card, "take.mp4");
+        try {
+            lost(5000, false);
+            EmptyTake.notes(app).edit().putString("file", film.getAbsolutePath()).commit();
+            assertEquals(0, EmptyTake.next(app, EmptyTake.notes(app)));
+            assertTrue("the note is gone", EmptyTake.notes(app).contains("file"));
+            assertTrue(card.mkdirs() && film.createNewFile());
+            assertEquals("the card is back", R.string.record_lost, EmptyTake.next(app, EmptyTake.notes(app)));
+            assertEquals("once", 0, EmptyTake.next(app, EmptyTake.notes(app)));
+        } finally {
+            film.delete();
+            card.delete();
         }
     }
 

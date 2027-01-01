@@ -70,6 +70,9 @@ public class ShortTakeTest {
     /** The camera's first picture reaches the film late, while the microphone already hears: 2.5 s, as at a carry-on. */
     @Test public void firstPictureLateOld() throws Exception { firstPictureLate(true); }
 
+    /** The encoder gives nothing for 2.5 s with three pictures waiting in it, and then works as always. */
+    @Test public void encoderWakesLateOld() throws Exception { encoderWakesLate(true); }
+
     /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
     @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
 
@@ -107,15 +110,31 @@ public class ShortTakeTest {
 
     private void firstPictureLate(boolean old) throws Exception {
         t.rig.recorder.want(old);
-        EngineWait.slowForTestMs = FEW;
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 2500;
+        begin();
+        assertTrue("the camera gives no picture", t.until(20, () -> TakeTimes.at("first picture from the camera") >= 0));
+        SystemClock.sleep(500);
+        EngineWait.slowForTestMs = 0;           // the first one is on its way by now; those after it are not held up
+        long from = drawn();
+        SystemClock.sleep(6000);
+        goesOnLikeAnyOther("the first picture late", stop(from));
+    }
+
+    private void encoderWakesLate(boolean old) throws Exception {
+        t.rig.recorder.want(old);
+        EngineWait.slowForTestMs = 1100;        // at 0, 1.1 and 2.2 s: a fifth one would hold the drawing for good, as nothing empties
         begin();
         long from = drawn();
         SystemClock.sleep(2500);
         EngineWait.picturesLateForTest = false;
         EngineWait.slowForTestMs = 0;
         SystemClock.sleep(6000);
-        double filmed = stop(from);
-        TakeTrouble.Piece p = film("the first picture late", filmed);
+        goesOnLikeAnyOther("the encoder awake late", stop(from));
+    }
+
+    private void goesOnLikeAnyOther(String what, double filmed) throws Exception {
+        TakeTrouble.Piece p = film(what, filmed);
         assertTrue("sound and picture do not begin together: " + p, p.sounds > 0 && p.soundFrom < 0.3);
         assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
         assertTrue("the sound ends before the picture: " + p, p.soundTo > p.pictureTo - 1);

@@ -7,6 +7,11 @@
 # It passes: FAIL, "mended", until its line is taken out. So a test that passes now and then does not belong here.
 # A fault of the app does only while tasks/POINTS.md has an open row for it: name the row (the last part below); its mend takes the
 # line out. Read the words in two runs before you add a line. Read by tools/cloud/class_result.py, for cloud runs only.
+#
+# Not a line here, but a rule for who writes or reads a walk (run 53162311250):
+# The emulator's own decoder (goldfish) loses single pictures in an exported film just after its start or a cut; the software
+# decoder does not. A walk that compares single pictures there and is red is repeated with the software decoder before it is
+# called a fault.
 
 # Read in runs 52680989812 and 52705429773: the same words in both.
 cc.joycreator.avatar.emu.FirstWordsAndSongTest#firstWordsAndSong | cc.joycreator.textlab.TextLabActivity (server) is not responding | TitleScreen is drawn in software there and holds the screen for more than 5 seconds | an emulator with a real graphics card, or a phone

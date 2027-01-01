@@ -133,22 +133,40 @@ public final class StudioMirror {
 
     /**
      * FOLD-oldfolder: the projects still without a copy in the folder chosen last. Apart from what a save owes: a project in
-     * here was not worked on. Written down before the folder changes, so a copying cut short goes on at the next start.
+     * here was not worked on. Written down before the folder changes, so a copying cut short goes on at the next start. Kept
+     * beside the folder's own address (that store stays on this phone): project id to the folder it has to go to.
      */
-    private static final String MOVING_PREFS = "joy_folder_moving";
+    private static final String MOVING = "moving:";
+
+    private static android.content.SharedPreferences moves(Context context) {
+        return context.getSharedPreferences("joy_folder", Context.MODE_PRIVATE);
+    }
+
+    private static Map<String, String> moving(Context context) {
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, ?> it : moves(context).getAll().entrySet()) {
+            if (it.getKey().startsWith(MOVING)) out.put(it.getKey().substring(MOVING.length()), String.valueOf(it.getValue()));
+        }
+        return out;
+    }
+
+    private static android.content.SharedPreferences.Editor noneMoving(Context context) {
+        android.content.SharedPreferences.Editor e = moves(context).edit();
+        for (String id : moving(context).keySet()) e.remove(MOVING + id);
+        return e;
+    }
 
     /** Just before {@code tree} becomes the folder. What it gives back undoes this, should that folder not be had. */
     public static Runnable folderChanges(Context context, Uri tree) {
         if (JoyFolderHome.samePlace(JoyFolderHome.treeUri(context), tree)) return () -> { };
-        android.content.SharedPreferences p = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE);
-        Map<String, ?> was = new HashMap<>(p.getAll());
-        android.content.SharedPreferences.Editor e = p.edit().clear();
+        Map<String, String> was = moving(context);
+        android.content.SharedPreferences.Editor e = noneMoving(context);
         File[] dirs = projectsRoot(context).listFiles();
-        if (dirs != null) for (File d : dirs) if (hasSave(d)) e.putString(d.getName(), tree.toString());
+        if (dirs != null) for (File d : dirs) if (hasSave(d)) e.putString(MOVING + d.getName(), tree.toString());
         e.commit();   // on the disk before the change is
         return () -> {
-            android.content.SharedPreferences.Editor back = p.edit().clear();
-            for (Map.Entry<String, ?> it : was.entrySet()) back.putString(it.getKey(), String.valueOf(it.getValue()));
+            android.content.SharedPreferences.Editor back = noneMoving(context);
+            for (Map.Entry<String, String> it : was.entrySet()) back.putString(MOVING + it.getKey(), it.getValue());
             back.apply();
         };
     }
@@ -157,17 +175,16 @@ public final class StudioMirror {
     public static int stillToCopy(Context context) {
         int n = 0;
         Uri now = JoyFolderHome.treeUri(context);
-        for (Map.Entry<String, ?> it : context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().entrySet()) {
-            if (JoyFolderHome.samePlace(now, Uri.parse(String.valueOf(it.getValue()))) && hasSave(new File(projectsRoot(context), it.getKey()))) n++;
+        for (Map.Entry<String, String> it : moving(context).entrySet()) {
+            if (JoyFolderHome.samePlace(now, Uri.parse(it.getValue())) && hasSave(new File(projectsRoot(context), it.getKey()))) n++;
         }
         return n;
     }
 
     /** Its copy is in {@code at}, which is no longer the folder it has to go to when the person changed again meanwhile. */
     private static void arrived(Context context, String projectId, String at) {
-        android.content.SharedPreferences p = context.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE);
-        String to = p.getString(projectId, null);
-        if (to != null && at != null && JoyFolderHome.samePlace(Uri.parse(to), Uri.parse(at))) p.edit().remove(projectId).apply();
+        String to = moves(context).getString(MOVING + projectId, null);
+        if (to != null && at != null && JoyFolderHome.samePlace(Uri.parse(to), Uri.parse(at))) moves(context).edit().remove(MOVING + projectId).apply();
     }
 
     private static final java.util.concurrent.atomic.AtomicBoolean CAUGHT_UP = new java.util.concurrent.atomic.AtomicBoolean();
@@ -191,14 +208,14 @@ public final class StudioMirror {
         if (!JoyFolderHome.isChosen(app)) return;
         final java.util.Set<String> owed = new java.util.HashSet<>(
                 app.getSharedPreferences(OWED_PREFS, Context.MODE_PRIVATE).getAll().keySet());
-        owed.addAll(app.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).getAll().keySet());
+        owed.addAll(moving(app).keySet());
         if (owed.isEmpty()) return;
         MAIN.postDelayed(() -> JoyFolderHome.io().execute(() -> {
             for (String id : owed) {
                 try {
                     if (!hasSave(new File(projectsRoot(app), id))) {
                         noteDone(app, id);   // deleted since: nothing is owed
-                        app.getSharedPreferences(MOVING_PREFS, Context.MODE_PRIVATE).edit().remove(id).apply();
+                        moves(app).edit().remove(MOVING + id).apply();
                         continue;
                     }
                     mirror(app, id);

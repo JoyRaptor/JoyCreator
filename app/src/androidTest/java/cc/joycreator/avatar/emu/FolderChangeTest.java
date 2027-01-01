@@ -193,8 +193,8 @@ public class FolderChangeTest extends EdgeChecks {
         });
         step("closed in the middle", () -> {
             StudioMirror.folderChanges(app, tree(Y));
-            SharedPreferences moving = app.getSharedPreferences("joy_folder_moving", 0);
-            for (String id : moving.getAll().keySet()) moving.edit().putString(id, tree(X).toString()).commit();   // on the way into the first folder
+            SharedPreferences moving = app.getSharedPreferences("joy_folder", 0);
+            for (String id : moving.getAll().keySet()) if (id.startsWith("moving:")) moving.edit().putString(id, tree(X).toString()).commit();   // on the way into the first folder
             int left = StudioMirror.stillToCopy(app);
             check(left >= 3, "the app was closed before any was copied: " + left);
             try (ActivityScenario<JoyFolderSetupActivity> s = ActivityScenario.launch(JoyFolderSetupActivity.class)) {

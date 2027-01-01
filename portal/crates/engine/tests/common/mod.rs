@@ -88,6 +88,8 @@ pub struct Shell {
     pub lock_service: Mutex<Option<Box<dyn Fn(&[u8]) -> Option<Vec<u8>> + Send>>>,
     /// Whether this device's screen is locked; `None`: it cannot say.
     pub locked: Mutex<Option<bool>>,
+    /// The pretend Kodi here; `None`: this device has none.
+    pub kodi: Mutex<Option<joyportal_engine::Kodi>>,
 }
 
 struct Bin(PathBuf);
@@ -269,6 +271,9 @@ impl Host for Shell {
             return Err("Windows did not let that window come to the front.".into());
         }
         self.note(format!("front {window}"))
+    }
+    fn kodi(&self) -> Option<joyportal_engine::Kodi> {
+        self.kodi.lock().unwrap().clone()
     }
     fn web_search(&self, site: &str, words: &str) -> Result<bool, String> {
         if site != "youtube" {

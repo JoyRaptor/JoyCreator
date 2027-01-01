@@ -192,7 +192,7 @@ test('what Joybot offers belongs to the page he is called on, and everything is 
   assert.match(f.sure, /Laptop/);
   // With another own device beside it he says how far it goes; a friend's device, or his only one, has the plain question.
   const far = (x, L) => H.options('room', { ...q, d: { ...d, ...x }, devices: L }).rows.find(r => r.id === 'forget:pc'), desk = m => ({ ...d, id: 'desk', name: 'Desk', mine: m });
-  assert.deepStrictEqual([far({}, [d, desk(true)]).yes, far({}, [d, desk(true)]).other], ['Only here', 'Everywhere']);
+  assert.deepStrictEqual([far({}, [d, desk(true)]).yes, far({}, [d, desk(true)]).other], ['Remove here', 'Remove everywhere']);
   for (const r of [far({}, [d]), far({}, [d, desk(false)]), far({ mine: false }, [d, desk(true)])]) assert.deepStrictEqual([r.yes, r.other], ['Yes, forget it', undefined]);
   // Who came through it is in the same question, and only there.
   const with_ = H.options('room', { ...q, d, devices: [d, desk(true)], brought: { pc: [{ id: 't', name: 'Tablet' }] } }).rows.find(r => r.id === 'forget:pc');

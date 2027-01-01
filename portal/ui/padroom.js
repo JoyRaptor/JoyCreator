@@ -55,7 +55,7 @@
   const self = () => /^(joy-?portal|cc\.joycreator)/i.test(B.program(front.app)), NAMED = { explorer: 'File Explorer', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox', code: 'VS Code', winword: 'Word', excel: 'Excel', powerpnt: 'PowerPoint', cmd: 'Command Prompt', windowsterminal: 'Terminal', applicationframehost: 'Windows app' };
   const frontName = () => { if (self()) return ''; const a = apps.find(a => a.front && a.site) || apps.find(a => B.program(a.id) === B.program(front.app)), k = B.program(front.app); return (a && (a.site || a.name)) || B.NAMES[k] || NAMED[k] || k.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase()); };
   // The program's own picture where the computer sent one; else a sign of ours for what it is for, in its colors.
-  const SIGNS = { touchpad: ['pad', '#3b2f63', '#7a5cff'], krita: ['brush', '#ff5fa8', '#5b6cff'], photoshop: ['rows', '#0a2f55', '#31a8ff'], youtube: ['play', '#ff2d2d', '#b80f2a'], zbrush: ['drop', '#4a4a52', '#d9722e'], blender: ['cube', '#e87d0d', '#24579b'], kodi: ['tv', '#123f5c', '#17b2e7'], vlc: ['film', '#ff9a3d', '#e0561b'], 'media center': ['note', '#1f7f8f', '#3f7dff'], afterfx: ['frame', '#2b1a5e', '#8b5cff'] };
+  const SIGNS = { touchpad: ['pad', '#3b2f63', '#7a5cff'], krita: ['brush', '#ff5fa8', '#5b6cff'], photoshop: ['rows', '#0a2f55', '#31a8ff'], youtube: ['play', '#ff2d2d', '#b80f2a'], zbrush: ['drop', '#4a4a52', '#d9722e'], blender: ['cube', '#e87d0d', '#24579b'], kodi: ['tv', '#123f5c', '#17b2e7'], jellyfin: ['tv', '#a95cff', '#2f7fd6'], vlc: ['film', '#ff9a3d', '#e0561b'], 'media center': ['note', '#1f7f8f', '#3f7dff'], afterfx: ['frame', '#2b1a5e', '#8b5cff'] };
   const sign = (a, name) => {
     if (a && a.icon) return `<img class="app" src="data:image/png;base64,${X(a.icon)}" alt="">`;
     const k = Object.keys(SIGNS).find(k => k === String(name || '').toLowerCase()), [i, c1, c2] = SIGNS[k] || ['squares', '#3a3354', '#241e38'];
@@ -85,7 +85,7 @@
   const DRAWN = /^(btn|shift|mb|bar|hbar|dial|stick|ball|loop|half|vol|word|mod|scr|ribbon|tips|brushes|pile|cross)$/, drawn = p => (DRAWN.test(p.t) || PP.turns(p)) && !p.code;
   const lookOf = (d, p) => {
     const k = STYLE[p.t], own = 'app-' + (d && d.programs ? book(d) : ''), o = { color: COLORS[own] ? own : d && d.programs && !d.controller && hues[hueKey(d)] || THEME.color, shape: THEME.shape, style: k ? THEME[k] : '' };
-    for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] || v[n] === 'round' : k && (CAT[k].o[v[n]] || p.t === 'loop' && v[n] === 'dial'))) o[n] = v[n];
+    for (const v of [d.look, p.look]) if (v) for (const n of ['color', 'shape', 'style']) if (v[n] && (n === 'color' ? CAT.color.o[v[n]] : n === 'shape' ? CAT.shape.o[v[n]] || PP.OWN_SHAPES[v[n]] : k && (CAT[k].o[v[n]] || p.t === 'loop' && v[n] === 'dial'))) o[n] = v[n];
     if ((p.t === 'vol' || p.t === 'cross') && !(p.look && p.look.style)) o.style = p.t === 'vol' ? 'own' : 'cross';
     o.corner = !!(p.look && p.look.shape === 'corner');
     return o;
@@ -162,7 +162,7 @@
     if (p.t === 'ribbon') { now.list = blends(p).map(i => i.l); now.unset = o.v == null; }
     small = 'archivo';
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
-      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: its ? '' : signOf(d, p, o), hot,
+      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && !PP.OWN_SHAPES[T_.shape] ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: its ? '' : signOf(d, p, o), hot,
       on: p.alt ? .5 : o.on || p.mode && (st.mode || its && 'q') === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
       sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
@@ -1042,7 +1042,9 @@
     clearTimeout(q.t); q.way = way;
     if (!way || !(q.p[way] || []).length) return;
     q.ran = 1;
-    const go = first => { does(q, way); q.t = setTimeout(go, Math.max(first === true ? 260 : 0, 480 - 410 * Math.min(1, Math.max(0, (Math.hypot(q.u, q.v) - .3) / .65)))); };
+    // To the side a film jumps, and each quick repeat jumps further than the last: there a lean is one jump (padfilm.js says when).
+    let many = /left|right/.test(way) && api.hands.calm ? api.hands.calm() : Infinity;
+    const go = first => { does(q, way); if (--many < 1) return; q.t = setTimeout(go, Math.max(first === true ? 260 : 0, 480 - 410 * Math.min(1, Math.max(0, (Math.hypot(q.u, q.v) - .3) / .65)))); };
     go(true);
   }
   // A cross repeats, as an arrow key on a keyboard does.

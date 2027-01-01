@@ -295,3 +295,9 @@ test('damage is asked about in its own words, both numbers when both happened', 
   assert.match(q({ damaged: 430, earlier: 49 }), /49 more were damaged just before, and are everywhere already/);
   assert.match(F.say(f({ vanished: [Object.assign({}, v, { damaged: 430 })] }), devices)[0], /^430 damaged on Laptop$/);
 });
+
+test('a device that has not said yes is not among those that keep the folder', () => {
+  const html = F.SHEETS.folder({ id: 'f' }, s({ folders: [f({ with: [w('a'), w('b', { joined: false })] })] }));
+  const [kept, rest] = html.split('Waiting for a yes');
+  assert.ok(/kept on/.test(kept) && /data-a="a"/.test(kept) && !/data-a="b"/.test(kept)); assert.match(rest, /data-a="b"/);
+});

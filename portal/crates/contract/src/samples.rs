@@ -266,6 +266,9 @@ pub fn all() -> Vec<Message> {
         BrushPicture { req, which: good(Private::new("Clay")), png: good(Bytes::new(*b"\x89PNG")) }.into(),
         WebFind { req, site: good(Line::new("youtube")), words: good(Private::new("Garfield")) }.into(),
         WebFound { req, here: true, error: good(Line::new("")) }.into(),
+        FilmAsk { req, act: FilmAct::Find, at_ms: 0, what: good(Private::new("kite")) }.into(),
+        FilmSaid { req, act: FilmAct::Watch, said: good(Private::new("{}")) }.into(),
+        FilmPicture { req, name: good(Line::new("00ff")), left: 0, end: true, bytes: good(Bytes::new(*b"\x89PNG")) }.into(),
         MachineMark { mark: [7; 32] }.into(),
         Standing { who: me, own: false, age_ms: 1500 }.into(),
         Vouch {

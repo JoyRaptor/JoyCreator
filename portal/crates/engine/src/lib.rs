@@ -4,6 +4,8 @@ mod bar;
 mod bell;
 mod brushes;
 mod websearch;
+mod films;
+mod kodi;
 mod clips;
 mod colors;
 mod listen;
@@ -59,6 +61,7 @@ pub use joyportal_explore::{
 };
 pub use power::Power;
 pub use joyportal_contract::messages::Hold;
+pub use kodi::{Kodi, PORT as KODI_PORT};
 pub use host::{Button, FieldKind, Grab, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program, Installed};
 pub use joyportal_trust::{Vault, VaultError};
 pub use joyportal_screen::{

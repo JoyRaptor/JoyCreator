@@ -25,7 +25,7 @@
 
   const films = {}, knows = new Set(), refused = new Set();
   let watched = '', drag = null, drawn = '', shownArt = null, seek = null, ticking = 0;
-  const here = () => H.on().id, kodi = d => !!d && root.PadBook.program(d.programs && d.programs[0]) === 'kodi';
+  const here = () => H.on().id, kodi = d => !!d && /^(kodi|jellyfin)/.test(root.PadBook.program(d.programs && d.programs[0]) || '');
   const open = () => room.shown() && !room.page() && !room.building() && !room.S.shut && !room.S.away && !room.S.off && kodi(room.cur());
   const film = () => films[here()];
 
@@ -34,6 +34,8 @@
     films[m.to] = m.title ? { ...m, heard: Date.now() } : null;
     if (m.to === here()) look();
   });
+  // How often a lean to the side may repeat: once while a film runs, as often as he likes in the library, a few times where nobody knows.
+  H.calm = () => !knows.has(here()) ? 4 : film() ? 1 : Infinity;
   const tell = (args) => portal.cmd('film', { to: here(), ...args });
   function watch(yes) {
     const to = yes ? here() : '';
@@ -103,11 +105,11 @@
   now_.addEventListener('click', e => { if (e.target.closest('[data-f="find"]')) finder(); });
 
   // ---------- finding a film: the words on the phone's own keyboard, the posters as they come, one tap plays it there
-  function shut() { if (!seek) return false; clearTimeout(seek.t); seek.e.remove(); seek = null; return true; }
+  function shut() { if (!seek) return false; clearTimeout(seek.t); seek.e.remove(); seek = null; H.root.host.classList.remove('hunting'); room.seeking = false; root.dispatchEvent(new Event('kn-note')); return true; }
   function finder() {
     shut();
-    const to = here(), e = el('hunt', `<label>${H.sign('find', 21)}<input type="search" enterkeyhint="search" placeholder="Find a film or a show" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a film or a show"></label><button type="button" data-f="shut" aria-label="Close">${H.sign('close', 23)}</button><div class="found" role="list"></div>`);
-    H.root.append(e); seek = { e, to, t: 0, words: null };
+    const to = here(), e = el('hunt', `<button type="button" data-f="shut" aria-label="Back">${H.sign('back', 23)}</button><label>${H.sign('find', 21)}<input type="search" enterkeyhint="search" placeholder="Find a film or a show" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Find a film or a show"></label><div class="found" role="list"></div>`);
+    H.root.append(e); H.root.host.classList.add('hunting'); room.seeking = true; root.dispatchEvent(new Event('kn-note')); seek = { e, to, t: 0, words: null };
     const box = e.querySelector('input'), ask = () => { const w = box.value.trim(); if (!seek || w === seek.words) return; seek.words = w; portal.cmd('film_find', { to, words: root.PadBook.short(w) }).catch(x => { if (seek && seek.words === w) say(x.message); }); };
     for (const k of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend', 'keydown', 'keyup', 'beforeinput', 'input', 'paste']) e.addEventListener(k, x => x.stopPropagation());
     box.addEventListener('input', () => { clearTimeout(seek.t); seek.t = setTimeout(ask, 220); });

@@ -342,10 +342,11 @@ const keeping = id => K && S.came?.of === id && (S.sure === id || S.sure === 'f'
 const lk = (says, act) => `<button type="button" class="lk" data-act="${act}">${X(says)}</button>`;
 // One device's lines: its question while one is open, else what can be done with it. Under its name in the list the words are short.
 const ticks = d => K && S.came?.of === d.id ? K.came(S.came.L, S.came.off, id => `data-act="keeps:${id}"`, id => byId(id)?.color) : '';
-const forgets = d => more(d) ? `<p>Remove ${X(d.name)}? Your files stay. Everywhere takes it off your other devices too, and Windows asks that it is you.</p>${ticks(d)}<div class="row">${btn('Keep it', 'keep')}${btn('Only here', 'forget:' + d.id)}${btn('Everywhere', 'forgetall:' + d.id)}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>`;
+const forgets = d => more(d) ? `<p>Remove ${X(d.name)}? Your files stay. “Everywhere” takes it off your other devices too, and Windows asks that it is you.</p>${ticks(d)}<div class="row">${btn('Cancel', 'keep')}${btn('Remove here', 'forget:' + d.id)}${btn('Remove everywhere', 'forgetall:' + d.id, { c: 'hot' })}</div>` : `<p>Forget ${X(d.name)}? It has to be added again to come back.</p><div class="row">${btn('Yes, forget it', 'forget:' + d.id, { c: 'hot' })}${btn('Keep it', 'keep')}</div>`;
 const deeds = (d, one) => S.sure === d.id ? forgets(d) : K && S.sure === 'f' + d.id ? `<p>${X(K.FRIEND.sure(d))}</p>${ticks(d)}<div class="row">${btn(K.FRIEND.no, 'keep')}${btn(K.FRIEND.yes, 'friend:' + d.id, { c: 'hot' })}</div>`
-  : `<div class="lks">${!K || d.mine && !S.demote ? '' : d.mine ? lk(one ? K.FRIEND.ask(d) : K.FRIEND.yes, 'sure:f' + d.id) : lk(one ? K.FRIEND.back(d) : 'This one is mine', 'mine:' + d.id)}${lk(one ? 'Forget ' + d.name : 'Forget it', 'sure:' + d.id)}</div>`;
-const whose = (L, one) => (one ? '' : together()) + L.map(d => (K ? `${one ? '' : `<h3 class="gt" style="${tint(d.id)}">${X(d.name)}</h3>`}${d.mine ? '' : '<p class="tip">A friend’s device: it can only send files.</p>'}` : sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine)) + deeds(d, one)).join('');
+  : `<div class="lks">${!K || d.mine && !S.demote ? '' : d.mine ? lk(one ? K.FRIEND.ask(d) : K.FRIEND.yes, 'sure:f' + d.id) : lk(one ? K.FRIEND.back(d) : 'This one is mine', 'mine:' + d.id)}${lk(one ? (more(d) ? 'Remove ' : 'Forget ') + d.name : more(d) ? 'Remove it' : 'Forget it', 'sure:' + d.id)}</div>`;
+// In the list a name alone: what can be done with a device comes under the one he clicks, so a long list stays a list.
+const whose = (L, one) => (one ? '' : together()) + L.map(d => { const open = one || !K || S.which === d.id || S.sure === d.id || S.sure === 'f' + d.id; return (K ? `${one ? '' : `<h3 class="who"><button type="button" data-act="which:${d.id}" aria-expanded="${open}"><span class="gt" style="${tint(d.id)}">${X(d.name)}</span>${ic('down', 16)}</button></h3>`}${d.mine ? '' : '<p class="tip">A friend’s device: it can only send files.</p>'}` : sw(one ? 'My own device' : d.name, 'mine:' + d.id, d.mine)) + (open ? deeds(d, one) : ''); }).join('');
 const groups = () => {
     const t = S.desk?.strip, k = S.cross, pc = k?.on && byId(k.to);
     return [
@@ -425,7 +426,7 @@ const act = {
   bin() { const L = picks().map(c => c.id); S.pick = {}; if (!L.length) return; for (const id of L) run('clip_delete', { id }); S.binned = L; clearTimeout(binT); binT = setTimeout(() => { S.binned = ''; draw(); }, 8000); }, restore() { for (const id of S.binned) run('clip_restore', { id }); S.binned = ''; },
   paste(id) { run('clip_use', { id: S.clips[0].id, to: id }).then(d => { if (d) showError('It is on the clipboard of ' + nameOf(id) + '.'); }); },
   whose() { Joy.open('dev'); },
-  group(k) { S.group = S.group === k ? '' : k; }, crossto(id) { S.crossTo = id; },
+  group(k) { S.group = S.group === k ? '' : k; S.which = ''; }, which(id) { S.which = S.which === id ? '' : id; S.sure = ''; }, crossto(id) { S.crossTo = id; },
   flip() { C.clips = C.clips === 'grid' ? 'list' : 'grid'; keep(); }, color(k) { C.color = k; keep(); }, bot() { C.bot = !C.bot; keep(); },
   music(id) { S.music = id; S.panel = 'sound'; run('media', { to: id }).then(m => { if (m?.volume != null) { S.vol[id] = m.volume; draw(); } }); }, media(id, k) { run('media', { to: id, do: k }); },
   goon(id) { const p = (S.plays || []).find(p => p.id === id), go = p && backOn(p); if (go === 'here') run('play_on', { id }); else if (go) { S.music = p.device; run('media', { to: p.device, do: 'play' }); } },

@@ -300,14 +300,14 @@
     folder(o, s) {
       const f = s.folders.find(q => q.id === o.id);
       if (!f) return '';
-      const kept = f.with || [], others = own(s).filter(d => !kept.some(w => w.id === d.id)), mv = f.moving || [];
+      const all = f.with || [], kept = all.filter(w => w.joined !== false), asked = all.filter(w => w.joined === false), others = own(s).filter(d => !all.some(w => w.id === d.id)), mv = f.moving || [];
       const rowOf = w => {
         const d = plus((s.devices || []).find(x => x.id === w.id) || { id: w.id, name: w.name, state: w.here ? 'online' : 'offline' }), [words, ok] = told(w, f, s.now, s.versions), on = o.dev === w.id;
         return `<li><button type="button" class="fo-d" data-fo="dev" data-a="${esc(w.id)}" aria-expanded="${on}">${mini(d, s.walls)}<span>${esc(words)}</span>${ok ? `<i>${ic('tick')}</i>` : ''}</button>${on ? `<div class="fo-u">${btn('unshare', `Stop keeping it on ${esc(w.name)}`, '', w.id)}</div>` : ''}</li>`;
       };
       return head(f.name) + `<div class="fo-body"><p class="fo-n">${files(f.files || 0)}, ${size(f.bytes || 0)}${f.mode === 'keep' ? '. A safe copy: it stays here if it is deleted there.' : f.mode === 'give' ? '. The others keep a safe copy.' : f.receives ? `. This ${esc(s.here || 'device')} only receives: what is deleted elsewhere stays here.` : ''}</p>${asks(f, s, o)}`
         + (mv.length ? `<ul class="fo-mv">${mv.slice(0, 3).map(m => `<li><span>${esc(base(m.path))}</span><i style="--p:${m.size ? Math.min(1, m.done / m.size) : 0}"></i></li>`).join('')}</ul>` : '')
-        + `${kept.length ? `<h3 class="fo-w">The whole folder is kept on</h3><ul class="fo-ds">${kept.map(rowOf).join('')}</ul>` : ''}${others.length ? `<h3 class="fo-w">${kept.length ? 'Add the whole folder to another device' : 'Keep the whole folder on another device'}</h3>` : ''}<ul class="fo-ds">${others.map(d => `<li><button type="button" class="fo-d not" data-fo="share" data-a="${esc(d.id)}">${mini(plus(d), s.walls)}<span>Add it to ${esc(d.name)}</span><i>${ic('plus')}</i></button></li>`).join('')}</ul>${calm(f, s.here, o.only && o.let)}`
+        + `${kept.length ? `<h3 class="fo-w">The whole folder is kept on</h3><ul class="fo-ds">${kept.map(rowOf).join('')}</ul>` : ''}${asked.length ? `<h3 class="fo-w">Waiting for a yes</h3><ul class="fo-ds">${asked.map(rowOf).join('')}</ul>` : ''}${others.length ? `<h3 class="fo-w">${all.length ? 'Add the whole folder to another device' : 'Keep the whole folder on another device'}</h3>` : ''}<ul class="fo-ds">${others.map(d => `<li><button type="button" class="fo-d not" data-fo="share" data-a="${esc(d.id)}">${mini(plus(d), s.walls)}<span>Add it to ${esc(d.name)}</span><i>${ic('plus')}</i></button></li>`).join('')}</ul>${calm(f, s.here, o.only && o.let)}`
         // Only now has the service let go of it: before that Windows moves no folder a program has open.
         + (f.moves ? '<p class="fo-c">It is being moved to its new place. Until that is done nothing is sent or received.</p>' : f.now && f.now.is === 'paused' ? `<p class="fo-c">Nothing is sent or received. You can move or rename the folder now. Then tap Go on.</p>` : '')
         + (o.name != null ? `<form class="fo-nm" data-fo-form="rename"><input name="name" value="${esc(o.name)}" aria-label="Name" maxlength="80" autocomplete="off">${btn('rename', 'Rename', 'fo-go')}</form>` : '')

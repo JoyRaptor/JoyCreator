@@ -126,6 +126,7 @@ pub(crate) struct Inner {
     pub far: Mutex<crate::filesfar::Far>,
     pub brushes: Mutex<crate::brushes::Brushes>,
     pub searches: Mutex<crate::websearch::Searches>,
+    pub films: Mutex<crate::films::Films>,
     pub bar_bell: crate::bell::Bell,
     pub intro: Mutex<crate::intro::Intro>,
     /// Signs what this device says of another, so that others can pass it on.
@@ -318,6 +319,7 @@ pub(crate) fn start(
         far: Mutex::default(),
         brushes: Mutex::default(),
         searches: Mutex::default(),
+        films: Mutex::default(),
         bar_bell: Default::default(),
         intro: Mutex::new(intro),
         plays: Mutex::new(plays),
@@ -679,6 +681,7 @@ impl Inner {
                 crate::whereabouts::pass(self);
                 crate::pads::pass(self);
                 crate::bar::again(self, peer);
+                crate::films::again(self, peer);
                 crate::folders::ready(self, peer);
                 crate::lockfar::meet(self, peer);
                 crate::joybot::met(self, peer);
@@ -719,6 +722,7 @@ impl Inner {
                 if rights.has(Right::Control) {
                     crate::hop::closed(self, talk);
                     crate::bar::lost(self, peer);
+                    crate::films::lost(self, peer);
                     crate::remote::release(self, talk);
                 }
             }
@@ -741,6 +745,7 @@ impl Inner {
                 crate::power::closed(self, talk);
                 crate::texts::closed(self, talk);
                 crate::bar::closed(self, talk);
+                crate::films::closed(self, talk);
                 crate::hop::closed(self, talk);
                 crate::pair::closed(self, peer);
                 crate::folders::closed(self, talk);
@@ -778,6 +783,7 @@ impl Inner {
                     crate::bar::let_go(self, peer);
                 }
                 crate::bar::again(self, peer);
+                crate::films::again(self, peer);
                 crate::walls::told(self, peer);
                 crate::power::told(self, peer);
                 crate::whereabouts::pass(self);

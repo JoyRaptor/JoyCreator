@@ -255,6 +255,7 @@ request of ours. *Paired* means any paired device. Max is the longest body in by
 | PointerLook | 0 Own, 1 Arrow, 2 Text, 3 Link, 4 Busy, 5 Move, 6 EastWest, 7 NorthSouth, 8 Falling, 9 Rising, 10 Cross, 11 No |
 | BarAct | 1 Mask, 2 Chars, 3 Switch, 4 Pin, 5 Launch, 6 Lock, 7 Obs |
 | BrushAct | 1 All, 2 Pictures, 3 Pick, 4 Now |
+| FilmAct | 1 Watch, 2 Seek, 3 Play, 4 Find, 5 Pictures |
 | Edge | 1 Left, 2 Right, 3 Top, 4 Bottom |
 | ClipKind | 1 Text, 2 Picture, 3 Files |
 | Shelf | 1 Screenshots, 2 Downloads |
@@ -421,6 +422,9 @@ ends where it was, and what the pen draws next begins a new one.
 | 0x0224 | BrushPicture | Talk | answer | 33300 | req id · which private text ≤ 256 · png bytes ≤ 32768. Since 1.25. Does not end the request |
 | 0x0225 | WebFind | Talk | Control | 600 | req id · site text ≤ 32 · words private text ≤ 400. Since 1.25. See "Searching a site" |
 | 0x0226 | WebFound | Talk | answer | 300 | req id · here yes/no · error text ≤ 256. Since 1.25 |
+| 0x0227 | FilmAsk | Talk | Control | 4200 | req id · act FilmAct · at_ms 4 · what private text ≤ 4096. Since 1.25. `at_ms` is 0 unless `act` is Seek. Watch runs until `Cancel`; see "Films" |
+| 0x0228 | FilmSaid | Talk | answer | 64100 | req id · act FilmAct · said private text ≤ 64_000. Since 1.25. `act` is not Pictures. Watch does not end the request, the others do |
+| 0x0229 | FilmPicture | Files | answer | 60100 | req id · name text ≤ 32 · left 1 · end yes/no · bytes bytes ≤ 60_000. Since 1.25. Ends the request with `end` and `left` 0 |
 | 0x0240 | ClipOffer | Talk | ClipGive | 37000 | clip id · origin key · age_ms 8 · what ClipKind · size 8 · hash 32 bytes · held_by up to 32 key · text maybe private text ≤ 16384 · files up to 128 Entry · more yes/no. See below |
 | 0x0241 | ClipHeld | Talk | ClipGive | 1100 | clip id · held_by up to 32 key |
 | 0x0242 | ClipForget | Talk | ClipGive | 16 | clip id |
@@ -1208,6 +1212,28 @@ A pad can show the brushes of the ZBrush that runs on the computer. Only an own 
 a `BrushPicture` for each (an empty one where there is none), then `BrushSaid` Pictures. `Pick` names one and is answered
 by Now. An id is the brush file's place inside the program's own folder; the computer takes only files with that ending
 in its two folders of brushes. Nothing is watched: it is asked only when a pad asks.
+
+### Films (since 1.25)
+
+A pad can show what Kodi plays on the computer and look through its library. The right to control is needed. The computer
+speaks to Kodi on itself only, over the loopback address and Kodi's own port (JSON-RPC, TCP 9090, on without a setting):
+no address, path or command of Kodi's is ever in a message. It keeps that connection only while a device watches; any
+other question opens one and closes it. Kodi is never started and no setting of it is changed.
+
+- `Watch` is answered by `FilmSaid` Watch at once and whenever something changed, until `Cancel`: `{"title", "sub", "at",
+  "length", "playing", "wide", "logo"}`, times in ms. `at` is told again after a jump, not as it runs. `{}`: no film runs,
+  Kodi is not open, or the computer is locked.
+- `Seek` and `Play` are answered by `{}` or `{"error"}`. Play takes up a film where it was left; a show plays its first
+  episode not seen.
+- `Find` is answered by `{"items": [{"id", "name", "sub", "art"}]}` or `{"items": [], "error"}`: at most 60 films and shows
+  with the words in their name (at most 400 bytes), without words those added last.
+- `wide`, `logo` and `art` are names the computer made for pictures it told of, 32 characters 0-9 a-f, or empty.
+  `Pictures` asks for at most 60 by name. Each comes as one or more `FilmPicture`; `left` counts the pictures after it, and
+  one without a byte is not there. A picture is made smaller, at most 1 MiB each. It comes out of Kodi's own
+  cache, or from the picture file on a drive of the computer that Kodi names while it has no copy; never from elsewhere. A name not
+  told of, or told of long ago, has none. `Cancel` ends the sending.
+
+On a locked computer nothing is told, found, played or moved. Words, titles and pictures are never logged.
 
 ## Joybot's AI (since 1.19)
 

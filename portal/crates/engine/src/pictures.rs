@@ -106,6 +106,17 @@ pub(crate) fn small_jpeg(png: &[u8], side: u32) -> Result<Vec<u8>, String> {
     shrunk(reader(png)?.decode().map_err(|_| NOT_A_PICTURE)?, side)
 }
 
+/// The same as a PNG that stays see-through.
+pub(crate) fn small_png(picture: &[u8], side: u32) -> Result<Vec<u8>, String> {
+    let mut picture = reader(picture)?.decode().map_err(|_| NOT_A_PICTURE)?;
+    if picture.width().max(picture.height()) > side {
+        picture = picture.thumbnail(side, side);
+    }
+    let mut png = Vec::new();
+    picture.write_to(&mut Cursor::new(&mut png), ImageFormat::Png).map_err(|_| NOT_A_PICTURE)?;
+    Ok(png)
+}
+
 fn shrunk(mut picture: DynamicImage, side: u32) -> Result<Vec<u8>, String> {
     if picture.width().max(picture.height()) > side {
         picture = picture.thumbnail(side, side);

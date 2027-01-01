@@ -180,6 +180,22 @@ choice! {
 }
 
 choice! {
+    /// What a pad asks of the home theater (Kodi) that runs there. Since 1.25.
+    FilmAct {
+        /// What runs, now and at every change, until `Cancel`.
+        Watch = 1,
+        /// Go to this place in it.
+        Seek = 2,
+        /// Play this one.
+        Play = 3,
+        /// Which films and shows have these words in their name.
+        Find = 4,
+        /// These pictures.
+        Pictures = 5,
+    }
+}
+
+choice! {
     /// What a press at a place of the screen would take hold of. Since 1.20.
     Hold {
         /// Nothing that moves or changes a window's size.
@@ -1149,6 +1165,42 @@ messages! {
         error: Line<256>,
     };
 
+    /// A pad's home theater (Kodi). Since 1.25.
+    0x0227 FilmAsk (Talk, Does(Right::Control), 4_200) {
+        /// Names the request.
+        req: Id,
+        /// What is asked.
+        act: FilmAct,
+        /// For `Seek`: milliseconds from the beginning. Else 0.
+        at_ms: u32,
+        /// `Play`: an id from an answer. `Find`: the words, maybe none. `Pictures`: a JSON list of names from answers.
+        what: Private<4096>,
+    } where |m| m.act == FilmAct::Seek || m.at_ms == 0;
+
+    /// The answer, as JSON; CONTRACT.md, "Films".
+    0x0228 FilmSaid (Talk, Answer, 64_100) {
+        /// The request.
+        req: Id,
+        /// What was asked; `Watch` goes on. Never `Pictures`: those answer themselves.
+        act: FilmAct,
+        /// What there is to say.
+        said: Private<64_000>,
+    } where |m| m.act != FilmAct::Pictures;
+
+    /// A piece of a picture.
+    0x0229 FilmPicture (Files, Answer, 60_100) {
+        /// The request.
+        req: Id,
+        /// Its name.
+        name: Line<32>,
+        /// How many pictures of this request come after this one.
+        left: u8,
+        /// The last piece of this picture.
+        end: bool,
+        /// A JPEG or PNG, piece after piece; nothing at all when there is none.
+        bytes: Bytes<60_000>,
+    };
+
     /// Which app on which machine I am, for the device that hears it alone: the same again after a reinstall, when my
     /// key is a new one. CONTRACT.md, "Installed again". Since 1.22.
     0x021C MachineMark (Talk, Own, 32) {
@@ -1851,6 +1903,7 @@ impl Kind {
             Kind::FilesAsk | Kind::FilesSaid | Kind::FilesBytes => 25,
             Kind::PadWhole | Kind::BrushAsk | Kind::BrushSaid | Kind::BrushPicture => 25,
             Kind::WebFind | Kind::WebFound => 25,
+            Kind::FilmAsk | Kind::FilmSaid | Kind::FilmPicture => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,
             Kind::SoundAsk | Kind::SoundStop | Kind::SoundState | Kind::SoundPiece => 14,
@@ -1887,6 +1940,7 @@ impl Kind {
             Kind::AppsAsk => &[Kind::Apps, Kind::Failed],
             Kind::KeyListen => &[Kind::KeyHeard, Kind::Failed],
             Kind::WebFind => &[Kind::WebFound, Kind::Failed],
+            Kind::FilmAsk => &[Kind::FilmSaid, Kind::FilmPicture, Kind::Failed],
             Kind::BrushAsk => &[Kind::BrushSaid, Kind::BrushPicture, Kind::Failed],
             Kind::BarWatch => &[Kind::BarNow, Kind::BarIcon, Kind::BarSaid, Kind::Failed],
             Kind::ClipWant | Kind::SmallPicture | Kind::ReadFile => &[Kind::Piece, Kind::Failed],
@@ -1964,6 +2018,9 @@ impl Message {
             Message::BarSaid(m) => m.req,
             Message::WebFind(m) => m.req,
             Message::WebFound(m) => m.req,
+            Message::FilmAsk(m) => m.req,
+            Message::FilmSaid(m) => m.req,
+            Message::FilmPicture(m) => m.req,
             Message::BrushAsk(m) => m.req,
             Message::BrushSaid(m) => m.req,
             Message::BrushPicture(m) => m.req,
@@ -2017,6 +2074,8 @@ impl Message {
             | Message::PointerIs(_) => false,
             Message::Piece(p) => p.last,
             Message::BrushSaid(m) => m.act != BrushAct::All,
+            Message::FilmSaid(m) => m.act != FilmAct::Watch,
+            Message::FilmPicture(m) => m.end && m.left == 0,
             m => m.kind().class() == Class::Answer,
         }
     }

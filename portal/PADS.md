@@ -81,15 +81,38 @@ brought forward or opened from here.
 - AutoX brings nothing forward.
 - "Opens by itself with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
 
-**Films** (Kodi's pad, `padfilm.js`; asked of the engine, not built there yet). The page asks only while the pad is seen. An error to the first
+**What a player's keys look like.** Each kind has its own shape on every player (`OWN_SHAPES` in `padparts.js`): play is a round lens,
+back and next its two wings, stop has eight sides, the whole screen four corners, what is said a speech bubble, a shelf of films or songs a
+ticket, finding a lit field. Round the joystick of a theater, from the upper left: about it, options, and under the thumb back and home.
+- *Jellyfin:* its own program on the computer, keys from its `resources/inputmaps/keyboard.json`. Not tried there yet. In a browser it knows
+  only arrows, Enter, back and the media keys, so the pad is not offered there.
+
+**Films** (Kodi's pad, `padfilm.js`; in the engine `films.rs` and `kodi.rs`, contract 1.25, CONTRACT.md "Films"). The page asks only while the pad is seen. An error to the first
 `film` means an older computer: the pad is then a plain remote. Kodi answers programs on its own computer by JSON-RPC without any setting.
 - `film {to, watch:true|false}` gives the event `film {to, title, sub, at, length, playing, wide, logo}` at once and whenever one of them changes
   (`at` and `length` in ms, `at` also after a jump); nothing running: `film {to}` alone. `wide` is the fan art, `logo` the title art with a
   clear ground (may be empty). Pictures are names in the phone's `/preview/`, as from `files_preview`; `wide` about 1080 wide.
+- What the events carry comes again when a picture has arrived: an empty `wide`, `logo` or `art` may be filled a moment later.
+- A `seek` or `play` that failed there: the event `film_failed {to, do, error}`. The calls themselves only say that it was sent.
+- An id is `m` or `s` and a number. A film goes on where it was left; a show plays its first episode not seen.
+- A picture comes out of Kodi's own cache of pictures (`Textures.GetTextures`, then its `Thumbnails` folder, only read): its
+  `PrepareDownload` answers through its web server alone. Before
+  Kodi made a copy, a picture beside the film on a drive here is read itself; one on the web comes once Kodi has it. The
+  folders looked in: `%APPDATA%\Kodi` and that of the store's Kodi, each with its profiles; and
+  `portable_data` beside an open one.
 - `film {to, do:"seek", at}` (`Player.Seek`), `film {to, do:"play", id}` (`Player.Open`).
 - `film_find {to, words}` gives the event `film_find {to, words, items:[{id, name, sub, art}], error?}`: films and shows with the words in
   their name, at most 60, `words` as they were asked; without words what was added last. `art` is the poster, about 360 wide.
 - Words, titles and pictures are never logged.
+- Tried against a real Kodi 21.3, all over TCP 127.0.0.1:9090, which it opens by itself (`services.esenabled` is on from the start). What was
+  learned: `Player.Seek` answers the time asked for, the film stands at the picture before it, so read `Player.GetProperties` again about half
+  a second later. Kodi keeps its own copy of every picture it has shown: `Textures.GetTextures {filter url is}` gives `cachedurl`, a file below
+  `userdata/Thumbnails` (`portable_data` beside the program if there is one, else `%APPDATA%\Kodi`); before that `image://` + the
+  escaped path or address. `image://Default…` and `image://video@…` are no art. Without a film `Player.GetActivePlayers` is empty. `movieid`
+  and `episodeid` can be opened by `Player.Open`. Words: `VideoLibrary.GetMovies` with `{field:title, operator:contains}`.
+- Right and left during a film are jumps that grow with each quick repeat (10 s, 30 s, 1 min … half an hour), so a lean of the joystick is one
+  jump while a film runs (`hands.calm`).
+- All keys of the pad do there what they say, in the library and during a film. Back and next do nothing when one film without chapters runs.
 
 **ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
 and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;

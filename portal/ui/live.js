@@ -490,13 +490,15 @@
       T(c, says.title, X, y + (says.sub ? 17 : 22), says.sub ? 15 : 16, '#fff', 'left', 1, W1_);
       if (says.sub) T(c, says.sub, X, y + 34, 12, FAINT, 'left', 0, W1_);
     }
-    [['prev', 'prev'], ['play', 'playpause'], ['next', 'next'], ['mute', 'mute']].forEach(([name, ic], j) => {
-      const bx = X + j * (W1_ - s) / 3;
-      btn(c, S.shape, S.finish, bx, by, s, s, { ic, s: s * .46 });
-      tap(name, bx, by, s, s, () => speak(name));
-    });
-    const vy = Math.min(y + h - 24, by + s + 46);
-    if (vy - (by + s) > 20) {
+    // Play with its two wings, as on the pads of the players; what silences stands apart.
+    const PP = window.PadParts, D = Math.min(s * 1.28, (W1_ - s) / 3), f = D * .76, mid = X + D * 1.5, fy = by + (D - f) / 2, reach = Math.sqrt((D / 2 + 5) ** 2 - (f / 2) ** 2);
+    PP.flank(c, 'prev', true, PAL, mid - reach - f, fy, f, f, 0, S.finish); tap('prev', mid - reach - f, fy, f, f, () => speak('prev'));
+    PP.flank(c, 'next', false, PAL, mid + reach, fy, f, f, 0, S.finish); tap('next', mid + reach, fy, f, f, () => speak('next'));
+    PP.play(c, 'playpause', PAL, mid - D / 2, by, D, D, 0, S.finish); tap('play', mid - D / 2, by, D, D, () => speak('play'));
+    const q = s * .86, my = by + (D - q) / 2;
+    btn(c, 'round', S.finish, X + W1_ - q, my, q, q, { ic: 'mute', s: q * .46 }); tap('mute', X + W1_ - q, my, q, q, () => speak('mute'));
+    const vy = Math.min(y + h - 24, by + D + 46);
+    if (vy - (by + D) > 20) {
       T(c, volume == null ? 'Volume unknown. Slide to set it.' : 'Volume ' + Math.round(volume * 100), X, vy - 18, 12.5, FAINT, 'left', 0, W1_);
       if (volume == null) {        // not known: a dotted way without a knob, so that it never looks like silence
         c.save();

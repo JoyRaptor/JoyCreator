@@ -41,7 +41,7 @@ public final class StateWalkGifLiftTest {
     private StateWalkFilmHand f;
 
     /** A square in the middle, a third as wide and as high as the picture; see-through round it. */
-    private static File gif(String name, int w, int high, int pictures, int ms) throws Exception {
+    static File gif(String name, int w, int high, int pictures, int ms) throws Exception {
         int[][] px = new int[COLOURS.length][w * high];
         for (int i = 0; i < px.length; i++) for (int y = high / 3; y < high * 2 / 3; y++) Arrays.fill(px[i], y * w + w / 3, y * w + w * 2 / 3, COLOURS[i]);
         List<int[]> frames = new ArrayList<>();

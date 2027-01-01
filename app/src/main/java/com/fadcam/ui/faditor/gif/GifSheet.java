@@ -37,13 +37,9 @@ public final class GifSheet {
     public static GifSheet of(GifData g) {
         if (g == null || !g.isAnimated() || g.width <= 0 || g.height <= 0) return null;
         int n = g.frameCount();
-        int cols = (int) Math.ceil(Math.sqrt(n)), rows = (n + cols - 1) / cols;
-        if ((long) cols * g.width > MAX_SIDE || (long) rows * g.height > MAX_SIDE) {   // a wide or a tall one: the sheet nearest to square that does fit
-            int most = MAX_SIDE / g.width, high = MAX_SIDE / g.height;
-            if ((long) most * high < n) return null;
-            cols = Math.max((n + high - 1) / high, Math.min(cols, most));
-            rows = (n + cols - 1) / cols;
-        }
+        int[] grid = grid(n, g.width, g.height);
+        if (grid == null) return null;
+        int cols = grid[0], rows = grid[1];
         int w = cols * g.width, h = rows * g.height;
         int[] out = new int[w * h];
         for (int i = 0; i < n; i++) {
@@ -53,6 +49,18 @@ public final class GifSheet {
         }
         return new GifSheet(cols, rows, g.width, g.height, out, GifClipTiming.defaultFps(g.delaysMs),
                 GifClipTiming.weights(g.delaysMs), g.loopsForever() ? "loop" : "once");
+    }
+
+    /** {columns, rows} for {@code n} pictures of this size, or null when they do not fit on one sheet. */
+    public static int[] grid(int n, int width, int height) {
+        int cols = (int) Math.ceil(Math.sqrt(n)), rows = (n + cols - 1) / cols;
+        if ((long) cols * width > MAX_SIDE || (long) rows * height > MAX_SIDE) {   // a wide or a tall one: the sheet nearest to square that does fit
+            int most = MAX_SIDE / width, high = MAX_SIDE / height;
+            if ((long) most * high < n) return null;
+            cols = Math.max((n + high - 1) / high, Math.min(cols, most));
+            rows = (n + cols - 1) / cols;
+        }
+        return new int[]{cols, rows};
     }
 
     /** True when the bytes start like a GIF ("GIF87a" / "GIF89a"), whatever the file is called. */

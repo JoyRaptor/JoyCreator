@@ -29,9 +29,9 @@ import java.nio.file.Files;
 
 /**
  * STATE walk, STU-maskwhere piece 1: a mask on a VISUALIZER, set with the Mask tab's own buttons. Alone, one Undo step a visit and
- * still there after leaving and opening again; in the middle of a stack, a yellow picture on its way across under it and a green one
- * mixed in with Multiply over it; and mixed in with Difference itself. Inside the mask the visualizer shows, outside it what lies
- * under it, in the paused preview and in the film.
+ * still there after leaving and opening again. With two pictures over it, and mixed in with Difference, it is walked in
+ * StateWalkMaskVisualizerStackTest and StateWalkMaskVisualizerBlendTest. A visualizer always lies right over the film, so inside the
+ * mask it shows and outside it the film does, in the paused preview and in the film that comes out.
  *
  * <p>The song is steady tones, so the look is the same picture at a moment however it was reached. The film is judged against a film
  * without the mask. The look is a smooth one: the fine pattern of "hypno" comes out of the film's own packing a little different when
@@ -60,15 +60,15 @@ public final class StateWalkMaskVisualizerTest {
         return f;
     }
 
-    /** With {@code stack}: a yellow picture moving under it, a green one over it. {@code blend}: how the visualizer itself is mixed in. */
+    /** With {@code stack}: a yellow picture moving across over it, and a green one mixed in with Multiply over both. {@code blend}: how the visualizer itself is mixed in. */
     private static FaditorProject film(String name, boolean visualizer, boolean stack, String blend) throws Exception {
         FaditorProject p = StateWalkMaskHand.film("mask visualizer " + name, 4000);
         AudioClip song = new AudioClip(Uri.fromFile(song(true, 5)), 5000);
         song.setOutPointMs(4000);
         p.getTimeline().addAudioClip(song);
         if (stack) {
-            StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "under", StateWalkMaskHand.YELLOW, 0.25f, 0.5f, 0.3f, 1, 0, 4000), StateWalkMaskHand.X, 0.25f, 0.55f);
-            TextOverlayItem over = StateWalkMaskHand.picture(p, "over", StateWalkMaskHand.GREEN, 0.68f, 0.3f, 0.25f, 9, 0, 4000);
+            StateWalkMaskHand.slides(StateWalkMaskHand.picture(p, "yellow", StateWalkMaskHand.YELLOW, 0.25f, 0.5f, 0.3f, 1, 0, 4000), StateWalkMaskHand.X, 0.25f, 0.55f);
+            TextOverlayItem over = StateWalkMaskHand.picture(p, "green", StateWalkMaskHand.GREEN, 0.68f, 0.3f, 0.25f, 9, 0, 4000);
             over.setOverlayBlendMode(BlendModes.MULTIPLY);
             StateWalkMaskHand.slides(over, KeyframeSet.Y, 0.3f, 0.7f);
         }
@@ -187,20 +187,26 @@ public final class StateWalkMaskVisualizerTest {
         }
     }
 
-    @Test public void whatLiesOverAndUnderStaysAsItWas() throws Exception { stacked("walk-mask-viz-stack", BlendModes.NORMAL); }
+    /** The bar at the picture's top right corner, which grows with the number of lanes, is Studio's own and lies over the picture. */
+    private static Bitmap[] noBar(Bitmap[] seen) {
+        for (int i = 0; i < seen.length; i++) {
+            seen[i] = seen[i].copy(Bitmap.Config.ARGB_8888, true);
+            for (int y = 0; y < 32; y++) for (int x = 300; x < StateWalkMaskHand.W; x++) seen[i].setPixel(x, y, 0xFF000000);
+        }
+        return seen;
+    }
 
-    @Test public void mixedInWithDifference() throws Exception { stacked("walk-mask-viz-blend", BlendModes.DIFFERENCE); }
-
-    private static void stacked(String group, String blend) throws Exception {
+    /** The film is judged by films: a picture's soft rim is not the same in the preview, mask or none. */
+    static void stacked(String group, String blend) throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand(group)) {
             h.open(film("stack without", false, true, blend));
-            Bitmap[] without = previews(h, "0-without");
+            Bitmap[] without = noBar(previews(h, "0-without")), filmWithout = frames(h, h.export(), "0-without");
             h.open(film("stack with", true, true, blend));
-            Bitmap[] with = previews(h, "1-unmasked");
+            Bitmap[] with = noBar(previews(h, "1-unmasked"));
             Bitmap[] filmWith = frames(h, h.export(), "1-unmasked");
             mask(h);
-            judge(h, "2-masked", previews(h, "2-masked"), with, without);
-            h.look.step("3-the-film", () -> judge(h, "3-film", frames(h, h.export(), "3-masked"), filmWith, without));
+            judge(h, "2-masked", noBar(previews(h, "2-masked")), with, without);
+            h.look.step("3-the-film", () -> judge(h, "3-film", frames(h, h.export(), "3-masked"), filmWith, filmWithout));
             h.end();
         }
     }

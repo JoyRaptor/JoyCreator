@@ -32,10 +32,12 @@ import cc.joycreator.textlab.TextLabHands;
 /**
  * Joybot in TitleScreen and MusicScape (R-TS1, R-TS2, R-MS1, R-MS2): each thing done by his own tool with the room open, then a
  * finger on the button that names it in his chat, and everything must be as before. No AI is asked.
+ * Its name says TitleScreen because the cloud run has Android wait for the slow software drawing only where a name says
+ * TitleScreen or MusicScape. How long a room took to close stands in the log ({@link Emu#closing}).
  */
 @RunWith(AndroidJUnit4.class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)     // the light room first: an emulator that chokes on MusicScape has done the other one
-public class JoybotTitleMusicTest extends JoybotRoomChecks {
+public class JoybotTitleScreenMusicTest extends JoybotRoomChecks {
     private final Set<String> before = new HashSet<>();
     private ProjectStorage storage;
 

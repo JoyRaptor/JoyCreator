@@ -781,7 +781,7 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - Moments of doubt: Android's song picker opens on Recent, which was empty; the lobby shows one small line and no picture; MusicScape's way out is one icon; TitleScreen opens on thirteen sliders.
 - [x] Owner's picks 1B 2B 3B 4B 5B (`tasks/screens/music-title-first-20261223/picks.png`), built 12-23. Before and after: `tasks/screens/rooms-picks-20261223/`.
 - Faults only the phone showed: a tap on Adjust this look closed TitleScreen once the pictures were there; Share a video failed every time (the export takes no project without a clip), then came out 192 x 108 (a solid colour counted as the film's size, in Studio too), dark round the edges, and drew the whole song to keep 15 s. All fixed, films looked at.
-- Awkward screens (`PicksAwkwardTest`): 320 dp wide, on its side, text at 1.8, no animations, 300 letters, family emoji, Hebrew with emoji, made again by Android. Joybot was cut off in both rooms at 320 dp and the lobby's headline lay over TITAN: fixed.
+- Awkward screens (`TitleScreenPicksAwkwardTest`): 320 dp wide, on its side, text at 1.8, no animations, 300 letters, family emoji, Hebrew with emoji, made again by Android. Joybot was cut off in both rooms at 320 dp and the lobby's headline lay over TITAN: fixed.
 - A look that fills the whole picture upright no longer fades out before the edges, in Studio's preview and film too.
 
 ## 12-23 MusicScape and TitleScreen with awkward things

@@ -21,9 +21,11 @@ import cc.joycreator.textlab.TextLabActivity;
 /**
  * The owner's picks of 12-23 on awkward screens: a small phone, a small phone on its side, very large text, animations off;
  * and awkward words in TitleScreen's first view. Every button must be whole and on the screen.
+ * Its name says TitleScreen because the cloud run has Android wait for the slow software drawing only where a name says
+ * TitleScreen or MusicScape. How long a room took to close stands in the log ({@link Emu#closing}).
  */
 @RunWith(AndroidJUnit4.class)
-public class PicksAwkwardTest extends RoomPicks {
+public class TitleScreenPicksAwkwardTest extends RoomPicks {
 
     @Test
     public void awkward() throws Exception {
@@ -141,9 +143,9 @@ public class PicksAwkwardTest extends RoomPicks {
     private void done(Activity a) throws Exception {
         ui(() -> {
             try { field(a.getClass(), "dirty").set(a, false); } catch (NoSuchFieldException ignored) { }
-            a.finish();
             return null;
         });
+        Emu.closing(a);
         Emu.sleep(2500);
     }
 

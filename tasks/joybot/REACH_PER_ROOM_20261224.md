@@ -37,7 +37,7 @@ Every row below was found missing on 12-24. "Undo" is one step of the room, or a
 | R-ST3 to R-ST9 | Studio: clean, quiet or bleep a stretch, strike and restore words, speakers, transcript versions and pasted transcripts; captions; filters and opacity keys; masks; rows and order; export choices; marks and chapters | the bench's `--rows` (325 checks), `JoybotReachTest` |
 | R-ST10 | rename the project, colour clip, fit or fill, picture moves, text wrap, timers, heal a split, unlink a pair, snapping | the same |
 | R-AV1 to R-AV4 | Avatar Studio: a part's settings, scenes, stances, colour sets, looks, takes, sending to Studio | `JoybotAvatarMoreTest` |
-| R-MS1, R-MS2, R-TS1, R-TS2 | MusicScape and TitleScreen: copies and parts, a words layer's own words and font, demo song, sending to Studio, export, own fonts, rename, delete, original | `JoybotTitleMusicTest` |
+| R-MS1, R-MS2, R-TS1, R-TS2 | MusicScape and TitleScreen: copies and parts, a words layer's own words and font, demo song, sending to Studio, export, own fonts, rename, delete, original | `JoybotTitleScreenMusicTest` |
 | R-SP1, R-SP2 | Sprite Lab: find the grid, renumber with a yes, swap and move cells, take off and put back a sheet, bake, frames as files, a rig | `JoybotReachTest` |
 | R-CA1 to R-CA4 | Capture: photo, camera, torch, lens, zoom, light and focus holds, mirror, voice recorder, teleprompter, camera and watermark pages | `JoybotCaptureTest` |
 | R-LI1 to R-LI3 | Library and player: rename, move, Trash, pin, gallery, tags, earlier copies, sort; a player file renamed or moved to a given place, a frame or sound with the edits on (the last needs a phone's FFmpeg) | `JoybotLibraryTest`, `JoybotPlayerFileTest` |

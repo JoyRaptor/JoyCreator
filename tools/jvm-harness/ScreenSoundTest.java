@@ -219,8 +219,39 @@ public final class ScreenSoundTest {
         }
     }
 
-    /** Today's two read the same way. Ours hands its sound to a queue; the old one waits for its encoder itself. */
-    private static Encoder today(boolean ours, Take t, List<Stop> own, List<Stop> webcam) {
+    /** The webcam's SoundQueue as the microphone's thread sees it: it never waits, and holds half a minute. */
+    private static final class Line {
+        final ArrayDeque<byte[]> blocks = new ArrayDeque<>();
+        final ArrayDeque<Long> times = new ArrayDeque<>();
+        final Encoder to;
+        final SoundFeed feed;
+        int told;
+        Line(Encoder to, TakeClock clock) { this.to = to; feed = new SoundFeed(to, RATE, 1, clock); }
+
+        void put(byte[] pcm, int n, long at) {
+            if (told == 0 && (blocks.size() + 1) * 2048L > 30L * RATE) {       // it will not come back: that film goes on without sound
+                told++;
+                blocks.clear();
+                times.clear();
+            }
+            if (told > 0) return;
+            blocks.add(Arrays.copyOf(pcm, n));
+            times.add(at);
+            while (!blocks.isEmpty() && !to.full()) {
+                byte[] b = blocks.poll();
+                feed.feed(ByteBuffer.wrap(b), b.length, times.poll(), () -> true);
+            }
+        }
+    }
+
+    /** What became of the webcam's own sound in the last take. */
+    private static Line beside;
+
+    /**
+     * Today's two read the same way. Ours hands its sound to a queue; the old one waits for its encoder itself.
+     * @param waits the webcam's encoder is waited for on the microphone's thread, as it was before CAP-screensound
+     */
+    private static Encoder today(boolean ours, Take t, List<Stop> own, List<Stop> webcam, boolean waits) {
         Encoder film = new Encoder(ours ? List.of() : own, t.seconds), second = webcam == null ? null : new Encoder(webcam, t.seconds);
         SoundFeed feed = new SoundFeed(!ours ? film : new SoundFeed.Into() {
             @Override public ByteBuffer room() {
@@ -229,7 +260,8 @@ public final class ScreenSoundTest {
             }
             @Override public void give(int bytes, long atUs) { film.give(bytes, atUs); }
         }, RATE, 1, t.clock);
-        SoundFeed beside = second == null ? null : new SoundFeed(second, RATE, 1, t.clock);
+        SoundFeed then = second == null || !waits ? null : new SoundFeed(second, RATE, 1, t.clock);
+        beside = second == null || waits ? null : new Line(second, t.clock);
         feed.onLost(() -> {
             t.told++;
             return true;
@@ -241,7 +273,8 @@ public final class ScreenSoundTest {
             int n = t.read(pcm, pause && !ours ? 2048 : 4096, pause);
             if (n <= 0 || pause && !ours) continue;
             feed.feed(ByteBuffer.wrap(pcm), n, t.at, t::on);
-            if (beside != null) beside.feed(ByteBuffer.wrap(pcm), n, t.at, t::on);
+            if (then != null) then.feed(ByteBuffer.wrap(pcm), n, t.at, t::on);
+            if (beside != null) beside.put(pcm, n, t.at);
         }
         return film;
     }
@@ -266,7 +299,7 @@ public final class ScreenSoundTest {
 
     private static final class Seen {
         int clicks, lost, off, run, longest;
-        double worst, fewer;
+        double worst, fewer, made;
         String line;
     }
 
@@ -296,6 +329,7 @@ public final class ScreenSoundTest {
             n[k]++;
         }
         s.fewer = t.clock.at(t.over) / 1e6 - film.samples / (double) RATE;
+        s.made = film.made / (double) RATE;
         s.line = String.format(Locale.US, "%d of %d clicks lost, %d more than 20 ms off (at most %d one after the other); off by their time: first minute %.0f, middle %.0f, last %.0f ms, worst %.0f; "
                         + "by the samples counted: %.0f, %.0f, %.0f ms; %.2f s fewer samples than film; %.2f s of silence made up, %d holes; "
                         + "the microphone threw %.2f s away; told %d times",
@@ -308,7 +342,7 @@ public final class ScreenSoundTest {
         check(s.lost == 0 && Math.abs(s.worst) <= 20 && s.fewer < 0.25, what + ": " + s.line);
     }
 
-    private static void mustLose(String what, Seen s) { check(s.lost > 0 && s.fewer > 1, what + ", it MUST lose sound: " + s.line); }
+    private static void mustLose(String what, Seen s) { check(s.lost > 0 && s.fewer + s.made > 1, what + ", it MUST lose sound: " + s.line); }
 
     public static void main(String[] a) {
         int seconds = (a.length > 0 ? Integer.parseInt(a[0]) : 54) * 60;
@@ -331,22 +365,32 @@ public final class ScreenSoundTest {
             String who = ours ? "ours, " : "the old one, ";
             System.out.println("-- today, " + who.replace(", ", ""));
             t = new Take(seconds, store, none, 0);
-            whole(who + "a phone with nothing to do", look(t, today(ours, t, none, null)));
+            whole(who + "a phone with nothing to do", look(t, today(ours, t, none, null, false)));
             t = new Take(seconds, store, thread, 0);
-            whole(who + "a busy phone", look(t, today(ours, t, encoder, null)));
+            whole(who + "a busy phone", look(t, today(ours, t, encoder, null, false)));
             t = new Take(seconds, store, thread, 3);
-            whole(who + "a busy phone and three pauses", look(t, today(ours, t, encoder, null)));
+            whole(who + "a busy phone and three pauses", look(t, today(ours, t, encoder, null, false)));
             t = new Take(seconds, store, none, 0);
-            whole(who + "its own encoder stands still for 1.2 to 1.9 s", look(t, today(ours, t, slow, null)));
+            s = look(t, today(ours, t, slow, null, false));
+            if (ours) whole(who + "its own encoder stands still for 1.2 to 1.9 s", s);
+            else mustLose("STILL OPEN (its own encoder has no queue yet): " + who + "its own encoder stands still for 1.2 to 1.9 s", s);
             t = new Take(seconds, store, none, 0);
-            whole(who + "the webcam beside it, all well", look(t, today(ours, t, none, none)));
+            whole(who + "the webcam beside it, all well", look(t, today(ours, t, none, none, false)));
             t = new Take(seconds, store, none, 0);
-            whole(who + "the WEBCAM's encoder stands still for 1.2 to 1.9 s", look(t, today(ours, t, none, slow)));
+            whole(who + "the WEBCAM's encoder stands still for 1.2 to 1.9 s", look(t, today(ours, t, none, slow, false)));
+            check(beside.told == 0 && look(t, beside.to).lost == 0, "  and the webcam's own sound is whole too");
             t = new Take(seconds, store, none, 0);
-            whole(who + "the WEBCAM's encoder stands still for 2.5 to 4 s", look(t, today(ours, t, none, slower)));
+            whole(who + "the WEBCAM's encoder stands still for 2.5 to 4 s", look(t, today(ours, t, none, slower, false)));
+            check(beside.told == 0 && look(t, beside.to).lost == 0, "  and the webcam's own sound is whole too");
             t = new Take(seconds, store, none, 0);
-            t.countsThrown = false;
-            whole(who + "the WEBCAM's for 1.2 to 1.9 s, and Android does not count what was thrown away", look(t, today(ours, t, none, slow)));
+            whole(who + "the WEBCAM's encoder never comes back", look(t, today(ours, t, none, List.of(new Stop(BASE + 60 * S, 2L * seconds * S)), false)));
+            check(beside.told == 1 && beside.blocks.isEmpty() && beside.to.end < 65_000_000L, "  the webcam's sound ends there (" + beside.to.end / 1000 + " ms), told " + beside.told + " time, and nothing waits for it");
+            for (boolean counts : new boolean[]{true, false}) {
+                t = new Take(seconds, store, none, 0);
+                t.countsThrown = counts;
+                mustLose(who + "as it was, the microphone's thread waits for the WEBCAM's encoder (1.2 to 1.9 s; Android " + (counts ? "counts" : "does not count") + " what it threw away)",
+                        look(t, today(ours, t, none, slow, true)));
+            }
         }
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

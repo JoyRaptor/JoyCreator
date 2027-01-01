@@ -362,6 +362,59 @@ public final class TakeTimesTest {
         check(t.k.told == 1, "the end of a take that did not get in is told too (" + t.k.told + ")");
     }
 
+    /** CAP-screensound: the queue runs over; the encoder breaks; another film's encoder stands still beside this one. */
+    static void runsOver() throws Exception {
+        Talk t = new Talk(new Kept(0, 500));
+        for (int i = 0; i < 40; i++) {
+            t.q.put(second(i), 96_000, t.k.began + i * S);
+            if (i == 0) Thread.sleep(50);       // the first is in hand, and stays whole
+        }
+        check(t.k.told == 1 && t.q.lostMs() == 10_000, "40 s and no room: 10 s are lost, told once, counted (" + t.q.lostMs() + " ms, told " + t.k.told + ")");
+        t.q.over(() -> { });
+        check(t.q.done(10_000), "  the encoder takes again: all is handed over");
+        Kept k = t.k;
+        check(k.words == 30 * 48_000 && k.silence == 10 * 48_000, "  " + k.words / 48 + " ms of sound and " + k.silence / 48 + " ms of silence: as long as it was");
+        check(k.has(0, 1000) > 995 && k.has(1001, 10_999) == 0 && k.has(11_000, 40_000) > 28_990, "  it is the oldest that is gone, in its own place, though it is a hole of more than 5 s (" + k.has(1001, 10_999) + " ms of it there, " + k.has(11_000, 40_000) + " after it)");
+        check(k.offUs < 1000, "  and what follows is in step (" + k.offUs + " us)");
+
+        int[] broke = {0};
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundQueue q = new SoundQueue(new SoundFeed(new SoundFeed.Into() {
+            @Override public ByteBuffer room() { throw new IllegalStateException("broken"); }
+            @Override public void give(int bytes, long at) { }
+        }, 48000, 1, c), 48000, 1);
+        Thread mic = Thread.currentThread();
+        q.onBroke(e -> { if (Thread.currentThread() != mic) broke[0]++; });
+        q.start();
+        for (int i = 0; i < 5; i++) { q.put(second(i), 96_000, S + i * S); Thread.sleep(20); }
+        check(broke[0] == 1 && q.done(0) && q.waiting() == 0, "an encoder that breaks is told, once, not on the microphone's thread, and nothing waits for it (" + broke[0] + ")");
+
+        Talk screen = new Talk(new Kept(0, 0)), webcam = new Talk(new Kept(0, Long.MAX_VALUE));
+        long longest = 0;
+        for (int i = 0; i < 40; i++) {
+            long at = System.nanoTime();
+            screen.q.put(second(i), 96_000, screen.k.began + i * S);
+            webcam.q.put(second(i), 96_000, webcam.k.began + i * S);
+            longest = Math.max(longest, System.nanoTime() - at);
+            while (screen.q.waiting() > 0) Thread.sleep(1);
+        }
+        check(webcam.k.told == 1 && screen.k.told == 0, "the webcam's encoder never comes back: that is told once, and nothing of the screen's (" + webcam.k.told + ", " + screen.k.told + ")");
+        check(screen.k.words == 40 * 48_000 && screen.k.silence == 0 && screen.k.offUs < 1000, "  the screen's sound is whole and in step (" + screen.k.words / 48 + " of 40000 ms, " + screen.k.offUs + " us)");
+        check(longest < 200 * MS, "  and the microphone's thread waited for neither (" + longest / MS + " ms at most)");
+        screen.q.over(() -> { });
+        webcam.q.giveUp();
+        check(screen.q.done(2000) && webcam.q.done(0) && webcam.q.waiting() == 0, "  after Stop nothing is held");
+    }
+
+    /** The {@code i}th second of a take. */
+    static byte[] second(int i) {
+        byte[] pcm = new byte[96_000];
+        ByteBuffer to = ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int n = 0; n < 48_000; n++) to.putShort(n * 2, mark(i * 48_000L + n));
+        return pcm;
+    }
+
     static final int[] t_last = {0};
     // ── one 0 ──
 
@@ -467,6 +520,7 @@ public final class TakeTimesTest {
         feed();
         stalls();
         keeps();
+        runsOver();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

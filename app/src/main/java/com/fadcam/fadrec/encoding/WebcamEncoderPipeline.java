@@ -89,7 +89,13 @@ public class WebcamEncoderPipeline {
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
     private final TakeFile file = new TakeFile();
-    @Nullable private com.fadcam.media.SoundFeed feed;
+    /**
+     * CAP-screensound: this film's sound comes on the thread that reads the microphone for the SCREEN's film. Waiting there for
+     * this film's encoder cost the screen its sound, so it waits here.
+     */
+    @Nullable private volatile com.fadcam.media.SoundQueue sounds;
+    /** After Stop: how long what still waits may take to get into the film. */
+    private static final long LAST_MS = 3000;
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -359,6 +365,15 @@ public class WebcamEncoderPipeline {
         videoEncoder.start();
         if (enableAudio && audioEncoder != null) {
             audioEncoder.start();
+            com.fadcam.media.SoundQueue q = new com.fadcam.media.SoundQueue(
+                    new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, 1, clock.take()), audioSampleRate, 1);
+            q.onBroke(this::soundStopped);
+            q.onLost(() -> {        // half a minute and it took nothing: it will not come back. Not on this thread, it is the microphone's.
+                if (!isStopped) audioEncodingHandler.post(() -> soundStopped(new IllegalStateException("It takes no sound")));
+                return true;
+            });
+            q.start();
+            sounds = q;
         }
         isRecording = true;
         isStopped = false;
@@ -469,7 +484,7 @@ public class WebcamEncoderPipeline {
     /**
      * Feeds a copy of the screen pipeline's PCM into the webcam audio encoder
      * (Decision 4). Called synchronously from the screen audio loop's tap; the
-     * buffer is consumed before this returns.
+     * buffer is copied before this returns, and it never waits.
      */
     public void queueAudioData(ByteBuffer pcm, int size, long heardAt) {
         if (!enableAudio || audioEncoder == null || !isRecording || isStopped) {
@@ -480,12 +495,18 @@ public class WebcamEncoderPipeline {
             if (tell != null && tell.getAsBoolean()) soundListener = null;
             return;
         }
-        try {
-            if (feed == null) feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, 1, clock.take());
-            feed.feed(pcm, size, heardAt, () -> isRecording && !isStopped);
-        } catch (RuntimeException e) {
-            soundStopped(e);
-        }
+        com.fadcam.media.SoundQueue q = sounds;
+        if (q != null) q.put(pcm, size, heardAt);
+    }
+
+    /** What was heard before Stop gets into the film, {@link #LAST_MS} at most. The encoder is emptied meanwhile, or it takes nothing. */
+    private void lastSounds(long until) {
+        com.fadcam.media.SoundQueue q = sounds;
+        sounds = null;
+        if (q == null) return;
+        q.over(() -> { });
+        while (!soundBroke && !q.done(10) && android.os.SystemClock.elapsedRealtime() < until) drainAudioEncoder(false);
+        if (!q.done(0)) q.giveUp();
     }
 
     private void startAudioEncodingLoop() {
@@ -520,7 +541,7 @@ public class WebcamEncoderPipeline {
         }
     }
 
-    private void drainAudioEncoder(boolean endOfStream) {
+    private synchronized void drainAudioEncoder(boolean endOfStream) {
         if (soundBroke) return;
         try {
             drainSound(endOfStream);
@@ -592,11 +613,13 @@ public class WebcamEncoderPipeline {
             return;
         }
         FLog.d(TAG, "Stopping webcam recording");
+        long until = android.os.SystemClock.elapsedRealtime() + LAST_MS;
         isStopped = true;
         isRecording = false;
 
         drainVideoEncoder(true);
         if (enableAudio && audioEncoder != null) {
+            lastSounds(until);
             drainAudioEncoder(true);
             file.end(this::writeSound);
         }
@@ -605,6 +628,9 @@ public class WebcamEncoderPipeline {
     }
 
     public void release() {
+        com.fadcam.media.SoundQueue q = sounds;     // it was never stopped
+        sounds = null;
+        if (q != null) q.giveUp();
         if (videoEncodingThread != null) {
             videoEncodingThread.quitSafely();
             videoEncodingThread = null;

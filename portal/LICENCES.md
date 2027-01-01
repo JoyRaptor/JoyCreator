@@ -1,7 +1,8 @@
 # Libraries and their licences
 
 Checked on 25 December 2026 at crates.io, the projects' repositories and their documentation. Add a line here *before*
-adding a library. Only licences that fit GPL version 3.
+adding a library. Portal itself is under [its own license](LICENSE), so only
+licences that a closed program may use: no GPL and no AGPL.
 
 ## Used now
 
@@ -111,7 +112,7 @@ for the same reason and are as little built there; nothing else in either lock f
 | Question | Answer | Source |
 |---|---|---|
 | Version | 1.7.0. Version 1.0 came out in June 2026 | [crates.io](https://crates.io/crates/iroh) |
-| Licence | MIT or Apache-2.0, the relay program too. Both fit GPL 3 | crates.io, [relay](https://github.com/n0-computer/iroh/blob/main/iroh-relay/Cargo.toml) |
+| Licence | MIT or Apache-2.0, the relay program too. Both may be used here | crates.io, [relay](https://github.com/n0-computer/iroh/blob/main/iroh-relay/Cargo.toml) |
 | Windows | Tested by the project itself on Windows Server 2025, with **msvc only**. Nothing found about the gnu toolchain | [tests.yaml](https://github.com/n0-computer/iroh/blob/main/.github/workflows/tests.yaml) |
 | Android | Built by the project for 32- and 64-bit ARM, not run there; tests run on an Android emulator (x86_64). The ready-made Kotlin package does not include Android: it must be built from source. Android puts sockets to sleep in the background unless a foreground service runs | [ci.yml](https://github.com/n0-computer/iroh/blob/main/.github/workflows/ci.yml), [Kotlin page](https://docs.iroh.computer/languages/kotlin) |
 | What relays see | Not the content: it is encrypted between the devices. They see both devices' keys and internet addresses, who is paired with whom, and how many bytes. The company says its relays do not record this | [FAQ](https://docs.iroh.computer/about/faq) |

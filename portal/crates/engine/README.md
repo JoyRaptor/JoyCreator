@@ -273,4 +273,4 @@ Two machines, a real network, home discovery, any relay, a phone, sleep and wake
 
 ## Licences
 
-Added here: `qrcode` 0.14 and `getrandom` 0.2, both MIT OR Apache-2.0, which fit GPL-3.0.
+Added here: `qrcode` 0.14 and `getrandom` 0.2, both MIT OR Apache-2.0.

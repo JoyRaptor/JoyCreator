@@ -1,0 +1,42 @@
+# Joy Portal License
+
+Copyright © 2026-2027 JoyRaptor. All rights reserved.
+
+This license covers everything in this folder, `portal/`, from January 1, 2027 on. It does not cover the rest of this
+repository, which has its own license at the top. You can read this code. You may not copy it into anything else.
+
+## The app
+
+1. When you buy Joy Portal, or get it free from us or from a store we use, you may install it and use it on your own
+   devices for as long as you like.
+2. What you make with it is yours. You may sell it, and you owe us nothing for it.
+3. You may not sell, rent, share or give away the app, or copies of it, or changed versions of it.
+
+## The source code
+
+4. Where we show the source code, you may read it, to see for yourself what the app does with your files, screen,
+   microphone and network.
+5. You may publish what you find, including security problems, and quote the short pieces needed to explain it.
+6. You may not use the code in anything else, build or share your own version of the app from it, or sell it. What GitHub's
+   own terms let its users do on GitHub, such as viewing this page and making a copy there, gives no right beyond that.
+
+## Names and art
+
+7. Joy Portal, Joy Creator, JoyBrush and Joybot, their icons, characters and artwork belong to JoyRaptor. This license gives
+   no right to use them.
+
+## Parts made by others
+
+8. Some parts come from other makers under their own licenses. Those licenses apply to those parts, and nothing here limits
+   the rights they give you. They are listed in `LICENCES.md` and `ui/art/README.md`.
+
+## Earlier versions
+
+9. Versions of this folder published before January 1, 2027 were under the GNU General Public License v3. Whoever got
+   one of those keeps the rights it came with, for that version.
+
+## No promises we cannot keep
+
+10. The app comes as it is. As far as the law allows, we are not liable for damage from using it. Rights that the law gives
+    you as a buyer stay yours.
+11. If you break this license, your right to use the code and the app ends. What you made with it stays yours.

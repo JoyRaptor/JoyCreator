@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import com.fadcam.FLog;
-import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.faditor.ai.AiKey;
 import com.fadcam.ui.faditor.ai.AiService;
 import com.fadcam.ui.faditor.ai.joybot.AiProviders;
@@ -77,10 +76,13 @@ final class PortalBrain {
         if (key == null || key.equals(PREF_MODEL) || key.equals("ai_base_url")) tell();
     };
 
+    /** The app's own settings, where the chosen model lies. */
+    private SharedPreferences settings() { return app.getSharedPreferences("app_prefs", Context.MODE_PRIVATE); }
+
     PortalBrain(Context app, RustPortalEngine engine) {
         this.app = app;
         this.engine = engine;
-        SharedPreferencesManager.getInstance(app).sharedPreferences.registerOnSharedPreferenceChangeListener(chosen);
+        settings().registerOnSharedPreferenceChangeListener(chosen);
         app.getSharedPreferences("JoyAiSecrets", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(changed);
     }
 
@@ -138,7 +140,7 @@ final class PortalBrain {
     }
 
     private String model() {
-        return SharedPreferencesManager.getInstance(app).sharedPreferences.getString(PREF_MODEL, "openrouter/free");
+        return settings().getString(PREF_MODEL, "openrouter/free");
     }
 
     private boolean ready(String key) {

@@ -87,4 +87,5 @@ inherited is kept in [tasks/archive/fadcam-docs/](tasks/archive/fadcam-docs/READ
 
 Joy Creator grew out of **[FadCam](https://github.com/anonfaded/FadCam)** by anonfaded, and keeps its recorder at
 its core. Thank you. Like FadCam, Joy Creator is free software under the **GNU General Public License v3** — see
-[LICENSE](LICENSE). "Joy Creator" and "JoyBrush" are the owner's marks and are not covered by the code licence: see [TRADEMARK.md](TRADEMARK.md).
+[LICENSE](LICENSE), **except the folder [`portal/`](portal/)**: Joy Portal has a stricter licence of its own,
+[portal/LICENSE](portal/LICENSE). "Joy Creator" and "JoyBrush" are the owner's marks and are not covered by the code licence: see [TRADEMARK.md](TRADEMARK.md).

@@ -125,7 +125,7 @@ sleep and wake; Android storage and multicast permissions.
 
 ## Licences
 
-Portal is GPL-3.0; all of these may be used in it.
+Portal has its own license (`portal/LICENSE`); all of these may be used in it.
 
 | Crate | Licence |
 |---|---|

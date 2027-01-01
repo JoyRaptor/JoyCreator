@@ -51,11 +51,36 @@ public final class StateWalkPipPhotoTest {
     }
 
     /** The longest time {@code c} did not play while the project did, from when it first played on. */
-    private static long gap(Watch w, Clip c) {
+    private static long gap(Watch w, Clip c) { return gap(w, c, false); }
+
+    /** Each stop of the small film and each standstill of the playhead itself, longer than 250 ms: where, and how long. */
+    private static String stops(Watch w, Clip c) {
+        StringBuilder small = new StringBuilder(), film = new StringBuilder();
+        long off = -1, since = -1, clock = -1, last = -1;
+        boolean began = false;
+        for (Moment m : w.moments) {
+            if (!m.plays || m.clock < c.getOverlayStartMs() || m.clock >= TO - 200) continue;
+            boolean on = m.off.containsKey(c);
+            if (on) {
+                if (began && off >= 0 && m.wall - off > 250) small.append(m.clock).append(':').append(m.wall - off).append(' ');
+                began = true;
+                off = -1;
+            } else if (off < 0) off = m.wall;
+            if (m.clock != clock) {
+                if (since >= 0 && last - since > 250) film.append(clock).append(':').append(last - since).append(' ');
+                clock = m.clock;
+                since = m.wall;
+            }
+            last = m.wall;
+        }
+        return "stops of the small film, at:ms " + (small.length() == 0 ? "none" : small) + "; standstills of the playhead itself " + (film.length() == 0 ? "none" : film);
+    }
+
+    private static long gap(Watch w, Clip c, boolean all) {
         long longest = 0, since = -1;
         boolean began = false;
         for (Moment m : w.moments) {
-            boolean due = m.plays && !m.stands && m.clock >= c.getOverlayStartMs() && m.clock < TO - 200;
+            boolean due = m.plays && (all || !m.stands) && m.clock >= c.getOverlayStartMs() && m.clock < TO - 200;
             if (m.off.containsKey(c)) { began = true; since = -1; }
             else if (began && due) {
                 if (since < 0) since = m.wall;
@@ -136,6 +161,7 @@ public final class StateWalkPipPhotoTest {
                     StringBuilder at = new StringBuilder();
                     for (Sent s : w.sent) if (s.clip == c && s.wall > began + 1000 && s.clock < TO) { again++; at.append(s.clock).append(' '); }
                     long gap = gap(w, c);
+                    h.look.info("seams-" + as + ": " + stops(w, c) + "; by the former bar (300 ms, a standing playhead counted too): " + (gap(w, c, true) > 300 ? "RED, " : "green, ") + gap(w, c, true) + " ms");
                     h.look.info("seams-" + as + ": the longest stop " + gap + " ms; sent again " + again + " times after its first second, at " + at);
                     if (gap > 600) throw new AssertionError("it stood still for " + gap + " ms while the playhead moved");    // up to 400 ms ahead it runs on, and waits that long
                     if (again > 1) throw new AssertionError("it was sent again " + again + " times, at " + at);

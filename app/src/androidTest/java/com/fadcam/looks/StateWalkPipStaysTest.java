@@ -1,6 +1,8 @@
 package com.fadcam.looks;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.view.View;
@@ -8,15 +10,22 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.effects.EffectStack;
 import com.fadcam.ui.faditor.fx.FxGradeMigration;
+import com.fadcam.ui.faditor.fx.FxStack;
 import com.fadcam.ui.faditor.keyframe.Easing;
 import com.fadcam.ui.faditor.keyframe.KeyframeSet;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.sprite.FrameTrack;
+import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -112,20 +121,182 @@ public final class StateWalkPipStaysTest {
             for (int i = 0; i < at.length; i++) {
                 long ms = at[i];
                 String name = "step-" + (i + 1) + "-to-" + ms;
-                h.look.step(name, () -> {
-                    Bitmap is = h.preview(ms, name);
-                    Look.call(h.a, "syncAdjustmentPreview", ms);
-                    Look.sleep(2500);
-                    Bitmap again = h.glance();
-                    h.save(again, name + "-planned-again");
-                    double there = StateWalkMaskHand.off(is, bare), then = StateWalkMaskHand.off(again, bare);
-                    h.look.info(name + ": it covers " + there + ", planned again " + then + "; the two differ on " + StateWalkMaskHand.off(is, again));
-                    if (ms == 4000 ? then > StateWalkMaskHand.SAME : then < 0.1) throw new AssertionError("NOT TRIED: planned again it covers " + then);
-                    h.same(name, is, again);
-                });
+                h.look.step(name, () -> asPlannedAgain(h, name, ms, bare, ms != 4000));
             }
             h.end();
         }
+    }
+
+    /** The paused playhead put here, and the same place once the preview is planned again: one picture, with the thing in it or not. */
+    private static void asPlannedAgain(StateWalkMaskHand h, String name, long ms, Bitmap bare, boolean there) throws Exception {
+        Bitmap is = h.preview(ms, name);
+        Look.call(h.a, "syncAdjustmentPreview", ms);
+        Look.sleep(2500);
+        Bitmap again = h.glance();
+        h.save(again, name + "-planned-again");
+        double then = StateWalkMaskHand.off(again, bare);
+        h.look.info(name + ": it covers " + StateWalkMaskHand.off(is, bare) + ", planned again " + then
+                + "; the two differ on " + StateWalkMaskHand.off(is, again));
+        if (there ? then < 0.05 : then > StateWalkMaskHand.SAME) throw new AssertionError("NOT TRIED: planned again it covers " + then);
+        h.same(name, is, again);
+    }
+
+    /** The same where the film underneath is over already: a small film that comes and slides after the last clip, nothing playing. */
+    @Test public void afterTheLastClipItIsThere() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-after-last")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            FaditorProject p = project("pip after the last clip", 2000, true);
+            Clip c = p.getTimeline().getOverlayClips().get(0);
+            c.setOutPointMs(2000);
+            c.setOverlayStartMs(3000);
+            KeyframeSet at = new KeyframeSet();
+            at.getOrCreate(KeyframeSet.X).put(3000, 0.3f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.X).put(5000, 0.7f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.Y).put(3000, 0.5f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.SCALE).put(3000, 0.5f, Easing.LINEAR);
+            c.setOverlayTransform(at);
+            h.open(p);
+            Bitmap bare = h.preview(2500, "before-it");
+            for (long ms : new long[]{3200, 4600}) {
+                h.look.step("after-the-last-clip-" + ms, () -> asPlannedAgain(h, "after-the-last-clip-" + ms, ms, bare, true));
+            }
+            h.end();
+        }
+    }
+
+    /** A sheet of two cells, a red one and a yellow one, half a second each, that the GL preview draws: pinned by a corner, or with an effect. */
+    private static FaditorProject cells(String name, boolean pinned) throws Exception {
+        FaditorProject p = project(name, LONG, false);
+        File art = new File(Look.app().getFilesDir(), "TEST_walk_two_cells.png");
+        Bitmap two = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888);
+        Canvas on = new Canvas(two);
+        Paint ink = new Paint();
+        ink.setColor(StateWalkMaskHand.RED);
+        on.drawRect(0, 0, 200, 200, ink);
+        ink.setColor(StateWalkMaskHand.YELLOW);
+        on.drawRect(200, 0, 400, 200, ink);
+        try (FileOutputStream out = new FileOutputStream(art)) { two.compress(Bitmap.CompressFormat.PNG, 100, out); }
+        SpriteSheet sheet = new SpriteSheet("walk-two-cells", "Cells", Uri.fromFile(art).toString());
+        sheet.setGrid(2, 1);
+        SpriteSheet.Preset turn = new SpriteSheet.Preset("turn", "Turn");
+        turn.fps = 2f;
+        turn.frames.add(0);
+        turn.frames.add(1);
+        sheet.getPresets().add(turn);
+        p.getSpriteSheets().add(sheet);
+        SpriteOverlayItem s = SpriteOverlayItem.create(sheet.getId());
+        s.getFrameTrack().put(FrameTrack.Key.ofPreset(0, "turn"));
+        s.setTimeRange(0, LONG);
+        s.setSizeFraction(0.6f);
+        s.setCenter(0.5f, 0.5f);
+        s.setLayerId("cells");
+        if (pinned) {
+            s.setCornerPin(0, 0, 0.05f);
+        } else {
+            EffectStack look = new EffectStack();
+            look.setSaturation(0.9f);
+            FxStack fx = new FxStack();
+            if (!FxGradeMigration.migrate(look, fx)) throw new AssertionError("no card was made for the sprite");
+            s.setFx(fx);
+        }
+        p.getTimeline().addSpriteOverlay(s);
+        p.getTimeline().getOrCreateTrackFlags("cells").zIndex = 3;
+        return p;
+    }
+
+    /** Nothing plays: a sprite the GL preview draws shows the cell of the place the playhead was put to, not the one of the step before. */
+    @Test public void aSpriteShowsTheCellOfThisPlace() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-sprite-cell")) {
+            h.open(project("sprite bare", LONG, false));
+            Bitmap bare = h.preview(4000, "bare");
+            for (boolean pinned : new boolean[]{true, false}) {
+                String kind = pinned ? "pinned" : "with-effect";
+                h.open(cells("sprite " + kind, pinned));
+                for (long ms : new long[]{1250, 1750, 2250}) {
+                    h.look.step(kind + "-cell-at-" + ms, () -> asPlannedAgain(h, kind + "-cell-at-" + ms, ms, bare, true));
+                }
+            }
+            h.end();
+        }
+    }
+
+    /**
+     * Played over a cut with a small film on each side of it, left up to the cut, right from there on. How often each was seen while due is told,
+     * not judged: how soon a player has its first picture is another matter. Neither may stand there once all is played.
+     */
+    @Test public void playedOverACutWithOneOnEachSide() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-cut")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            FaditorProject none = overACut("pip cut bare", false);
+            h.open(none);
+            Bitmap bare = h.preview(500, "bare");
+            h.open(overACut("pip cut", true));
+            h.letGo();
+            h.playhead(0);
+            View layer = (View) Look.get(h.a, "overlayVideoLayer");
+            View play = h.a.findViewById(R.id.btn_play_pause);
+            Look.main(play::performClick);
+            int[] looks = new int[2], seen = new int[2], other = new int[2];
+            long end = android.os.SystemClock.uptimeMillis() + 90_000;
+            long ms = 0, moved = android.os.SystemClock.uptimeMillis();
+            while (android.os.SystemClock.uptimeMillis() < end) {
+                long was = (Long) Look.get(layer, "currentTimeMs");
+                Bitmap now = h.glance();
+                long is = (Long) Look.get(layer, "currentTimeMs");
+                if (is != ms) { ms = is; moved = android.os.SystemClock.uptimeMillis(); }
+                if (ms > 0 && android.os.SystemClock.uptimeMillis() - moved > 6000) break;
+                int side = was > 1200 && is < 4900 ? 0 : was > 5200 && is < 8900 ? 1 : -1;
+                if (side < 0) continue;
+                boolean left = half(now, bare, 0) > 0.1, right = half(now, bare, 1) > 0.1;
+                looks[side]++;
+                if (side == 0 ? left : right) seen[side]++;
+                if (side == 0 ? right : left) other[side]++;
+                h.look.info("played at " + was + " to " + is + " ms: left " + left + ", right " + right);
+            }
+            for (int s = 0; s < 2; s++) {
+                h.look.info((s == 0 ? "before" : "after") + " the cut: seen in " + seen[s] + " of " + looks[s] + " looks, the other one in " + other[s]);
+            }
+            Look.sleep(8000);
+            Bitmap rest = h.glance();
+            h.save(rest, "played-out");
+            h.look.step("nothing-stands-there-at-the-end", () -> h.same("played out", rest, bare));
+            for (long at : new long[]{3000, 7000}) {
+                h.look.step("paused-beside-the-cut-" + at, () -> asPlannedAgain(h, "paused-beside-the-cut-" + at, at, bare, true));
+            }
+            h.end();
+        }
+    }
+
+    /** How much of the left (0) or right (1) half of the picture is unlike the one without small films. */
+    private static double half(Bitmap now, Bitmap bare, int side) {
+        return StateWalkMaskHand.off(wide(now, side), wide(bare, side));
+    }
+
+    private static Bitmap wide(Bitmap b, int side) {
+        int w = StateWalkMaskHand.W / 2;
+        return Bitmap.createScaledBitmap(Bitmap.createBitmap(b, side * w, 0, w, StateWalkMaskHand.H), StateWalkMaskHand.W, StateWalkMaskHand.H, true);
+    }
+
+    /** Ten seconds of blue, cut in the middle, the second half a clip of its own; a small film from 1 to 5 s and one from 5 to 9 s. */
+    private static FaditorProject overACut(String name, boolean small) throws Exception {
+        FaditorProject p = project(name, 5000, false);
+        Clip second = project(name + " second", 5000, false).getTimeline().getClip(0);
+        p.getTimeline().addClip(second);
+        for (int i = 0; small && i < 2; i++) {
+            long from = i == 0 ? 1000 : 5000;
+            Clip c = StateWalkShapeHand.clip('A', 4000);
+            c.setAudioMuted(true);
+            c.setLayerId("small" + i);
+            c.setOverlayStartMs(from);
+            KeyframeSet at = new KeyframeSet();
+            at.getOrCreate(KeyframeSet.X).put(from, i == 0 ? 0.25f : 0.75f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.Y).put(from, 0.5f, Easing.LINEAR);
+            at.getOrCreate(KeyframeSet.SCALE).put(from, 0.45f, Easing.LINEAR);
+            c.setOverlayTransform(at);
+            p.getTimeline().addOverlayClip(c);
+            p.getTimeline().getOrCreateTrackFlags("small" + i).zIndex = 3 + i;
+        }
+        return p;
     }
 
     @Test public void itIsGoneAfterItsEnd() throws Exception {

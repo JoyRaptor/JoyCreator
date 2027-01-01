@@ -120,7 +120,9 @@ public final class PressWaitsTest extends LeftAndBackCase {
         choose.setAccessible(true);
         java.io.File out = new java.io.File(rig.app.getFilesDir(), "avatar-emu/folder");
         out.mkdirs();
+        picker(true);           // the walk switches it off
         choose.invoke(null, rig.app, out, new StringBuilder());
+        picker(false);
         android.net.Uri tree = com.fadcam.joyfolder.android.JoyFolderHome.treeUri(rig.app);
         prefs.setCustomStorageUri(String.valueOf(tree));
         androidx.documentfile.provider.DocumentFile root = androidx.documentfile.provider.DocumentFile.fromTreeUri(rig.app, tree);
@@ -177,6 +179,43 @@ public final class PressWaitsTest extends LeftAndBackCase {
         } finally {
             prefs.setCustomStorageUri(null);
         }
+    }
+
+    /** No picture came and the recorder is starting the take again by itself; a press from outside waits too. One Stop means both. */
+    @Test public void r_stopWhileTheRecorderStartsAgainByItself() throws Exception {
+        begin();
+        Object work = work();
+        com.fadcam.media.FileLine line = (com.fadcam.media.FileLine) field(field(field(work, "glRecordingPipeline"), "mediaMuxer"), "line");
+        line.then(() -> SystemClock.sleep(10_000));
+        long stopped = SystemClock.elapsedRealtime();
+        java.lang.reflect.Method again = work.getClass().getDeclaredMethod("beginAgain", boolean.class);
+        again.setAccessible(true);
+        main(() -> again.invoke(work, true));
+        until("the take is over", 10_000, () -> !prefs.isRecordingInProgress());
+        java.io.File first = only();
+        before.add(first);
+        mine.add(first);
+        shell("input keyevent 3");
+        while (SystemClock.elapsedRealtime() - stopped < 2500) sleep(10);
+        ask(false);
+        sleep(800);
+        boolean waited = com.fadcam.services.RecordingService.takeWaits();
+        rig.app.startService(new android.content.Intent(rig.app, com.fadcam.services.RecordingService.class).setAction(com.fadcam.Constants.INTENT_ACTION_STOP_RECORDING));
+        while (SystemClock.elapsedRealtime() - stopped < 26_000 && fresh().isEmpty()) sleep(50);
+        long after = SystemClock.elapsedRealtime() - stopped;
+        boolean films = !fresh().isEmpty();
+        android.util.Log.i(TAG, "WAITS | the recorder starts again by itself | the press waited " + waited + " | " + (films ? "films " + after + " ms after the first take" : "does not film"));
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        if (films) {
+            sleep(3000);
+            end(0);
+            sleep(15_000);
+            mine.addAll(fresh());
+        }
+        assertTrue("no press waited", waited);
+        org.junit.Assert.assertFalse("it films after the Stop", films);
+        notFilming("after the Stop");
     }
 
     private static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {

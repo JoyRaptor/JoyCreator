@@ -1770,6 +1770,37 @@ messages! {
         /// The piece.
         bytes: Bytes<65552>,
     };
+
+    // ---- 0x0A00-0x0A02: the file explorer on another own device ----
+
+    /// The file explorer of an own device asks another: to look into its folders, or to fetch what is offered into
+    /// one. The words are JSON; whoever is asked works every path out itself. Since 1.25.
+    0x0A00 FilesAsk (Talk, Own, 60020) {
+        /// Made by the asker; the answer carries it.
+        req: Id,
+        /// What is asked.
+        bytes: Bytes<60000>,
+    } where |m| !m.bytes.as_slice().is_empty();
+
+    /// A piece of the answer in words. Since 1.25.
+    0x0A01 FilesSaid (Talk, Own, 60021) {
+        /// The ask.
+        req: Id,
+        /// 0 more comes, 1 that was all, 2 no, and why.
+        end: u8,
+        /// The words.
+        bytes: Bytes<60000>,
+    } where |m| m.end <= 2;
+
+    /// A piece of the answer in bytes of a file or a small picture. Since 1.25.
+    0x0A02 FilesBytes (Files, Own, 60021) {
+        /// The ask.
+        req: Id,
+        /// 0 more comes, 1 that was all.
+        end: u8,
+        /// The bytes.
+        bytes: Bytes<60000>,
+    } where |m| m.end <= 1;
 }
 
 impl Kind {
@@ -1797,6 +1828,7 @@ impl Kind {
             Kind::FoldersHere | Kind::FolderWish => 24,
             Kind::Bar | Kind::BarWatch | Kind::BarNow | Kind::BarIcon | Kind::BarSaid => 18,
             Kind::PadIs => 11,
+            Kind::FilesAsk | Kind::FilesSaid | Kind::FilesBytes => 25,
             Kind::PadWhole | Kind::BrushAsk | Kind::BrushSaid | Kind::BrushPicture => 25,
             Kind::AppsAsk | Kind::Apps => 12,
             Kind::KeyListen | Kind::KeyListenStop | Kind::KeyHeard => 13,

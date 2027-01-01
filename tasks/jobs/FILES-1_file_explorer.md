@@ -426,10 +426,29 @@ two folders are on different drives), no network share, no memory card, no file 
 - *Open:* a thing deleted in the Joy Creator folder from the explorer goes into this bin, not into Joy Creator's own
   Trash. It comes back from here, but there are two places to look.
 
+## Piece 8 (12-31): another of his own devices
+Branch `claude/files-far`, contract 1.25 (0x0A00 to 0x0A02). Asked for by the owner in the designer's chat: carry a file with
+one thumb from a folder, through the tree, into a folder of another computer.
+- `device: "<id>"` on `files_home`, `files_list`, `files_folders`, `files_kinds`, `files_preview`, `files_preview_drop`. `can` of
+  another device is `["copy"]` or empty. Everything else there is refused.
+- `files_put {from, to: {device, path}, how: copy|move}` answers `{job, how}`; `files_job` carries `to: {device, path}`.
+- The device that gets the files fetches them itself (`crates/explore/src/far.rs`, `crates/engine/src/filesfar.rs`) through the
+  same copying as at home: numbers, reading back, diary, undo. Nothing is pushed into it.
+- A move: the original is read again, compared with the SHA-256 of what was read back over there, and then goes into the bin here.
+- One `files_undo`: first the originals come back, only then what is over there goes into the bin there. If an original cannot
+  come back, or the other device is away, nothing over there is touched.
+- A cut is waited out for ten minutes and goes on where it was. When either program is started anew the job ends: no half file,
+  every original in its place, and it has to be put again.
+Proof: `crates/explore/tests/far.rs` (8), `crates/engine/tests/files_far.rs` (5, two real engines on loopback, 90 MB with two cuts,
+a right taken back in the middle, a restart in the middle), six guards broken on purpose: five caught, the sixth (`..`) is
+refused a second time by the disk layer.
+Not tried: two real devices, a real Wi-Fi, a third device that asks for another's offer (one line checks it, no test).
+Not built: fetching from another device into a folder here with `files_put`; the older "fetch" still does that.
+
 ## What is not proven
 On a real phone: nothing of the phone's own files (permission, small pictures, opening, the bin, memory cards). On a PC: sticks,
 shares of other computers and files that lie only in the cloud were not tried by hand. Not built: moving previews, sound waves,
-fonts as ABC, opening our own files in their room, searching or moving across devices, the chooser in the other rooms,
+fonts as ABC, opening our own files in their room, searching across devices, the chooser in the other rooms,
 and the smaller version for the store should Google refuse full access.
 
 ## Specs, handoffs and evidence

@@ -565,6 +565,36 @@ service's own affair (`crates/lockscreen`): the two keys swapped, a fresh 32 byt
 shows. Portal only carries: whatever is typed is sealed between the device and the service, and neither Portal nor
 anyone on the way can read it. A computer with no such service answers every step with "none" and nothing else happens.
 
+### The file explorer on another own device (since 1.25; 0x0A00 to 0x0A02, kept to 0x0A0F)
+
+| Number | Name | Lane | Needs | Max | Fields and limits |
+|---|---|---|---|---|---|
+| 0x0A00 | FilesAsk | Talk | own device | 60020 | req id · bytes bytes ≤ 60000. At least 1 byte. What is asked, in JSON |
+| 0x0A01 | FilesSaid | Talk | own device | 60021 | req id · end 1 · bytes bytes ≤ 60000. A piece of the answer in words. end: 0 more comes, 1 that was all, 2 no, and why |
+| 0x0A02 | FilesBytes | Files | own device | 60021 | req id · end 1 · bytes bytes ≤ 60000. A piece of the answer in bytes. end: 0 more comes, 1 that was all |
+
+These, and only these, can name a place on another device, and only between two devices that are each other's own. "No
+message can name a place" stays for folders kept the same. Who is asked works every path out itself, inside the folders
+and drives its own explorer shows, with the refusals it has at home: no way up, no link, no system folder, nothing of
+Portal's own. What can be asked (`do`), and nothing else:
+
+- `look`: `files_home`, `files_list`, `files_folders`, `files_kinds` as its own page gets them. `picture`,
+  `picture_bytes`: a small picture of a file, as its own page gets it.
+- `put {offer, count, to}`: come for these things and copy them into that folder. Answers `{job}` at once. **Nothing is
+  pushed**: the device asked comes for them with `things {offer, i, rel, each}` and `bytes {offer, i, rel, from}` (at
+  most 4 MiB each), which the offering device answers for that offer, that device, and those things only. It writes
+  beside the place, reads the copy back, and gives it its name when it is whole. A taken name gets a number.
+- `done {offer}`, then `report {offer}` the other way: what was done, with the size and SHA-256 of every file as read
+  back. In a move the offering device reads each original again, compares, and only then puts it into its own bin.
+  What changed meanwhile, or did not go whole, stays.
+- `going {job}`: whether that job still runs. `undo {job}`: what that job put there goes into the bin there, each thing
+  only if it is as it was put. Only for the device whose job it was.
+
+Nothing in this list deletes, renames, moves or opens anything on the device asked. After a cut the fetching goes on
+where it was, for up to ten minutes; then it ends, its half file is removed, and every original is where it was. When
+either of the two stops being the other's own device it ends at the next piece. A device asks at most 16 at a time; one
+more is answered "busy".
+
 ### Kept free
 
 0x0500 to 0x05FF phone's clipboard and power · 0x0600 to 0x06FF links into art programs

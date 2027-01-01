@@ -116,7 +116,7 @@ fn around(inner: &Inner) -> Around {
     around
 }
 
-fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
+pub(crate) fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
     let (now, about) = (folders(inner), around(inner));
     let mut slot = lock(&inner.explorer);
     if let Some((told, was, explore)) = &mut slot.0 {
@@ -155,6 +155,17 @@ fn explorer(inner: &Arc<Inner>) -> Arc<Explore> {
 
 pub(crate) fn ticket(inner: &Inner, paths: Vec<PathBuf>) -> Option<String> {
     lock(&inner.explorer).0.as_ref().map(|(_, _, explore)| explore.ticket(paths))
+}
+
+/// A device was removed: nothing of its pictures stays here.
+pub(crate) fn forget_pictures(inner: &Inner) {
+    match &lock(&inner.explorer).0 {
+        Some((_, _, explore)) => explore.forget_pictures(),
+        // Not looked at since the start: then they are still in the folder.
+        None => {
+            let _ = std::fs::remove_file(inner.data_dir.join(OF));
+        }
+    }
 }
 
 /// He chose or took away a folder.
@@ -210,6 +221,9 @@ fn reaches(inner: &Inner, args: &Value, answer: &mut Value) {
 pub(crate) fn command(inner: &Arc<Inner>, cmd: &str, args: &Value) -> Option<Result<Value, String>> {
     if !cmd.starts_with("files_") {
         return None;
+    }
+    if let Some(answer) = crate::filesfar::command(inner, cmd, args) {
+        return Some(answer);
     }
     let mut answer = explorer(inner).command(cmd, args)?;
     if let (true, Ok(answer)) = (cmd.starts_with("files_bin"), &mut answer) {

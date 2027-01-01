@@ -550,5 +550,8 @@ pub fn all() -> Vec<Message> {
         FolderWish { id: req, who: THEM, want: 2, n: 5, by: me }.into(),
         LockTalk { what: 3, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
         LockPiece { bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
+        FilesAsk { req, bytes: good(Bytes::new(*b"{}")) }.into(),
+        FilesSaid { req, end: 1, bytes: good(Bytes::new(*b"{}")) }.into(),
+        FilesBytes { req, end: 0, bytes: good(Bytes::new(vec![1, 2, 3])) }.into(),
     ]
 }

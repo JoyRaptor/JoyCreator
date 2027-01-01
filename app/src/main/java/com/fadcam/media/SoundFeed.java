@@ -38,6 +38,11 @@ public final class SoundFeed {
     @Nullable private BooleanSupplier lost;
     private boolean gaveUp;
     private long busy = BUSY_MS;
+    private final SoundTally tally = new SoundTally();
+    /** The moment up to which everything is given, on {@code System.nanoTime}; 0 = nothing yet. */
+    private long upTo;
+    /** An older phone's microphone is stopped in a pause, and throws its last moment away: nobody misses that. */
+    private static final long AT_A_PAUSE_US = 200_000L;
     private long end, last = -1;        // the sound begins where the take does: Android's own reader puts a late one at 0
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
@@ -73,10 +78,22 @@ public final class SoundFeed {
     /** The time the last piece got; the end of the sound may not stand before it. */
     public long last() { return Math.max(0, last); }
 
+    /** What of the sound is not in the film. */
+    public SoundTally tally() { return tally; }
+
+    /** This sound will not be given at all. */
+    public void never(int bytes, long heardAt, boolean muted) {
+        long us = take.at(heardAt + us(bytes) * 1000) - take.at(heardAt);
+        if (muted) tally.there(us); else tally.missing(us);
+    }
+
     private long us(long bytes) { return bytes / frame * 1_000_000L / rate; }
 
     /** @param on false: the recorder is stopping, or pausing */
-    public void feed(@NonNull ByteBuffer pcm, int size, long heardAt, @NonNull BooleanSupplier on) {
+    public void feed(@NonNull ByteBuffer pcm, int size, long heardAt, @NonNull BooleanSupplier on) { feed(pcm, size, heardAt, false, false, on); }
+
+    /** @param muted silence, as the person wants it; @param gone silence in place of sound that was lost on its way here */
+    public void feed(@NonNull ByteBuffer pcm, int size, long heardAt, boolean muted, boolean gone, @NonNull BooleanSupplier on) {
         int offset = 0;
         while (offset < size && on.getAsBoolean()) {
             long heard = heardAt + (long) (offset / frame) * 1_000_000_000L / rate, from = take.nextIn(heard);
@@ -90,15 +107,24 @@ public final class SoundFeed {
                 gaveUp = false;
                 FLog.w(TAG, "The sound from " + end / 1000 + " to " + at / 1000 + " ms is lost: " + (hole <= MOST_US ? "silence stands in for it" : "the film has a hole there"));
             }
-            if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) {
-                if (on.getAsBoolean()) lost(size - offset);
-                return;
+            long missed = hole <= HOLE_US || upTo == 0 || muted ? 0 : (heard - upTo) / 1000 - hole > 1000 ? hole - AT_A_PAUSE_US : hole;
+            if (hole > HOLE_US && hole <= MOST_US) {
+                long before = end;
+                boolean all = silence(hole, on);
+                tally.missing(Math.min(missed, end - before + HOLE_US));
+                if (!all) {
+                    if (on.getAsBoolean()) lost(size - offset, muted);
+                    return;
+                }
+                missed = 0;
             }
             ByteBuffer room = wait(on);
             if (room == null) {
-                if (on.getAsBoolean()) lost(size - offset);
+                if (on.getAsBoolean()) lost(size - offset, muted);
                 return;
             }
+            tally.missing(missed);
+            tally.owed(0);
             int n = Math.min(size - offset, room.remaining());
             n -= n % frame;
             long out = take.nextOut(heard);     // a piece a pause begins in is cut there, or all that follows it is late
@@ -107,11 +133,14 @@ public final class SoundFeed {
             piece.limit(offset + n).position(offset);
             room.put(piece);
             give(n, at);
+            upTo = heard + us(n) * 1000;
+            if (gone && !muted) tally.missing(us(n)); else tally.there(us(n));
             offset += n;
         }
     }
 
-    private void lost(int bytes) {
+    private void lost(int bytes, boolean muted) {
+        if (!muted) tally.owed(us(bytes));
         FLog.w(TAG, "The sound encoder takes nothing: " + bytes + " bytes lost");
         gaveUp = true;
         if (lost != null && lost.getAsBoolean()) lost = null;
@@ -126,6 +155,7 @@ public final class SoundFeed {
             n -= n % frame;
             for (int i = 0; i < n; i++) room.put((byte) 0);
             give(n, end);
+            if (upTo != 0) upTo += us(n) * 1000;
             left -= n;
         }
         return true;

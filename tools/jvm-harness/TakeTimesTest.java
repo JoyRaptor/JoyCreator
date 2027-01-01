@@ -274,9 +274,10 @@ public final class TakeTimesTest {
     static final class Talk {
         final Kept k;
         final SoundQueue q;
+        final SoundFeed feed;
         Talk(Kept k) {
             this.k = k;
-            q = new SoundQueue(new SoundFeed(k, 48000, 1, k.clock), 48000, 1);
+            q = new SoundQueue(feed = new SoundFeed(k, 48000, 1, k.clock), 48000, 1);
             q.onLost(() -> { k.told++; return true; });
             q.start();
             k.began = System.nanoTime();
@@ -360,6 +361,117 @@ public final class TakeTimesTest {
         t.q.over(() -> { });
         t.q.giveUp();
         check(t.k.told == 1, "the end of a take that did not get in is told too (" + t.k.told + ")");
+    }
+
+    /** CAP-screensound: the queue runs over; the encoder breaks; another film's encoder stands still beside this one. */
+    static void runsOver() throws Exception {
+        Talk t = new Talk(new Kept(0, 500));
+        for (int i = 0; i < 40; i++) {
+            t.q.put(second(i), 96_000, t.k.began + i * S);
+            if (i == 0) Thread.sleep(50);       // the first is in hand, and stays whole
+        }
+        check(t.k.told == 1 && t.q.lostMs() == 10_000, "40 s and no room: 10 s are lost, told once, counted (" + t.q.lostMs() + " ms, told " + t.k.told + ")");
+        t.q.over(() -> { });
+        check(t.q.done(10_000), "  the encoder takes again: all is handed over");
+        Kept k = t.k;
+        check(k.words == 30 * 48_000 && k.silence == 10 * 48_000, "  " + k.words / 48 + " ms of sound and " + k.silence / 48 + " ms of silence: as long as it was");
+        check(k.has(0, 1000) > 995 && k.has(1001, 10_999) == 0 && k.has(11_000, 40_000) > 28_990, "  it is the oldest that is gone, in its own place, though it is a hole of more than 5 s (" + k.has(1001, 10_999) + " ms of it there, " + k.has(11_000, 40_000) + " after it)");
+        check(k.offUs < 1000, "  and what follows is in step (" + k.offUs + " us)");
+        check(says(t.feed).equals("10 s"), "  and after Stop it is said: " + says(t.feed));
+
+        int[] broke = {0};
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundQueue q = new SoundQueue(new SoundFeed(new SoundFeed.Into() {
+            @Override public ByteBuffer room() { throw new IllegalStateException("broken"); }
+            @Override public void give(int bytes, long at) { }
+        }, 48000, 1, c), 48000, 1);
+        Thread mic = Thread.currentThread();
+        q.onBroke(e -> { if (Thread.currentThread() != mic) broke[0]++; });
+        q.start();
+        for (int i = 0; i < 5; i++) { q.put(second(i), 96_000, S + i * S); Thread.sleep(20); }
+        check(broke[0] == 1 && q.done(0) && q.waiting() == 0, "an encoder that breaks is told, once, not on the microphone's thread, and nothing waits for it (" + broke[0] + ")");
+
+        Talk screen = new Talk(new Kept(0, 0)), webcam = new Talk(new Kept(0, Long.MAX_VALUE));
+        long longest = 0;
+        for (int i = 0; i < 40; i++) {
+            long at = System.nanoTime();
+            screen.q.put(second(i), 96_000, screen.k.began + i * S);
+            webcam.q.put(second(i), 96_000, webcam.k.began + i * S);
+            longest = Math.max(longest, System.nanoTime() - at);
+            while (screen.q.waiting() > 0) Thread.sleep(1);
+        }
+        check(webcam.k.told == 1 && screen.k.told == 0, "the webcam's encoder never comes back: that is told once, and nothing of the screen's (" + webcam.k.told + ", " + screen.k.told + ")");
+        check(screen.k.words == 40 * 48_000 && screen.k.silence == 0 && screen.k.offUs < 1000, "  the screen's sound is whole and in step (" + screen.k.words / 48 + " of 40000 ms, " + screen.k.offUs + " us)");
+        check(longest < 200 * MS, "  and the microphone's thread waited for neither (" + longest / MS + " ms at most)");
+        screen.q.over(() -> { });
+        webcam.q.giveUp();
+        check(says(screen.feed).equals("nothing") && says(webcam.feed).equals("almost no sound"), "  of the screen's sound nothing is said, and the webcam's had none (" + says(screen.feed) + ", " + says(webcam.feed) + ")");
+        check(screen.q.done(2000) && webcam.q.done(0) && webcam.q.waiting() == 0, "  after Stop nothing is held");
+    }
+
+    /** What a person is told after Stop. */
+    static String says(SoundFeed f) { return says(f.tally()); }
+
+    static String says(SoundTally t) {
+        switch (t.what()) {
+            case SoundTally.SECONDS: return t.number() + " s";
+            case SoundTally.MINUTES: return t.number() + " min";
+            case SoundTally.ALMOST_ALL: return "almost no sound";
+            default: return "nothing";
+        }
+    }
+
+    /** Of {@code all} seconds so many are missing. */
+    static String gone(double missing, double all) {
+        SoundTally t = new SoundTally();
+        t.missing((long) (missing * 1e6));
+        t.there((long) ((all - missing) * 1e6));
+        return says(t);
+    }
+
+    static void sentence() {
+        String s = "";
+        for (double x : new double[]{0, 0.4, 0.5, 0.6, 1.4, 1.6, 59, 59.6, 61, 89, 90, 150}) s += gone(x, 3600) + ", ";
+        check(s.equals("nothing, nothing, nothing, 1 s, 1 s, 2 s, 59 s, 1 min, 1 min, 1 min, 2 min, 3 min, "), "missing 0, 0.4, 0.5, 0.6, 1.4, 1.6, 59, 59.6, 61, 89, 90 and 150 s: " + s);
+        check(gone(50, 100).equals("50 s") && gone(50.1, 100).equals("almost no sound") && gone(0.4, 0.5).equals("nothing"), "half is counted in seconds, more than half is almost no sound: " + gone(50, 100) + ", " + gone(50.1, 100));
+
+        check(say(0, 0, false, false).equals("nothing"), "an ordinary take: " + say(0, 0, false, false));
+        check(say(3000, 0, false, false).equals("3 s"), "3 s that the microphone threw away: " + say(3000, 0, false, false));
+        check(say(7000, 0, false, false).equals("7 s"), "7 s, which silence does not fill: " + say(7000, 0, false, false));
+        check(say(0, 20_000, false, false).equals("nothing"), "a pause of 20 s, and the microphone's last 100 ms before it: " + say(0, 20_000, false, false));
+        check(say(3000, 20_000, false, false).equals("3 s"), "a pause, and 3 s missing elsewhere: " + say(3000, 20_000, false, false));
+        check(say(0, 0, true, false).equals("nothing"), "muted for 50 of 60 s: " + say(0, 0, true, false));
+        check(say(3000, 0, true, false).equals("3 s"), "muted for 50 s, and 3 s missing of the rest: not almost all: " + say(3000, 0, true, false));
+        check(say(3000, 0, true, true).equals("nothing"), "3 s missing where it was muted: " + say(3000, 0, true, true));
+    }
+
+    /** A take of 60 s: 5 s in, {@code hole} ms are missing; {@code pause} ms at 8 s; muted from 10 s on, and then the hole may come there. */
+    static String say(long hole, long pause, boolean muted, boolean there) {
+        TakeClock c = new TakeClock();
+        c.start(S);
+        SoundFeed f = new SoundFeed(new Encoder(), 48000, 1, c);
+        long block = 2048 * S / 48000;
+        boolean paused = false, holed = false;
+        for (long at = S + 300 * MS; at < 61 * S + pause * MS; at += block) {
+            if (!holed && at > (there ? 20 : 6) * S) { at += hole * MS; holed = true; }
+            if (pause > 0 && !paused && at > 15 * S) {
+                c.pause(at + 100 * MS);
+                c.resume(at + (100 + pause) * MS);
+                at += (100 + pause) * MS;
+                paused = true;
+            }
+            f.feed(hum(2048), 4096, at, muted && at > 11 * S, false, () -> true);
+        }
+        return says(f);
+    }
+
+    /** The {@code i}th second of a take. */
+    static byte[] second(int i) {
+        byte[] pcm = new byte[96_000];
+        ByteBuffer to = ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int n = 0; n < 48_000; n++) to.putShort(n * 2, mark(i * 48_000L + n));
+        return pcm;
     }
 
     static final int[] t_last = {0};
@@ -467,6 +579,8 @@ public final class TakeTimesTest {
         feed();
         stalls();
         keeps();
+        runsOver();
+        sentence();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

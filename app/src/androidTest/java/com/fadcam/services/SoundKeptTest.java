@@ -57,7 +57,7 @@ public class SoundKeptTest {
         assertTrue("the take does not end", t.until(30, () -> !runs(camera)));
         SystemClock.sleep(4000);
         TakeTrouble.Piece p = only();
-        assertFalse("sound was lost: " + t.rig.heard(), t.heard("sound_has_gaps"));
+        assertFalse("sound was lost: " + t.rig.heard(), t.heard("sound_has_gaps") || t.heard("sound_missing_seconds") || t.heard("sound_almost_none"));
         assertTrue("LOST: " + p, p.soundTo > 11 && p.soundHole < 0.1);
     }
 
@@ -160,7 +160,8 @@ public class SoundKeptTest {
         assertTrue("it held the app's own thread for " + held + " ms", held < 6500);
         assertEquals("Android said the app is not responding", "", stuck.toString());
         assertTrue("LOST: " + p, p.pictures > 3 && p.sounds > 0 && p.soundTo > 3);
-        assertTrue("nobody was told: " + t.rig.heard(), t.heard("sound_has_gaps"));
+        assertTrue("nobody was told how much is missing: " + t.rig.heard(), t.heard("sound_missing_seconds") || t.heard("sound_almost_none"));
+        assertFalse("told in the take too: " + t.rig.heard(), t.heard("sound_has_gaps"));
         assertEquals("NONE", t.rig.prefs.getScreenRecordingState());
     }
 

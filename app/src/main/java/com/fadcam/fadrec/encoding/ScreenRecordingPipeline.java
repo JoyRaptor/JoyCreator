@@ -224,8 +224,11 @@ class ScreenRecordingPipeline implements ScreenFilm {
         }
     }
     private volatile boolean audioMuted = false;
+    /** CAP-sounddies: the sound's encoder broke. The film goes on without sound, and the person is told once. */
+    private volatile boolean soundBroke;
+    private final java.util.concurrent.atomic.AtomicBoolean soundSaid = new java.util.concurrent.atomic.AtomicBoolean();
     private final TakeFile file = new TakeFile();
-    @Nullable private com.fadcam.media.SoundFeed feed;
+    @Nullable private volatile com.fadcam.media.SoundFeed feed;
     /**
      * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
      * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
@@ -1171,12 +1174,21 @@ class ScreenRecordingPipeline implements ScreenFilm {
         }
     }
     
+    @Override @Nullable public com.fadcam.media.SoundTally soundTally() {
+        com.fadcam.media.SoundFeed f = feed;
+        return f == null ? null : f.tally();
+    }
+
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
         if (feed == null) {
             feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
-            feed.onLost(() -> { if (!audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps); return !audioMuted; });
         }
-        feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
+        try {
+            if (soundBroke) feed.never(size, heardAt, audioMuted);
+            else feed.feed(audioData, size, heardAt, audioMuted, false, () -> isRecording && !isStopped);
+        } catch (RuntimeException e) {
+            soundStopped(e);
+        }
 
         // Decision 4: tee the SAME PCM to the webcam pipeline. Reset the buffer's
         // position (the put() above advanced it) so the tap reads from the start.
@@ -1267,10 +1279,41 @@ class ScreenRecordingPipeline implements ScreenFilm {
         lastAudioSegmentBytes += info.size;
     }
 
+    /** On any of the sound's threads, or as the take ends. */
+    private void soundStopped(RuntimeException why) {
+        if (!soundBroke) FLog.e(TAG, "The sound's encoder broke: the film goes on without sound", why);
+        soundBroke = true;
+        file.lock.lock();
+        try {
+            if (mediaMuxer != null && !isStopped) tryStartMuxer();      // the pictures may have been waiting for it
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "The film did not begin", e);
+        } finally {
+            file.lock.unlock();
+        }
+        saySoundStopped();
+    }
+
+    /** Not while it is muted, and not when the take is over anyway. */
+    private void saySoundStopped() {
+        if (soundBroke && !audioMuted && !isStopped && soundSaid.compareAndSet(false, true)) {
+            com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.sound_stopped);
+        }
+    }
+
+    private void drainAudioEncoder(boolean endOfStream) {
+        if (soundBroke) return;
+        try {
+            drainSound(endOfStream);
+        } catch (RuntimeException e) {
+            soundStopped(e);
+        }
+    }
+
     /**
      * Drain audio encoder output
      */
-    private void drainAudioEncoder(boolean endOfStream) {
+    private void drainSound(boolean endOfStream) {
         if (endOfStream) {
             int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
             if (inputBufferIndex >= 0) {
@@ -1334,7 +1377,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
      */
     private void tryStartMuxer() {
         boolean videoReady = videoTrackIndex >= 0;
-        boolean audioReady = !enableAudio || audioTrackIndex >= 0;
+        boolean audioReady = !enableAudio || soundBroke || audioTrackIndex >= 0;
 
         if (!muxerStarted && videoReady && audioReady) {
             mediaMuxer.start();
@@ -1433,7 +1476,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
                 FLog.w(TAG, "Video format not cached; new segment will wait for format change");
             }
 
-            if (enableAudio && cachedAudioFormat != null) {
+            if (enableAudio && !soundBroke && cachedAudioFormat != null) {
                 try {
                     audioTrackIndex = mediaMuxer.addTrack(cachedAudioFormat);
                     FLog.d(TAG, "Added cached audio track to new muxer. index=" + audioTrackIndex);
@@ -1494,6 +1537,7 @@ class ScreenRecordingPipeline implements ScreenFilm {
         this.audioMuted = muted;
         com.fadcam.media.MicReader m = mic;
         if (m != null) m.muted = muted;
+        saySoundStopped();
     }
     
     /**

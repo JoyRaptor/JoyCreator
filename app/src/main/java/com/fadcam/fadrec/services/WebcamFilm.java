@@ -31,7 +31,7 @@ final class WebcamFilm {
     /** What it began with, and where it is now; those in between the film closes itself. */
     private final TakePlace first;
     private TakePlace now;
-    private boolean over;
+    private boolean asked, over;
 
     private WebcamFilm(Context context, ScreenFilm screen, WebcamEncoderPipeline film, TakePlace place) {
         this.context = context;
@@ -68,6 +68,11 @@ final class WebcamFilm {
             film = b.build();
             if (!FloatingWebcamService.attachRecordingSurface(film.getInputSurface())) throw new IllegalStateException("the webcam is not there");
             film.setWriteFailureListener(full);
+            film.setSoundStoppedListener(() -> {
+                if (p.isScreenRecordingMuted()) return false;
+                com.fadcam.media.RecorderSays.warn(c, com.fadcam.R.string.webcam_sound_stopped);
+                return true;
+            });
             film.startRecording();
             if (hears) screen.setAudioTap(film::queueAudioData);
             FloatingWebcamService.setOverlayLifecycleListener(closed::run);
@@ -92,7 +97,7 @@ final class WebcamFilm {
 
     /** The screen's film goes on in {@code next}: this one does too, beside it. If it cannot, one longer part is better than none. */
     synchronized void goOnBeside(@NonNull TakePlace next) {
-        if (over) return;
+        if (asked) return;
         TakePlace mine = next.beside(context, name(context, next));
         if (mine == null) return;
         // It changes over a little later, on a whole picture, and closes the file it is told to when that one is done.
@@ -100,12 +105,26 @@ final class WebcamFilm {
         now = mine;
     }
 
-    synchronized void finish() {
-        if (over) return;
-        over = true;
+    /** The first half of the end: nothing more is filmed. It does not wait, so the screen's film is ended meanwhile. */
+    synchronized void askToEnd() {
+        if (asked) return;
+        asked = true;
         screen.setAudioTap(null);
         FloatingWebcamService.setOverlayLifecycleListener(null);
         quietly(FloatingWebcamService::detachRecordingSurface);
+        quietly(film::askToEnd);
+    }
+
+    boolean lostItsSound() { return film.lostItsSound(); }
+
+    /** Android wants the recorder gone. While {@link #finish} holds the lock on another thread. */
+    void endBy(long elapsedRealtime) { film.endBy(elapsedRealtime); }
+
+    /** Waits for its last pictures (CAP-webcamtail), 3 s from {@link #askToEnd} at most, and closes it. */
+    synchronized void finish() {
+        if (over) return;
+        askToEnd();
+        over = true;
         quietly(film::stopRecording);
         first.close();
         now.close();

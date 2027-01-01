@@ -63,11 +63,13 @@ final class ScreenNotice {
 
     void show(@NonNull ScreenRecordingState state, long startedAt) { show(ID, film(state, startedAt)); }
 
-    void saved() {
+    /** @param missing what is to be said of sound that is not in it, or null */
+    void saved(@androidx.annotation.Nullable String missing) {
         Intent there = new Intent(service, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("navigate_to_tab", 1);
-        show(SAVED, plain(R.string.screen_recording_saved, R.string.screen_recording_tap_to_view)
-                .setContentIntent(PendingIntent.getActivity(service, 0, there, FLAGS))
+        NotificationCompat.Builder b = plain(R.string.screen_recording_saved, R.string.screen_recording_tap_to_view);
+        if (missing != null) b.setContentText(missing).setStyle(new NotificationCompat.BigTextStyle().bigText(missing));
+        show(SAVED, b.setContentIntent(PendingIntent.getActivity(service, 0, there, FLAGS))
                 .setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_STATUS).build());
     }
 

@@ -3008,6 +3008,8 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="record_no_room_to_start">No hay espacio suficiente en este teléfono para grabar. Libera algo de espacio e inténtalo otra vez.</string>
     <string name="record_stopped_low_space">El teléfono está casi lleno, así que la grabación se detuvo. Todo lo grabado hasta ahora está guardado.</string>
     <string name="record_saving">Guardando tu grabación</string>
+    <string name="record_next_waits">La próxima grabación empieza cuando se guarde esta.</string>
+    <string name="record_next_dark">No se está grabando. La pantalla se apagó mientras se guardaba tu última grabación.</string>
     <string name="record_stopped_write_problem">La grabación ya no se podía guardar, así que se detuvo. Todo lo grabado hasta ese momento se conserva.</string>
     <string name="faditor_m12_select_clip_first">Elige primero un clip de la pista principal</string>
     <string name="faditor_m12_select_object_first">Elige primero un objeto de una capa</string>

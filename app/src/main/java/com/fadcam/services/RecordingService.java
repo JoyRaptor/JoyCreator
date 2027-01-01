@@ -2,14 +2,18 @@ package com.fadcam.services;
 
 import android.Manifest;
 import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.app.Notification;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,6 +26,7 @@ import cc.joycreator.record.CameraWork;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
 import com.fadcam.media.OldRecorder;
 import com.fadcam.media.RecorderSays;
 
@@ -54,7 +59,7 @@ public class RecordingService extends Service {
         FLog.w("RecordingService", "the film is not closed after two minutes: the service no longer waits for it");
         closed();
     };
-    private final Runnable tooLate = this::dropNext;
+    private final Runnable tooLate = () -> dropNext(R.string.camera_resources_cooldown);
     @Nullable private CameraWork work;
     /** What is said while the last take's film is being closed; null when none is. Till then Android must not end the app. */
     @Nullable private volatile Notification closing;
@@ -64,6 +69,10 @@ public class RecordingService extends Service {
     private boolean going;
     /** A take asked for from outside the app while it waits to end. */
     @Nullable private Intent next;
+    /** One waits: nothing films yet, and a Stop from anywhere must still reach it. */
+    private static volatile boolean waits;
+    /** The phone was lit and open when it was asked for: locked since, nobody expects to be filmed. */
+    private boolean wasOpen;
     private int last;
 
     @Override public void onCreate() {
@@ -77,11 +86,16 @@ public class RecordingService extends Service {
         last = id;
         String what = asked == null ? null : asked.getAction();
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
-        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what)) forgetNext();
+        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) {
+            takeBack();             // the take that waits is meant; the film before it goes on closing
+            return START_STICKY;
+        }
         boolean unseen = take && closing != null && !onScreen();
         if (going || unseen || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
             if (!unseen || going) return afresh(asked, take);
             if (next == null) main.postDelayed(tooLate, WAITS_AT_MOST_MS);     // pressed twice it is still one take
+            wasOpen = open();
+            waits = true;
             next = asked;           // out of sight Android may not let another service begin: this one goes on when the film is closed
             answer();
             return START_STICKY;
@@ -120,6 +134,7 @@ public class RecordingService extends Service {
     void closed() {
         if (closing == null) return;
         forgetClosing();
+        if (wasOpen && !open()) dropNext(R.string.record_next_dark);
         Intent asked = next;
         forgetNext();
         if (asked != null && work != null) {
@@ -150,19 +165,40 @@ public class RecordingService extends Service {
 
     private void forgetNext() {
         next = null;
+        waits = false;
         main.removeCallbacks(tooLate);
     }
 
-    private void dropNext() {
+    private void dropNext(int why) {
         if (next == null) return;
+        takeBack();
+        RecorderSays.warn(this, why);
+    }
+
+    private void takeBack() {
         forgetNext();
-        RecorderSays.warn(this, R.string.camera_resources_cooldown);
+        sayClosing();
         sendBroadcast(new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED).putExtra(Constants.EXTRA_RECORDING_SUCCESS, false)
                 .setPackage(getPackageName()));         // the button that asked is told that nothing films
     }
 
-    private void sayClosing() {
+    /** What is said while the film closes; while a take waits for it, that too, with a Stop that takes it back. */
+    @Nullable private Notification notice() {
         Notification n = closing;
+        if (n == null || next == null) return n;
+        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder b = Notification.Builder.recoverBuilder(this, n).addAction(new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.stop_rounded), getString(R.string.button_stop), stop).build());
+        // Somebody who gave the notification other words keeps them.
+        if (SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(SharedPreferencesManager.getInstance(this).getNotificationPreset())) {
+            b.setContentText(getString(R.string.record_next_waits));
+        }
+        return b.build();
+    }
+
+    private void sayClosing() {
+        Notification n = notice();
         if (n != null && (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED)) NotificationManagerCompat.from(this).notify(NOTICE, n);
     }
@@ -186,7 +222,7 @@ public class RecordingService extends Service {
 
     /** Android ends an app that is asked for a take and never answers with a notification. */
     private void answer() {
-        Notification n = closing;
+        Notification n = notice();
         if (n == null) return;
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTICE, n, getForegroundServiceType());
@@ -194,6 +230,13 @@ public class RecordingService extends Service {
         } catch (RuntimeException e) {
             FLog.w("RecordingService", "Android would not take the notification", e);
         }
+    }
+
+    /** A take was asked for and begins when the last film is closed. */
+    public static boolean takeWaits() { return waits; }
+
+    private boolean open() {
+        return getSystemService(PowerManager.class).isInteractive() && !getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
     private static boolean onScreen() {

@@ -212,3 +212,11 @@ test('a folder of another device that is shown follows what happens there, and o
     assert.equal(await run({ call: () => Promise.reject(new Error('That is no longer there')) }), 1);
   })();
 });
+
+test('what he chose and is gone from this folder no longer counts, what he chose elsewhere does', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../windows/ui/explorer.js'), 'utf8'), body = src.slice(src.indexOf('    lost(d) {'), src.indexOf('    // The next ones come before'));
+  const lost = new Function('key', 'same', 'up', `return ({${body.trim()}}).lost`)(f => f.dev ? `${f.dev}|${f.path}` : f.path, (a, b) => a === b, p => p.replace(/\/[^/]*$/, ''));
+  const run = d => { const l = ['/a/gone', '/a/here', '/b/other'].map(p => ({ dev: 'pc', path: p })).concat({ path: '/a/mine' }); const p = { at: 'pc', path: '/a', folders: [], items: [{ dev: 'pc', path: '/a/here' }], picked: new Map(l.map(f => [f.dev ? `pc|${f.path}` : f.path, f])), only: new Set(), bar() {} }; lost.call(p, d); return [...p.picked.keys()]; };
+  assert.deepEqual(run({}), ['pc|/a/here', 'pc|/b/other', '/a/mine']);
+  assert.equal(run({ more: true }).length, 4, 'not all of the list is here'); assert.equal(run({ folders_more: true }).length, 4);
+});

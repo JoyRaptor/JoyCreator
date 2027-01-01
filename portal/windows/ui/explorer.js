@@ -255,7 +255,7 @@
           if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: [] });
         } else if (path) {
           const [d, t] = await Promise.all([this.call('files_list', { path, count }), this.call('files_folders', { path })]);
-          if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: this.own(d.folders), levels: t.levels, print: d.print }); this.under.set(path, t.folders);
+          if (turn !== this.turn) return; Object.assign(this, { items: this.own(d.items), more: d.more, after: d.after, folders: this.own(d.folders), levels: t.levels, print: d.print }); this.under.set(path, t.folders); this.lost(d);
         } else { const d = await this.call('files_home', { count }), top = this.touch ? await this.kids('') : []; if (turn !== this.turn) return; this.took(d, top); this.print = d.print; }
         this.tries = 0; this.draw(quiet); this.news(); if (at === 'here' && (this.trash || !path && !find)) this.swept();
       } catch (e) {
@@ -265,6 +265,8 @@
         if (at !== 'here' && !path && !this.air) { this.to('here'); this.host.redraw(); this.draw(); this.load(true); }   // a device that does not answer is not a page to stand on
       } finally { clearTimeout(slow); if (turn === this.turn) this.el.classList.remove('fx-slow'); }
     }
+    // What he chose in this folder and is no longer in it: only where the whole list is here, and never what he chose elsewhere.
+    lost(d) { if (d.more || d.folders_more || d.left_out) return; const there = new Set([...this.folders, ...this.items].map(key)); let n = 0; for (const [k, f] of this.picked) if ((f.dev || 'here') === this.at && same(up(f.path), this.path) && !there.has(k)) { this.picked.delete(k); this.only.delete(k); n++; } if (n) this.bar(); }
     // The next ones come before he reaches the end.
     nearly() { const p = this.pane; if (p && this.more && !this.busy && !this.trash && this.$grid.clientWidth && p.scrollHeight - p.scrollTop - p.clientHeight < 1200) this.further(); }
     async further() {

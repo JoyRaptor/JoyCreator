@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.compositor;
 
+import com.fadcam.ui.faditor.model.SpeedSpan;
+
 /**
  * STU-pipwaits: when a PLAYING picture-in-picture is sent to another place in its file, and when it waits.
  *
@@ -58,7 +60,7 @@ public final class PlayingSeek {
      */
     public long tick(long now, long want, long pos, boolean loading, boolean ended, long end, float speed) {
         boolean begins = lastAt == NEVER;
-        long step = want - lastWant, gone = begins ? 0 : Math.round((now - lastAt) * (double) speed);
+        long step = want - lastWant, gone = begins ? 0 : SpeedSpan.mediaRound(speed, now - lastAt);
         lastAt = now;
         lastWant = want;
         if (begins || step < -BACK_MS || step > gone + ON_MS) {
@@ -69,7 +71,7 @@ public final class PlayingSeek {
                 if (loading && !sending) sent(now, true);
                 return STAY;
             }
-            long to = want + Math.round(lead * (double) speed);
+            long to = want + SpeedSpan.mediaRound(speed, lead);
             sent(now, loading);
             return to < end ? to : want;
         }
@@ -88,7 +90,7 @@ public final class PlayingSeek {
         if (waits) waits = ahead > NEAR_MS;
         else if (ahead > stepMs) waits = true;
         if (-ahead <= stepMs || now < nextAt) return STAY;
-        long to = want + Math.round(lead * (double) speed);
+        long to = want + SpeedSpan.mediaRound(speed, lead);
         if (to >= end) return STAY;                 // it would be over by then: better late
         nextAt = now + took + rest;
         rest = Math.min(rest * 2, LONGEST_REST_MS);

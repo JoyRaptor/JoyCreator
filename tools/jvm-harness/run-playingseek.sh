@@ -9,6 +9,7 @@ OUT=tools/jvm-harness/out-playingseek
 rm -rf tools/jvm-harness/out-playingseek; mkdir -p "$OUT"
 
 javac -nowarn -encoding UTF-8 -d "$OUT" \
+  app/src/main/java/com/fadcam/ui/faditor/model/SpeedSpan.java \
   app/src/main/java/com/fadcam/ui/faditor/compositor/PlayingSeek.java \
   tools/jvm-harness/PlayingSeekTest.java || exit 1
 [ -f "$OUT/PlayingSeekTest.class" ] || { echo "no PlayingSeekTest class - the compile did not run"; exit 1; }

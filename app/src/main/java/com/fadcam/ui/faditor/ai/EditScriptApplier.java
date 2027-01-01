@@ -360,6 +360,7 @@ public class EditScriptApplier {
         if (endMs < host.getOutPointMs()) {
             pieces.add(cutPiece(host, endMs, host.getOutPointMs(), pieces.isEmpty()));
         }
+        tl.filmTakenOut(host.getId());
         tl.removeClip(index);
         for (int i = pieces.size() - 1; i >= 0; i--) tl.addClip(index, pieces.get(i));
         // The seam that sat after the clip now sits after its last piece; a new seam between

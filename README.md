@@ -85,6 +85,15 @@ inherited is kept in [tasks/archive/fadcam-docs/](tasks/archive/fadcam-docs/READ
 
 ## Credits and licence
 
-Joy Creator grew out of **[FadCam](https://github.com/anonfaded/FadCam)** by anonfaded, and keeps its recorder at
-its core. Thank you. Like FadCam, Joy Creator is free software under the **GNU General Public License v3** — see
-[LICENSE](LICENSE). "Joy Creator" and "JoyBrush" are the owner's marks and are not covered by the code licence: see [TRADEMARK.md](TRADEMARK.md).
+Copyright © 2026-2027 JoyRaptor, for everything in Joy Creator that is not FadCam's or another maker's.
+
+**Not open to copying:** the names, icons, characters, pictures and other artwork. All rights reserved; see
+[TRADEMARK.md](TRADEMARK.md).
+
+**The code of this version** still holds parts of **[FadCam](https://github.com/anonfaded/FadCam)** by anonfaded, where
+Joy Creator began. Thank you. FadCam is under the **GNU General Public License v3**, so this version's code is too: see
+[LICENSE](LICENSE). Anyone who passes on a changed version must keep these notices, publish their own code under the same
+licence, and use their own name, icons and artwork.
+
+**What comes next:** FadCam's parts are being replaced. When none is left, Joy Creator will have a licence of its own that
+does not allow reuse or resale.

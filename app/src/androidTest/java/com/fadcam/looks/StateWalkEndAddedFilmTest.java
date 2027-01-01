@@ -139,6 +139,8 @@ public final class StateWalkEndAddedFilmTest {
                     Look.main(() -> e.s.strip().selectLayerItemById(e.s.timeline().getOverlayClips().get(0).getId()));
                     Look.sleep(900);
                     h.tool("Delete");
+                    h.look.tap(h.look.want("Remove", 8000));   // it asks first
+                    Look.sleep(1500);
                     lasts("with the small video deleted", 2000);
                 });
             });

@@ -136,7 +136,7 @@ public final class StateWalkTitleEdgeTest {
         return size[0] - 2 * TextBoxRenderer.padEm() * px;
     }
 
-    private static String caretOff(StateWalkMaskHand h, TextOverlayItem o) {
+    static String caretOff(StateWalkMaskHand h, TextOverlayItem o) {
         String[] wrong = {null};
         Look.main(() -> {
             EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor");
@@ -156,50 +156,146 @@ public final class StateWalkTitleEdgeTest {
         return wrong[0];
     }
 
-    /** One letter typed into the middle of 5,000, in capitals: how long the editor over the title takes, without and with its drawn letters. */
-    @Test public void aLetterInALongTitle() throws Exception {
+    /** The editor that lies over a title, by itself: as it was before it measured the drawn letters ({@code drawn} false), or as it is. */
+    static final class Typing {
+        final EditText e = new EditText(Look.app());
+        final TextOverlayItem o;
+        final Object letters;
+        final Method follow;
+
+        Typing(TextOverlayItem o, boolean drawn) throws Exception {
+            this.o = o;
+            Class<?> kind = Class.forName("com.fadcam.ui.faditor.overlay.DrawnLetters");
+            java.lang.reflect.Constructor<?> make = kind.getDeclaredConstructor();
+            make.setAccessible(true);
+            follow = kind.getDeclaredMethod("follow", EditText.class, TextOverlayItem.class);
+            follow.setAccessible(true);
+            letters = drawn ? make.newInstance() : null;
+            e.setSingleLine(false);
+            e.setLayoutParams(new android.view.ViewGroup.LayoutParams(900, 1200));
+            e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 40);
+            if (drawn) e.setTransformationMethod((android.text.method.TransformationMethod) letters);
+            e.setText(o.getText());
+            stand();
+        }
+
+        /** As the drawer does it: the styled parts first, then the words, then the title is followed and laid out. */
+        void put(int from, int to, String words) throws Exception {
+            com.fadcam.ui.faditor.model.TextStyleResolver.adjustForEdit(o.getOrCreateStyleSpans(), from, to - from, words.length());
+            e.getText().replace(from, to, words);
+            o.setText(e.getText().toString());
+            stand();
+        }
+
+        void stand() throws Exception {
+            if (letters != null) follow.invoke(letters, e, o);
+            e.measure(android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(1200, android.view.View.MeasureSpec.EXACTLY));
+            e.layout(0, 0, 900, 1200);
+            e.getLayout().getPrimaryHorizontal(Math.min(e.length(), e.length() / 2 + 1));
+        }
+
+        /** Where the cursor stands at every letter, and the letters drawn: the same as in an editor opened anew on this title, or what is not. */
+        String unlikeNew() throws Exception {
+            Typing anew = new Typing(o.copyWithNewId("anew"), true);
+            if (!e.getLayout().getText().toString().equals(anew.e.getLayout().getText().toString())) return "its letters are " + e.getLayout().getText() + ", opened anew " + anew.e.getLayout().getText();
+            for (int i = 0; i <= e.length(); i++) {
+                float is = e.getLayout().getPrimaryHorizontal(i), should = anew.e.getLayout().getPrimaryHorizontal(i);
+                if (Math.abs(is - should) > 0.5f || e.getLayout().getLineForOffset(i) != anew.e.getLayout().getLineForOffset(i)) return "after letter " + i + " of \"" + e.getText() + "\" the cursor is at " + is + " in line " + e.getLayout().getLineForOffset(i) + ", opened anew at " + should + " in line " + anew.e.getLayout().getLineForOffset(i);
+            }
+            return null;
+        }
+    }
+
+    /** One font for all, or five beside each other. */
+    static TextOverlayItem styled(String words, String how, boolean five) {
+        TextOverlayItem o = title(words, "default", how);
+        if (!five) return o;
+        String[] fonts = {"serif", "mono_bold", null, null, "serif"};
+        for (int k = 0; k < 5; k++) {
+            com.fadcam.ui.faditor.model.StyleSpan s = new com.fadcam.ui.faditor.model.StyleSpan(words.length() * k / 5, words.length() * (k + 1) / 5);
+            s.fontFamily = fonts[k];
+            if (k == 2 || k == 4) s.bold = true;
+            if (k == 3) s.italic = true;
+            o.getOrCreateStyleSpans().add(s);
+        }
+        return o;
+    }
+
+    /** So many letters, with a line break after every 400 or none at all. */
+    private static String words(int n, boolean broken) {
         StringBuilder b = new StringBuilder();
-        while (b.length() < 5000) b.append(b.length() % 400 > 390 ? "\n" : WORDS + " ");
-        String words = b.substring(0, 5000);
-        TextOverlayItem o = title(words, "default", TextOverlayItem.CASE_ALL_CAPS);
-        double[] took = new double[2];
-        Class<?> kind = Class.forName("com.fadcam.ui.faditor.overlay.DrawnLetters");
-        java.lang.reflect.Constructor<?> make = kind.getDeclaredConstructor();
-        make.setAccessible(true);
-        Method follow = kind.getDeclaredMethod("follow", EditText.class, TextOverlayItem.class);
-        follow.setAccessible(true);
-        for (int round = 0; round < 2; round++) for (int as = 0; as < 2; as++) {
-            boolean drawn = as == 1;
-            List<Double> ms = new ArrayList<>();
-            Throwable[] wrong = {null};
-            Look.main(() -> {
-                try {
-                    EditText e = new EditText(Look.app());
-                    e.setSingleLine(false);
-                    e.setLayoutParams(new android.view.ViewGroup.LayoutParams(900, 1200));
-                    e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 40);
-                    Object letters = drawn ? make.newInstance() : null;
-                    if (drawn) e.setTransformationMethod((android.text.method.TransformationMethod) letters);
-                    e.setText(words);
-                    for (int i = -3; i < 30; i++) {
+        for (int line = 0; b.length() < n; ) {
+            b.append(WORDS).append(' ');
+            if (broken && b.length() - line >= 400) { b.append('\n'); line = b.length(); }
+        }
+        return b.substring(0, n);
+    }
+
+    interface Hand { void run() throws Exception; }
+
+    static void onMain(Hand h) {
+        Throwable[] wrong = {null};
+        Look.main(() -> { try { h.run(); } catch (Throwable t) { wrong[0] = t; } });
+        if (wrong[0] != null) throw new AssertionError(wrong[0]);
+    }
+
+    /**
+     * One letter typed into the middle of 50, 500 and 5,000, in capitals, in one font and in five: how long the editor over the title takes,
+     * as it was before it measured the drawn letters and as it is. Afterwards the cursor stands where it does in an editor opened anew.
+     * A frame's time, 16 ms, is all it may take more. Not so for 5,000 without one line break: Android lays out the whole line at each
+     * letter, so 50 ms there. That limit was set after the mended editor had been measured at 19.3 ms; the one before the mend took 221.
+     */
+    @Test public void aLetterInALongTitle() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        for (int[] is : new int[][]{{50, 1, 16}, {500, 1, 16}, {5000, 1, 16}, {5000, 0, 50}}) for (boolean five : new boolean[]{false, true}) {
+            int long_ = is[0];
+            String words = words(long_, is[1] == 1), name = long_ + (is[1] == 1 ? "" : " without a line break") + (five ? ", five fonts" : ", one font");
+            double[] took = new double[2];
+            for (int round = 0; round < 2; round++) for (int as = 0; as < 2; as++) {
+                boolean drawn = as == 1, last = drawn && round == 1;
+                List<Double> ms = new ArrayList<>();
+                String[] off = {null};
+                onMain(() -> {
+                    Typing t = new Typing(styled(words, TextOverlayItem.CASE_ALL_CAPS, five), drawn);
+                    for (int i = -3; i < 20; i++) {
                         long from = System.nanoTime();
-                        if (i > -3) e.getText().insert(2500, "a");
-                        o.setText(e.getText().toString());
-                        if (drawn) follow.invoke(letters, e, o);
-                        e.measure(android.view.View.MeasureSpec.makeMeasureSpec(900, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(1200, android.view.View.MeasureSpec.EXACTLY));
-                        e.layout(0, 0, 900, 1200);
-                        e.getLayout().getPrimaryHorizontal(2501);
+                        t.put(long_ / 2, long_ / 2, "a");
                         if (i >= 0) ms.add((System.nanoTime() - from) / 1e6);
                     }
-                    o.setText(words);
-                } catch (Throwable t) { wrong[0] = t; }
-            });
-            if (wrong[0] != null) throw new AssertionError(wrong[0]);
-            Collections.sort(ms);
-            took[as] = ms.get(ms.size() / 2);
-            android.util.Log.i("OwedLook", "INFO  title-edge: a letter in 5000, " + (drawn ? "with the drawn letters" : "as before") + ", round " + round + ": middle " + took[as] + " ms, longest " + ms.get(ms.size() - 1) + " ms of " + ms.size());
+                    if (last) off[0] = t.unlikeNew();
+                });
+                Collections.sort(ms);
+                took[as] = ms.get(ms.size() / 2);
+                android.util.Log.i("OwedLook", String.format(java.util.Locale.ROOT, "INFO  title-edge: a letter in %s, %s, round %d: middle %.1f ms, longest %.1f", name, drawn ? "as it is" : "before", round, took[as], ms.get(ms.size() - 1)));
+                if (off[0] != null) wrong.add(name + ": " + off[0]);
+            }
+            if (took[1] - took[0] > is[2]) wrong.add("a letter typed into " + name + " takes " + took[1] + " ms, before " + took[0]);
         }
-        if (took[1] - took[0] > 16) throw new AssertionError("a letter typed into 5000 takes " + took[1] + " ms, as before " + took[0]);
+        if (!wrong.isEmpty()) throw new AssertionError(String.join("; ", wrong));
+    }
+
+    /** Words that change without growing, each then put back as Undo does, and some that grow and shrink at the edge of a style. */
+    @Test public void changedWordsAreMeasuredAnew() throws Exception {
+        List<String> wrong = new ArrayList<>();
+        String words = "a mass and a ma\u00df iffy, will\nwide am";
+        Object[][] edits = {{0, 1, "\u00df"}, {15, 16, "s"}, {2, 4, "am"}, {5, 6, "S"}, {1, 2, "a"}, {12, 13, " "}, {6, 7, ""}, {7, 7, "W"}, {0, 0, "ij"}, {13, 14, "\n"}, {28, 29, " "}, {20, 27, "MMM mmm"}};
+        for (String how : new String[]{TextOverlayItem.CASE_NONE, TextOverlayItem.CASE_ALL_CAPS, TextOverlayItem.CASE_SMALL_CAPS, TextOverlayItem.CASE_CAPITALIZE_FIRST}) for (boolean five : new boolean[]{false, true}) onMain(() -> {
+            Typing t = new Typing(styled(words, how, five), true);
+            for (Object[] x : edits) {
+                int from = (Integer) x[0], to = (Integer) x[1];
+                String put = (String) x[2], had = t.o.getText().substring(from, to);
+                TextOverlayItem before = t.o.copyWithNewId("anew");
+                t.put(from, to, put);
+                String off = t.unlikeNew();
+                if (off != null) wrong.add(how + (five ? ", five fonts" : "") + ", \"" + had + "\" to \"" + put + "\": " + off);
+                t.put(from, from + put.length(), had);
+                t.o.setStyleSpans(before.getStyleSpans());      // Undo brings the styled parts back as they were
+                t.stand();
+                off = t.unlikeNew();
+                if (off != null) wrong.add(how + (five ? ", five fonts" : "") + ", \"" + put + "\" put back to \"" + had + "\": " + off);
+            }
+        });
+        if (!wrong.isEmpty()) throw new AssertionError(wrong.size() + ": " + String.join("; ", wrong));
     }
 
     @Test public void theCursorStandsOnTheDrawnLetters() throws Exception {

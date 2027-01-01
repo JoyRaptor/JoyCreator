@@ -123,7 +123,10 @@ public class Timeline {
 
     @NonNull public FilmMarks marks() { return marks; }
 
-    /** Every clip's speed, loop before its footage, and its footage's length on the timeline, as {@link #speedsOf} opened. */
+    /** A clip's own start dragged: what lies over it goes with its footage (STU-startdrag). */
+    @NonNull final transient StartDrag startDrag = new StartDrag();
+
+    /** Every clip's {@link #speedOf}, as {@link #speedsOf} opened. */
     private final transient Map<String, long[]> speedsWere = new LinkedHashMap<>();
     /** The bracket {@link #speedsWere} belongs to (kept once it closes: the ripple check asks the other answer then). */
     @Nullable
@@ -2545,6 +2548,7 @@ public class Timeline {
             structuralOwner = before;
             speedsOf = before;
             speedsWere.clear();
+            takenFrom.clear();
             for (Clip c : clips) speedsWere.put(c.getId(), speedOf(c));
             marks.open(this, before);
         }
@@ -2560,6 +2564,11 @@ public class Timeline {
      * <p>A map that never came from {@link #beginStructural()} (no bracket is open) is applied
      * directly — that is the standalone contract the harness and the AI paths rely on.</p>
      */
+    /** Within an open bracket: film was taken out of this clip, be it at its start or its end. That is a cut, not a trim ({@link CutPieces}). */
+    public void filmTakenOut(@NonNull String clipId) { takenFrom.add(clipId); }
+
+    private final java.util.Set<String> takenFrom = new java.util.HashSet<>();
+
     /** Whether a structural bracket is open now (an edit nested inside it defers to it). */
     public boolean hasOpenStructural() {
         return structuralOwner != null;
@@ -2578,7 +2587,9 @@ public class Timeline {
         structuralOwner = null;
         syncFilmKeys();
         AnchorShiftResult shift = applyAnchorShift(beforeStarts);
-        if (!captureClipStarts().equals(beforeStarts) || anySpeedChanged(beforeStarts)) {
+        if (shift.cutUp) {
+            rebaselineLinkOffsets();                  // things kept together went each with its own film
+        } else if (!captureClipStarts().equals(beforeStarts) || anyFootageMoved(beforeStarts)) {
             // The shift went by what each layer lies over; kept together with a film clip it goes by that clip.
             for (com.fadcam.ui.faditor.layers.LinkGroup g : linkGroups) {
                 if (g.getHost() == null
@@ -2590,39 +2601,51 @@ public class Timeline {
         return shift;
     }
 
+    /** How a clip plays its footage: its speed, the loop before it, its length on the timeline, its start in the file, the file, its end in it. */
     @NonNull
     private static long[] speedOf(@NonNull Clip c) {
         return new long[]{Float.floatToIntBits(c.getSpeedMultiplier()), c.hasLoopExtension() ? c.getLoopBeforeMs() : 0L,
-                c.getTrimmedDurationMs()};
+                c.getTrimmedDurationMs(), c.getInPointMs(), c.getSourceUri() == null ? 0L : c.getSourceUri().hashCode(),
+                c.getOutPointMs()};
     }
 
     /**
      * How far what lies {@code at} ms after the start of a film clip must move, beyond going with the clip's start, to stay
-     * on the same moment of its footage: 0 unless this edit changed the clip's speed. An edit that changes the speed only
-     * moves no start of the clip's own, so its layers stayed at their time while the footage ran away under them.
+     * on the same moment of its footage: 0 unless this edit changed the clip's speed or dragged its start. Neither moves the
+     * clip's own start on the timeline, so its layers stayed at their time while the footage ran away under them.
+     * {@code rider} null: nothing is remembered of it.
      */
-    private long momentShift(@Nullable String clipId, long at, @NonNull Map<String, Long> beforeStarts) {
+    private long momentShift(@Nullable String rider, @Nullable String clipId, long at, @NonNull Map<String, Long> beforeStarts) {
         if (beforeStarts != speedsOf || clipId == null) return 0L;
         long[] was = speedsWere.get(clipId);
         int i = indexOfMasterClipId(clipId);
         if (was == null || i < 0) return 0L;
         long[] now = speedOf(clips.get(i));
-        return was[0] == now[0] ? 0L : SpeedSpan.sameMoment(at, was[1], was[2], now[2]) - at;
+        if (was[0] != now[0]) return SpeedSpan.sameMoment(at, was[1], was[2], now[2]) - at;
+        return startDragged(was, now)
+                ? (rider == null ? new StartDrag() : startDrag).shift(clipId, rider == null ? "" : rider, clips.get(i).getSpeedMultiplier(), was[3], now[3], at, was[1], was[2], now[2]) : 0L;
     }
 
-    private boolean anySpeedChanged(@NonNull Map<String, Long> beforeStarts) {
+    /** Another start in the same file, and another length: not other film in its place. */
+    private static boolean startDragged(@NonNull long[] was, @NonNull long[] now) {
+        return was[3] != now[3] && was[2] != now[2] && was[4] == now[4];
+    }
+
+    private boolean anyFootageMoved(@NonNull Map<String, Long> beforeStarts) {
         if (beforeStarts != speedsOf) return false;
         for (Clip c : clips) {
             long[] was = speedsWere.get(c.getId());
-            if (was != null && was[0] != speedOf(c)[0]) return true;
+            if (was == null) continue;
+            long[] now = speedOf(c);
+            if (was[0] != now[0] || startDragged(was, now)) return true;
         }
         return false;
     }
 
-    /** {@link #unanchoredDeltaAt}, and on to the same moment of the clip's footage when its speed changed. */
-    private long riderDeltaAt(long startMs, @NonNull Map<String, Long> beforeStarts, @NonNull MovedStarts moved) {
+    /** {@link #unanchoredDeltaAt}, and on to the same moment of the clip's footage when its speed or its start changed. */
+    private long riderDeltaAt(@Nullable String rider, long startMs, @NonNull Map<String, Long> beforeStarts, @NonNull MovedStarts moved) {
         return moved.deltaAt(startMs)
-                + (moved.retimed ? momentShift(moved.clipAt(startMs), startMs - moved.startAt(startMs), beforeStarts) : 0L);
+                + (moved.retimed ? momentShift(rider, moved.clipAt(startMs), startMs - moved.startAt(startMs), beforeStarts) : 0L);
     }
 
     @NonNull
@@ -2715,14 +2738,10 @@ public class Timeline {
      * industry's per-track sync lock, expressed project-wide). Orphans are still REPORTED, because
      * a deleted host dangles an anchor whatever the mode, and answering that is the user's call.</p>
      *
-     * <p><b>Known limit: an IN-point trim does not move riders inside the clip being trimmed.</b>
-     * Dragging a clip's START moves that clip's own content left or right underneath any rider
-     * sitting in it, but the clip's START TIME does not change, so there is no delta here to apply
-     * — {@code beforeStarts} records starts, and this one did not move. Riders in LATER clips are
-     * unaffected by the distinction and shift correctly. Out-point trims, the common case and the
-     * one this was built for, are exact. The shipped anchored-rider path has always behaved this
-     * way too, so the two agree; fixing it needs the per-clip in-point delta captured alongside
-     * the starts.</p>
+     * <p><b>A clip's own start dragged</b> moves no clip start before the next clip's, but the footage runs under what lies over
+     * that clip: {@link #momentShift} takes it along ({@link StartDrag}).</p>
+     *
+     * <p><b>A clip cut into pieces</b> in this edit: everything goes by the map of the same cut by hand ({@link CutPieces}).</p>
      *
      * <p><b>Known limit.</b> A rider starting past the LAST clip's old start moves with that clip.
      * If only the last clip's own length changes, no start changes at all and such a rider does not
@@ -2736,14 +2755,24 @@ public class Timeline {
     @NonNull
     public AnchorShiftResult applyAnchorShift(@NonNull Map<String, Long> beforeStarts) {
         Map<String, Long> after = captureClipStarts();
-        MovedStarts moved = new MovedStarts(beforeStarts, after, anySpeedChanged(beforeStarts));
+        MovedStarts moved = new MovedStarts(beforeStarts, after, anyFootageMoved(beforeStarts));
         AnchorShiftResult res = new AnchorShiftResult();
         boolean ripple = !"gap".equals(rippleMode);
+        if (ripple && beforeStarts == speedsOf) {
+            Map<String, long[]> now = new LinkedHashMap<>();
+            for (Clip c : clips) now.put(c.getId(), speedOf(c));
+            CutPieces cut = CutPieces.of(speedsWere, beforeStarts, now, after, takenFrom, ms -> riderDeltaAt(null, ms, beforeStarts, moved));
+            if (cut != null) {
+                cut.follow(this, res);
+                res.cutUp = true;
+                return res;
+            }
+        }
         for (TextOverlayItem o : textOverlays) {
             String host = o.getHostClipId();
             if (host == null) {
                 if (!ripple) continue;
-                long delta = riderDeltaAt(o.getStartMs(), beforeStarts, moved);
+                long delta = riderDeltaAt(o.getId(), o.getStartMs(), beforeStarts, moved);
                 if (delta == 0) continue;
                 o.setTimeRange(AnchorMath.shiftStart(o.getStartMs(), delta),
                         AnchorMath.shiftEnd(o.getEndMs(), delta));
@@ -2765,7 +2794,7 @@ public class Timeline {
             }
             Long oldStart = beforeStarts.get(host);
             if (oldStart == null) continue;           // host is new; nothing to shift relative to
-            long inside = moved.retimed ? momentShift(host, o.getStartMs() - oldStart, beforeStarts) : 0L;
+            long inside = moved.retimed ? momentShift(o.getId(), host, o.getStartMs() - oldStart, beforeStarts) : 0L;
             long delta = newStart - oldStart + inside;
             if (inside != 0) o.setHostAnchor(host, o.getHostOffsetMs() + inside);
             if (delta == 0) continue;
@@ -2800,27 +2829,27 @@ public class Timeline {
                                       @NonNull MovedStarts moved,
                                       @NonNull AnchorShiftResult res) {
         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : spriteOverlays) {
-            long d = riderDeltaAt(s.getStartMs(), beforeStarts, moved);
+            long d = riderDeltaAt(s.getId(), s.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             s.setTimeRange(AnchorMath.shiftStart(s.getStartMs(), d),
                     AnchorMath.shiftEnd(s.getEndMs(), d));
             res.movedObjectIds.add(s.getId());
         }
         for (Clip pip : overlayClips) {
-            long d = riderDeltaAt(pip.getOverlayStartMs(), beforeStarts, moved);
+            long d = riderDeltaAt(pip.getId(), pip.getOverlayStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             pip.moveOverlayTo(AnchorMath.shiftStart(pip.getOverlayStartMs(), d));
             res.movedObjectIds.add(pip.getId());
         }
         for (AudioClip a : audioClips) {
             if (a.isFreeOfFilm()) continue;                // its stitch is open: it keeps its own time
-            long d = riderDeltaAt(a.getOffsetMs(), beforeStarts, moved);
+            long d = riderDeltaAt(a.getId(), a.getOffsetMs(), beforeStarts, moved);
             if (d == 0) continue;
             a.setOffsetMs(AnchorMath.shiftStart(a.getOffsetMs(), d));
             res.movedObjectIds.add(a.getId());
         }
         for (AdjustmentLayer al : adjustmentLayers) {
-            long d = riderDeltaAt(al.getStartMs(), beforeStarts, moved);
+            long d = riderDeltaAt(al.getId(), al.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             // Only the start moves: setDurationMs is a LENGTH, and a ripple does not stretch.
             al.setStartMs(AnchorMath.shiftStart(al.getStartMs(), d));
@@ -2828,7 +2857,7 @@ public class Timeline {
         }
         for (WaveformOverlayInstance w : waveformOverlays) {
             if (w.getAttachedClipId() != null) continue;   // resynced from its host; see the doc
-            long d = riderDeltaAt(w.getStartMs(), beforeStarts, moved);
+            long d = riderDeltaAt(w.getId(), w.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             w.moveTimeRange(AnchorMath.shiftStart(w.getStartMs(), d),
                     AnchorMath.shiftEnd(w.getEndMs(), d));
@@ -2836,7 +2865,7 @@ public class Timeline {
         }
         for (AudioCrossfade x : audioCrossfades) {
             if (FadesAlong.freeOfFilm(this, x)) continue;
-            long d = moved.deltaAt(x.getStartMs());
+            long d = riderDeltaAt(x.getId(), x.getStartMs(), beforeStarts, moved);
             if (d == 0) continue;
             x.setTimeRange(AnchorMath.shiftStart(x.getStartMs(), d), AnchorMath.shiftEnd(x.getEndMs(), d));
             res.movedObjectIds.add(x.getId());
@@ -2887,6 +2916,8 @@ public class Timeline {
          * ORPHANS against that list, and only a text overlay can carry a host anchor to orphan.
          */
         @NonNull public final List<String> movedObjectIds = new ArrayList<>();
+        /** A clip was cut into pieces ({@link CutPieces}). */
+        boolean cutUp;
 
         public boolean isEmpty() {
             return movedOverlayIds.isEmpty() && orphanedOverlayIds.isEmpty()
@@ -3767,7 +3798,7 @@ public class Timeline {
             if (lead == null) lead = soonest;
             long went = resolveLinkStartMs(lead.kind, lead.id) - lead.virtualStartMs;
             if (filmEdit && speedsOf != null && m.virtualStartMs != UNSET) {
-                went += momentShift(lead.id, m.virtualStartMs - lead.virtualStartMs, speedsOf);
+                went += momentShift(m.id, lead.id, m.virtualStartMs - lead.virtualStartMs, speedsOf);
             }
             if ((went == 0 && !filmEdit) || m.virtualStartMs == UNSET) {
                 m.virtualStartMs = s;

@@ -260,12 +260,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
         if (currentClip != null) cameBack = true;
+        if (lent) return;   // the preview comes back when the export's rest is over
         initializePlayer();
         reacquireGaplessIfNeeded();
     }
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
+        if (lent) return;
         if (player == null) {
             initializePlayer();
         }
@@ -535,6 +537,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 || film() == null) {
             return;
         }
+        if (lent) {   // an edit meanwhile: where the film is to stand when the preview comes back
+            exportResumeClipId = resumeClipId;
+            exportResumePosMs = resumePos;
+            return;
+        }
         if (!MasterPlaybackEngine.isEligible(film(), gaplessResolver)) {
             if (gaplessEngine != null) {
                 releaseGaplessEngine();
@@ -610,6 +617,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             // Clip not in the playlist (shouldn't happen for master clips) — fall through.
         }
 
+        if (lent) {   // an edit meanwhile: loaded when the preview comes back
+            exportResumeClipId = clip.getId();
+            exportResumePosMs = lastPosition = Math.max(0L, startRelMs);
+            return;
+        }
         this.needsPrepare = true;
         if (player == null) {
             initializePlayer();
@@ -747,6 +759,20 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 + " out=" + newTrimEndMs + "ms");
     }
 
+    /**
+     * Where this player is sent for the end of its clip (STU-pauseshift). It holds the whole file, and an exact seek shows the
+     * first frame at or after its time: at the trim's end that is the first one cut away. So one frame before it, in the file's
+     * time. Where the trim ends with the file there is no frame after it, and the end stays the end.
+     */
+    private long lastPictureFrom(long end) {
+        long file = player.getDuration();
+        if (file <= 0L) file = currentClip != null ? currentClip.getSourceDurationMs() : 0L;   // not loaded yet
+        if (end >= file) return end;
+        androidx.media3.common.Format video = player.getVideoFormat();
+        float rate = video != null && video.frameRate > 0f ? video.frameRate : 30f;
+        return end - (long) Math.ceil(1000f / rate);
+    }
+
     private long effectiveTrimEnd() {
         if (player == null) return trimEndMs;
         long duration = player.getDuration();
@@ -778,6 +804,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /** May the film start now: not when the user's last word was pause. */
     private boolean mayStart(String why) {
+        if (lent) {
+            FLog.i(TAG, "Play refused (" + why + "): the preview rests for the export");
+            return false;
+        }
         if (intent == null || intent.mayStartByItself()) return true;
         FLog.i(TAG, "Play refused (" + why + "): the user paused");
         return false;
@@ -922,8 +952,41 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
     }
 
+    /**
+     * STU-exportretry: the preview holds no decoder while the export rests before its second try, and nothing here builds
+     * or starts a player until {@link #takeBackFromExport}: not Play, an edit, nor the return to the app. False always else.
+     */
+    private boolean lent;
+
+    public boolean isLentForExport() { return lent; }
+
+    /** Let every decoder go, and keep away from them until {@link #takeBackFromExport}. */
+    public void lendForExport() {
+        if (lent) return;
+        if (gaplessEngine == null) {   // the app is in the back: where it was is kept already
+            exportResumeClipId = gaplessResumeClipId;
+            exportResumePosMs = gaplessResumePosMs;
+        }
+        releaseForExport();
+        lent = true;
+    }
+
+    /** @param build the editor is on screen and shows its preview; else the return to it builds the players, as ever */
+    public void takeBackFromExport(boolean build) {
+        if (!lent) return;
+        lent = false;
+        releaseGaplessEngine();
+        if (build) {
+            reacquireAfterExport();
+        } else {
+            gaplessResumeClipId = exportResumeClipId;
+            gaplessResumePosMs = exportResumePosMs;
+        }
+    }
+
     /** Re-create the preview player after {@link #releaseForExport()} (export ended). */
     public void reacquireAfterExport() {
+        if (lent) return;   // takeBackFromExport does it when the rest is over
         // Gapless: rebuild the playlist and restore position.
         if (GAPLESS_ENGINE && film() != null && gaplessResolver != null
                 && gaplessSeamListener != null
@@ -1069,7 +1132,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long effectiveStart = Math.min(trimStartMs, trimEndMs);
         long effectiveEnd = effectiveTrimEnd();
         long absoluteMs = effectiveStart + positionMs;
-        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, effectiveEnd));
+        absoluteMs = Math.max(effectiveStart, Math.min(absoluteMs, lastPictureFrom(effectiveEnd)));
 
         int state = player.getPlaybackState();
         // Seek is valid in READY, BUFFERING, and ENDED.

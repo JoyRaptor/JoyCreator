@@ -21,7 +21,8 @@ import java.nio.ByteBuffer;
 
 /**
  * The film's sound: one thread listens, another puts what the encoder made of it into the {@link TakeFilm}. Neither waits for
- * a picture. A word that was said before Stop is in the film, however late the microphone hands it over.
+ * a picture. A word that was said before Stop is in the film, however late the microphone hands it over; and an encoder that
+ * is busy for a while costs nothing, because what was heard waits in a {@link SoundQueue}.
  */
 public final class TakeSound {
 
@@ -36,6 +37,8 @@ public final class TakeSound {
     private static final String TAG = "TakeSound";
     private static final int SAMPLES = 1024;     // in one piece of AAC
     private static final long LATE_MS = 600, LAST_MS = 3_000;
+    /** After Stop: how long the sound that waits may take to get into the film, when it is said that it does, and how long it has when Android wants the recorder gone. */
+    private static final long SAVING_MS = 10_000, SAY_MS = 500, HURRY_MS = 2_000;
 
     private final Context context;
     private final int rate, channels, bits;
@@ -47,12 +50,15 @@ public final class TakeSound {
     @Nullable private MediaCodec encoder;
     @Nullable private EncoderOut out;
     @Nullable private Thread listens;
+    @Nullable private SoundQueue queue;
     @Nullable private volatile AudioRecord mic;
     private volatile boolean on, listensInPause, muted;
     private boolean once;
     private long later;
     /** The moment of Stop, on {@code System.nanoTime}; 0 = none yet. */
     private volatile long end;
+    /** By when the sound that waits must be in the film, on {@code elapsedRealtime}. */
+    private volatile long until = Long.MAX_VALUE;
 
     public TakeSound(@NonNull Context context, int rate, int channels, int bits, @NonNull Mic opener,
                      @Nullable MicReader.Tell tell, @NonNull Ear ear, @NonNull TakeClock take) {
@@ -119,8 +125,15 @@ public final class TakeSound {
         });
         out.start();
 
+        SoundFeed feed = new SoundFeed(c, rate, channels, take);
+        SoundQueue q = queue = new SoundQueue(feed, rate, channels);
+        q.onLost(() -> {
+            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
+            return !muted;
+        });
+        q.start();
         on = true;
-        listens = new Thread(() -> listen(c), "Microphone");
+        listens = new Thread(() -> listen(c, feed, q), "Microphone");
         listens.start();
     }
 
@@ -165,13 +178,8 @@ public final class TakeSound {
 
     // ---- listening
 
-    private void listen(MediaCodec to) {
+    private void listen(MediaCodec to, SoundFeed feed, SoundQueue q) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
-        SoundFeed feed = new SoundFeed(to, rate, channels, take);
-        feed.onLost(() -> {
-            if (!muted) RecorderSays.warn(context, com.fadcam.R.string.sound_has_gaps);
-            return !muted;
-        });
         MicReader reader = new MicReader(mic, rate, channels, once ? null : this::again, tell);
         try {
             begin(mic);
@@ -188,10 +196,10 @@ public final class TakeSound {
                 if (n <= 0) continue;
                 if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
                 long at = reader.heardAt() + later;
-                feed.feed(ByteBuffer.wrap(pcm, 0, n), n, at, () -> true);
+                q.put(pcm, n, at);
                 tell(pcm, n, paused, at);
             }
-            late(reader, feed, pcm);
+            late(reader, q, pcm);
             if (reader.endedInSilence() && tell != null && !muted) RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
         } catch (RuntimeException e) {
             FLog.e(TAG, "Listening ended early", e);
@@ -199,8 +207,9 @@ public final class TakeSound {
             AudioRecord m = mic;
             mic = null;
             if (m != null) m.release();
-            sayItIsOver(to, feed);
+            q.over(() -> sayItIsOver(to, feed));
         }
+        if (!q.done(SAY_MS)) RecorderSays.tell(context, com.fadcam.R.string.sound_still_saving);
     }
 
     /** Whoever listens along may fail; the film's sound may not. */
@@ -213,23 +222,23 @@ public final class TakeSound {
     }
 
     /** What was said before Stop is handed over after it. */
-    private void late(MicReader reader, SoundFeed feed, byte[] pcm) {
+    private void late(MicReader reader, SoundQueue q, byte[] pcm) {
         if (end == 0) return;
-        long until = SystemClock.elapsedRealtime() + LATE_MS;
-        while (SystemClock.elapsedRealtime() < until) {
-            int n = reader.read(pcm, pcm.length, () -> SystemClock.elapsedRealtime() < until);
+        long most = SystemClock.elapsedRealtime() + LATE_MS;
+        while (SystemClock.elapsedRealtime() < most) {
+            int n = reader.read(pcm, pcm.length, () -> SystemClock.elapsedRealtime() < most);
             if (n <= 0) return;
             if (muted) java.util.Arrays.fill(pcm, 0, n, (byte) 0);
             long at = reader.heardAt() + later;
-            feed.feed(ByteBuffer.wrap(pcm, 0, n), n, at, () -> true);
+            q.put(pcm, n, at);
             if (at + n * 1_000_000_000L / (rate * channels * 2) >= end) return;
         }
     }
 
     private void sayItIsOver(MediaCodec to, SoundFeed feed) {
-        long until = SystemClock.elapsedRealtime() + LAST_MS;
+        long most = SystemClock.elapsedRealtime() + LAST_MS;
         try {
-            while (SystemClock.elapsedRealtime() < until) {
+            while (SystemClock.elapsedRealtime() < most) {
                 int i = to.dequeueInputBuffer(50_000);
                 if (i < 0) continue;
                 to.queueInputBuffer(i, 0, 0, feed.last(), MediaCodec.BUFFER_FLAG_END_OF_STREAM);
@@ -245,13 +254,24 @@ public final class TakeSound {
     /** No more is listened to after this moment. It does not wait. @param filming false in a pause: nothing is on its way */
     public void stopAt(long moment, boolean filming) {
         end = filming ? moment : 0;
+        until = Math.min(until, SystemClock.elapsedRealtime() + SAVING_MS);
         on = false;
     }
 
-    /** After {@link #stopAt}: all that was heard is in the film. */
+    /** Android wants the recorder gone: what is in the file is whole already, and the sound that waits gets only the time that is surely left. Any thread. */
+    public void hurry() { until = Math.min(until, SystemClock.elapsedRealtime() + HURRY_MS); }
+
+    /** After {@link #stopAt}: all that was heard is in the film, unless the encoder takes nothing for longer than {@link #SAVING_MS}. */
     public void finish() {
         if (listens != null && !EncoderOut.wait(listens, LATE_MS + LAST_MS)) FLog.w(TAG, "The microphone's thread does not end");
-        if (out != null) out.finish(LAST_MS);
+        SoundQueue q = queue;
+        queue = null;
+        boolean all = true;
+        if (q != null) {
+            while (!(all = q.done(100)) && SystemClock.elapsedRealtime() < until) { }
+            if (!all) q.giveUp();
+        }
+        if (out != null) out.finish(all ? LAST_MS : SAY_MS);
         AudioRecord m = mic;
         mic = null;
         if (m != null) m.release();        // it was never listened to

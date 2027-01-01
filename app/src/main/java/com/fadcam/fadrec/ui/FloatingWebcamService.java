@@ -1089,6 +1089,8 @@ public class FloatingWebcamService extends Service {
                                 session.setRepeatingRequest(builder.build(), null, cameraHandler);
                             } catch (CameraAccessException e) {
                                 FLog.e(TAG, "Failed to start preview", e);
+                            } catch (IllegalStateException e) {     // a newer one has closed it, and shows the picture
+                                FLog.w(TAG, "This session was over before it began", e);
                             }
                         }
 

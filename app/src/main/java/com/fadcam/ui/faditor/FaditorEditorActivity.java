@@ -7679,6 +7679,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
+        project.getTimeline().marks().set(markerState);
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
@@ -7742,6 +7743,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return false;
         }
         markerState = next; markerProjectId = project.getId();
+        project.getTimeline().marks().set(next);
         java.util.List<Long> offsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : next.sortedPoints()) offsets.add(p.timeMs);
         project.setBookmarksMs(offsets);
@@ -9547,6 +9549,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.d(TAG, "ANCHOR[" + where + "] moved=" + r.movedOverlayIds.size()
                     + " orphaned=" + r.orphanedOverlayIds.size());
         }
+        if (com.fadcam.ui.faditor.model.EditBracket.putsBack(where)) tl.marks().quietly();   // their record puts them back next
+        else keepMarksWithFilm();
         assertAnchorsConsistent(where);
         // STU-8 C-3: the outermost edit closed; check the invariants against the timing it opened with.
         if (outermost && editBracketBefore != null) {
@@ -20160,7 +20164,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Guard for {@link #resolveSequenceOpenEnds()}, which re-enters through this method. */
     private boolean resolvingOpenEnds;
 
+    /** Marks are saved that went with a film edit which is not: the film follows once the edit is done, not after the clock's 3 s. */
+    private boolean filmOwedToMarks;
+
+    /** STU-regioncut: an edit, an Undo or a Redo took bookmarks and regions along with their film: they are saved and shown. */
+    private void keepMarksWithFilm() {
+        com.fadcam.ui.faditor.model.FilmMarks marks = project.getTimeline().marks();
+        if (project.getTimeline().hasOpenStructural() || marks.state() != markerState || !marks.changed()) return;
+        boolean gone = marks.noteGone();
+        marks.set(markerState);   // (should the save fail, it says so once)
+        if (project.isLoadedFromNewerVersion() || loadSkipDialogPending) {   // the film as cut is not saved: nor are they
+            if (editorTimeline != null) editorTimeline.setMarkerWorkspace(markerState);
+            if (markerPopup != null) markerPopup.refresh();
+            refreshRegionChip();
+        } else {
+            applyMarkerState(markerState);
+            if (!filmOwedToMarks) autoSaveHandler.post(() -> { if (filmOwedToMarks) autoSaveRunnable.run(); });
+            filmOwedToMarks = true;
+        }
+        if (gone) com.fadcam.ui.faditor.tools.RegionsGone.say(this, marks);
+    }
+
     private void syncTimelineOverlays() {
+        if (project != null) keepMarksWithFilm();
         if (editorTimeline != null && project != null) {
             Timeline tl = project.getTimeline();
             // Every edit funnels through here, deletes and undos included: followers re-find
@@ -45108,6 +45134,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Asked to type: the keyboard belongs to the Text tab, so open there even when the
         // drawer would otherwise keep its place on another tab.
         if (type) ensureObjectDrawer().openOnTab(0);
+        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));   // before its tab is built: chips are painted with it
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
 
@@ -56863,6 +56890,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!forceUndoHistory && project != null) requestGlPreviewResync();
         swingOnIntoAddedTime();
         if (project != null && projectStorage != null) {
+            filmOwedToMarks = false;
             autoSaveHandler.removeCallbacks(autoSaveRunnable);
             // Load-failure SHAPE fix: while the "some parts couldn't be loaded" dialog is
             // unresolved, refuse to save — a save here would rotate the current file into

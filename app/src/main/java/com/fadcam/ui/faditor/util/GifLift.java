@@ -437,7 +437,7 @@ public final class GifLift {
         s.setLocked(clip.isLockedObject());
         s.setCellAspect(r.width / (float) r.height);
         FrameTrack.Key run = FrameTrack.Key.ofPreset(0, sheet.getPresets().get(0).id);
-        run.phaseMs = Math.round(clip.getInPointMs() / (double) clip.getSpeedMultiplier());
+        run.phaseMs = com.fadcam.ui.faditor.model.PreviewClock.editorSpanRound(clip.getSpeedMultiplier(), clip.getInPointMs());
         s.getFrameTrack().put(run);
 
         // a clip's size is a share of how it fits the film, a sprite's one of the film's height

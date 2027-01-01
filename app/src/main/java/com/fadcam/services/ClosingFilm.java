@@ -57,10 +57,9 @@ public final class ClosingFilm {
                 if (!over) MAIN.postDelayed(() -> look(upTo, late, saved), LOOK_MS);
             }
         } else {
-            boolean none = EmptyTake.gotNothing(app, late);
-            boolean whole = !none && FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
+            boolean whole = FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
             if (!end(whole)) return;
-            if (!whole) RecorderSays.warn(app, none ? nothing : R.string.record_stopped_write_problem);
+            if (!whole) RecorderSays.warn(app, EmptyTake.gotNothing(app, late) ? nothing : R.string.record_stopped_write_problem);
             else if (saved != null) saved.run();
         }
     }

@@ -67,16 +67,11 @@ public final class EmptyTake {
     /**
      * The same; and when the recorder knows that not one picture reached the file ({@code pictures} false), the file goes
      * whatever else is in it: sound alone is no take, and the person has been told that it did not record.
-     * While the storage has not written it all, a file says nothing about its film: it stays, and {@link ClosingFilm} looks later.
      */
     public boolean removeIfEmpty(@NonNull Context c, boolean pictures) {
         File f = file;
         Uri d = doc;
         forget(c, pictures);
-        if (late != null) {
-            FLog.w(TAG, "the storage is still writing: the take's file stays, unread");
-            return false;
-        }
         if (pictures) return remove(c, f, d, true);
         boolean gone = false;
         try {

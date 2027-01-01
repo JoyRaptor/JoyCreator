@@ -199,6 +199,95 @@ public final class StateWalkAfterStopTest extends StateWalkMoreHands {
         }
     }
 
+    /**
+     * Two minutes after Stop the film still is not closed: a new take can begin. The first one is closed in the middle of it, and neither
+     * the take's notification nor its clock notices. Both films are whole, and the first is in the Library.
+     */
+    @Test public void i_aNewTakeBesideAFilmThatIsClosedLate() throws Exception {
+        Stop clock = takeThatClosesIn(160_000);
+        long stopped = SystemClock.elapsedRealtime();
+        File first = only();
+        aNewTakeCanBegin();
+        closesIn(0);
+        before.add(first);
+        try {
+            hit(R.id.capture_record);
+            until("a new take films", 30_000, () -> clock() >= 6);
+            assertTrue("the first is still being closed", SystemClock.elapsedRealtime() - stopped < 155_000);
+            until("the first is closed while it films", 60_000, () -> {
+                films();
+                return SystemClock.elapsedRealtime() - stopped > 175_000;
+            });
+            int at = clock();
+            sleep(4000);
+            films();
+            assertTrue("its clock goes on: " + at + " s, then " + clock() + " s", clock() >= at + 2);
+            Stop last = stopByFinger();
+            File second = only();
+            finished(second, last);
+            finished(first, clock);
+            moves("the picture moves after the second");
+            library(R.string.library_kind_recordings);
+            until("the first is in the Library", 25_000, () -> startsWith(bare(first) + ". ") != null);
+            until("and the second", 25_000, () -> startsWith(bare(second) + ". ") != null);
+        } finally {
+            before.remove(first);
+        }
+    }
+
+    /**
+     * The first film is never closed: the second take is whole all the same. When the second one will not close either, Record waits with
+     * the words: no more than one is left behind. Last in this class, for that first film stays open until the app is ended.
+     */
+    @Test public void j_aFilmThatIsNeverClosed() throws Exception {
+        takeThatClosesIn(3_600_000);
+        File first = only();
+        aNewTakeCanBegin();
+        before.add(first);
+        try {
+            hit(R.id.capture_record);
+            until("a new take films", 30_000, () -> clock() >= 6);
+            films();
+            closesIn(160_000);
+            long stopped = SystemClock.elapsedRealtime();
+            Stop last = stopByFinger();
+            File second = only();
+            until("more than two minutes after the second Stop", 150_000, () -> SystemClock.elapsedRealtime() - stopped > 135_000);
+            String still = word(R.string.capture_ui_still_saving);
+            assertEquals("it does not say that a third can begin", still, notice());
+            hit(R.id.capture_record);
+            sleep(4000);
+            assertFalse("no third take begins beside two", prefs.isRecordingInProgress());
+            assertEquals("no third file", 1, fresh().size());
+            until("the second is closed", 60_000, () -> "none".equals(notice()));
+            finished(second, last);
+            closesIn(0);
+            before.add(second);
+            hit(R.id.capture_record);
+            until("a third take films, the first still open", 30_000, () -> clock() >= 6);
+            Stop third = stopByFinger();
+            finished(only(), third);
+            before.remove(second);
+            Log.i(TAG, "the film that was never closed: " + first.length() + " bytes, " + kindsIn(first));
+        } finally {
+            before.remove(first);
+        }
+    }
+
+    private void aNewTakeCanBegin() {
+        String goesOn = word(R.string.capture_ui_saving_long);
+        until("two minutes after Stop it says that a new take can begin", 150_000, () -> says(goesOn) != null && goesOn.equals(notice()));
+        sleep(1500);
+    }
+
+    /** A take runs, and its notification is the take's: with its button, not the words of a film being closed. */
+    private void films() {
+        assertTrue("it films", prefs.isRecordingInProgress());
+        String n = notice();
+        assertTrue("the take's own notification: " + n, n.contains("[" + word(R.string.button_stop) + "]"));
+        sleep(500);
+    }
+
     // ----
 
     private Stop takeThatClosesIn(long ms) throws Exception {

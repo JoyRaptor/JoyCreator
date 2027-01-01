@@ -889,6 +889,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (ok) {
             if (notSaved) JoyToast.done(this, R.string.studio_saved_after_all, Toast.LENGTH_LONG).show();
             notSaved = false;
+            for (String title : titlesUsed) cc.joycreator.textlab.TlTitleEdit.saved(this, title);
+            titlesUsed.clear();
             return;
         }
         savedUndoHistoryVersion = -1;   // the history goes with the next save that works
@@ -899,6 +901,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private static final long NOT_SAVED_AGAIN_MS = 10_000L;
+
+    /** Titles that took changes from TitleScreen since the last save: TitleScreen keeps those changes until they are saved. */
+    private final java.util.Set<String> titlesUsed = new java.util.HashSet<>();
 
     /** True until we receive ExoPlayer's real duration and correct the project. */
     private boolean durationCorrectionPending = true;
@@ -45152,9 +45157,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 cc.joycreator.textlab.TitleLook cur = o.getTextLook();
                 if (cur == null) return;
                 final cc.joycreator.textlab.TitleLook before = cur.copy();
-                cc.joycreator.textlab.TlTitleEdit.start(FaditorEditorActivity.this, before, o.getText(), (json, key, name) -> {
+                final String place = cc.joycreator.textlab.TlTitleEdit.place(project.getId(), o.getId());
+                cc.joycreator.textlab.TlTitleEdit.start(FaditorEditorActivity.this, before, o.getText(), place, (json, key, name) -> {
                     // the look as edited in TextLab (or another look picked there): TlTitleBack decides what it wears
                     apply(before, cc.joycreator.textlab.TlTitleBack.after(before, json, key, name), "Look edited in TitleScreen");
+                    if (place != null) {
+                        titlesUsed.add(place);
+                        saveProjectNow();
+                    }
                     if (overlayLayer != null) overlayLayer.refreshLookSizes();
                     back.run();
                 });

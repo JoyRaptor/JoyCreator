@@ -39,7 +39,7 @@ public final class OnScreen<A extends Activity> implements AutoCloseable {
 
     @Override
     public void close() {
-        Emu.ins().runOnMainSync(it::finish);
+        Emu.closing(it);
         for (int i = 0; i < 100 && !it.isDestroyed(); i++) Emu.sleep(200);
     }
 }

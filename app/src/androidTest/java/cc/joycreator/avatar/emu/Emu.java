@@ -41,6 +41,38 @@ final class Emu {
         return f == null || f.isEmpty() ? def : f;
     }
 
+    /**
+     * Finishes a screen and writes down how long it held the main thread before it let go: Android calls an app that takes over
+     * 5 s here "not responding". Some classes run where Android waits without an end (the workflow marks the app as being
+     * debugged for them), so the time has to stand in the log.
+     */
+    static void closing(android.app.Activity a) {
+        String room = a.getClass().getSimpleName();
+        java.util.concurrent.CountDownLatch gone = new java.util.concurrent.CountDownLatch(1);
+        androidx.test.runner.lifecycle.ActivityLifecycleCallback see = (x, stage) -> {
+            if (x == a && stage != androidx.test.runner.lifecycle.Stage.RESUMED) gone.countDown();
+        };
+        androidx.test.runner.lifecycle.ActivityLifecycleMonitor m = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance();
+        boolean[] front = {false};
+        ins().runOnMainSync(() -> {
+            front[0] = m.getLifecycleStageOf(a) == androidx.test.runner.lifecycle.Stage.RESUMED;
+            m.addLifecycleCallback(see);
+            a.finish();
+        });
+        long from = SystemClock.uptimeMillis();
+        try {
+            if (!front[0]) return;                 // something lay over it: there is no leaving to time
+            boolean in = gone.await(120, java.util.concurrent.TimeUnit.SECONDS);
+            long ms = SystemClock.uptimeMillis() - from;
+            Log.i(TAG, "CLOSING " + room + (in ? " let go after " + ms + " ms" : " had not let go after " + ms + " ms")
+                    + (ms > 5000 ? ": Android would say it is not responding" : ""));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            m.removeLifecycleCallback(see);
+        }
+    }
+
     static File dir(String sub) {
         File d = new File(new File(ins().getTargetContext().getFilesDir(), "avatar-emu"), sub);
         d.mkdirs();

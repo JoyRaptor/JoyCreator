@@ -1,7 +1,6 @@
 package com.fadcam.ui;
 
 
-import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -13,7 +12,6 @@ import android.view.ViewGroup.LayoutParams;
 import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -74,7 +72,6 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         );
         setupThemeRow(view);
         setupLanguageRow(view);
-        setupAppIconRow(view);
         View backBtn = view.findViewById(R.id.back_button);
         if (backBtn != null) {
             androidx.appcompat.widget.TooltipCompat.setTooltipText(backBtn, backBtn.getContext().getString(R.string.watch_back_desc));
@@ -391,231 +388,6 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         }
     }
 
-
-    private void setupAppIconRow(View root) {
-        View row = root.findViewById(R.id.row_app_icon);
-        TextView value = root.findViewById(R.id.value_app_icon);
-        if (row == null || value == null) return;
-        // SHOW-1: the Play build has no disguise icons (their launcher aliases are removed from its manifest).
-        if (com.fadcam.BuildConfig.PLAY_BUILD) {
-            row.setVisibility(View.GONE);
-            return;
-        }
-        String currentIcon =
-            sharedPreferencesManager.sharedPreferences.getString(
-                Constants.PREF_APP_ICON,
-                Constants.APP_ICON_DEFAULT
-            );
-        setAppIconButtonText(value, currentIcon);
-        row.setOnClickListener(v -> showAppIconSelectionDialog(value));
-    }
-
-    private void setAppIconButtonText(TextView button, String key) {
-        if (key.equals(Constants.APP_ICON_DEFAULT)) button.setText(
-            getString(R.string.app_icon_default)
-        );
-        else if (key.equals(Constants.APP_ICON_MINIMAL)) button.setText(
-            getString(R.string.app_icon_minimal)
-        );
-        else if (key.equals(Constants.APP_ICON_ALTERNATIVE)) button.setText(
-            getString(R.string.app_icon_alternative)
-        );
-        else if (key.equals(Constants.APP_ICON_FADED)) button.setText(
-            getString(R.string.app_icon_faded)
-        );
-        else if (key.equals(Constants.APP_ICON_PAKISTAN)) button.setText(
-            getString(R.string.app_icon_pakistan)
-        );
-        else if (key.equals(Constants.APP_ICON_NOOR)) button.setText(
-            getString(R.string.app_icon_noor)
-        );
-        else if (key.equals(Constants.APP_ICON_BAT)) button.setText(
-            getString(R.string.app_icon_bat)
-        );
-        else if (key.equals(Constants.APP_ICON_REDBINARY)) button.setText(
-            getString(R.string.app_icon_redbinary)
-        );
-        else if (key.equals(Constants.APP_ICON_NOTES)) button.setText(
-            getString(R.string.app_icon_notes)
-        );
-        else if (key.equals(Constants.APP_ICON_CALCULATOR)) button.setText(
-            getString(R.string.app_icon_calculator)
-        );
-        else if (key.equals(Constants.APP_ICON_CLOCK)) button.setText(
-            getString(R.string.app_icon_clock)
-        );
-        else if (key.equals(Constants.APP_ICON_WEATHER)) button.setText(
-            getString(R.string.app_icon_weather)
-        );
-        else if (key.equals(Constants.APP_ICON_FOOTBALL)) button.setText(
-            getString(R.string.app_icon_football)
-        );
-        else if (key.equals(Constants.APP_ICON_CAR)) button.setText(
-            getString(R.string.app_icon_car)
-        );
-        else if (key.equals(Constants.APP_ICON_JET)) button.setText(
-            getString(R.string.app_icon_jet)
-        );
-        else if (key.equals(Constants.APP_ICON_BLACK)) button.setText("");
-    }
-
-    private void showAppIconSelectionDialog(TextView valueView) {
-        final String resultKey = "picker_result_app_icon";
-        getParentFragmentManager().setFragmentResultListener(
-                resultKey,
-                this,
-                (k, b) -> {
-                    if (
-                        b.containsKey(
-                            com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID
-                        )
-                    ) {
-                        String id = b.getString(
-                            com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID
-                        );
-                        if (id != null) {
-                            updateAppIcon(id);
-                            setAppIconButtonText(valueView, id);
-                        }
-                    }
-                }
-            );
-        java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items =
-            new java.util.ArrayList<>();
-        // Provide iconResId mapping to mipmap resources (assumes names exist)
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_DEFAULT,
-                getString(R.string.app_icon_default),
-                R.mipmap.ic_launcher
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_MINIMAL,
-                getString(R.string.app_icon_minimal),
-                R.mipmap.ic_launcher_minimal
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_ALTERNATIVE,
-                getString(R.string.app_icon_alternative),
-                R.mipmap.ic_launcher_2
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_FADED,
-                getString(R.string.app_icon_faded),
-                R.mipmap.ic_launcher_faded
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_PAKISTAN,
-                getString(R.string.app_icon_pakistan),
-                R.mipmap.ic_launcher_pakistan
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_NOOR,
-                getString(R.string.app_icon_noor),
-                R.mipmap.ic_launcher_noor
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_BAT,
-                getString(R.string.app_icon_bat),
-                R.mipmap.ic_launcher_bat
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_REDBINARY,
-                getString(R.string.app_icon_redbinary),
-                R.mipmap.ic_launcher_redbinary
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_NOTES,
-                getString(R.string.app_icon_notes),
-                R.mipmap.ic_launcher_notes
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_CALCULATOR,
-                getString(R.string.app_icon_calculator),
-                R.mipmap.ic_launcher_calculator
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_CLOCK,
-                getString(R.string.app_icon_clock),
-                R.mipmap.ic_launcher_clock
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_WEATHER,
-                getString(R.string.app_icon_weather),
-                R.mipmap.ic_launcher_weather
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_FOOTBALL,
-                getString(R.string.app_icon_football),
-                R.mipmap.ic_launcher_football
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_CAR,
-                getString(R.string.app_icon_car),
-                R.mipmap.ic_launcher_car
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_JET,
-                getString(R.string.app_icon_jet),
-                R.mipmap.ic_launcher_jet
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                Constants.APP_ICON_BLACK,
-                "",
-                R.mipmap.ic_launcher_black
-            )
-        );
-        String current = sharedPreferencesManager.sharedPreferences.getString(
-            Constants.PREF_APP_ICON,
-            Constants.APP_ICON_DEFAULT
-        );
-        // FadCam's upstream joke/brand icons are no longer offered (an icon in use stays).
-        items.removeIf(it -> !AppIconChoices.isOffered(it.id, current));
-        com.fadcam.ui.picker.PickerBottomSheetFragment sheet =
-            com.fadcam.ui.picker.PickerBottomSheetFragment.newInstanceGrid(
-                getString(R.string.setting_app_icon_title),
-                items,
-                current,
-                resultKey,
-                getString(R.string.helper_app_icon_option)
-            );
-        sheet.show(getParentFragmentManager(), "app_icon_picker_sheet");
-    }
-
-    private void updateAppIcon(String iconKey) {
-        for (com.fadcam.shortcuts.AppIcon i : com.fadcam.shortcuts.AppIcon.values()) if (i.key.equals(iconKey)) i.use(requireContext());
-        JoyToast.done(requireContext(), R.string.app_icon_changed, Toast.LENGTH_LONG).show();
-    }
 
     // FREE-1 (owner 12-08): the "Header logo" and "Eye colour" pickers are gone. Both only dressed FadCam's
     // mascot, which Joybot replaced on the camera preview; the header always shows the Joy Creator banner.

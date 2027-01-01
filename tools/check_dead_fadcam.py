@@ -19,6 +19,9 @@ CLASSES = [
     "MiniAppInfoBottomSheetFragment",
     "RecordsOptionsBottomSheet",
     "AppIconGridBottomSheet",
+    "ShortcutIconGridBottomSheet",
+    "AppIconAdapter",
+    "IconRainView",
     "StreamOrientationBottomSheet",
 ]
 DRAWABLES = ["forensics_board_doodles", "forensics_doodle_pattern", "forensics_empty_icon_bg"]

@@ -467,3 +467,6 @@ what is picks up colour underneath	JOYBRUSH	joybrush_picks_up
 can you cut my mom out of a photo	LOBBY	photo_person
 draw hearts around a person in my picture	JOYBRUSH	photo_person
 how do I cut out someone in a photo	LIBRARY	photo_person
+how do I change the picture of a shortcut	LOBBY	shortcut_picture
+can I change the app icon	LOBBY	shortcut_picture
+put my own picture on a home screen button	LOBBY	shortcut_picture

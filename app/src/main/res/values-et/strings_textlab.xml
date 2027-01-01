@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Tee uuesti: %1$s</string>
     <string name="textlab_redo_none">Pole midagi uuesti teha</string>
     <string name="textlab_no_tilt">Sellel telefonil pole kallutusandurit: ainult Paigal ja Õõtsub.</string>
-    <string name="textlab_studio_closed">Studio suleti, nii et ilme ei saanud pealkirjale tagasi minna. Salvesta see hoopis ilmena.</string>
+    <string name="textlab_studio_closed">Studio suleti. Sinu muudatused on alles ja neid pakutakse, kui selle pealkirja uuesti avad. Võid need ka ilmena salvestada.</string>
     <string name="textlab_save_first_rename">Salvesta see esmalt oma ilmena; siis saab selle ümber nimetada.</string>
     <string name="textlab_save_as_title">Salvesta uue ilmena</string>
     <string name="textlab_saved">Salvestatud</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Seda ilmet ei saanud selles telefonis joonistada. Proovi teist ilmet; sinu pealkirjad paistavad ikka lihtsate sõnadena.</string>
     <string name="textlab_draft_title">Sinu salvestamata muudatused</string>
     <string name="textlab_draft_body">Sinu muudatusi failis %1$s eelmine kord ei salvestatud. Kas tuua need tagasi?</string>
+    <string name="textlab_draft_title_changed">Pealkirja on vahepeal muudetud.</string>
     <string name="textlab_draft_bring">Too tagasi</string>
     <string name="textlab_draft_let_go">Lase minna</string>
 </resources>

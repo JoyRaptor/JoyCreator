@@ -35,11 +35,11 @@ class TwoPhonesTest {
     private lateinit var folder: File
     private lateinit var jf: JoyFolder
 
-    private fun drawing(paint: String, id: String = "jb-dino"): ByteArray {
+    private fun drawing(paint: String, id: String = "jb-dino", version: Int = 1): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zip ->
             zip.putNextEntry(ZipEntry("document.json"))
-            zip.write("""{"id":"$id","name":"Joy Brush"}""".toByteArray())
+            zip.write("""{"version": $version,"id":"$id","name":"Joy Brush"}""".toByteArray())
             zip.closeEntry()
             zip.putNextEntry(ZipEntry("paint"))
             zip.write(paint.toByteArray())
@@ -68,6 +68,20 @@ class TwoPhonesTest {
     private fun look() { jf.index.scan(jf.fs); DrawingLibrary.takeNews(app, jf, dir) }
     private fun others() = folder.listFiles()!!.filter { it.name.endsWith(".joybrush") && it.name != "Dino.joybrush" }
     private val inFolder get() = File(folder, "Dino.joybrush")
+
+    /** The next look at the folder is met by [meanwhile] as it begins to keep this phone's copy, which takes a big drawing seconds. */
+    private fun whileItKeepsOurs(meanwhile: () -> Unit) {
+        var todo: (() -> Unit)? = meanwhile
+        jf = JoyFolder.open(object : FileJoyFs(folder) {
+            override fun create(rel: String): java.io.OutputStream {
+                if (rel.startsWith(Versions.DIR)) todo?.also { todo = null }?.invoke()
+                return super.create(rel)
+            }
+        })
+    }
+
+    /** Whether any file in the person's folder, the hidden ones too, still holds [paint]. */
+    private fun keptSomewhere(paint: String) = folder.walk().any { f -> f.isFile && try { paintIn(f) == paint } catch (_: Exception) { false } }
 
     /**
      * The other phone's version comes in by File.renameTo onto the drawing. Android and Linux replace the file; Windows
@@ -110,6 +124,58 @@ class TwoPhonesTest {
         DrawingLibrary.held(this, null)
     }
 
+    @Test fun openedWhileOursIsBeingKept_bothAreKept() {
+        aRenameHereReplaces()
+        val screen = Any()
+        put(inFolder, drawing("the other phone's evening"))
+        whileItKeepsOurs { DrawingLibrary.held(screen, file) }   // it opens, and reads "start"
+        look()
+        val under = paintIn(File(dir, file))
+        put(File(dir, file), drawing("start, and a line"))
+        save()
+        DrawingLibrary.held(screen, null)
+        assertTrue("the other phone's work is still somewhere", keptSomewhere("the other phone's evening"))
+        assertEquals("the file is not changed under the open drawing", "start", under)
+        assertEquals("start, and a line", paintIn(inFolder))
+    }
+
+    @Test fun openedWhileOursIsBeingKept_notReplacedByANewerAppsEither() {
+        aRenameHereReplaces()
+        val screen = Any()
+        put(inFolder, drawing("the other phone's evening", version = 999))
+        whileItKeepsOurs { DrawingLibrary.held(screen, file) }
+        look()
+        DrawingLibrary.held(screen, null)
+        assertEquals("start", paintIn(File(dir, file)))
+    }
+
+    @Test fun steppedBackForAnOpenDrawing_itComesInLaterAndOneCopyIsKept() {
+        aRenameHereReplaces()
+        val screen = Any()
+        put(inFolder, drawing("the other phone's evening"))
+        whileItKeepsOurs { DrawingLibrary.held(screen, file) }
+        look()
+        look()
+        assertEquals("start", paintIn(File(dir, file)))
+        DrawingLibrary.held(screen, null)
+        look()
+        assertEquals("the other phone's evening", paintIn(File(dir, file)))
+        assertEquals(1, Versions.list(jf.fs, "Dino.joybrush").size)
+        assertTrue(others().isEmpty())
+    }
+
+    @Test fun openOnTwoScreens_itIsOpenUntilTheLastOneCloses() {
+        val one = Any()
+        val two = Any()
+        DrawingLibrary.held(one, file)
+        DrawingLibrary.held(two, file)
+        put(inFolder, drawing("the other phone's evening"))
+        DrawingLibrary.held(one, null)
+        look()
+        DrawingLibrary.held(two, null)
+        assertEquals("start", paintIn(File(dir, file)))
+    }
+
     @Test fun anOldCopyThatComesBackLateIsNotTheNews() {
         val was = inFolder.readBytes()
         put(File(dir, file), drawing("today"))
@@ -140,5 +206,28 @@ class TwoPhonesTest {
         put(inFolder, drawing("the other phone's evening"))
         look()
         assertEquals("the other phone's evening", paintIn(File(dir, file)))
+    }
+
+    /** Never to land: how long a drawing can be opened between the question and the swap. Says it by failing. */
+    @Test fun theGapTimed() {
+        aRenameHereReplaces()
+        val said = StringBuilder()
+        for (mb in intArrayOf(5, 50, 200)) {
+            val part = ByteArray(1 shl 20).also { java.util.Random(mb.toLong()).nextBytes(it) }
+            val big = File(dir, file)
+            ZipOutputStream(big.outputStream().buffered()).use { zip ->
+                zip.setLevel(0)
+                zip.putNextEntry(ZipEntry("document.json")); zip.write("""{"version": 1,"id":"jb-dino","name":"Joy Brush"}""".toByteArray()); zip.closeEntry()
+                zip.putNextEntry(ZipEntry("paint")); repeat(mb) { zip.write(part) }; zip.closeEntry()
+            }
+            clock += 60_000; big.setLastModified(clock)
+            save()
+            put(inFolder, drawing("the other phone's $mb"))
+            var from = 0L
+            whileItKeepsOurs { from = System.nanoTime() }
+            look()
+            said.append("$mb MB ${(System.nanoTime() - from) / 1_000_000} ms, in: ${paintIn(big) == "the other phone's $mb"}; ")
+        }
+        fail("TIMED $said")
     }
 }

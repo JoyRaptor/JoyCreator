@@ -1,8 +1,6 @@
 package com.fadcam.looks;
 
 import android.accessibilityservice.AccessibilityService;
-import android.app.ActivityManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
@@ -36,22 +34,22 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * STATE walk (STU-openlook): a project opens, paused, on a small picture over a blue film, with a title above it. Nothing is touched. The
- * picture has its effect card or its bend as soon as the GL preview runs, not only after the next touch; neither it nor the title is gone
+ * STATE walk (STU-openlook): a project opens, paused, on a small picture or a small film over a blue one, with a title above it. Nothing is
+ * touched. The picture has its effect card, the film its bend (a picture on this lane cannot be bent) as soon as the GL preview runs, not only after the next touch; neither it nor the title is gone
  * for a moment while that preview takes over; the same after leaving the app and coming back, after turning the screen, for a project
  * left while it opened, and played across. A preview that cannot draw leaves the picture where it is.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPipOpensTest {
     private static final int W = StateWalkMaskHand.W, H = StateWalkMaskHand.H;
-    private static final String[] CASES = {"plain", "card", "bent"};
+    private static final String[] CASES = {"plain", "card", "film", "film-bent"};
 
     private interface Does { void run() throws Exception; }
 
     // ── the project ──────────────────────────────────────────────────────
 
-    /** The small picture, left half grey-red and right half green, from here to there. */
-    private static Clip small(String as, long from, long to) throws Exception {
+    /** Left half grey-red, right half green. */
+    private static Clip picture() throws Exception {
         File f = new File(Look.app().getCacheDir(), "TEST-walk-opens.png");
         Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF20C040);
@@ -61,6 +59,13 @@ public final class StateWalkPipOpensTest {
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         Clip c = new Clip(Uri.fromFile(f), 3_600_000);
         c.setImageClip(true);
+        return c;
+    }
+
+    /** The small one, from here to there. */
+    private static Clip small(String as, long from, long to) throws Exception {
+        Clip c = as.startsWith("film") ? StateWalkShapeHand.clip('A', to - from) : picture();
+        c.setAudioMuted(true);
         c.setOutPointMs(to - from);
         c.setLayerId("small");
         c.setOverlayStartMs(from);
@@ -72,7 +77,7 @@ public final class StateWalkPipOpensTest {
         if (as.equals("card")) {
             c.getEffectStack().setSaturation(0);
             if (!FxGradeMigration.migrate(c.getEffectStack(), c.getOrCreateFx())) throw new AssertionError("no card was made");
-        } else if (as.equals("bent")) {
+        } else if (as.equals("film-bent")) {
             MeshWarpSpec bend = MeshWarpSpec.lattice(1);
             bend.handles()[0] = 0.25f;
             bend.handles()[1] = 0.25f;
@@ -134,7 +139,19 @@ public final class StateWalkPipOpensTest {
         return n >= 4;
     }
 
-    /** Once there it stays, or ({@code goes}) goes once and does not come again. The screens before it came show the film without it. */
+    /** The film underneath, at its left edge: not so while the test's own empty screen or a starting Studio is up. */
+    private static boolean filmIn(Bitmap quarter, Rect c) {
+        return far(quarter.getPixel((c.left + (int) (c.width() * 0.04)) / 4, (c.top + (int) (c.height() * 0.6)) / 4), StateWalkMaskHand.BLUE) < 30;
+    }
+
+    /** Studio as it opens: from the first screen with the film after the last one without it at the start. */
+    private static List<Bitmap> opened(List<Bitmap> shots, Rect c) {
+        int from = 0;
+        for (int i = 0; i < shots.size() / 2; i++) if (!filmIn(shots.get(i), c)) from = i + 1;
+        return shots.subList(from, shots.size());
+    }
+
+    /** Once there it stays, or ({@code goes}) goes once and does not come again. */
     private static void once(StateWalkMaskHand h, String name, List<Bitmap> shots, Predicate<Bitmap> there, boolean goes) throws Exception {
         StringBuilder line = new StringBuilder();
         int came = -1, gone = -1, again = -1;
@@ -166,7 +183,7 @@ public final class StateWalkPipOpensTest {
             }
             h.look.info(as + ": the furthest from grey is " + worst + " of 255");
             if (worst > 12) throw new AssertionError("the card is not on it: " + worst + " of 255 from grey");
-        } else if (as.equals("bent")) {
+        } else if (as.equals("film-bent")) {
             double off = StateWalkMaskHand.off(b, plain);
             h.look.info(as + ": another than the plain one on " + off + " of the points");
             if (off < 0.02) throw new AssertionError("it is not bent");
@@ -178,6 +195,7 @@ public final class StateWalkPipOpensTest {
     @Test public void openedUntouchedLeftAndTurned() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-opens")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
             Bitmap[] plain = {null};
             for (String as : CASES) {
                 h.open(StateWalkMaskHand.film("nothing small", 1000));   // so that every screen before it shows the film alone
@@ -189,19 +207,18 @@ public final class StateWalkPipOpensTest {
                 Look.sleep(3000);
                 long has = plans(h);
                 Rect c = h.canvas();
-                h.look.step(as + "-comes-once", () -> once(h, as + " picture", opening, b -> pictureIn(b, c), false));
-                h.look.step(as + "-title-comes-once", () -> once(h, as + " title", opening, b -> titleIn(b, c), false));
+                h.look.step(as + "-comes-once", () -> once(h, as + " picture", opened(opening, c), b -> pictureIn(b, c), false));
+                h.look.step(as + "-title-comes-once", () -> once(h, as + " title", opened(opening, c), b -> titleIn(b, c), false));
                 h.look.step(as + "-no-more-plans", () -> {
                     h.look.info(as + ": " + had + " plans after opening, " + has + " three seconds later");
                     if (has != had) throw new AssertionError("the paused preview is planned again and again: " + had + ", then " + has);
                 });
-                List<Bitmap> away = during(12_000, () -> {
+                List<Bitmap> away = during(16_000, () -> {
                     Look.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME);
-                    Look.sleep(3000);
-                    for (ActivityManager.AppTask t : ((ActivityManager) Look.app().getSystemService(Context.ACTIVITY_SERVICE)).getAppTasks()) {
-                        if (t.getTaskInfo().id == h.a.getTaskId()) t.moveToFront();
-                    }
+                    Look.sleep(7000);       // Android refuses another app's screen for five seconds after Home
+                    Look.app().startActivity(new Intent(h.a.getIntent()).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 });
+                if (Look.resumed() != h.a) throw new AssertionError("Studio did not come back from Home");
                 Bitmap back = h.glance();
                 h.save(back, as + "-back");
                 h.look.info(as + ": " + away.size() + " screens while away and back");
@@ -215,7 +232,7 @@ public final class StateWalkPipOpensTest {
                 h.save(turned, as + "-turned-now");
                 h.save(upright, as + "-upright");
                 Bitmap touched = e.see(400, as + "-touched");
-                if (as.equals("plain")) plain[0] = touched;
+                if (as.equals("plain") || as.equals("film")) plain[0] = touched;
                 h.look.step(as + "-touched-is-right", () -> is(h, as, touched, plain[0]));
                 h.look.step(as + "-untouched-is-right", () -> { is(h, as, untouched, plain[0]); h.same(as + ", untouched", untouched, touched); });
                 h.look.step(as + "-back-is-right", () -> h.same(as + ", away and back", back, touched));
@@ -228,6 +245,7 @@ public final class StateWalkPipOpensTest {
     @Test public void leftWhileItOpenedAndPlayedAcross() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-played")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
+            e.s.ownFilms();
             FaditorProject p = project("card", 1000, 0, 1000);
             if (!new ProjectStorage(Look.app()).save(p)) throw new AssertionError("the TEST project did not save");
             ActivityScenario.launch(new Intent(Look.app(), FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId())).close();
@@ -238,12 +256,12 @@ public final class StateWalkPipOpensTest {
             Bitmap touched = e.see(400, "left-and-opened-touched");
             h.look.step("left-and-opened", () -> { is(h, "card", opened, null); h.same("left and opened again", opened, touched); });
             for (String as : CASES) {
-                h.open(project(as, 3000, 1000, 2000));
+                h.open(project(as, 5000, 1000, 4000));
                 h.letGo();
                 h.playhead(0);
                 Look.sleep(2000);
                 View play = h.a.findViewById(R.id.btn_play_pause);
-                List<Bitmap> played = during(14_000, () -> Look.main(play::performClick));
+                List<Bitmap> played = during(16_000, () -> Look.main(play::performClick));
                 Rect c = h.canvas();
                 h.look.step(as + "-played-across", () -> once(h, as + " played", played, b -> pictureIn(b, c), true));
                 h.look.step(as + "-title-stays", () -> once(h, as + " title played", played, b -> titleIn(b, c), false));
@@ -252,25 +270,27 @@ public final class StateWalkPipOpensTest {
         }
     }
 
+    private static final String REFUSED = "s--m1c0:color_grade";
+
     /** The preview's drawing programs are refused, as on a device that cannot build them: the picture stays as the editor paints it itself. */
     @Test public void aPreviewThatCannotDrawLeavesIt() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-never-drawn")) {
             h.open(StateWalkMaskHand.film("small never drawn", 1000));
             @SuppressWarnings("unchecked") java.util.Map<String, Integer> programs = (java.util.Map<String, Integer>) Look.get(composite(h), "pipPrograms");
-            Clip c = small("plain", 0, 1000);
+            Clip c = small("card", 0, 1000);
             Look.main(() -> h.project().getTimeline().addOverlayClip(c));
             Look.call(h.a, "refreshOverlayPreview");
             boolean taken = false;
             // Noted as FxPreviewTextureView.pipProgramFor notes a refused program; again and again, for the composite forgets it as it starts.
             for (int i = 0; i < 400 && !taken; i++) {
-                programs.put("s--m1", 0);
+                programs.put(REFUSED, 0);
                 if (i == 200) h.playhead(200);
                 Look.sleep(50);
                 taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
             }
-            programs.put("s--m1", 0);
+            programs.put(REFUSED, 0);
             Look.sleep(4000);
-            if (!taken || !Integer.valueOf(0).equals(programs.get("s--m1"))) throw new AssertionError("the composite did not take the picture, or drew after all: " + programs);
+            if (!taken || !Integer.valueOf(0).equals(programs.get(REFUSED))) throw new AssertionError("the composite did not take the picture, or drew after all: " + programs);
             for (int i = 0; i < 2; i++) {
                 if (i == 1) h.playhead(500);
                 Look.sleep(1500);

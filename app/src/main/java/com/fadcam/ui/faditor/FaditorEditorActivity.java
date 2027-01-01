@@ -6995,7 +6995,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return gifFirst(java.util.Collections.singletonList(picked), com.fadcam.ui.faditor.util.GifRelink.lasts(tl, was), R.string.gif_film_none_replaced, () -> {
             com.fadcam.ui.faditor.util.GifFilm.Made made = gifWait.take(picked);
             Uri film = Uri.fromFile(made.file), kept = copyUriToInternalStorage(picked, "images");
-            applyRelink(clip, film, name, made.ms);
+            applyRelink(clip, film, name, made.ms);   // records the undo step; the picture layers below join it
             com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
             relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
             syncTimelineOverlays();

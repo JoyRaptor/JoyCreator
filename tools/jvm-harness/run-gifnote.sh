@@ -28,7 +28,7 @@ rm -f "$OUT"/c/android/os/Build.class "$OUT"/c/android/os/Build\$*.class
 mkdir -p "$OUT/projects"
 java @"$OUT/run" GifNoteTest write "$OUT/projects" || exit 1
 java @"$OUT/run" GifNoteTest read "$OUT/projects" || exit 1
-[ -n "${GIFNOTE_BASE:-}" ] || exit 0
+if [ -z "${GIFNOTE_BASE:-}" ]; then echo "NOT RUN: an older app opening the same project: GIFNOTE_BASE is not set"; exit 0; fi
 mkdir -p "$OUT/old" "$OUT/oldsrc"
 git archive "$GIFNOTE_BASE" app/src/main/java studiokit/src/main/java | tar -x -C "$OUT/oldsrc" || exit 1
 printf 'public class GifNoteWrite { static void write(java.io.File f) { throw new IllegalStateException(); } }\n' > "$OUT/oldsrc/GifNoteWrite.java"

@@ -119,3 +119,19 @@ test('taking back says what it will do and what it did', () => {
   assert.deepStrictEqual(R.undoes({ what: 'move', count: 1 }, 'Tide.png'), { did: 'Tide.png is back where it was.' });
   assert.deepStrictEqual(R.undoes({ what: 'link', count: 1 }, 'Tide.png'), {});
 });
+
+test('a file of another device comes into a chosen folder only where both can', () => {
+  const l = [{ dev: 'pc', path: 'C:\\a' }], out = ['copy', 'copy_out', 'move_out'];
+  assert.ok(R.brings(l, ['fetch'], out, 'copy')); assert.ok(R.brings(l, ['fetch'], out, 'move'));
+  assert.ok(!R.brings(l, ['fetch'], ['copy', 'copy_out'], 'move')); assert.ok(!R.brings(l, ['move'], out, 'copy'));
+  assert.ok(!R.brings([...l, { dev: 'tab', path: 'b' }], ['fetch'], out, 'copy')); assert.ok(!R.brings([{ path: 'a' }], ['fetch'], out, 'copy'));
+});
+test('what was cut off is said as it is', () => {
+  const u = { first: 'Rain.jpg', count: 1, to: { device: 'pc', path: 'C:\\Pictures' } };
+  assert.strictEqual(R.cutoff({ ...u, what: 'copy' }, 'Laptop'), 'Copying Rain.jpg to Pictures on Laptop was cut off. Nothing was changed.');
+  assert.match(R.cutoff({ ...u, what: 'move', count: 3, undo: 'x', to: '/a/Camera' }, ''), /^Moving Rain\.jpg and 2 more to Camera was cut off\. The rest is still where it was\.$/);
+});
+test('what left Recently deleted by itself, and when the rest will', () => {
+  assert.strictEqual(R.emptied({ old: { count: 2, bytes: 3e9 }, room: { count: 1, bytes: 2e9 } }), 'Recently deleted cleared 2 old files (3.0 GB) and 1 file to make room (2.0 GB).');
+  assert.strictEqual(R.emptied({}), ''); assert.strictEqual(R.left(864e5, 0), '1 day left'); assert.strictEqual(R.left(0, 5), 'goes today'); assert.strictEqual(R.left(864e5 * 3.2, 0), '4 days left');
+});

@@ -1,0 +1,73 @@
+package com.fadcam.services;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.R;
+import com.fadcam.media.FileLine;
+import com.fadcam.media.FragmentFileWriter;
+import com.fadcam.media.RecorderSays;
+import com.fadcam.ui.livestrip.LiveJobs;
+import com.fadcam.ui.livestrip.LiveStrip;
+
+/**
+ * A take's film from Stop until it is closed (CAP-savedtoosoon). It is called saved then and not before: whoever hears that word
+ * leaves the app or films again. After two minutes nobody waits any longer, and the person hears that it is not certain.
+ */
+public final class ClosingFilm {
+    private static final long LOOK_MS = 500;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private final Context app;
+    private final Object job = LiveStrip.JOBS.saving(LiveJobs.Kind.RECORDING);
+    private final Runnable unsure = this::unsure;
+    private final int failures = FragmentFileWriter.failures();
+    private boolean over;
+
+    /** Stop was pressed. */
+    public ClosingFilm(@NonNull Context c) {
+        app = c.getApplicationContext();
+        MAIN.postDelayed(unsure, RecordingService.CLOSES_AT_MOST_MS);
+    }
+
+    /** The recorder has let go of its film; the storage may still be writing it. {@code saved}: who else says so, once it is true. */
+    public void closed(boolean kept, @Nullable Runnable saved) {
+        if (kept) look(FileLine.asked(), saved);
+        else end(false);
+    }
+
+    /** No film is left. When the storage took nothing more after Stop nobody else has said so; before it, the recorder has. */
+    public void nothing() {
+        boolean full = FragmentFileWriter.failures() != failures;
+        if (end(false) && full) RecorderSays.warn(app, R.string.record_stopped_nothing_kept);
+    }
+
+    private void look(long upTo, @Nullable Runnable saved) {
+        if (!FileLine.written(upTo)) {
+            synchronized (this) {
+                if (!over) MAIN.postDelayed(() -> look(upTo, saved), LOOK_MS);
+            }
+        } else {
+            boolean whole = FragmentFileWriter.failures() == failures;      // its last pieces may not have fitted any more
+            if (!end(whole)) return;
+            if (!whole) RecorderSays.warn(app, R.string.record_stopped_write_problem);
+            else if (saved != null) saved.run();
+        }
+    }
+
+    private void unsure() {
+        if (end(false)) RecorderSays.warn(app, R.string.record_maybe_saved);
+    }
+
+    private synchronized boolean end(boolean well) {
+        if (over) return false;
+        over = true;
+        MAIN.removeCallbacks(unsure);
+        LiveStrip.JOBS.closed(LiveJobs.Kind.RECORDING, job, well, android.os.SystemClock.elapsedRealtime());
+        return true;
+    }
+}

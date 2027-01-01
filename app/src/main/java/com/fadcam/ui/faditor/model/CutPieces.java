@@ -33,6 +33,10 @@ final class CutPieces extends SoundCutRipple {
     private static final class Cut {
         final long start, end, by;
         final SoundCutRipple how;
+        /** What was taken out, as the timeline was: in order, apart. */
+        final List<long[]> gone = new ArrayList<>();
+        /** Where its pieces start now. */
+        final List<Long> starts = new ArrayList<>();
 
         /** @param of the pieces in film order: {start in the file, its end, start on the timeline, length there} */
         Cut(@NonNull long[] was, long start, @NonNull List<long[]> of) {
@@ -45,6 +49,13 @@ final class CutPieces extends SoundCutRipple {
                 long[] p = of.get(i);
                 kept[i] = new long[]{start + SpeedSpan.editorRound(speed, p[0] - was[IN]), start + SpeedSpan.editorRound(speed, p[1] - was[IN]), p[2] - by};
             }
+            long from = start;
+            for (long[] k : kept) {
+                if (k[0] > from) gone.add(new long[]{from, k[0]});
+                from = k[1];
+            }
+            if (end > from) gone.add(new long[]{from, end});
+            for (long[] p : of) starts.add(p[2]);
             long[] last = of.get(kept.length - 1);
             how = new SoundCutRipple(kept, end, last[2] + last[3] - by);
         }
@@ -120,6 +131,37 @@ final class CutPieces extends SoundCutRipple {
         return newStart + (to < 0 || to > length ? length : to);   // parted or slowed down in the same edit: its own length
     }
 
+    /** How far a clip filmed with the film may start from it and still be in step with it; further off, somebody put it there. */
+    private static final long IN_STEP_MS = 40;
+
+    /**
+     * The webcam filmed with a clip that was cut up is cut with it, and each piece of the one belongs to the piece of the other that
+     * starts with it. One that was moved, or cut loose, is a picture like any other. The pieces: they lie where they belong.
+     */
+    @NonNull
+    private List<Clip> filmedWith(@NonNull Timeline tl) {
+        List<Clip> laid = new ArrayList<>();
+        for (Clip pip : new ArrayList<>(tl.getOverlayClips())) {
+            Cut c = cuts.get(pip.getLinkedClipId());
+            if (c == null) continue;
+            if (pip.hasLoopExtension() || Math.abs(pip.getOverlayStartMs() - c.start) > IN_STEP_MS) {
+                pip.setLinkedClipId(null);
+                continue;
+            }
+            com.fadcam.ui.faditor.audio.PipsAlong.Swap cut = com.fadcam.ui.faditor.audio.PipsAlong.filmed(tl, pip, c.gone);
+            cut.in(tl);
+            for (Clip p : cut.made) {
+                if (c.by != 0) p.moveOverlayTo(p.getOverlayStartMs() + c.by);
+                p.setLinkedClipId(null);
+                for (long at : c.starts) {
+                    if (Math.abs(p.getOverlayStartMs() - at) <= IN_STEP_MS) Timeline.linkClips(tl.getClip(tl.hostIndexForTime(at)), p);
+                }
+                laid.add(p);
+            }
+        }
+        return laid;
+    }
+
     /** Every layer, bookmark and region goes with its film. */
     void follow(@NonNull Timeline tl, @NonNull Timeline.AnchorShiftResult told) {
         RippleAnswer.Times was = RippleAnswer.capture(tl);
@@ -129,7 +171,7 @@ final class CutPieces extends SoundCutRipple {
         for (AudioClip a : tl.getAudioClips()) if (a.isFreeOfFilm()) free.add(a);
         Map<AudioCrossfade, long[]> fades = new HashMap<>();
         for (AudioCrossfade x : tl.getAudioCrossfades()) if (FadesAlong.freeOfFilm(tl, x)) fades.put(x, new long[]{x.getStartMs(), x.getEndMs()});
-        move(tl, free, new ArrayList<>());
+        move(tl, free, filmedWith(tl));
         for (Map.Entry<AudioCrossfade, long[]> e : fades.entrySet()) e.getKey().setTimeRange(e.getValue()[0], e.getValue()[1]);
         tl.healDanglingHostAnchors();
         RippleAnswer.Times is = RippleAnswer.capture(tl);

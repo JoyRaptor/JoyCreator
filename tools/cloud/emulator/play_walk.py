@@ -2,6 +2,8 @@
   play_walk.py refuse     a fresh install; every permission Android asks for is refused, twice; every room must stay usable
   play_walk.py update     work made in an older version (apk-old/) is all there after the new version is installed over it
   play_walk.py offline    a fresh install with no internet from the first second
+  play_walk.py icons      the debug build: Notes chosen as the app's icon and for a button in an older version (apk-old/), then the update
+  play_walk.py oldfile    a settings file that names an icon the app no longer has is used
 A picture and the words of every step are kept; a step fails when the app closed, crashed, froze, lost the person's work or, after a
 refusal or without internet, says nothing about it."""
 import glob
@@ -429,6 +431,151 @@ def offline():
     j.sh("svc wifi enable; svc data enable")
 
 
-{"refuse": refusals, "update": update, "offline": offline}[MODE]()
+def launcher_ways():
+    out = j.sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER " + j.PKG)
+    return [l.strip().split("/")[-1] for l in out.splitlines() if l.strip().startswith(j.PKG + "/")]
+
+
+def home():
+    j.key("KEYCODE_HOME")
+    time.sleep(1.5)
+    j.key("KEYCODE_HOME")
+    time.sleep(3)
+
+
+def drawer(name):
+    """All apps of the home screen, as far as the app's own row; the names in it that are the app's or its disguise."""
+    home()
+    w, h, _ = j.pixels()
+    j.swipe(w // 2, int(h * .85), w // 2, int(h * .2), 350)
+    time.sleep(3)
+    for i in range(6):
+        nodes = j.ui()
+        hit = [n for n in nodes if n.text in ("Joy Creator", "Joy Creator Beta", "Notes")]
+        if hit:
+            break
+        j.swipe(w // 2, int(h * .75), w // 2, int(h * .4), 500)
+        time.sleep(2)
+    j.shot(name)
+    return hit
+
+
+def button_opens(name):
+    home()
+    j.shot(name)
+    n = next((m for m in j.ui() if m.text == "JoyBrush"), None)
+    if not j.check(bool(n), name + ": the button stands on the home screen"):
+        return
+    j.tap_xy(n.cx, n.cy)
+    time.sleep(14)
+    j.shot(name + "_opened")
+    j.check("JoyBrushActivity" in top(), name + ": it opens JoyBrush: " + top()[-90:])
+
+
+def kept_pictures():
+    return j.sh("cat /data/data/%s/shared_prefs/shortcuts_prefs.xml" % j.PKG)
+
+
+def icons():
+    if not glob.glob("apk-old/*.apk"):
+        return j.say("FAIL", "no older version to start from (apk-old/)")
+    j.adb("uninstall", j.PKG, timeout=90)
+    ok, said = install("apk-old", True)
+    if not j.check(ok, "the older version installs fresh: " + said):
+        return
+    was = version()
+    first_run()
+    # the older version passes for Notes, and a button of it wears the same picture
+    go("com.fadcam.MainActivity", "--es open_overlay appearance")
+    tap("On the home screen")
+    tap("Notes", wait=4)
+    step("old_notes_chosen")
+    if not j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the older version stands under Notes: %s" % launcher_ways()):
+        return
+    go("com.fadcam.MainActivity", "--ez open_shortcuts_widgets true")
+    tap("JoyBrush")
+    tap("Picture")
+    tap("Notes")
+    step("old_button")
+    tap("Put it on the home screen", wait=4)
+    j.shot("old_button_asks")
+    tap("Add automatically", wait=4) or tap("ADD AUTOMATICALLY", wait=4) or tap("Add to home screen", False, 4)
+    j.check("iconRes_" in kept_pictures(), "the older version keeps the button's picture as a number")
+    home()
+    j.shot("old_home")
+    hit = drawer("old_all_apps")
+    j.check([n.text for n in hit] == ["Notes"], "its home screen says Notes: %s" % [n.text for n in hit])
+    j.sh("am force-stop " + j.PKG)
+    ok, said = install("apk", False)
+    if not j.check(ok, "the new version installs over the older one: " + said):
+        return
+    j.say("INFO", "from %s to %s" % (was, version()))
+    time.sleep(8)
+    # the app has not been opened since
+    j.check(launcher_ways() == ["com.fadcam.MainActivity.NotesIcon"], "the way in that was on is still on, and alone: %s" % launcher_ways())
+    hit = drawer("new_all_apps")
+    j.check(len(hit) == 1 and hit[0].text.startswith("Joy Creator"), "one icon, under our name: %s" % [n.text for n in hit])
+    button_opens("new_home_before_start")
+    j.sh("am force-stop " + j.PKG)
+    hit = drawer("new_all_apps_again")
+    if hit:
+        j.tap_xy(hit[0].cx, hit[0].cy)
+        time.sleep(14)
+    step("new_opened_by_its_icon")
+    j.check("MainActivity" in top() and "JoyFolderSetup" not in top(), "the icon opens the app, no first steps again: " + top()[-90:])
+    time.sleep(8)
+    j.check("iconRes_" not in kept_pictures(), "the picture's number is cleared away")
+    button_opens("new_home")
+    go("com.fadcam.MainActivity", "--es open_overlay appearance")
+    step("new_appearance")
+    j.check("On the home screen" not in words(), "there is no icon to choose any more")
+    j.crashes("the end")
+
+
+def oldfile():
+    name = "TEST_old_settings.json"
+    with open("/tmp/" + name, "w") as f:
+        f.write('{"pref_completed_onboarding":{"t":"bool","v":true},"app_icon":{"t":"string","v":"notes"},'
+                '"watermark_custom_text":{"t":"string","v":"TEST words"}}')
+    first_run()
+    j.adb("push", "/tmp/" + name, FOLDER + "/" + name)
+    way = launcher_ways()
+    j.check(way == ["com.fadcam.SplashActivity"], "one way in, our own: %s" % way)
+    go("com.fadcam.MainActivity", "--es open_overlay settings")
+    w, h, _ = j.pixels()
+    for _ in range(14):
+        if tap("Back up settings", wait=4, tries=1):
+            break
+        j.swipe(w // 2, int(h * .75), w // 2, int(h * .35), 500)
+        time.sleep(1.5)
+    step("backup_sheet")
+    tap("Use a settings file", False, 5)
+    j.shot("file_picker")
+    if not tap(name, False, 4, 2):
+        tap("Show roots", wait=3)
+        j.shot("file_roots")
+        n = next((m for m in j.ui() if re.search(r"sdk|emulator|Android SDK|phone", m.text, re.I)), None)
+        if n:
+            j.tap_xy(n.cx, n.cy)
+            time.sleep(3)
+        tap("Documents", wait=3)
+        tap("JoyCreatorTest", False, 3)
+        tap(name, False, 4)
+    step("what_changes")
+    if not j.check(tap("Change them", wait=6), "the file is read and offered"):
+        return
+    step("file_used")
+    kept = j.sh("grep -h -e watermark_custom_text -e app_icon /data/data/%s/shared_prefs/*.xml" % j.PKG)
+    j.check("TEST words" in kept, "the rest of the file is taken: " + kept.strip()[:160])
+    j.check("notes" not in kept, "the icon that is no more is not")
+    j.check(launcher_ways() == way, "the way in is as it was: %s" % launcher_ways())
+    lobby()
+    step("opens_again")
+    hit = drawer("all_apps")
+    j.check(len(hit) == 1 and hit[0].text.startswith("Joy Creator"), "one icon, under our name: %s" % [n.text for n in hit])
+    j.crashes("the end")
+
+
+{"refuse": refusals, "update": update, "offline": offline, "icons": icons, "oldfile": oldfile}[MODE]()
 j.say("INFO", "done: %(PASS)d pass, %(FAIL)d fail" % j.counts)
 sys.exit(1 if j.counts["FAIL"] else 0)

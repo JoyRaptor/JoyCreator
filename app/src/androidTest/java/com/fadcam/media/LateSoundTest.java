@@ -23,6 +23,7 @@ import java.util.List;
  * in its order and at its own time, whether it comes in its turn, all at once, or a few with each picture. Made-up pictures and sound.
  */
 @RunWith(AndroidJUnit4.class)
+@androidx.annotation.OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)
 public class LateSoundTest {
     private static final String TAG = "LateSound";
     private static final long PIECE_US = 21_333, SOUNDS = 560;        // twelve seconds
@@ -34,6 +35,9 @@ public class LateSoundTest {
 
     /** The same, and only so many pieces go in with each picture: the sound runs behind the pictures over several parts of the file. */
     @Test public void catchingUp() throws Exception { film("catching up", 300_000, 5_000_000, 25, 0); }
+
+    /** The same with everything that waited written before the next picture, and pictures close together. */
+    @Test public void fiveSecondsAtOnceBetweenClosePictures() throws Exception { film("at once, close pictures", 300_000, 5_000_000, Integer.MAX_VALUE, 0); }
 
     /** No picture for the last three seconds: the sound of them comes all at once as the film is closed. */
     @Test public void theLastPictureStood() throws Exception { film("the last picture stood", 100_000, 0, Integer.MAX_VALUE, 3_000_000); }
@@ -58,16 +62,75 @@ public class LateSoundTest {
         while (next < SOUNDS) give(w, sound, next++ * PIECE_US, 200, false, sounds);
         w.stop();
         w.release();
-        List<Long> p = read(f, "video/"), s = read(f, "audio/");
-        long far = 0;
-        for (int i = 0; i < Math.min(s.size(), sounds.size()); i++) far = Math.max(far, Math.abs(s.get(i) - sounds.get(i)));
-        Log.i(TAG, what + ": pictures " + p.size() + " of " + pictures.size() + ", sounds " + s.size() + " of " + sounds.size() + ", the farthest sound stands "
-                + far / 1000.0 + " ms from its time; the last at " + (s.isEmpty() ? -1 : s.get(s.size() - 1) / 1e6) + " s");
+        List<List<Long>> inside = pieces(f, what);
+        List<Long> p = read(f, "video/", false), s = read(f, "audio/", false), ours = read(f, "audio/", true);
+        String says = what + ": pictures " + pictures.size() + ", sounds " + sounds.size() + " | in the file: " + inside.get(picture).size() + ", " + inside.get(sound).size()
+                + ", farthest " + far(inside.get(sound), sounds) + " ms | Media3 reads " + ours.size() + " sounds, farthest " + far(ours, sounds)
+                + " ms | Android reads " + p.size() + ", " + s.size() + ", farthest " + far(s, sounds) + " ms";
+        Log.i(TAG, says);
+        File films = new File(InstrumentationRegistry.getInstrumentation().getTargetContext().getFilesDir(), "avatar-emu/films");
+        films.mkdirs();
+        java.nio.file.Files.copy(f.toPath(), new File(films, "LateSound-" + what.replace(' ', '_').replace(",", "") + ".film").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         f.delete();
-        assertEquals(what + ": pictures", pictures.size(), p.size());
-        assertEquals(what + ": sounds", sounds.size(), s.size());
-        for (int i = 1; i < s.size(); i++) if (s.get(i) <= s.get(i - 1)) throw new AssertionError(what + ": sound goes back at " + s.get(i - 1) + " to " + s.get(i));
-        assertEquals(what + ": a sound is not at its time", 0, far / 1000.0, 2);
+        StringBuilder bad = new StringBuilder();
+        whole("in the file", inside.get(sound), sounds, bad);
+        whole("Media3", ours, sounds, bad);
+        whole("Android", s, sounds, bad);
+        if (p.size() != pictures.size() || inside.get(picture).size() != pictures.size()) bad.append("pictures; ");
+        assertEquals(says, "", bad.toString());
+    }
+
+    private static void whole(String who, List<Long> got, List<Long> said, StringBuilder bad) {
+        if (got.size() != said.size()) bad.append(who).append(" has ").append(got.size()).append(" of ").append(said.size()).append(" sounds; ");
+        else if (far(got, said) > 2) bad.append(who).append(" has a sound ").append(far(got, said)).append(" ms from its time; ");
+        for (int i = 1; i < got.size(); i++) if (got.get(i) <= got.get(i - 1)) { bad.append(who).append(" goes back at ").append(got.get(i)).append("; "); break; }
+    }
+
+    private static double far(List<Long> got, List<Long> said) {
+        long far = 0;
+        for (int i = 0; i < Math.min(got.size(), said.size()); i++) far = Math.max(far, Math.abs(got.get(i) - said.get(i)));
+        return far / 1000.0;
+    }
+
+    /** What lies in the file, read from its own lists: the time of every piece, by track; and each part of the file in the log. */
+    private static List<List<Long>> pieces(File f, String what) throws Exception {
+        ByteBuffer in = ByteBuffer.wrap(java.nio.file.Files.readAllBytes(f.toPath()));
+        List<Long> clocks = new ArrayList<>();
+        List<List<Long>> out = new ArrayList<>();
+        boxes(in, 0, in.limit(), new long[3], clocks, out, new StringBuilder(), what);
+        return out;
+    }
+
+    private static void boxes(ByteBuffer in, int at, int end, long[] now, List<Long> clocks, List<List<Long>> out, StringBuilder part, String what) {
+        while (at + 8 <= end) {
+            int length = in.getInt(at), v = at + 8;
+            String type = "" + (char) in.get(at + 4) + (char) in.get(at + 5) + (char) in.get(at + 6) + (char) in.get(at + 7);
+            if (length < 8) throw new AssertionError("a box of " + length + " bytes at " + at);
+            switch (type) {
+                case "moof": part.setLength(0);
+                case "moov": case "trak": case "mdia": case "traf":
+                    boxes(in, v, at + length, now, clocks, out, part, what);
+                    if (type.equals("moof")) Log.i(TAG, what + ", a part at " + at + ":" + part);
+                    break;
+                case "mdhd":
+                    clocks.add(in.getInt(v + (in.get(v) == 1 ? 20 : 12)) & 0xFFFFFFFFL);
+                    out.add(new ArrayList<>());
+                    break;
+                case "tfhd": now[0] = in.getInt(v + 4) - 1; break;          // the writer numbers its tracks 1, 2
+                case "tfdt": now[1] = in.get(v) == 1 ? in.getLong(v + 4) : in.getInt(v + 4) & 0xFFFFFFFFL; break;
+                case "trun":
+                    int flags = in.getInt(v) & 0xFFFFFF, n = in.getInt(v + 4), p = v + 8 + ((flags & 1) != 0 ? 4 : 0) + ((flags & 4) != 0 ? 4 : 0);
+                    long clock = clocks.get((int) now[0]), from = now[1];
+                    for (int i = 0; i < n; i++, p += 4 * Integer.bitCount(flags & 0xF00)) {
+                        out.get((int) now[0]).add(now[1] * 1_000_000L / clock);
+                        now[1] += in.getInt(p) & 0xFFFFFFFFL;
+                    }
+                    part.append(" track ").append(now[0]).append(" x").append(n).append(" from ").append(from * 1000 / clock).append(" to ").append(now[1] * 1000 / clock).append(" ms;");
+                    break;
+                default:
+            }
+            at += length;
+        }
     }
 
     private static void give(FilmFile w, int track, long at, int size, boolean key, List<Long> said) {
@@ -81,8 +144,25 @@ public class LateSoundTest {
         said.add(at);
     }
 
-    private static List<Long> read(File f, String kind) throws Exception {
+    private static List<Long> read(File f, String kind, boolean ours) throws Exception {
         List<Long> out = new ArrayList<>();
+        if (ours) {
+            androidx.media3.exoplayer.MediaExtractorCompat m = new androidx.media3.exoplayer.MediaExtractorCompat(InstrumentationRegistry.getInstrumentation().getTargetContext());
+            try {
+                m.setDataSource(android.net.Uri.fromFile(f), 0);
+                for (int i = 0; i < m.getTrackCount(); i++) {
+                    if (!m.getTrackFormat(i).getString(MediaFormat.KEY_MIME).startsWith(kind)) continue;
+                    m.selectTrack(i);
+                    while (m.getSampleTime() >= 0) {
+                        out.add(m.getSampleTime());
+                        if (!m.advance()) break;
+                    }
+                }
+            } finally {
+                m.release();
+            }
+            return out;
+        }
         MediaExtractor x = new MediaExtractor();
         try {
             x.setDataSource(f.getPath());

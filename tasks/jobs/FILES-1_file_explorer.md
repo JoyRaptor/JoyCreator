@@ -1,6 +1,6 @@
 # FILES-1: the engine behind the file explorer, phone and PC
 
-**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 pieces 1, 2 and part of 4 of 10 built and tested on the PC, not connected yet; the phone film chooser is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/file-explorer-engine-fe597c` (cut from `joy-portal` at `a8203491b2`)  ·  **Checked:** 2026-12-29 against `a8203491b2`
+**Milestone:** Joy Portal (not merged into `joy-creator`)  ·  **State:** 🔨 PC: engine and the designer's page run together since 12-30. Phone: the same engine answers in the phone's page since 12-31, without a screen yet and not proven on a real phone. The phone's chooser for films, overlays, pictures and sounds in Studio is in `joy-creator`  ·  **Owner:** file explorer engine session, branch `claude/files-rulings-1231` (cut from `claude/portal-folders`)  ·  **Checked:** 2026-12-31
 
 The look, layout, icons and pages belong to the Portal designer. This card is only what is behind them.
 
@@ -405,9 +405,32 @@ is tidied, not finished; between devices; the warning for kept folders; the real
 Not proven: nothing from a page, nothing by hand, no drive that is really another one (the tests tell the engine
 two folders are on different drives), no network share, no memory card, no file over 4 MB, Linux and Mac not run.
 
+**Piece 7: whole drives, live lists, the phone's own files** (12-31, after the owner's answers).
+- *Drives* (`places.rs` `Around`, `win-host/src/drives.rs`): `files_folders {}` lists every drive that answers, marked
+  `drive: true`. They are looked through and worked in, but not searched for the newest files. Shut, so neither shown
+  nor reachable by path: Windows, Program Files, ProgramData, AppData, the engine's own folder; on the phone
+  `Android/data` and `Android/obb`. A folder he chose himself inside a shut one stays his. Never moved, renamed or
+  binned: Documents and its like, DCIM and its like, and any folder around a chosen one.
+- *Live lists* (`watch.rs`): the last four folders listed are looked at every 1.5 s, slower where the disk is slow, for
+  ten minutes after the last list. `files_changed` is told once for each change, whoever made it. The newest files are
+  walked again at most once a minute. `files_watch {paths: []}` or `background {on}` stops it.
+- *The phone* (`crates/android/src/files.rs`, `PortalOwnFiles.java`): storage and cards as folders while "All files
+  access" is on, nothing at all while it is off; pictures, films and covers from Android; opening in another app; the
+  gallery hears of each change. `app_files_access {ask}` asks him. `/preview/` serves the small pictures.
+- *A bin of our own* (`bin.rs`), because Android has none: a hidden folder at the top of each storage, by renaming
+  only. `files_deleted`, `files_restore {items: [id]}`, and `files_undo` as before. **Nothing empties it: the owner decides.**
+- *Before deleting*: `files_bin_ask` names the devices it would leave as well (`others`, `reaches`). `in_kept` is false
+  where a deletion reaches nobody (a folder that only receives, or a safe copy of another's).
+- *Proven on made-up files:* a real file of 4 GB and a bit copied whole (by hand, `--ignored`); ten guards broken on
+  purpose, each caught.
+- *Open:* a thing deleted in the Joy Creator folder from the explorer goes into this bin, not into Joy Creator's own
+  Trash. It comes back from here, but there are two places to look.
+
 ## What is not proven
-The PC engine: nothing from a page, nothing by hand. The phone chooser: nothing on a real phone. Pieces 3 and 5
-to 10 are not built; piece 4 in part (above).
+On a real phone: nothing of the phone's own files (permission, small pictures, opening, the bin, memory cards). On a PC: sticks,
+shares of other computers and files that lie only in the cloud were not tried by hand. Not built: moving previews, sound waves,
+fonts as ABC, opening our own files in their room, searching or moving across devices, the chooser in the other rooms,
+and the smaller version for the store should Google refuse full access.
 
 ## Specs, handoffs and evidence
 - `portal/SPEC.md` (bridge, working rules), `portal/PLAN.md` (how pieces are tested), `portal/CONTRACT.md`

@@ -986,6 +986,15 @@ impl Inner {
                 .unwrap_or_default()
                 .to_string()
         };
+        // A path of another device must never be taken for one of this device.
+        let far = |v: &Value| {
+            v["device"]
+                .as_str()
+                .is_some_and(|d| d != "here" && d != self.here)
+        };
+        if far(&args["to"]) || args["from"].as_array().is_some_and(|f| f.iter().any(far)) {
+            return Err("That device is not this one".into());
+        }
         let (dest, _) = places.resolve(disk, &path_of(&args["to"]))?;
         if !disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
             return Err("That is not a folder".into());

@@ -261,6 +261,7 @@ final class SourcesActions {
         overlay.setOverlayStartMs(Math.max(0, at));
         assignOverlayClipToFreeLane(tl, overlay, overlay.getOverlayStartMs(),
                 overlay.getOverlayStartMs() + Math.max(0, dur));
+        com.fadcam.ui.faditor.model.AddedAtEnd.video(tl, overlay);
         overlay.setAudioMuted(true);
         KeyframeSet kf = new KeyframeSet();
         kf.getOrCreate(KeyframeSet.X).put(0L, 0.5f, Easing.LINEAR);

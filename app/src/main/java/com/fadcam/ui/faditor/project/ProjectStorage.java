@@ -1915,6 +1915,8 @@ public class ProjectStorage {
             if (clip.isOverlayAudioEnabled()) {
                 clipJson.addProperty("overlayAudioEnabled", true);
             }
+            // Added at the film's very end (AddedAtEnd). Only when true, as above.
+            if (clip.isHoldsFilm()) clipJson.addProperty("holdsFilm", true);
             // Per-clip voice-chain opt-in. Omit-at-default (absent => false), so projects
             // saved before it stay byte-identical.
             if (clip.isVoiceFxEnabled()) {
@@ -2496,6 +2498,7 @@ public class ProjectStorage {
         if (hasValue(clipObj, "overlayAudioEnabled")) {
             clip.setOverlayAudioEnabled(clipObj.get("overlayAudioEnabled").getAsBoolean());
         }
+        if (hasValue(clipObj, "holdsFilm")) clip.setHoldsFilm(clipObj.get("holdsFilm").getAsBoolean());
         // Per-clip voice-chain opt-in — tolerant absence = false.
         if (hasValue(clipObj, "voiceFx")) {
             clip.setVoiceFxEnabled(clipObj.get("voiceFx").getAsBoolean());

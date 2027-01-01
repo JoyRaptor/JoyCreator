@@ -142,6 +142,7 @@ the change to stick — edit the flat lists (`clips`, `textOverlays`,
 | `displayName` | string | no | null | Friendly name for relink UI. |
 | `layerId` | string | no | null | If non-null, this clip is a **floating overlay clip** (PiP) living in `timeline.overlayClips` on the named track, not the master `clips` list. Never null for a genuine master-track clip. **(v8)** |
 | `overlayStartMs` | long | no (overlay clips only) | — | Absolute timeline position (ms) for an overlay clip. **(v8)** |
+| `holdsFilm` | bool | no (overlay clips only) | false | The clip was added at the film's very end, so the film lasts as long as it does (black is laid under it). Written only when true. |
 | `overlayTransform` | object | no | null | Keyframe-animatable position/scale/rotation for the overlay (same `KeyframeSet` shape as text overlay keyframes). **(v8)** |
 | `overlayBlendMode` | string | no | `"NORMAL"` | `NORMAL`, `MULTIPLY`, `SCREEN`, `OVERLAY`, `ADD` — GL blend mode composited against the accumulated frame. **(v8)** |
 | `compositing` | object | no | null | Masks / chroma-key / track-matte spec. See below. **(v8)** |

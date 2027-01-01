@@ -32769,6 +32769,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 overlay.setOverlayStartMs(Math.max(0, lastPlayheadAbsoluteMs));
                 assignOverlayClipToFreeLane(overlay, overlay.getOverlayStartMs(),
                         overlay.getOverlayStartMs() + Math.max(0, finalDuration));
+                com.fadcam.ui.faditor.model.AddedAtEnd.video(project.getTimeline(), overlay);
                 // Owner 2026-12-13: a PiP must NOT arrive muted. It carries its own sound (included and
                 // unmuted) when the source has an audio track; only a silent source stays muted.
                 overlay.setOverlayAudioEnabled(finalHasSound);
@@ -52215,7 +52216,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         } else {
             item.getFrameTrack().put(
                     com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, firstEnabledCell(sheet)));
-            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), Long.MAX_VALUE);
+            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), com.fadcam.ui.faditor.model.AddedAtEnd.spriteEndMs(
+                    project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs), IMAGE_CLIP_DURATION_MS));
         }
         assignSpriteToFreeLane(item);   // STU-8t
         project.getTimeline().addSpriteOverlay(item);

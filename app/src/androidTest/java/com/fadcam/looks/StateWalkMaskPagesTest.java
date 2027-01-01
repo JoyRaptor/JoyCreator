@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.joyfolder.DocText;
 import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.ui.faditor.model.DocObject;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -71,10 +72,18 @@ public final class StateWalkMaskPagesTest {
             h.same("undone", h.previews("3-undone", new long[] {2000})[0], with[1]);
             h.redoTo(after);
         });
-        h.look.step("film", () -> h.filmIsThePreview(h.export(), "4-film", AT, masked));
+        h.look.step("film", () -> h.filmIsThePreview(inReach(h.export()), "4-film", AT, masked));
         h.leaveAndReopen();
         judge(h, "5-reopened", h.previews("5-reopened", AT), with, without);
         h.end();
+    }
+
+    /** With a Joy Creator folder chosen the film is made in there, and the app says only its name: read it from a copy. */
+    private static String inReach(String film) throws Exception {
+        if (film.contains("/")) return film;
+        File copy = new File(Look.app().getCacheDir(), film);
+        onFolder(f -> Files.write(copy.toPath(), f.readAll(film)));
+        return copy.getPath();
     }
 
     private static void judge(StateWalkMaskHand h, String what, Bitmap[] seen, Bitmap[] with, Bitmap[] without) {
@@ -95,7 +104,12 @@ public final class StateWalkMaskPagesTest {
                     o.setDocObject(new DocObject(WORDS));
                     return o;
                 });
-            } finally { onFolder(f -> f.fs.delete(WORDS)); }
+            } finally {
+                onFolder(f -> {
+                    f.fs.delete(WORDS);
+                    for (JoyFs.Entry e : f.fs.list("")) if (e.name.startsWith("TEST walk mask document") && e.name.endsWith(".mp4")) f.fs.delete(e.name);
+                });
+            }
         }
     }
 

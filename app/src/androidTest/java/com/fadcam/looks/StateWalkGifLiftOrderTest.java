@@ -39,7 +39,7 @@ public final class StateWalkGifLiftOrderTest extends StateWalkGifLiftHand {
             Look.sleep(3000);
             drawerAway();
             h.look.step("lifted", () -> is(1, 0, 1));
-            long[] at = {200, 600, 1000};
+            long[] at = {300, 600, 1000};
             android.graphics.Bitmap[] seen = h.previews("under-an-effect", at);
             h.look.step("the-effect-changes-the-film", () -> {
                 for (int i = 0; i < at.length; i++) {
@@ -50,7 +50,10 @@ public final class StateWalkGifLiftOrderTest extends StateWalkGifLiftHand {
                     if ((film >> 8 & 255) < 130) throw new AssertionError("at " + at[i] + " ms the effect does not change the film: #" + Integer.toHexString(film));
                 }
             });
-            h.look.step("finished-film", () -> h.filmIsThePreview(h.export(), "under-an-effect", at, seen));
+            h.look.step("finished-film", () -> {
+                StateWalkGifLiftTest.lateEnough(h, at);
+                h.filmIsThePreview(h.export(), "under-an-effect", at, seen);
+            });
         });
     }
 
@@ -103,6 +106,7 @@ public final class StateWalkGifLiftOrderTest extends StateWalkGifLiftHand {
                 int now = white(600, "lifted");
                 if (now < seen * 0.8) throw new AssertionError("the title went behind the small film: " + now + " white points, " + seen + " before");
                 long[] at = {600};
+                StateWalkGifLiftTest.lateEnough(h, at);
                 h.filmIsThePreview(h.export(), "title-stays", at, h.previews("title-stays", at));
                 h.letGo();
                 h.undoTo(steps);

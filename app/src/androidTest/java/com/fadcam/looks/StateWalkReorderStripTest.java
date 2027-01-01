@@ -54,8 +54,9 @@ public final class StateWalkReorderStripTest {
                 float[] last = f.strip().reorderTile(1), first = f.strip().reorderTile(0);
                 Look.swipe(on.left + last[0], on.top + last[1], on.left + first[0] - 0.3f * first[2], on.top + first[1], 900);
                 Look.sleep(900);
-                Object order = Look.get(Look.get(f.strip(), "reorder"), "order");
-                h.look.info("the tiles after the move: " + order);
+                String[] order = {null};
+                Look.main(() -> order[0] = String.valueOf(Look.get(Look.get(f.strip(), "reorder"), "order")));
+                if (!"[1, 0]".equals(order[0])) throw new AssertionError("NOTHING PROVEN: the tiles stand " + order[0] + " after the move");
                 h.look.shot("moved");
                 Look.back();
                 Look.sleep(1500);

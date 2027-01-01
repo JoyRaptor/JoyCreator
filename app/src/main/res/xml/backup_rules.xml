@@ -64,6 +64,7 @@
     <exclude domain="sharedpref" path="joybrush_chrome.xml"/>
     <exclude domain="sharedpref" path="studio_asset_pins.xml"/>
     <exclude domain="sharedpref" path="player_edit_trail.xml"/>
+    <exclude domain="sharedpref" path="studio_last_looked.xml"/>
     <!-- only in a move to a new phone: they point at work that is not in this set -->
     <exclude domain="sharedpref" path="demo_project.xml"/>
     <exclude domain="sharedpref" path="studio_last_playhead.xml"/>

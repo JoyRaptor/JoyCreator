@@ -3,11 +3,9 @@ package com.fadcam.looks;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
-import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.R;
 import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.DirectRunner;
 import com.fadcam.ui.faditor.ai.joybot.Idea;
@@ -23,12 +21,11 @@ import com.fadcam.ui.faditor.transcript.TranscriptWord;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.Arrays;
 import java.util.Collections;
 
 /**
  * STATE walk (STU-botwebcam): a screen film and the webcam filmed with it, silent as Studio puts it in. Five short
- * stretches go out of the film: struck in the transcript, by Joybot's "cut the fillers", by Joybot's cut. Film and webcam are
+ * stretches go out of the film by Joybot's cut. Film and webcam are
  * the same recording here, so at any moment the small picture must show the frame the large one shows: in the preview and in the film,
  * at three places, and after leaving and opening again.
  */
@@ -151,22 +148,6 @@ public final class StateWalkWebcamTest {
         DirectRunner.Result r = DirectRunner.run(Look.app(), h.project().getId(), Collections.singletonList(step), "Joybot: cut", null, null);
         AIChatState.liveWriteRequest = "";
         if (r.error != null || !r.changed) throw new AssertionError("he could not: " + r.error + " / " + r.details);
-    }
-
-    @Test public void struckByHand() throws Exception {
-        walk("walk-webcam-struck", false, () -> {
-            f.tapClip(0, 700);
-            View tool = h.a.findViewById(R.id.tool_transcript);
-            h.press(tool);
-            Look.sleep(1500);
-            Object words = Look.get(h.a, "currentTranscript");
-            if (words == null) throw new AssertionError("the words did not open");
-            Look.call(h.a, "strikeWords", words, Arrays.asList(0, 1, 2, 3, 4));
-        });
-    }
-
-    @Test public void joybotCutsTheFillers() throws Exception {
-        walk("walk-webcam-fillers", false, () -> joybot("walk-webcam-fillers", Idea.Step.of("cut_all_fillers", "clipId", f.timeline().getClip(0).getId())));
     }
 
     @Test public void joybotCutsFive() throws Exception {

@@ -123,6 +123,9 @@ public final class SoundCutRipple {
         return Math.min(seam, newEnd);
     }
 
+    /** {@link #map} for the end of something, which lies on the last moment inside it. */
+    long mapOut(long end) { return opens ? map(end - 1) + 1 : map(end); }
+
     private long mapEnd(long start, long newStart, long end) {
         if (end == Long.MAX_VALUE) return end;   // "to the end of the project"
         return Math.max(newStart + Math.min(MIN_LEN_MS, end - start), opens ? map(end - 1) + 1 : map(end));
@@ -177,6 +180,7 @@ public final class SoundCutRipple {
 
     void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces, @NonNull List<Clip> cutPips) {
         moveFades(tl, null);
+        tl.marks().follow(this);
         for (TextOverlayItem o : tl.getTextOverlays()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
             if (s == o.getStartMs() && e == o.getEndMs()) continue;

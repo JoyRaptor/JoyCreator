@@ -101,6 +101,8 @@ public class TextOverlayLayer extends FrameLayout {
     @Nullable private String editingItemId;
     @Nullable private TextEditingHost textHost;
     @Nullable private EditText textEditor;
+    /** Has the editor measure the letters as they are drawn. */
+    @NonNull private DrawnLetters drawnLetters = new DrawnLetters();
 
     /**
      * Whether the user has ASKED to type: a new box, a double-tap on the words in the picture,
@@ -161,8 +163,10 @@ public class TextOverlayLayer extends FrameLayout {
             }
             return false;
         });
-        mirrorItemForMetrics(itemId);
+        drawnLetters = new DrawnLetters();
+        textEditor.setTransformationMethod(drawnLetters);
         textEditor.setText(initialText);
+        mirrorItemForMetrics(itemId);
         textEditor.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                 if (textHost != null) textHost.onBeforeTextChanged(a, b, c);
@@ -318,11 +322,8 @@ public class TextOverlayLayer extends FrameLayout {
         if (textEditor == null || itemId == null) return;
         for (TextOverlayItem o : overlays) {
             if (!itemId.equals(o.getId())) continue;
-            int style = android.graphics.Typeface.NORMAL;
-            if (o.isBold()) style |= android.graphics.Typeface.BOLD;
-            if (o.isItalic()) style |= android.graphics.Typeface.ITALIC;
-            textEditor.setTypeface(android.graphics.Typeface.create(
-                    (android.graphics.Typeface) null, style));
+            textEditor.setTypeface(o.getTypeface());
+            drawnLetters.follow(textEditor, o);
             String align = o.getTextAlign();
             int g = TextOverlayItem.ALIGN_CENTER.equals(align) ? Gravity.CENTER_HORIZONTAL
                     : TextOverlayItem.ALIGN_RIGHT.equals(align) ? Gravity.RIGHT
@@ -1415,6 +1416,7 @@ public class TextOverlayLayer extends FrameLayout {
             // MATRIX would otherwise draw this frame's clock with last frame's text.
             tb.bind(o, shown, fontPx, currentTimeMs, callback.getProjectDurationMs(), !live,
                     live ? 1f : o.animatedOpacity(currentTimeMs));
+            if (textEditor != null && o.getId().equals(editingItemId)) drawnLetters.follow(textEditor, o);
             float[] size = new float[2];
             tb.measureView(size);
             w = Math.max(1, Math.round(size[0]));

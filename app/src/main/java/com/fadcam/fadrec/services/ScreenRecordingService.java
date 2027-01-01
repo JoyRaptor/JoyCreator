@@ -30,6 +30,8 @@ public class ScreenRecordingService extends Service {
     /** What everybody who asks is told. */
     private volatile ScreenRecordingState recordingState = ScreenRecordingState.NONE;
     private volatile boolean shown;
+    /** When the pause it is in began, on the elapsed clock; 0 when it is in none. */
+    private volatile long pausedSince;
 
     @Nullable private ScreenWork work;
     @Nullable private Intent next;
@@ -97,6 +99,8 @@ public class ScreenRecordingService extends Service {
     }
 
     void now(@NonNull ScreenRecordingState state) {
+        if (state != ScreenRecordingState.PAUSED) pausedSince = 0L;
+        else if (recordingState != state) pausedSince = SystemClock.elapsedRealtime();
         recordingState = state;
         SharedPreferencesManager p = SharedPreferencesManager.getInstance(this);
         p.setScreenRecordingState(state.name());
@@ -110,7 +114,11 @@ public class ScreenRecordingService extends Service {
 
     void tellState() {
         tell(new Intent(Constants.BROADCAST_ON_SCREEN_RECORDING_STATE_CALLBACK).putExtra("recordingState", recordingState.name())
-                .putExtra(Constants.EXTRA_SCREEN_PREVIEW_ONLY_ACTIVE, false).putExtra(Constants.EXTRA_SCREEN_PREVIEW_ENABLED, shown));
+                .putExtra(Constants.EXTRA_SCREEN_PREVIEW_ONLY_ACTIVE, false).putExtra(Constants.EXTRA_SCREEN_PREVIEW_ENABLED, shown)
+                // the start is moved on by every pause when it ends, so these two are the whole clock
+                .putExtra(Constants.INTENT_EXTRA_RECORDING_START_TIME, SharedPreferencesManager.getInstance(this)
+                        .sharedPreferences.getLong("screen_recording_start_time", 0L))
+                .putExtra(Constants.INTENT_EXTRA_RECORDING_PAUSE_STARTED_AT, pausedSince));
     }
 
     void muted(boolean on) {

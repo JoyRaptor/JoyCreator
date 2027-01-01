@@ -53,6 +53,7 @@ public class JoyBrushWalkMaskAidsTest extends JoyBrushWalkHand {
     @Test
     public void theAidsShowOnlyWhileTheBrushIsOnTheMask() throws Exception {
         newDrawingWithFolder("jb-walk-mask-aids");
+        int[][] none = new int[1][];
         int third = over(ROSE, 1 / 3.0, PAPER);
         step("a band, and a mask over its middle", () -> {
             for (double[] d : new double[][]{BAND, MASKED, EMPTY}) doc(d[0], d[1]);
@@ -114,12 +115,19 @@ public class JoyBrushWalkMaskAidsTest extends JoyBrushWalkHand {
             exported0("11-canvas");
             is(inFile(MASKED)[0], PAPER, 8, "the file has nothing of the hidden part");
             is(inFile(BAND)[0], ROSE, 8, "and the band beside it");
+            Bitmap with = picture("file-png");
+            tick("Hidden part, faint", false);
+            tick("Outline", false);
+            none[0] = page("11-none");
+            exported("11-none-canvas");
+            check(with.sameAs(picture("file-png")), "the file made with both ticked is pixel for pixel the one made with neither");
         });
         step("the brush off the mask", () -> {
             onMask(false);
             page("12-layer");
             is(at("12-layer", MASKED)[0], PAPER, 8, "the hidden part is gone");
             outlined("12-layer", false, "off the mask");
+            same(none[0], page("12-layer-again"), 0, "with neither ticked the canvas was just this while the brush was on the mask");
         });
         step("exported", () -> exported("13-canvas"));
         end();

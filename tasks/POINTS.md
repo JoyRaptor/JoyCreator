@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 485 points**
+**Total open: 486 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 129 |
-| JoyBrush | 82 |
+| Studio | 128 |
+| JoyBrush | 84 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **485** |
+| **Total** | **486** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (129)
+## Studio (128)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -149,12 +149,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
-| STU-titleedge | Three title finds by reading, check first, mend only what is red: a title under a blend may keep its old line breaks in the preview when its width changes; the cursor in an open drawer follows the typed letters, not the drawn capitals; All caps may lose a letter where ß becomes SS. Added 12-31: a faint seam in the underline of small capitals where the size changes; the title drawer's Done chip is teal at the first opening and purple later (one colour) | 2 | Surface, 12-31 | Surface |
+| STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
-## JoyBrush (82)
+## JoyBrush (84)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -192,6 +192,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BRA-b | Owner picks how to get back to the brush he had before (now: brush button, Mine, tap = 3 touches): [picture](joybrush/design/brush_before_20261223.jpg) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | DAY-12 | After the page is cropped at its left or top edge, Joybot in JoyBrush still measures from 0,0, so what it draws or places should land shifted (read in the code by two sessions, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
+| JB-croppaste | After a page was cropped at its left or top, copied lines may be pasted elsewhere, mostly into ANOTHER drawing (JoyBrushActivity 6172, by reading); mended with DAY-12 | 1 | Surface, 1-1 | Surface |
+| JB-cropbackdrop | Select takes another picture as large as the page but mostly off it for the background, also without a crop (CanvasSelectionHost 717, by reading); mended with DAY-12 | 1 | Surface, 1-1 | Surface |
 | DAY-phone | One Note 9 walk of the everyday jobs: photo from the picker, quick pinch, crop, highlighter, select by colour, blur and sharpen, layers together, an arrow, pausing a recording | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
@@ -1561,3 +1563,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-regioncut and STU-botmarks 2 to 1 each. Total 486
 - 2027-01-01 CAP-notifpause and CAP-pauseclock closed into CAP-startstuck (1, a phone); new STU-botsound +1. Total 486
 - 2027-01-01 CAP-shortlost 2 to 1 (the recorder in use). Total 485
+- 2027-01-01 STU-titleedge 2 to 1; new JB-croppaste +1, JB-cropbackdrop +1. Total 486

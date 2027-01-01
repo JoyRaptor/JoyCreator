@@ -107,6 +107,8 @@ public final class StateWalkWordEditTest {
             h.look.step("2-one-undo-each", () -> { h.undoTo(after - 1); whole("one back", 1); h.undoTo(before); whole("all back", 1); });
             h.look.step("3-redo", () -> { h.redoTo(after); whole("slid again", 1); });
             Look.sleep(4000);
+            h.press(h.a.findViewById(R.id.word_scrub_close));   // the word's drawer lies over the button that leaves
+            Look.sleep(2000);
             h.leaveAndReopen();
             h.look.step("4-opened-again", () -> whole("opened again", 1));
         });

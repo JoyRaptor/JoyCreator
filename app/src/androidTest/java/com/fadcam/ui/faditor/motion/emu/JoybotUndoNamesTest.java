@@ -319,20 +319,26 @@ public final class JoybotUndoNamesTest {
     // ── Reading and pressing ─────────────────────────────────────────────────────────────────
 
     private Chat open(String pid) throws Exception {
-        Chat s = new Chat(ActivityScenario.launch(new Intent(app, ChatAssistantActivity.class)
-                .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid)));
+        app.startActivity(new Intent(app, ChatAssistantActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid));
+        for (int i = 0; i < 120 && !Chat.inFront(); i++) Thread.sleep(500);
         Thread.sleep(3500);
-        return s;
+        return new Chat();
     }
 
     /**
-     * The open chat. ActivityScenario's own onActivity first waits for a screen that stands still, and Joybot goes on moving in the chat,
-     * so on a slow machine that never comes: here the chat is read between two pictures, and the tests wait for its words.
+     * The open chat. ActivityScenario waits for a screen that stands still, when it opens one and each time it is asked for it, and Joybot
+     * goes on moving in the chat, so on a slow machine that never comes: here the chat is opened as the app opens it and read between two
+     * pictures, and the tests wait for its words.
      */
     private static final class Chat implements AutoCloseable {
-        private final ActivityScenario<ChatAssistantActivity> its;
-
-        Chat(ActivityScenario<ChatAssistantActivity> its) { this.its = its; }
+        static boolean inFront() {
+            boolean[] is = {false};
+            onMain(() -> {
+                for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) is[0] |= a instanceof ChatAssistantActivity;
+            });
+            return is[0];
+        }
 
         void onActivity(ActivityScenario.ActivityAction<ChatAssistantActivity> does) {
             onMain(() -> {
@@ -344,7 +350,6 @@ public final class JoybotUndoNamesTest {
             });
         }
 
-        /** Left first, so that nothing moves any more when the scenario waits for that. */
         @Override public void close() throws Exception {
             onMain(() -> {
                 for (Stage g : new Stage[]{Stage.RESUMED, Stage.PAUSED, Stage.STOPPED})
@@ -352,7 +357,6 @@ public final class JoybotUndoNamesTest {
                         if (a instanceof ChatAssistantActivity) a.finish();
             });
             Thread.sleep(1500);
-            its.close();
         }
     }
 

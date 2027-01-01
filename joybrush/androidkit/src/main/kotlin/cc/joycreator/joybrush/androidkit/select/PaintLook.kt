@@ -110,7 +110,7 @@ internal class PaintLook(
     companion object {
         /** How long the drawing thread reads in one go, in a frame and beside them; a tile begun is finished. */
         const val TURN_NS = 6_000_000L
-        const val ALONE_NS = 30_000_000L
+        @JvmField @Volatile var ALONE_NS = 30_000_000L
         /** So many tiles (256 KB each) may lie read and not looked at. */
         const val AHEAD = 16
         private const val RECENT = 6

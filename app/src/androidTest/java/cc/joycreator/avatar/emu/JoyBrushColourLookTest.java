@@ -181,9 +181,10 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
         begin("jb-colour-time");
         step("timed", () -> {
             Object canvas = get(jb, "canvas");
-            for (int i = 0; i < 8; i++) {
-                float[] at = i / 2 % 2 == 0 ? SKY : SQUARE;
-                String way = i % 2 == 0 ? "paintLikeOld" : "paintLike";
+            for (int i = 0; i < 12; i++) {
+                float[] at = i / 3 % 2 == 0 ? SKY : SQUARE;
+                String way = i % 3 == 0 ? "paintLikeOld" : "paintLike";
+                Class.forName("cc.joycreator.joybrush.androidkit.select.PaintLook").getField("ALONE_NS").setLong(null, i % 3 == 1 ? 1 : 30_000_000L);
                 boolean[] came = {false};
                 int[] points = {-1};
                 long[] end = {0};
@@ -198,7 +199,7 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
                     try { call(canvas, way, at[0], at[1], .1f, done); } catch (Exception e) { throw new AssertionError(e); }
                 });
                 long most = held(() -> !came[0] && SystemClock.uptimeMillis() - from < 180_000);
-                log.append(way).append(at == SKY ? " sky: " : " square: ").append(end[0] - from).append(" ms in all, the drawing thread held at most ")
+                log.append(new String[]{"old", "new, one tile a turn", "new, 30 ms a turn"}[i % 3]).append(at == SKY ? " sky: " : " square: ").append(end[0] - from).append(" ms in all, the drawing thread held at most ")
                     .append(most).append(" ms, an outline of ").append(points[0]).append(" points\n");
                 check(points[0] > 2, way + " answers");
                 Emu.sleep(3000);

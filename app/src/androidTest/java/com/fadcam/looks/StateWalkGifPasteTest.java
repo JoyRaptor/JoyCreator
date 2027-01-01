@@ -115,6 +115,8 @@ public final class StateWalkGifPasteTest {
                 h.leaveAndReopen();
                 due("opened again", h.preview(AT[1], "again"), 1, bare[1]);
                 ProjectStorage s = new ProjectStorage(Look.app());
+                com.fadcam.ui.faditor.project.ProjectConsolidator.Result whole = com.fadcam.ui.faditor.project.ProjectConsolidator.consolidateProject(Look.app(), s.load(h.project().getId()), null);   // as the app does before it packs
+                if (whole == null || !whole.ok) throw new AssertionError("its files were not copied in: " + (whole == null ? null : whole.error));
                 File zip = new File(Look.app().getCacheDir(), "TEST-walk-gif-paste.zip");
                 ProjectBundle.ExportResult out = ProjectBundle.exportToZip(Look.app(), h.project().getId(), zip);
                 if (!out.ok) throw new AssertionError("it was not packed: " + out.error);

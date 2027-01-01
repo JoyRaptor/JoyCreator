@@ -13,6 +13,8 @@ cc/joycreator/avatar/emu/OddArtFullPhoneTest.java | the step "a talking take and
 cc/joycreator/avatar/emu/RoomPicks.java | nothing: it lets the room rest | only the emulator draws it in software | emulators
 cc/joycreator/avatar/emu/ShareInterruptedTest.java | the step "notice" | a film made in software drawing stalls the whole emulator | a real phone only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/SlideFilmAskTest.java | the look at the film and its notes | the export made no film and said why, which passes too | where the export makes a film
+cc/joycreator/avatar/emu/SoundWalkBlendStepTest.java | the judgement that the second clip's sound keeps step with the playhead and its picture | the emulator plays at half speed and keeps nothing in step; it is measured there | real phones only, by hand: no run on GitHub does it
+cc/joycreator/avatar/emu/SoundWalkBlendStepTest.java | the looks with films of 1920x1080 | the emulator cannot play them at speed | real phones only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that the clip is made when asked for directly | it needs a hardware encoder; without one the refusal is checked | real phones only, by hand: no run on GitHub does it
 cc/joycreator/avatar/emu/TitleScreenLobbyClipTest.java | that leaving the room makes the clip | it needs a hardware encoder; without one it is checked that none is made | real phones only, by hand: no run on GitHub does it
 cc/joycreator/rooms/RoomIconsTest.java | the tap on the new icon and the room it opens | the icon was not put on the home screen or is not seen there | where the home screen takes it

@@ -11,6 +11,9 @@ object ArchivePlain {
     /** The drawing's file is there but cannot be read as a drawing. */
     const val DAMAGED = "Part of this drawing's file is damaged, so it wasn't opened. Nothing in it was changed."
 
+    /** The drawing was saved by an app newer than this one (JB-newerfile). */
+    const val NEWER = "This drawing was saved by a newer Joy Creator. Update the app to open it. Your drawing is safe."
+
     /** The file to open is not there. */
     const val MISSING = "That drawing's file isn't there any more."
 
@@ -26,7 +29,7 @@ object ArchivePlain {
     /** The drawing is over what one file can hold, so the last save stays as it is. */
     const val TOO_BIG = "This drawing is too big to save. Merge or delete some layers and it will save again."
 
-    private val LEADS = listOf(DAMAGED, MISSING, NO_SPACE, BUSY, NOT_WRITTEN, TOO_BIG)
+    private val LEADS = listOf(DAMAGED, NEWER, MISSING, NO_SPACE, BUSY, NOT_WRITTEN, TOO_BIG)
 
     /** True when [message] already starts with one of these sentences (a wrapped failure is never led twice). */
     fun isLed(message: String?): Boolean = message != null && LEADS.any { message.startsWith(it) }
@@ -38,8 +41,13 @@ object ArchivePlain {
     fun led(plain: String, e: JbArchiveException): JbArchiveException = when {
         isLed(e.message) -> e
         e is JbArchiveNeedsBytes -> e   // never shown: the caller reads everything and saves again
+        plain == NEWER -> JbArchiveNewer(lead(plain, e.message.orEmpty())).also { it.initCause(e) }
         else -> JbArchiveException(lead(plain, e.message.orEmpty())).also { it.initCause(e) }
     }
+
+    /** [e], met while opening [file], as a person should hear it: the file is from a newer app, or it is damaged. */
+    fun opening(file: java.io.File, e: JbArchiveException): JbArchiveException =
+        led(if (!isLed(e.message) && JbArchive.isNewer(file)) NEWER else DAMAGED, e)
 
     /** True when [t] or anything that caused it says the storage is full. */
     fun noSpace(t: Throwable?): Boolean {

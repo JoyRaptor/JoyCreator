@@ -535,7 +535,7 @@ public final class ComicPage extends FrameLayout {
     @androidx.annotation.VisibleForTesting
     void pose(int what, float flown, float x, float y) {
         into = touched = what;
-        left = true;
+        left = mouse = true;                               // and the phone's own tilt is not asked
         leaving = false;
         gone = flown;
         wantX = eyeX = x;
@@ -544,6 +544,10 @@ public final class ComicPage extends FrameLayout {
         place();
         invalidate();
     }
+
+    /** Nobody is on the way into a room or out of one. */
+    @androidx.annotation.VisibleForTesting
+    boolean still() { return into < 0; }
 
     /** Where a corner's mark stands, in px: for tests that press it. */
     @androidx.annotation.VisibleForTesting
@@ -649,12 +653,14 @@ public final class ComicPage extends FrameLayout {
         if (a.shader != null) {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
             float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
-            if (r.wide) {                                  // whole, and in the middle of what the name leaves free
-                s = Math.min(b[2] * 1.04f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
-                y = b[1] + b[3] * .6f - a.of.getHeight() * s / 2;
+            float x = b[0] + b[2] / 2 - a.of.getWidth() * s / 2;
+            if (r.wide) {                                  // whole, in the middle of what the name and the corner leave free
+                s = Math.min(b[2] * .96f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
+                x = b[0] + b[2] * (leftHand ? .54f : .46f) - a.of.getWidth() * s / 2;
+                y = b[1] + b[3] * .58f - a.of.getHeight() * s / 2;
             }
             matrix.setScale(s, s);
-            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, y + py);
+            matrix.postTranslate(x + px, y + py);
             a.shader.setLocalMatrix(matrix);
             fill.setShader(a.shader);
         } else {

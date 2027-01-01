@@ -40,6 +40,7 @@ import java.util.List;
  * windows from every side, and the depth bench, as pictures in files/avatar-emu/lobby; and what the fingers do.
  */
 @RunWith(AndroidJUnit4.class)
+@org.junit.FixMethodOrder(org.junit.runners.MethodSorters.NAME_ASCENDING)
 public class ComicPageTest {
 
     private static final int W = 1080, H = 2078;
@@ -239,14 +240,14 @@ public class ComicPageTest {
         until("open b");
         ins.runOnMainSync(() -> page.setFront(false));
         ins.runOnMainSync(() -> page.setFront(true));      // and back out of it
-        SystemClock.sleep(900);
+        home();
         said.clear();
         float[] m = corner(2);
         tap(m[0], m[1], 60);
         until("new c");
         ins.runOnMainSync(() -> page.setFront(false));
         ins.runOnMainSync(() -> page.setFront(true));
-        SystemClock.sleep(900);
+        home();
         said.clear();
         tap(300, 1000, 900);
         until("hold b");
@@ -263,11 +264,22 @@ public class ComicPageTest {
         ins.runOnMainSync(() -> page.setFront(false));
         ins.runOnMainSync(() -> page.setRooms(nine("f", "b", "c", "d", "e", "a", "g", "h", "i")));
         ins.runOnMainSync(() -> page.setFront(true));
-        SystemClock.sleep(1200);
+        home();
         draw();
         said.clear();
         tap(500, 500, 60);
         until("open f");
+    }
+
+    /** The page has flown all the way back. */
+    private void home() {
+        boolean[] is = new boolean[1];
+        for (int i = 0; i < 200 && !is[0]; i++) {
+            SystemClock.sleep(100);
+            ins.runOnMainSync(() -> is[0] = page.still());
+        }
+        assertTrue("it never came back", is[0]);
+        SystemClock.sleep(300);
     }
 
     private float[] corner(int i) {

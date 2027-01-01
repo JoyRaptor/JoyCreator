@@ -1716,8 +1716,20 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * The brush paints the ACTIVE layer's mask instead of its pixels. A state the person sets on purpose, by tapping the
      * mask (JB-2.23 Decision 9), never guessed from where the pen lands. Choosing another layer turns it off.
      */
-    var editingMask = false
-        private set
+    @Volatile var editingMask = false
+        private set(value) {
+            if (field == value) return
+            field = value
+            requestRender()   // the aids below come and go with it
+        }
+
+    /** JB-maskaids: while the brush is on a mask, a hairline along its edge; on the screen only. */
+    @Volatile var maskOutline = true
+        set(value) { field = value; requestRender() }
+
+    /** JB-maskaids: while the brush is on a mask, what it hides is still faintly there; on the screen only. */
+    @Volatile var maskFaint = true
+        set(value) { field = value; requestRender() }
 
     fun setEditingMask(on: Boolean) {
         if (on && !stackUi.active.hasMask) { onRefused?.invoke("This layer has no mask yet. Add one from its menu."); return }
@@ -2217,6 +2229,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val s = viewSnapshot
                 drawView.zoom = s[0]; drawView.rotation = s[1]; drawView.panX = s[2]; drawView.panY = s[3]
                 paperWarnings = (PaperState.problems(documentPaperState,PaperResources.catalogue) + engine.paperWarnings).distinct()
+                // (not in the frame a colour is picked from: the line is no colour of the picture)
+                engine.maskAid = cc.joycreator.joybrush.androidkit.gl.MaskAid.of(editingMask, activeLayer, maskOutline && screenSamples.isEmpty(),
+                    maskFaint, resources.displayMetrics.density.coerceAtLeast(1f))
                 try { engine.drawDisplay(viewW, viewH, drawView.docToClip(viewW, viewH), paperArgb) }
                 catch(e: Exception) {
                     noteBenchError("display", e)

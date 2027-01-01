@@ -24,13 +24,14 @@ uniform sampler2D u_clipBase;   // the clip base's tile (its ALPHA is the shape)
 uniform sampler2D u_clipMask;   // the clip base's own mask tile, or 1x1 white
 uniform float u_clipped;        // 1 = clipped, 0 = not
 uniform float u_layerOpacity;
+uniform float u_maskFaint;      // the least u_mask may hide the layer to: 0, but on the screen while the brush is on it (JB-maskaids)
 uniform float u_mode;           // the Studio's mode code 0..25; -1 = ERASE_BELOW (no Studio code)
 
 in vec2 v_uv;
 out vec4 o_color;
 
 void main() {
-    float k = u_layerOpacity * texture(u_mask, v_uv).r;
+    float k = u_layerOpacity * max(texture(u_mask, v_uv).r, u_maskFaint);
     if (u_clipped > 0.5) k *= texture(u_clipBase, v_uv).a * texture(u_clipMask, v_uv).r;
     vec4 s = texture(u_layer, v_uv) * k;
     vec4 d = texelFetch(u_backdrop, ivec2(gl_FragCoord.xy), 0);

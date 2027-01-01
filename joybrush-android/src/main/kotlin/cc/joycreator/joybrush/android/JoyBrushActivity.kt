@@ -255,6 +255,9 @@ private const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
 internal const val PREF_STUDIO_PAPER_PICK = "joybrush.studioPaper."
 /** EVD-f: exports go straight into the Joy Creator folder (true, the default) or to a place chosen each time. */
 private const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
+/** JB-maskaids: what shows while the brush is on a mask, as in Studio's mask drawers: both on until unticked. */
+private const val PREF_MASK_OUTLINE = "joybrush.maskOutline"
+private const val PREF_MASK_FAINT = "joybrush.maskFaint"
 
 /** Layer thumbnails are re-drawn this long after the last change, so a burst of strokes costs one refresh. */
 private const val THUMBS_AFTER_MS = 250L
@@ -1010,6 +1013,8 @@ open class JoyBrushActivity : Activity() {
         }
         canvas.mediaWaterAB = WaterTest.of(prefs.getString(PREF_WATER_TEST, null)).ab
         canvas.setMediaAtlas(prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas")
+        canvas.maskOutline = prefs.getBoolean(PREF_MASK_OUTLINE, true)
+        canvas.maskFaint = prefs.getBoolean(PREF_MASK_FAINT, true)
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))
         canvas.setMediaFastPaint(prefs.getBoolean(PREF_FAST_PAINT, false))
         canvas.setMediaQuickTilt(prefs.getBoolean(PREF_QUICK_TILT, false))
@@ -2852,6 +2857,19 @@ open class JoyBrushActivity : Activity() {
             }
         }
 
+    /** A row that is ticked or not; the panel stays open. */
+    private fun tickRow(text: String, label: String, on: Boolean, set: (Boolean) -> Unit): View {
+        var now = on
+        val row = menuRow(text, label) {} as TextView
+        fun show() {
+            row.text = (if (now) "☑  " else "☐  ") + text
+            kit.label(row, "$text, ${if (now) "on" else "off"}. $label")
+        }
+        show()
+        row.setOnClickListener { now = !now; set(now); show() }
+        return row
+    }
+
     private fun drawerText(text: String, sp: Float): TextView = TextView(this).apply {
         this.text = text
         textSize = sp
@@ -3424,6 +3442,12 @@ open class JoyBrushActivity : Activity() {
                 if (onMask) "Go back to painting the layer's colours" else "Paint the mask: dark hides, light shows") {
                 canvas.selectLayer(id)
                 canvas.setEditingMask(!onMask)
+            })
+            box.addView(tickRow("Outline", "While the brush is on the mask: a thin line along its edge", canvas.maskOutline) {
+                canvas.maskOutline = it; prefs.edit().putBoolean(PREF_MASK_OUTLINE, it).apply()
+            })
+            box.addView(tickRow("Hidden part, faint", "While the brush is on the mask: what it hides still shows faintly", canvas.maskFaint) {
+                canvas.maskFaint = it; prefs.edit().putBoolean(PREF_MASK_FAINT, it).apply()
             })
             box.addView(menuRow("Delete mask", "Throw the mask away — Undo brings it back", dot = kit.p.stateDestroy) { canvas.deleteMask(id) })
         }

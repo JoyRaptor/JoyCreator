@@ -1010,6 +1010,7 @@ class GlPaintEngine(
         // old originals into current stores and recycle/delete names the new context can reuse.
         lift = null; liftMatrix = null; liftProg = null; liftMesh = null; liftMeshProg = null; liftHsb = null; liftHsbProg = null; liftMeshVao = 0; liftMeshVbo = 0; liftMeshIbo = 0; overlayProg = null; overlayGrainProg = null; overlayGrainBroken = false
         overlayClipProg = null; overlayGrainClipProg = null; overlayClipTextures.clear(); overlayClipMask = null; mediaClip = null
+        outlineProg = null
         dimProg = null; dimKeepTex = 0; dimKeepRect = null; dimKeepStep = 1   // SEL-d: names of the dead context, never deleted
         resetJointPaint(RecordedScene.ResetMode.CONTEXT_LOST)
         recordedScene?.forget(); recordedScene = null
@@ -1112,6 +1113,7 @@ class GlPaintEngine(
         liquifyPass?.release(); liquifyPass = null
         boardPreview.release()
         compositeProg?.release(); compositeProg = null
+        outlineProg?.release(); outlineProg = null
         mergeProg?.release(); mergeProg = null
         recordedComposeProg?.release(); recordedComposeProg = null
         unmixProg?.release(); unmixProg = null
@@ -2118,6 +2120,7 @@ class GlPaintEngine(
             GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
             GLES30.glUniform2f(prog.loc("u_tileOrigin"), ox, oy)
             GLES30.glUniform1f(prog.loc("u_layerOpacity"), u.opacity)
+            GLES30.glUniform1f(prog.loc("u_maskFaint"), 0f)
             GLES30.glUniform1f(prog.loc("u_mode"), BlendCodes.codeOf(mode))
             GLES30.glUniform1i(prog.loc("u_layer"), 0)
             GLES30.glUniform1i(prog.loc("u_backdrop"), 1)
@@ -9631,6 +9634,13 @@ class GlPaintEngine(
         GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(clip.x,clip.y,clip.w,clip.h)
     }
 
+    /** JB-maskaids: what the screen shows of a mask while the brush is on it. GL thread; set before each frame. */
+    var maskAid: MaskAid? = null
+    /** [maskAid] while [drawDisplay] draws the page, else null: every other drawing of the stack is without it. */
+    private var aidShown: MaskAid? = null
+    private var outlineProg: GlProgram? = null
+    private var outlineRefused = false
+
     /** Preview modes affect the screen only. Archives, thumbnails and exports always call draw. */
     fun drawDisplay(w: Int,h: Int,m: FloatArray,paper: Int) {
         paintWaitingTileStroke()
@@ -9643,7 +9653,8 @@ class GlPaintEngine(
             mediaTrace("JB.paint.tile.show") { boardPreview.show(w,h,m,rect,tileVao,true,floatArrayOf(1f,1f,1f,1f)) }
             return
         }
-        mediaTrace("JB.paint.draw") { draw(w,h,m,paper) }
+        aidShown = maskAid
+        try { mediaTrace("JB.paint.draw") { draw(w,h,m,paper) } } finally { aidShown = null }
         if(strokeInProgress || framePreviews.isNotEmpty()) return
         val onion=onionBoardId?.let { id -> doc?.boards?.firstOrNull { it.id == id } } ?: return
         val index=onion.frames.indexOfFirst { it.id == onion.currentFrameId }
@@ -10159,6 +10170,7 @@ class GlPaintEngine(
      */
     private fun drawComposited(w: Int, h: Int, docToClip: FloatArray, paperArgb: Int, targetFbo: Int) {
         val compositor = if(boardCropRendering) boardCompositor else compositor
+        val aid = aidShown
         val prog = compositeProg ?: try {
             GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_composite.frag"), "composite").also { compositeProg = it }
         } catch (e: RuntimeException) {
@@ -10204,6 +10216,7 @@ class GlPaintEngine(
                 GLES30.glUniform1f(prog.loc("u_tileSize"), size.toFloat())
                 GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false, docToClip, 0)
                 GLES30.glUniform1f(prog.loc("u_layerOpacity"), layer.opacity)
+                GLES30.glUniform1f(prog.loc("u_maskFaint"), aid?.least(layer.id) ?: 0f)
                 GLES30.glUniform1f(prog.loc("u_mode"), BlendCodes.codeOf(layer.blend))
                 GLES30.glUniform1i(prog.loc("u_layer"), 0)
                 GLES30.glUniform1i(prog.loc("u_backdrop"), 1)
@@ -10233,13 +10246,70 @@ class GlPaintEngine(
                 }
             }
         }
+        compositor.blitToScreen(targetFbo)
+        // The picture is on the screen, so the compositor's own target is free for the mask as it lies there.
+        val outlined = aid?.takeIf { it.outline }?.let { a -> list.firstOrNull { it.id == a.layerId && drawsBoardLayer(it) }?.mask }
+        if (outlined != null) {
+            val keys = visibleTiles(outlined).keys + (if (outlined === live) previews.keys else emptySet())
+            drawMaskOutline(keys.filter { tileOnScreen(it, docToClip) }, { texOf(outlined, it) }, compositor, w, h, docToClip, targetFbo, aid?.linePx ?: 1f)
+        }
         stamps.values.forEach { it.values.forEach(::recycleLayerTex) }
         previews.values.forEach(::recycleLayerTex)
-        compositor.blitToScreen(targetFbo)
         GLES30.glBindVertexArray(0)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         drawDim(w, h, docToClip, paperArgb, targetFbo)
         drawLiftOverlay(docToClip, targetFbo)
+    }
+
+    /**
+     * JB-maskaids: the hairline along a mask's edge, over the picture on the screen. Where the mask has no tile it shows
+     * everything, so the whole of it is laid out first, as it lies on the screen, and the edge is looked for there.
+     */
+    private fun drawMaskOutline(keys: List<Long>, tex: (Long) -> Int?, over: LayerCompositor, w: Int, h: Int, docToClip: FloatArray,
+                                targetFbo: Int, linePx: Float) {
+        val rect = (if (keys.isEmpty()) null else screenRect(keys, docToClip, w, h)) ?: return
+        if (outlineRefused) return
+        val prog = outlineProg ?: try {
+            GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_mask_outline.frag"), "mask outline").also { outlineProg = it }
+        } catch (e: RuntimeException) {
+            android.util.Log.e("JoyBrushGl", "no mask outline on this phone", e)   // the picture is drawn without it
+            outlineRefused = true
+            return
+        }        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, over.targetFbo)
+        GLES30.glViewport(0, 0, w, h)
+        GLES30.glDisable(GLES30.GL_BLEND)
+        GLES30.glClearColor(1f, 1f, 1f, 1f)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        GLES30.glBindVertexArray(tileVao)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        tileProg.use()
+        GLES30.glUniform1f(tileProg.loc("u_tileSize"), size.toFloat())
+        GLES30.glUniformMatrix3fv(tileProg.loc("u_docToClip"), 1, false, docToClip, 0)
+        GLES30.glUniform1f(tileProg.loc("u_layerOpacity"), 1f)
+        GLES30.glUniform1i(tileProg.loc("u_layer"), 0)
+        for (key in keys) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex(key) ?: continue)
+            GLES30.glUniform2f(tileProg.loc("u_tileOrigin"), (Tiles.tx(key) * size).toFloat(), (Tiles.ty(key) * size).toFloat())
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
+        // the line reaches a little past the mask's last tile
+        val by = kotlin.math.ceil(linePx * 1.5f).toInt() + 1
+        val x0 = (rect[0] - by).coerceAtLeast(0); val y0 = (rect[1] - by).coerceAtLeast(0)
+        val x1 = (rect[0] + rect[2] + by).coerceAtMost(w); val y1 = (rect[1] + rect[3] + by).coerceAtMost(h)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        prog.use()
+        GLES30.glUniform2f(prog.loc("u_tileOrigin"), 0f, 0f)
+        GLES30.glUniform1f(prog.loc("u_tileSize"), 1f)
+        GLES30.glUniformMatrix3fv(prog.loc("u_docToClip"), 1, false,
+            floatArrayOf(2f * (x1 - x0) / w, 0f, 0f, 0f, 2f * (y1 - y0) / h, 0f, 2f * x0 / w - 1f, 2f * y0 / h - 1f, 1f), 0)
+        GLES30.glUniform1i(prog.loc("u_cover"), 0)
+        GLES30.glUniform2f(prog.loc("u_last"), (w - 1).toFloat(), (h - 1).toFloat())
+        GLES30.glUniform1f(prog.loc("u_line"), linePx)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, over.target)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        GLES30.glDisable(GLES30.GL_BLEND)
     }
 
     /**

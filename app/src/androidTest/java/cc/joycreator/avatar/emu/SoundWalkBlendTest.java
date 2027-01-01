@@ -706,6 +706,7 @@ public final class SoundWalkBlendTest {
         List<String> held = new CopyOnWriteArrayList<>();
         long[] began = new long[1], frame = new long[2];
         boolean[] on = {true};
+        com.fadcam.ui.faditor.timeline.EditorTimelineView strip = w.strip();
         android.view.Choreographer.FrameCallback[] next = new android.view.Choreographer.FrameCallback[1];
         w.tap(R.id.btn_play_pause);
         w.check(SoundWalkRig.until(30_000, () -> w.strip().getPlayheadPositionMs() > 5500), what + ": it plays");
@@ -719,7 +720,7 @@ public final class SoundWalkBlendTest {
             android.os.Looper.getMainLooper().setMessageLogging(line -> {
                 if (line.startsWith(">")) { began[0] = System.nanoTime(); return; }
                 long ms = (System.nanoTime() - began[0]) / 1_000_000;
-                if (began[0] > 0 && ms >= 16) held.add(String.format(Locale.US, "%05d ms at %.2f s", ms, w.strip().getPlayheadPositionMs() / 1000.0));
+                if (began[0] > 0 && ms >= 16) held.add(String.format(Locale.US, "%05d ms at %.2f s", ms, strip.getPlayheadPositionMs() / 1000.0));
             });
             return null;
         });

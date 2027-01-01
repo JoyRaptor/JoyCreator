@@ -29,6 +29,8 @@ import java.util.List;
 final class ExportCarryOn {
     private static final String TAG = "ExportCarryOn";
     static final int MOST_TRIES = 2;
+    /** STU-exportretry, on a job's own entry: its one second try has begun. It goes along when the process dies. */
+    static final String ONCE_MORE = "once_more";
 
     private ExportCarryOn() { }
 
@@ -83,6 +85,38 @@ final class ExportCarryOn {
         return jobs;
     }
 
+    /**
+     * STU-exportretry: may this export be tried once more? True the first time only, and written down before it is
+     * answered; false when it was asked before, the export is not on the list, or the list could not be written.
+     */
+    static synchronized boolean onceMore(@NonNull Context c, @Nullable String snapshotPath) {
+        if (snapshotPath == null) return false;
+        boolean marked = false;
+        JSONArray all = new JSONArray();
+        for (Intent i : jobs(c)) {
+            if (snapshotPath.equals(snapshotOf(i))) {
+                if (i.getBooleanExtra(ONCE_MORE, false)) return false;
+                i.putExtra(ONCE_MORE, true);
+                marked = true;
+            }
+            all.put(i.toUri(0));
+        }
+        return marked && write(c, all, read(c).optInt("tries", 0));
+    }
+
+    /** This export's start request, off the list (starting it puts it back), or null. */
+    @Nullable
+    static synchronized Intent takeOne(@NonNull Context c, @Nullable String snapshotPath) {
+        Intent one = null;
+        JSONArray left = new JSONArray();
+        for (Intent i : jobs(c)) {
+            if (one == null && snapshotPath != null && snapshotPath.equals(snapshotOf(i))) one = i;
+            else left.put(i.toUri(0));
+        }
+        if (one != null) write(c, left, read(c).optInt("tries", 0));
+        return one;
+    }
+
     static synchronized boolean any(@NonNull Context c) { return !jobs(c).isEmpty(); }
 
     private static String snapshotOf(Intent i) { return i.getStringExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH); }
@@ -116,7 +150,7 @@ final class ExportCarryOn {
         }
     }
 
-    private static void write(Context c, JSONArray jobs, int tries) {
+    private static boolean write(Context c, JSONArray jobs, int tries) {
         File f = file(c), t = new File(f.getPath() + ".new");
         try {
             //noinspection ResultOfMethodCallIgnored
@@ -124,9 +158,11 @@ final class ExportCarryOn {
             try (FileOutputStream o = new FileOutputStream(t)) {
                 o.write(new JSONObject().put("jobs", jobs).put("tries", tries).toString().getBytes(StandardCharsets.UTF_8));
             }
-            if (!t.renameTo(f)) FLog.w(TAG, "the list could not be saved");
+            if (t.renameTo(f)) return true;
+            FLog.w(TAG, "the list could not be saved");
         } catch (Exception e) {
             FLog.w(TAG, "the list could not be saved", e);
         }
+        return false;
     }
 }

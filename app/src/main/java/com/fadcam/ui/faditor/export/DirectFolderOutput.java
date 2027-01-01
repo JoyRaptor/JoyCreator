@@ -179,6 +179,23 @@ final class DirectFolderOutput implements Muxer.Factory {
         return rel;   // the app puts it on the folder's list (LibraryArrivals): two processes writing that list lost it (LIB-indexrace)
     }
 
+    /** The removal under way or done, and whether it failed ({@link #gone}). */
+    @Nullable private volatile Thread dropping;
+    private volatile boolean dropFailed;
+
+    /** After {@link #drop}: is the half-written file gone? Waits for the folder at most {@code waitMs}; not on the main thread. */
+    boolean gone(long waitMs) {
+        Thread t = dropping;
+        if (t == null) return true;
+        try {
+            t.join(waitMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        return !t.isAlive() && !dropFailed;
+    }
+
     /** A failed or stopped export: remove what it wrote. Any thread; the folder work runs off it. */
     synchronized void drop() {
         closeQuietly();
@@ -186,13 +203,16 @@ final class DirectFolderOutput implements Muxer.Factory {
         final String rel = writingRel;
         writingRel = null;
         if (jf == null || rel == null) return;
-        new Thread(() -> {
+        Thread t = new Thread(() -> {
             try {
                 jf.dropWrite(rel);
             } catch (Exception e) {
+                dropFailed = true;
                 FLog.w(TAG, "Could not remove the stopped export " + rel, e);
             }
-        }, "faditor-direct-drop").start();
+        }, "faditor-direct-drop");
+        dropping = t;
+        t.start();
     }
 
     private void dropQuietly() {

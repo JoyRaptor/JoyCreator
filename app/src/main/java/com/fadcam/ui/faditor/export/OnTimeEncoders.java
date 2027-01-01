@@ -62,7 +62,9 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
     @NonNull
     @Override
     public Codec createForVideoEncoding(@NonNull Format format, @Nullable android.media.metrics.LogSessionId session) throws ExportException {
-        return real.createForVideoEncoding(format, session);
+        Codec c = real.createForVideoEncoding(format, session);
+        int stopsAt = com.fadcam.BuildConfig.DEBUG ? ExportManager.encoderStopsAtForTest : 0;
+        return stopsAt > 0 ? new StoppingEncoder(c, stopsAt) : c;
     }
 
     @Override public boolean audioNeedsEncoding() { return real.audioNeedsEncoding(); }

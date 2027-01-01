@@ -61,6 +61,10 @@ public class ExportService extends Service {
      */
     public static final String ACTION_EXPORT_QUEUED = "com.fadcam.EXPORT_QUEUED";
     public static final String EXTRA_QUEUE_SIZE = "queue_size";
+    /** STU-exportretry: the phone's encoder stopped, and after a short rest the export is made once more from the start. */
+    public static final String ACTION_EXPORT_ONCE_MORE = "com.fadcam.EXPORT_ONCE_MORE";
+    /** Boolean on PROGRESS: this is the second try. */
+    public static final String EXTRA_ONCE_MORE = "once_more";
 
     public static final String EXTRA_OUTPUT_PATH = "output_path";
     public static final String EXTRA_PROGRESS = "progress";
@@ -94,6 +98,9 @@ public class ExportService extends Service {
     public static final String EXTRA_DEBUG_ENC_PERF = "debug_enc_perf";
     /** String "on"/"off" (STU-5e timing runs): ask the video decoders for an operating rate; absent = the default. */
     public static final String EXTRA_DEBUG_DEC_RATE = "debug_dec_rate";
+    /** Debug builds, tests: int, the picture the video encoder stops at; with {@link #EXTRA_DEBUG_ENCODER_FAILS_ONCE} in the first try only. */
+    public static final String EXTRA_DEBUG_ENCODER_FAILS = "debug_encoder_fails";
+    public static final String EXTRA_DEBUG_ENCODER_FAILS_ONCE = "debug_encoder_fails_once";
     /** Optional extension-free output basename for this export job. */
     public static final String EXTRA_OUTPUT_FILE_NAME = "output_file_name";
     /** Boolean: export only the composed audio mix to an {@code .m4a} (no video track). */
@@ -150,6 +157,9 @@ public class ExportService extends Service {
         @NonNull java.util.Map<String, String> looks = java.util.Collections.emptyMap();
         /** The project copy it was read from: its name on the {@link ExportCarryOn} list. */
         @Nullable final String snapshotPath;
+
+        /** STU-exportretry: this is its second try; and whether that goes on from the rest (the editor knows it runs). */
+        boolean onceMore, afterRest;
 
         QueuedExport(@NonNull FaditorProject project, boolean audioOnly,
                      @Nullable String loudnessTargetName, @Nullable Long frameTimeMs,
@@ -406,6 +416,12 @@ public class ExportService extends Service {
 
     /** STU-8j: the start request being handled was delivered again by Android (see onStartCommand). */
     private boolean startRedelivered = false;
+    /** STU-exportretry: the same of a second try, and of one that goes on from the rest in this very process. */
+    private boolean startOnceMore = false, startAfterRest = false;
+    /** The running export is a second try. */
+    private boolean onceMore = false;
+    /** How long the phone rests before the second try; the editor lets the preview's decoders go in it. */
+    private static final long REST_MS = 2000L;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -422,6 +438,7 @@ public class ExportService extends Service {
             // Android kills an app whose startForegroundService() is not followed by
             // startForeground() within seconds, whatever happens next (an unreadable snapshot, a
             // refusal for space). So the notification goes up first, on every start request.
+            if (!isExporting) onceMore = intent.getBooleanExtra(ExportCarryOn.ONCE_MORE, false);   // for the first notice's words
             if (!isExporting) ensureForeground();
             if (!isExporting) recordExportStarted(null);   // STU-1n: a death from here on is caught
             ExportSpace.hold(getFilesDir());
@@ -442,6 +459,9 @@ public class ExportService extends Service {
             // STU-8j: Android handing the same start request again (the process died) is told apart
             // from a first start when the project file turns out to be gone.
             startRedelivered = (flags & (START_FLAG_REDELIVERY | START_FLAG_RETRY)) != 0;
+            startOnceMore = intent.getBooleanExtra(ExportCarryOn.ONCE_MORE, false);
+            ExportManager.encoderStopsAtForTest = startOnceMore && intent.getBooleanExtra(EXTRA_DEBUG_ENCODER_FAILS_ONCE, false)
+                    ? 0 : intent.getIntExtra(EXTRA_DEBUG_ENCODER_FAILS, 0);
             startExportInternal(intent.getStringExtra(EXTRA_PROJECT_SNAPSHOT_PATH),
                     intent.getBooleanExtra(EXTRA_AUDIO_ONLY, false), loudName,
                     singleFrame ? intent.getLongExtra(EXTRA_FRAME_TIME_MS, -1L) : null,
@@ -615,6 +635,8 @@ public class ExportService extends Service {
         var request = new QueuedExport(project, audioOnly, loudnessTargetName, frameTimeMs,
                 frameJpeg, range, debugLaneCompositor, debugProjectLaneOrder, debugLaneSampleUs, snapshotPath);
         request.looks = looks;
+        request.onceMore = startOnceMore;
+        request.afterRest = startAfterRest;
         if (isExporting) {
             // Was: "already in progress" and the request (its snapshot already deleted above)
             // silently vanished. Now it waits its turn.
@@ -646,6 +668,7 @@ public class ExportService extends Service {
         runningProjectId = roomFilm ? null : project.getId();
         runningSnapshot = request.snapshotPath;
         recordExportStarted(runningProjectId);   // STU-1n (a queued one too: it starts now)
+        onceMore = request.onceMore;
         // Show initial foreground notification. C2: guarded. A queued export starts while the
         // service is still foreground (see leaveForegroundUnlessQueued), so this only updates
         // the notice; if Android refuses anyway, say so in plain words instead of crashing.
@@ -688,7 +711,8 @@ public class ExportService extends Service {
             @Override
             public void onExportStarted(@NonNull String outputPath) {
                 FLog.d(TAG, "Export started: " + outputPath);
-                sendExportBroadcast(new Intent(ACTION_EXPORT_STARTED).putExtra(EXTRA_OUTPUT_PATH, outputPath));
+                // "Started" opens the export screen: not again over someone who made it small
+                if (!request.afterRest) sendExportBroadcast(new Intent(ACTION_EXPORT_STARTED).putExtra(EXTRA_OUTPUT_PATH, outputPath));
             }
 
             @Override
@@ -715,6 +739,7 @@ public class ExportService extends Service {
                 broadcast.putExtra(EXTRA_PROGRESS_ITEMS, itemCount);
                 broadcast.putExtra(EXTRA_PROGRESS_BYTES, bytesWritten);
                 broadcast.putExtra(EXTRA_PROGRESS_ETA_MS, etaRemainingMs);
+                if (onceMore) broadcast.putExtra(EXTRA_ONCE_MORE, true);
                 sendExportBroadcast(broadcast);
             }
 
@@ -725,11 +750,12 @@ public class ExportService extends Service {
                 currentPhase = phase;
                 // Refresh the notification line with the phase; the next progress poll
                 // overwrites with full detail anyway.
-                notices.showRunning(getString(R.string.faditor_exporting_percent, lastNotifiedPercent),
+                notices.showRunning(percentWords(lastNotifiedPercent),
                         lastNotifiedPercent, false, tapToOpen(false));
                 Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
                 broadcast.putExtra(EXTRA_PROGRESS, lastNotifiedProgress);
                 broadcast.putExtra(EXTRA_PHASE, phase);
+                if (onceMore) broadcast.putExtra(EXTRA_ONCE_MORE, true);
                 sendExportBroadcast(broadcast);
             }
 
@@ -812,13 +838,17 @@ public class ExportService extends Service {
 
             @Override
             public void onExportError(@NonNull Exception error) {
+                final boolean stopped = EncoderStopped.in(error);
+                if (stopped && tryOnceMore(request, error)) return;
                 terminal = true;
                 finalizing = false;
                 FLog.e(TAG, "Export failed", error);
                 isExporting = false;
                 ExportSpace.NoRoom full = ExportSpace.NoRoom.in(error);
                 String message = full != null ? noRoomWords(full) : error.getMessage();
-                String errorClass = full != null ? ExportFailureCause.NO_ROOM_CLASS : error.getClass().getName();
+                String errorClass = full != null ? ExportFailureCause.NO_ROOM_CLASS
+                        : stopped ? onceMore ? ExportFailureCause.ENCODER_GAVE_UP_CLASS : ExportFailureCause.ENCODER_STOPPED_CLASS
+                        : error.getClass().getName();
                 recordTerminalResult("error", null, message, errorClass);
                 leaveForegroundUnlessQueued();
                 // The window's words, not the engine's ("Part 3 of 12: Muxer error" was the notice).
@@ -873,7 +903,7 @@ public class ExportService extends Service {
         FLog.i(TAG, "Warming caches before export: " + needsRemux.size()
                 + " fMP4 remux(es), " + needsReverse.size() + " reverse bake(s), "
                 + needsPreTrim.size() + " pre-trim(s)");
-        notices.showRunning(getString(R.string.faditor_export_preparing), 0, true, tapToOpen(false));
+        notices.showRunning(getString(onceMore ? R.string.faditor_export_once_more : R.string.faditor_export_preparing), 0, true, tapToOpen(false));
         final FlatCopies remuxer = new FlatCopies(this);
         final ReversedSegmentCache reversedCache = new ReversedSegmentCache(this);
         final PreTrimCache preTrimmer = new PreTrimCache(this);
@@ -1016,6 +1046,54 @@ public class ExportService extends Service {
                 });
             }
         });
+    }
+
+    /**
+     * STU-exportretry: the phone's video encoder stopped while it was running (seen with a software encoder that waited
+     * in vain for a picture). One more try by itself: from the start, from the same project copy, with the same settings.
+     * The job is marked first, so it stays the only one when this process dies; the half-written file is gone before the
+     * second try begins. Until then the export counts as preparing, so Cancel and Android's time limit end it for good.
+     */
+    private boolean tryOnceMore(@NonNull QueuedExport request, @NonNull Exception error) {
+        if (terminal && preparing) return true;   // the first try's fault told twice: the rest goes on
+        if (terminal || exportManager == null || !ExportCarryOn.onceMore(this, request.snapshotPath)) return false;
+        FLog.w(TAG, "The video encoder stopped; the export is made once more after a rest", error);
+        final int gen = exportGeneration;
+        final ExportManager first = exportManager;
+        terminal = true;   // nothing late from the first try is shown
+        finalizing = false;
+        preparing = true;
+        isExporting = true;
+        onceMore = true;
+        currentPhase = null;
+        lastNotifiedPercent = 0;
+        lastNotifiedProgress = 0f;
+        notices.showRunning(getString(R.string.faditor_export_once_more), 0, true, tapToOpen(false));
+        sendExportBroadcast(new Intent(ACTION_EXPORT_ONCE_MORE));
+        new Thread(() -> {
+            final boolean gone = first.halfFileGone(10_000L);
+            android.os.SystemClock.sleep(REST_MS);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (gen != exportGeneration) return;   // cancelled in the rest, or Android's time limit
+                preparing = false;
+                isExporting = false;
+                Intent job = gone ? ExportCarryOn.takeOne(this, request.snapshotPath) : null;
+                if (job == null) {
+                    ExportFailureCause why = gone ? ExportFailureCause.ENCODER_STOPPED : ExportFailureCause.HALF_FILE_STAYS;
+                    failExportBeforeStart(why.userMessage, gone ? ExportFailureCause.ENCODER_STOPPED_CLASS
+                            : ExportFailureCause.HALF_FILE_STAYS_CLASS);
+                    return;
+                }
+                FLog.i(TAG, "The second try begins; the first one's file is gone");
+                startAfterRest = true;
+                try {
+                    onStartCommand(job, START_FLAG_REDELIVERY, 0);   // as an export is carried on after its process died
+                } finally {
+                    startAfterRest = false;
+                }
+            });
+        }, "faditor-export-rest").start();
+        return true;
     }
 
     /** STU-8k: the plain line for a finishing step (see {@link FinishingSteps}), or null if unknown. */
@@ -1379,7 +1457,7 @@ public class ExportService extends Service {
     /** Before anything can be said of how far it is. */
     @NonNull
     private Notification preparingNotice() {
-        return notices.running(getString(R.string.faditor_exporting), 0, true, tapToOpen(false));
+        return notices.running(getString(onceMore ? R.string.faditor_export_once_more : R.string.faditor_exporting), 0, true, tapToOpen(false));
     }
 
     /** The part of a long export that is being made ("Part 2 of 6"), and how far it was at the last reading. */
@@ -1389,9 +1467,13 @@ public class ExportService extends Service {
 
     private final ExportTimeLeft timeLeft = new ExportTimeLeft();
 
+    private String percentWords(int percent) {
+        return getString(onceMore ? R.string.faditor_export_once_more_percent : R.string.faditor_exporting_percent, percent);
+    }
+
     /** The percentage and, once it is a real estimate, the time left: the export screen's words. */
     private void sayHowFar(int percent, float progress, long etaRemainingMs) {
-        String line = getString(R.string.faditor_exporting_percent, percent);
+        String line = percentWords(percent);
         long left = timeLeft.update(progress, etaRemainingMs, android.os.SystemClock.elapsedRealtime());
         if (left >= 0) line += " • " + ExportTimeLeft.words(getResources(), left);
         notices.showRunning(line, percent, false, tapToOpen(false));

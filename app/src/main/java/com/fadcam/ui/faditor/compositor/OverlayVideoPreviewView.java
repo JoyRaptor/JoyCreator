@@ -1013,6 +1013,14 @@ public class OverlayVideoPreviewView extends FrameLayout {
         textureView.setVisibility(visible && !keyedRouted ? VISIBLE : GONE);
     }
 
+    /** STU-exportretry: no player is made while the export rests before its second try; the next sync after it makes them again. */
+    private boolean lent;
+
+    public void lendForExport(boolean lend) {
+        if (lend) releasePlayer();
+        lent = lend;
+    }
+
     /** Release the overlay decoder entirely (activity onDestroy / export start). */
     public void releasePlayer() {
         removeCallbacks(notifyPausedFxPipReady);
@@ -1046,7 +1054,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     // ── Core sync ─────────────────────────────────────────────────────────────
 
     private void syncToTime() {
-        if (callback == null) return;
+        if (callback == null || lent) return;
         Clip top = topVideoAt(currentTimeMs);
         syncExtraLive(top);
         syncSoundTier(top);   // W1-P015: the stills' sound

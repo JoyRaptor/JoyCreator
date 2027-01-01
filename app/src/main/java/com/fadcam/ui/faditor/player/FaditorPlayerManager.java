@@ -260,12 +260,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
         if (currentClip != null) cameBack = true;
+        if (lent) return;   // the preview comes back when the export's rest is over
         initializePlayer();
         reacquireGaplessIfNeeded();
     }
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
+        if (lent) return;
         if (player == null) {
             initializePlayer();
         }
@@ -535,6 +537,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 || film() == null) {
             return;
         }
+        if (lent) {   // an edit meanwhile: where the film is to stand when the preview comes back
+            exportResumeClipId = resumeClipId;
+            exportResumePosMs = resumePos;
+            return;
+        }
         if (!MasterPlaybackEngine.isEligible(film(), gaplessResolver)) {
             if (gaplessEngine != null) {
                 releaseGaplessEngine();
@@ -610,6 +617,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             // Clip not in the playlist (shouldn't happen for master clips) — fall through.
         }
 
+        if (lent) {   // an edit meanwhile: loaded when the preview comes back
+            exportResumeClipId = clip.getId();
+            exportResumePosMs = lastPosition = Math.max(0L, startRelMs);
+            return;
+        }
         this.needsPrepare = true;
         if (player == null) {
             initializePlayer();
@@ -778,6 +790,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /** May the film start now: not when the user's last word was pause. */
     private boolean mayStart(String why) {
+        if (lent) {
+            FLog.i(TAG, "Play refused (" + why + "): the preview rests for the export");
+            return false;
+        }
         if (intent == null || intent.mayStartByItself()) return true;
         FLog.i(TAG, "Play refused (" + why + "): the user paused");
         return false;
@@ -922,8 +938,41 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
     }
 
+    /**
+     * STU-exportretry: the preview holds no decoder while the export rests before its second try, and nothing here builds
+     * or starts a player until {@link #takeBackFromExport}: not Play, an edit, nor the return to the app. False always else.
+     */
+    private boolean lent;
+
+    public boolean isLentForExport() { return lent; }
+
+    /** Let every decoder go, and keep away from them until {@link #takeBackFromExport}. */
+    public void lendForExport() {
+        if (lent) return;
+        if (gaplessEngine == null) {   // the app is in the back: where it was is kept already
+            exportResumeClipId = gaplessResumeClipId;
+            exportResumePosMs = gaplessResumePosMs;
+        }
+        releaseForExport();
+        lent = true;
+    }
+
+    /** @param build the editor is on screen and shows its preview; else the return to it builds the players, as ever */
+    public void takeBackFromExport(boolean build) {
+        if (!lent) return;
+        lent = false;
+        releaseGaplessEngine();
+        if (build) {
+            reacquireAfterExport();
+        } else {
+            gaplessResumeClipId = exportResumeClipId;
+            gaplessResumePosMs = exportResumePosMs;
+        }
+    }
+
     /** Re-create the preview player after {@link #releaseForExport()} (export ended). */
     public void reacquireAfterExport() {
+        if (lent) return;   // takeBackFromExport does it when the rest is over
         // Gapless: rebuild the playlist and restore position.
         if (GAPLESS_ENGINE && film() != null && gaplessResolver != null
                 && gaplessSeamListener != null

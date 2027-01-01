@@ -290,6 +290,9 @@ public class ExportManager {
     @Nullable
     static volatile Boolean decRateForTiming = null;
 
+    /** Tests only (ExportService's debug_encoder_fails extra, debug builds): the picture the video encoder stops at; 0 = never. */
+    static volatile int encoderStopsAtForTest = 0;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {
@@ -332,6 +335,17 @@ public class ExportManager {
         return stagingPath;
     }
 
+    /** What a failed export had written, as {@link #discardStaging} left it ({@link #halfFileGone}). */
+    @Nullable private volatile DirectFolderOutput dropped;
+    @Nullable private volatile String discardedPath;
+
+    /** STU-exportretry: is the failed export's half-written file gone? Waits for the folder; never on the main thread. */
+    boolean halfFileGone(long waitMs) {
+        DirectFolderOutput d = dropped;
+        String s = discardedPath;
+        return (d == null || d.gone(waitMs)) && (s == null || !new File(s).exists());
+    }
+
     /** Delete an in-progress staging file, if any. Idempotent. */
     private void discardStaging(@Nullable String stagingPath) {
         currentStagingPath = null;
@@ -339,12 +353,14 @@ public class ExportManager {
         if (direct != null && stagingPath != null && direct.stagingPath().equals(stagingPath)) {
             directOutput = null;
             direct.drop();   // STU-5e: what the muxer wrote into the folder goes too
+            dropped = direct;
         }
         if (stagingPath != null) {
             trace("TRACE_DISCARD " + new java.io.File(stagingPath).getName());
         }
         closeTrace();
         if (stagingPath == null) return;
+        discardedPath = stagingPath;
         try {
             File f = new File(stagingPath);
             if (f.exists() && !f.delete()) {

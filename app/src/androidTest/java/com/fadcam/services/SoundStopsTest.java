@@ -87,7 +87,9 @@ public class SoundStopsTest {
         move();
         breakIt(screen());
         end();
-        film(t.kept(), 1, 2, 4);
+        List<TakeTrouble.Piece> all = t.kept();
+        film(all, 1, 2, 4);
+        assertTrue("the pictures do not go to the end: " + all, all.get(0).pictureTo > all.get(0).soundTo - 2);
     }
 
     /** The take goes on in a second file after the break. */

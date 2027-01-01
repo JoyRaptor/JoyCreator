@@ -88,7 +88,11 @@ public final class TakeSound {
         saySoundStopped();
     }
 
-    /** CAP-sounddies: once, not while it is muted, and not when the take is over anyway. */
+    /**
+     * CAP-sounddies: once, not while it is muted, and not when the take is over anyway. Also when {@link #tell} is null: that is
+     * the phone's own sound, which has no microphone to speak of, and its film loses it just the same. A take without sound has
+     * no TakeSound.
+     */
     private void saySoundStopped() {
         if (broke && !muted && until == Long.MAX_VALUE && said.compareAndSet(false, true)) RecorderSays.warn(context, com.fadcam.R.string.sound_stopped);
     }

@@ -35,6 +35,8 @@ public class ApplyEditsActivity extends Activity {
 
     public static final String EXTRA_PROJECT_ID = "project_id";
     public static final String EXTRA_EDIT_SCRIPT = "edit_script";
+    /** Ids, with commas between, of sounds that are to stay whole across a cut. */
+    public static final String EXTRA_LEAVE = "leave_as_is";
     public static final String EXTRA_RESULT = "result";
 
     @Override
@@ -72,6 +74,14 @@ public class ApplyEditsActivity extends Activity {
             String validationError = applier.validate(project, script);
             if (validationError != null) {
                 finishWithError("Validation failed: " + validationError);
+                return;
+            }
+
+            String leave = intent.getStringExtra(EXTRA_LEAVE);
+            String unheard = com.fadcam.ui.faditor.ai.actions.OtherMics.unheard(project.getTimeline(), script,
+                    java.util.Arrays.asList((leave == null ? "" : leave).split(",")));
+            if (unheard != null) {
+                finishWithError("Nothing was cut: " + unheard);
                 return;
             }
 

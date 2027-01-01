@@ -18,7 +18,8 @@ import org.junit.runner.RunWith;
  * STATE walk (STU-startdrag): a clip's own start dragged by the finger, and what lies over the clip goes with its footage. Film A is
  * 0-4000, film B 4000-7000. A red picture, a region and a bookmark lie over the later part of A, a region and a blue picture over its
  * beginning, a region over B. Dragged in: one step, and each starts on the same picture of the film as before; one Undo, one Redo.
- * Dragged out again, all is where it was, without Undo. A drag taken away by the phone midway moves nothing. Then "Leave them", the
+ * Dragged out again, all is where it was, without Undo. A drag taken away by the phone midway ends where it was, as EditorTimelineView.cutTouchShort
+ * has it: one step, all with their footage. Then "Leave them", the
  * second clip's start, and a clip twice as fast, and the film is the preview.
  */
 @RunWith(AndroidJUnit4.class)
@@ -92,7 +93,7 @@ public final class StateWalkStartDragTest {
                 h.redoTo(none + 1);
                 are("done again", in);
             });
-            f.pullEnd(0, false, -d);
+            f.pullEnd(0, false, -d - 200);      // the finger takes the end a little beside its middle; a film stops at its own beginning
             h.look.step("2-dragged-out-again", () -> {
                 if (start() != 0) throw new AssertionError("the clip starts at " + start() + ", so nothing can be said");
                 are("dragged out again", made);
@@ -100,8 +101,13 @@ public final class StateWalkStartDragTest {
             h.undoTo(none);
             h.look.step("3-taken-away-midway", () -> {
                 takenAway();
-                are("taken away", made);
-                if (h.steps() != none || start() != 0) throw new AssertionError((h.steps() - none) + " steps, the clip starts at " + start());
+                long t = start();
+                are("taken away", "early 0-500; later " + (2500 - t) + "-" + (3500 - t) + "; Verse " + (2500 - t) + "-" + (3500 - t)
+                        + "; Next " + (4500 - t) + "-" + (5500 - t) + "; bookmark " + (3000 - t));
+                oneStep(none);
+                h.undoTo(none);
+                are("taken away, undone", made);
+                if (start() != 0) throw new AssertionError("undone, the clip starts at " + start());
             });
             h.undoTo(none);
             h.look.step("4-left-where-they-stood", () -> {

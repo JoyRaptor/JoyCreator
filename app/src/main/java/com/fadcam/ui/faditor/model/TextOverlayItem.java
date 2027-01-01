@@ -167,8 +167,10 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
     @NonNull
     public String applyCase(@NonNull String text) {
         switch (textCase) {
-            case CASE_ALL_CAPS:
-                return text.toUpperCase(java.util.Locale.getDefault());
+            case CASE_ALL_CAPS: {
+                String whole = text.toUpperCase(java.util.Locale.getDefault());
+                if (whole.length() == text.length()) return whole;
+            }   // a letter that grows (ß, the fi sign) would push the last ones out of the drawn runs: letter by letter then
             case CASE_SMALL_CAPS: {
                 StringBuilder sb = new StringBuilder(text.length());
                 for (int i = 0; i < text.length(); i++) {

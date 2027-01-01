@@ -22,8 +22,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 152 |
-| JoyBrush | 89 |
+| Studio | 153 |
+| JoyBrush | 88 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (152)
+## Studio (153)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -176,8 +176,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-cleanwebcam | CLEAN leaves it uncut too in the usual case: a screen recording's webcam comes into Studio silent, and PipsAlong takes along only clips that are heard (by reading). A clip filmed with the film is cut with it whether heard or not | 2 | Surface, 1-1 | Surface |
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | LANDED 1-1 (b84b0ca9b6): a GIF on the film's own track plays and is exported moving (a small silent film of it in the project, the GIF kept); getting ready has a card with Cancel; a lost GIF replaced comes back in every piece in one Undo step; no GIF makes an export fail, the notes say what stands still. An older project's GIF clip still stands still on screen, but moves in the film. Limits: at the film's very end the right frame after replacing up to 9 s late on the emulator, a faint red block in that one picture, cause not traced. Left, Note 9: play and export; a large GIF, Cancel, nothing left over; replace with the playhead at the end | 1 | Surface, 12-31 | Surface |
+| STU-gifroom | Group B, by reading: the look at free space before an export counts a GIF's film also when it is already made, so on a nearly full phone a second export may be refused though there is room; nothing is lost. Count only the GIFs still to be made; with the next piece that touches ExportService | 1 | Surface, 1-1 | Surface |
 
-## JoyBrush (89)
+## JoyBrush (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -216,7 +217,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-12 | MENDED and landed 1-1 (b7a6ceceba) with JB-croppaste and JB-cropbackdrop: on a page cropped at its left or top Joybot, pasted lines and the photo under Select go by where the page is now (red before, full run green; unit tests only). Left: a picture of a cropped page in the JoyBrush walks, then a phone | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
-| JB-undohidden | Hide a layer, delete it, Undo: it comes back SHOWN and so goes into an export (seen 1-1); Undo of Flatten with hidden layers discarded and Redo of Duplicate the same, by reading. Nothing else of the layer is forgotten. Mend written, behind DAY-13 | 1 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
 | JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
@@ -1628,3 +1628,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 found: CAP-twoclosing +2, STU-strikefreeze +2, VIS-firstlooks +1; CAP-startrefused 2 to 3. Total 529
 - 2027-01-01 STU-undotitle landed (1 stays for the Note 9 and Redo); found: STU-botretime +1, STU-relinkplays +1. Total 531
 - 2027-01-01 STU-giftrack landed, 3 to 1; found: CAP-homestart +2, STU-docpage +1, STU-soundtaken +1, STU-lettercost +1. Total 534
+- 2027-01-01 JB-undohidden landed (cfc6176b13) and closed -1 (not seen: layers inside animation frames); new STU-gifroom +1. Total 534

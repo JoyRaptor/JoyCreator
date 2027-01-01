@@ -349,7 +349,7 @@ public final class StudioMirror {
         for (File d : dirs) {
             if (!new File(d, "project.json").isFile()) continue;
             SharedCopy.Seen seen = here.contains(d.getName()) ? seenOf(context, d.getName()) : null;
-            if (seen != null && folder.index.get(seen.place) == null && !owes(context, d.getName())) continue;   // deleted from this very folder: GonePass sees to it
+            if (seen != null && seen.place != null && folder.index.get(seen.place) == null && !owes(context, d.getName())) continue;   // deleted from this very folder: GonePass sees to it
             try {
                 Result one = mirror(context, d.getName(), progress);
                 res.projects++;
@@ -532,7 +532,7 @@ public final class StudioMirror {
             there = jf.fs.stat(workRel);
             if (there != null) jf.index.put(workRel, there.size, there.modified, null, "mirror");
         }
-        if (there != null) note(context, projectId, SharedCopy.Seen.next(seen, workRel, there.size, there.modified, says, theirSaves));
+        if (there != null) note(context, projectId, SharedCopy.Seen.next(jf, seen, workRel, there.size, there.modified, says, theirSaves));
         st.projects.put(projectId, new State.Project(workRel, hash));
         st.save(jf);
         if (res.filesCopied > 0) jf.saveIndex();
@@ -1029,7 +1029,7 @@ public final class StudioMirror {
             }
             if (hasSave(dir)) {
                 SharedCopy.Seen seen = seenOf(context, id);
-                String place = seen != null ? seen.place : st.projectPath(id);
+                String place = seen != null && seen.place != null ? seen.place : st.projectPath(id);
                 if (place != null && !place.equals(path) && jf.index.get(place) != null) {
                     noteFile(context, path, it.size, it.modified, COPY_NOTE);   // a copy made in a file manager
                     looked.remove(id);
@@ -1041,7 +1041,7 @@ public final class StudioMirror {
                 }
                 if (seen == null && longOf(root, "lastModified") == lastModifiedOf(new File(dir, "project.json"))) {
                     // The first look since the update, at a copy nobody has touched.
-                    note(context, id, SharedCopy.Seen.next(null, path, it.size, it.modified, contentHash(root), savesIn(root)));
+                    note(context, id, SharedCopy.Seen.next(jf, null, path, it.size, it.modified, contentHash(root), savesIn(root)));
                 } else if (seen == null || !seen.isAt(path, it.size, it.modified)) {
                     look.add(id);
                 }
@@ -1140,7 +1140,7 @@ public final class StudioMirror {
         }
         if (!tmp.renameTo(new File(dir, "project.json"))) throw new IOException("Cannot save " + id);
         JoyFs.Entry e = jf.fs.stat(path);
-        if (e != null) note(context, id, SharedCopy.Seen.next(over ? seenOf(context, id) : null, path, e.size, e.modified, says, saves));
+        if (e != null) note(context, id, SharedCopy.Seen.next(jf, over ? seenOf(context, id) : null, path, e.size, e.modified, says, saves));
     }
 
     /** A "joy:" link as something the app can open; itself while its file is not in the folder (yet). */
@@ -1166,8 +1166,10 @@ public final class StudioMirror {
         return c.getApplicationContext().getSharedPreferences(NOTES, Context.MODE_PRIVATE);
     }
 
+    /** The note as it holds in the folder in use now (FOLD-whichfolder). */
     private static SharedCopy.Seen seenOf(Context c, String projectId) {
-        return SharedCopy.Seen.fromJson(notes(c).getString(projectId, null));
+        SharedCopy.Seen seen = SharedCopy.Seen.fromJson(notes(c).getString(projectId, null));
+        return seen == null ? null : seen.here(JoyFolderHome.open(c));
     }
 
     private static void note(Context c, String projectId, SharedCopy.Seen seen) {

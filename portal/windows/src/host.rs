@@ -406,6 +406,13 @@ impl Host for WinHost {
         win_host::websearch::search(site, words, &mut self.keys()).map_err(said)
     }
 
+    fn kodi(&self) -> Option<joyportal_engine::Kodi> {
+        if self.would("kodi") {
+            return None;
+        }
+        Some(joyportal_engine::Kodi { port: joyportal_engine::KODI_PORT, pictures: win_host::kodi::pictures() })
+    }
+
     fn start_program(&self, path: &str, store: &str) -> Result<(), String> {
         if self.would("start_program") {
             return Ok(());

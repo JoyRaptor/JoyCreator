@@ -32,10 +32,15 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
     private static final float[] SKY = {1000, 2900}, SQUARE = {2050, 2050};
 
     /** A sky with a dark dot in every 8 x 8 pixels, and a rose square in its middle. */
-    private static Bitmap picture() {
-        Bitmap dot = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+    private static Bitmap picture(boolean grain) {
+        int n = grain ? 256 : 8;
+        Bitmap dot = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         dot.eraseColor(0xFF5AA0F0);
-        dot.setPixel(3, 4, 0xFF102040);
+        if (!grain) dot.setPixel(3, 4, 0xFF102040);
+        java.util.Random rnd = new java.util.Random(7);   // grain all over: three pixels in ten are dark, none of them where it is tapped
+        if (grain) for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            if (rnd.nextInt(10) < 3 && Math.hypot(x - 1000 % n, y - 2900 % n) > 3) dot.setPixel(x, y, 0xFF102040);
+        }
         Bitmap b = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint();
@@ -143,9 +148,9 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
     }
 
     /** The picture opened in JoyBrush, with "A tap selects by colour" on and Select in the hand. */
-    private android.content.Intent begin(String dir) throws Exception {
+    private android.content.Intent begin(String dir, boolean grain) throws Exception {
         out = Emu.dir(dir);
-        Bitmap b = picture();
+        Bitmap b = picture(grain);
         android.content.Intent go = SizedDrawing.INSTANCE.fromPicture(app, b, "Colour look", "Photo");
         b.recycle();
         jb = open(JoyBrushActivity.class, go);
@@ -178,7 +183,16 @@ public class JoyBrushColourLookTest extends JoyBrushWalkHand {
     /** The old way and the new one on the same picture, one after the other: how long in all, and how long the drawing thread is held. */
     @Test
     public void oldAndNewTimed() throws Exception {
-        begin("jb-colour-time");
+        timed("jb-colour-time", false);
+    }
+
+    @Test
+    public void oldAndNewTimedOnGrain() throws Exception {
+        timed("jb-colour-time-grain", true);
+    }
+
+    private void timed(String dir, boolean grain) throws Exception {
+        begin(dir, grain);
         step("timed", () -> {
             Object canvas = get(jb, "canvas");
             for (int i = 0; i < 24; i++) {

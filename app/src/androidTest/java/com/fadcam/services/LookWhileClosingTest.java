@@ -12,11 +12,15 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.TextureView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.Constants;
 import com.fadcam.media.FileLine;
+
+import cc.joycreator.fleet.PhoneCamera;
 
 import org.junit.After;
 import org.junit.Before;
@@ -30,7 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * CAP-filmfield: the camera's picture is asked for, or left, while the film of the last take is still being closed on a slow storage.
- * Capture waits for that by itself (CAP-oldstill); the classic camera page and the page of several phones do not. The old recorder.
+ * Capture waits for that by itself (CAP-oldstill); the page of several phones does not, and it is what counts here (the
+ * classic camera page does not either, but it goes). The old recorder.
  */
 @RunWith(AndroidJUnit4.class)
 public class LookWhileClosingTest {
@@ -107,7 +112,45 @@ public class LookWhileClosingTest {
         assertTrue("the service stays though nobody looks", gone);
     }
 
+    /**
+     * The page of several phones, by its own way of asking (PhoneCamera): it is open when the take ends, asks for the picture by itself
+     * a moment later, and believes the recorder when that says the picture is on.
+     */
+    @Test public void theSeveralPhonesPage() throws Exception {
+        PhoneCamera[] phones = {null};
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            phones[0] = new PhoneCamera(t.rig.app, new TextureView(t.rig.app), new PhoneCamera.Listener() {
+                @Override public void onCameraChanged() { }
+                @Override public void onTakeWritten() { }
+            });
+            phones[0].open();
+            // No window here: the place to draw in is this test's own, so that it can count what comes.
+            set(phones[0], "surface", page.getSurface());
+            set(phones[0], "w", 720);
+            set(phones[0], "h", 1280);
+        });
+        try {
+            Object work = stoppedSlow();
+            closed(work);
+            Log.i(TAG, "PHONES | the page believes that its picture is on: " + phones[0].previewOn());
+            moves("the page of several phones");
+            whole(1);
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(phones[0]::close);
+        }
+    }
+
     // ----
+
+    private static void set(Object of, String name, Object to) {
+        try {
+            Field f = of.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(of, to);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
 
     private Object stoppedSlow() throws Exception {
         begin();

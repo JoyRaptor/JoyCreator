@@ -4,13 +4,16 @@ import androidx.annotation.NonNull;
 
 /**
  * How much faster than its timestamps a recording's sound runs, for the stretch a clip plays. Our recorders stamp sound with
- * the wall clock and the microphone delivers slightly more than that; see {@code ExportManager.audioClockFit}.
+ * the wall clock and the microphone delivers slightly more than that; see {@code ExportManager.fitToSpan}.
  */
 final class ClockFit {
     private ClockFit() {}
 
     /** @param pts the start of every 1024-sample packet, us, in order; @return 1 when the sound fits as it is */
-    static float of(@NonNull long[] pts, int rate, long inMs, long outMs) {
+    static float of(@NonNull long[] pts, int rate, long inMs, long outMs) { return of(pts, rate, inMs, outMs, 0); }
+
+    /** @param laidUs the silence that is laid into the stretch ({@link SoundHoles}): it plays as the sound does */
+    static float of(@NonNull long[] pts, int rate, long inMs, long outMs, long laidUs) {
         if (outMs <= inMs || pts.length == 0) return 1f;
         long packetUs = 1024L * 1_000_000L / rate;
         long from = Math.max(inMs * 1000L, pts[0]);
@@ -22,7 +25,7 @@ final class ClockFit {
         double over = b > a ? Math.max(0, Math.min(packetUs, pts[b - 1] + packetUs - to)) : 0;
         // The packet the cut falls in plays from the cut on (our media3 patch trims it; it used to be left out).
         double head = a > 0 ? Math.max(0, pts[a - 1] + packetUs - from) : 0;
-        double heldUs = (b - a) * 1024.0 * 1_000_000.0 / rate + head - over;
+        double heldUs = (b - a) * 1024.0 * 1_000_000.0 / rate + head - over + laidUs;
         double spanUs = to - from;
         // SHORT is Media3's job, not ours: it pads an item's missing sound with silence at its
         // end, BEFORE the processors - so stretching a short clip also stretched that silence

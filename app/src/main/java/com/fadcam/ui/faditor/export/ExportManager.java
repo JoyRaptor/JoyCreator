@@ -3555,7 +3555,7 @@ public class ExportManager {
                 .setRemoveVideo(true)
                 .setDurationUs(timelineDurMs * 1000);
         List<AudioProcessor> aps = new ArrayList<>();
-        fitToSpan(aps, speed, resolveSeekableSourceUri(clip), clipInMs, endMs);
+        fitToSpan(aps, speed, resolveSeekableSourceUri(clip), mediaItem, clipInMs, endMs);
         // Cards, volume curve and fades, voice chain: the same helper as every other piece (E5;
         // this pass had no voice chain, so a long or sound-only export lost it everywhere).
         ClipPieceSound.addTo(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs),
@@ -5164,18 +5164,22 @@ public class ExportManager {
      * span; 1 when they already fit (any file whose timestamps come from its sample count -
      * mp3, other apps' AAC; the sums are in {@link ClockFit}). Sonic at ~1.001 keeps the samples bit-exact and splices out one
      * pitch period every few seconds, so there is no pitch shift and no resampling blur.</p>
+     *
+     * <p>HOLES (2027-01-01, STU-exportholes). The other way round, sound a recorder lost: Media3 closed each hole and put all
+     * that was missing at the clip's end, so the voice ran ahead of the picture. It gets its silence where it is missing
+     * ({@link SoundHoles}), first of all.</p>
+     *
+     * <p>So these are the first processors of every piece of sound: the silence, the user's speed with the clock drift taken
+     * out, then the end of the piece where its place on the timeline ends ({@link SpanEnd}), so the next one starts on time.</p>
+     *
+     * @param plays what is played: a clean copy of the sound (CleanSoundSource) is whole, whatever the film's own lacks
      */
-    private float audioClockFit(@NonNull Uri uri, long inMs, long outMs) {
+    private void fitToSpan(@NonNull List<AudioProcessor> aps, float speed, @NonNull Uri uri, @Nullable MediaItem plays, long inMs, long outMs) {
         AacIndex ix = aacIndexOf(uri);
-        return ix == null ? 1f : ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs);
-    }
-
-    /**
-     * The first processors of every piece of sound: the user's speed with the source's clock drift taken out, then the end of
-     * the piece where its place on the timeline ends ({@link SpanEnd}), so the next one starts on time.
-     */
-    private void fitToSpan(@NonNull List<AudioProcessor> aps, float speed, @NonNull Uri uri, long inMs, long outMs) {
-        PieceSpan.addTo(aps, speed, audioClockFit(uri, inMs, outMs), outMs - inMs);
+        String copy = plays == null ? null : com.fadcam.ui.faditor.audio.CleanSoundSource.markOf(plays);
+        if (ix == null) PieceSpan.addTo(aps, speed, 1f, outMs - inMs);
+        else if (copy != null && new File(copy).isFile()) PieceSpan.addTo(aps, speed, ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs), outMs - inMs);
+        else PieceSpan.addTo(aps, speed, ix.pts, ix.sampleRate, ix.holes(), inMs, outMs);
     }
 
     /** Frame timestamps of a source's AAC track, read once from the file's index; null when it has none that can be used. */
@@ -5543,7 +5547,7 @@ public class ExportManager {
         if (!dropAudio) {
             // A6: resample to project sample rate if needed (before speed/volume).
             int clipSampleRate = sampleRateOf(resolveSeekableSourceUri(clip));
-            fitToSpan(audioProcessors, speed, resolveSeekableSourceUri(clip), clipInMs, clipInMs + sourceDurationMs);
+            fitToSpan(audioProcessors, speed, resolveSeekableSourceUri(clip), mediaItem, clipInMs, clipInMs + sourceDurationMs);
             if (clipSampleRate != projectSampleRate) {
                 audioProcessors.add(0, new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: clip " + clip.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
@@ -5671,7 +5675,7 @@ public class ExportManager {
                         - AUDIO_COVERAGE_EPS_MS) {
             eb.setRemoveAudio(true);
         } else {
-            fitToSpan(aps, speed, resolveSeekableSourceUri(clip), transInMs, Math.min(transOutMs, clip.getSourceDurationMs()));
+            fitToSpan(aps, speed, resolveSeekableSourceUri(clip), mediaItem, transInMs, Math.min(transOutMs, clip.getSourceDurationMs()));
             // STU-E3 + E5: the clip's effect cards, volume curve and fades, and voice chain, read
             // from where this piece starts on the clip's own clock. The piece had only the volume,
             // so an echo or the voice chain dropped out for the length of the blend.
@@ -5770,7 +5774,7 @@ public class ExportManager {
 
         List<AudioProcessor> audioProcessors = new ArrayList<>();
         if (!clip.isAudioMuted() && !filmOut) {
-            fitToSpan(audioProcessors, speed, itemUri, startMs, endMs);
+            fitToSpan(audioProcessors, speed, itemUri, mediaItem, startMs, endMs);
             // The clip's voice clean-up and effect cards ride every repeat, as its volume does
             // (the repeat had no voice chain before the 12-10 order ruling).
             AudioFxChainFactory.addPreVolumeTo(audioProcessors, clip, fxBypassedSnapshot,
@@ -6405,6 +6409,7 @@ public class ExportManager {
                 }
                 List<AudioProcessor> aps = new ArrayList<>(it.effects.audioProcessors);
                 if (it.removeAudio) paceSilence(aps, it);
+                if (items.isEmpty()) PieceSpan.firstOfRow(aps);
                 aps.addAll(surround ? surroundOutputChain() : stereoOutputChain());
                 items.add(it.buildUpon()
                         .setEffects(new Effects(aps, it.effects.videoEffects))
@@ -6879,7 +6884,7 @@ public class ExportManager {
                 AudioFxChainFactory.startCardsAt(processors, localStartMs);
             }
             // First, so the lane's envelope and FX run on sound already fitted to its span.
-            fitToSpan(processors, ac.getSpeed(), seekableUriFor(ac.getSourceUri()), inMs, outMs);
+            fitToSpan(processors, ac.getSpeed(), seekableUriFor(ac.getSourceUri()), null, inMs, outMs);
             AudioFxChainFactory.addCleanTo(processors, ac, inMs);
             if (clipSampleRate > 0 && clipSampleRate != projectSampleRate) {
                 FLog.d(TAG, "A6: audio clip " + ac.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
@@ -7196,7 +7201,7 @@ public class ExportManager {
             List<AudioProcessor> processors = new ArrayList<>();
             float speed = c.getSpeedMultiplier();
             if (Math.abs(speed - 1.0f) < 0.001f || speed <= 0) speed = 1f;
-            fitToSpan(processors, speed, src, pieceIn, pieceOut);
+            fitToSpan(processors, speed, src, mediaItem, pieceIn, pieceOut);
             // PiP volume: ENVELOPE when the clip has keyframes, flat level otherwise.
             //
             // This sequence used to only ever call setVolume(), i.e. a constant — which is why

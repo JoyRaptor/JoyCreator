@@ -27,6 +27,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
 javac @"$ARGS" tools/jvm-harness/ExportHolesTest.java app/src/main/java/com/fadcam/ui/faditor/export/ClockFit.java \
-  tools/jvm-harness/exportholes/android/media/MediaCodec.java tools/jvm-harness/exportholes/android/util/SparseArray.java || exit 1
+  tools/jvm-harness/exportholes/android/media/MediaCodec.java tools/jvm-harness/exportholes/android/util/SparseArray.java \
+  tools/jvm-harness/stubs/android/os/SystemClock.java || exit 1
 [ -f "$OUT/androidx/media3/transformer/ExportHolesTest.class" ] || { echo "no ExportHolesTest class — compile did not run"; exit 1; }
 java @"$RUNARGS" androidx.media3.transformer.ExportHolesTest || exit 1

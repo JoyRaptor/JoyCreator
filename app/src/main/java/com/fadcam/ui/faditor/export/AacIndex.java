@@ -25,10 +25,18 @@ public final class AacIndex {
 
     final long[] pts;
     final int sampleRate;
+    /** Where sound is missing; reckoned at the first asking, from the times alone. */
+    @Nullable private SoundHoles holes;
 
     private AacIndex(long[] pts, int sampleRate) {
         this.pts = pts;
         this.sampleRate = sampleRate;
+    }
+
+    @NonNull
+    synchronized SoundHoles holes() {
+        if (holes == null) holes = SoundHoles.in(pts, sampleRate);
+        return holes;
     }
 
     /** What takes the clock drift out of a piece (1: none, or nothing known). Reads the file's index if nobody has. */

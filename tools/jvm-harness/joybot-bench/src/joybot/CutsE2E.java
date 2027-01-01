@@ -235,19 +235,20 @@ public final class CutsE2E {
         return m;
     }
 
-    /** 0: none; 1: silent, as Studio puts a screen recording's webcam in; 2: heard. */
+    /** 0: none; 1: silent, as Studio puts a screen recording's webcam in; 2: heard; 3: cut loose; 4: moved; 5: silent and shorter than the film. */
     private static int webcam;
 
     private static void webcam(Timeline tl) {
         if (webcam == 0) return;
         Clip a = tl.getClip(0), c = new Clip(android.net.Uri.parse("file:///bench/media/webcam.mp4"), LONG);
         c.setInPointMs(0);
-        c.setOutPointMs(LONG);
+        c.setOutPointMs(webcam == 5 ? 17_000 : LONG);
         c.setSpeedMultiplier(a.getSpeedMultiplier());
         c.setLayerId("video");
-        c.setAudioMuted(webcam == 1);
+        c.setAudioMuted(webcam != 2);
         c.setOverlayAudioEnabled(webcam == 2);
-        Timeline.linkClips(a, c);
+        if (webcam != 3) Timeline.linkClips(a, c);
+        if (webcam == 4) c.setOverlayStartMs(3500);
         tl.addOverlayClip(c);
     }
 
@@ -280,7 +281,7 @@ public final class CutsE2E {
             for (int i = 0; i < tl.getClipCount() - 1; i++) {
                 long at = tl.getClipStartMs(i) + 300, film = tl.getClip(i).getInPointMs() + 300, cam = -1;
                 for (Clip c : tl.getOverlayClips()) if (at >= c.getOverlayStartMs() && at < c.getOverlayStartMs() + c.getTrimmedDurationMs()) cam = c.getInPointMs() + at - c.getOverlayStartMs();
-                if (cam != film) off.append(" clip ").append(i).append(": ").append(cam < 0 ? "no webcam" : (cam - film) + " ms");
+                if (cam != film && (webcam != 5 || cam >= 0 || film < 17_000)) off.append(" clip ").append(i).append(": ").append(cam < 0 ? "no webcam" : (cam - film) + " ms");
             }
             check(name + (his ? ": his" : ": by hand") + ", the webcam is in step", off.length() == 0, "off by" + off);
         }
@@ -370,6 +371,16 @@ public final class CutsE2E {
             asByHand("five cuts" + with, 1f, cuts(false));
             asByHand("five cuts from the beginning" + with + " at speed 2", 2f, cuts(true));
             inStep("five cuts" + with);
+        }
+        webcam = 5;
+        inStep("five cuts, with a silent webcam that ends at 17 s");
+        for (webcam = 3; webcam < 5; webcam++) {
+            layers(1f);
+            DirectRunner.run(ctx, PID, script(cuts(false)), "Joybot: cut", null, null);
+            List<Clip> now = st.load(PID).getTimeline().getOverlayClips();
+            long at = now.get(0).getOverlayStartMs(), due = webcam == 3 ? 0 : 2500;
+            check("a webcam " + (webcam == 3 ? "cut loose" : "moved") + " is one picture still, where its film is",
+                    now.size() == 1 && at == due && now.get(0).getInPointMs() == 0 && now.get(0).getOutPointMs() == LONG, now.size() + " pieces, the first at " + at);
         }
         webcam = 0;
         otherEdits(2f, false);

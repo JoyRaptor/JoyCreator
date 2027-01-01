@@ -21,7 +21,7 @@ public final class SoundHandOver {
     @NonNull private final long[] ms;
     @NonNull private final float[] gain;
 
-    private SoundHandOver(@NonNull long[] ms, @NonNull float[] gain) {
+    SoundHandOver(@NonNull long[] ms, @NonNull float[] gain) {
         this.ms = ms;
         this.gain = gain;
     }

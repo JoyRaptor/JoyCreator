@@ -364,6 +364,24 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** The view that draws the composite this one is routed into. */
     public void drawnBy(@Nullable FxPreviewTextureView composite) {
         fxView = composite;
+        // A paused film is planned by no tick: its first plan is made before the composite's surface is there, and the next one
+        // came only when something was touched.
+        if (composite != null) composite.whenPipInputReady(() -> {
+            if (callback != null && !masterPlaying && !clips.isEmpty()) callback.onPausedFxPipReady();
+        });
+    }
+
+    /** The composite has the small pictures but has not drawn them yet: this view shows them until it has. */
+    private boolean stillsHeld;
+
+    /** What was painted here lay over the composite's own pictures until something else had this view painted again. */
+    private void handStillsOver(boolean first) {
+        stillsHeld = fxSurface != null && fxView != null && (stillsHeld || first && !stills.isEmpty());
+        if (fxView != null) fxView.whenStillsDrawn(!stillsHeld ? null : () -> {
+            stillsHeld = false;
+            invalidate();
+        });
+        if (!stillsHeld) invalidate();
     }
 
     private void letGoOfHeld() {
@@ -473,7 +491,9 @@ public class OverlayVideoPreviewView extends FrameLayout {
     /** Route the PiP into {@code s}, or pass null to hand it back to this view's own surface. */
     public void setFxCompositeSurface(@Nullable Surface s) {
         if (s == fxSurface) return;
+        boolean first = fxSurface == null;
         fxSurface = s;
+        handStillsOver(first);
         if (s == null) releaseExtraLive();   // the tier exists only inside the composite
         if (s == null) letGoOfHeld();
         if (s == null && fxRouted) {
@@ -569,12 +589,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             // that routing actually holds; a keyed PiP keeps its own tier and must NOT also be
             // drawn here.
             if (!fxRouted || videoW <= 0 || videoH <= 0) return null;
-            return pipFor(clip, videoW, videoH, null, 0);
+            return looked(pipFor(clip, videoW, videoH, null, 0), clip);
         }
         // A clip in the tier below the top-most: its own decoder, on its own composite input. Its still stands in
         // until that decoder has drawn.
         ExtraLive el = extraFor(clip);
-        if (showsLive(el)) return pipFor(clip, el.videoW, el.videoH, null, el.slot);
+        if (showsLive(el)) return looked(pipFor(clip, el.videoW, el.videoH, null, el.slot), clip);
         StillFrame sf = stills.get(clip.getId());
         android.graphics.Bitmap b = sf == null ? null : sf.bitmap;
         if (b == null || b.isRecycled()) {
@@ -582,7 +602,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     + " (stills has " + stills.size() + ")");
             return null;
         }
-        return pipFor(clip, b.getWidth(), b.getHeight(), b, 0);
+        return looked(pipFor(clip, b.getWidth(), b.getHeight(), b, 0), clip);
+    }
+
+    /** With the clip's look. A clip read as another's matte goes without: the film's does. */
+    @Nullable
+    private static FxPreviewTextureView.Pip looked(@Nullable FxPreviewTextureView.Pip p, @NonNull Clip clip) {
+        return p == null ? null : p.withLook(com.fadcam.ui.faditor.effects.LookTablePass.Look.of(clip.getEffectStack()));
     }
 
     /** The active ordinary decoder's display size, when its preview input is routed. */
@@ -762,12 +788,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // A new player (a project opened, Undo and Redo) draws a plain film here first: the composite can take seconds to
         // draw it. onRenderedFirstFrame comes back here.
         if (fxView != null && !ownDrawn && active != null && looksTheSameHere(active)) return;
-        held = fxView != null && ownDrawn ? videoHost() : null;
+        boolean due = topVideoAt(currentTimeMs) != null;   // its first picture can come after its end (STU-pipstays)
+        held = due && fxView != null && ownDrawn ? videoHost() : null;
         // A keyed PiP too (12-25): the composite keys it itself (Pip.of). In its own tier it lost its
         // effects, its blend and everything the composite draws over it.
         keyedWanted = false;
         keyedRouted = false;
-        applyHostVisibility(true);
+        applyHostVisibility(due);
         player.setVideoSurface(s);
         fxRouted = true;
         fxRoutedPlayer = player;
@@ -1060,7 +1087,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         syncSoundTier(top);   // W1-P015: the stills' sound
         refreshStills(top);
         // A picture is drawn by this view itself, so its keys, place and mask show only when it is drawn again.
-        if (fxSurface == null && showsPicture()) invalidate();
+        if ((fxSurface == null || stillsHeld) && showsPicture()) invalidate();
         if (top == null) {
             applyHostVisibility(false);
             if (player != null) player.pause();
@@ -1443,7 +1470,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // z-order; drawing them here too would double every PiP AND hoist them ABOVE the
         // adjustment layers meant to grade them — the exact z-inversion the routing exists
         // to fix.
-        if (fxSurface != null) return;
+        if (fxSurface != null && !stillsHeld) return;
         RectF r = callback.getVideoContentRect();
         if (r.width() <= 0 || r.height() <= 0) return;
         Clip top = topVideoAt(currentTimeMs);
@@ -2104,5 +2131,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         stillExecutor.shutdownNow();
         // The composite's surface went with its own view; it offers a new one when it is back.
         fxSurface = null;
+        stillsHeld = false;
+        if (fxView != null) fxView.whenStillsDrawn(null);
     }
 }

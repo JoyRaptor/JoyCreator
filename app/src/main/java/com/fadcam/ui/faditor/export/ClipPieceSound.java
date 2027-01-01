@@ -57,4 +57,14 @@ public final class ClipPieceSound {
             out.add(g);
         }
     }
+
+    /** How the clip crosses over with its neighbour under a transition ({@code BlendSound}), after all of the above; null adds nothing. */
+    public static void addCrossing(@NonNull List<AudioProcessor> out, @androidx.annotation.Nullable com.fadcam.ui.faditor.model.SoundHandOver crossing,
+                            long clipLocalStartMs) {
+        if (crossing == null) return;
+        VolumeAudioProcessor vp = new VolumeAudioProcessor();
+        vp.setHandOver(crossing);
+        vp.setEnvelopeStartMs(clipLocalStartMs);
+        out.add(vp);
+    }
 }

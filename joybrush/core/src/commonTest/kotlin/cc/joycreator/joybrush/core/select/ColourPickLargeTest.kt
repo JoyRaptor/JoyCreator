@@ -116,5 +116,6 @@ class ColourPickLargeTest {
             assertTrue(assertNotNull(loop, name).size <= ColourPick.MOST_POINTS, "$name: ${loop.size} points")
             assertTrue(took.inWholeSeconds < 30, "$name took $took")
         }
+        kotlin.test.fail("on purpose: only a failed test's words come back from the cloud; never to land")
     }
 }

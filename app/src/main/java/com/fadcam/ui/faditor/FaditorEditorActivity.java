@@ -9525,8 +9525,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            // A new speed moves the layers over the clip itself too, not only those after it.
-            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            // A new speed, or the clip's start dragged, moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || (("speed".equals(where) || "trim".equals(where)) && check.changeMs != 0);
             if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
@@ -14602,6 +14602,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // sits on. Advancing the clock first costs nothing: this call is idempotent and the
         // surfaces below re-derive from the same value.
         setTextOverlayPlayhead(absoluteMs);
+        // So do the small films and the sprites: the plan asks them where they are and what they show. Told after it, a small
+        // film the paused playhead was put into was not there until something else was touched (STU-pipstays). Past the last
+        // clip the surfaces go by the playhead's own place: see overlayClockMs.
+        long overlayMs = overlayClockMs(absoluteMs);
+        // S4: drives sprite frame resolution + keyframed transforms.
+        if (spriteOverlayView != null && !spriteOverlayView.isEmpty()) {
+            setSpriteOverlayPlayhead(overlayMs);
+        }
+        // M-COMP-2: drives the live PiP layer: time-range visibility, keyframed transform, and
+        // overlay-decoder sync against the master clock.
+        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
+            setOverlayVideoPlayhead(overlayMs);
+        }
         // M5: put the topmost adjustment layer's effect stack on the preview. Cheap by design —
         // it early-outs unless the RESOLVED state changed, so an unanimated stack costs one
         // string compare per tick rather than a subtree invalidation.
@@ -14667,9 +14680,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Overlay time-ranges + keyframe animation were driven from the playhead HERE until the
         // GL composite started reading the layer's clock; the call moved to the top of this
         // method, where the reason it has to run first is written out.
-        // Every surface below is time-range driven, so each one had the same past-the-last-clip
-        // blindness — see overlayClockMs. Corrected once here rather than four times.
-        long overlayMs = overlayClockMs(absoluteMs);
         // G4 (moved here, 2026-09-05): the handles box is fed the CORRECTED overlay clock —
         // the same value every overlay surface renders at — so the dashed box and the picture
         // cannot read different rotations past the last clip. The call stays unconditional (see
@@ -14682,15 +14692,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // live playback both flow through this one method — PLAN §3.2 scope item 5).
         if (layerImageOverlay != null) {
             layerImageOverlay.setPlayheadMs(overlayMs);
-        }
-        // S4: same tick drives sprite frame resolution + keyframed transforms.
-        if (spriteOverlayView != null && !spriteOverlayView.isEmpty()) {
-            setSpriteOverlayPlayhead(overlayMs);
-        }
-        // M-COMP-2: same tick drives the live PiP layer — time-range visibility,
-        // keyframed transform, and overlay-decoder sync against the master clock.
-        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-            setOverlayVideoPlayhead(overlayMs);
         }
         if (angleStrip != null) angleStrip.setPlayheadMs(absoluteMs, playerManager != null && playerManager.isPlaying());
         // S3: live cell indicator in the palette panel's transport row.
@@ -32787,6 +32788,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 overlay.setOverlayStartMs(Math.max(0, lastPlayheadAbsoluteMs));
                 assignOverlayClipToFreeLane(overlay, overlay.getOverlayStartMs(),
                         overlay.getOverlayStartMs() + Math.max(0, finalDuration));
+                com.fadcam.ui.faditor.model.AddedAtEnd.video(project.getTimeline(), overlay);
                 // Owner 2026-12-13: a PiP must NOT arrive muted. It carries its own sound (included and
                 // unmuted) when the source has an audio track; only a silent source stays muted.
                 overlay.setOverlayAudioEnabled(finalHasSound);
@@ -37032,24 +37034,42 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull private java.util.Set<String> compositeOverlays = java.util.Collections.emptySet();
     @NonNull private java.util.Set<String> hiddenOverlays = java.util.Collections.emptySet();
 
+    /** Whether the composite had a picture on the screen when it last told its set. */
+    private boolean compositeWasUp;
+    /** While the composite's next plan is being made: what it tells then is that plan's. */
+    private boolean compositePlanning;
+
     /**
-     * What the composite takes is hidden here at once. What it gives back it still shows until its next frame, so its own view
-     * waits for that one: a title changed in its open drawer stood there twice, the old words under the new (STU-casedouble).
+     * What the composite gives back it still shows until its next frame, so its own view waits for that one: a title changed in its
+     * open drawer stood there twice, the old words under the new (STU-casedouble). What it takes is hidden here at once; only in a
+     * project nobody has changed since it opened are both drawings surely the same, and there its own view stays until the composite
+     * has really drawn it: a title over a small film was nowhere for a moment as the project opened (STU-openlook). The composite's
+     * very first frame too: it can be one of the plan before the one that has the title.
      */
     private void handOverOverlays(@NonNull com.fadcam.ui.faditor.compositor.FxPreviewTextureView composite,
                                   @NonNull java.util.Set<String> ids) {
-        boolean told = compositeOverlays.equals(ids);
+        boolean told = compositeOverlays.equals(ids), up = composite.isPresented(), first = up && !compositeWasUp;
         compositeOverlays = new java.util.HashSet<>(ids);
-        if (!composite.isPresented() || ids.containsAll(hiddenOverlays)) {
+        compositeWasUp = up;
+        boolean same = !undoManager.hasChangedSinceOpen() && (objectDrawer == null || !objectDrawer.isShowing());
+        if (!up || !same && (first || ids.containsAll(hiddenOverlays))) {
+            composite.whenTaken(null, false);
             hideOverlays(ids);
             return;
         }
         if (told) return;       // on its way
-        java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
-        both.addAll(ids);
-        hideOverlays(both);
+        if (!same) {
+            java.util.Set<String> both = new java.util.HashSet<>(hiddenOverlays);
+            both.addAll(ids);
+            hideOverlays(both);
+        }
         // The composite is given its new plan later in this same turn: that plan's first frame is the one to wait for.
-        composite.whenDrawn(() -> hideOverlays(compositeOverlays));
+        composite.whenDrawn(() -> {
+            java.util.Set<String> still = new java.util.HashSet<>(hiddenOverlays);
+            still.retainAll(compositeOverlays);
+            hideOverlays(still);
+        });
+        composite.whenTaken(!same ? null : () -> hideOverlays(compositeOverlays), compositePlanning);
     }
 
     /** Told to BOTH, always: an item that moved between the buckets would otherwise stay hidden on the surface it left. */
@@ -37330,7 +37350,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
-        fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        compositePlanning = true;
+        try {
+            fxLivePreview.sync(project.getTimeline(), absoluteMs);
+        } finally {
+            compositePlanning = false;
+        }
     }
 
     /**
@@ -52231,7 +52256,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         } else {
             item.getFrameTrack().put(
                     com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, firstEnabledCell(sheet)));
-            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), Long.MAX_VALUE);
+            item.setTimeRange(Math.max(0, lastPlayheadAbsoluteMs), com.fadcam.ui.faditor.model.AddedAtEnd.spriteEndMs(
+                    project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs), IMAGE_CLIP_DURATION_MS));
         }
         assignSpriteToFreeLane(item);   // STU-8t
         project.getTimeline().addSpriteOverlay(item);

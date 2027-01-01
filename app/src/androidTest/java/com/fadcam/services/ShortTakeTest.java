@@ -83,7 +83,34 @@ public class ShortTakeTest {
         Log.i(TAG, "slow pictures: filmed " + filmed + " s, kept " + all);
         assertEquals("the app filmed " + filmed + " s and kept " + all, 1, all.size());
         goesOnLikeAnyOther("slow pictures", all.get(0));
+        toTheStop("slow pictures", filmed, all.get(0));
         inOrder(t.rig.take());
+    }
+
+    /** CAP-oldsound: the drawing stands for the last three seconds before Stop. What is said in them is in the film. */
+    @Test public void standsAtTheStopOld() throws Exception {
+        t.rig.recorder.want(true);
+        EngineWait.picturesLateForTest = false;
+        EngineWait.slowForTestMs = 0;
+        begin();
+        long from = drawn();
+        SystemClock.sleep(5000);
+        EngineWait.slowForTestMs = 3500;
+        SystemClock.sleep(3000);
+        double filmed = stop(from);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, "stands at the Stop: filmed " + filmed + " s, kept " + all);
+        assertEquals("the app filmed " + filmed + " s and kept " + all, 1, all.size());
+        TakeTrouble.Piece p = all.get(0);
+        assertTrue("the drawing did not stand, so this shows nothing: " + p, p.pictureTo < filmed - 1.5);
+        assertTrue("a hole in the sound: " + p, p.soundHole < 0.3);
+        toTheStop("stands at the Stop", filmed, p);
+        inOrder(t.rig.take());
+    }
+
+    /** The sound goes as far as the person filmed, whether pictures came or not. */
+    private static void toTheStop(String what, double filmed, TakeTrouble.Piece p) {
+        assertTrue(what + ": of " + filmed + " s the sound ends at " + p.soundTo + ": " + p, p.soundTo > filmed - 1);
     }
 
     /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */

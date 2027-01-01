@@ -4375,7 +4375,8 @@ open class JoyBrushActivity : Activity() {
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
                             cc.joycreator.joybrush.androidkit.io.DrawingVersions.keepOthers(file, savedStamp)?.let {
-                                android.util.Log.i("JoyBrushSave", "what lay there was not this screen's: kept as an earlier version") }
+                                android.util.Log.i("JoyBrushSave", "what lay there was not this screen's: kept as an earlier version")
+                                ui.post { if (!destroyed && canvas.strokeInProgress) afterStroke += { sayOthersKept() } else sayOthersKept() } }
                             savedStamp = stampOf(file)
                             recovery.rememberWorking(file)
                             val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
@@ -5847,6 +5848,9 @@ open class JoyBrushActivity : Activity() {
         ui.removeCallbacks(pauseView)
         canvas.onPause()
     }
+
+    /** Also when this screen has just closed: it is said once, and where the person is then. */
+    private fun sayOthersKept() = cc.joycreator.joybrush.android.chrome.JbPopups.note(applicationContext, WorkingSaveNotice.OTHERS_KEPT)
 
     private fun toast(message: String) {
         // The app's banner (UI-DIALOGS bridge), its kind read from the sentence. No technical errors ever shown

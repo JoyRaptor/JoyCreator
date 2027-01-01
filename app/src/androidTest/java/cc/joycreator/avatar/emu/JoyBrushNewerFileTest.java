@@ -183,8 +183,9 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "and is another drawing");
         check(made.renameTo(file), "it lies in our place");
         drag(.3, .6, .7, .6);
+        check(Emu.find("Another device's version was kept under Earlier versions.", 90_000) != null, "it says where the other one is");
+        look("1-said");
         check(until(90_000, () -> !owes()) && until(60_000, JoyBrushNewerFileTest::settled), "ours is saved again");
-        look("1-drawn");
         check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "ours is in its place");
         int kept = 0;
         File[] versions = new File(new File(file.getParentFile(), "recent"), file.getName().replace(".joybrush", "")).listFiles();

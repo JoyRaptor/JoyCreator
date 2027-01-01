@@ -58,6 +58,8 @@ class WorkingSaveNotice {
         private const val AGAIN_MS = 60_000L
         /** What the save's watchdog answers when the drawing was not read back in time (the log's words, never a person's). */
         const val TOO_SLOW = "the drawing did not answer in time"
+        /** Another device's drawing lay in this one's place and is kept. "Earlier versions" is the row's name in the drawing's menu. */
+        const val OTHERS_KEPT = "Another device's version was kept under Earlier versions."
         // JBF-5: true because a failed save is asked for again after the usual quiet, for as long as the drawing is open.
         private const val SLOW =
             "Saving is taking longer than usual. Your drawing is still here: keep it open, and it tries again by itself."

@@ -3795,6 +3795,7 @@ public class AIToolExecutor {
             return "Error: clip has no transcript. Run generate_transcript first.";
         java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> words = nt.transcript.words;
         int n = words.size();
+        java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was = new java.util.ArrayList<>(words);
 
         // Resolve each anchor to a word index + target time.
         // Each anchor: {word:"...", timeMs:N} or {index:N, timeMs:N}
@@ -3846,8 +3847,7 @@ public class AIToolExecutor {
                 for (int w = fromIdx + 1; w < toIdx; w++) {
                     long dur = Math.max(1, words.get(w).endMs - words.get(w).startMs);
                     long end = Math.min(toTime, cursor + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, cursor, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(cursor, end));
                     cursor = end;
                 }
             } else {
@@ -3864,8 +3864,7 @@ public class AIToolExecutor {
                             : Math.max(1, totalSpan * len / totalChars);
                     long start = fromTime + consumed;
                     long end = Math.min(toTime, start + dur);
-                    words.set(w, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                            words.get(w).text, start, end, words.get(w).struck));
+                    words.set(w, words.get(w).at(start, end));
                     consumed += dur;
                 }
             }
@@ -3877,10 +3876,10 @@ public class AIToolExecutor {
             long t = pair[1];
             com.fadcam.ui.faditor.transcript.TranscriptWord w = words.get(wIdx);
             long dur = Math.max(1, w.endMs - w.startMs);
-            words.set(wIdx, new com.fadcam.ui.faditor.transcript.TranscriptWord(
-                    w.text, t, t + dur, w.struck));
+            words.set(wIdx, w.at(t, t + dur));
         }
 
+        com.fadcam.ui.faditor.transcript.WordCutsFollow.follow(nt.transcript, was, proj.getTimeline());
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Retimed " + m + " anchor(s) and interpolated " + (n - m)
@@ -3931,26 +3930,33 @@ public class AIToolExecutor {
             return "No transcript on this clip yet. Run generate_transcript first.";
         }
 
-        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans());
+        List<long[]> spans = new ArrayList<>(clip.getRemovedSpans()), over = new ArrayList<>();
+        long in = clip.getInPointMs(), out = clip.getOutPointMs(), was = clip.getEffectiveDurationMs();
         int cutCount = 0;
         for (var w : target.transcript.words) {
+            if (w.endMs <= in || w.startMs >= out) continue;   // a clip keeps the words of its whole recording
             boolean filler = w.struck || com.fadcam.ui.faditor.ai.joybot.Fillers.isFiller(w.text);
             if (!filler || w.endMs <= w.startMs) continue;
             if (com.fadcam.ui.faditor.ai.joybot.Fillers.isCut(w.startMs, w.endMs, spans)) continue;
             w.struck = true;
-            spans.add(new long[]{w.startMs, w.endMs});
+            // By hand a word over the clip's edge stays; of an um, what the clip plays of it goes.
+            if (w.startMs < in || w.endMs > out) over.add(new long[]{w.startMs, w.endMs});
             cutCount++;
         }
         if (cutCount == 0) {
             return "No filler words left to cut. (Speech engines often drop ums; synthesize_transcript"
                     + " finds hidden ones by comparing two transcriptions.)";
         }
-        clip.setRemovedSpans(mergeSpans(spans));
+        // The hand's own road for struck words (STU-botstrike): cut to the bare word, a bit of every um was still heard.
+        over.addAll(com.fadcam.ui.faditor.transcript.WordCuts.of(target.transcript, in, out, spans));
+        clip.setRemovedSpans(mergeSpans(over));
 
         storage.save(proj);
-        AIChatState.signalModified(projectId, "Cut " + cutCount + " filler words");
+        String cut = "Cut " + cutCount + (cutCount == 1 ? " filler word" : " filler words")
+                + String.format(java.util.Locale.US, " (%.1f s)", (was - clip.getEffectiveDurationMs()) / 1000.0);
+        AIChatState.signalModified(projectId, cut);
         notifyProgress("Filler cuts saved", 100);
-        return "Cut " + cutCount + " filler words from clip " + clipId
+        return cut + " from clip " + clipId
                 + ". The cuts are non-destructive — tap them in the timeline to undo.";
     }
 

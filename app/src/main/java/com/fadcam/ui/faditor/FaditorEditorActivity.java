@@ -20104,13 +20104,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (boundAudioCaption != null) {
             bindAudioCaptionData(boundAudioCaption);
         }
-        // S6: transcript strikes — recompute skip-list and refresh the rail so undo/redo
-        // of a strike set is visible immediately. syncRemovedSpansFromTranscript also
-        // refreshes lastTranscriptStrikesSnapshot, so the next strike has a correct before.
+        // Every step brings its own strikes and cuts back (TranscriptStrikesAction; a saved copy holds both): nothing is worked
+        // out again here. What was struck now is what the next strike starts from.
         if (currentTranscript != null) {
-            syncRemovedSpansFromTranscript();
+            lastTranscriptStrikesSnapshot = captureTranscriptStrikes();
             if (transcriptView != null) transcriptView.invalidate();
         }
+        if (soundDesk != null) soundDesk.wordsChanged();
+        editorTimeline.invalidate();
         refreshPreviewSurfaceAfterUndoRedo();
     }
 
@@ -24531,158 +24532,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .show();
     }
 
-    /**
-     * Manual word-edit dialog (the companion to the AI {@code correct_transcript} tool):
-     * long-pressing a transcript word opens this so the user can fix a mis-transcribed
-     * word. Typing multiple words splits the original word's time span across them;
-     * clearing the text deletes the word.
-     */
-    private void showWordEditDialog(int index, @NonNull String currentText) {
-        final float dp = getResources().getDisplayMetrics().density;
-        int pad = (int) (20 * dp);
-        final Clip clip = getSelectedClip();
-        final long segStart = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
-        final float speed = Math.max(0.01f, clip.getSpeedMultiplier());
-        final long clipIn = clip.getInPointMs();
-        final long frameMs = 33L; // ≈ one frame at 30fps
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(pad, pad / 2, pad, 0);
-
-        final android.widget.EditText input = new android.widget.EditText(this);
-        input.setText(currentText);
-        input.setSelectAllOnFocus(true);
-        input.setSingleLine(true);
-        input.setTextColor(Studio.INK);
-        col.addView(input);
-
-        // ── Timing row: [◄ frame] [absolute timestamp box, tap to type] [► frame] ──
-        LinearLayout timeRow = new LinearLayout(this);
-        timeRow.setOrientation(LinearLayout.HORIZONTAL);
-        timeRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        timeRow.setPadding(0, (int) (14 * dp), 0, 0);
-        android.graphics.Typeface iconFont =
-                androidx.core.content.res.ResourcesCompat.getFont(this, R.font.materialicons);
-
-        TextView prev = new TextView(this), next = new TextView(this);
-        for (TextView c : new TextView[]{prev, next}) {
-            if (iconFont != null) c.setTypeface(iconFont);
-            c.setTextSize(26);
-            c.setTextColor(Studio.INK_DIM);
-            c.setGravity(android.view.Gravity.CENTER);
-            c.setPadding((int) (10 * dp), (int) (6 * dp), (int) (10 * dp), (int) (6 * dp));
-            c.setBackgroundResource(R.drawable.floating_button_item_bg);
-        }
-        prev.setText("chevron_left");
-        next.setText("chevron_right");
-
-        final TextView tsBox = new TextView(this);
-        tsBox.setTextColor(Studio.ARMED);
-        tsBox.setTextSize(18);
-        tsBox.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        tsBox.setGravity(android.view.Gravity.CENTER);
-        tsBox.setPadding((int) (14 * dp), (int) (8 * dp), (int) (14 * dp), (int) (8 * dp));
-        tsBox.setBackgroundResource(R.drawable.settings_home_row_bg);
-
-        // Renders the word's current ABSOLUTE timeline start into the box.
-        final Runnable refreshTs = () -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            tsBox.setText(formatTsMs(Math.max(0, absMs)));
-        };
-        refreshTs.run();
-
-        // Apply a new ABSOLUTE start to the word (live: updates the panel + inline timeline + caption).
-        final java.util.function.LongConsumer applyAbs = absMs -> {
-            long srcStart = clipIn + PreviewClock.mediaSpan(speed, Math.max(0, absMs)) - PreviewClock.mediaSpan(speed, segStart);
-            transcriptView.setWordStart(index, Math.max(0, srcStart));
-            refreshTs.run();
-            syncTimelineTranscript();
-            editorTimeline.invalidate();
-            if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
-            scheduleAutoSave();
-        };
-        prev.setContentDescription(getString(R.string.desc_word_earlier));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(prev, getString(R.string.desc_word_earlier));
-        prev.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            applyAbs.accept(absMs - frameMs);
-        });
-        next.setContentDescription(getString(R.string.desc_word_later));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(next, getString(R.string.desc_word_later));
-        next.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long absMs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            applyAbs.accept(absMs + frameMs);
-        });
-        // Tap the timestamp box → type an exact value
-        tsBox.setTooltipText(tsBox.getContext().getString(com.fadcam.R.string.hover_sweep_time_box));
-        tsBox.setOnClickListener(v -> {
-            com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
-            if (w == null) return;
-            long curAbs = segStart + PreviewClock.editorSpan(speed, (w.startMs - clipIn));
-            showExactTimeDialog(curAbs, applyAbs);
-        });
-
-        timeRow.addView(prev);
-        LinearLayout.LayoutParams tsLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        tsLp.setMarginStart((int) (10 * dp));
-        tsLp.setMarginEnd((int) (10 * dp));
-        timeRow.addView(tsBox, tsLp);
-        timeRow.addView(next);
-        col.addView(timeRow);
-
-        TextView hint = new TextView(this);
-        hint.setText(R.string.studio_text_tap_the_time_to_type);
-        hint.setTextColor(Studio.INK_FAINT);
-        hint.setTextSize(11);
-        hint.setPadding(0, (int) (8 * dp), 0, 0);
-        col.addView(hint);
-
-        // W1-P016 rich text inside captions: this word bold in its caption ("bold reference, plain body").
-        LinearLayout boldRow = new LinearLayout(this);
-        boldRow.setOrientation(LinearLayout.HORIZONTAL);
-        boldRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        boldRow.setPadding(0, (int) (10 * dp), 0, 0);
-        TextView boldLabel = new TextView(this);
-        boldLabel.setText(R.string.studio_word_bold_in_captions);
-        boldLabel.setTextColor(Studio.INK_DIM);
-        boldLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        boldRow.addView(boldLabel);
-        final com.google.android.material.checkbox.MaterialCheckBox boldBox = SheetKit.tickBox(this);
-        com.fadcam.ui.faditor.transcript.TranscriptWord editing = transcriptView.getWord(index);
-        boldBox.setChecked(editing != null && editing.bold);
-        boldBox.setContentDescription(getString(R.string.studio_word_bold_in_captions));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
-        boldRow.addView(boldBox);
-        boldLabel.setOnClickListener(v -> boldBox.toggle());
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldLabel, getString(R.string.studio_word_bold_in_captions));   // HOV-b: the label is tappable too
-        col.addView(boldRow);
-
-        StudioDialog.builder(this).kind(DialogKind.WORDS)
-                .setTitle(R.string.studio_ui_edit_word)
-                .setView(col)
-                .setPositiveButton(R.string.studio_ui_save, (d, w) -> {
-                    // editWord carries the old word's bold onto every word it becomes, so set it first.
-                    com.fadcam.ui.faditor.transcript.TranscriptWord cur = transcriptView.getWord(index);
-                    if (cur != null) cur.bold = boldBox.isChecked();
-                    transcriptView.editWord(index, input.getText().toString());
-                    syncRemovedSpansAsEdit();
-                    syncTimelineTranscript();
-                    if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
-                    scheduleAutoSave();
-                })
-                .setNegativeButton(R.string.studio_ui_close, null)
-                .show();
-        input.requestFocus();
-    }
-
     /** mm:ss.SSS compact timestamp for the word-edit box. */
     private String formatTsMs(long ms) {
         // A word in a trimmed-off part of its clip sits BEFORE the clip's start, so its time is
@@ -24969,7 +24818,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (int i = 0; i < t.words.size(); i++) afterSnapshot[i] = t.words.get(i).startMs;
             // One undo step for this nudge (§6a: prev/next tap is one press)
             if (!java.util.Arrays.equals(before, afterSnapshot)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, afterSnapshot), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         } else {
             // Simple (non-ripple) fallback — shouldn't happen when drawer is mode, but keep for safety
@@ -24983,7 +24832,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long[] after = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
             if (!java.util.Arrays.equals(before, after)) {
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, before, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, before));
             }
         }
         refreshWordScrubChrome();
@@ -25312,7 +25161,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             long[] after = new long[t.words.size()];
                             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
                             if (!java.util.Arrays.equals(wordSyncShuttleBeforeStarts, after)) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after));
+                                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, wordSyncShuttleBeforeStarts, after), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, wordSyncShuttleBeforeStarts));
                                 syncTimelineTranscript();
                                 if (editorTimeline != null) editorTimeline.invalidate();
                                 if (transcriptView != null) transcriptView.invalidate();
@@ -25450,10 +25299,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> after = snapshotWords(t);
             String desc = wordEditBlockMode
                     ? getString(R.string.studio_opt_caption_text_one_block) : getString(R.string.studio_opt_caption_text) + toks.length + " word" + (toks.length == 1 ? "" : "s") + ")";
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                     desc,
                     () -> restoreWords(t, after),
-                    () -> restoreWords(t, before)));
+                    () -> restoreWords(t, before)), t, before);
         }
 
         refreshWordScrubChrome();
@@ -25494,6 +25343,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (editorTimeline != null) editorTimeline.invalidate();
         refreshCaptionsAfterTranscriptEdit();
         scheduleAutoSave();
+    }
+
+    /** Words slid or changed, as one step; a struck one takes its cut along (STU-wordedit). {@code was}: the words as they were. */
+    private void recordWords(@NonNull com.fadcam.ui.faditor.undo.EditAction did, @NonNull com.fadcam.ui.faditor.transcript.Transcript t,
+                             @NonNull java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> was) {
+        undoManager.recordAction(project == null ? did
+                : com.fadcam.ui.faditor.transcript.WordCutsFollow.edited(did, t, was, project.getTimeline()));
+        lastTranscriptStrikesSnapshot = captureTranscriptStrikes();   // the next strike is undone to these words, not to a longer list
+        if (soundDesk != null) soundDesk.wordsChanged();
+        refreshTotalTimeDisplay();
     }
 
     @NonNull
@@ -25549,8 +25408,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long[] startsAfter = wordStarts(tt);
         if (tt != null && !java.util.Arrays.equals(startsBefore, startsAfter)) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(
-                    tt, startsBefore, startsAfter));
+            recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(tt, startsBefore, startsAfter), tt, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(tt, startsBefore));
         }
 
         refreshWordScrubChrome();
@@ -25584,7 +25442,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (t == null) return;
                 long[] b = before.clone();
                 long[] a = after.clone();
-                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a));
+                recordWords(new com.fadcam.ui.faditor.undo.EditActions.WordTimingAction(t, b, a), t, com.fadcam.ui.faditor.transcript.WordCutsFollow.at(t, b));
                 syncTimelineTranscript();
                 if (editorTimeline != null) editorTimeline.invalidate();
                 if (transcriptView != null) transcriptView.invalidate();
@@ -49395,6 +49253,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : captureTranscriptStrikes();
                 // Live, non-destructive: update the clip's skip-list so preview
                 // skips it and the timeline shows it immediately.
+                java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
                 syncRemovedSpansAsEdit();
                 java.util.List<Boolean> after = captureTranscriptStrikes();
                 boolean changed = false;
@@ -49403,7 +49262,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (changed || before.size() != after.size()) {
                     if (undoManager != null && currentTranscript != null) {
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                                currentTranscript, before, after));
+                                currentTranscript, before, after, project.getTimeline(), transcriptClipId, cuts));
                     }
                     lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
                 }
@@ -55534,6 +55393,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void strikeWords(@NonNull com.fadcam.ui.faditor.transcript.Transcript of, @NonNull List<Integer> which) {
         if (of != currentTranscript) return;   // another sound's words were opened meanwhile
         java.util.List<Boolean> before = captureTranscriptStrikes();
+        java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
         for (int i : which) of.setStruck(i, true);
         if (transcriptView != null) transcriptView.invalidate();
         syncRemovedSpansAsEdit();
@@ -55541,7 +55401,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!before.equals(after)) {
             if (undoManager != null) {
                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                        of, before, after));
+                        of, before, after, project.getTimeline(), transcriptClipId, cuts));
             }
             lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
         }
@@ -55551,9 +55411,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * STU-8 C-3: the person struck, unstruck or edited words: the cut spans change through the one edit bracket.
      * A struck word is a jump (STU-B3), so the clip keeps its length and no layer moves; the bracket's check confirms
-     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller. Undo and Redo
-     * call {@link #syncRemovedSpansFromTranscript} directly, outside any bracket: they restore every layer from its
-     * own record afterwards.
+     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller.
      */
     private void syncRemovedSpansAsEdit() {
         if (project == null) { syncRemovedSpansFromTranscript(); return; }
@@ -55567,7 +55425,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void syncRemovedSpansFromTranscript() {
         if (currentTranscript == null) return;
-        Clip clip = getSelectedClip();
+        Clip clip = transcriptClipId == null ? null : findClipById(transcriptClipId);   // whose words these are, whatever is chosen
         com.fadcam.ui.faditor.model.AudioClip ac = null;
         boolean isAudio = false;
         if (clip != null && clip.getId().equals(transcriptClipId)) {
@@ -55581,39 +55439,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!isAudio) return;
         }
 
-        // Pad each struck word slightly: Vosk timestamps a word's onset a touch
-        // late, so without this the very start of the word ("the m of ma'am")
-        // leaks through. Clamped to the clip's trim.
-        long inMs = isAudio ? ac.getInPointMs() : clip.getInPointMs();
-        long outMs = isAudio ? ac.getOutPointMs() : clip.getOutPointMs();
-        List<long[]> raw = new ArrayList<>();
-        List<long[]> allWords = new ArrayList<>();
-        for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) {
-            // Only words fully inside this clip's trim window contribute cuts (defensive: once the
-            // transcript-windowing rework lands, a clip keeps the full source transcript). Mirrors
-            // the timeline's word filter. See tasks/PLAN_transcript_windowing.md.
-            if (w.startMs < inMs || w.endMs > outMs) continue;
-            long s = Math.max(inMs, w.startMs - 70);
-            long e = Math.min(outMs, w.endMs + 50);
-            allWords.add(new long[]{s, e});
-            if (w.struck) raw.add(new long[]{s, e});
-        }
-        java.util.Collections.sort(raw, (a, b) -> Long.compare(a[0], b[0]));
-
-        // Merge adjacent/overlapping struck spans into continuous regions.
-        List<long[]> merged = new ArrayList<>();
-        for (long[] s : raw) {
-            if (!merged.isEmpty() && s[0] <= merged.get(merged.size() - 1)[1] + 80) {
-                long[] last = merged.get(merged.size() - 1);
-                last[1] = Math.max(last[1], s[1]);
-            } else {
-                merged.add(new long[]{s[0], s[1]});
-            }
-        }
-        // STU-B3: keep the silence gaps cut with Clean; only the word half is rebuilt (one strike
-        // used to wipe every Clean cut on the clip).
-        merged = com.fadcam.ui.faditor.model.CutSpanMerge.rebuild(
-                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans(), merged, allWords);
+        // The one road for struck words, Joybot's too (STU-botstrike).
+        List<long[]> merged = com.fadcam.ui.faditor.transcript.WordCuts.of(currentTranscript,
+                isAudio ? ac.getInPointMs() : clip.getInPointMs(), isAudio ? ac.getOutPointMs() : clip.getOutPointMs(),
+                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans());
         if (isAudio) ac.setRemovedSpans(merged); else clip.setRemovedSpans(merged);
         if (isAudio && soundDesk != null) soundDesk.wordsChanged();
         editorTimeline.invalidate();
@@ -55629,23 +55458,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) out.add(w.struck);
         }
         return out;
-    }
-
-    private void recordTranscriptStrikesIfChanged(@NonNull java.util.List<Boolean> before) {
-        if (currentTranscript == null) return;
-        java.util.List<Boolean> after = captureTranscriptStrikes();
-        if (before.size() != after.size()) {
-            // Size changed (words added/removed) — treat as distinct edit, still one undo step
-        }
-        boolean changed = false;
-        int n = Math.min(before.size(), after.size());
-        for (int i = 0; i < n; i++) if (!before.get(i).equals(after.get(i))) { changed = true; break; }
-        if (!changed && before.size() == after.size()) return;
-        if (undoManager != null) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                    currentTranscript, before, after));
-        }
-        lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
     }
 
     /**

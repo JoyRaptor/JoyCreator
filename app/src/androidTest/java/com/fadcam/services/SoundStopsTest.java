@@ -202,7 +202,12 @@ public class SoundStopsTest {
 
     private void breakIt(Object film) throws Exception {
         assertFalse("it had sound that broke before", closed.get() != null);
-        ((MediaCodec) TakeTrouble.field(film, "audioEncoder")).stop();
+        MediaCodec encoder = (MediaCodec) TakeTrouble.field(film, "audioEncoder");
+        try {
+            encoder.stop();
+        } catch (IllegalStateException e) {     // the app's own threads were in it: it is broken all the same
+            Log.i(TAG, "the encoder broke as it was stopped", e);
+        }
         Log.i(TAG, "the sound's encoder is broken: " + film.getClass().getSimpleName());
     }
 

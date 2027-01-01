@@ -530,6 +530,24 @@ public final class ComicPage extends FrameLayout {
 
     private static float ease(float p) { return p * p * p * (p * (p * 6 - 15) + 10); }
 
+    /** Stands still at one moment of the flying, seen from one side: for tests that look at it. */
+    @androidx.annotation.VisibleForTesting
+    void pose(int what, float flown, float x, float y) {
+        into = touched = what;
+        left = true;
+        leaving = false;
+        gone = flown;
+        wantX = eyeX = x;
+        wantY = eyeY = y;
+        for (int i = 0; i < lit.length; i++) { lit[i] = what >= 0 && what % 100 == i ? 1 : 0; speed[i] = 0; }
+        place();
+        invalidate();
+    }
+
+    /** Where a corner's mark stands, in px: for tests that press it. */
+    @androidx.annotation.VisibleForTesting
+    float[] markOf(int i) { return new float[]{at[i].markX * d, at[i].markY * d}; }
+
     // ---- drawing ---------------------------------------------------------------------------------------
 
     @Override
@@ -562,7 +580,12 @@ public final class ComicPage extends FrameLayout {
             c.scale(s, s);
             c.translate(-mx, -my);
         }
-        for (int i = 0; i < at.length; i++) if (i != at0) panel(c, i, 0);
+        for (int i = 0; i < at.length; i++) {
+            if (i == at0) continue;
+            float[] b = ComicLayout.box(at[i].whole);      // flown past: not drawn, or a big page costs more the nearer it gets
+            if (e > 0 && c.quickReject(b[0] - 30, b[1] - 30, b[0] + b[2] + 30, b[1] + b[3] + 30, Canvas.EdgeType.AA)) continue;
+            panel(c, i, 0);
+        }
         if (at0 >= 0 && at0 < at.length) {
             flat.setColor(Math.round(150 * e) << 24 | 0x040409);
             c.drawRect(-w, -h, 2 * w, 2 * h, flat);
@@ -585,7 +608,9 @@ public final class ComicPage extends FrameLayout {
         }
         if (want != null && want != a.of) {
             a.of = want;
-            a.shader = new BitmapShader(want, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            // words are fitted to the panel's width: above and below them their own ground goes on, mirrored
+            Shader.TileMode on = r.wide ? Shader.TileMode.MIRROR : Shader.TileMode.CLAMP;
+            a.shader = new BitmapShader(want, on, on);
         }
         if (a.corner == null || a.from != r.from || a.to != r.to) {
             a.from = r.from;
@@ -622,8 +647,13 @@ public final class ComicPage extends FrameLayout {
         float mx = spare(ComicDepth.PICTURE);
         if (a.shader != null) {
             float s = Math.max((b[2] + 2 * mx) / a.of.getWidth(), (b[3] + 2 * mx) / a.of.getHeight());
+            float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
+            if (r.wide) {                                  // whole, and in the middle of what the name leaves free
+                s = Math.min(b[2] * 1.04f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
+                y = b[1] + b[3] * .6f - a.of.getHeight() * s / 2;
+            }
             matrix.setScale(s, s);
-            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, b[1] - mx + py - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f));
+            matrix.postTranslate(b[0] + b[2] / 2 - a.of.getWidth() * s / 2 + px, y + py);
             a.shader.setLocalMatrix(matrix);
             fill.setShader(a.shader);
         } else {
@@ -709,7 +739,7 @@ public final class ComicPage extends FrameLayout {
             room -= size * .95f;
         }
         float wide = small.measureText(line);
-        if (wide > room) small.setTextSize(size * Math.max(.78f, room / wide * .995f));
+        if (wide > room) small.setTextSize(size * Math.max(Math.min(.78f, 10.5f / size), room / wide * .995f));
         CharSequence cut = TextUtils.ellipsize(line, small, room, TextUtils.TruncateAt.END);
         c.drawText(cut, 0, cut.length(), x, y, small);
         if (fresh || r.when.isEmpty() || !r.own) return;

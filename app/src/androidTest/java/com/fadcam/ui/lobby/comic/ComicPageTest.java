@@ -1,0 +1,278 @@
+package com.fadcam.ui.lobby.comic;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.fadcam.R;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The lobby's page of panels, held still: each moment of flying into a room and out of a corner, the picture behind the
+ * windows from every side, and the depth bench, as pictures in files/avatar-emu/lobby; and what the fingers do.
+ */
+@RunWith(AndroidJUnit4.class)
+public class ComicPageTest {
+
+    private static final int W = 1080, H = 2078;
+    private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
+    private final List<String> said = new ArrayList<>();
+    private Activity screen;
+    private FrameLayout over;
+    private ComicPage page;
+
+    @Before
+    public void open() {
+        scale(1);
+        Context c = ins.getTargetContext();
+        screen = ins.startActivitySync(new Intent(c, com.fadcam.ui.dialogkit.DialogBenchActivity.class).putExtra("kind", "none").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        ins.runOnMainSync(() -> {
+            over = new FrameLayout(screen);
+            page = new ComicPage(screen, new ComicPage.Host() {
+                @Override public void open(@androidx.annotation.NonNull String key, boolean fresh) { said.add((fresh ? "new " : "open ") + key); }
+                @Override public boolean hold(@androidx.annotation.NonNull String key) { said.add("hold " + key); return true; }
+                @Override public void tune() { said.add("tune"); ComicTuner.show(page); }
+                @Override public void away(float e) {}
+            });
+            page.setHead(230);
+            page.setRooms(nine("a", "b", "c", "d", "e", "f", "g", "h", "i"));
+            over.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            screen.setContentView(over);
+            page.setFront(true);
+        });
+        ins.waitForIdleSync();
+    }
+
+    @After
+    public void close() {
+        if (screen != null) ins.runOnMainSync(screen::finish);
+        scale(0);
+    }
+
+    private static void scale(float s) {
+        try (ParcelFileDescriptor p = InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("settings put global animator_duration_scale " + s)) {
+            new ParcelFileDescriptor.AutoCloseInputStream(p).read(new byte[64]);
+        } catch (java.io.IOException ignored) { }
+        SystemClock.sleep(200);
+    }
+
+    private static List<ComicRoom> nine(String... keys) {
+        String[] name = {"Studio", "Capture", "JoyBrush", "Avatar", "TitleScreen", "Sprite Lab", "Library", "Portal", "MusicScape"};
+        int[] from = {0xFF62F5C0, 0xFFFF2F92, 0xFF6A5CFF, 0xFFA63BFF, 0xFF2F6BFF, 0xFFD81BC4, 0xFF4FB6F0, 0xFF38E0D0, 0xFFFF8A1E};
+        int[] to = {0xFF9CFF7A, 0xFFFF0A78, 0xFF4B8DFF, 0xFF7A2BFF, 0xFF4B5BFF, 0xFFB51BD8, 0xFF7AD0FF, 0xFF3CF0B0, 0xFFFF6A10};
+        int[] art = {R.drawable.lobby_room_studio, R.drawable.lobby_room_capture, R.drawable.lobby_room_joybrush, R.drawable.lobby_room_avatar,
+                R.drawable.lobby_room_titles, R.drawable.lobby_room_sprites, R.drawable.lobby_room_library, R.drawable.lobby_room_portal, R.drawable.lobby_room_music};
+        List<ComicRoom> all = new ArrayList<>();
+        for (String k : keys) {
+            int i = k.charAt(0) - 'a';
+            ComicRoom r = new ComicRoom(k, name[i], from[i], to[i]);
+            r.last = i == 0 ? "Moonwalk" : i == 4 ? "Dark Steel" : "What it is for";
+            r.when = i == 0 ? "12 min ago" : "";
+            r.own = i == 0 || i == 4;
+            r.wide = i == 4;
+            r.fresh = "New one";
+            r.standIn = art[i];
+            r.mark = i == 1 ? ComicRoom.Mark.RECORD : i == 7 ? ComicRoom.Mark.ARROW : ComicRoom.Mark.PLUS;
+            all.add(r);
+        }
+        return all;
+    }
+
+    /** The page and what stands over it, drawn now at a phone's size. */
+    private Bitmap draw() {
+        Bitmap[] out = new Bitmap[1];
+        ins.runOnMainSync(() -> {
+            over.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+            over.layout(0, 0, W, H);
+            out[0] = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            long t = SystemClock.elapsedRealtime();
+            over.draw(new Canvas(out[0]));
+            Log.i("ComicPageTest", "drawn in " + (SystemClock.elapsedRealtime() - t) + " ms");
+        });
+        return out[0];
+    }
+
+    private void keep(String name, Bitmap... shots) throws Exception {
+        int w = W / 2, h = H / 2;
+        Bitmap sheet = Bitmap.createBitmap(w * shots.length, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(sheet);
+        for (int i = 0; i < shots.length; i++) c.drawBitmap(shots[i], null, new android.graphics.Rect(i * w, 0, i * w + w - 6, h), new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+        File dir = new File(ins.getTargetContext().getFilesDir(), "avatar-emu/lobby");
+        assertTrue(dir.isDirectory() || dir.mkdirs());
+        try (FileOutputStream f = new FileOutputStream(new File(dir, name + ".png"))) { sheet.compress(Bitmap.CompressFormat.PNG, 100, f); }
+    }
+
+    private Bitmap pose(int what, float gone, float x, float y) {
+        draw();
+        ins.runOnMainSync(() -> page.pose(what, gone, x, y));
+        return draw();
+    }
+
+    @Test
+    public void flyingIntoARoomAndIntoACorner() throws Exception {
+        for (int what : new int[]{0, 3, 8, 102, 107}) {
+            Bitmap[] s = new Bitmap[6];
+            for (int i = 0; i < 6; i++) s[i] = pose(what, i / 5f, 0, 0);
+            keep("fly_" + what, s);
+        }
+    }
+
+    @Test
+    public void thePicturesLieBehindTheWindows() throws Exception {
+        Bitmap left = pose(-1, 0, -1, 0), mid = pose(-1, 0, 0, 0), right = pose(-1, 0, 1, 0);
+        keep("depth_sideways", left, mid, right);
+        keep("depth_up_down", pose(-1, 0, 0, -1), mid, pose(-1, 0, 0, 1));
+        assertNotEquals("nothing moved", 0, compare(left, right));
+        ins.runOnMainSync(() -> { page.depth().flipX = true; page.tuned(); });
+        Bitmap turned = pose(-1, 0, -1, 0);
+        assertEquals("flipped, the left look is the right one", 0, compare(turned, right));
+        ins.runOnMainSync(() -> { page.depth().back(); page.tuned(); });
+    }
+
+    private static int compare(Bitmap a, Bitmap b) {
+        int[] p = new int[W * H], q = new int[W * H];
+        a.getPixels(p, 0, W, 0, 0, W, H);
+        b.getPixels(q, 0, W, 0, 0, W, H);
+        int n = 0;
+        for (int i = 0; i < p.length; i++) if (p[i] != q[i]) n++;
+        return n;
+    }
+
+    @Test
+    public void twoFingersBringTheBenchAndItWorks() throws Exception {
+        draw();
+        long t = SystemClock.uptimeMillis();
+        send(t, 0, MotionEvent.ACTION_DOWN, 300, 900);
+        send(t, 30, MotionEvent.ACTION_POINTER_DOWN | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, 300, 900, 700, 900);
+        SystemClock.sleep(700);
+        send(t, 750, MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, 300, 900, 700, 900);
+        send(t, 760, MotionEvent.ACTION_UP, 300, 900);
+        ins.waitForIdleSync();
+        assertEquals("[tune]", said.toString());
+        View bench = over.findViewById(R.id.lobby_comic_tuner);
+        assertNotNull(bench);
+        keep("bench", draw());
+        float was = page.depth().depth[ComicDepth.PICTURE];
+        View line = ((ViewGroup) bench).getChildAt(3);
+        ins.runOnMainSync(() -> {
+            MotionEvent e = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, line.getWidth() * .8f, line.getHeight() / 2f, 0);
+            line.dispatchTouchEvent(e);
+            e.recycle();
+        });
+        assertNotEquals(was, page.depth().depth[ComicDepth.PICTURE], .5f);
+        keep("bench_pulled", draw());
+        assertEquals("the value is kept", page.depth().depth[ComicDepth.PICTURE], ComicDepth.read(screen).depth[ComicDepth.PICTURE], .01f);
+        ins.runOnMainSync(() -> { page.depth().back(); page.depth().write(screen); ComicTuner.show(page); });
+        assertNull(over.findViewById(R.id.lobby_comic_tuner));
+    }
+
+    @Test
+    public void aTapACornerAndAHold() {
+        draw();
+        tap(300, 1000, 60);                                // Capture
+        until("open b");
+        ins.runOnMainSync(() -> page.setFront(false));
+        ins.runOnMainSync(() -> page.setFront(true));      // and back out of it
+        SystemClock.sleep(900);
+        said.clear();
+        float[] m = corner(2);
+        tap(m[0], m[1], 60);
+        until("new c");
+        ins.runOnMainSync(() -> page.setFront(false));
+        ins.runOnMainSync(() -> page.setFront(true));
+        SystemClock.sleep(900);
+        said.clear();
+        tap(300, 1000, 900);
+        until("hold b");
+        SystemClock.sleep(500);
+        assertEquals("a held panel does not open too", 1, said.size());
+    }
+
+    @Test
+    public void theRoomIsFoundAgainWhenItsPlaceChanged() {
+        draw();
+        float[] m = corner(5);
+        tap(m[0], m[1] - 200, 60);
+        until("open f");
+        ins.runOnMainSync(() -> page.setFront(false));
+        ins.runOnMainSync(() -> page.setRooms(nine("f", "b", "c", "d", "e", "a", "g", "h", "i")));
+        ins.runOnMainSync(() -> page.setFront(true));
+        SystemClock.sleep(1200);
+        draw();
+        said.clear();
+        tap(500, 500, 60);
+        until("open f");
+    }
+
+    private float[] corner(int i) {
+        float[] o = new float[2];
+        ins.runOnMainSync(() -> System.arraycopy(page.markOf(i), 0, o, 0, 2));
+        return o;
+    }
+
+    private void tap(float x, float y, long ms) {
+        long t = SystemClock.uptimeMillis();
+        send(t, 0, MotionEvent.ACTION_DOWN, x, y);
+        SystemClock.sleep(ms);
+        send(t, ms, MotionEvent.ACTION_UP, x, y);
+    }
+
+    private void send(long t, long at, int action, float... xy) {
+        ins.runOnMainSync(() -> {
+            int n = xy.length / 2;
+            MotionEvent.PointerProperties[] who = new MotionEvent.PointerProperties[n];
+            MotionEvent.PointerCoords[] where = new MotionEvent.PointerCoords[n];
+            for (int i = 0; i < n; i++) {
+                who[i] = new MotionEvent.PointerProperties();
+                who[i].id = i;
+                who[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+                where[i] = new MotionEvent.PointerCoords();
+                where[i].x = xy[i * 2];
+                where[i].y = xy[i * 2 + 1];
+                where[i].pressure = where[i].size = 1;
+            }
+            MotionEvent e = MotionEvent.obtain(t, t + at, action, n, who, where, 0, 0, 1, 1, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0);
+            page.dispatchTouchEvent(e);
+            e.recycle();
+        });
+    }
+
+    private void until(String what) {
+        long end = SystemClock.uptimeMillis() + 15_000;
+        while (SystemClock.uptimeMillis() < end) {
+            ins.waitForIdleSync();
+            if (said.contains(what)) return;
+            SystemClock.sleep(50);
+        }
+        throw new AssertionError("no \"" + what + "\", only " + said);
+    }
+}

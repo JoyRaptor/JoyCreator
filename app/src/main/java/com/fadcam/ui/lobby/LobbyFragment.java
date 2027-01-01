@@ -2958,6 +2958,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 break;
             }
             case ROOM_TEXTLAB: {
+                p.wide = true;
                 hint = R.string.lobby_comic_for_titles; fresh = R.string.lobby_comic_new_titles; still = R.drawable.lobby_room_titles;
                 cc.joycreator.textlab.TlLobbyHero.Shown s = cc.joycreator.textlab.TlLobbyHero.read(requireContext());
                 if (s != null) { name = s.name; art = s.image; }

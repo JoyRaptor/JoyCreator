@@ -26,6 +26,8 @@ public final class ComicRoom {
     @Nullable public Bitmap picture;
     /** Which picture that is, so the same one is not read twice. */
     @Nullable public String source;
+    /** The picture is words: seen whole from side to side, never cut (TitleScreen). */
+    public boolean wide;
     /** Shown until there is one. */
     @DrawableRes public int standIn;
 

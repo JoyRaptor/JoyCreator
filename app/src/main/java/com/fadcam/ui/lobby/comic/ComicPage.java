@@ -107,6 +107,7 @@ public final class ComicPage extends FrameLayout {
         Bitmap of;
         BitmapShader shader;
         LinearGradient corner, dusk;
+        boolean still;
         int from, to;
     }
 
@@ -567,7 +568,11 @@ public final class ComicPage extends FrameLayout {
         Art a = arts[i];
         if (a == null) a = arts[i] = new Art();
         Bitmap want = r.picture;
-        if (want == null && r.standIn != 0 && (a.of == null || a.shader == null)) want = BitmapFactory.decodeResource(getResources(), r.standIn, still());
+        if (want != null) a.still = false;
+        else if (r.standIn != 0 && !a.still) {             // none, or not any more: the room's own picture
+            a.still = true;
+            want = BitmapFactory.decodeResource(getResources(), r.standIn, still());
+        }
         if (want != null && want != a.of) {
             a.of = want;
             a.shader = new BitmapShader(want, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);

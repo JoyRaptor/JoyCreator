@@ -290,6 +290,8 @@ public class ExportManager {
     @Nullable
     static volatile Boolean decRateForTiming = null;
 
+    static volatile int encoderStopsAtForTest = 0;
+
     /** Staging path for a final output path (same dir → rename commit is atomic). */
     @NonNull
     private static String stagingPathFor(@NonNull String finalPath) {

@@ -14,6 +14,8 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
 
 import org.json.JSONObject;
 import org.junit.Test;
@@ -31,8 +33,9 @@ import java.nio.file.Files;
  * mixed in with Multiply over it; and mixed in with Difference itself. Inside the mask the visualizer shows, outside it what lies
  * under it, in the paused preview and in the film.
  *
- * <p>The song is silent, so the look is the same picture at a moment however it was reached. The film is judged against a film
- * without the mask: a look is drawn at another size there than in the editor, and that is not the thing under test.</p>
+ * <p>The song is steady tones, so the look is the same picture at a moment however it was reached. The film is judged against a film
+ * without the mask. The look is a smooth one: the fine pattern of "hypno" comes out of the film's own packing a little different when
+ * there is less else in the picture (StateWalkMaskVisualizerRoadsTest has the figures), and that is not the thing under test.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkMaskVisualizerTest {
@@ -60,7 +63,7 @@ public final class StateWalkMaskVisualizerTest {
     /** With {@code stack}: a yellow picture moving under it, a green one over it. {@code blend}: how the visualizer itself is mixed in. */
     private static FaditorProject film(String name, boolean visualizer, boolean stack, String blend) throws Exception {
         FaditorProject p = StateWalkMaskHand.film("mask visualizer " + name, 4000);
-        AudioClip song = new AudioClip(Uri.fromFile(song(false, 5)), 5000);
+        AudioClip song = new AudioClip(Uri.fromFile(song(true, 5)), 5000);
         song.setOutPointMs(4000);
         p.getTimeline().addAudioClip(song);
         if (stack) {
@@ -69,7 +72,7 @@ public final class StateWalkMaskVisualizerTest {
             over.setOverlayBlendMode(BlendModes.MULTIPLY);
             StateWalkMaskHand.slides(over, KeyframeSet.Y, 0.3f, 0.7f);
         }
-        if (visualizer) visualizer(p, song, "hypno", 4000).setOverlayBlendMode(blend);
+        if (visualizer) visualizer(p, song, "neon-bars", 4000).setOverlayBlendMode(blend);
         return p;
     }
 
@@ -120,10 +123,24 @@ public final class StateWalkMaskVisualizerTest {
         }
     }
 
-    /** Chosen by a tap on it, its drawer by a double tap, then the Mask tab. */
-    static void mask(StateWalkMaskHand h) throws Exception {
+    /** A tap in the picture does not choose a visualizer (run 53173527787): chosen on its lane, then the double tap on it that opens its drawer. */
+    private static void tab(StateWalkMaskHand h) {
         h.playhead(2000);
-        h.maskTab("walk-viz", 0.5f, 0.5f, true);
+        Look.main(() -> ((EditorTimelineView) Look.get(h.a, "editorTimeline")).selectLayerItemById("walk-viz"));
+        Look.sleep(1500);
+        h.touchPictureTwice(0.5f, 0.5f);
+        boolean[] up = {false};
+        for (int i = 0; i < 40 && !up[0]; i++) {
+            Look.sleep(200);
+            Look.main(() -> { ObjectDrawer d = (ObjectDrawer) Look.get(h.a, "objectDrawer"); up[0] = d != null && d.isShowing(); });
+        }
+        if (!up[0]) throw new AssertionError("a double tap on the chosen visualizer did not open its drawer");
+        Look.sleep(900);
+        h.tab("Mask");
+    }
+
+    static void mask(StateWalkMaskHand h) throws Exception {
+        tab(h);
         h.addShape(50, 50, WIDE, HIGH);
         h.look.step("the-mask-starts-inside", () -> { if (!h.ticked(StateWalkMaskHand.INSIDE)) throw new AssertionError("a new mask cuts a hole"); });
         h.tick(StateWalkMaskHand.INSIDE, true);
@@ -137,7 +154,7 @@ public final class StateWalkMaskVisualizerTest {
         File f = new File(new ProjectStorage(Look.app()).projectDir(h.project().getId()), "project.json");
         int is = new JSONObject(new String(Files.readAllBytes(f.toPath()), "UTF-8")).getInt("schemaVersion");
         h.look.info(when + ": the saved project is version " + is);
-        if (is >= FaditorProject.MASKED_LAYER_SCHEMA_VERSION != closed) throw new AssertionError(when + ": the saved project is version " + is);
+        if (is >= 18 != closed) throw new AssertionError(when + ": the saved project is version " + is);
     }
 
     @Test public void aloneUndoneAndOpenedAgain() throws Exception {
@@ -160,8 +177,7 @@ public final class StateWalkMaskVisualizerTest {
             judge(h, "4-opened-again", previews(h, "4-opened-again"), with, without);
             h.look.step("5-the-film", () -> judge(h, "5-film", frames(h, h.export(), "5-masked"), filmWith, without));
             h.look.step("6-taken-off", () -> {
-                h.playhead(2000);
-                h.maskTab("walk-viz", 0.5f, 0.5f, true);
+                tab(h);
                 h.pressInDrawer("Remove this shape");
                 h.closeDrawer();
                 stamped(h, "the mask taken off", false);

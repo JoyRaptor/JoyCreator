@@ -12,7 +12,7 @@ tap_nth() { dump; local xy; xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1"
 appearance() {
     tap_text "Setup" >/dev/null 2>&1; settle 4
     tap_text "=Appearance" >/dev/null 2>&1; settle 3
-    tap_text "Theme, language and icon" || tap_nth "=Appearance" 1 || echo "no Appearance row"
+    tap_text "Theme and language" || tap_nth "=Appearance" 1 || echo "no Appearance row"
     wait_for "=Language" 15 || echo "Appearance page did not open"
     settle 1
 }

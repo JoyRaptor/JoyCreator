@@ -1144,7 +1144,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                         case "space":
                             startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(this));
                             break;
-                        case "appearance":   // the same: Settings, then Appearance over it (UI-1 phone looks: the App icon picker)
+                        case "appearance":   // the same: Settings, then Appearance over it
                             com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                                 if (!isFinishing()) OverlayNavUtil.show(this,

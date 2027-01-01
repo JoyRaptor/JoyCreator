@@ -153,13 +153,6 @@
     <string name="settings_option_theme">اختر السمة</string>
     <string name="settings_theme_changed">تم تغيير السمة. جاري تطبيق التغييرات...</string>
     <string name="note_theme">اختر سمة التطبيق المفضلة لديك</string>
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">أيقونة التطبيق</string>
-    <string name="setting_app_icon_desc">تغيير أيقونة واسم التطبيق في شاشة الرئيسية</string>
-    <string name="app_icon_dialog_title">اختر أيقونة التطبيق</string>
-    <string name="app_icon_changed">تم تغيير أيقونة التطبيق</string>
-    <string name="app_icon_preview">معاينة أيقونة التطبيق</string>
-    <string name="app_icon_description">اختر أيقونة واسم لتطبيقك. هذا سيغير كيف يظهر في الشاشة الرئيسية.</string>
     <!-- Tab Lock Strings -->
     <string name="setting_applock_title">قفل التبويب</string>
     <string name="setting_applock_desc">قم بتأمين مقاطع الفيديو الخاصة بك بقفل رمز PIN لتبويب التسجيلات. \nلحماية خصوصيتك، سيتم قفل تبويب التسجيلات تلقائيًا عندما يتم تشغيل التطبيق في الخلفية أو إغلاقه. ستحتاج إلى فتح القفل مرة أخرى عند العودة</string>
@@ -1559,7 +1552,6 @@
 
     <string name="helper_watermark_custom_text">أضف سطر نص مخصص سيظهر أسفل الطابع الزمني والموقع (إذا مفعّل) في علامتك المائية.\n\nأمثلة: ABC-1234 (كاميرا سيارة)، كاميرا #3، قاعة المؤتمرات A</string>
 
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
 
     <string name="torch_shortcut_short_label">الفلاش</string>
 
@@ -1798,13 +1790,9 @@
 
     <string name="shortcuts_customize_action_change_icon">تغيير الأيقونة</string>
 
-    <string name="shortcuts_choose_icon_title">تغيير أيقونة الاختصار</string>
 
-    <string name="shortcuts_choose_icon_desc">اختر أيقونة لهذا الاختصار. يمكنك الاختيار من مجموعة أيقونات التطبيق أو اختيار صورة من معرضك.</string>
 
-    <string name="shortcuts_choose_from_app_icons">اختيار من أيقونات التطبيق</string>
 
-    <string name="shortcuts_choose_from_gallery">اختيار من المعرض</string>
 
     <string name="shortcuts_customize_action_reset">إعادة تعيين للافتراضي</string>
 
@@ -2377,37 +2365,22 @@
 
     <string name="header_logo_avatar" translatable="false">Avatar</string>
 
-    <string name="app_icon_default" translatable="false">Legacy</string>
-
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
 
 
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
 
 
-    <string name="app_icon_noor" translatable="false">Noor</string>
 
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
 
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
 
-    <string name="app_icon_notes" translatable="false">Notes</string>
 
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
 
-    <string name="app_icon_clock" translatable="false">Clock</string>
 
-    <string name="app_icon_weather" translatable="false">Weather</string>
 
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
 
-    <string name="app_icon_car" translatable="false">ClutchX</string>
 
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
 
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
+
+
 
     <string name="changelog_label">ما الجديد</string>
 
@@ -2704,7 +2677,6 @@
 
     <string name="storage_helper_current_custom_uri_prefix">URI:</string>
 
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
 
 
     <string name="records_sort_helper">اختر كيفية ترتيب التسجيلات في القائمة.</string>
@@ -3949,7 +3921,6 @@
     <string name="settings_appearance_title">المظهر</string>
     <string name="setting_theme">السمة</string>
     <string name="setting_language">اللغة</string>
-    <string name="setting_app_icon">أيقونة التطبيق</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">ممكّن</string>

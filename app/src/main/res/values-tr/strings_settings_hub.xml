@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Kaydın nerede yapıldığını video dosyasının içine kaydet</string>
     <string name="settingshub_location_embed_names">konum, gps, göm, coğrafi etiket, üst veri, yer, gizlilik</string>
     <string name="settingshub_watermark_names">filigran, zaman damgası, tarih, saat, bindirme, konum, gps, hız, rakım, hava durumu, marka, logo, damga</string>
-    <string name="settingshub_appearance">Tema, dil ve simge</string>
-    <string name="settingshub_appearance_desc">Tema, dil, uygulama simgesi, üstbilgi logosu ve göz rengi</string>
-    <string name="settingshub_appearance_names">görünüm, tema, koyu, renk, dil, çeviri, simge, uygulama simgesi, logo, göz, tarz</string>
+    <string name="settingshub_appearance">Tema ve dil</string>
+    <string name="settingshub_appearance_desc">Tema, dil, üstbilgi logosu ve göz rengi</string>
+    <string name="settingshub_appearance_names">görünüm, tema, koyu, renk, dil, çeviri, logo, göz, tarz</string>
     <string name="settingshub_notifications">Kayıt bildirimi</string>
     <string name="settingshub_notifications_desc">Kayıt sırasında nasıl göründüğü ve Durdur düğmesi</string>
     <string name="settingshub_notifications_names">bildirimler, bildirim, uyarılar, durdur düğmesi, stil, hazır ayar</string>

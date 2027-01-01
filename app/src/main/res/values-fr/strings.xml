@@ -183,13 +183,6 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="settings_option_theme">Choisir le Thème</string>
     <string name="settings_theme_changed">Thème modifié. Application des changements…</string>
     <string name="note_theme">Choisissez votre thème d\'application préféré</string>
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Icône de l\'Application</string>
-    <string name="setting_app_icon_desc">Modifier l\'icône et le nom de l\'application dans le lanceur</string>
-    <string name="app_icon_dialog_title">Choisir l\'Icône de l\'App</string>
-    <string name="app_icon_changed">Icône de l\'application modifiée</string>
-    <string name="app_icon_preview">Aperçu de l\'icône de l\'application</string>
-    <string name="app_icon_description">Choisissez une icône et un nom pour votre application. Cela changera son apparence sur votre écran d\'accueil.</string>
     <!-- Tab Lock Strings -->
     <string name="setting_applock_title">Verrouillage d\'Onglet</string>
     <string name="setting_applock_desc">Sécurisez vos vidéos avec un code PIN pour l\'onglet Enregistrements. \nPour votre sécurité, l\'onglet Enregistrements se verrouillera automatiquement lorsque l\'application passe en arrière-plan ou est fermée. Vous devrez déverrouiller à nouveau lors de votre retour</string>
@@ -1517,7 +1510,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="helper_watermark_custom_text">Add a custom line of text that will appear below the timestamp and location (if enabled) in your watermark.\n\nExamples: ABC-1234 (dashcam), Camera #3, Conference Hall A</string>
 
-<string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
 
 <string name="torch_shortcut_short_label">Torch</string>
 
@@ -1756,13 +1748,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="shortcuts_customize_action_change_icon">Change icon</string>
 
-<string name="shortcuts_choose_icon_title">Change shortcut icon</string>
 
-<string name="shortcuts_choose_icon_desc">Pick an icon for this shortcut. You can choose from the app\'s icon set or select an image from your gallery.</string>
 
-<string name="shortcuts_choose_from_app_icons">Choose from app icons</string>
 
-<string name="shortcuts_choose_from_gallery">Choose from gallery</string>
 
 <string name="shortcuts_customize_action_reset">Reset to default</string>
 
@@ -2338,37 +2326,22 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="header_logo_avatar" translatable="false">Avatar</string>
 
-<string name="app_icon_default" translatable="false">Legacy</string>
-
-<string name="app_icon_alternative" translatable="false">Camera</string>
-
-<string name="app_icon_faded" translatable="false">0xFF0000</string>
 
 
-<string name="app_icon_pakistan" translatable="false">Joy Creator</string>
 
 
-<string name="app_icon_noor" translatable="false">Noor</string>
 
-<string name="app_icon_bat" translatable="false">Joy Creator</string>
 
-<string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
 
-<string name="app_icon_notes" translatable="false">Notes</string>
 
-<string name="app_icon_calculator" translatable="false">Calculator</string>
 
-<string name="app_icon_clock" translatable="false">Clock</string>
 
-<string name="app_icon_weather" translatable="false">Weather</string>
 
-<string name="app_icon_football" translatable="false">FootballX 2024</string>
 
-<string name="app_icon_car" translatable="false">ClutchX</string>
 
-<string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
 
-<string name="app_icon_black_alias_label" translatable="false">\u0020</string>
+
+
 
 <string name="changelog_label">What\'s New</string>
 
@@ -2665,7 +2638,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="storage_helper_current_custom_uri_prefix">URI:</string>
 
-<string name="app_icon_minimal" translatable="false">Minimal</string>
 
 
 <string name="records_sort_helper">Choose how recordings are ordered in the list.</string>
@@ -3885,7 +3857,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="settings_appearance_title">Apparence</string>
     <string name="setting_theme">Thème</string>
     <string name="setting_language">Langue</string>
-    <string name="setting_app_icon">Icône de l\'appli</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Activé</string>

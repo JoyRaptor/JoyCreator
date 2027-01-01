@@ -140,10 +140,10 @@ public class HomePageTest extends CameraRoomCase {
         open(R.id.home_page_picture);
         until("the phone has the name", 5000, () -> inPhonesMenu(HomeShortcut.STOP).equals("Halt"));
         rig.shot("home_page_picture");
-        View notes = main(() -> described((View) byId(R.id.home_page), rig.app.getString(R.string.app_icon_notes)));
-        assertNotNull("the notes picture", notes);
-        tap(notes);
-        until("its picture", 3000, () -> new ShortcutsPreferences(rig.app).getCustomIconRes(HomeShortcut.STOP.id) == R.mipmap.ic_launcher_notes);
+        View joy = main(() -> described((View) byId(R.id.home_page), rig.app.getString(R.string.theme_joycreator)));
+        assertNotNull("Joy Creator's own picture", joy);
+        tap(joy);
+        until("its picture", 3000, () -> new ShortcutsPreferences(rig.app).getCustomIconRes(HomeShortcut.STOP.id) == R.mipmap.ic_launcher);
         sleep(600);
         rig.shot("home_page_yours");
     }

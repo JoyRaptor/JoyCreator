@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Salvesta videofaili sisse, kus salvestus tehti</string>
     <string name="settingshub_location_embed_names">asukoht, gps, manusta, geomärgis, metaandmed, koht, privaatsus</string>
     <string name="settingshub_watermark_names">vesimärk, ajatempel, kuupäev, kellaaeg, ülekate, asukoht, gps, kiirus, kõrgus, ilm, bränding, logo, tempel</string>
-    <string name="settingshub_appearance">Teema, keel ja ikoon</string>
-    <string name="settingshub_appearance_desc">Teema, keel, rakenduse ikoon, päise logo ja silmade värv</string>
-    <string name="settingshub_appearance_names">välimus, teema, tume, värv, keel, tõlge, ikoon, rakenduse ikoon, logo, silmad, ilme</string>
+    <string name="settingshub_appearance">Teema ja keel</string>
+    <string name="settingshub_appearance_desc">Teema, keel, päise logo ja silmade värv</string>
+    <string name="settingshub_appearance_names">välimus, teema, tume, värv, keel, tõlge, logo, silmad, ilme</string>
     <string name="settingshub_notifications">Salvestuse teavitus</string>
     <string name="settingshub_notifications_desc">Kuidas see salvestamise ajal välja näeb ja selle Stopp-nupp</string>
     <string name="settingshub_notifications_names">teavitused, teavitus, märguanded, stopp-nupp, stiil, eelseadistus</string>

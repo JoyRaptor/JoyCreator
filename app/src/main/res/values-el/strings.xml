@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Joy Creator</string>
-    <string name="app_icon_description">Επιλέξτε ένα εικονίδιο και όνομα για την εφαρμογή σας. Αυτό θα αλλάξει την εμφάνισή της στην αρχική σας οθόνη.</string>
     <string name="check_for_updates">Έλεγχος για Ενημερώσεις</string>
     <string name="accessibility_thumbnail_progress">%1$d%% παρακολουθήθηκε</string>
     <string name="fadsec_info">Το Joy Creator είναι δωρεάν και ανοιχτού κώδικα. Για περισσότερες πληροφορίες, πάτα «προβολή πηγαίου κώδικα» παρακάτω.</string>
@@ -700,7 +699,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="watermark_custom_text_hint">Εισαγάγετε προσαρμοσμένο κείμενο</string>
     <string name="watermark_custom_text_empty">Δεν έχει οριστεί</string>
     <string name="helper_watermark_custom_text">Πρόσθεσε μια δική σου γραμμή κειμένου που θα εμφανίζεται κάτω από τη χρονοσφραγίδα και την τοποθεσία (αν είναι ενεργή) στο υδατογράφημά σου.\n\nΠαραδείγματα: ABC-1234 (κάμερα αυτοκινήτου), Κάμερα #3, Αίθουσα Συνεδρίων Α</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <!-- End watermark unified strings -->
     <string name="torch_shortcut_short_label">Φακός</string>
     <string name="torch_shortcut_long_label">Εναλλαγή Φακού</string>
@@ -829,10 +827,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="shortcuts_customize_dialog_save">Αποθήκευση</string>
     <string name="shortcuts_customize_action_rename">Μετονομασία</string>
     <string name="shortcuts_customize_action_change_icon">Αλλαγή εικονιδίου</string>
-    <string name="shortcuts_choose_icon_title">Αλλαγή εικονιδίου συντόμευσης</string>
-    <string name="shortcuts_choose_icon_desc">Επιλέξτε ένα εικονίδιο για αυτήν τη συντόμευση.</string>
-    <string name="shortcuts_choose_from_app_icons">Επιλογή από εικονίδια εφαρμογής</string>
-    <string name="shortcuts_choose_from_gallery">Επιλογή από συλλογή</string>
     <string name="shortcuts_customize_action_reset">Επαναφορά στην προεπιλογή</string>
     <string name="shortcuts_customize_sheet_desc">Ορίστε ένα προσαρμοσμένο όνομα και εικονίδιο για αυτήν τη συντόμευση.</string>
     <string name="shortcuts_rename_helper">Συμβουλή: Αφήστε κενό για να χρησιμοποιήσετε το προεπιλεγμένο όνομα.</string>
@@ -1306,8 +1300,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="remote_coming_soon_badge">Σύντομα</string>
     <!-- Update Bottom Sheet Strings -->
     <!-- Update variations -->
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">Εικονίδιο Εφαρμογής</string>
     <!-- Avatar Eye Color Strings -->
     <string name="setting_eye_color_title">Χρώμα Ματιών</string>
     <string name="setting_eye_color_desc">Επιλέξτε χρώμα λάμψης ματιών avatar</string>
@@ -1324,26 +1316,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="setting_header_logo_desc">Επιλέξτε στυλ λογότυπου κεφαλίδας</string>
     <string name="header_logo_default" translatable="false">Joy Creator</string>
     <string name="header_logo_avatar" translatable="false">Avatar</string>
-    <string name="setting_app_icon_desc">Αλλαγή εικονιδίου και ονόματος εκκινητή</string>
-    <string name="app_icon_dialog_title">Επιλογή Εικονιδίου Εφαρμογής</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Camera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notes</string>
-    <string name="app_icon_calculator" translatable="false">Calculator</string>
-    <string name="app_icon_clock" translatable="false">Clock</string>
-    <string name="app_icon_weather" translatable="false">Weather</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">Το εικονίδιο άλλαξε</string>
-    <string name="app_icon_preview">Προεπισκόπηση εικονιδίου</string>
-    <!-- Launcher alias label for the Black icon: use a single space to appear blank -->
-    <string name="app_icon_black_alias_label" translatable="false">\u0020</string>
     <!-- Misc -->
     <string name="changelog_label">Τι Νέο</string>
     <!-- Fix Start: Add auto update check toggle strings -->
@@ -1474,7 +1446,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="storage_icon_description">Εικονίδιο Αποθήκευσης</string>
     <string name="location_icon_description">Εικονίδιο Τοποθεσίας</string>
     <string name="location_embedding_icon_description">Εικονίδιο Ενσωμάτωσης Τοποθεσίας</string>
-    <string name="app_icon_minimal" translatable="false">Minimal</string>
     <!-- Onboarding Strings -->
     <string name="onboarding_intro_line1">μια πολυμεσική συσκευή εγγραφής—</string>
     <!-- Records Options and Empty State Strings -->
@@ -2303,7 +2274,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="settings_appearance_title">Εμφάνιση</string>
     <string name="setting_theme">Θέμα</string>
     <string name="setting_language">Γλώσσα</string>
-    <string name="setting_app_icon">Εικονίδιο εφαρμογής</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Ενεργοποιημένο</string>

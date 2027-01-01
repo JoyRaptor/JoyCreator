@@ -79,9 +79,9 @@
     <string name="settingshub_location_embed_desc">Αποθήκευσε μέσα στο αρχείο βίντεο το σημείο όπου έγινε η εγγραφή</string>
     <string name="settingshub_location_embed_names">τοποθεσία, gps, ενσωμάτωση, γεωγραφική ετικέτα, μεταδεδομένα, τόπος, απόρρητο</string>
     <string name="settingshub_watermark_names">υδατογράφημα, χρονοσφραγίδα, ημερομηνία, ώρα, επικάλυψη, τοποθεσία, gps, ταχύτητα, υψόμετρο, καιρός, επωνυμία, λογότυπο, σφραγίδα</string>
-    <string name="settingshub_appearance">Θέμα, γλώσσα και εικονίδιο</string>
-    <string name="settingshub_appearance_desc">Θέμα, γλώσσα, εικονίδιο εφαρμογής, λογότυπο κεφαλίδας και χρώμα ματιού</string>
-    <string name="settingshub_appearance_names">εμφάνιση, θέμα, σκούρο, χρώμα, γλώσσα, μετάφραση, εικονίδιο, εικονίδιο εφαρμογής, λογότυπο, μάτι, όψη</string>
+    <string name="settingshub_appearance">Θέμα και γλώσσα</string>
+    <string name="settingshub_appearance_desc">Θέμα, γλώσσα, λογότυπο κεφαλίδας και χρώμα ματιού</string>
+    <string name="settingshub_appearance_names">εμφάνιση, θέμα, σκούρο, χρώμα, γλώσσα, μετάφραση, λογότυπο, μάτι, όψη</string>
     <string name="settingshub_notifications">Ειδοποίηση εγγραφής</string>
     <string name="settingshub_notifications_desc">Πώς φαίνεται κατά την εγγραφή και το κουμπί Διακοπής της</string>
     <string name="settingshub_notifications_names">ειδοποιήσεις, ειδοποίηση, ενημερώσεις, κουμπί διακοπής, στιλ, προεπιλογή</string>

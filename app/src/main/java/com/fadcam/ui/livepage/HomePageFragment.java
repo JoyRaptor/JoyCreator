@@ -49,10 +49,6 @@ import java.util.List;
 
 /** "Shortcuts": a home screen with all of Joy Creator's buttons and its clock; tap one, make it yours, put it on (FR1-pages). */
 public final class HomePageFragment extends Fragment {
-    private static final int[] PICTURES = {R.mipmap.ic_launcher, R.mipmap.ic_launcher_clock, R.mipmap.ic_launcher_weather,
-            R.mipmap.ic_launcher_notes, R.mipmap.ic_launcher_calculator, R.mipmap.ic_launcher_black};
-    private static final int[] PICTURE_NAMES = {R.string.theme_joycreator, R.string.app_icon_clock, R.string.app_icon_weather,
-            R.string.app_icon_notes, R.string.app_icon_calculator, R.string.app_icon_blank};
     private static final String[] DATES = {ClockChoices.DATE_FORMAT_DAY_MONTH_YEAR, ClockChoices.DATE_FORMAT_MONTH_DAY_YEAR,
             ClockChoices.DATE_FORMAT_DMY_NUMERIC, ClockChoices.DATE_FORMAT_MDY_NUMERIC,
             ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR, ClockChoices.DATE_FORMAT_SHORT_DAY_NO_YEAR};
@@ -231,16 +227,15 @@ public final class HomePageFragment extends Fragment {
         page.post(this::show);
     }
 
-    private int pictureAt() {
-        int res = chosen == null ? 0 : own.getCustomIconRes(chosen.id);
-        for (int i = 0; i < PICTURES.length; i++) if (PICTURES[i] == res) return i;
-        return -1;
+    /** It has Joy Creator's own picture. */
+    private boolean joy() {
+        return chosen != null && own.getCustomIconRes(chosen.id) != 0;
     }
 
     private CharSequence picture() {
         if (chosen == null) return "";
-        int at = pictureAt();
-        return getString(at >= 0 ? PICTURE_NAMES[at] : own.getCustomIconPath(chosen.id) != null ? R.string.home_page_picture_yours : R.string.home_page_picture_usual);
+        return getString(joy() ? R.string.theme_joycreator
+                : own.getCustomIconPath(chosen.id) != null ? R.string.home_page_picture_yours : R.string.home_page_picture_usual);
     }
 
     private void pictures(Body b) {
@@ -248,20 +243,16 @@ public final class HomePageFragment extends Fragment {
         HomeShortcut s = chosen;
         if (s == null) return;
         LinearLayout line = new LinearLayout(c);
-        int at = pictureAt();
-        boolean usual = at < 0 && own.getCustomIconPath(s.id) == null;
+        boolean joy = joy(), usual = !joy && own.getCustomIconPath(s.id) == null;
         line.addView(picture(c, s.picture, getString(R.string.home_page_picture_usual), usual, v -> {
             own.clearCustomIcon(s.id);
             own.clearCustomIconRes(s.id);
             kept();
         }));
-        for (int i = 0; i < PICTURES.length; i++) {
-            int res = PICTURES[i];
-            line.addView(picture(c, res, getString(PICTURE_NAMES[i]), i == at, v -> {
-                phone.setCustomIconFromResId(s.id, res);
-                kept();
-            }));
-        }
+        line.addView(picture(c, R.mipmap.ic_launcher, getString(R.string.theme_joycreator), joy, v -> {
+            phone.setCustomIconFromResId(s.id, R.mipmap.ic_launcher);
+            kept();
+        }));
         HorizontalScrollView scroll = new HorizontalScrollView(c);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(line);

@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="auto_delete_immediate">Sofort</string>
     <string name="trash_auto_delete_info_immediate">Elemente werden sofort gelöscht.</string>
-    <string name="app_icon_description">Wähle ein Symbol und einen Namen für die App. Dadurch wird die Anzeige der App auf dem Startbildschirm geändert.</string>
     <string name="check_for_updates">Auf Updates überprüfen</string>
     <string name="fadsec_info">Joy Creator ist kostenlos und Open Source. Mehr Infos findest du unten unter \'Quellcode ansehen\'.</string>
     <string name="app_description">
@@ -484,26 +483,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="edit_with_faditorx">Im Studio bearbeiten</string>
     <!-- Update Bottom Sheet Strings -->
     <!-- Update variations -->
-    <!-- App Icon Strings -->
-    <string name="setting_app_icon_title">App-Symbol</string>
-    <string name="setting_app_icon_desc">Ändere das Start-Symbol und den Namen der App</string>
-    <string name="app_icon_dialog_title">App-Symbol auswählen</string>
-    <string name="app_icon_default" translatable="false">Legacy</string>
-    <string name="app_icon_alternative" translatable="false">Kamera</string>
-    <string name="app_icon_faded" translatable="false">0xFF0000</string>
-    <string name="app_icon_pakistan" translatable="false">Joy Creator</string>
-    <string name="app_icon_noor" translatable="false">Noor (Joy Creator ++)</string>
-    <string name="app_icon_bat" translatable="false">Joy Creator</string>
-    <string name="app_icon_redbinary" translatable="false">$ ~/r00t</string>
-    <string name="app_icon_notes" translatable="false">Notizen</string>
-    <string name="app_icon_calculator" translatable="false">Rechner</string>
-    <string name="app_icon_clock" translatable="false">Uhr</string>
-    <string name="app_icon_weather" translatable="false">Wetter</string>
-    <string name="app_icon_football" translatable="false">FootballX 2024</string>
-    <string name="app_icon_car" translatable="false">ClutchX</string>
-    <string name="app_icon_jet" translatable="false">JF-17: ThunderX</string>
-    <string name="app_icon_changed">App-Symbol geändert</string>
-    <string name="app_icon_preview">Vorschau des App-Symbols</string>
     <!-- Misc -->
     <string name="changelog_label">Was ist neu</string>
     <!-- Fix Start: Add auto update check toggle strings -->
@@ -520,7 +499,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="storage_icon_description">Speicher-Symbol</string>
     <string name="location_icon_description">Standort-Symbol</string>
     <string name="location_embedding_icon_description">Symbol für Standorteinbettung</string>
-    <string name="app_icon_minimal" translatable="false">Minimalistisch</string>
     <!-- Onboarding Strings -->
     <string name="onboarding_intro_line1">Open Source,</string>
     <!-- Records Options and Empty State Strings -->
@@ -1114,7 +1092,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="watermark_custom_text_hint">Benutzerdefinierten Text eingeben</string>
     <string name="watermark_custom_text_empty">Nicht gesetzt</string>
     <string name="helper_watermark_custom_text">Füge eine benutzerdefinierte Textzeile hinzu, die unter dem Zeitstempel und Standort (falls aktiviert) in deinem Wasserzeichen erscheint.\n\nBeispiele: ABC-1234 (Dashcam), Kamera #3, Konferenzsaal A</string>
-    <string name="helper_app_icon_option" translatable="false">Select an alternative launcher icon.</string>
     <string name="widgets_helper_text">Hefte Schnellaktionen an deinen Startbildschirm für sofortigen Zugriff.</string>
     <string name="widgets_pin_unsupported">Das Anheften von Widgets wird von deinem Launcher nicht unterstützt.</string>
     <string name="widget_clock_title">Uhr-Widget</string>
@@ -1222,7 +1199,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="timer_custom_description">Gib die Anzahl der Minuten ein. Beispiele: 5 = 5 Minuten (300 Sekunden). Der Timer stoppt die Wiedergabe nach dieser Anzahl Minuten.</string>
     <string name="timer_custom_placeholder">z.B. 5 (Minuten)</string>
     <string name="about_version_update_licenses">Version, Update, Lizenzen</string>
-    <string name="app_icon_black_alias_label" translatable="false"> </string>
     <string name="applock_helper_create">Erstelle einen Schutz für den Aufnahmen-Tab mit einer 4-stelligen PIN, einem Passwort oder Fingerabdruck. Er wird automatisch gesperrt, wenn die App in den Hintergrund geht.</string>
     <string name="applock_helper_enabled">Tab-Sperre ist aktiv. Du benötigst die PIN beim Öffnen des Aufnahmen-Tabs nach Verlassen der App.</string>
     <string name="applock_helper_manage_disabled">Tab-Sperre-PIN ist festgelegt. Schalte sie ein, um die PIN bei der Rückkehr zur App zu benötigen.</string>
@@ -1787,10 +1763,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="shortcut_take_photo">Foto</string>
     <string name="shortcut_take_photo_front">Selfie</string>
     <string name="shortcut_take_screenshot">Screenshot</string>
-    <string name="shortcuts_choose_from_app_icons">Aus App-Symbolen wählen</string>
-    <string name="shortcuts_choose_from_gallery">Aus Galerie wählen</string>
-    <string name="shortcuts_choose_icon_desc">Wähle ein Symbol für diesen Shortcut. Du kannst aus dem Symbol-Set der App wählen oder ein Bild aus deiner Galerie auswählen.</string>
-    <string name="shortcuts_choose_icon_title">Shortcut-Symbol ändern</string>
     <string name="shortcuts_customize_action_change_icon">Symbol ändern</string>
     <string name="shortcuts_customize_action_rename">Umbenennen</string>
     <string name="shortcuts_customize_action_reset">Auf Standard zurücksetzen</string>
@@ -2179,7 +2151,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="settings_appearance_title">Erscheinungsbild</string>
     <string name="setting_theme">Design</string>
     <string name="setting_language">Sprache</string>
-    <string name="setting_app_icon">App-Symbol</string>
 
     <!-- Audio Settings -->
     <string name="setting_enabled">Aktiviert</string>

@@ -84,6 +84,23 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         assertEquals("called saved", "[]", said.toString());
         assertTrue("the card says it is saved", !card);
         assertEquals("told that nothing is kept, told that it is shorter, files", "1 0 0", none + " " + shorter + " " + fresh().size());
+        assertEquals("and told again at the next start", "", nextStart());
+    }
+
+    /** The app is started again, by all it can know (the notes of a take are its process's, and that one is made to be gone): what does it say then? */
+    String nextStart() {
+        for (String note : new String[]{"open_take", "late_take"}) {
+            android.content.SharedPreferences n = rig.app.getSharedPreferences(note, 0);
+            Log.i(TAG, "NEXT START | " + note + " " + n.getAll());
+            if (n.contains("pid")) n.edit().putInt("pid", 999_999).commit();
+        }
+        RecorderSays.saidForTest.clear();
+        com.fadcam.services.EmptyTake.onAppStart(rig.app);
+        sleep(3000);
+        StringBuilder out = new StringBuilder();
+        for (int id : RecorderSays.saidForTest) out.append(out.length() == 0 ? "" : " ").append(rig.app.getResources().getResourceEntryName(id));
+        Log.i(TAG, "NEXT START | says [" + out + "]");
+        return out.toString();
     }
 
     void shortened() {
@@ -95,6 +112,7 @@ abstract class SavedTooSoonCase extends LeftAndBackCase {
         assertEquals("called saved", "[]", said.toString());
         assertTrue("the card says it is saved", !card);
         assertEquals("told that it is shorter", 1, told);
+        assertEquals("and told again at the next start", "", nextStart());
     }
 
     int stop(int slow) throws Exception {

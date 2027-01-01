@@ -125,4 +125,21 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         written(40_000);
         nothingKept();
     }
+
+    /** The same with a storage so slow that the recorder no longer waits for it: one sentence, a true one, and none more at the next start. */
+    @Test public void l_veryslowAndNothingOfItFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        sleep(42_000);
+        fullNow();
+        written(40_000);
+        for (File f : fresh()) Log.i(TAG, "VERY SLOW AND FULL | " + f.getName() + " " + f.length() + " bytes");
+        nothingKept();
+    }
 }

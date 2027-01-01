@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">Rehacer: %1$s</string>
     <string name="textlab_redo_none">Nada que rehacer</string>
     <string name="textlab_no_tilt">Este teléfono no tiene sensor de inclinación: solo Quieto y Vaivén.</string>
-    <string name="textlab_studio_closed">Se cerró Studio, así que el estilo no pudo volver al título. Guárdalo como un estilo.</string>
+    <string name="textlab_studio_closed">Se cerró Studio. Tus cambios se conservan y se te ofrecerán cuando vuelvas a abrir este título. También puedes guardarlos como un estilo.</string>
     <string name="textlab_save_first_rename">Primero guárdalo como un estilo tuyo; después se podrá renombrar.</string>
     <string name="textlab_save_as_title">Guardar como estilo nuevo</string>
     <string name="textlab_saved">Guardado</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">Este estilo no se pudo dibujar en este teléfono. Prueba otro estilo; tus títulos se siguen viendo como palabras simples.</string>
     <string name="textlab_draft_title">Tus cambios sin guardar</string>
     <string name="textlab_draft_body">Tus cambios en %1$s no se guardaron la última vez. ¿Los recuperas?</string>
+    <string name="textlab_draft_title_changed">El título ha cambiado desde entonces.</string>
     <string name="textlab_draft_bring">Recuperarlos</string>
     <string name="textlab_draft_let_go">Descartarlos</string>
 </resources>

@@ -8,7 +8,6 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.shortcuts.AppIcon;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -65,7 +64,8 @@ public final class SettingsFile {
             Constants.PREF_IS_RECORDING_IN_PROGRESS, Constants.PREF_IS_SCREEN_RECORDING_IN_PROGRESS, Constants.PREF_RECORDING_START_TIME, Constants.PREF_RECORDING_PAUSE_STARTED_AT,
             Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION, Constants.PREF_OPENED_VIDEO_URIS,
             SharedPreferencesManager.PREF_STORAGE_MODE, SharedPreferencesManager.PREF_CUSTOM_STORAGE_URI,
-            "battery_mah", "fadex_notification_history"));
+            "battery_mah", "fadex_notification_history",
+            Constants.PREF_APP_ICON));      // an icon that is no more: an older file may still name one
     private static final String[] PHONES_OWN_KINDS = {"applock", "remote_", "update_last_", "video_pos_"};
 
     /** Every store's choices, by store and name. */
@@ -228,7 +228,6 @@ public final class SettingsFile {
             out.getFD().sync();
         }
         if (!part.renameTo(kept)) throw new IOException("the settings of now could not be kept");
-        AppIcon icon = AppIcon.now(c);
         for (Map.Entry<String, Map<String, Object>> s : sets.entrySet()) {
             SharedPreferences p = prefs(c, s.getKey());
             SharedPreferences.Editor to = p.edit();
@@ -236,8 +235,6 @@ public final class SettingsFile {
             for (Map.Entry<String, Object> e : s.getValue().entrySet()) put(to, e.getKey(), e.getValue());
             to.commit();
         }
-        AppIcon then = AppIcon.now(c);
-        if (then != icon) then.use(c);      // the name alone would leave the old one on the home screen
     }
 
     @SuppressWarnings("unchecked")

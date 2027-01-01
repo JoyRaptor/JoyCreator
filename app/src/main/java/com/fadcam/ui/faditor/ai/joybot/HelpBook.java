@@ -1930,11 +1930,11 @@ public final class HelpBook {
                             + "file, pick the newer .joypack and tap Update; the same button adds a new pack too. With no "
                             + "packs yet, the page says how to get one.",
                     "library", null),
-            new Topic("app_icon", "app icon|launcher icon|home screen icon|change the icon|shortcut icon|disguise the app"
-                    + "|disguise icon|fadcam icons",
-                    "Settings › Appearance › Theme, language and icon, then App Icon: pick one, including disguises "
-                            + "like Notes, Calculator or Clock. Home-screen shortcut icons are changed in Settings › Tools › "
-                            + "Shortcuts and widgets. The old novelty icons are no longer offered.",
+            new Topic("shortcut_picture", "shortcut+picture|shortcut+icon|picture of a shortcut|home screen icon|home screen button|launcher icon"
+                    + "|app icon|change the icon",
+                    "Settings › Tools › Shortcuts and widgets: tap a button, then Picture. Take Its own, Joy Creator's, or A "
+                            + "picture of yours…. A button already on your home screen changes too. The app itself keeps its "
+                            + "own icon.",
                     "setup", null),
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
@@ -2033,13 +2033,13 @@ public final class HelpBook {
                     null, null),
             new Topic("app_theme", "app look different|look+app|change the theme|app theme|dark mode|light mode|app colours|"
                     + "app colors|colour of the app|color of the app",
-                    "Settings › Appearance › Theme, language and icon, then Theme: Joy Creator (black and greys, "
+                    "Settings › Appearance › Theme and language, then Theme: Joy Creator (black and greys, "
                             + "with colour where you act) or Faded Night (pure black, no colour). There is no light theme. The "
                             + "same screen has the language.",
                     "setup", null),
             new Topic("app_language", "app's language|app language|change the language|language of the app|change+language|"
                     + "app in spanish|app in my language",
-                    "Settings › Appearance › Theme, language and icon, then Language, and pick one; the app starts "
+                    "Settings › Appearance › Theme and language, then Language, and pick one; the app starts "
                             + "again in it. My own language is separate: Settings › Studio › Joybot's language.",
                     "setup", null),
             new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"

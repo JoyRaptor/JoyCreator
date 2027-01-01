@@ -105,18 +105,12 @@ public final class StateWalkWebcamTest {
         for (long m : MOMENTS) h.look.step(when + "-preview-" + m, () -> inStep(when + " at " + m, f.preview(when + "-" + m, 3, closed ? m - before(m) : m)));
     }
 
-    /**
-     * With words jumped over (not {@code closed}) the moment after the last cut is not asked of the film: there the film's picture comes one
-     * picture behind the webcam's, 33 ms, and where the emulator's decoder loses pictures after a cut that is 200 ms. A fault of its own, as
-     * old as the webcam over struck words: StateWalkStrikeCamTest asks every picture of such a film (STU-strikefreeze).
-     */
-    private void film(String film, boolean closed) throws Exception {
+    private void film(String film) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {
             if (film.startsWith("content:")) r.setDataSource(Look.app(), Uri.parse(film));
             else r.setDataSource(film.startsWith("file:") ? Uri.parse(film).getPath() : film);
             for (long m : MOMENTS) {
-                if (!closed && m == MOMENTS[2]) continue;
                 Bitmap b = r.getFrameAtTime((m - before(m)) * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
                 h.look.step("3-film-" + m, () -> {
                     if (b == null) throw new AssertionError("no picture in the film at " + m);
@@ -148,7 +142,7 @@ public final class StateWalkWebcamTest {
                 if (gone != 1000 || h.steps() != before + 1) throw new AssertionError(gone + " ms are out, " + (h.steps() - before) + " steps; " + f.told());
             });
             look("2-cut", closed);
-            h.look.step("3-the-film", () -> film(h.export(), closed));
+            h.look.step("3-the-film", () -> film(h.export()));
             h.look.step("4-one-undo", () -> {
                 h.undoTo(before);
                 if (f.timeline().getOverlayClips().size() != 1 || f.timeline().findLinkedClip(f.timeline().getClip(0)) != f.timeline().getOverlayClips().get(0)) throw new AssertionError("the webcam is not one with the film again; " + f.told());

@@ -126,4 +126,6 @@
     <string name="studio_toast_slide_updated_re_rendering_in_background">Slide aggiornata: la ridisegno in background</string>
     <string name="studio_toast_couldn_t_apply_the_slide_edit">Non sono riuscito ad applicare la modifica alla slide</string>
     <string name="studio_toast_linked_pair_deleted">Coppia collegata eliminata</string>
+    <string name="studio_reorder_all_clips">Riordina tutte le clip</string>
+    <string name="studio_toast_reorder_needs_two_clips">Aggiungi una seconda clip per riordinare</string>
 </resources>

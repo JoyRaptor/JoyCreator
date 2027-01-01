@@ -1,7 +1,6 @@
 # CLOUD-JOBS 12-08: layout checks of the 12-03 cloud jobs that need a turned or wide screen (never done on the Note 9,
 # whose rotation lock is the owner's). Shots only; judged by eye.
 #   bars_*      Home upright, sideways, upright again: top bar and bottom dock keep their insets (job 19, BarPadding)
-#   icons_*     Settings > Appearance > App icon: only the app's own art (AppIconChoices)
 #   puppet_*    a picture with two pins, Puppet drawer upright then sideways: opens short in landscape (PuppetDrawerPeek);
 #               on the tablet profile the drawer sits in the side column beside the picture (DrawerPlace)
 . "$HERE_LIB/lib_app.sh"
@@ -27,17 +26,6 @@ settle 3
 rot 0; shot bars_1_up
 rot 1; shot bars_2_side
 rot 0; shot bars_3_up_again
-
-# 2. app icon choices
-tap_text "Settings" >/dev/null 2>&1 || tap_text "Setup" >/dev/null 2>&1; settle 3
-tap_text "Appearance" >/dev/null 2>&1; settle 3
-tap_text "App icon" >/dev/null 2>&1 || tap_text "Launcher icon" >/dev/null 2>&1; settle 3
-shot icons_1_sheet
-dump icons_1_sheet
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
-swipe 540 1800 540 600 400; settle 2
-shot icons_2_scrolled
-key KEYCODE_BACK; settle 2; key KEYCODE_BACK; settle 2; key KEYCODE_BACK; settle 2
 
 # 3. puppet drawer, upright then sideways
 seed_picture_project || { echo "seed failed"; exit 1; }

@@ -91,7 +91,7 @@
     <string name="textlab_redo_what">إعادة: %1$s</string>
     <string name="textlab_redo_none">لا شيء لإعادته</string>
     <string name="textlab_no_tilt">لا يملك هذا الهاتف مستشعر ميل: «ساكن» و«تمايل» فقط.</string>
-    <string name="textlab_studio_closed">أُغلق Studio، لذلك لم يستطع المظهر العودة إلى العنوان. احفظه كمظهر بدلًا من ذلك.</string>
+    <string name="textlab_studio_closed">أُغلق Studio. تغييراتك محفوظة وستُعرض عليك عندما تفتح هذا العنوان مرة أخرى. يمكنك أيضًا حفظها كمظهر.</string>
     <string name="textlab_save_first_rename">احفظه كمظهر خاص بك أولًا؛ بعدها يمكن إعادة تسميته.</string>
     <string name="textlab_save_as_title">حفظ كمظهر جديد</string>
     <string name="textlab_saved">تم الحفظ</string>
@@ -204,6 +204,7 @@
     <string name="textlab_trouble_other">تعذّر رسم هذا المظهر على هذا الهاتف. جرّب مظهرًا آخر؛ وستظل عناوينك تظهر ككلمات عادية.</string>
     <string name="textlab_draft_title">تغييراتك غير المحفوظة</string>
     <string name="textlab_draft_body">لم تُحفظ تغييراتك على %1$s في المرة الماضية. هل تعيدها؟</string>
+    <string name="textlab_draft_title_changed">تغيّر العنوان منذ ذلك الحين.</string>
     <string name="textlab_draft_bring">أعدها</string>
     <string name="textlab_draft_let_go">اتركها</string>
 </resources>

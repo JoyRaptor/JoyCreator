@@ -969,6 +969,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 maybeLoopMarkerRegion(markersWerePlaying);
                 syncAudioPlayerWithPlayhead();
                 applyAudioKeyframeGains();
+                // The film loads and its clock stands: the small films that play are told too, so that they wait, or stop once it is paused.
+                if (smallFilmsPlay && !audioTailActive && !imagePlaybackActive && overlayVideoLayer != null && !overlayVideoLayer.isEmpty()
+                        && playerManager != null && !playerManager.isPlaying()) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
             } catch (Exception e) {
                 FLog.e(TAG, "Error in updatePlayheadPosition", e);
             }
@@ -4001,10 +4004,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (markerPopup != null) markerPopup.dismiss();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
         playheadHandler.removeCallbacks(playheadUpdater);
-        if (stillHolds()) {   // its timer runs on the wall's clock: coming back later it would play on by itself
-            stopImagePlayback();
-            loopStillExtensionStartMs = -1;
-        }
+        stopPictureTimer();   // it runs on the wall's clock: coming back later it would play on by itself
+        smallFilmsPlay = false;   // they are parked below: a wish to play that is still set does not start them again
         // FX1-c: where you were, so a title sent from TextLab lands at this playhead (LastPlayhead).
         if (project != null) com.fadcam.ui.faditor.roomsend.LastPlayhead.put(this, project.getId(), lastPlayheadAbsoluteMs);
         if (project != null && editorTimeline != null) justAdded().setPlayheadMs(editorTimeline.getPlayheadPositionMs());
@@ -8641,7 +8642,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // the playhead tick loop can stop (pause/ENDED) before delivering one,
                 // which left the PiP free-running (device-caught 2026-07-05).
                 if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-                    overlayVideoLayer.setPlayheadMs(overlayClockMs(lastPlayheadAbsoluteMs), isPlaying || audioTailActive);
+                    setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
                 }
                 if (angleStrip != null) angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 // STU-6a r3: the effect chain plays at the shown size and the pause edge
@@ -13865,9 +13866,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             //
             // Safe to drop: the export runs from an isolated snapshot, so nothing here feeds
             // it, and the overlay layer re-prepares its players on the next playhead tick.
+            if (stopPictureTimer()) pauseAudioPlayer();   // no player says that a photo stops
             try {
                 if (playerManager != null) playerManager.pause();
             } catch (RuntimeException ignored) { }
+            playheadHandler.removeCallbacks(tellSmallFilms);   // told now, they would take their decoders back
+            smallFilmsPlay = false;
             if (overlayVideoLayer != null) overlayVideoLayer.releasePlayer();
             updatePlayPauseButton(false);
         });
@@ -15336,6 +15340,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void stopImagePlayback() {
         imagePlaybackActive = false;
         updatePlayPauseButton(false);
+        // One turn later: at a photo's end the next clip starts within this turn, and the small films play on over the seam.
+        playheadHandler.removeCallbacks(tellSmallFilms);
+        playheadHandler.post(tellSmallFilms);
+    }
+
+    /** Studio is left, or a film is being made: a photo or a held frame that plays by the editor's timer stops where it is. */
+    private boolean stopPictureTimer() {
+        if (!imagePlaybackActive) return false;
+        if (stillHolds()) loopStillExtensionStartMs = -1;
+        else imagePlaybackStartOffsetMs = getImagePlaybackPositionMs();
+        stopImagePlayback();
+        return true;
     }
 
     /**
@@ -35477,11 +35493,31 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return segmentDerivedMs;
     }
 
-    /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */
+    /** What the small films were told last: the film plays. */
+    private boolean smallFilmsPlay;
+    /** No player says that the editor's own timer has stopped: this does, by what is so when it runs. */
+    private final Runnable tellSmallFilms = () -> {
+        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty() && smallFilmsPlay != smallFilmsRun()) {
+            setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
+        }
+    };
+
+    /**
+     * The film plays, by a player or by the editor's timer, or the sound plays on without one. Small films that play already go
+     * on while the next clip loads, as far as the playhead lets them (PlayingSeek): the player says "not playing" in between,
+     * and they were stopped and started again at every seam.
+     */
+    private boolean smallFilmsRun() {
+        if (audioTailActive || imagePlaybackActive) return true;
+        if (playerManager == null) return false;
+        return playerManager.isPlaying() || (smallFilmsPlay && playerManager.getPlayWhenReady()
+                && (transitionPlaybackActive || !playerManager.isEnded()));
+    }
+
+    /** The small pictures go to {@code ms}, playing when the film does. */
     private void setOverlayVideoPlayhead(long ms) {
-        if (overlayVideoLayer == null) return;
-        overlayVideoLayer.setPlayheadMs(overlayClockMs(ms),
-                audioTailActive || (playerManager != null && playerManager.isPlaying()));
+        smallFilmsPlay = smallFilmsRun();
+        if (overlayVideoLayer != null) overlayVideoLayer.setPlayheadMs(overlayClockMs(ms), smallFilmsPlay);
     }
 
     /** Sprite twin of {@link #setTextOverlayPlayhead} — same frozen-below-surface bug. */

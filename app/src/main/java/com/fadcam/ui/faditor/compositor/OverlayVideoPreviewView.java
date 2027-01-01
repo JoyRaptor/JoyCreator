@@ -84,6 +84,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * Weak, so a released player takes its entry with it.
      */
     private final java.util.WeakHashMap<ExoPlayer, Long> pausedAsked = new java.util.WeakHashMap<>();
+    /** Playing: when each overlay player is sent on, and when it waits for the playhead. Weak, as above. */
+    private final java.util.WeakHashMap<ExoPlayer, PlayingSeek> playingSeeks = new java.util.WeakHashMap<>();
 
     public interface Callback {
         /** Pixel rect of the visible video content inside this layer's bounds. */
@@ -1124,8 +1126,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * the master while it plays, on the scrubbed frame while it does not.
      *
      * <p>Shared by the top-most PiP and by the tier below it so a stack cannot drift apart from
-     * itself. N players is not N times the disk churn during a drag: every seek here is
-     * {@code CLOSEST_SYNC} — a keyframe fetch, not a decode-to-exact walk — and media3 drops a
+     * itself. N players is not N times the disk churn during a drag: media3 drops a
      * pending seek when a newer one supersedes it, so a fast drag costs each player roughly one
      * fetch as it settles rather than one per tick.</p>
      */
@@ -1137,28 +1138,25 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (p.getPlaybackParameters().speed != speed) {
             p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
         }
+        // The exact frame, playing too: a player sent to the nearest whole frame stays as far off as that lies (STU-pipwaits).
+        if (!SeekParameters.EXACT.equals(p.getSeekParameters())) p.setSeekParameters(SeekParameters.EXACT);
+        PlayingSeek seek = playingSeeks.get(p);
         if (masterPlaying) {
-            // Playing: a keyframe seek is enough, the player plays on to the right frame.
-            if (!SeekParameters.CLOSEST_SYNC.equals(p.getSeekParameters())) {
-                p.setSeekParameters(SeekParameters.CLOSEST_SYNC);
-            }
-            if (!p.isPlaying()) {
-                p.seekTo(want);
-                p.play();
-            } else if (Math.abs(pos - want) > DRIFT_RESYNC_MS) {
-                p.seekTo(want);
-            }
+            if (seek == null) playingSeeks.put(p, seek = new PlayingSeek(DRIFT_RESYNC_MS));
+            int state = p.getPlaybackState();
+            long to = seek.tick(android.os.SystemClock.elapsedRealtime(), want, pos,
+                    state != Player.STATE_READY && state != Player.STATE_ENDED, state == Player.STATE_ENDED, clip.getOutPointMs(), speed);
+            if (to != PlayingSeek.STAY) p.seekTo(to);
+            if (p.getPlayWhenReady() != seek.plays()) p.setPlayWhenReady(seek.plays());
             pausedAsked.remove(p);   // it played on: the next pause asks for its exact frame afresh
         } else {
+            if (seek != null) seek.rest();
             // playWhenReady, not isPlaying(): a PiP caught buffering (its sped-up decode stalls
             // more) reports !isPlaying, was left wanting to play, and ran on after the pause.
             if (p.getPlayWhenReady()) p.pause();
             // Paused: the EXACT frame, as the export draws it. A keyframe seek here showed the GOP's
             // first frame (up to a second early) and, landing short of `want`, re-sought every tick
             // (STU-5j, 12-09). Media3 drops a seek a newer one supersedes, so a drag settles.
-            if (!SeekParameters.EXACT.equals(p.getSeekParameters())) {
-                p.setSeekParameters(SeekParameters.EXACT);
-            }
             // Every move of the playhead is followed, however small (STU-8 B-2). The old test, "more than 40 ms
             // off", let a one-frame step (33 ms) leave the picture-in-picture on the old frame: a slow scrub showed
             // it catching up every second frame, and a pause left it up to 40 ms from the film under it.
@@ -1295,6 +1293,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                     com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(callback.resolveSeekable(clip)), clip)));
             p.prepare();
             pausedAsked.remove(p);   // a new file: nothing has been asked of it yet
+            playingSeeks.remove(p);
             FLog.i(TAG, "extra overlay decoder " + el.slot + " bound to layer="
                     + clip.getLayerId() + " start=" + clip.getOverlayStartMs() + "ms");
         }
@@ -1780,6 +1779,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
                 com.fadcam.ui.faditor.audio.CleanSoundSource.mark(MediaItem.fromUri(uri), clip)));
         player.prepare();
         pausedAsked.remove(player);   // a new file: nothing has been asked of it yet
+        playingSeeks.remove(player);
         active = clip;
         activeCleanSound = clip.getCleanSoundFile();
         if (activeAudio != null) activeAudio.bind(clip);

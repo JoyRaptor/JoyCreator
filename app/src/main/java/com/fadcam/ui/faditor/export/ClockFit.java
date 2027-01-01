@@ -17,7 +17,7 @@ final class ClockFit {
         if (outMs <= inMs || pts.length == 0) return 1f;
         long packetUs = 1024L * 1_000_000L / rate;
         long from = Math.max(inMs * 1000L, pts[0]);
-        long to = Math.min(outMs * 1000L, pts[pts.length - 1] + packetUs);
+        long to = Math.min(outMs * 1000L, end(pts, rate));
         if (to - from < 1_000_000L) return 1f;   // under a second: nothing to drift
         int a = first(pts, inMs * 1000L), b = first(pts, outMs * 1000L);
         // The last packet nearly always sticks out past the cut. That is not a fast clock: SpanEnd cuts it off. Counted here,
@@ -38,6 +38,17 @@ final class ClockFit {
         // A clock runs a fraction of a percent off. Anything wilder is not drift (a broken
         // index, a variable frame size) - leave it as it was rather than guess.
         return fit < 0.97f || fit > 1.03f ? 1f : fit;
+    }
+
+    /**
+     * Where the file's sound ends. Not simply a packet after the last stamp: our old recorders stamped packets in bunches, all of
+     * one within a few ms, so the last stamp of a bunch of eight is 128 ms early. Taken as the end, that much was squeezed out of
+     * every such film's sound, and its end came 0.1 s before the picture's (STU-exportholes). A bunch's first stamp is right.
+     */
+    private static long end(@NonNull long[] pts, int rate) {
+        long end = 0;
+        for (int n = pts.length, k = Math.max(0, n - SoundHoles.BUNCH); k < n; k++) end = Math.max(end, pts[k] + (n - k) * 1024L * 1_000_000L / rate);
+        return end;
     }
 
     /** First index whose value is >= v. */

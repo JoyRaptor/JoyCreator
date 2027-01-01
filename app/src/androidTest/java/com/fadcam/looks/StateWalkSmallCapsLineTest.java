@@ -140,11 +140,13 @@ public final class StateWalkSmallCapsLineTest {
             o.setShadowColorInt(Color.TRANSPARENT);
             Bitmap b = drawn(o, screen, 0, 1f);
             int[] r = rows(b, b.getWidth() / 2);        // told without the shadow, which joins the line to the letters
+            int y = (r[0] + r[1]) / 2, x = 0, end = b.getWidth() - 1, worst = 0, at = 0, dark = 255;
+            while (off(b.getPixel(x, y), Color.WHITE) > 6) x++;
+            while (off(b.getPixel(end, y), Color.WHITE) > 6) end--;
+            if (end - x < 200) throw new AssertionError("the line goes from " + x + " to " + end + " only");
             o.setShadowColorInt(0xFF000000);
             b = drawn(o, screen, 0, 1f);
-            int y = (r[0] + r[1]) / 2, x = 60, worst = 0, at = 0, dark = 255;
-            while (off(b.getPixel(x, y), Color.WHITE) > 6) x++;
-            for (int end = b.getWidth() - 70; x < end; x++) {
+            for (; x < end; x++) {
                 int d = off(b.getPixel(x, y), b.getPixel(x + 1, y));
                 if (d > worst) { worst = d; at = x; }
                 dark = Math.min(dark, Color.red(b.getPixel(x, y)));

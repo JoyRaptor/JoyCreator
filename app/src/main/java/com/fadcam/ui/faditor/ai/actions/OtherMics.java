@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.EditScript;
+import com.fadcam.ui.faditor.ai.joybot.his.CutAsk;
 import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
@@ -58,6 +59,7 @@ public final class OtherMics {
     /** Takes as long as listening takes: never on the main thread. A project that changed meanwhile is looked at again, and only what is new in it is heard. */
     @NonNull
     public static OtherMics of(@NonNull Context app, @NonNull Load load, @NonNull EditScript script, @NonNull JSONObject args) {
+        CutAsk.forget();
         SoundEars ears = new SoundEars(app);
         for (int go = 1; ; go++) {
             FaditorProject p = load.now();
@@ -157,6 +159,7 @@ public final class OtherMics {
                     : mics.contains(a) && ItemLocks.lockedName(tl, id) != null ? "is locked" : null;
             if (why == null) continue;
             boolean locked = why.equals("is locked");
+            CutAsk.ask(p.getId(), id, names.get(id), locked);
             return new OtherMics(p, upper(names.get(id)) + " plays across the cut and " + why + ", so nothing was cut: left whole, a second microphone is out of step with the"
                     + " picture from the cut on.\nAsk the person, and stop there: " + (locked ? "unlock it (set_layer_flags locked=false), or " : "")
                     + "leave that one as it is and cut the rest? If they say leave it, make the same call again with \"" + LEAVE + "\":[\"" + id + "\"].");

@@ -65,8 +65,8 @@ final class ScriptedAi implements Closeable {
         return new JSONObject().put("tool_calls", a);
     }
 
-    /** The person says {@code words} in Avatar Studio; the AI answers with these turns, then says {@code last}. */
-    JoybotAgent.Finished ask(Context app, String words, String last, JSONObject... script) throws Exception {
+    /** What the AI does with the next request, whoever sends it: these turns, then {@code last}. */
+    void script(String last, JSONObject... script) throws JSONException {
         synchronized (turns) {
             turns.clear();
             turns.addAll(Arrays.asList(script));
@@ -74,6 +74,11 @@ final class ScriptedAi implements Closeable {
             answers.clear();
             ranOut = false;
         }
+    }
+
+    /** The person says {@code words} in Avatar Studio; the AI answers with these turns, then says {@code last}. */
+    JoybotAgent.Finished ask(Context app, String words, String last, JSONObject... script) throws Exception {
+        script(last, script);
         JoybotAgent.Situation s = new JoybotAgent.Situation();
         s.room = IdeaEngine.Room.AVATAR;
         final JoybotAgent.Finished[] end = {null};

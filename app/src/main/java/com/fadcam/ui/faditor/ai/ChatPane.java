@@ -1961,6 +1961,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             });
             return;
         }
+        retireCutAsk();
         addBotMessage(imageDataUrl != null ? "Looking…" : "Thinking…");
         cancelled = false;
         setBusy(true);
@@ -2869,6 +2870,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (f.plan != null) addPlanCard(f.plan);
         if (f.ok && !f.calls.isEmpty()) addSaveRecipeCard(f);
         addUndoAsk(roomUndo());
+        addCutAsk(f.projectId);
         addAppUndos();
         long fingers = com.fadcam.ui.faditor.ai.joybot.FingerTalk.takeChanged();   // the AI changed what fingers do: its Undo, unless changed again since
         if (fingers != 0 && room == IdeaEngine.Room.JOYBRUSH && fingers == cc.joycreator.joybrush.android.JoybotHands.fingersUndoId()) addFingerUndoRow(fingers);
@@ -2901,6 +2903,40 @@ public final class ChatPane extends android.content.ContextWrapper {
         addTickerTick(false);
         scrollToBottom();
         return true;
+    }
+
+    /** The card about a cut left undone, while it may still be answered. */
+    @Nullable private JoybotChatViews.Card cutAskCard;
+
+    /** Its moment is past: the person asked for something else, or answered. */
+    private void retireCutAsk() {
+        if (cutAskCard != null) cutAskCard.retire("Not cut.");
+        cutAskCard = null;
+    }
+
+    /** A tap is a request like a typed one: he looks at the project as it is now, whatever was done to it since he asked. */
+    private void answerCutAsk(@NonNull JoybotChatViews.Card card, @NonNull com.fadcam.ui.faditor.ai.joybot.his.CutAsk ask,
+                              @NonNull String shown, @NonNull String words) {
+        if (cutAskCard != card || !idleOrSay()) return;
+        if (!ask.projectId.equals(projectId)) { retireCutAsk(); return; }
+        cutAskCard = null;
+        card.retire(shown + ".");
+        sendFollowUp(shown, words, "Joybot: cut", false, JoybotAgent.MAX_TOOL_ROUNDS);
+    }
+
+    /** A cut he left undone because of another sound: the ways on, as buttons. */
+    private void addCutAsk(@Nullable String projectId) {
+        final com.fadcam.ui.faditor.ai.joybot.his.CutAsk ask = com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(projectId);
+        if (ask == null) return;
+        retireCutAsk();
+        final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, ask.title(), null);
+        cutAskCard = card;
+        card.buttons.addView(primaryCardButton(ask.onLabel(), "The sound stays in step with the film", v -> answerCutAsk(card, ask, ask.onLabel(), ask.onWords())));
+        card.buttons.addView(JoybotChatViews.cardButton(this, ask.leaveLabel(), "The sound is out of step from the cut on",
+                v -> answerCutAsk(card, ask, ask.leaveLabel(), ask.leaveWords())));
+        messagesContainer.addView(card.root);
+        messageViews.add(card.root);
+        scrollToBottom();
     }
 
     /** What he changed outside a project (the Library, Capture): one card each, with the Undo that names it. */

@@ -508,6 +508,10 @@ public final class CutsE2E {
             DirectRunner.Result r = cut(script(cuts(false)));
             System.out.println("     " + bad + ": " + r.error);
             check("a microphone that is " + bad + " stops the cut and is named", r.error != null && r.error.contains("mic " + bad) && r.error.contains("leaveAsIs"), r.error);
+            com.fadcam.ui.faditor.ai.joybot.his.CutAsk ask = com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(PID);
+            check("a microphone that is " + bad + ": the ways on are buttons, once", ask != null && ask.locked == bad.equals("locked") && ask.title().contains("ic " + bad)
+                    && ask.leaveWords().contains("leaveAsIs") && ask.locked == ask.onWords().startsWith("Unlock ")
+                    && com.fadcam.ui.faditor.ai.joybot.his.CutAsk.take(PID) == null, ask == null ? "none" : ask.title() + " | " + ask.onWords());
             check("a microphone that is " + bad + ": nothing was changed", was.equals(DoItE2E.json()), "something was");
             r = cut(leaving("mic " + bad));
             Timeline tl = st.load(PID).getTimeline();

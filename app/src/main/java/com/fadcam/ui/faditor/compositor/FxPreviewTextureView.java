@@ -2103,6 +2103,14 @@ public class FxPreviewTextureView extends TextureView
         stillsWait = then == null ? null : new DrawnWait(plansSet + 1, then);
     }
 
+    /** The editor, which shows a title itself until this view has drawn it. */
+    @Nullable private volatile DrawnWait takenWait;
+
+    /** As {@link #whenDrawn}, but only for a frame that went to the screen with that plan: never, if none does. A null forgets it. */
+    public void whenTaken(@Nullable Runnable then) {
+        takenWait = then == null ? null : new DrawnWait(plansSet + 1, then);
+    }
+
     /** Main thread: told once each time this view's first input for a small video is made. */
     @Nullable private Runnable pipInputReady;
 
@@ -2730,6 +2738,14 @@ public class FxPreviewTextureView extends TextureView
                     if (stillsWait != forStills) return;
                     stillsWait = null;
                     forStills.then().run();
+                });
+            }
+            DrawnWait forTaken = takenWait;
+            if (forTaken != null && swapped && !degraded && cp != null && cp.number >= forTaken.plan()) {
+                main.postAtFrontOfQueue(() -> {     // as answerDrawn
+                    if (takenWait != forTaken) return;
+                    takenWait = null;
+                    forTaken.then().run();
                 });
             }
             // Read after the plan: whoever waits for a plan asked before it was published.

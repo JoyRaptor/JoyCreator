@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 486 points**
+**Total open: 490 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 128 |
-| JoyBrush | 84 |
+| Studio | 127 |
+| JoyBrush | 88 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 31 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 96 |
+| FadCam freedom | 97 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **486** |
+| **Total** | **490** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (128)
+## Studio (127)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | APP-x86media | Low, behind Studio, JoyBrush and Capture: FFprobe calls that read more than a length (MediaProbe, QuickEditRunner, StudioVoiceRender, ReversedSegmentCache, BatchMediaActionService) and every FFmpeg call are ARM code with no guard; on an x86 tablet or Chromebook they could end the app (the length reader is guarded in STU-w-vidsound) | 2 | Surface, 12-31 | open |
 | STU-croprot | MENDED and landed 12-30: Rotate on a cropped clip turns the part that was kept; Undo gives the crop back exactly. Left: a phone | 1 | Surface walk 12-30 (StateWalkStill/MovedLine/Crop/Turn, runs 52875800397, 52879278055, 52881042518, 52876005739), emulator only | open |
 | STU-flipcrop | MENDED and landed 12-31: Flip on a cropped clip mirrors the part that was kept, and the crop's frame opens on it (walk of 19 steps red first, with Undo, Redo, a cut, reopening and the film). Left: a phone; a cropped clip that is also bent. A clip cropped and flipped before keeps its saved look | 1 | Surface, 12-30 | open |
-| STU-maskaids | Masks, the owner's rulings: a new mask shows what is INSIDE it (the hole one tick away; saved masks keep what they are); while the Mask tab is open a hairline difference line along the mask's shape (tick, on by default, remembered) and a ghost of what the mask hides (tick, on by default, remembered); neither ever in the film. Masks on main clips: go, black around is right. JoyBrush's masks to match after | 3 | owner, 12-30 night | open |
+| STU-maskaids | The owner's four rulings are built and green (12-31): a new mask shows what is inside, hairline and faint hidden part with a tick each. Left: the faint hidden part is missing for a small video or picture drawn without the GPU chain and for a title under a blend in the old order | 1 | owner, 12-30 night | open |
 | STU-tapeclip | BUILT and landed 12-31 (owner's ask): thin red caps at the very top and bottom of a sound's tape where it goes over the ceiling at its set volume, fades and keys counted, nothing red in the middle; in Settings > Waveform visualizer the tick "Tape follows the volume", off as it comes and remembered; the film is the same either way. Left: a phone and the owner's eye; a tablet; the caps on a film clip's sound drawer, an overlay film's shelf and the close-up are unwalked; pan and sound cards are not counted in the caps | 1 | owner, 12-30 night | open |
 | STU-tapeproj | BUILT and landed 12-31 (owner's ask): each project keeps its own crossovers and tape look (optional project field "tapeLook"); "Use for this project", "Use for this and new projects" (other projects are not rewritten), "Copy tape settings" and "Paste tape settings" as text, a bad paste changes nothing and says so; one Undo per change; a crossover drag reads each sound once. Left: a phone and the owner's eye; a tablet; an older app opening such a project is by reading only (it would ignore the field and drop it on saving) | 1 | owner, 12-30 night | open |
 | STU-tapefirst | BUILT and landed 12-31 (owner's ask): on a 60 minute sound the tape in sight comes first, unread parts are hatched and fill in outwards from where the person looks, a jump is read next; a sound read to its end is there at once next time. Emulator: first tape with the editor opening about 8 s, after a jump about 1 s. Left: a phone with the owner's 54 and 60 minute projects | 1 | owner, 12-30 night | open |
@@ -87,9 +87,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-w-paintframe | "Paint on this frame in JoyBrush": what comes back is the whole frozen video frame with the paint on it, which hides the moving film, not just the paint (M8). Android Back in JoyBrush drops the way home without a word, and the real way is Joybot > Files > Export > Back to Studio; nothing on the paint screen says Studio is waiting (M6, M7) | 3 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-imagepick | MENDED and landed 12-31: the strip's "Image" opens our own "Add image" with "Your pictures"; a tap puts the picture over the film; Undo, Redo and reopening keep it; Add > Image has "Library" first. "Browse device" for pictures still opens Android's picker, as one choice. Left: a phone; the new words are English only | 1 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-overlayblink | MENDED and landed 12-31: a film put on top stays seen in its own view until the effects drawing has put its first picture with that film on screen; no fixed wait (gone 0.4 to 0.8 s before, 0 ms after). Left: a phone; adding a film while playing is not walked; a film with a key, effect, blend, matte or bend still appears only once the composite draws it, on purpose; while held the film can lie a moment above things drawn over it | 1 | Surface, 12-31 | open |
-| STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The drawer was rebuilt after this phone's build (tabs on a line of their own, 55625e4c9f) and on the emulator's taller screen it stops above Undo and Play: M9 and M10 need a look on the Note 9 with a current build before anything is mended. The default of a new mask is settled (inside, 12-31) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
+| STU-w-masktab | The Mask tab sits off the right edge of an unnamed icon row and the drawer reopens on Transform, not where it was (M9, M13); the open mask drawer reaches down over Undo and Play (M10); the "Old layer order here" notice runs off the screen's width (M17). The drawer was rebuilt after this phone's build (tabs on a line of their own, 55625e4c9f) and on the emulator's taller screen it stops above Undo and Play: M9 and M10 need a look on the Note 9 with a current build before anything is mended. The default of a new mask is settled (inside, 12-31). STU-masksmall folded in 1-1 (Split at the right edge is reached by sliding) | 2 | hands-on walk on the Note 9, 12-30 (tasks/screens/walk-studio-20261230/WALK.md, build e7d352d837) | open |
 | STU-w-level | MENDED and landed 12-31 (my ruling, the owner did not know the control): Level in the sound editor turns the whole sound up or down, fade and keys scaled along, one Undo; a single key's height is set by dragging its dot or with the Volume tool while keys are on; Joybot's words say the new way. Left: a phone. The 12 translations of the new line are unread by a native speaker | 1 | Surface sound walk, 12-30 (SoundWalk* tests) | open |
-| STU-masksmall | The untrue note is out of the Mask tab and of Joybot's help (landed 12-30). Left, the owner chooses: the tab says "Add one to show only part of this object" but the first shape cuts a HOLE until "Show only inside the box" is ticked. With a picture chosen, Split sits off the right edge of the tool strip | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | owner picks the default |
 | STU-maskfx | MENDED with STU-fxexport, landed 12-30: a masked picture stays under its effect layer (StateWalkMaskUnderEffectTest green) | 0 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-fxexport | MENDED and landed 12-30: the cause was proven (any picture with a blend, mask, key, own effects or bend sent the whole project back to the old layer order); such pictures are drawn in their lane; film against preview 36 % to 0.3 % on the walk. Left: a phone; the every-effect and motion-order classes run to their end with the mend (they hit the emulator's 900 s with and without it: run them under the long limit); the other 19 blend modes around an effect layer; bent and masked together; motion blur with such pictures; pieces inside a transition still use the old order; linked pictures and pictures with an entrance or exit animation too PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 1 | Surface mask walk, 12-30 (StateWalkMask* tests) | open |
 | STU-w-soundin | BUILT and landed 12-30: Add > Music or sound opens our own chooser (Browse device, the demo song, your sounds from the Library; hold to hear); new tool "Replace" swaps a sound in place, one Undo. Left: on a phone; hold-to-hear untested; relinking a missing sound still goes straight to Android's file box PHONE 12-30 (Note 9, build 7816ebe7f8, walk group 2, d09f61ad73): passes by hand, stacked. | 0 | walk 12-30, Note 9 (tasks/screens/walk-studio-sound-20261230/WALK.md) | open |
@@ -145,6 +144,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-regioncut | MENDED and landed 1-1: cut, delete, reorder or change the speed of film and regions and bookmarks go with it, a region whose film went is named, one Undo, "Leave them" keeps them. Left: a phone | 1 | walk 7, 12-31 | Surface |
 | STU-cutskip | MENDED and landed 1-1: playhead and look follow the clip really playing (wrong clip 9 of 156 before, 0 of 629 after, with the player held back). Left: a phone playing over several cuts (Note 9 entry comes with STU-pauseshift) | 1 | Surface, 12-31 | Surface |
 | STU-looklag | At a cut while playing the look follows the PLAYER's clock and the film follows the drawing, so while the picture lags the next clip's look lies on the old film (seen on plain joy-creator, film A under Vintage, 53048397952; probable cause, the emulator lags 0.2 to 1.3 s, a phone a picture or two). The look must change with the frame that is SHOWN; may be the short flash at a cut. SHOWN 1-1 on plain joy-creator (53067635017): a picture at a cut can take the new look's colour table with the old look's sliders, a look nobody asked for; mended first, alone, on surface/stu-lookhalf (both handed over as one value) | 2 | Surface, 12-31 | Surface |
+| STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
 | STU-opensaves | A project where a title or sound reaches past the last clip is saved by itself 3 s after it is merely OPENED (the black under it is laid anew, syncTimelineOverlays from setupOverlayLayer), so looking at it makes it newer, which can matter once projects sync. Opening and leaving unchanged must not make it newer; read first how the sync decides what is newer | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
@@ -154,7 +154,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-botsound | A small video that JOYBOT adds to a project arrives MUTED (SourcesActions.videoLayer, line 264), against the owner's ruling of 12-13: it should sound as one added by hand does | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | A GIF as a clip on the film's OWN track: the player refuses it (PARSING_CONTAINER_UNSUPPORTED) and playing stands still at it, the button still on pause (seen once on the emulator, 53040651538; Studio's pickers do offer GIFs). First see it by the real picker and in the exported film; then it plays there as a moving clip (a GIF is a sprite sheet: the reader exists), and only if that cannot be, stands as a still and says so | 2 | Surface, 12-31 | Surface |
 
-## JoyBrush (84)
+## JoyBrush (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -194,6 +194,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-croppaste | After a page was cropped at its left or top, copied lines may be pasted elsewhere, mostly into ANOTHER drawing (JoyBrushActivity 6172, by reading); mended with DAY-12 | 1 | Surface, 1-1 | Surface |
 | JB-cropbackdrop | Select takes another picture as large as the page but mostly off it for the background, also without a crop (CanvasSelectionHost 717, by reading); mended with DAY-12 | 1 | Surface, 1-1 | Surface |
+| JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
+| JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
 | DAY-phone | One Note 9 walk of the everyday jobs: photo from the picker, quick pinch, crop, highlighter, select by colour, blur and sharpen, layers together, an arrow, pausing a recording | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
@@ -309,7 +311,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (96)
+## FadCam freedom (97)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -365,6 +367,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-lengthlie | MENDED and landed 1-1: each part read by its own clock, and a clip is shortened only when two readers agree and a copy of the project could be kept; told on the screen, one Undo, also after reopening (53062025833, 53062012893). Left, a phone: a real long recording in a project, opened twice, keeps its length; the FFprobe part, which does not run on the emulator | 1 | Surface, 12-31 | Surface |
 | CAP-lengthback | A project whose clip was ALREADY cut short by the old fault is asked once, when opened: "The end of a film in this project was cut off by a mistake of the app. 15 s can come back." Put it back / Leave it; one Undo; reusing the STU-1tl question | 2 | 12-31, with CAP-lengthlie | Surface |
 | CAP-shortlost | MENDED in the recorder IN USE and landed 1-1: a film goes only if, read to its end, it holds no picture and at most a second of sound (before: 9 of 10 such takes deleted, after: 0 of 10). Left: ours the same way (piece 2, surface/cap-shortlost-ours) and, on a phone, five quick takes | 1 | Surface, 12-31 | Surface |
+| CAP-oursshort | OUR recorder: a take that waited and is carried on begins with its first picture, so what is said 0.8 to 2 s before is not in it while the clock counts it (emulator). The clock should begin at the first picture; under 0.3 s on a phone: closed | 1 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
 | CAP-lostpress | TODAY'S app, old SCREEN recorder: Pause pressed on its notification never reaches the recorder, 3 of 10 presses on slow emulators (53055479698, 53061002134); the app's own button always took, ours lost none. Likely the notification is rebuilt every second and the button swapped under the finger (OldScreenWork 1848-1858), so Stop could be lost too. Let Android count the time and send the notice only when its state changes; the other old notices looked at for the same; the hover contract. Right after CAP-stillafter's neighbour (ii) | 2 | Surface, 12-31 | Surface |
 
@@ -1564,3 +1567,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 CAP-notifpause and CAP-pauseclock closed into CAP-startstuck (1, a phone); new STU-botsound +1. Total 486
 - 2027-01-01 CAP-shortlost 2 to 1 (the recorder in use). Total 485
 - 2027-01-01 STU-titleedge 2 to 1; new JB-croppaste +1, JB-cropbackdrop +1. Total 486
+- 2027-01-01 STU-maskaids 3 to 1, STU-masksmall folded; new STU-pipstays +2, CAP-oursshort +1, JB-maskaids +1, JB-maskselect +3. Total 490

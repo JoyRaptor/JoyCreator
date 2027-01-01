@@ -64,6 +64,9 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
             drawn = false;
             sought = null;
             if (oldPosition.mediaItemIndex != newPosition.mediaItemIndex) shiftUs = 0L;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) shown.player(newPosition.mediaItemIndex, now);
+            else shown.seek(newPosition.mediaItemIndex, now);
             if (reason == Player.DISCONTINUITY_REASON_SEEK) sought = soughtAt(newPosition);
         }
 
@@ -73,6 +76,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 sought = null;
                 shiftUs = 0L;
+                film();
             }
         }
 
@@ -82,6 +86,30 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
             if (any) drawn = true;
         }
     };
+
+    /** STU-looklag: which clip the picture on the screen is of. Only the whole film's player names its pieces. */
+    private final com.fadcam.ui.faditor.motion.ShownClip shown = new com.fadcam.ui.faditor.motion.ShownClip();
+
+    @NonNull
+    public com.fadcam.ui.faditor.motion.ShownClip shown() { return shown; }
+
+    private void film() {
+        ExoPlayer p = player.get();
+        if (p == null) return;
+        java.util.List<com.fadcam.ui.faditor.motion.ShownClip.Piece> film = new java.util.ArrayList<>();
+        for (int i = 0; i < p.getMediaItemCount(); i++) {
+            androidx.media3.common.MediaItem item = p.getMediaItemAt(i);
+            if (item.mediaId.isEmpty()) {   // one clip at a time: without a film nothing is said
+                film.clear();
+                break;
+            }
+            int round = item.mediaId.indexOf('#');   // a loop's rounds are "clip#kind"
+            film.add(new com.fadcam.ui.faditor.motion.ShownClip.Piece(round < 0 ? item.mediaId : item.mediaId.substring(0, round),
+                    item.clippingConfiguration.startPositionUs, item.clippingConfiguration.endPositionUs));
+        }
+        shown.film(film);
+        shown.seek(p.getCurrentMediaItemIndex(), android.os.SystemClock.elapsedRealtime());
+    }
 
     private DrawnFrame(@NonNull ExoPlayer player) {
         this.player = new WeakReference<>(player);   // TAPS holds this by the player: a strong one would keep it for ever
@@ -119,6 +147,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
                 tap = new DrawnFrame(player);
                 TAPS.put(player, tap);
                 player.addListener(tap.jumps);
+                tap.film();
                 player.setVideoFrameMetadataListener(tap);
             }
             return tap;
@@ -153,6 +182,7 @@ public final class DrawnFrame implements VideoFrameMetadataListener {
     @Override
     public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs, @NonNull Format format,
                                               @Nullable android.media.MediaFormat mediaFormat) {
+        shown.frame(releaseTimeNs, presentationTimeUs, android.os.SystemClock.elapsedRealtime());
         Sought s = sought;
         if (s != null) {
             long shift = PausedFrame.shiftUs(presentationTimeUs, s.startUs, s.shiftsUs, shiftUs, s.ms);

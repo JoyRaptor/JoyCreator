@@ -165,6 +165,45 @@ public final class ShownClipTest {
         mid.run(1, 2);
         check(mid.wrong(30) == 0, "from a loop's second round over the cut");
 
+        // a frame from before the seek comes right after it
+        Play stale = new Play().piece("a", 0, 2000).piece("b", 0, 2000);
+        stale.clip.film(stale.film);
+        stale.clip.seek(0, stale.now);
+        stale.run(0, 0);
+        stale.clip.seek(0, stale.now);
+        stale.clip.frame(1, 1_900_000, stale.now + 5);
+        stale.clip.frame(2, 1_933_000, stale.now + 20);
+        stale.now += 60;
+        stale.handed.clear();
+        stale.run(0, 0);
+        check(stale.wrong(60) == 0, "two old frames after a seek begin no new clip: " + stale.wrong(60) + " of 60 wrong");
+
+        // a picture stands long after its frame is out of the list: many frames went where nobody sees them
+        Play held = new Play().piece("a", 0, 2000).piece("b", 0, 4000);
+        held.clip.film(held.film);
+        held.clip.seek(0, held.now);
+        held.run(0, 0);
+        long stands = held.release;
+        check("a".equals(held.clip.of(stands)), "the picture on the screen is known");
+        held.clip.player(1, held.now);
+        for (int f = 0; f < 100; f++) held.clip.frame(++held.release, f * 33_333L, held.now += 33);
+        check(held.clip.look("b", stands, held.now).equals("a"), "and still is, a hundred frames on");
+
+        // a still has no frames: played over, and begun on
+        for (int from = 0; from < 2; from++) {
+            Play photo = new Play().piece("a", 0, 1000);
+            photo.film.add(new Piece("photo", 0, Long.MIN_VALUE));
+            photo.piece("b", 0, 1000);
+            photo.clip.film(photo.film);
+            photo.clip.seek(from, photo.now);
+            if (from == 0) photo.run(0, 0);
+            photo.clip.player(1, photo.now);
+            photo.now += 3000;
+            photo.handed.clear();
+            photo.run(2, 2);
+            check(photo.wrong(30) == 0, "over a photo, begun at piece " + (from + 1) + ": " + photo.wrong(30) + " of 30 wrong");
+        }
+
         // nothing to go by
         ShownClip empty = new ShownClip();
         empty.frame(1, 0, 1);

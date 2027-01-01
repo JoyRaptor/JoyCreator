@@ -2557,6 +2557,7 @@ public final class FxLivePreviewController {
             host.moveVideo(p, () -> p.setVideoSurface(s));
             routed = true;
             routedPlayer = p;
+            view.setShownClip(com.fadcam.ui.faditor.player.DrawnFrame.on(p).shown());
             FLog.i(TAG, "live FX preview engaged");
         } catch (RuntimeException e) {
             FLog.w(TAG, "could not route video to the FX preview: " + e);

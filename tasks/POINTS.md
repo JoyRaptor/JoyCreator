@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 526 points**
+**Total open: 525 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 149 |
+| Studio | 148 |
 | JoyBrush | 89 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **526** |
+| **Total** | **525** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (149)
+## Studio (148)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -146,7 +146,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-looklag | FIRST PART landed 1-1 (STU-lookhalf): table, sliders and effect cards go over as one value, no colour of neither look any more. Left: while the picture lags at a cut, the next clip's look lies on the old film or the old look on the new; the look must change with the frame that is SHOWN, and crop, place, fade, bend and mask go over with it | 2 | Surface, 12-31 | Surface |
 | STU-exportretry | When the encoder gives up in an export (seen on fresh emulators, 0x80001001) a film under 12 minutes just fails: no second try, no Retry button, and the advice "try a different quality setting" is wrong for it; project and Library stay clean (by reading). One second try of the same job by itself, never for a full phone, a missing clip or a cancel, remembered if the app dies; then fitting words and Retry. Reds: fails once = film made, fails always = exactly two tries. After STU-pauseshift, before STU-looklag | 2 | Surface, 1-1 | Surface |
 | STU-exportback | By reading: coming back to the app in mid-export, the preview takes the phone's decoders again, which may make the export fail. The guard of STU-exportretry with one more state; own commit behind it | 1 | Surface, 1-1 | Surface |
-| STU-pipstays | A small film whose first picture arrives after its own end stays on the preview until something is touched (OverlayVideoPreviewView 796 shows it without asking whether it is still due; seen with a slowed preview in three walk runs); whether the exported film is right is to be looked at. Red on plain first, two lines there, behind STU-openlook | 2 | Surface, 1-1 | Surface |
+| STU-pipstays | MENDED and landed 1-1 (74761ce12e): a small film is there when due, in its place, and gone when over, paused and past the last clip too; a sprite no longer shows the cell of one step before; the film was right all along. Left, Note 9: a small film stepped into, past and into again while paused; played past its end | 1 | Surface, 1-1 | Surface |
 | STU-pipwaits | While the project plays, a small film still loading is sent to its place again at every tick and starts loading anew, so it may not show until the playhead stops (OverlayVideoPreviewView.syncPlayerTo near 1144, by reading; preview only). Send once, let it load | 1 | Surface, 1-1 | Surface |
 | STU-titleblink | In play a title is gone for one screen as a small film ends (seen on plain, 53099060501, 53106949087) | 1 | Surface, 1-1 | Surface |
 | STU-undotitle | GROUP B. Undo with the keyboard up: the title is nowhere on the PREVIEW for 0.4 to 3 s on emulators and comes back by itself; the exported film has it every time (53116805516, 53116173043). Cause: handOverOverlays hides its own view before the GL preview has drawn it. Mend written: a plain title or picture keeps its own view until then; what has a key, mask, blend or effect is hidden at once, also in a project just opened (there STU-openlook may show it raw, by reading). Note 9: title typed in, Undo, Redo, how long until the words are right | 1 | Surface, 1-1 | Surface |
@@ -1613,3 +1613,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-pipfilter landed with openlook, 3 to 1; new STU-holesread +2. Total 529
 - 2027-01-01 STU-endadd landed, 2 to 1, STU-botsound closed into it -1; STU-undotitle 2 to 1. Total 526
 - 2027-01-01 JB-newerfile landed, 2 to 1; new CAP-filmfield +1. Total 526
+- 2027-01-01 STU-pipstays landed, 2 to 1. Total 525

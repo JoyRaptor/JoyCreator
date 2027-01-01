@@ -14640,6 +14640,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // sits on. Advancing the clock first costs nothing: this call is idempotent and the
         // surfaces below re-derive from the same value.
         setTextOverlayPlayhead(absoluteMs);
+        // So do the small films and the sprites: the plan asks them where they are and what they show. Told after it, a small
+        // film the paused playhead was put into was not there until something else was touched (STU-pipstays). Past the last
+        // clip the surfaces go by the playhead's own place: see overlayClockMs.
+        long overlayMs = overlayClockMs(absoluteMs);
+        // S4: drives sprite frame resolution + keyframed transforms.
+        if (spriteOverlayView != null && !spriteOverlayView.isEmpty()) {
+            setSpriteOverlayPlayhead(overlayMs);
+        }
+        // M-COMP-2: drives the live PiP layer: time-range visibility, keyframed transform, and
+        // overlay-decoder sync against the master clock.
+        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
+            setOverlayVideoPlayhead(overlayMs);
+        }
         // M5: put the topmost adjustment layer's effect stack on the preview. Cheap by design —
         // it early-outs unless the RESOLVED state changed, so an unanimated stack costs one
         // string compare per tick rather than a subtree invalidation.
@@ -14705,9 +14718,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Overlay time-ranges + keyframe animation were driven from the playhead HERE until the
         // GL composite started reading the layer's clock; the call moved to the top of this
         // method, where the reason it has to run first is written out.
-        // Every surface below is time-range driven, so each one had the same past-the-last-clip
-        // blindness — see overlayClockMs. Corrected once here rather than four times.
-        long overlayMs = overlayClockMs(absoluteMs);
         // G4 (moved here, 2026-09-05): the handles box is fed the CORRECTED overlay clock —
         // the same value every overlay surface renders at — so the dashed box and the picture
         // cannot read different rotations past the last clip. The call stays unconditional (see
@@ -14720,15 +14730,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // live playback both flow through this one method — PLAN §3.2 scope item 5).
         if (layerImageOverlay != null) {
             layerImageOverlay.setPlayheadMs(overlayMs);
-        }
-        // S4: same tick drives sprite frame resolution + keyframed transforms.
-        if (spriteOverlayView != null && !spriteOverlayView.isEmpty()) {
-            setSpriteOverlayPlayhead(overlayMs);
-        }
-        // M-COMP-2: same tick drives the live PiP layer — time-range visibility,
-        // keyframed transform, and overlay-decoder sync against the master clock.
-        if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-            setOverlayVideoPlayhead(overlayMs);
         }
         if (angleStrip != null) angleStrip.setPlayheadMs(absoluteMs, playerManager != null && playerManager.isPlaying());
         // S3: live cell indicator in the palette panel's transport row.

@@ -43,7 +43,8 @@ impl Shell {
     /// With a bin on each of the volumes.
     pub fn new(files: Arc<dyn Files>) -> Shell {
         let of = files.clone();
-        Shell { files, bin: OwnBin::new(Box::new(move || of.volumes().into_iter().map(|(_, top)| top).collect())) }
+        let volumes = Box::new(move || of.volumes().into_iter().map(|(_, top)| top).collect());
+        Shell { files, bin: OwnBin::new(volumes).with_room(Box::new(joyportal_engine::disk_room)) }
     }
 }
 
@@ -56,6 +57,9 @@ impl FileShell for Shell {
     }
     fn deleted(&self) -> Option<Vec<Deleted>> {
         Some(self.bin.list())
+    }
+    fn own_bin(&self) -> Option<&OwnBin> {
+        Some(&self.bin)
     }
     fn opens(&self) -> bool {
         true

@@ -375,6 +375,8 @@ pub(crate) fn start(
     let me = inner.clone();
     inner.spawn("portal-keeper", move || me.keep(&mut trust));
     let me = inner.clone();
+    inner.spawn("portal-bin", move || crate::explore::mind_bin(&me));
+    let me = inner.clone();
     inner.spawn("portal-news", move || crate::jobs::follow(&me, &news));
     let me = inner.clone();
     inner.spawn("portal-fetch", move || {

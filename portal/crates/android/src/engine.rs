@@ -401,7 +401,7 @@ mod tests {
         recent.sort();
         assert_eq!((names(&home["folders"]), recent), (vec!["Internal storage".into()], vec!["a.jpg".into(), "note.txt".into()]));
         let can: Vec<&str> = home["can"].as_array().unwrap().iter().filter_map(|c| c.as_str()).collect();
-        assert_eq!(can, ["move", "copy", "rename", "new_folder", "undo", "bin", "deleted", "open"]);
+        assert_eq!(can, ["move", "copy", "rename", "new_folder", "undo", "fetch", "bin", "deleted", "open"]);
         let android = top.join("Android");
         assert_eq!(names(&ask("files_list", json!({"path": android}))["data"]["folders"]), ["media"]);
         assert_eq!(ask("files_list", json!({"path": android.join("data")}))["ok"], false);
@@ -419,6 +419,13 @@ mod tests {
 
         assert_eq!(ask("files_open", json!({"path": note}))["ok"], true);
         assert_eq!(ask("files_open", json!({"path": photo}))["error"], "No program is set up to open that");
+
+        // For good, when he says so: only that one, and only out of the bin.
+        ask("files_bin", json!({"items": [photo]}));
+        let id = ask("files_deleted", json!({"sort": "size"}))["data"]["items"][0]["id"].clone();
+        assert_eq!(ask("files_empty", json!({"items": [id]}))["data"]["gone"], 1);
+        assert_eq!(ask("files_deleted", json!({}))["data"]["count"], 0);
+        assert!(note.exists() && !photo.exists());
 
         // Taken back in Android's settings: nothing is shown any more.
         storage.allowed.store(false, Ordering::SeqCst);

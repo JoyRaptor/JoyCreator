@@ -4557,6 +4557,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
             }
 
+            /** How near a cut counts as on it goes by the zoom, so the button may have to change. */
+            @Override
+            public void onZoomed() {
+                if (isHealableHere() != splitHealMode) updateSplitHealButton();
+            }
+
             @Override
             public void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging) {
                 if (!markerLoopSeeking) markerPlaybackRequested = false;
@@ -60505,7 +60511,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private static final long HEAL_DEFAULT_RANGE_MS = 500L;
     private static final long HEAL_MIN_EDGE_MS = 100L;
-    private static final long SPLIT_HEAL_SEAM_MS = 250L;
     /** A seam within this many source-ms of "exactly contiguous" is still offered as healable,
      *  with a confirm that says how much will be added/removed (JoyRaptor, §3.6). */
     private static final long HEAL_NEAR_MS = 150L;
@@ -60520,9 +60525,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int healableSeam(long playheadMs) {
         if (project == null || editorTimeline == null) return -1;
         Timeline t = project.getTimeline();
+        long near = com.fadcam.ui.faditor.timeline.HealReach.ms(editorTimeline.getMsPerPixel(),
+                getResources().getDisplayMetrics().density, projectFps());
         for (int i = 0; i + 1 < t.getClipCount(); i++) {
             long seam = editorTimeline.getSegmentStartTimeMs(i + 1);
-            if (Math.abs(playheadMs - seam) > SPLIT_HEAL_SEAM_MS) continue;
+            if (Math.abs(playheadMs - seam) > near) continue;
             Clip a = t.getClip(i), b = t.getClip(i + 1);
             if (a.isImageClip() || b.isImageClip()) continue;
             if (a.getSourceUri() == null || !a.getSourceUri().equals(b.getSourceUri())) continue;

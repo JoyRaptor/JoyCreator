@@ -131,6 +131,7 @@ public final class StateWalkHeldPressTest extends StateWalkMoreHands {
         shell("appops set " + rig.app.getPackageName() + " PROJECT_MEDIA allow");
         prefs.setScreenRecordingAudioSource(Constants.AUDIO_SOURCE_MIC);
         shell("input keyevent 3");
+        rig.fan = com.fadcam.fadrec.ui.fan.FanLook.fan(rig.app);        // the menu a person gets who chose nothing
         rig.start();
         try {
             rig.openMenu();

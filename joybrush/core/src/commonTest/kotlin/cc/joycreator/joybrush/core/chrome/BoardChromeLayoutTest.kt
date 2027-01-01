@@ -41,13 +41,72 @@ class BoardChromeLayoutTest {
         val l=BoardChromeLayout.layout(input(k));assertEquals(if(k==BoardKind.ANIMATION)listOf("clip-outline","kind") else listOf("kind"),l.elements.map {it.id});val r=l.elements.first {it.id=="kind"}.rect
         assertEquals(18f,r.width);assertEquals(73f,r.cx);assertEquals(119f,r.cy)
     }}
-    /** JBW-6: a sliver of the icon stood out beside the tool strip, and the rest showed through it. */
-    @Test fun aRestingIconThatTouchesTheStripIsLeftOutWithItsTapAndNumber(){
-        val under=input().copy(currentFrame=3,covers=listOf(BoardChromeLayout.Rect(0f,50f,66f,300f)))
+    private fun tab(i:BoardChromeLayout.Input)=BoardChromeLayout.layout(i).elements.firstOrNull { it.id=="kind" }?.rect
+    private val strip=BoardChromeLayout.Rect(0f,50f,66f,300f)
+    /**
+     * JBW-6: a sliver of the icon stood out beside the tool strip, and the rest showed through it. JB-boardicon: left out,
+     * a board near the strip had nothing to open it with after the drawing was opened again; it steps to the other side.
+     */
+    @Test fun aRestingIconThatWouldTouchTheStripStepsAsideWithItsTapAndNumber(){
+        val under=input().copy(currentFrame=3,covers=listOf(strip))
         val l=BoardChromeLayout.layout(under)
+        assertEquals(listOf("clip-outline","kind","rest-frame"),l.elements.map { it.id })
+        val r=l.elements.first { it.id=="kind" }.rect
+        assertEquals(351f,r.cx);assertEquals(119f,r.cy)   // as far from the right edge as it is from the left one
+        assertEquals(345f,l.elements.first { it.id=="rest-frame" }.rect.left);assertEquals(131f,l.elements.first { it.id=="rest-frame" }.rect.top)
+        assertFalse(l.controls.first { it.id=="kind" }.hit.intersects(strip))
+        val beside=under.copy(covers=listOf(BoardChromeLayout.Rect(0f,50f,63f,300f)))
+        assertEquals(73f,tab(beside)!!.cx)   // not touched: where it always was
+    }
+    /** The strip at the left and the layer column open at the right: over the board's edge, or under it. */
+    @Test fun withBothSidesTakenTheRestingIconGoesOverOrUnderTheBoard(){
+        val column=BoardChromeLayout.Rect(330f,0f,548f,1126f)
+        val over=tab(input().copy(covers=listOf(strip.copy(top=90f),column)))
+        assertNotNull(over);assertTrue(over.bottom<=b.top && over.left>=b.left && over.right<=b.right,"$over")
+        val under=tab(input().copy(covers=listOf(strip,column,BoardChromeLayout.Rect(0f,0f,548f,95f))))
+        assertNotNull(under);assertTrue(under.top>=b.bottom && under.left>=b.left && under.right<=b.right,"$under")
+    }
+    /** JB-boardicon: only then is it left out: never on the drawing, never under the strip. */
+    @Test fun aBoardThatFillsTheScreenHasNoPlaceForARestingIcon(){
+        val fills=input().copy(board=BoardChromeLayout.Rect(20f,10f,540f,1120f),covers=listOf(strip.copy(top=0f)))
+        val l=BoardChromeLayout.layout(fills)
         assertEquals(listOf("clip-outline"),l.elements.map { it.id });assertTrue(l.controls.none { it.id=="kind" })
-        val beside=BoardChromeLayout.layout(under.copy(covers=listOf(BoardChromeLayout.Rect(0f,50f,63f,300f))))
-        assertTrue(beside.elements.any { it.id=="kind" });assertTrue(beside.controls.any { it.id=="kind" })
+    }
+    @Test fun aRestingIconStepsNeitherOntoAnotherBoardNorOntoItsIcon(){
+        for(gap in listOf(4f,30f,50f,60f)) {
+            val next=BoardChromeLayout.Rect(b.right+gap,b.top,b.right+gap+150f,b.bottom)
+            val its=tab(input().copy(board=next))!!
+            val mine=tab(input().copy(covers=listOf(strip),others=listOf(next)))
+            assertNotNull(mine,"gap $gap");assertFalse(mine.intersects(next),"gap $gap: on the board beside it");assertFalse(mine.intersects(its),"gap $gap: on its icon")
+            // and the board beside it: its usual place is on this board when they stand close
+            val theirs=tab(input().copy(board=next,others=listOf(b)))
+            assertNotNull(theirs,"gap $gap");assertFalse(theirs.intersects(b),"gap $gap: the second one's icon is on the first board")
+        }
+    }
+    /** Strip left or right, layer column open or shut; a phone upright and lying, a tablet; the board anywhere, small and large. */
+    @Test fun aRestingIconIsNeverUnderTheStripOrTheColumnAndStaysByItsBoard(){
+        var aside=0
+        for((w,h,d) in listOf(Triple(1080f,2280f,2.75f),Triple(2280f,1080f,2.75f),Triple(2560f,1600f,2f)))
+        for(right in listOf(false,true)) for(open in listOf(false,true)) for(size in listOf(.2f,.5f,.9f)) for(x in 0..9) for(y in 0..9) {
+            val column=if(open)BoardChromeLayout.Rect(w-70*d,h*.1f,w,h*.7f) else null
+            val stripX=if(right)w-66*d-(if(open)70*d else 0f) else 0f
+            val covers=listOfNotNull(BoardChromeLayout.Rect(stripX,h*.17f,stripX+66*d,h*.7f),column)
+            val at=BoardChromeLayout.Rect(w*x/10,h*y/10,w*x/10+w*size,h*y/10+h*size)
+            val i=BoardChromeLayout.Input(at,d,BoardKind.ANIMATION,covers=covers,currentFrame=2,holds=listOf(1,1),screen=BoardChromeLayout.Rect(0f,0f,w,h))
+            val l=BoardChromeLayout.layout(i); val said="$w x $h, strip ${if(right)"right" else "left"}, column $open, board $at"
+            val usual=BoardChromeLayout.layout(i.copy(covers=emptyList())).elements.first { it.id=="kind" }.rect
+            val now=l.elements.firstOrNull { it.id=="kind" }?.rect
+            if(covers.none { it.intersects(usual) }) { assertEquals(usual,now,said); continue }
+            val edge=BoardChromeLayout.Rect(at.left-60*d,at.top-60*d,at.right+60*d,at.bottom+60*d)
+            if(now==null) continue
+            aside++
+            for(r in listOf(now,l.elements.first { it.id=="rest-frame" }.rect)) {
+                assertTrue(covers.none { it.intersects(r) },"$said: under the strip or the column");assertFalse(at.intersects(r),"$said: on the drawing")
+                assertTrue(r.left>=0 && r.top>=0 && r.right<=w && r.bottom<=h,"$said: off the screen")
+                assertTrue(r.intersects(edge),"$said: away from its board")
+            }
+        }
+        assertTrue(aside>20,"it stepped aside $aside times")
     }
     /** BRD-col: on a narrow phone the selected board's side column hid under the tool strip. */
     @Test fun theSideColumnStaysReachableWhenTheStripWouldCoverIt(){

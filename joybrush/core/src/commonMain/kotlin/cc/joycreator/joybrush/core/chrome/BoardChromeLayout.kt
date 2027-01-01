@@ -58,8 +58,10 @@ object BoardChromeLayout {
         val overlaps: List<Rect> = emptyList(),
         /** DOC-1r: a document board shrunk to its icon (owner's Collapse); a tap on the icon opens it again. */
         val collapsed: Boolean = false,
-        /** JBW-6: where the tool strip and the layer column stand. A resting board's icon that touches one is left out. */
-        val covers: List<Rect> = emptyList())
+        /** JBW-6: where the tool strip and the layer column stand. A resting board's icon never lies under one. */
+        val covers: List<Rect> = emptyList(),
+        /** The other boards beside this one, and their own icons: a resting board's icon is not put on them. */
+        val others: List<Rect> = emptyList())
 
     const val CHROME_ALPHA = .90f
     const val GLASS_ALPHA = .55f

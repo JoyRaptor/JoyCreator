@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-timerhand: the Timer rows in a title's drawer (tools/TitleTimerRows). Hours, Minutes and Seconds are studio_timer_field_*. -->
+<resources>
+    <string name="title_timer_timer">计时器</string>
+    <string name="title_timer_off">关闭</string>
+    <string name="title_timer_down">倒计时</string>
+    <string name="title_timer_up">正计时</string>
+    <string name="title_timer_of">计时范围</string>
+    <string name="title_timer_of_title">此标题</string>
+    <string name="title_timer_of_film">整部影片</string>
+    <string name="title_timer_shows">显示</string>
+    <string name="title_timer_frames">帧</string>
+    <string name="title_timer_thousandths">毫秒</string>
+    <string name="title_timer_note_title">从标题开始计到标题结束。选择“关闭”即可恢复您的文字。</string>
+    <string name="title_timer_note_film">跟随影片时间。选择“关闭”即可恢复您的文字。</string>
+    <string name="title_timer_tip_off">显示您输入的文字</string>
+    <string name="title_timer_tip_down">将标题变为倒计时</string>
+    <string name="title_timer_tip_up">将标题变为正计时</string>
+    <string name="title_timer_tip_of_title">按此标题自身的时长计时，从开始到结束</string>
+    <string name="title_timer_tip_of_film">按影片时间计时</string>
+    <string name="title_timer_tip_frames">在秒后显示帧</string>
+    <string name="title_timer_tip_thousandths">显示毫秒</string>
+    <string name="title_timer_tip_shows">显示或隐藏：%1$s</string>
+    <string name="title_timer_undo_off">关闭计时器</string>
+    <string name="title_timer_undo_of">计时器的计时范围</string>
+    <string name="title_timer_undo_shows">计时器显示的内容</string>
+</resources>

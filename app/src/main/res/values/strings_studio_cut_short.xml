@@ -9,4 +9,9 @@
     <string name="studio_cut_short_minutes">%1$d min %2$d s</string>
     <string name="studio_cut_short_undo">Put the film\'s end back</string>
     <string name="studio_cut_short_done">%1$s put back</string>
+    <!-- CAP-lengthlie: a film that really is shorter than the project says. The first %s: the clip or clips, "2" or "2, 4". -->
+    <string name="studio_film_end_one">Clip %1$s ran past the end of its film, so it is now %2$s shorter. Undo puts it back.</string>
+    <string name="studio_film_end_many">Clips %1$s ran past the end of their films, so they are now %2$s shorter in all. Undo puts them back.</string>
+    <string name="studio_film_end_little">less than a second</string>
+    <string name="studio_film_end_undo">Shorten to the film\'s end</string>
 </resources>

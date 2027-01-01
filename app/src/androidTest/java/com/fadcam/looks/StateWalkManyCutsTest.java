@@ -86,7 +86,7 @@ public final class StateWalkManyCutsTest {
     }
 
     private static void title(FaditorProject p, String name, String words, int z, long from, long to) {
-        TextOverlayItem o = new TextOverlayItem(words, Color.WHITE, 0.5f, 0.85f, 0.12f, 0f);
+        TextOverlayItem o = new TextOverlayItem(words, Color.WHITE, 0.5f, 0.77f, 0.12f, 0f);   // above the "1 mark" line, which lies over the picture
         o.setName(name);
         o.setLayerId(name);
         o.setTimeRange(from, to);
@@ -224,6 +224,11 @@ public final class StateWalkManyCutsTest {
                 if (skipped != GONE || h.steps() != before + 1) throw new AssertionError(skipped + " ms struck, " + (h.steps() - before) + " steps");
             });
             h.look.step("2-all-on-their-words", () -> onTheirWords("five struck by hand", 0));
+            View[] apply = {null};                                   // it puts the words away, which lie over the picture
+            Look.main(() -> apply[0] = Look.first(v -> v.hasOnClickListeners() && Look.says(v, "Apply", true)));
+            if (apply[0] == null) throw new AssertionError("the words have no Apply");
+            h.press(apply[0]);
+            Look.sleep(1500);
             h.look.step("3-the-film-skips-them-and-all-keep-their-words", () -> {
                 String film = made = h.export();
                 long is = StateWalkMaskHand.length(film);
@@ -236,6 +241,7 @@ public final class StateWalkManyCutsTest {
             });
             h.look.step("3-the-sound-in-the-film", () -> soundStarts(made, SOUND - GONE));
             h.look.step("3-playing", () -> playing(word));
+            f.tapClip(0, 2700);
             h.look.step("4-one-undo", () -> {
                 h.undoTo(before);
                 onTheirWords("undone", 0);

@@ -6,7 +6,7 @@ const blend=(a,b,t)=>{const p=hx(a),q=hx(b);return'#'+p.map((v,i)=>Math.round(mi
 
 const COLORS={miami:['#ff4f9a','#b14dff','#38c8ff'],sunset:['#ffb14a','#ff4f86','#b23cff'],ocean:['#4ff0d0','#36b8ff','#7a5cff'],joybot:['#f06bff','#b04dff','#6a4cff'],flamingo:['#ffd0a0','#ff7a6b','#ff3f93'],lagoon:['#c4ffd9','#4ff0d0','#22b8d8'],moon:['#ffffff','#cfcbe4','#8f8ab0'],
  // A pad wears its program's own colors, unless he gave it others.
- 'app-blender':['#ffa033','#ff6a2b','#3d8bff'],'app-zbrush':['#ffb35c','#e8692a','#a8627a'],'app-photoshop':['#55e0f9','#31a8ff','#5b5cff'],'app-krita':['#ff5fa8','#a06bff','#38c8ff'],'app-youtube':['#ff9a5c','#ff2d3d','#ff2f8f'],'app-vlc':['#ffe08a','#ff9a3d','#ff4f5e'],'app-media center':['#7dffd6','#38c8ff','#3f7dff'],'app-afterfx':['#d9c6ff','#a06bff','#5b5cff']};
+ 'app-blender':['#ffa033','#ff6a2b','#3d8bff'],'app-zbrush':['#ffb35c','#e8692a','#a8627a'],'app-photoshop':['#55e0f9','#31a8ff','#5b5cff'],'app-krita':['#ff5fa8','#a06bff','#38c8ff'],'app-youtube':['#ff9a5c','#ff2d3d','#ff2f8f'],'app-kodi':['#7dffd6','#17b2e7','#5b5cff'],'app-vlc':['#ffe08a','#ff9a3d','#ff4f5e'],'app-media center':['#7dffd6','#38c8ff','#3f7dff'],'app-afterfx':['#d9c6ff','#a06bff','#5b5cff']};
 let TABS=6;/* the app has one fewer: Agents holds nothing yet */
 const DRAWER=[['note','Sound','#ff3f5f'],['laptop','Computers','#ff4fa0'],['folder','Files','#38f0c0'],['clip','Omniclip','#6f63ff'],['pad','Controls','#ffa53f'],['spark','Agents','#cc4dff']];
 const LV={}; // levels, filled by the page

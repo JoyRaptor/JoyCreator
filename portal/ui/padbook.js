@@ -222,12 +222,13 @@
       'ctrl+g': ['Group', 'folder'], 'ctrl+alt+g': ['Clip', 'clip2'], 'ctrl+/': ['Lock', 'lock2'], 'ctrl+,': ['Hide', 'eye'], 'ctrl+e': ['Merge', 'merge'], 'ctrl+l': ['Levels', 'levels'], 'ctrl+m': ['Curves', 'curves'], 'ctrl+u': ['Hue', 'hue'], 'ctrl+b': ['Balance', 'balance'], 'ctrl+shift+x': ['Liquify', 'liquify'], 'ctrl+i': ['Invert', 'invert'], 'ctrl+shift+u': ['Gray', 'bw'], 'ctrl+shift+l': ['Auto', 'wand'], 'ctrl+alt+f': ['Last filter', 'again'], tab: ['Panels', 'panels'],
       'ctrl+1': ['100%', 'one'], f: ['Full', 'full'], 'ctrl+r': ['Rulers', 'rulers'], 'ctrl+;': ['Guides', 'guides'], "ctrl+'": ['Grid', 'grid'], 'ctrl+tab': ['Next file', 'docs'], 'ctrl+s': ['Save', 'save'], enter: ['Done', 'check'], esc: ['Cancel', 'close'] },
     youtube: { k: ['Play', 'playpause'], j: ['10 s back', 'back10'], l: ['10 s on', 'on10'], f: ['Full screen', 'full'], c: ['Captions', 'captions'], m: ['Mute', 'mute'], 'shift+n': ['Next', 'next'], 'shift+.': ['Faster'], 'shift+,': ['Slower'], left: ['5 s back'], right: ['5 s on'], up: ['Louder'], down: ['Quieter'] },
+    kodi: { enter: ['OK'], backspace: ['Back', 'back'], esc: ['Home', 'home'], i: ['Info', 'info'], c: ['Options', 'more'], space: ['Play', 'playpause'], x: ['Stop', 'stop'], tab: ['To the film', 'full'], t: ['Subtitles', 'captions'], 'ctrl+e': ['Movies', 'film'], 'ctrl+m': ['Music', 'note'], s: ['Power', 'power'], up: ['Up'], down: ['Down'], left: ['Left'], right: ['Right'] },
     zbrush: { q: ['Draw', 'pen'], w: ['Move', 'move'], f: ['Focus', 'focus'], 'shift+f': ['Wires', 'cube'], '[': ['Smaller'], ']': ['Bigger'], 'ctrl+d': ['Divide', 'grid9'], d: ['Finer', 'finer'], 'shift+d': ['Coarser', 'coarser'], e: ['Scale', 'scale'], r: ['Rotate', 'turn'], x: ['Mirror', 'mirror'], l: ['Lazy mouse', 'lazy'], b: ['Brushes', 'brushes'], p: ['Perspective', 'cube'], 'shift+p': ['Floor', 'grid4'], tab: ['Clean screen', 'frame'], space: ['Quick menu', 'menu9'], c: ['Pick color', 'drop'], v: ['Swap colors', 'swap'] },
     blender: { tab: ['Edit mode', 'points'], g: ['Move', 'move'], r: ['Rotate', 'turn'], s: ['Scale', 'scale'], z: ['Shading', 'shade'], e: ['Extrude', 'extrude'], i: ['Inset', 'inset'], k: ['Knife', 'knife'], 'ctrl+b': ['Bevel', 'bevel'], 'ctrl+r': ['Loop cut', 'loop'], 'shift+a': ['Add', 'cubeplus'], 'shift+d': ['Duplicate', 'twin'], h: ['Hide', 'hide'], 'alt+h': ['Show all', 'eye'], numdot: ['Focus', 'focus'], num5: ['Flat view'], num1: ['Front'], num3: ['Side'], num7: ['Top', 'top'], a: ['All', 'all'], 1: ['Points', 'points'], 2: ['Edges', 'edges'], 3: ['Faces', 'faces'], ctrl: ['Other way', 'flip'], '[': ['Smaller'], ']': ['Bigger'] }
   };
   // Said shorter where a pad lies small and the whole word does not fit on its key.
-  const BRIEF = { 'New ink layer': 'Ink', 'Full screen': 'Full', Snapshot: 'Snap', 'Repeat A\u2013B': 'A\u2013B', 'Pick color': 'Color', '10 s back': '\u221210 s', '10 s on': '+10 s', Captions: 'CC', 'Last filter': 'Again', Duplicate: 'Dupe', 'Loop cut': 'Loop', 'Next file': 'Files', 'Letter size': 'Size', 'Next key': 'Next', Shading: 'Shade', Subtitles: '', Sound: '' };
-  const NAMES = { touchpad: 'Touchpad', vlc: 'VLC', 'media center': 'Media Center', afterfx: 'After Effects', zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
+  const BRIEF = { 'To the film': 'Watch', Movies: 'Films', 'New ink layer': 'Ink', 'Full screen': 'Full', Snapshot: 'Snap', 'Repeat A\u2013B': 'A\u2013B', 'Pick color': 'Color', '10 s back': '\u221210 s', '10 s on': '+10 s', Captions: 'CC', 'Last filter': 'Again', Duplicate: 'Dupe', 'Loop cut': 'Loop', 'Next file': 'Files', 'Letter size': 'Size', 'Next key': 'Next', Shading: 'Shade', Subtitles: '', Sound: '' };
+  const NAMES = { touchpad: 'Touchpad', vlc: 'VLC', kodi: 'Kodi', 'media center': 'Media Center', afterfx: 'After Effects', zbrush: 'ZBrush', photoshop: 'Photoshop', krita: 'Krita', youtube: 'YouTube', blender: 'Blender' };
 
   // ---------- the ready pads. No key here was checked in its program yet, so every part is marked until it was tried once.
   const P = (t, x, y, w, h, s = [], more) => ({ t, x, y, w, h, s, ...more }), two = (a, b, l) => ({ up: [a], down: [b], l });
@@ -347,6 +348,13 @@
     const say = { 0: 'Shift Line,Ctrl Move,Alt pipette,Space Pan', 1: 'Shift Add,Ctrl Move,Alt Subtract,AltShift Intersect,Space Pan', 2: 'Shift Several,Ctrl Pick it,Alt Copy,Space Pan', 3: 'Shift Line,Ctrl Move,Alt Reset,Space Pan', 4: 'Shift Select,Ctrl Move,Alt Fine,Space Pan', 5: 'Shift Line,Ctrl Move,Alt Out,Space Pan', Transform: 'Shift Stretch,Ctrl Distort,Alt Center,AltShift Both,AltCtrlShift Perspective,Space Pan' };
     return { tabs: ['Paint', 'Select', 'Layers', 'Adjust', 'Type', 'View'], parts: join(tall, wide).concat(every), own: { ...Object.fromEntries(['brush', 'marquee', 'layer', 'hue', 'text', 'eye'].map((ic, i) => ['tab.' + i, ic])), ...Object.fromEntries(Object.entries(say).flatMap(([t, l]) => l.split(',').map(q => [t + '.' + q.split(' ')[0], q.split(' ').slice(1).join(' ')]))) } };
   })();
+  // The remote of a home theater: arrows round OK, what a thumb wants next at its corners, then the film, then the places.
+  const KODI = (() => {
+    const ring = (x, y, w, h, r) => [P('cross', x, y, w, h, [], { up: ['up'], down: ['down'], left: ['left'], right: ['right'] }), P('btn', x + w * (.5 - r), y + h * (.5 - r), w * r * 2, h * r * 2, ['enter'], { lit: 1, look: { shape: 'round' } }), ...HUG(x, y, w, h, ['backspace', 'i', 'esc', 'c'])];
+    const vol = (x, y, w, h) => P('vol', x, y, w, h, SOUND.s, { up: SOUND.up, down: SOUND.down, l: SOUND.l }), K = [['media back', { l: 'Last', ic: 'prev' }], ['space'], ['media next'], ['x'], ['t', LAG], ['tab', SEA], ['ctrl+e', MIA], ['ctrl+m', MIA], ['s', SUN]];
+    const nine = (x, y, w, h, kw, kh) => K.map(([s, more], i) => P('btn', x + (w - kw) / 2 * (i % 3), y + (h - kh) / 2 * Math.floor(i / 3), kw, kh, [s], more || {}));
+    return join([...ring(0, 0, .8, .5, .19), vol(.83, .01, .17, .48), ...nine(0, .54, 1, .455, .32, .14)], [...ring(0, 0, .5, 1, .19), vol(.52, 0, .1, 1), ...nine(.645, 0, .355, 1, .112, .32)]);
+  })();
   const READY = {
     // A touchpad is a pad like any other, and the one for everything that has none of its own.
     touchpad: { programs: [], parts: [P('touch', .02, .02, .96, .8), P('mb', .02, .85, .37, .13, [], { button: 'left' }), P('mb', .41, .85, .18, .13, [], { button: 'middle' }), P('mb', .61, .85, .37, .13, [], { button: 'right' })] },
@@ -355,6 +363,7 @@
     youtube: { sites: ['YouTube'], programs: [], parts: player('Along the video', { ...two('right', 'left'), sec: 5 }, [['j'], ['k'], ['l']], { ...two('up', 'down', 'Volume'), s: ['m'] }, [P('btn', 0, 0, 0, 0, ['shift+n']), scrub(0, 0, 0, 0, [], 'Speed', { ic: 'clock', l: 'Speed', ...two('shift+.', 'shift+,', 'Speed') }), P('btn', 0, 0, 0, 0, ['c']), P('btn', 0, 0, 0, 0, ['f'])], P('btn', 0, 0, 0, 0, [], { does: 'search', l: 'Search', ic: 'find' })) },
     'media center': { parts: player('Along the song', two('ctrl+right', 'ctrl+left'), [['media back'], ['media play'], ['media next']], SOUND, [P('btn', 0, 0, 0, 0, ['ctrl+r']), none(0, 0, 0, 0, 'Repeat', 'again'), P('btn', 0, 0, 0, 0, ['ctrl+s']), P('btn', 0, 0, 0, 0, ['f11'])]) },
     vlc: { parts: VLC },
+    kodi: { parts: KODI },
     afterfx: { parts: AFTER },
     zbrush: ZBRUSH,
     blender: BLENDER
@@ -392,7 +401,7 @@
   // A ready pad for a program or site, as a new one of his own.
   // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
   // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
-  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', afterfx: '2iw0pl 621m3d'};
+  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94 9mh89p', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', kodi: '1nckhgi', afterfx: '2iw0pl 621m3d'};
   // A pad made from a ready one that was saved without its places being written down (another device, an older version): its round things
   // still stand exactly where the ready pad has them, all in one place, and are laid out as there. bake() moves every one of them or says `fit`.
   function unlaid(d, key) {

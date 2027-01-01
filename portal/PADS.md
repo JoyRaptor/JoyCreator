@@ -179,6 +179,8 @@ handle scrubs, `iflost` is on: a computer that loses the phone in the middle giv
   baseline, F, Tab, Ctrl+Tab, Ctrl+Alt+Shift+S, and R held to turn the view. Ctrl+/ and Ctrl+, are on the list of the web version only. Digits set
   a layer's opacity only while the Move tool or a selection tool is on.
 - *ZBrush:* turning with the right button needs right-click navigation switched on. Power (intensity) has no key.
+- *Kodi:* keys from its own `system/keymaps/keyboard.xml`. Escape leaves the library at once, Backspace goes up one folder. Search has no key;
+  its JSON-RPC (`GUI.ActivateWindow`, `Input.SendText`) could do it. Not tried with a real Kodi yet.
 - *VLC:* A–B repeat has no key. *Media Center:* Repeat has none.
 - *After Effects:* Alt+Shift+P, S and R, and P, S and R alone, are from memory. *Krita:* so are Space, Ctrl+Space and Shift+Space with the mouse.
 

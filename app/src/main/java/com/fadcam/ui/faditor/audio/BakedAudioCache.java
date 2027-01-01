@@ -288,11 +288,10 @@ public class BakedAudioCache {
         return r.previewFromMs < 0 ? f : new File(f.getParentFile(), "p" + r.previewFromMs + "-" + f.getName());
     }
 
-    /** Where the copy goes when the film's sound has holes in this stretch: a name of its own, as one from before has them closed. */
+    /** Where the copy goes when the film's sound has holes in this stretch: a name that says so, as one from before has them closed. */
     @NonNull
     static File filled(@NonNull File out, @NonNull Request r) {
-        String key = keyFor(r.sourceUri, r.startMs, r.endMs, r.chain);
-        return new File(out.getParentFile(), out.getName().replace(digest(key), digest(key + "|holes")));
+        return new File(out.getParentFile(), CleanSpan.IN_TIME + out.getName());
     }
 
     /** The one or the other, once it is known whether there are holes. */

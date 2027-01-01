@@ -17,7 +17,9 @@ public final class CleanSpan {
     public static final long SPARE_MS = 5000;
     /** An edge this far out is rounding, not a gap anyone hears. */
     private static final long SLACK_MS = 50;
-    private static final Pattern NAME = Pattern.compile("(?:unlevelled-)?([a-z0-9_]+)-(\\d+)-(\\d+)-[0-9a-f]{16}\\.m4a");
+    /** Before the name of a copy whose film has holes in its sound, when they were kept (STU-cleanholes). Older ones have them closed. */
+    static final String IN_TIME = "intime-";
+    private static final Pattern NAME = Pattern.compile("(?:unlevelled-)?(?:intime-)?([a-z0-9_]+)-(\\d+)-(\\d+)-[0-9a-f]{16}\\.m4a");
 
     @NonNull public final String chain;
     public final long startMs, endMs;

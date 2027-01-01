@@ -268,7 +268,7 @@ public class CleanAudioAlignTest {
         File fresh = (File) pressed(bakes, project, request.newInstance(uri, 0L, 60000L, "fix"))[0];
         check(filled.equals(fresh) && runs[0] == 2 && runs[1] == before && !old.exists(), "pressed, no copy yet: cleaned, under the same name of its own");
         places(fresh, "cleaned anew");
-        check(fresh.getName().matches("fix-0-60000-[0-9a-f]{16}\\.m4a"), "the new name still says which stretch it holds (CleanSpan): " + fresh.getName());
+        check(fresh.getName().matches("intime-fix-0-60000-[0-9a-f]{16}\\.m4a"), "the new name still says which stretch it holds (CleanSpan): " + fresh.getName());
     }
 
     static void places(File copy, String what) throws Exception {

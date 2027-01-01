@@ -61,7 +61,9 @@ object BoardChromeLayout {
         /** JBW-6: where the tool strip and the layer column stand. A resting board's icon never lies under one. */
         val covers: List<Rect> = emptyList(),
         /** The other boards this one does not lie on: a resting board's icon is put neither on them nor on their own icons. */
-        val others: List<Rect> = emptyList())
+        val others: List<Rect> = emptyList(),
+        /** The drawing's own page: its icon never steps aside (nothing extra on the canvas). */
+        val page: Boolean = false)
 
     const val CHROME_ALPHA = .90f
     const val GLASS_ALPHA = .55f
@@ -139,6 +141,7 @@ object BoardChromeLayout {
     private fun restingTab(i: Input, numbered: Boolean): Rect? {
         val d=i.density; val b=i.board; val usual=usualTab(b,d)
         val covered=i.covers.any { it.intersects(usual) }
+        if(i.page)return usual.takeIf { !covered }
         if(!covered && i.others.none { it.intersects(usual) })return usual
         val low=if(numbered)24*d else 9*d   // the frame's number stands under the icon
         val over=b.top-18*d-low; val under=b.bottom+27*d; val first=b.left+9*d; val last=b.right-9*d

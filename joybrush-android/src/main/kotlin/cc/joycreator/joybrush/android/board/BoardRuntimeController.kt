@@ -40,6 +40,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         fun selectFrame(boardId: String, frameId: String)
         fun previewClipMove(boardId: String?, rect: RectPx?) {}
         fun preview(frames: Map<String, String>)
+        /** The board that is the drawing's own page. */
+        fun pageBoard(): String? = null
         /** A gesture that began on a board's control is the page's after all; [event] is in the board layer's coordinates. */
         fun passToPage(event: MotionEvent): Boolean = false
         /**
@@ -440,6 +442,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         // Turned pages keep their icons: the view that holds the boards trims those under the strip.
         val covers = if (t.rotation != 0f) emptyList() else (parent as? BoardUnderChrome)?.holes.orEmpty().map {
             Chrome.Rect((it.left + margin).toFloat(), (it.top + margin).toFloat(), (it.right + margin).toFloat(), (it.bottom + margin).toFloat()) }
+        val page = host.pageBoard()
         current.boards.forEach { saved ->
             val b = geometryPreview?.takeIf { it.id == saved.id && geometryDrag?.board == saved } ?: saved
             val v = views[b.id] ?: return@forEach
@@ -484,7 +487,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 playingCell = if(spritePlaying == b.id) spritePlayingCell else spriteRolls[b.id]?.let { it.entries.getOrNull(it.cursor)?.cell },
                 liftedCell = spriteDrag?.takeIf { it.board.id == b.id }?.cell, targetCell = spriteTarget?.takeIf { spriteDrag?.board?.id == b.id },
                 liftedCellOffset = spriteLiftOffset, reducedMotion = reducedMotion, wiggleElapsedMs = now,
-                end=b.end,playingAll=allClips!=null,overlaps=overlaps,covers=covers,
+                end=b.end,playingAll=allClips!=null,overlaps=overlaps,covers=covers,page=b.id == page,
                 others=if (t.rotation != 0f || session.selectedBoardId == b.id) emptyList() else besides(b, current.boards).map {
                     val x = t.panX + margin + it.rect.x * t.zoom; val y = t.panY + margin + it.rect.y * t.zoom
                     Chrome.Rect(x, y, x + it.rect.w * t.zoom, y + it.rect.h * t.zoom) },

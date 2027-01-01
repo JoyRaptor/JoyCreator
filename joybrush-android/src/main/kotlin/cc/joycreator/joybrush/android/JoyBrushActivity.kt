@@ -1127,6 +1127,7 @@ open class JoyBrushActivity : Activity() {
             .apply { onMoved = { post { boardController?.refreshTransform() } } }
         overPage.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
+            override fun pageBoard(): String = canvas.pageRect.let { canvas.pageBoardId }   // (looking for the page settles which board it is)
             override fun passToPage(event: android.view.MotionEvent): Boolean {
                 val from = IntArray(2).also { boardOverlay.getLocationOnScreen(it) }
                 val to = IntArray(2).also { canvas.getLocationOnScreen(it) }

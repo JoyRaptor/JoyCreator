@@ -72,6 +72,13 @@ class BoardChromeLayoutTest {
         val l=BoardChromeLayout.layout(fills)
         assertEquals(listOf("clip-outline"),l.elements.map { it.id });assertTrue(l.controls.none { it.id=="kind" })
     }
+    /** The owner wants nothing extra on the canvas: the page's own icon stays where it was, or away, as before. */
+    @Test fun thePagesOwnIconNeverStepsAside(){
+        val page=input(BoardKind.CANVAS).copy(page=true)
+        assertNull(tab(page.copy(covers=listOf(strip))))
+        assertEquals(tab(page),tab(page.copy(others=listOf(BoardChromeLayout.Rect(0f,0f,90f,300f)))))
+        assertEquals(73f,tab(page)!!.cx)
+    }
     @Test fun aRestingIconStepsNeitherOntoAnotherBoardNorOntoItsIcon(){
         for(gap in listOf(4f,30f,50f,60f)) {
             val next=BoardChromeLayout.Rect(b.right+gap,b.top,b.right+gap+150f,b.bottom)

@@ -6874,6 +6874,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         resolvableCache.clear();
         unreadableSources.clear();   // a file put back in place is read again
         Timeline tl = project.getTimeline();
+        final java.util.List<Clip> had = new java.util.ArrayList<>(tl.getClips());
         int sameFile = 0;
 
         if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
@@ -6969,6 +6970,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
         syncTimelineOverlays();
+        refreshTotalTimeDisplay();   // the file found may be shorter, a sound or a small film past the film's end too
+        if (editorTimeline.getPlayheadPositionMs() > totalEffectiveMs()) restAtFilmsEnd();
+        // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
+        // Compared by the object: Clip has no equals of its own.
+        if (!had.equals(tl.getClips())) playerAnew();
 
         // Continue relinking if more are missing
         if (countMissingMedia() > 0 && relinkCatalogSheet != null) {
@@ -6996,16 +7002,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
             relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
             if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
-            int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
-            if (at >= 0) {   // the player still held the stand-ins of the lost pieces; the playhead and what is selected stay
-                boolean none = selectedClipIndex < 0;
-                commitClipSpeedToGaplessEngine(tl.getClip(at));
-                if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
-                if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
-            }
             syncTimelineOverlays();
             saveProjectNow();
         }, null);
+    }
+
+    /** A file was replaced, and the player still holds the stand-ins of the lost clips (STU-relinkplays). The playhead and what is selected stay. */
+    private void playerAnew() {
+        Timeline tl = project.getTimeline();
+        int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
+        if (at < 0) return;
+        boolean none = selectedClipIndex < 0;
+        commitClipSpeedToGaplessEngine(tl.getClip(at));
+        if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
+        if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
     }
 
     /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */
@@ -9956,7 +9966,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
-            if (playerManager != null && playerManager.isLentForExport()) { sayPreviewRests(); return; }
+            if (previewRests) { sayPreviewRests(); return; }
             if (recordingVoice() && !voiceRollsFilm) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
@@ -13901,6 +13911,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (exportProgressStripe != null) exportProgressStripe.setProgress(0f);
         if (playerManager == null || recordingVoice()) return;
         if (btnPlayPause != null && (puppetTransportRolling() || markerPlaybackRequested)) btnPlayPause.performClick();
+        previewRests = true;
         playerManager.lendForExport();
         if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
@@ -13909,20 +13920,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.postDelayed(previewAfterRest, 20_000L);   // no progress ever comes: back all the same
     }
 
+    /** Between the encoder's stop and the second try's first progress. */
+    private boolean previewRests;
     private final Runnable previewAfterRest = this::previewBackAfterRest;
 
     private void sayPreviewRests() { JoyToast.warn(this, R.string.studio_export_once_more_preview, Toast.LENGTH_LONG).show(); }
 
     private void previewBackAfterRest() {
-        if (playerManager == null || !playerManager.isLentForExport()) return;
+        if (!previewRests) return;
+        previewRests = false;
         playheadHandler.removeCallbacks(previewAfterRest);
-        // Under the export screen it stays let go until that closes; in the back the return to the app builds it, as ever
-        boolean here = !previewReleasedForExport && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
-        playerManager.takeBackFromExport(here);
-        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
-        if (!here) return;
+        if (previewReleasedForExport || !givePreviewBack()) return;   // under the export screen it stays let go until that closes
         seekForTheEditor(editorTimeline.getPlayheadPositionMs());   // where a drag left it meanwhile
-        syncTimelineOverlays();
     }
 
     /**
@@ -18397,7 +18406,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void prepareMemoryForExport() {
         if (editorTimeline != null) editorTimeline.releaseThumbnailMemory();
-        if (playerManager != null) playerManager.releaseForExport();
+        if (playerManager != null) playerManager.lendForExport();   // STU-exportback: kept so when the person leaves the app and comes back
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(true);
         if (angleStrip != null) angleStrip.release();
         previewReleasedForExport = true;
         System.gc();
@@ -18413,9 +18423,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void reacquirePreviewIfReleased() {
         if (previewReleasedForExport && playerManager != null) {
-            playerManager.reacquireAfterExport();
             previewReleasedForExport = false;
+            if (!previewRests) givePreviewBack();   // else when the rest is over
         }
+    }
+
+    /** With the app in the back nothing is built: the return to it does that, at the playhead, as ever. */
+    private boolean givePreviewBack() {
+        boolean here = getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED);
+        playerManager.takeBackFromExport(here);
+        if (overlayVideoLayer != null) overlayVideoLayer.lendForExport(false);
+        if (here) syncTimelineOverlays();   // the films above it too
+        return here;
     }
 
     /**
@@ -20085,13 +20104,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (boundAudioCaption != null) {
             bindAudioCaptionData(boundAudioCaption);
         }
-        // S6: transcript strikes — recompute skip-list and refresh the rail so undo/redo
-        // of a strike set is visible immediately. syncRemovedSpansFromTranscript also
-        // refreshes lastTranscriptStrikesSnapshot, so the next strike has a correct before.
+        // Every step brings its own strikes and cuts back (TranscriptStrikesAction; a saved copy holds both): nothing is worked
+        // out again here. What was struck now is what the next strike starts from.
         if (currentTranscript != null) {
-            syncRemovedSpansFromTranscript();
+            lastTranscriptStrikesSnapshot = captureTranscriptStrikes();
             if (transcriptView != null) transcriptView.invalidate();
         }
+        if (soundDesk != null) soundDesk.wordsChanged();
+        editorTimeline.invalidate();
         refreshPreviewSurfaceAfterUndoRedo();
     }
 
@@ -49376,6 +49396,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : captureTranscriptStrikes();
                 // Live, non-destructive: update the clip's skip-list so preview
                 // skips it and the timeline shows it immediately.
+                java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
                 syncRemovedSpansAsEdit();
                 java.util.List<Boolean> after = captureTranscriptStrikes();
                 boolean changed = false;
@@ -49384,7 +49405,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (changed || before.size() != after.size()) {
                     if (undoManager != null && currentTranscript != null) {
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                                currentTranscript, before, after));
+                                currentTranscript, before, after, project.getTimeline(), transcriptClipId, cuts));
                     }
                     lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
                 }
@@ -55515,6 +55536,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void strikeWords(@NonNull com.fadcam.ui.faditor.transcript.Transcript of, @NonNull List<Integer> which) {
         if (of != currentTranscript) return;   // another sound's words were opened meanwhile
         java.util.List<Boolean> before = captureTranscriptStrikes();
+        java.util.List<long[]> cuts = com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction.cutsOf(project.getTimeline(), transcriptClipId);
         for (int i : which) of.setStruck(i, true);
         if (transcriptView != null) transcriptView.invalidate();
         syncRemovedSpansAsEdit();
@@ -55522,7 +55544,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!before.equals(after)) {
             if (undoManager != null) {
                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                        of, before, after));
+                        of, before, after, project.getTimeline(), transcriptClipId, cuts));
             }
             lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
         }
@@ -55532,9 +55554,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * STU-8 C-3: the person struck, unstruck or edited words: the cut spans change through the one edit bracket.
      * A struck word is a jump (STU-B3), so the clip keeps its length and no layer moves; the bracket's check confirms
-     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller. Undo and Redo
-     * call {@link #syncRemovedSpansFromTranscript} directly, outside any bracket: they restore every layer from its
-     * own record afterwards.
+     * it on every strike. The words' own undo step (TranscriptStrikesAction) is recorded by the caller.
      */
     private void syncRemovedSpansAsEdit() {
         if (project == null) { syncRemovedSpansFromTranscript(); return; }
@@ -55548,7 +55568,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void syncRemovedSpansFromTranscript() {
         if (currentTranscript == null) return;
-        Clip clip = getSelectedClip();
+        Clip clip = transcriptClipId == null ? null : findClipById(transcriptClipId);   // whose words these are, whatever is chosen
         com.fadcam.ui.faditor.model.AudioClip ac = null;
         boolean isAudio = false;
         if (clip != null && clip.getId().equals(transcriptClipId)) {
@@ -55562,39 +55582,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!isAudio) return;
         }
 
-        // Pad each struck word slightly: Vosk timestamps a word's onset a touch
-        // late, so without this the very start of the word ("the m of ma'am")
-        // leaks through. Clamped to the clip's trim.
-        long inMs = isAudio ? ac.getInPointMs() : clip.getInPointMs();
-        long outMs = isAudio ? ac.getOutPointMs() : clip.getOutPointMs();
-        List<long[]> raw = new ArrayList<>();
-        List<long[]> allWords = new ArrayList<>();
-        for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) {
-            // Only words fully inside this clip's trim window contribute cuts (defensive: once the
-            // transcript-windowing rework lands, a clip keeps the full source transcript). Mirrors
-            // the timeline's word filter. See tasks/PLAN_transcript_windowing.md.
-            if (w.startMs < inMs || w.endMs > outMs) continue;
-            long s = Math.max(inMs, w.startMs - 70);
-            long e = Math.min(outMs, w.endMs + 50);
-            allWords.add(new long[]{s, e});
-            if (w.struck) raw.add(new long[]{s, e});
-        }
-        java.util.Collections.sort(raw, (a, b) -> Long.compare(a[0], b[0]));
-
-        // Merge adjacent/overlapping struck spans into continuous regions.
-        List<long[]> merged = new ArrayList<>();
-        for (long[] s : raw) {
-            if (!merged.isEmpty() && s[0] <= merged.get(merged.size() - 1)[1] + 80) {
-                long[] last = merged.get(merged.size() - 1);
-                last[1] = Math.max(last[1], s[1]);
-            } else {
-                merged.add(new long[]{s[0], s[1]});
-            }
-        }
-        // STU-B3: keep the silence gaps cut with Clean; only the word half is rebuilt (one strike
-        // used to wipe every Clean cut on the clip).
-        merged = com.fadcam.ui.faditor.model.CutSpanMerge.rebuild(
-                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans(), merged, allWords);
+        // The one road for struck words, Joybot's too (STU-botstrike).
+        List<long[]> merged = com.fadcam.ui.faditor.transcript.WordCuts.of(currentTranscript,
+                isAudio ? ac.getInPointMs() : clip.getInPointMs(), isAudio ? ac.getOutPointMs() : clip.getOutPointMs(),
+                isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans());
         if (isAudio) ac.setRemovedSpans(merged); else clip.setRemovedSpans(merged);
         if (isAudio && soundDesk != null) soundDesk.wordsChanged();
         editorTimeline.invalidate();
@@ -55610,23 +55601,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (com.fadcam.ui.faditor.transcript.TranscriptWord w : currentTranscript.words) out.add(w.struck);
         }
         return out;
-    }
-
-    private void recordTranscriptStrikesIfChanged(@NonNull java.util.List<Boolean> before) {
-        if (currentTranscript == null) return;
-        java.util.List<Boolean> after = captureTranscriptStrikes();
-        if (before.size() != after.size()) {
-            // Size changed (words added/removed) — treat as distinct edit, still one undo step
-        }
-        boolean changed = false;
-        int n = Math.min(before.size(), after.size());
-        for (int i = 0; i < n; i++) if (!before.get(i).equals(after.get(i))) { changed = true; break; }
-        if (!changed && before.size() == after.size()) return;
-        if (undoManager != null) {
-            undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.TranscriptStrikesAction(
-                    currentTranscript, before, after));
-        }
-        lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
     }
 
     /**

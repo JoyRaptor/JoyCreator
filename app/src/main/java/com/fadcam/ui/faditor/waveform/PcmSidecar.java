@@ -71,8 +71,8 @@ public final class PcmSidecar {
 
     /** {@code 'P','S','C','1'} — guards against a truncated or foreign file. */
     private static final int MAGIC = 0x5044444F;
-    /** 2: songs once misread are baked again ({@link DecodedSound#onceMisread}); the others' copies are kept ({@link #bring}). */
-    private static final int VERSION = 2;
+    /** 3: holes in a film's sound are kept. 2: songs once misread are baked again ({@link DecodedSound#onceMisread}); the others' copies are kept ({@link #bring}). */
+    private static final int VERSION = 3;
     /** magic (4) + version (4). Frame count is derived from the file length, so it needs no field. */
     private static final int HEADER_BYTES = 8;
 
@@ -250,7 +250,7 @@ public final class PcmSidecar {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             if (mime == null) throw new IllegalStateException("no mime");
-            DecodedSound sound = new DecodedSound(fmt);
+            DecodedSound sound = new DecodedSound(fmt).inTime(context, decodeUri);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0L;
 
@@ -363,10 +363,14 @@ public final class PcmSidecar {
 
     /** The copy an earlier version made becomes this one's when it was read right; else it goes, to be made again. */
     private static void bring(@NonNull Context context, @NonNull Uri uri, @NonNull File out) {
-        File old = cacheFile(context, uri, VERSION - 1);
+        for (int v = VERSION - 1; v > 0; v--) bring(context, uri, out, v);
+    }
+
+    private static void bring(@NonNull Context context, @NonNull Uri uri, @NonNull File out, int version) {
+        File old = cacheFile(context, uri, version);
         if (!old.isFile()) return;
         try {
-            if (!out.isFile() && !DecodedSound.onceMisread(context, uri)) {
+            if (!out.isFile() && (version > 1 || !DecodedSound.onceMisread(context, uri)) && !DecodedSound.holed(context, uri)) {
                 try (RandomAccessFile r = new RandomAccessFile(old, "rw")) {
                     r.seek(4);
                     r.writeInt(VERSION);

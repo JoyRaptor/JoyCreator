@@ -36,7 +36,7 @@ public final class ExportHolesTest {
     static void check(boolean ok, String what) { System.out.println((ok ? "PASS  " : "FAIL  ") + what); if (ok) pass++; else fail++; }
 
     /** A film: its pieces' times (us) and, for each, the sample of the true sound it begins with. */
-    static final class Source {
+    static class Source {
         final String name;
         final List<Long> pts = new ArrayList<>();
         final List<Integer> from = new ArrayList<>();

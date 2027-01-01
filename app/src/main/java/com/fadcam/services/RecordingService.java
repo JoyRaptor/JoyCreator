@@ -51,7 +51,7 @@ public class RecordingService extends Service {
     /** A film closed sooner than this changes no words: they would only flicker. */
     private static final long WORDS_AFTER_MS = 500;
     /** The recorder waits just under a minute at most for its encoders and the storage; what the storage still has then gets another. */
-    private static final long CLOSES_AT_MOST_MS = 120_000;
+    static final long CLOSES_AT_MOST_MS = 120_000;
 
     /** A take asked for out of sight (Remote, another phone) waits this long for the film to be closed: later nobody expects it any more. */
     private static final long WAITS_AT_MOST_MS = 10_000;
@@ -62,7 +62,7 @@ public class RecordingService extends Service {
         FLog.w("RecordingService", "the film is not closed after two minutes: the service no longer waits for it");
         closed();
     };
-    private final Runnable tooLate = () -> dropNext(R.string.camera_resources_cooldown);
+    private final Runnable tooLate = () -> dropNext(R.string.record_refused_still_saving);
     @Nullable private CameraWork work;
     /** What is said while the last take's film is being closed; null when none is. Till then Android must not end the app. */
     @Nullable private volatile Notification closing;

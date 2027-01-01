@@ -7677,6 +7677,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
+        project.getTimeline().marks().set(markerState);
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
@@ -7740,6 +7741,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return false;
         }
         markerState = next; markerProjectId = project.getId();
+        project.getTimeline().marks().set(next);
         java.util.List<Long> offsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : next.sortedPoints()) offsets.add(p.timeMs);
         project.setBookmarksMs(offsets);
@@ -9281,50 +9283,113 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * project does too, and everything after it follows. {@link #correctDurationFromPlayer} sees only the first clip played.
      */
     private void holdClipsToTheirFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p) {
-        final java.util.Map<Uri, Long> films = new java.util.LinkedHashMap<>();
+        final java.util.Map<Uri, Long> said = new java.util.LinkedHashMap<>();   // the longest a clip says its film is
         final Timeline tl = p.getTimeline();
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
-            if (!c.isImageClip() && !c.isGeneratedSlide() && c.getSourceUri() != null) films.put(c.getSourceUri(), 0L);
+            if (!c.isImageClip() && !c.isGeneratedSlide() && c.getSourceUri() != null) said.merge(c.getSourceUri(), c.getSourceDurationMs(), Math::max);
         }
-        if (films.isEmpty()) return;
+        if (said.isEmpty()) return;
+        openingFilmsRead = true;
         new Thread(() -> {
-            for (java.util.Map.Entry<Uri, Long> film : films.entrySet()) {
+            java.util.Map<Uri, Long> films = new java.util.HashMap<>();
+            for (java.util.Map.Entry<Uri, Long> film : said.entrySet()) {
                 try {
-                    film.setValue(cc.joycreator.film.RealFilmLength.of(
-                            getApplicationContext(), resolveToFile(film.getKey()), film.getKey()));
+                    long since = android.os.SystemClock.elapsedRealtime();
+                    File file = resolveToFile(film.getKey());
+                    long is = cc.joycreator.film.RealFilmLength.of(getApplicationContext(), file, film.getKey());
+                    if (is <= 0 || film.getValue() - is <= 500) continue;
+                    films.put(film.getKey(), cc.joycreator.film.SureFilmLength.of(getApplicationContext(), file, film.getKey(), is, since));
                 } catch (Exception e) {
                     FLog.w(TAG, "length of a film not read", e);
                 }
             }
-            runOnUiThread(() -> shortenToFilms(p, films));
+            shortenSoon(p, films);
+            runOnUiThread(() -> openingFilmsRead = false);
         }, "film-lengths").start();
     }
 
+    /** The opening's own check of every film is not done yet: it cuts them all in one go, so nothing else does meanwhile. */
+    private boolean openingFilmsRead;
+    /** Films whose clips were cut in this visit: after Undo they stay as they are. */
+    private final java.util.Set<Uri> filmsCutTo = new java.util.HashSet<>();
+
+    /** Not on main. The project's file is kept as it is first: without that copy nothing is cut. */
+    private void shortenSoon(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
+        films.values().removeIf(ms -> ms <= 0);
+        if (films.isEmpty()) return;
+        File dir = projectStorage.projectDir(p.getId());
+        File copy = com.fadcam.ui.faditor.project.DiskStamp.keepCopy(dir, new File(dir, ProjectStorage.PROJECT_FILE),
+                com.fadcam.ui.faditor.project.DiskStamp.REPLACED_PREFIX, 5);
+        if (copy == null) FLog.w(TAG, "No copy of the project could be kept: nothing is cut");
+        else runOnUiThread(() -> shortenToFilms(p, films));
+    }
+
+    /** The clips that run past the end of their films end where the films do: one Undo, told in one line. */
     private void shortenToFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
         if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
         final Timeline tl = p.getTimeline();
         final java.util.List<Clip> shorter = new java.util.ArrayList<>();
+        final StringBuilder which = new StringBuilder();
+        int cut = 0;
+        long less = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
-            Long film = c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null ? null : films.get(c.getSourceUri());
+            Long film = c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null || filmsCutTo.contains(c.getSourceUri())
+                    ? null : films.get(c.getSourceUri());
             // Half a second passes, as in correctDurationFromPlayer; a clip that starts past the film's end has nothing to end at.
-            if (film != null && film > c.getInPointMs() && c.getSourceDurationMs() - film > 500) shorter.add(c);
+            if (film == null || film <= c.getInPointMs() || c.getSourceDurationMs() - film <= 500) continue;
+            shorter.add(c);
+            if (c.getOutPointMs() <= film) continue;
+            which.append(cut++ == 0 ? "" : ", ").append(i + 1);
+            less += tl.getClipSpanMs(i);
         }
         if (shorter.isEmpty()) return;
-        boolean moved = false;
-        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
-        for (Clip c : shorter) {
-            long film = films.get(c.getSourceUri());
-            FLog.w(TAG, "The film is shorter than the project says: " + film + " ms, not " + c.getSourceDurationMs());
-            if (c.getOutPointMs() > film) {
-                c.setOutPointMs(film);
-                moved = true;
-            }
-            c.setSourceDurationMs(film);
+        final long[][] was = new long[shorter.size()][];
+        for (int i = 0; i < was.length; i++) {
+            Clip c = shorter.get(i);
+            was[i] = new long[]{c.getSourceDurationMs(), c.getOutPointMs()};
+            FLog.w(TAG, "The film is shorter than the project says: " + films.get(c.getSourceUri()) + " ms, not " + was[i][0]);
         }
+        final Runnable end = () -> {
+            for (Clip c : shorter) {
+                long film = films.get(c.getSourceUri());
+                c.setOutPointMs(Math.min(c.getOutPointMs(), film));
+                c.setSourceDurationMs(film);
+            }
+        };
+        if (cut == 0) {      // nothing seen changes: only how far these clips can be pulled out
+            end.run();
+            return;
+        }
+        for (Clip c : shorter) filmsCutTo.add(c.getSourceUri());
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+        end.run();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_film_end_undo), end, () -> {
+            for (int i = 0; i < was.length; i++) {
+                shorter.get(i).setSourceDurationMs(was[i][0]);       // first: an end is never past its film
+                shorter.get(i).setOutPointMs(was[i][1]);
+            }
+        }));
         endStructuralEdit(anchorsBefore, "durationCorrection");
-        if (moved) rippleAnswerHost().applyLayerTimes(() -> { });   // the player and the save follow
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            int at = shorter.indexOf(tl.getClip(i));
+            if (at >= 0 && was[at][1] > films.get(shorter.get(at).getSourceUri())) less -= tl.getClipSpanMs(i);
+        }
+        showLayerTimes(() -> { });
+        tellFilmEnd(cut, which.toString(), less, 0);
+    }
+
+    /** After the opening's cover: a line under it is never seen. */
+    private void tellFilmEnd(int clips, @NonNull String which, long lessMs, int tries) {
+        if (isFinishing() || isDestroyed() || editorTimeline == null) return;
+        if (openingOverlayPending && tries < 30) {
+            editorTimeline.postDelayed(() -> tellFilmEnd(clips, which, lessMs, tries + 1), 1000L);
+            return;
+        }
+        String less = lessMs < 1000 ? getString(R.string.studio_film_end_little) : cutShortLength(lessMs);
+        FLog.i(TAG, "FILM END: told, after " + tries + " s: clips " + which + ", " + lessMs + " ms");
+        JoyToast.warn(this, getString(clips == 1 ? R.string.studio_film_end_one : R.string.studio_film_end_many, which, less), Toast.LENGTH_LONG).show();
     }
 
     /** "15 s", "1 min 5 s". */
@@ -9420,19 +9485,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @NonNull @Override public UndoManager undo() { return undoManager; }
             @Override public void applyLayerTimes(@NonNull Runnable change) {
                 if (project == null) return;
-                // The same refresh a history step gets: layers moved in time, sound lanes included.
-                captureAudioStateForUndoRefresh();
-                java.util.List<String> idsBefore = masterClipIds();
-                change.run();
-                project.getTimeline().resyncAttachedVisualizers();
-                // A layer moved past the clips (or back) adds or removes the automatic black clip under it: settle
-                // that first, then tell the refresh the clip list changed so the player is rebuilt (else it showed black).
-                syncTimelineOverlays();
-                clipMembershipChanged = !idsBefore.equals(masterClipIds());
-                refreshEditorAfterUndoRedo();
+                showLayerTimes(change);
                 saveProjectNow();
             }
         };
+    }
+
+    /** The same refresh a history step gets: layers moved in time, sound lanes included. */
+    private void showLayerTimes(@NonNull Runnable change) {
+        captureAudioStateForUndoRefresh();
+        java.util.List<String> idsBefore = masterClipIds();
+        change.run();
+        project.getTimeline().resyncAttachedVisualizers();
+        // A layer moved past the clips (or back) adds or removes the automatic black clip under it: settle
+        // that first, then tell the refresh the clip list changed so the player is rebuilt (else it showed black).
+        syncTimelineOverlays();
+        clipMembershipChanged = !idsBefore.equals(masterClipIds());
+        refreshEditorAfterUndoRedo();
     }
 
     @Nullable
@@ -9478,6 +9547,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.d(TAG, "ANCHOR[" + where + "] moved=" + r.movedOverlayIds.size()
                     + " orphaned=" + r.orphanedOverlayIds.size());
         }
+        if (com.fadcam.ui.faditor.model.EditBracket.putsBack(where)) tl.marks().quietly();   // their record puts them back next
+        else keepMarksWithFilm();
         assertAnchorsConsistent(where);
         // STU-8 C-3: the outermost edit closed; check the invariants against the timing it opened with.
         if (outermost && editBracketBefore != null) {
@@ -14250,38 +14321,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clip == null) return;
         if (clip.isImageClip()) return;
         // Only a clearly SHORTER one counts: for the phone's own recordings the player may read a minute for four seconds,
-        // where the length the project has was measured.
-        if (clip.getSourceDurationMs() - found > 500) {
-            FLog.w(TAG, "The film is shorter than the project says: " + found + " ms, not " + clip.getSourceDurationMs());
-            long oldIn = clip.getInPointMs();
-            long oldOut = clip.getOutPointMs();
-
-            clip.setSourceDurationMs(found);
-            // CLAMP trim points to the real duration instead of resetting to 0.
-            // Resetting to 0 destroyed the user's trim, causing "play goes to start"
-            // on relinked clips whose stored duration came from a remuxed file.
-            long newIn = Math.min(oldIn, found - 1);
-            long newOut = Math.min(oldOut, found);
-            if (newOut <= newIn) { newIn = 0; newOut = found; }
-            // Bracketed: this SHORTENS the clip, so it moves every later clip's start and
-            // everything riding on them. It is the only length change in the app the user did not
-            // ask for — it fires by itself when ExoPlayer disagrees with the stored duration, which
-            // is routine for fragmented MP4 — and it was the one place a silent desync could appear
-            // with no edit having been made at all.
-            java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
-            clip.setInPointMs(newIn);
-            clip.setOutPointMs(newOut);
-            endStructuralEdit(anchorsBefore, "durationCorrection");
-
-            // The playhead and the player stay where they are.
-            refreshTotalTimeDisplay();
-            // setTrimFromClip writes the SELECTED block (in, out and speed): only from the selected clip itself, else
-            // every block is re-read from the timeline (writing another clip into it gave B A's speed, STU-5a).
-            if (clip == getSelectedClip()) editorTimeline.setTrimFromClip(clip);
-            else editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
-            // Update BOTH trim bounds silently so seeks use the corrected values.
-            playerManager.updateTrimBoundsSilently(newIn, newOut);
-        }
+        // where the length the project has was measured. And only when a second reader says the same (CAP-lengthlie).
+        Uri film = clip.getSourceUri();
+        if (clip.getSourceDurationMs() - found <= 500 || film == null || openingFilmsRead || filmsCutTo.contains(film)) return;
+        final com.fadcam.ui.faditor.model.FaditorProject p = project;
+        final long since = android.os.SystemClock.elapsedRealtime();
+        new Thread(() -> {
+            java.util.Map<Uri, Long> films = new java.util.HashMap<>();
+            films.put(film, cc.joycreator.film.SureFilmLength.of(getApplicationContext(), resolveToFile(film), film, found, since));
+            shortenSoon(p, films);
+        }, "film-length").start();
     }
 
     private void updatePlayPauseButton(boolean isPlaying) {
@@ -20073,7 +20122,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Guard for {@link #resolveSequenceOpenEnds()}, which re-enters through this method. */
     private boolean resolvingOpenEnds;
 
+    /** Marks are saved that went with a film edit which is not: the film follows once the edit is done, not after the clock's 3 s. */
+    private boolean filmOwedToMarks;
+
+    /** STU-regioncut: an edit, an Undo or a Redo took bookmarks and regions along with their film: they are saved and shown. */
+    private void keepMarksWithFilm() {
+        com.fadcam.ui.faditor.model.FilmMarks marks = project.getTimeline().marks();
+        if (project.getTimeline().hasOpenStructural() || marks.state() != markerState || !marks.changed()) return;
+        boolean gone = marks.noteGone();
+        marks.set(markerState);   // (should the save fail, it says so once)
+        if (project.isLoadedFromNewerVersion() || loadSkipDialogPending) {   // the film as cut is not saved: nor are they
+            if (editorTimeline != null) editorTimeline.setMarkerWorkspace(markerState);
+            if (markerPopup != null) markerPopup.refresh();
+            refreshRegionChip();
+        } else {
+            applyMarkerState(markerState);
+            if (!filmOwedToMarks) autoSaveHandler.post(() -> { if (filmOwedToMarks) autoSaveRunnable.run(); });
+            filmOwedToMarks = true;
+        }
+        if (gone) com.fadcam.ui.faditor.tools.RegionsGone.say(this, marks);
+    }
+
     private void syncTimelineOverlays() {
+        if (project != null) keepMarksWithFilm();
         if (editorTimeline != null && project != null) {
             Timeline tl = project.getTimeline();
             // Every edit funnels through here, deletes and undos included: followers re-find
@@ -56776,6 +56847,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!forceUndoHistory && project != null) requestGlPreviewResync();
         swingOnIntoAddedTime();
         if (project != null && projectStorage != null) {
+            filmOwedToMarks = false;
             autoSaveHandler.removeCallbacks(autoSaveRunnable);
             // Load-failure SHAPE fix: while the "some parts couldn't be loaded" dialog is
             // unresolved, refuse to save — a save here would rotate the current file into

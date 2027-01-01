@@ -156,6 +156,44 @@ public class JoyBrushWalkMaskSelectTest extends JoyBrushWalkHand {
             same(page[0], page("13-reopened"), 6, "without the mask it is opened again whole");
             check(saved() <= 18, "and an older app can open it again");
         });
+        step("a mask taken back, and the brush is on the layer again", () -> {
+            onLayer(1);
+            loop(.34, .36, .64, .54);
+            option("=Add mask");
+            layers(false);
+            undo();
+            letGo();
+            brush();
+            colour(SUN);
+            band(.2, .6, .45, .6);
+            page("13-brush");
+            is(at("13-brush", .3, .6)[0], SUN, 8, "a stroke after Undo is paint, not mask");
+            undo();
+            same(page[0], page("13-brush-undone"), 6, "and one Undo takes it away");
+        });
+        step("merged with the layer below", () -> {
+            onLayer(1);
+            loop(.34, .36, .64, .54);
+            option("=Add mask");
+            layers(false);
+            onLayer(2);
+            option("=Clip to layer below");                                                 // (a layer with one clipped to it is not merged)
+            layers(false);
+            int[] before = page("14-unclipped");
+            onLayer(1);
+            option("=Merge down");
+            boolean asks = Emu.find("This would change your picture", 3000) != null;
+            shot("14-merge");
+            check(!asks, "it does not say that the picture would change");
+            if (asks) { Emu.clickText("=Merge anyway", 5000); Emu.sleep(4000); }
+            layers(false);
+            check(names().size() == 2, "there is one layer less: " + names());
+            same(before, page("14-merged"), 6, "the picture is the same");
+            undo(); undo(); undo();
+            check(names().size() == 3, "Undo brings the layer back: " + names());
+            letGo();
+            same(page[0], page("14-undone"), 6, "and, three times, the layer without its mask");
+        });
         step("masked anew and flattened", () -> {
             onLayer(1);
             loop(.34, .36, .64, .54);

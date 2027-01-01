@@ -1300,7 +1300,7 @@ object JbArchive {
     } catch (_: Exception) { false } catch (_: OutOfMemoryError) { false }
 
     private fun saysNewer(document: ByteArray): Boolean =
-        (DocJson.fileVersion(document.toString(Charsets.UTF_8)) ?: 0) > cc.joycreator.joybrush.core.doc.DOC_VERSION
+        (DocJson.fileVersion(document.toString(Charsets.UTF_8)) ?: 0) > cc.joycreator.joybrush.core.doc.NEWEST_DOC_VERSION
 
     /** Reads a `.joybrush` off disk. The file is closed before this returns. */
     fun open(file: File, legacyBrushes: ((String) -> BrushPreset?)? = null): JbContents =

@@ -58,6 +58,18 @@ class MaskHidesFileTest {
         assertTrue(flat.layers.none { it.maskHides || it.hasMask }, flat.toString())
     }
 
+    /** This app's own 19 is not "from a newer app": it opens, by itself and when a save of it was cut short before its last move. */
+    @Test fun itsOwnNewestIsNotNewer() = inDirectory { dir ->
+        val file = File(dir, "hen.joybrush")
+        JbArchive.save(file, drawing(hides = true))
+        assertEquals(19, versionOf(file))
+        assertFalse(JbArchive.isNewer(file))
+        assertFalse(JbArchive.isNewer(file.inputStream()))
+        assertNotNull(DrawingHistory.readWorking(file)).let { assertEquals(19, it.contents.doc.version); assertFalse(it.recoveredBackup); DeferredMedia.release(it.contents) }
+        assertTrue(file.renameTo(File(dir, "hen.joybrush.tmp")))
+        assertNotNull(DrawingHistory.readWorking(file)).let { assertEquals(19, it.contents.doc.version); DeferredMedia.release(it.contents) }
+    }
+
     /** What an app does with a file newer than it reads: says so, and leaves it as it lies. */
     @Test fun aNewerFileIsRefusedInWordsAndLeftAlone() = inDirectory { dir ->
         val file = File(dir, "hen.joybrush")

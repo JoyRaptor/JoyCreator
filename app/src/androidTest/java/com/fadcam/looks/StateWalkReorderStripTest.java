@@ -215,7 +215,8 @@ public final class StateWalkReorderStripTest {
                 h.look.shot("dragged");
                 drawerStays(h);
                 h.look.info("drag, drawer open: " + told(n) + "; " + cost(h));
-                if (n[1] > n[4] + 1) throw new AssertionError("the drawer was written " + n[1] + " times while the finger was down, over " + n[4] + " changes of clip");
+                // It goes with the tool row, which the app writes as clips change. The changes counted here are only those a step of the finger met.
+                if (n[1] > n[2] || n[1] * 10 > n[0]) throw new AssertionError("the drawer was written " + n[1] + " times while the finger was down, the tool row " + n[2] + " times, over " + n[0] + " places");
             });
             h.end();
         }
@@ -224,7 +225,7 @@ public final class StateWalkReorderStripTest {
     /** {places the playhead was seen at, drawer written and tool tiles written while the finger was down, both after the lift} and the changes of clip. */
     private static int[] drag(StateWalkMaskHand h, StateWalkFilmHand f, long cut) {
         h.playhead(cut);
-       android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
+        android.widget.TextView drawer = h.a.findViewById(R.id.move_position_timestamp), tile = h.a.findViewById(R.id.tool_speed_label);
         int[] now = {0, 0};
         android.text.TextWatcher[] w = {counts(now, 0), counts(now, 1)};
         Look.main(() -> { drawer.addTextChangedListener(w[0]); tile.addTextChangedListener(w[1]); });

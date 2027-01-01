@@ -99,10 +99,12 @@ public final class StateWalkGifRelinkTest {
             for (int i = 0; i < 60 && lost.equals(t.getClip(3).getSourceUri()); i++) Look.sleep(500);
             Look.sleep(3000);
             h.look.shot("replaced");
-            View[] catalog = {null};   // it comes back with what is found now
-            Look.main(() -> catalog[0] = Look.first(v -> Look.says(v, "Done", true)));
-            if (catalog[0] != null) h.look.tap(catalog[0]);
-            Look.sleep(1500);
+            for (String card : new String[]{"Done", "Later"}) {   // the catalog comes back with what is found now, then an offer to gather the files
+                View[] on = {null};
+                Look.main(() -> on[0] = Look.first(v -> Look.says(v, card, true)));
+                if (on[0] != null) h.look.tap(on[0]);
+                Look.sleep(1500);
+            }
             for (int i = 1; i <= 3; i++) {
                 int piece = i;
                 h.look.step("piece-" + i, () -> {

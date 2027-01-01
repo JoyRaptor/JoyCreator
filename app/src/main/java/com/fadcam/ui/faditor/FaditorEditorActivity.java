@@ -9312,8 +9312,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private boolean openingFilmsRead;
     /** Films whose clips were cut in this visit: after Undo they stay as they are. */
     private final java.util.Set<Uri> filmsCutTo = new java.util.HashSet<>();
-    /** While such a cut is shown: it asks for no save. One asked for before it still comes. */
-    private boolean endsAtFilms;
 
     /** Not on main. The project's file is kept as it is first: without that copy nothing is cut. */
     private void shortenSoon(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
@@ -9326,7 +9324,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         else runOnUiThread(() -> shortenToFilms(p, films));
     }
 
-    /** The clips that run past the end of their films end where the films do: one Undo, told in one line, and not saved by this. */
+    /** The clips that run past the end of their films end where the films do: one Undo, told in one line. */
     private void shortenToFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, @NonNull java.util.Map<Uri, Long> films) {
         if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
         final Timeline tl = p.getTimeline();
@@ -9377,7 +9375,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             int at = shorter.indexOf(tl.getClip(i));
             if (at >= 0 && was[at][1] > films.get(shorter.get(at).getSourceUri())) less -= tl.getClipSpanMs(i);
         }
-        showUnsaved(() -> { });
+        showLayerTimes(() -> { });
         tellFilmEnd(cut, which.toString(), less, 0);
     }
 
@@ -9490,16 +9488,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 saveProjectNow();
             }
         };
-    }
-
-    /** {@link #showLayerTimes}, without the save it asks for when the black under a longer sound is fitted again. */
-    private void showUnsaved(@NonNull Runnable change) {
-        endsAtFilms = true;
-        try {
-            showLayerTimes(change);
-        } finally {
-            endsAtFilms = false;    // left on, nothing would be saved by itself any more
-        }
     }
 
     /** The same refresh a history step gets: layers moved in time, sound lanes included. */
@@ -56819,10 +56807,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // kept the old frame until the playhead moved. One redraw per frame at most, the same work one frame of
         // playback does (see requestGlPreviewResync, and EditPulse for why it cannot loop).
         requestGlPreviewResync();
-        if (!endsAtFilms) {
-            autoSaveHandler.removeCallbacks(autoSaveRunnable);
-            autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
-        }
+        autoSaveHandler.removeCallbacks(autoSaveRunnable);
+        autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
         // Avatar slice 2b: a "Keep as driver" video that was just moved or trimmed is read again (cheap when none is)
         autoSaveHandler.removeCallbacks(actingDriverCheck);
         autoSaveHandler.postDelayed(actingDriverCheck, 400);

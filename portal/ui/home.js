@@ -457,7 +457,10 @@ const HandKeys = (() => {
     touch: true, bin: 'Recently deleted', cmd: far, on: (n, f) => portal.on(n, f), redraw() { root.PortalFiles = files && files.known; draw(); }, stops: id => paint.stops(!id || id === 'here' ? real.data.me : (mineOf(id) || {}).color),
     name: id => !id || id === 'here' ? hand() === 'tablet' ? 'Tablet' : 'Phone' : (mineOf(id) || { name: 'that device' }).name, others: () => state.devices.length > 0,
     devices: () => [{ id: 'here', name: hand() === 'tablet' ? 'Tablet' : 'Phone', kind: 'phone', state: 'online', mine: true, wall: state.walls.me }].concat(state.devices.map(d => ({ id: d.id, name: d.name, kind: d.kind, state: d.state, mine: d.mine, wall: state.walls[d.id] }))),
-    alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false, out() {}, drag() {},
+    alone: () => true, keepsNone: () => state.devices.length > 0 && !!keep && keep.known() && !(keep.data.folders.length + keep.data.offers.length), holds: () => {}, received: () => false,
+    // For the row of folders: what is kept the same with other devices, and whether Android lets the page see everything already.
+    kept: () => !keep || !keep.known() ? [] : [...keep.data.folders.map(f => { const [words, n] = root.PortalFolders.say(f, state.devices, keep.data.versions); return { fo: 'open', id: f.id, name: f.name, path: f.path, n, still: !!f.paused, words }; }), ...keep.data.offers.map(o => ({ fo: 'offer', id: o.id, name: o.name, n: 1, words: 'Take it?' }))],
+    sees: () => !!(state.access && state.access.allowed), mapped: () => !!(keep && keep.data.map && keep.data.map.folders && keep.data.map.folders.length), out() {}, drag() {},
     send: (id, paths) => ask('send_files', { to: id, paths }).then(r => r && r.job), get: (id, paths, l) => names_(id, paths, l).then(p => ask('fetch', { from: id, paths: p })).then(r => r && r.job), flying: () => rides(),
     addPlace: () => ask('app_pick_place').then(() => true, e => { fail(e); return false; }), shaped: q => { if (shell) for (const k of ['wide', 'find', 'look']) shell.classList.toggle(k, !!q[k]); },
     // The wall goes on in the drawer: the very picture that is behind the page now.
@@ -503,7 +506,7 @@ const HandKeys = (() => {
     if (name === 'files_preview') return { form: 'none' };
     throw new Error('That device cannot do that yet.');
   }
-  let shell = null, above = '';
+  let shell = null, above = '', shelf = '';
   const onFiles = () => state.view === 'files' && !!files && files.known;
   // Whether Android lets Joy Portal see the phone's files at all. Asked again each time he comes back: he may have changed it there.
   const access = more => ask('app_files_access', more || {}).then(a => { const had = state.access && state.access.allowed; state.access = a && 'allowed' in a ? a : null; if (files && a && a.allowed && had === false) return files.again(); draw(); }, () => { state.access = null; });
@@ -520,7 +523,8 @@ const HandKeys = (() => {
     if (files.air) return;                                  // nothing changes under his hand; it is drawn when he has put it down
     files.mount(shell.querySelector('.fxs')); files.devs(); files.wire(); rides();
     const first = files.at === 'here' && !files.path && files.q == null && !files.look;
-    const html = notes(state) + (files.at === 'here' && state.access && !state.access.allowed && state.access.askable ? '<div class="fx-ask"><p>Android keeps your files hidden until you allow Joy Portal to see them.</p><button type="button" class="fx-go" data-act="seefiles">Show my files</button></div>' : '') + (first ? (keep && keep.known() && keep.data.folders.length + keep.data.offers.length ? `<div class="omni">${keep.html(null)}</div>` : '') + transfers(state) : '');
+    const html = notes(state) + (files.at === 'here' && state.access && !state.access.allowed && state.access.askable ? '<div class="fx-ask"><p>Android keeps your files hidden until you allow Joy Portal to see them.</p><button type="button" class="fx-go" data-act="seefiles">Show my files</button></div>' : '') + (first ? transfers(state) : '');
+    const row = first ? JSON.stringify([files.host.kept(), files.host.sees(), files.host.mapped()]) : ''; if (first && row !== shelf) { shelf = row; files.piles(); }
     if (html !== above) { above = html; files.$above.innerHTML = html; requestAnimationFrame(dress); }
   }
 

@@ -81,6 +81,9 @@
     move: ['Move', 'Carrying moves it now. It leaves where it was.', '<path d="M5.500 3h7A2.500 2.500 0 0 1 15 5.500V9H10.500a3 3 0 0 0 0 6H15v3.500a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 3 18.500v-13A2.500 2.500 0 0 1 5.500 3Z" fill="currentColor"/><path d="M10.500 12H21M17.500 8.300 21.200 12l-3.700 3.700" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round"/>'],
   };
   const I = {
+    same: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 11a7.700 7.700 0 0 1 13.300-4.300L20 9M20 4v5h-5M19.500 13a7.700 7.700 0 0 1-13.300 4.300L4 15M4 20v-5h5"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></svg>',
+    map: '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" aria-hidden="true"><path d="M5.500 6C12 6 12 18 18.500 18M5.500 6h13M5.500 18C9 18 10 15 11 13"/><circle cx="4" cy="6" r="1.500"/><circle cx="4" cy="18" r="1.500"/><circle cx="20" cy="6" r="1.500"/><circle cx="20" cy="18" r="1.500"/></svg>',
     undo: line('M8.200 4.500 3.800 9l4.400 4.500M4.300 9h9.400a5.700 5.700 0 0 1 0 11.400H9.500', 2.1),
     back: line('M14.500 5 7.500 12l7 7', 2.2), next: line('M9.500 5l7 7-7 7', 2.2), find: line('M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.400 15.400 20.500 20.500', 2.1), x: line('M6 6l12 12M18 6 6 18', 2),
     trash: line('M4 6.500h16M9 6.300V4.200h6v2.100M6.200 6.500l1 13.300h9.600l1-13.300M10 10.500v5.500M14 10.500v5.500'), pen: line('M4 20l1.200-4.600L16.500 4.100l3.400 3.400L8.600 18.800zM14 6.600l3.400 3.400'),
@@ -222,16 +225,24 @@
     }
     // Folders wear what is newest in them.
     piles() {
-      const box = this.$piles, show = this.q == null, was = new Map([...box.children].filter(b => b.dataset.pile).map(b => [b.dataset.pile, b])); box.hidden = !show || (!this.folders.length && !this.path);
+      const box = this.$piles, show = this.q == null, kept = this.touch && !this.path && this.at === 'here' && this.host.kept?.() || [], shelf = this.touch && !this.path, was = new Map([...box.children].filter(b => b.dataset.pile).map(b => [b.dataset.pile, b])); box.hidden = !show || (!this.folders.length && !kept.length && !this.path); box.classList.toggle('fx-shelf', shelf);
       if (!show) return;
       const list = this.folders.map(f => {
         let b = was.get(f.path);
         if (!b) { b = el('fx-pile', `<button type="button" class="fx-pb" data-go="${X(f.path)}"><span class="fx-stack">${this.ico(f, 52)}</span></button><b></b>${this.path ? '<button type="button" class="ck" data-ring aria-pressed="false"></button>' : ''}`); b.dataset.pile = f.path; }
         b.f = this.path ? f : null; b.querySelector('b').textContent = f.name; b.title = f.name; this.ring(b); if (!b.asked) { b.asked = true; f.newest ? this.stack(b, f.newest) : this.see.observe(b); } return b;
       });
-      const add = this.path ? this.can.includes('new_folder') && ['newdir', 'New folder'] : this.at === 'here' && ['addplace', 'Show a folder'];
+      // On the phone's first page what his devices keep the same stands in the same row. The small sign says so and opens its page;
+      // the folder itself opens like any other where the phone can look into it.
+      for (const k of kept.slice().reverse()) {
+        let b = k.path && list.find(q => same(q.dataset.pile, k.path)); const open = k.path && k.fo === 'open' && this.host.sees?.() !== false;
+        if (!b) { b = open && was.get(k.path) || el('fx-pile', `<button type="button" class="fx-pb"><span class="fx-stack">${this.ico({ kind: 'folder', dir: true, name: k.name, path: k.path || '' }, 52)}</span></button><b></b>`); list.unshift(b); const a = b.querySelector('.fx-pb'); if (open) { b.dataset.pile = a.dataset.go = k.path; if (!b.asked) { b.asked = true; this.see.observe(b); } } else { a.dataset.fo = k.fo; a.dataset.a = k.id; } }
+        b.querySelector('.fx-same')?.remove(); b.querySelector('b').textContent = b.title = k.name; const g = el(`fx-same${k.n ? ' need' : k.still ? ' still' : ''}`, k.n ? `<i>${k.n}</i>` : `<i>${I.same}</i>`, 'button'); g.type = 'button'; g.dataset.fo = k.fo; g.dataset.a = k.id; g.setAttribute('aria-label', `${k.name}: ${k.words}`); g.title = k.words; b.append(g);
+      }
+      const add = this.path ? this.can.includes('new_folder') && ['newdir', 'New folder'] : this.at === 'here' && !(this.touch && this.host.sees?.()) && ['addplace', 'Show a folder'];
+      // "Show a folder" only lets him see one and adds nothing: an eye, no plus.
       const ghost = (what, name) => list.push(el('fx-pile fx-ghost', `<button type="button" class="fx-pb" ${what}><span class="fx-stack"><i></i></span></button><b>${name}</b>`));
-      if (add) ghost(`data-do="${add[0]}"`, add[1]); if (!this.path && this.at === 'here' && this.host.keepsNone()) ghost('data-fo="add" title="Change it on one device, it changes on all of them"', 'Sync a folder');
+      if (add) ghost(`data-do="${add[0]}"`, add[1]); if (shelf && add) { const q = list[list.length - 1]; q.classList.add('fx-eye'); q.querySelector('i').innerHTML = I.eye; } if (!this.path && this.at === 'here' && (kept.length || this.host.keepsNone())) ghost('data-fo="add" title="Change it on one device, it changes on all of them"', 'Sync a folder'); if (kept.length && this.host.mapped?.()) list.push(el('fx-pile fx-map', `<button type="button" class="fx-pb" data-fo="map"><span class="fx-stack">${I.map}</span></button><b>What is where</b>`));
       box.replaceChildren(...list);
     }
     stack(b, newest) {

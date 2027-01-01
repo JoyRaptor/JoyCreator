@@ -89,3 +89,7 @@ body.fx-phone .fx-hold{align-items:center}body.fx-phone .fx-hold b{min-width:0;p
 .fx-note{position:fixed;z-index:23;right:calc(110px + env(safe-area-inset-right));bottom:calc(var(--up,24px) + 16px + env(safe-area-inset-bottom));max-width:min(290px,calc(100vw - 124px));padding:9px 18px;border-radius:24px;background:#2a2540;color:#eeeaf8;font:500 14.5px/1.35 Archivo;pointer-events:none}
 .fx-t{transition:opacity .18s}.fx-mv .fx-t.got,.fx-mv .fx-pile.got{opacity:.3}
 @media (prefers-reduced-motion:reduce){.fx-sign{animation:none}}
+/* the phone's first page: every folder in one row, with air round it */
+.fx-touch .fx-shelf{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:24px 16px 26px;touch-action:pan-x pan-y}.fx-shelf[hidden]{display:none!important}.fx-shelf .fx-pile{flex:0 0 89px}.fx-shelf .fx-pile>b{padding:0;font-size:13px}.fx-touch .fx-shelf .fx-stack{width:76px;height:57px}.fx-map{color:var(--dim)}.fx-map>b{color:var(--dim)}
+.fx-same{position:absolute;right:-5px;top:-17px;width:44px;height:44px;display:grid;place-items:center;padding:0}.fx-same i{display:grid;place-items:center;min-width:25px;height:25px;border-radius:13px;background:#07060d;color:#7df0c8;font:700 12.5px/1 Archivo}.fx-same.still i{color:var(--dim)}.fx-same.need i{padding:0 6px;background:#ff5fa2;color:#1a0610}
+.fx-eye .fx-stack>i{display:grid;place-items:center;background:none;border:0;color:#cfcbe4}

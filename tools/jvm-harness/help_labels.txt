@@ -405,7 +405,7 @@ send_to_studio	Whole drawing	joybrush-android/src/main/kotlin/cc/joycreator/joyb
 send_to_studio	Open in SpriteLab	joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/chrome/BoardExportLayout.kt	SPRITE_LAB("Open in SpriteLab"
 paint_on_frame	Paint on this frame in JoyBrush	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_paint">Paint on this frame in JoyBrush<
 paint_on_frame	Add image	app/src/main/res/values/strings_studio_addimage.xml	<string name="studio_addimage_row">Add image<
-paint_on_frame	Back to Studio	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Back to Studio 
+paint_on_frame	the Studio button	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	kit.label(home, "Back to Studio")
 joybrush_line_erasers	Whole lines	joybrush/brushes/lineeraser/brush.json	"name": "Whole lines"
 joybrush_line_erasers	Trim to crossing	joybrush/brushes/trimeraser/brush.json	"name": "Trim to crossing"
 joybrush_line_erasers	Slice	joybrush/brushes/sliceeraser/brush.json	"name": "Slice"

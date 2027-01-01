@@ -265,7 +265,7 @@ final class ClosingSlowly {
                 } catch (InvocationTargetException e) {
                     throw e.getCause();
                 } finally {
-                    if (m.getName().equals("stopRecording")) {
+                    if (m.getName().equals("stopRecording") && !breaks) {
                         closing.countDown();
                         Log.i(TAG, "the film is whole, and held back");
                         go.await(60, TimeUnit.SECONDS);

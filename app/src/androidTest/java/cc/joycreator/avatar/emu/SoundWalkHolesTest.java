@@ -60,7 +60,7 @@ public final class SoundWalkHolesTest {
 
     private interface Lost { boolean at(double second); }
 
-    private static double pitch(int second) { return 1000 + 150 * second; }
+    static double pitch(int second) { return 1000 + 150 * second; }
 
     /** The whole sound, piece by piece: a quiet hum, and 30 ms of its own pitch at each second. */
     static MediaFormat sound(List<byte[]> pieces) throws Exception {

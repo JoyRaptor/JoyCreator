@@ -371,7 +371,9 @@ public class ExportService extends Service {
     @SuppressWarnings("deprecation")
     private void rereadSettings() {
         // MODE_MULTI_PROCESS is deprecated, and the one way to have Android read a changed settings file again in a living process.
-        for (String file : new String[] {"joy_folder", com.fadcam.Constants.PREFS_NAME, "caption_styles"}) getSharedPreferences(file, Context.MODE_MULTI_PROCESS);
+        getSharedPreferences("joy_folder", Context.MODE_MULTI_PROCESS);
+        getSharedPreferences(com.fadcam.Constants.PREFS_NAME, Context.MODE_MULTI_PROCESS);
+        getSharedPreferences("caption_styles", Context.MODE_MULTI_PROCESS);
         com.fadcam.ui.faditor.transcript.CaptionStyleStore.forget();
     }
 

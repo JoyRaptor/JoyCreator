@@ -292,6 +292,13 @@ public final class StateWalkRegionCutTest {
         return s[0];
     }
 
+    /** The chip over the timeline counts the marks as they are now: a region's two ends and the bookmark, each place once. */
+    private void chipSays(String words) {
+        String[] s = {null};
+        Look.main(() -> s[0] = String.valueOf(((TextView) Look.get(h.a, "regionChipLabel")).getText()));
+        if (!words.equals(s[0])) throw new AssertionError("the chip says " + s[0] + ", not " + words);
+    }
+
     private static void copy(File from, File to) throws Exception {
         if (from.isDirectory()) {
             if (!to.isDirectory() && !to.mkdirs()) throw new AssertionError("no folder " + to);
@@ -431,6 +438,7 @@ public final class StateWalkRegionCutTest {
                     h.look.shot(at + "cut");
                     are("cut", REST);
                     if (!drawn().equals(told())) throw new AssertionError("the timeline draws " + drawn() + ", the marks are " + told());
+                    chipSays("3 marks");
                 });
                 h.look.step(at + "their-file-stays", () -> {
                     if (!Arrays.equals(bytes(film), filmWas)) throw new AssertionError("the newer app's project was written");
@@ -440,6 +448,7 @@ public final class StateWalkRegionCutTest {
                     h.undoTo(h.steps() - 1);
                     are("undone", MADE);
                     if (!drawn().equals(told())) throw new AssertionError("the timeline draws " + drawn());
+                    chipSays("9 marks");
                     h.redoTo(h.steps() + 1);
                     are("done again", REST);
                 });

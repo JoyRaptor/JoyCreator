@@ -767,7 +767,7 @@ public class ExportManager {
         // Chunked driver for long timelines: bounded fresh-pipeline sessions per chunk,
         // resume via manifest, exact progress. Short timelines take the legacy path
         // unchanged (byte-identical output).
-        if (project.getTimeline().getTotalDurationMs() >= CHUNKED_THRESHOLD_MS) {
+        if (madeInParts(project, false, false)) {
             exportChunked(project, generateOutputPath(project));
             return;
         }

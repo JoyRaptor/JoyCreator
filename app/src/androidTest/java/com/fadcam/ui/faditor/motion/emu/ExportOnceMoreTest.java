@@ -148,7 +148,7 @@ public class ExportOnceMoreTest {
         assertEquals("exactly one second try", 1, count(ONCE_MORE));
         assertEquals("told once", 1, count(ERROR));
         assertEquals("ExportEncoderGaveUp", failed.getStringExtra("error_class"));
-        String shown = ExportSnapshotFailTest.screenText();
+        String shown = failureWords();
         shot("stopped-twice");
         assertTrue("its own words (got: " + shown + ")", shown.contains("The phone stopped twice while making this film"));
         assertTrue("Retry is offered (got: " + shown + ")", ExportSnapshotFailTest.hasLine(shown, "Retry"));
@@ -315,7 +315,7 @@ public class ExportOnceMoreTest {
         assertEquals("the film does not begin again", 0, count(ONCE_MORE));
         assertEquals("told once", 1, count(ERROR));
         assertEquals("ExportEncoderGaveUp", failed.getStringExtra("error_class"));
-        String shown = ExportSnapshotFailTest.screenText();
+        String shown = failureWords();
         assertTrue("its words (got: " + shown + ")", shown.contains("The phone stopped twice while making this film"));
         assertTrue("Retry is offered (got: " + shown + ")", ExportSnapshotFailTest.hasLine(shown, "Retry"));
     }
@@ -439,6 +439,16 @@ public class ExportOnceMoreTest {
         assertFalse("paused", main(() -> manager().isPlaying()));
         assertEquals("the playhead has not moved", HEAD_MS, main(() -> timeline().getPlayheadPositionMs()), 120);
         assertEquals("the picture is the playhead's", HEAD_MS, main(() -> manager().getCurrentPosition()), 120);
+    }
+
+    /** The words on screen once the failure's window is up. Asked only once, the first reading of a run was empty: Android's window list had just been asked for. */
+    private static String failureWords() throws Exception {
+        String shown = "";
+        for (int i = 0; i < 20 && !shown.contains("Export failed"); i++) {
+            if (i > 0) Thread.sleep(1000);
+            shown = ExportSnapshotFailTest.screenText();
+        }
+        return shown;
     }
 
     private boolean playerThere() throws Exception { return main(() -> manager().activeVideoPlayer() != null); }

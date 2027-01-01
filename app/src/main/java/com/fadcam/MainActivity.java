@@ -724,7 +724,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 if (isFinishing() || isDestroyed()) return;
                 new Thread(() -> {
                     try {
-                        new com.fadcam.shortcuts.ShortcutsManager(this).publishAllDynamic();
+                        new com.fadcam.shortcuts.ShortcutsManager(this).start();
                     } catch (RuntimeException e) {
                         FLog.w("MainActivity", "the icon's shortcuts were not set", e);
                     }

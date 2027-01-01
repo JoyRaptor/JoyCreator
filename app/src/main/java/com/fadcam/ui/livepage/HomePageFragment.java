@@ -250,7 +250,7 @@ public final class HomePageFragment extends Fragment {
             kept();
         }));
         line.addView(picture(c, R.mipmap.ic_launcher, getString(R.string.theme_joycreator), joy, v -> {
-            phone.setCustomIconFromResId(s.id, R.mipmap.ic_launcher);
+            phone.useJoyPicture(s.id);
             kept();
         }));
         HorizontalScrollView scroll = new HorizontalScrollView(c);

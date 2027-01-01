@@ -443,7 +443,7 @@ final class ScreenSession implements ScreenWork {
         if (state != State.OPENING && !live()) return;
         boolean began = live(), rests = state == State.RESTING;
         state = State.FINISHING;
-        ClosingFilm closing = began ? new ClosingFilm(service) : null;
+        ClosingFilm closing = began ? new ClosingFilm(service, empty) : null;
         if (began && empty != null) empty.ended(service, (rests ? restingSince : SystemClock.elapsedRealtime()) - startedAt);
         if (began) {        // its film may take a moment to be whole; the time stands still from here on
             service.now(ScreenRecordingState.STOPPING);

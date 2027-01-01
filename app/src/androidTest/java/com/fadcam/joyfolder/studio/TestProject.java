@@ -53,7 +53,8 @@ public final class TestProject {
             try {
                 String[] says = new String(Files.readAllBytes(mark.toPath()), StandardCharsets.UTF_8).split("\n");
                 if (says.length != 2 || !says[0].equals(id) || !says[1].startsWith(OURS)) throw new IOException("its mark is not a test's");
-                if (project(app, id).exists()) {
+                // An empty folder of that id says nothing, and nothing is lost with it: ProjectStorage.projectDir makes one when it is only asked.
+                if (project(app, id).exists() && !project(app, id).delete()) {
                     String name = JsonParser.parseString(new String(Files.readAllBytes(new File(project(app, id), "project.json").toPath()),
                             StandardCharsets.UTF_8)).getAsJsonObject().get("name").getAsString();
                     if (!name.startsWith(says[1])) throw new IOException("its name is not the test's: " + name);

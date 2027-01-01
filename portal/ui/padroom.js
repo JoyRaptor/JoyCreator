@@ -267,7 +267,7 @@
   const KIND = { btn: 'Button', bar: 'Slider', dial: 'Dial', stick: 'Stick', ring: 'Ring', ball: 'Ball', shift: 'Switch', touch: 'Touchpad', mb: 'Mouse button', num: 'Number' };
   const itemsOf = p => p.items || [];
   const eff = p => !S.layer || p.t !== 'btn' ? p : p.s2 && p.s2.length || S.mode === 'edit' ? { ...p, s: p.s2 || [], l: p.l2, hold: 0, dbl: 0, rep: 0, latch: 0, times: 0, turns: 0, when: 0, alt: p.s2 && p.s2.length } : p;
-  const taught = p => p.code || /^(ball|giz|shift|txt|num|touch|mb)$/.test(p.t) || p.mouse || p.keys || p.button || p.plug || p.does || p.needs || p.more && p.more.some(i => i.s.length) || itemsOf(p).some(q => q && q.length) || WAYS[p.t].some(([k]) => p[k] && p[k].length);
+  const taught = p => p.code || /^(ball|giz|shift|txt|num|touch|mb)$/.test(p.t) || p.mouse || p.keys || p.button || p.plug || p.does || p.needs || p.more && p.more.some(i => i.s.length) || itemsOf(p).some(q => q && q.length) || (WAYS[p.t] || []).some(([k]) => p[k] && p[k].length);
   // Whether anything at all would happen. A part whose program has no key for it says so instead.
   const able = p => taught({ ...p, needs: 0 }), blends = p => (p.more || []).filter(i => i.s.length);
   // What this phone last did there: the tool he took, and whether something is open that waits for Done or Cancel.
@@ -401,7 +401,7 @@
     else if (o.t === 'shift') body = `${swRow('stay', 'Stays on until I tap again', o.stay)}<p class="way">${o.stay ? 'While it is on' : 'While you hold it'}, the buttons you choose do something else.</p><button type="button" class="press main" data-act="layer">Choose what it changes</button>`;
     else if (o.t === 'ring') body = `<div class="whl">${spots(84).map(([x, y], i) => `<button type="button" class="it ${i === S.wedge ? 'cur' : ''}" data-act="wedge:${i}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px">${itemsOf(o)[i] && itemsOf(o)[i].length ? inRing(b, itemsOf(o)[i][0]) : '+'}</button>`).join('')}</div>${slot(b, 'item', '', itemsOf(o)[S.wedge] || [], true)}`;
     else if (o.t === 'stick') body = `<div class="sets">${Object.entries(SETS).map(([k, [w]]) => `<button type="button" data-act="set:${k}" aria-pressed="${setOf(o) === k}">${w}</button>`).join('')}</div>` + (o.mouse ? '<p class="way">Slow near the middle, fast at the edge.</p>' : setOf(o) && !S.extra ? '<button type="button" class="quiet" data-act="extra">Each way by itself</button>' : WAYS.stick.map(([k, w]) => slot(b, k, w, L(k))).join(''));
-    else body = WAYS[o.t].map(([k, w]) => slot(b, k, w, L(k))).join('');
+    else body = (WAYS[o.t] || []).map(([k, w]) => slot(b, k, w, L(k))).join('');
     if (d.tabs && !S.layer && S.side === 'does' && (S.extra || o.t !== 'btn')) body += swRow('every', 'On every tab', o.tab == null);
     const more = o.t === 'btn' && !o.code && !S.layer && S.side === 'does' && L('s').length;
     return `<div class="sheet ${o.y + o.h / 2 < .5 ? 'low' : 'high'} ${o.x + o.w / 2 < .5 ? 'east' : 'west'}"><div class="row"><input id="pname" value="${X(label(b, p))}" placeholder="${o.code ? X(hard(d, o)) : 'Name'}" aria-label="Name" maxlength="24" autocomplete="off">${S.layer ? '' : sq('drop', ic('bin'), 'Take this part away')}${sq('unsel', ic('close', 19), 'Close')}</div>${S.layer ? '' : `<div class="side">${['does', 'looks'].map(k => `<button type="button" data-act="side:${k}" aria-pressed="${S.side === k}">${k === 'does' ? 'Does' : 'Looks'}</button>`).join('')}</div>`}${o.guess && !o.tried && S.side === 'does' ? `<p class="way warn">Not tried in ${X(d.name)} yet. Try it once.</p>` : ''}${body}${more ? `<button type="button" class="quiet" data-act="extra">${S.extra ? 'Less' : 'More'}</button>` : ''}</div>`;
@@ -627,7 +627,7 @@
     placed: p => bd.wide() && p.wide || p, here: p => here(S.pad, p), look: o => lookOf(S.pad, o), corner: o => cornerOf(S.pad, o), face: o => face(S.pad, o), tab: () => tabNow(S.pad),
     colors: () => Object.keys(CAT.color.o), colorName: c => CAT.color.o[c], tint: c => colorOf(S.pad, c ? { look: { color: c } } : {}), giz: o => window.PadHandle.draw(ANY(), undefined, lookGiz(S.pad, o)),
     cornered(cv, kind, w, h) { const c = canvas(cv, w, h, 5); dressed(lookOf(S.pad, { t: 'btn' }), 'finish', () => cornerBtn(c, kind, 'double', 0, kind === 'hug' ? 4 : 8, 3, { x: kind === 'hug' ? 60 : 70, y: kind === 'hug' ? 59 : 65, R: 44, in: -999 }, {})); },
-    lay() { draw(); api.changed(); },
+    lay() { draw(); api.changed(); }, theme: () => THEME.color,
     // The small layout was only worked out from the large one: it is written down, so that it can be changed by itself.
     widen() { const d = S.pad; if (broad(d)) return; const q = spread(d); for (const p of d.parts.filter(p => here(d, p))) { const v = q(p); p.wide = { x: v.x, y: v.y, w: v.w, h: v.h }; if (p.fit) p.fitw = p.fit; delete p.only; } },
     // A bar that is turned over in one layout stays as it is in the other: it is two parts from then on.

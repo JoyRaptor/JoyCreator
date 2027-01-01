@@ -295,7 +295,7 @@ function part(c, E, o, x, y, w, h) {
     }
     c.restore(); icon(c, o.off ? 'mute' : 'speaker', x + w / 2, y + h - 12, 21, o.off ? FAINT_ : '#fff');
   }
-  if (o.t === 'word') { const s = Math.min(h * .6, (w - 8) / 2.7, 46); softWord(c, name || '', x + w / 2, y + h * .42, s, o.v); scrubMark(c, x + w / 2, y + h - 7, Math.min(64, w * .6), o.a || 0, gr(c, x, y, x + w, y, C), k); }
+  if (o.t === 'word') { c.font = 'expanded 800 46px Archivo'; const s = Math.min(h * .6, (w - 8) / 2.7, 46, 46 * (w - 8) / Math.max(1, c.measureText(name || '').width)); softWord(c, name || '', x + w / 2, y + h * .42, s, o.v); scrubMark(c, x + w / 2, y + h - 7, Math.min(64, w * .6), o.a || 0, gr(c, x, y, x + w, y, C), k); }
   if (o.t === 'mod') {
     const i = 3, X = x + w / 2, Y = y + h / 2, l = name || '', sub = E.sub, ic = E.subic, row = w / h > 1.9, cz = l.length > 4 && w < 64 ? 12.5 : 14, ik = ink();
     btn(c, E.shape, fin, x + i, y + i, w - 2 * i, h - 2 * i, { hot: k, on: lit, p: C });

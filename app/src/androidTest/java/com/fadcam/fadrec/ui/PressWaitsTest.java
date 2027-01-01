@@ -323,44 +323,56 @@ public final class PressWaitsTest extends LeftAndBackCase {
         whole("covered, and Capture stays", film, clock);
     }
 
-    /** Record by finger while the film before it closes: does it film, is that film whole, and is the app looked after till it is closed. */
-    @Test public void x_recordByFingerWhileItCloses() throws Exception { byFinger(false); }
+    /** Record by finger while the film before it closes: it films when that is closed, and the app is looked after all the time. */
+    @Test public void x_recordByFingerWhileItCloses() throws Exception { byFinger("films", 12_000); }
 
-    /** The same, with the second take stopped and the app left before the first film is closed. */
-    @Test public void y_shortTakeByFingerWhileItCloses() throws Exception { byFinger(true); }
+    /** The film closes long after that: the press is dropped and told, and Capture's button is free again. */
+    @Test public void y_recordByFingerLongBeforeItIsClosed() throws Exception { byFinger("dropped", 27_000); }
 
-    private void byFinger(boolean shortTake) throws Exception {
-        String how = shortTake ? "by finger, short" : "by finger";
+    /** The finger again while it waits: that is a Stop. */
+    @Test public void z_stopByFingerWhileItsPressWaits() throws Exception { byFinger("stopped", 14_000); }
+
+    private void byFinger(String what, int slow) throws Exception {
+        String how = "by finger, " + what;
         begin();
         Object work = work();
-        int clock = end(25_000);
+        android.os.PowerManager.WakeLock awake = (android.os.PowerManager.WakeLock) field(work, "recordingWakeLock");
+        int clock = end(slow);
         long stopped = SystemClock.elapsedRealtime();
         java.io.File first = only();
         before.add(first);
         mine.add(first);
         covered();
-        sleep(1000);
+        sleep(500);
+        com.fadcam.media.RecorderSays.saidForTest.clear();
         tap(byId(com.fadcam.R.id.capture_record));
         long pressed = SystemClock.elapsedRealtime();
-        until("the second films", 40_000, () -> prefs.isRecordingInProgress() && !fresh().isEmpty());
-        android.util.Log.i(TAG, "BY FINGER | pressed " + (pressed - stopped) + " ms after Stop | films " + (SystemClock.elapsedRealtime() - pressed) + " ms after that | the first still closes " + closes(work));
-        sleep(4000);
+        sleep(700);
+        boolean waited = com.fadcam.services.RecordingService.takeWaits();
+        if (what.equals("stopped")) tap(byId(com.fadcam.R.id.capture_record));
+        String wrong = whileItCloses(work, stopped, () -> main(() -> (Boolean) field(work, "puttingAway") && !awake.isHeld()) ? "the wake lock was let go"
+                : !com.fadcam.utils.ServiceUtils.isServiceRunning(rig.app, com.fadcam.services.RecordingService.class) ? "no service"
+                : !notice().equals(saving()) ? "the notification says: " + notice() : null);
+        long end = SystemClock.elapsedRealtime() + 8000;
+        while (fresh().isEmpty() && SystemClock.elapsedRealtime() < end) sleep(50);
+        boolean films = !fresh().isEmpty(), told = com.fadcam.media.RecorderSays.saidForTest.contains(com.fadcam.R.string.camera_resources_cooldown);
+        android.util.Log.i(TAG, "BY FINGER | " + what + " | pressed " + (pressed - stopped) + " ms after Stop, waited " + waited + " | " + (films ? "films " + (SystemClock.elapsedRealtime() - pressed) + " ms after that" : "does not film") + " | told " + told);
         int second = -1;
-        if (shortTake) {
+        if (films) {
+            until("Capture's clock runs", 20_000, () -> clock() >= 3);
             second = end(0);
-            shell("input keyevent 3");
+            sleep(12_000);
+            mine.addAll(fresh());
+            assertEquals("takes made by the finger", 1, fresh().size());
+        } else {
+            notFilming(how);
+            until("the camera's picture", 20_000, CameraRoomCase::live);
         }
-        String wrong = whileItCloses(work, stopped, () -> !com.fadcam.utils.ServiceUtils.isServiceRunning(rig.app, com.fadcam.services.RecordingService.class) ? "no service"
-                : notice().equals("none") ? "no notification" : null);
-        if (shortTake) {
-            icon();
-            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
-        } else second = end(0);
-        sleep(15_000);
-        mine.addAll(fresh());
-        assertEquals("takes made by the finger", 1, fresh().size());
         whole(how + ", first", first, clock);
-        whole(how + ", second", fresh().iterator().next(), second);
+        assertTrue("no press waited", waited);
+        assertEquals(how + ": films", what.equals("films"), films);
+        assertEquals(how + ": told", what.equals("dropped"), told);
+        if (films) whole(how + ", second", fresh().iterator().next(), second);
         assertEquals("nothing went wrong on the way", null, wrong);
     }
 

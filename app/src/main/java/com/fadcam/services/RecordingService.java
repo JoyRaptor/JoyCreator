@@ -1,7 +1,6 @@
 package com.fadcam.services;
 
 import android.Manifest;
-import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.PendingIntent;
@@ -65,9 +64,7 @@ public class RecordingService extends Service {
     @Nullable private volatile Notification closing;
     /** The work would have ended the service by now; it ends with the film. */
     private volatile boolean ends;
-    /** This service is ending, and whatever is asked goes on to the next. */
-    private boolean going;
-    /** A take asked for from outside the app while it waits to end. */
+    /** A take asked for while the film before it closes. */
     @Nullable private Intent next;
     /** One waits: nothing films yet, and a Stop from anywhere must still reach it. */
     private static volatile boolean waits;
@@ -88,15 +85,14 @@ public class RecordingService extends Service {
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
         // The take that waits is meant; the film before it goes on closing. The work hears it too: it may be about to start its own take again.
         if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) takeBack();
-        boolean unseen = take && closing != null && !onScreen();
-        // Only the closing film still needs this service, and a new one would leave it alone: no picture till it is closed, Capture asks again.
-        if (!going && closing != null && ends && Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what)) return START_STICKY;
-        if (going || unseen || closing != null && ends && take) {
-            if (!unseen || going) return afresh(asked, take);
+        // Only the closing film still needs this service: no picture till it is closed, Capture asks again. Nor is it told that no take was asked for.
+        if (closing != null && (ends && Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what)
+                || next != null && Constants.BROADCAST_ON_RECORDING_STATE_REQUEST.equals(what))) return START_STICKY;
+        if (closing != null && take) {
             if (next == null) main.postDelayed(tooLate, WAITS_AT_MOST_MS);     // pressed twice it is still one take
             wasOpen = open();
             waits = true;
-            next = asked;           // out of sight Android may not let another service begin: this one goes on when the film is closed
+            next = asked;           // a service of its own would leave the closing film alone: this one goes on when that is closed
             answer();
             return START_STICKY;
         }
@@ -203,28 +199,6 @@ public class RecordingService extends Service {
                 == PackageManager.PERMISSION_GRANTED)) NotificationManagerCompat.from(this).notify(NOTICE, n);
     }
 
-    /** Somebody is back while the film closes: this service ends and a new one films, as it is after every take that was left. */
-    private int afresh(@Nullable Intent asked, boolean take) {
-        if (!going) {
-            forgetNext();
-            if (take) answer();
-            going = true;
-            forgetClosing();
-            stopSelf();
-        }
-        try {
-            if (take) ContextCompat.startForegroundService(this, asked);
-            else if (asked != null) startService(asked);
-        } catch (RuntimeException e) {
-            FLog.e("RecordingService", "what was asked could not be passed on", e);
-            if (take) {
-                takeBack();
-                RecorderSays.warn(this, R.string.camera_resources_cooldown);
-            }
-        }
-        return START_NOT_STICKY;
-    }
-
     /** Android ends an app that is asked for a take and never answers with a notification. */
     private void answer() {
         Notification n = notice();
@@ -242,12 +216,6 @@ public class RecordingService extends Service {
 
     private boolean open() {
         return getSystemService(PowerManager.class).isInteractive() && !getSystemService(KeyguardManager.class).isKeyguardLocked();
-    }
-
-    private static boolean onScreen() {
-        ActivityManager.RunningAppProcessInfo me = new ActivityManager.RunningAppProcessInfo();
-        ActivityManager.getMyMemoryState(me);
-        return me.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
     }
 
     @Nullable @Override public IBinder onBind(Intent i) { return null; }

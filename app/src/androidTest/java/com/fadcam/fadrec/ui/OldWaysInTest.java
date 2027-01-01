@@ -5,14 +5,18 @@ import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -25,6 +29,7 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** A phone that once stood Joy Creator under another icon keeps that way in: one icon, ours, with our name, and it opens (FR1-appicons). */
 @RunWith(AndroidJUnit4.class)
@@ -44,6 +49,26 @@ public class OldWaysInTest extends CameraRoomCase {
         return b;
     }
 
+    /**
+     * Android tells of a switched entry a second or more later, and then closes the screens opened under one that is off now.
+     * The next way in is tried after that: on 1-1 such a late word closed the screen this test had just opened.
+     */
+    private void told(Runnable change) throws Exception {
+        AtomicLong last = new AtomicLong();
+        BroadcastReceiver hear = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) { last.set(SystemClock.uptimeMillis()); }
+        };
+        IntentFilter changed = new IntentFilter(Intent.ACTION_PACKAGE_CHANGED);
+        changed.addDataScheme("package");
+        rig.app.registerReceiver(hear, changed);
+        try {
+            change.run();
+            until("Android tells of the change", 30_000, () -> last.get() > 0 && SystemClock.uptimeMillis() - last.get() > 2500);
+        } finally {
+            rig.app.unregisterReceiver(hear);
+        }
+    }
+
     @After public void asItCame() {
         if (rig == null) return;
         set(OURS, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
@@ -59,9 +84,11 @@ public class OldWaysInTest extends CameraRoomCase {
         Bitmap ours = drawn(pm.getActivityIcon(new ComponentName(rig.app, OURS)));
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(rig.app.getPackageName());
         for (String way : old) {
-            set(way, PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
-            set(OURS, PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
-            for (String other : old) if (!other.equals(way)) set(other, PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+            told(() -> {
+                set(way, PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+                set(OURS, PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+                for (String other : old) if (!other.equals(way)) set(other, PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
+            });
             List<ResolveInfo> on = pm.queryIntentActivities(home, 0);
             assertEquals(way + ": one icon", 1, on.size());
             assertEquals(way, on.get(0).activityInfo.name);

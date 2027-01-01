@@ -163,9 +163,11 @@ public final class StateWalkTitleEdgeTest {
         final Object letters;
         final Method follow;
 
-        Typing(TextOverlayItem o, boolean drawn) throws Exception {
+        Typing(TextOverlayItem o, boolean drawn) throws Exception { this(o, drawn, "DrawnLetters"); }
+
+        Typing(TextOverlayItem o, boolean drawn, String by) throws Exception {
             this.o = o;
-            Class<?> kind = Class.forName("com.fadcam.ui.faditor.overlay.DrawnLetters");
+            Class<?> kind = Class.forName("com.fadcam.ui.faditor.overlay." + by);
             java.lang.reflect.Constructor<?> make = kind.getDeclaredConstructor();
             make.setAccessible(true);
             follow = kind.getDeclaredMethod("follow", EditText.class, TextOverlayItem.class);
@@ -272,6 +274,53 @@ public final class StateWalkTitleEdgeTest {
             if (took[1] - took[0] > is[2]) wrong.add("a letter typed into " + name + " takes " + took[1] + " ms, before " + took[0]);
         }
         if (!wrong.isEmpty()) throw new AssertionError(String.join("; ", wrong));
+    }
+
+    /**
+     * MEASURE, not to land: today's way and the mended one in one process, turn about (today, mended, mended, today), 50 and 500 letters, one
+     * font and five. Two turns to warm up are not counted.
+     */
+    @Test public void todayAgainstMended() throws Exception {
+        String[] by = {"DrawnLettersToday", "DrawnLetters"};
+        for (int pass = 1; pass <= 2; pass++) for (int long_ : new int[]{50, 500}) for (String as : new String[]{"one font", "five fonts", "small capitals with capital initials"}) {
+            List<List<Double>> all = java.util.Arrays.asList(new ArrayList<>(), new ArrayList<>());
+            StringBuilder turns = new StringBuilder();
+            int mendedQuicker = 0, pairs = 0;
+            double[] last = new double[2];
+            for (int turn = -2; turn < 24; turn++) {
+                for (int k = 0; k < 2; k++) {
+                    int which = (turn & 1) == 0 ? k : 1 - k;
+                    List<Double> ms = new ArrayList<>();
+                    onMain(() -> {
+                        boolean small = as.startsWith("small");
+                        String words = words(long_, true);
+                        if (small) words = words.replace("the", "The").replace("wide", "Wide").replace("river", "River").replace("runs", "Runs");
+                        Typing t = new Typing(styled(words, small ? TextOverlayItem.CASE_SMALL_CAPS : TextOverlayItem.CASE_ALL_CAPS, as.startsWith("five")), true, by[which]);
+                        for (int i = -3; i < 20; i++) {
+                            long from = System.nanoTime();
+                            t.put(long_ / 2, long_ / 2, "a");
+                            if (i >= 0) ms.add((System.nanoTime() - from) / 1e6);
+                        }
+                    });
+                    if (turn >= 0) all.get(which).addAll(ms);
+                    Collections.sort(ms);
+                    last[which] = ms.get(ms.size() / 2);
+                    Look.sleep(30);
+                }
+                if (turn < 0) continue;
+                pairs++;
+                if (last[1] < last[0]) mendedQuicker++;
+                turns.append(String.format(java.util.Locale.ROOT, " %.2f/%.2f", last[0], last[1]));
+            }
+            for (int w = 0; w < 2; w++) {
+                List<Double> ms = all.get(w);
+                Collections.sort(ms);
+                int n = ms.size();
+                android.util.Log.i("OwedLook", String.format(java.util.Locale.ROOT, "INFO  title-speed: pass %d, %d letters, %s, %s: middle %.2f ms, quarter %.2f, three quarters %.2f, 95 of 100 under %.2f, longest %.1f (%d letters)",
+                        pass, long_, as, w == 0 ? "today" : "mended", ms.get(n / 2), ms.get(n / 4), ms.get(n * 3 / 4), ms.get(n * 95 / 100), ms.get(n - 1), n));
+            }
+            android.util.Log.i("OwedLook", "INFO  title-speed: pass " + pass + ", " + long_ + ", " + as + ": mended quicker in " + mendedQuicker + " of " + pairs + " turns; today/mended:" + turns);
+        }
     }
 
     /** Words that change without growing, each then put back as Undo does, and some that grow and shrink at the edge of a style. */

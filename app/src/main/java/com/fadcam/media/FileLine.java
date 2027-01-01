@@ -1,5 +1,7 @@
 package com.fadcam.media;
 
+import java.io.Closeable;
+import java.io.IOException;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -43,6 +45,36 @@ public final class FileLine {
 
     /** Whether all that was asked up to then is done, whatever a later take is writing by now. */
     public static boolean written(long upTo) { return undone.headSet(upTo, true).isEmpty(); }
+
+    /**
+     * Lets go of a file in a chosen folder once all that was asked so far is written: at once when it is, else later. The storage
+     * may take longer than a recorder waits, and a file that was let go of takes nothing more; its folder is then told that it is done.
+     */
+    public static void closeWhenWritten(Closeable file) {
+        long upTo = asked();
+        if (written(upTo)) {
+            close(file);
+            return;
+        }
+        Thread t = new Thread(() -> {
+            try {
+                while (!written(upTo)) Thread.sleep(200);
+            } catch (InterruptedException e) {
+                return;      // nobody does that; an open file loses nothing
+            }
+            close(file);
+        }, "late-file");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void close(Closeable file) {
+        try {
+            file.close();
+        } catch (IOException | RuntimeException e) {
+            e.printStackTrace();
+        }
+    }
 
     private static long ask() {
         long n = asked.incrementAndGet();

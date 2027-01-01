@@ -3,6 +3,7 @@ import com.fadcam.media.FileLine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** The line a take's files are written on: in order, not on the thread that films, and never more waiting than it may hold. */
 public final class FileLineTest {
@@ -56,9 +57,32 @@ public final class FileLineTest {
         check(line.settle(5000) && FileLine.written(upTo) && !FileLine.allWritten(), "and as written when it is, though the next take still writes");
         second.countDown();
         check(next.settle(5000) && FileLine.allWritten(), "then that one is written too");
+        // A file in a chosen folder: whoever opened it lets go of it once, and not before it is written.
+        AtomicInteger shut = new AtomicInteger();
+        FileLine.closeWhenWritten(shut::incrementAndGet);
+        check(shut.get() == 1, "a file that is written is let go of at once (so is one that never got a writer)");
+        CountDownLatch stuck = new CountDownLatch(1), later = new CountDownLatch(1);
+        line.then(() -> { try { stuck.await(); } catch (InterruptedException e) { } });
+        line.bytes(10, () -> seen.add(shut.get()));
+        line.bytes(10, () -> { throw new IllegalStateException("a take that fails, on purpose"); });
+        FileLine.closeWhenWritten(shut::incrementAndGet);
+        next.then(() -> { try { later.await(); } catch (InterruptedException e) { } });
+        Thread.sleep(600);
+        check(shut.get() == 1, "one the storage still writes is not");
+        stuck.countDown();
+        check(line.settle(5000) && seen.get(82) == 1, "its last piece is written while it is open");
+        Thread.sleep(600);
+        check(shut.get() == 2 && !FileLine.allWritten(), "then it is let go of, though the next part is still being written, and its take failed");
+        later.countDown();
+        check(next.settle(5000), "the next part ends");
+        next.then(() -> FileLine.closeWhenWritten(shut::incrementAndGet));
+        check(next.settle(5000), "a part that is let go of from the line itself does not hold the line up");
+        FileLine.closeWhenWritten(() -> { throw new java.io.IOException("a folder that is gone, on purpose"); });
+        Thread.sleep(600);
+        check(shut.get() == 3, "each of the three was let go of once, none twice");
         Thread.currentThread().interrupt();
         line.then(() -> { try { Thread.sleep(200); } catch (InterruptedException e) { } seen.add(101); });
-        check(line.settle(5000) && Thread.interrupted() && seen.get(82) == 101, "a stop that interrupts still waits for the file");
+        check(line.settle(5000) && Thread.interrupted() && seen.get(83) == 101, "a stop that interrupts still waits for the file");
         System.out.println(failed == 0 ? "FileLine: all passed" : "FileLine: " + failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }

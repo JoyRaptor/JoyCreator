@@ -168,7 +168,7 @@ final class SecondCameraFile {
     private void close() {
         if (pfd == null) return;
         try {
-            pfd.close();
+            com.fadcam.media.FileLine.closeWhenWritten(pfd);
         } catch (Exception e) {
             FLog.w(TAG, "Error closing the second file", e);
         }

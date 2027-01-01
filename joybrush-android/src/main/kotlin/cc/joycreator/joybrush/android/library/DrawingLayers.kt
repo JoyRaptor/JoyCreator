@@ -1,8 +1,11 @@
 package cc.joycreator.joybrush.android.library
 
 import android.content.Context
+import cc.joycreator.joybrush.androidkit.io.ArchivePlain
 import cc.joycreator.joybrush.androidkit.io.ExportPicture
 import cc.joycreator.joybrush.androidkit.io.JbArchive
+import cc.joycreator.joybrush.androidkit.io.JbArchiveException
+import cc.joycreator.joybrush.androidkit.io.JbArchiveNewer
 import cc.joycreator.joybrush.androidkit.io.PsdExport
 import java.io.Closeable
 import java.io.File
@@ -19,7 +22,10 @@ object DrawingLayers {
     fun write(context: Context, file: String, out: File) {
         val saved = DrawingLibrary.dir(context)?.let { File(it, file) }
         if (saved == null || !saved.isFile) throw IOException("That drawing has nothing in it yet, or it isn't saved yet.")
-        val contents = JbArchive.openDeferringMedia(saved)
+        // The callers are Java and expect an IOException; the archive's own kind went past them.
+        val contents = try { JbArchive.openDeferringMedia(saved) }
+            catch (e: JbArchiveNewer) { throw IOException(ArchivePlain.NEWER, e) }
+            catch (e: JbArchiveException) { throw IOException(e.message, e) }
         try {
             val shown = ExportPicture.asShown(contents)
             out.outputStream().buffered().use {

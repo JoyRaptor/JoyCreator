@@ -129,6 +129,107 @@ public final class LeftAndBackTest extends StateWalkTakeCase {
         }
     }
 
+    /** While a press from outside waits, the notification has a Stop: it takes the press back, and the film before it is whole. */
+    @Test public void j_stopOnTheNotificationWhileAPressWaits() throws Exception {
+        waits("Stop on the notification", false, null, () -> { }, () -> {
+            shade("press_waits_stop");
+            Notification.Action stop = stopButton();
+            if (stop == null) return "the notification has no Stop while a press waits";
+            try {
+                stop.actionIntent.send();
+            } catch (android.app.PendingIntent.CanceledException e) {
+                return "Stop did nothing: " + e;
+            }
+            sleep(700);
+            return stopButton() != null ? "the notification still has a Stop after it" : !notice().equals(saving()) ? "the film before it is no longer called being saved: " + notice() : null;
+        });
+    }
+
+    /** The phone was open at the press and is locked when the film is closed: nobody is filmed by surprise, and it is told. */
+    @Test public void k_lockedWhileAPressWaits() throws Exception {
+        waits("locked while it waits", false, "record_next_locked", () -> { }, () -> {
+            shell("input keyevent 223");
+            return null;
+        });
+    }
+
+    /** A phone that lies there dark when Remote asks for a take films all the same. */
+    @Test public void l_darkBeforeThePress() throws Exception {
+        waits("dark before the press", true, null, () -> shell("input keyevent 223"), () -> null);
+    }
+
+    /** Locked and opened again before the film is closed: the press counts. */
+    @Test public void m_lockedAndBackWhileAPressWaits() throws Exception {
+        waits("locked and back", true, null, () -> { }, () -> {
+            shell("input keyevent 223");
+            sleep(1000);
+            awake();
+            return null;
+        });
+    }
+
+    private interface Meanwhile { String does(); }
+
+    /** A press out of sight 2.5 s after Stop, with the film closed at 10 s. {@code meanwhile} says what went wrong, or null. */
+    private void waits(String how, boolean films, String word, Runnable beforeThePress, Meanwhile meanwhile) throws Exception {
+        begin();
+        int clock = end(10_000);
+        long stopped = SystemClock.elapsedRealtime();
+        File first = only();
+        before.add(first);
+        mine.add(first);
+        boolean began = false;
+        String wrong;
+        try {
+            shell("input keyevent 3");
+            sleep(700);
+            beforeThePress.run();
+            while (SystemClock.elapsedRealtime() - stopped < 2500) sleep(10);
+            RecorderSays.saidForTest.clear();
+            ask(false);
+            sleep(800);
+            wrong = meanwhile.does();
+            while (SystemClock.elapsedRealtime() - stopped < 24_000 && !began) {
+                began = !fresh().isEmpty();
+                sleep(50);
+            }
+        } finally {
+            awake();
+        }
+        int id = word == null ? 0 : rig.app.getResources().getIdentifier(word, "string", rig.app.getPackageName());
+        boolean told = RecorderSays.saidForTest.contains(id);
+        Log.i(TAG, "WAITS | " + how + " | " + (began ? "films " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop" : "does not film") + " | said " + RecorderSays.saidForTest.size() + " | wrong: " + wrong);
+        if (!films && !began) notFilming(how);
+        if (word != null && told) shade("press_dropped_locked");
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        sleep(3000);
+        if (began) {
+            end(0);
+            sleep(15_000);
+            mine.addAll(fresh());
+        }
+        assertEquals(how + ": nothing went wrong on the way", null, wrong);
+        assertEquals(how + ": a take begins", films, began);
+        if (word != null) assertTrue(how + ": nothing is said", told);
+        whole(how + ", first", first, clock);
+    }
+
+    private static void awake() {
+        shell("input keyevent 224");
+        sleep(500);
+        shell("wm dismiss-keyguard");
+        sleep(500);
+    }
+
+    private Notification.Action stopButton() {
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (n.getId() != 1 || n.getNotification().actions == null) continue;
+            for (Notification.Action a : n.getNotification().actions) if (rig.app.getString(R.string.button_stop).contentEquals(String.valueOf(a.title))) return a;
+        }
+        return null;
+    }
+
     /** What Remote's page, the other phone and every screen of the app go by. */
     private void notFilming(String when) {
         assertFalse("the app says it is recording " + when, prefs.isRecordingInProgress());

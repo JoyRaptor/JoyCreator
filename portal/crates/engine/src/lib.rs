@@ -50,7 +50,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use core::{LOST, start_over};
-pub use explore::preview;
+pub use explore::{disk_room, preview};
 pub use joyportal_explore::{
     bin::{Deleted, OwnBin},
     hands::Shell as FileShell,

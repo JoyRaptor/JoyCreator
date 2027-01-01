@@ -53,10 +53,10 @@ public final class StateWalkTitleScreenDraftTest {
 
     private static View says(String s) { return Look.first(v -> v.isShown() && Look.says(v, s, false)); }
 
-    private static boolean offered() { return says(Look.app().getString(R.string.textlab_draft_bring)) != null; }
+    private static boolean offered() { return Look.first(v -> v.isShown() && Look.says(v, Look.app().getString(R.string.textlab_draft_bring), true)) != null; }
 
     private static void answer(int s) {
-        View b = says(Look.app().getString(s));
+        View b = Look.first(v -> v.isShown() && Look.says(v, Look.app().getString(s), true));   // whole: the question holds the same words
         if (b == null) throw new AssertionError("no button \"" + Look.app().getString(s) + "\"");
         Look.main(() -> { for (View v = b; v != null; v = (View) v.getParent()) if (v.performClick() || !(v.getParent() instanceof View)) return; });
         Look.sleep(1500);

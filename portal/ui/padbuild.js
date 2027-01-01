@@ -17,6 +17,17 @@
     for (let i = 0; i <= 24; i++) for (const R of [1, (g.rr - g.th / 2) / 100]) { const q = m - g.A / 2 + g.A * i / 24, u = .5 + .5 * R * Math.cos(q), v = .5 + .5 * R * Math.sin(q); a = Math.min(a, u); d = Math.max(d, u); b = Math.min(b, v); e = Math.max(e, v); }
     return [x + w * a, y + h * b, w * (d - a), h * (e - b)];
   }
+  // The box that is drawn of a part standing at `at` (in points): a round one with its name under it is less than its place. The frame
+  // and the magnet both go by it.
+  function drawn(o, at, named) {
+    const [x, y, w, h] = at;
+    if (o.t === 'half') return seen(o, x, y, w, h);
+    if (o.t === 'dial') { const low = named ? 20 : 0, R = Math.min(w / 2, (h - low) / 2); return [x + w / 2 - R, y + (h - low) / 2 - R, 2 * R, 2 * R + (low && 24)]; }
+    if (o.t === 'stick' || o.t === 'cross') { const low = named && h > 90 ? 18 : 0, R = Math.min(w / 2, (h - low) / 2), top = y + (h - low) / 2 - R; return [x + w / 2 - R, top, 2 * R, low ? y + h - top : 2 * R]; }
+    if (o.t === 'ring') { const m = Math.min(w - 4, h - 24), top = y + 2 + (h - 24 - m) / 2; return [x + w / 2 - m / 2, top, m, h - 24 > w - 4 ? m + 21 : y + h - top]; }
+    if (o.t === 'ball' && !named) { const m = Math.min(w, h); return [x + (w - m) / 2, y + (h - m) / 2, m, m]; }
+    return [x, y, w, h];
+  }
   // Its place `q` stays inside the pad.
   function keepIn(o, q) { const [a, b, d, e] = seen(o, q.x, q.y, q.w, q.h); q.x += clamp(a, 0, Math.max(0, 1 - d)) - a; q.y += clamp(b, 0, Math.max(0, 1 - e)) - b; return q; }
   // A group moved and scaled as one, kept inside the pad. G: [[part, where it was]], about (cx, cy), all as shares of the pad.
@@ -37,15 +48,16 @@
   // Lines a part up when it nearly is: with the middle and the edges of the others, and with the middle of the pad.
   // Gives how far to go and where the line is, for both ways; null where nothing is near.
   function guide(Z, i, q, half, w, h) {
-    const others = Z.filter(z => z.i !== i), one = (at, size, len, up) => {
-      const c0 = (at + size / 2) * len, r = half ? 0 : size * len / 2;
+    const me = Z.find(z => z.i === i), others = Z.filter(z => z.i !== i), own = me && !half ? drawn(me.o, [q.x * w, q.y * h, q.w * w, q.h * h], me.named) : [q.x * w, q.y * h, q.w * w, q.h * h];
+    const mine = others.map(z => z.o.t === 'half' ? null : drawn(z.o, z.at, z.named)), one = (len, up) => {
+      const c0 = own[up] + own[up + 2] / 2, r = half ? 0 : own[up + 2] / 2;
       let best = null;
       const t = (v, own) => { const d = v - own; if (Math.abs(d) < 6 && (!best || Math.abs(d) < Math.abs(best[0]) - .01)) best = [d, v]; };
       t(len / 2, c0);
-      for (const z of others) { t(up ? z.cy : z.cx, c0); if (r && z.o.t !== 'half') for (const v of up ? [z.at[1], z.at[1] + z.at[3]] : [z.at[0], z.at[0] + z.at[2]]) { t(v, c0 - r); t(v, c0 + r); } }
+      others.forEach((z, n) => { const d = mine[n]; t(d ? d[up] + d[up + 2] / 2 : up ? z.cy : z.cx, c0); if (r && d) for (const v of [d[up], d[up] + d[up + 2]]) { t(v, c0 - r); t(v, c0 + r); } });
       return best;
     };
-    return [one(q.x, q.w, w, 0), one(q.y, q.h, h, 1)];
+    return [one(w, 0), one(h, 1)];
   }
   // Which way a corner key is cut: towards the round thing it stands at.
   function facing(Z, i, q, w, h, fit) {
@@ -79,7 +91,7 @@
     }
     if (o.t === 'half') { const A = PP.halfG(100, o).A * 180 / Math.PI; L.push(['Length', Math.round(A) + '\u00b0', A, v => { o.len = clamp(toStep(v, deg || 1), 15, 345) * Math.PI / 180; }, 1], ['Turn', degOf(o) + '\u00b0', (o.turn || 0) * 180 / Math.PI, v => { o.turn = toStep(v, deg || 1) * Math.PI / 180; }, 1.2]); }
     if (o.t === 'loop') { if (style === 'ticks') L.push(['Notches', String(o.n || 72), o.n || 72, v => { o.n = clamp(Math.round(v), 4, 120); }, .4]); if (style !== 'dial') L.push(['Thick', pc(o.tk || 1), o.tk || 1, v => { o.tk = clamp(Math.round(v * 20) / 20, .15, 3.5); }, .012]); }
-    if (/^(loop|dial)$/.test(o.t) || o.t === 'ball' && o.kind !== 'dots' || o.t === 'giz' && o.kind === 'turn') L.push(['Clicks', o.sn ? o.sn + '\u00b0' : 'Free', Math.max(0, SNAPS.indexOf(o.sn || 0)), v => { const n = SNAPS[clamp(Math.round(v), 0, SNAPS.length - 1)]; if (n) o.sn = n; else delete o.sn; }, .045]);
+    if (/^(loop|dial)$/.test(o.t) || o.t === 'ball' && o.kind !== 'dots' || o.t === 'giz' && o.kind === 'turn') L.push(['Clicks', o.sn ? 'Every ' + o.sn + '\u00b0' : 'Turns freely', Math.max(0, SNAPS.indexOf(o.sn || 0)), v => { const n = SNAPS[clamp(Math.round(v), 0, SNAPS.length - 1)]; if (n) o.sn = n; else delete o.sn; }, .045]);
     return L;
   }
 
@@ -106,20 +118,20 @@
     const bp = node('bp'), dw = node('dw'), hd = node('hd'), ov = node('ov');
 
     // ---------- where the parts are
-    const pad = () => $('#pad'), Z = () => [...pad().querySelectorAll(':scope > .p')].map(e => e.geo && { ...e.geo, i: +e.dataset.i, el: e }).filter(Boolean);
+    const pad = () => $('#pad'), Z = () => [...pad().querySelectorAll(':scope > .p')].map(e => e.geo && { ...e.geo, i: +e.dataset.i, el: e, named: e.named }).filter(Boolean);
     const zOf = i => Z().find(z => z.i === i), at = p => k.placed(p), els = i => pad().querySelector(`:scope > .p[data-i="${i}"]`);
     const chosen = () => S.pad.parts[S.sel] || null, box = v => ({ x: v.x, y: v.y, w: v.w, h: v.h });
     // Before the first change: Undo can come back to here, and where the small layout was only worked out it is written down now.
     function keep() { k.mark(); if (wide()) k.widen(); }
     // The pad as large as it is used, and how far it is pushed up so that all of it can be reached beside the drawer.
-    const most = () => { const s = S.seated; return s ? Math.max(0, land() ? s[0] + s[2] + 14 - DT() : s[1] + s[3] + 14 - DT()) : 0; };
+    const most = () => { const s = S.seated; return s ? Math.max(0, land() ? s[0] + s[2] + 54 - DT() : s[1] + s[3] + 54 - DT()) : 0; };
     function aim() {
       if (!b || !pad()) return;
       const down = !!(b.busy || b.low && !(S.sel >= 0 && !b.fresh)), m = most();
       if (b.busy) { b.to = 0; b.saw = -1; } else if (down) b.to = 0; else if (S.sel >= 0 && b.saw !== S.sel) {
         const z = zOf(S.sel), s = S.seated;
         b.saw = S.sel;
-        if (z && s) { const v = seen(z.o, ...z.at), a = land() ? s[0] + v[0] : s[1] + v[1], n = land() ? v[2] : v[3], top = land() ? 10 : HEAD() + 16; b.to = Math.min(Math.max(b.to, a + n + 30 - DT()), Math.max(0, a - top)); }
+        if (z && s) { const v = seen(z.o, ...z.at), a = land() ? s[0] + v[0] : s[1] + v[1], n = land() ? v[2] : v[3], top = land() ? 10 : HEAD() + 16; b.to = Math.min(Math.max(b.to, a + n + 56 - DT()), Math.max(0, a - top)); }
       }
       b.to = clamp(b.to, 0, m);
       dw.classList.toggle('down', down);
@@ -143,13 +155,13 @@
 
     // ---------- the frame round what is chosen
     const line = (o, z, g) => {
-      const [x, y, w, h] = z.at, r = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2, ring = r => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
-      if (o.t === 'loop') { const e = (r + 3) * .7071; return { d: ring(r + 3) + ring(Math.max(6, PP.loopG(r, o).r1 - 3)), x: [cx + e, cy - e], z: [cx + e, cy + e] }; }
+      const [x, y, w, h] = z.at, r = Math.min(w, h) / 2, D = drawn(o, z.at, z.named), cx = x + w / 2, cy = y + h / 2, ring = r => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+      if (o.t === 'loop') { const e = (r + 16) * .7071, n = (r + 11) * .7071; return { d: ring(r + 3) + ring(Math.max(6, PP.loopG(r, o).r1 - 3)), x: [cx + e, cy - e], z: [cx + n, cy + n] }; }
       if (o.t === 'half') {
         const g = PP.halfG(r, { ...o, short: z.short }), L = g.rr * g.A, T = PP.halfM(cx, cy, g.rr, g.A, o), th = g.th / 2 + 5, side = (n, back) => { const P = []; for (let i = 0; i <= 24; i++) P.push(T((back ? 24 - i : i) / 24 * 1.06 - .03, n)); return P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'); };
-        return { d: `M${side(th)}L${side(-th, 1)}Z`, x: T(1.03 + 17 / L, 2), z: T(-.03 - 10 / L, 2), t: T(.5, 2) };
+        return { d: `M${side(th)}L${side(-th, 1)}Z`, x: T(1.03 + 24 / L, 2), z: T(-.03 - 15 / L, 2), t: T(.5, L < 60 ? 26 : 2) };
       }
-      return { d: rounded(x - 2, y - 2, w + 4, h + 4, 12), x: [x + w, y], z: [x + w, y + h] };
+      return { d: rounded(D[0] - 2, D[1] - 2, D[2] + 4, D[3] + 4, 12), x: [D[0] + D[2] + 12, D[1] - 12], z: [D[0] + D[2] + 10, D[1] + D[3] + 10] };
     };
     const rounded = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`; };
     function frame() {
@@ -157,16 +169,20 @@
       if (!b || !e) return;
       if (ov.parentNode !== e) e.append(ov);
       const w = e.clientWidth, h = e.clientHeight, z = S.sel >= 0 && zOf(S.sel), st = step() && [24, 16, 16][M.i], g = b.grp;
-      ov.classList.toggle('grid', !!(M.on && z));
+      ov.classList.toggle('mesh', !!(M.on && z));
       ov.style.setProperty('--st', st + 'px'); ov.style.setProperty('--sx', w / 2 - st / 2 + 'px'); ov.style.setProperty('--sy', h / 2 - st / 2 + 'px');
       if (!z) { ov.innerHTML = ''; return; }
       let f = line(z.o, z);
       if (g) {
-        const V = Z().filter(z => g.includes(z.i)).map(z => seen(z.o, ...z.at)), x0 = Math.min(...V.map(v => v[0])) - 5, y0 = Math.min(...V.map(v => v[1])) - 5, x1 = Math.max(...V.map(v => v[0] + v[2])) + 5, y1 = Math.max(...V.map(v => v[1] + v[3])) + 5, X_ = Math.min(x1 - 4, w - 6);
-        f = { d: rounded(x0, y0, x1 - x0, y1 - y0, 18), x: [X_, y0 + 4], z: [X_, y1 - 4] };
+        const V = Z().filter(z => g.includes(z.i)).map(z => seen(z.o, ...z.at)), x0 = Math.min(...V.map(v => v[0])) - 5, y0 = Math.min(...V.map(v => v[1])) - 5, x1 = Math.max(...V.map(v => v[0] + v[2])) + 5, y1 = Math.max(...V.map(v => v[1] + v[3])) + 5;
+        f = { d: rounded(x0, y0, x1 - x0, y1 - y0, 18), x: [x1 + 8, y0 - 8], z: [x1 + 6, y1 + 6] };
       }
-      const hand = (n, p, i, l) => `<button type="button" class="h ${n}" data-h="${n}" aria-label="${l}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px"><i>${i}</i></button>`, v = seen(z.o, ...z.at), hol = HOL.test(z.o.t);
-      ov.innerHTML = `<div class="fr"><svg width="${w}" height="${h}"><path d="${f.d}"/></svg>${hand('hz', f.z, '', 'Size')}${hand('hx', f.x, ic('close', 15), 'Delete')}${f.t && !g ? hand('ht', f.t, ic('turn', 16), 'Turn') : ''}${b.fresh && !g ? hand('hd', [Math.max(20, hol ? z.at[0] + z.at[2] * .147 : v[0]), hol ? z.at[1] + z.at[3] * .147 : v[1]], ic('brush', 15), 'Look and job') : ''}</div><i class="gl v"></i><i class="gl u"></i><b class="note"></b>`;
+      // Both handles stay on the screen, clear of the head, the drawer and the bar below, and never closer to each other than a finger.
+      const s = S.seated || [0, 0], l_ = land(), dx = l_ && !b.busy ? DT() + b.to - 44 : W() - 22, lo = (l_ || !b.to ? 81 : HEAD() + 22) - s[1] + (l_ ? 0 : b.to), hi = l_ ? H() - s[1] - 22 : 1e5;
+      for (const p of [f.z, f.x]) { p[0] = Math.min(p[0], dx - s[0]); p[1] = clamp(p[1], lo, hi); }
+      if (z.o.t !== 'half' || g) { const n = 45 - (f.z[1] - f.x[1]); if (n > 0) { if (f.x[1] - n >= lo) f.x[1] -= n; else f.z[1] = f.x[1] + 45; } }
+      const hand = (n, p, i, l) => `<button type="button" class="h ${n}" data-h="${n}" aria-label="${l}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px"><i>${i}</i></button>`;
+      ov.innerHTML = `<div class="fr"><svg width="${w}" height="${h}"><path d="${f.d}"/></svg>${hand('hz', f.z, '', 'Size')}${hand('hx', f.x, ic('close', 15), 'Delete')}${f.t && !g ? hand('ht', f.t, ic('turn', 16), 'Turn') : ''}</div><i class="gl v"></i><i class="gl u"></i><b class="note"></b>`;
     }
     const lines = L => { const v = $('.gl.v', ov), u = $('.gl.u', ov); if (!v) return; const set = (e, p, a) => { e.style.display = p == null ? 'none' : 'block'; if (p != null) e.style[a] = p + 'px'; }; set(v, L && L[0] && L[0][1], 'left'); set(u, L && L[1] && L[1][1], 'top'); };
 
@@ -227,7 +243,6 @@
     function handle(n, x, y, w, h) {
       const i = S.sel, P = S.pad.parts, o = P[i];
       if (n === 'hx') { q.move = () => {}; q.up = () => { if (!q.moved) remove(); }; return true; }
-      if (n === 'hd') { q.move = () => {}; q.up = () => { b.fresh = 0; b.saw = -1; shown(); }; return true; }
       const z = zOf(i), start = () => { if (!q.on) { keep(); q.on = 1; b.busy = 1; ov.classList.add('go'); aim(); } };
       if (n === 'ht') {
         const c = [z.cx, z.cy], a0 = Math.atan2(y - c[1], x - c[0]), t0 = o.turn || 0;
@@ -275,7 +290,7 @@
     }
     function choose(i) { pick(i); shown(); }
     // What is chosen is shown: its frame, its rows in the drawer, and the pad is pushed so far that it can be seen.
-    function shown() { frame(); aim(); fill(); heads(); }
+    function shown() { aim(); frame(); fill(); heads(); }
 
     // ---------- the drawer
     const LCOL = Math.ceil(LIB.length / 2), scrolls = {};
@@ -369,17 +384,18 @@
       if (key) h += row('st', 76, (corner || ring || b.was === o ? CORNERS.map(([v, t]) => cell('corner:' + v, corner && k.corner(o) === v, t)).join('') : '') + SHAPES.map(([v, t]) => cell('shape:' + v, !corner && l.shape === v, t)).join('') + '<i class="sep"></i>' + FINS.map(([v, t]) => cell('style:' + v, l.style === v, t)).join(''));
       else if (kinds) h += row('st', 76, kinds.map(([v, t]) => cell((/^(ball|giz)$/.test(o.t) ? 'kind:' : 'style:') + v, now === v, t, o.t === 'giz' && v === 'still' ? k.giz(o) : undefined)).join(''));
       if (T.length) h += row('si', 46, T.map((t, i) => `<div class="tnr" data-tn="${i}" role="slider" aria-label="${t[0]}"><b>${t[1]}</b><span>${t[0]}</span><i class="sc"></i></div>`).join(''));
-      if (key || kinds) h += `<div class="cor">${row('co', 48, [''].concat(k.colors()).map(c => { const C = k.tint(c), id = 'bk' + (c || 'own'); return cell('color:' + c, tint === c, '', `<svg viewBox="-20 -20 40 40"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${C[0]}"/><stop offset=".5" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></linearGradient></defs><path class="${c ? '' : 'own'}" d="M${HEX}Z" fill="url(#${id})"/>${tint === c ? `<path class="now" d="M${HEX}Z" transform="scale(1.35)"/>` : ''}</svg>`, `aria-label="${c ? X(k.colorName(c)) : 'As the pad'}"`); }).join(''))}<button type="button" class="hexp" data-act="bk:none" aria-label="Back to the parts"><svg viewBox="-20 -20 40 40"><path class="own" d="M${HEX}Z"/><path d="M-6 0H6M0-6V6"/></svg></button></div>`;
+      if (key || kinds) h += `<div class="cor">${row('co', 48, [''].concat(k.colors()).map(c => { const C = k.tint(c), id = 'bk' + (c || 'own'); return cell('color:' + c, tint === c, '', `<svg viewBox="-20 -20 40 40"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${C[0]}"/><stop offset=".5" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></linearGradient></defs><path class="${c ? '' : 'own'}" d="M${HEX}Z" fill="url(#${id})"/>${tint === c ? `<path class="now" d="M${HEX}Z" transform="scale(1.35)"/>` : ''}</svg>`, `aria-label="${c ? X(k.colorName(c)) : 'As the pad'}"`); }).join(''))}</div>`;
       h += row('jo' + (two ? ' duo' : ''), two ? 100 : 54, J.map(([n, t, i, on]) => cell('job:' + n, on, t, i ? ic(i, 22) : '')).join('') + cell('more', 0, 'More', ic('tune', 22)));
       return h;
     }
     function fill() {
       if (!b) return;
       dw.style.setProperty('--kin', `url(#kin-${k.theme()})`);
-      const o = !b.grp && !b.fresh && chosen(), as = o ? 'look' + S.sel : 'lib', d = S.pad;
+      const mine = !b.grp && chosen(), o = !b.fresh && mine, side = mine ? `<button type="button" class="sty" data-act="bk:side">${ic(b.fresh ? 'brush' : 'plus', 17)}${b.fresh ? 'Style' : 'Parts'}</button>` : '', as = o ? 'look' + S.sel : 'lib', d = S.pad;
       dw.querySelectorAll('[data-rw]').forEach(e => { scrolls[e.dataset.rw] = land() && e.classList.contains('lib') ? e.scrollTop : e.scrollLeft; });
       const was = b.as; b.as = as;
-      const list = k.bringers(d).filter(a => a.on), top = `<button type="button" class="grip" aria-label="Move the drawer"><svg viewBox="0 0 28 12"><path d="M1 2 14 10 27 2"/></svg></button>` + (land() ? '' : `<div class="lay">${['Whole screen', 'Small'].map((t, i) => `<button type="button" data-act="bk:lay:${i}" aria-pressed="${!!b.small === !!i}">${t}</button>`).join('')}<button type="button" class="prog" data-act="from"><span>Comes up with</span>${list.slice(0, 3).map(a => k.sign(a, a.site || a.name)).join('')}<i>${ic('plus', 15)}</i></button></div>`);
+      const list = k.bringers(d).filter(a => a.on), top = `<button type="button" class="grip" aria-label="Move the drawer"><svg viewBox="0 0 28 12"><path d="M1 2 14 10 27 2"/></svg></button>` + (land() ? side && `<div class="lay">${side}</div>` : `<div class="lay">${['Whole screen', 'Small'].map((t, i) => `<button type="button" data-act="bk:lay:${i}" aria-pressed="${!!b.small === !!i}">${t}</button>`).join('')}${side || `<button type="button" class="prog" data-act="from"><span>Opens by itself with</span>${list.slice(0, 3).map(a => k.sign(a, a.site || a.name)).join('')}<i>${ic('plus', 15)}</i></button>`}</div>`);
+      dw.classList.toggle('mine', !!mine);
       dw.innerHTML = top + (o ? `<div class="rows">${rows(o)}</div>` : `<div class="rw lib" data-rw="lib" style="--n:${LCOL}">${LIB.map((l, i) => `<button type="button" data-lib="${i}" style="${land() ? '' : `grid-area:${i < LCOL ? 1 : 2}/${i % LCOL + 1}`}" aria-label="Add: ${l[1]}">${l[0] === 'giz' ? k.giz({ t: 'giz' }) : l[0] === 'tab' ? `<i class="tb">${ic('plus', 20)}</i>` : '<canvas></canvas>'}<span>${l[1]}</span></button>`).join('')}</div>`);
       dw.querySelectorAll('[data-rw]').forEach(e => { const n = e.dataset.rw, on = $('[aria-pressed=true]', e); if (was === as || n === 'lib') e[land() && n === 'lib' ? 'scrollTop' : 'scrollLeft'] = scrolls[n] || 0; else if (on && on.offsetLeft > e.clientWidth * .8) e.scrollLeft = on.offsetLeft - e.clientWidth / 2 + on.offsetWidth / 2; });
       if (o) samples(o); else dw.querySelectorAll('[data-lib] canvas').forEach(cv => { const l = LIB[+cv.parentNode.dataset.lib], t = l[0], s = 60, w = /^(bar|vol)$/.test(t) ? 32 : t === 'touch' ? 64 : s, h = /^(btn|mod|scr|word)$/.test(t) ? 46 : t === 'touch' ? 48 : s; k.sample(cv, { t, s: [], nest: t === 'ball' ? 1 : 0, ...(t === 'mod' ? { l: 'Alt' } : t === 'btn' ? { ic: 'tap', look: { shape: 'soft' } } : t === 'scr' ? { l: 'Turn', ic: 'turn', look: { shape: 'soft' } } : t === 'word' ? { l: 'Soft', v: .3 } : t === 'loop' ? { look: { style: 'ticks' } } : t === 'half' ? { side: 'l', look: { style: 'dots' } } : t === 'dial' ? { look: { style: 'knurl' } } : {}) }, w, h); });
@@ -422,6 +438,8 @@
       done() { act.done(); k.draw(); },
       lay(i) { if (!!b.small === !!+i) return; b.small = +i; S.sel = -1; b.grp = null; b.sh = b.to = 0; k.lay(); },
       none() { choose(-1); },
+      // The parts and the looks of the chosen one, each one tap from the other.
+      side() { b.fresh = b.fresh ? 0 : 1; b.saw = -1; shown(); },
       shape(v) { change(o => { if (isC(o)) b.was = o; put_(o, 'shape', v); delete o.look.corner; }); },
       corner(v) { change(o => { put_(o, 'shape', 'corner'); o.look.corner = v; const [w, h] = sized(), key = wide() ? 'fitw' : 'fit', p = at(o); o[key] = facing(Z(), S.sel, p, w, h, o[key]); if (Math.abs(p.w * w - p.h * h) > 1) { const m = clamp(Math.min(p.w * w, p.h * h), 40, 90), cx = p.x + p.w / 2, cy = p.y + p.h / 2; Object.assign(p, { w: m / w, h: m / h, x: cx - m / w / 2, y: cy - m / h / 2 }); keepIn(o, p); } }); },
       style(v) { change(o => put_(o, 'style', v === 'own' ? '' : v)); },
@@ -439,7 +457,7 @@
       close() { b = null; q = null; cancelAnimationFrame(raf); raf = 0; dw.innerHTML = hd.innerHTML = ov.innerHTML = ''; },
       // Everything but the drawer is written anew.
       put(ph, html) { if (bp.parentNode !== ph) { ph.innerHTML = ''; ph.append(bp, dw, hd); dw.classList.add('new'); requestAnimationFrame(() => requestAnimationFrame(() => dw.classList.remove('new'))); } bp.innerHTML = html; },
-      drawn() { if (!b) return; if (S.sel < 0) b.grp = null; if (S.sel >= S.pad.parts.length) S.sel = -1; if (!q || !q.G) shown(); else { frame(); aim(); } const n = b.name && $('#tname'); if (n && R.activeElement !== n) { n.focus(); n.select(); } },
+      drawn() { if (!b) return; if (S.sel < 0) b.grp = null; if (S.sel >= S.pad.parts.length) S.sel = -1; if (!q || !q.G) shown(); else { aim(); frame(); } const n = b.name && $('#tname'); if (n && R.activeElement !== n) { n.focus(); n.select(); } },
       name(v) { if (b) b.name = v; },
       aimed() { if (b) { b.saw = -1; aim(); frame(); } },
       move(e) { if (!q || q.id !== e.pointerId) return; q.x = e.clientX; q.y = e.clientY; if (!q.moved && Math.hypot(q.x - q.x0, q.y - q.y0) > 6) q.moved = 1; if (q.move && (q.moved || q.on)) q.move(); },
@@ -450,7 +468,7 @@
   }
 
 
-  const api = { room, LIB, MAGS, toStep, seen, keepIn, group, around, guide, facing, under, free, tunes, degOf };
+  const api = { room, LIB, MAGS, toStep, seen, drawn, keepIn, group, around, guide, facing, under, free, tunes, degOf };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
   root.PadBuild = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -167,6 +167,7 @@
       sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
+    if (!mini) el.named = !!name;
     if (its) window.PadBrushes.ink(c, o, w, h, body, st.mode, hot);
     small = was;
     if (now.tips) el.tips = now.tips;
@@ -205,7 +206,7 @@
       const rnd = !!hit && (PP.HOL.test(z.o.t) || z.on || z.sm || z.nest && PP.isRound(z.o) || PP.turns(z.o) || !!z.corner);
       el.classList.toggle('rnd', rnd);
       ['left', 'top', 'width', 'height'].forEach((k, j) => { el.style[k] = z.at[j].toFixed(1) + 'px'; });
-      if (z.o.t === 'ring') { const w = z.at[2] - 4, h = z.at[3] - 24, lb = $('.lb', el); if (lb && h > w) Object.assign(lb.style, { bottom: 'auto', top: (2 + (h + w) / 2 + 2).toFixed(1) + 'px' }); }
+      if (z.o.t === 'ring') { const w = z.at[2] - 4, h = z.at[3] - 24, lb = $('.lb', el); if (lb) Object.assign(lb.style, h > w ? { bottom: 'auto', top: (2 + (h + w) / 2 + 2).toFixed(1) + 'px' } : { bottom: '', top: '' }); }
       if (z.corner && hit) hit.innerHTML = `<polygon points="${PP.edgeOf(z).map(p => p.map(v => v.toFixed(1)).join()).join(' ')}"/>`;
       else if (rnd) { const w = z.at[2], h = z.at[3] - (PP.turns(z.o) && !z.nest ? 20 : 0), R = Math.min(w, h) / 2, g = PP.bandOf(z) || [R / 2, R, 0, 6.2832], at_ = a => `${(w / 2 + Math.cos(a) * g[0]).toFixed(1)} ${(h / 2 + Math.sin(a) * g[0]).toFixed(1)}`, m = (g[2] + g[3]) / 2; hit.innerHTML = `<path d="M${at_(g[2])}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(m)}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(g[3] - .001)}" stroke-width="${g[1].toFixed(1)}"/>`; }
     });
@@ -239,8 +240,8 @@
     for (const a of apps.concat(d.programs.map(p => ({ id: B.program(p), name: B.NAMES[B.program(p)] || p, icon: facesOf(on.id)[B.program(p)] })), d.sites.map(s => ({ id: s, site: s, name: s })))) { const k = a.site || B.program(a.id); if (!seen.has(k)) { seen.add(k); out.push({ ...a, on: has(a) }); } }
     return out;
   };
-  const fromHtml = d => { const l = bringers(d).filter(a => a.on), n = l.slice(0, 4); return `<button type="button" class="from" data-act="from"><span>Comes up with</span>${n.map(a => sign(a, a.site || a.name)).join('')}${l.length > 4 ? `<b>+${l.length - 4}</b>` : l.length ? '' : '<b>nothing yet</b>'}<i>${ic('plus', 15)}</i></button>`; };
-  const fromSheet = d => `<button type="button" class="veil" data-act="from" aria-label="Close"></button><div class="sheet high"><b class="big">${X(d.name)} comes up with</b><div class="grid froms">${bringers(d).map((a, i) => `<button type="button" data-act="bring:${i}" aria-pressed="${a.on}">${sign(a, a.site || a.name)}${X(a.site || a.name || a.id)}</button>`).join('')}</div>${apps.length ? '' : `<p class="way">Open a program on ${X(on.name)} to add it.</p>`}</div>`;
+  const fromHtml = d => { const l = bringers(d).filter(a => a.on), n = l.slice(0, 4); return `<button type="button" class="from" data-act="from"><span>Opens by itself with</span>${n.map(a => sign(a, a.site || a.name)).join('')}${l.length > 4 ? `<b>+${l.length - 4}</b>` : l.length ? '' : '<b>nothing yet</b>'}<i>${ic('plus', 15)}</i></button>`; };
+  const fromSheet = d => `<button type="button" class="veil" data-act="from" aria-label="Close"></button><div class="sheet high"><b class="big">${X(d.name)} opens by itself with</b><div class="grid froms">${bringers(d).map((a, i) => `<button type="button" data-act="bring:${i}" aria-pressed="${a.on}">${sign(a, a.site || a.name)}${X(a.site || a.name || a.id)}</button>`).join('')}</div>${apps.length ? '' : `<p class="way">Open a program on ${X(on.name)} to add it.</p>`}</div>`;
   function axesHtml(d) {
     const g = plugOf(d);
     if (!anyOf(g)) return '';
@@ -449,7 +450,7 @@
     let h;
     document.body.classList.toggle('choosing', S.mode === 'add' || S.mode === 'shape');
     const edit_ = building(), page = S.mode !== 'use' && !edit_ || !!api.hub;
-    S.lay = lies(d); ph.className = (edit_ ? 'bld' : S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut && !edit_ ? ' shut' : '') + (S.away ? ' away' : '') + (S.wait ? ' wait' : '') + (S.off && !edit_ ? ' off' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
+    S.lay = lies(d); ph.className = (edit_ ? 'bld' : S.mode === 'edit' ? 'ed' : '') + (S.lay ? ' lies' : '') + (page ? ' page' : ' in') + (S.shut && !edit_ ? ' shut' : '') + (S.away ? ' away' : '') + (S.wait ? ' wait' : '') + (S.off && !edit_ ? ' off' : '') + (S.typing && edit_ ? ' typing' : '') + (api.hub ? ' hub' : '') + (S.mode === 'edit' && d.controller ? ' hard' : '');
     host.style.pointerEvents = page ? 'auto' : 'none';
     if (S.mode === 'add') {
       const free = apps.filter(a => !api.hub || !all().some(d => a.site ? d.sites.includes(a.site) : d.programs.some(p => B.program(p) === B.program(a.id))));
@@ -921,7 +922,9 @@
     $('#pad').append(m); q.menu = m; q.pick = -1;
     // A quick tap right on a tool's picture is that tool; from the middle, or held, the finger slides to it.
     const k = q.el.querySelector('.rd').getBoundingClientRect(), x = e.clientX - k.x - k.width / 2, y = e.clientY - k.y - k.height / 2;
-    q.tap = Math.hypot(x, y) < Math.min(k.width, k.height) * .17 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; q.since = Date.now();
+    q.el.classList.add('says');
+    const nm = document.createElement('b'); nm.className = 'nm'; m.append(nm); q.says = i => { nm.textContent = i >= 0 && itemsOf(q.p)[i] && itemsOf(q.p)[i].length ? B.nameOf(b, itemsOf(q.p)[i][0]) || '' : ''; };
+    q.tap = Math.hypot(x, y) < Math.min(k.width, k.height) * .17 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; q.since = Date.now(); q.says(q.tap); setTimeout(() => { if (q.pick < 0) q.says(-1); }, 350);
   }
   // A stick's keys stay down as long as it leans. One that must be allowed first goes the engine's way instead.
   function lean(q, u, v) {
@@ -1216,7 +1219,7 @@
     if (p.t === 'bar' || p.t === 'hbar') { const [v, by] = stepped(q, vOf(o), p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)); o.v = clamp(v + by, 0, 1); turn(q, (o.v - v) * loud(q)); if (q.time) { q.sum += (o.v - v) / .04; timed(q); } ink(el); tell(q.d); }
     if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = clicked(q, 'er', Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a))); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
     if (p.t === 'giz') window.PadHandle.move(q, e);
-    if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }
+    if (p.t === 'ring') { const x = e.clientX - q.cx, y = e.clientY - q.cy, i = Math.hypot(x, y) < 38 ? -1 : (Math.round(Math.atan2(x, -y) / (Math.PI / 3)) + 6) % 6; if (i !== q.pick) { q.pick = i; q.says(i); [...q.menu.children].forEach((c, j) => c.classList.toggle('cur', j === i && !!(itemsOf(p)[i] || []).length)); } }
     if (p.t === 'stick') { const R = q.b.width / 2, m = Math.max(1, Math.hypot(dx, dy) / R); q.u = el.u = dx / R / m; q.v = el.v = dy / R / m; ink(el); if (!p.mouse) lean(q, q.u, q.v); }
   });
   function lift(e) {
@@ -1249,7 +1252,7 @@
       if (p.t === 'shift' && p.stay) { /* it stays as it is */ }
       else if (p.t === 'shift') { if (up && !q.used && !q.was && Date.now() - q.since < 280) shift(1, 1); else shift(0); }
       else { for (const k in at) if (at[k].p && at[k].p.t === 'shift') at[k].used = 1; if (S.once && p.t === 'btn') shift(0); }
-      if (q.menu) { q.menu.remove(); if (q.pick < 0 && Date.now() - q.since < 350) q.pick = q.tap; if (up && (itemsOf(p)[q.pick] || []).length) does(q, 'item' + q.pick); }
+      if (q.menu) { q.menu.remove(); q.el.classList.remove('says'); if (q.pick < 0 && Date.now() - q.since < 350) q.pick = q.tap; if (up && (itemsOf(p)[q.pick] || []).length) does(q, 'item' + q.pick); }
       if (p.t === 'stick') { el.u = el.v = 0; }
       if (STYLE[p.t] === 'bars' || p.t === 'dial') rests(q);
       if (p.t !== 'shift') { el.classList.toggle('dn', !!q.o.on); ink(el); }
@@ -1295,7 +1298,9 @@
     },
     // It goes back into its place in the home: nothing stays held, nothing more is pressed.
     shut() { if (S.shut) return; drop(); letgo(); S.shut = true; S.ask = null; S.sheet = ''; $('#phone').classList.add('shut'); draw(); },
-    // Its program is not open: the parts go away, controls.js says why.
+    // His name for the pad that is changed is being typed (controls.js).
+    typing(yes) { S.typing = yes; $('#phone').classList.toggle('typing', !!yes && building()); },
+    // Its program is not open: the parts are there but dim and take no finger; controls.js says why.
     off(yes) { if (!!S.off === yes) return; S.off = yes; if (yes) { drop(); letgo(); } $('#phone').classList.toggle('off', yes); },
     // Another drawer lies over its place: it goes on running, unseen, and nothing of it is held.
     away(yes) { if (!!S.away === yes) return; S.away = yes; if (yes) { drop(); if (S.run) letgo(); } $('#phone').classList.toggle('away', yes); },

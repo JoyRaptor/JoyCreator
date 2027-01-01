@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The top of the clapper: after the "movie" icon of Google's Material icons, Apache License 2.0, retouched; the rest is drawn for Joy Creator. -->
 <!-- Send to Studio: the Studio room mark (ic_room_studio, ART-1 redraw A "Clapper open") with an arrow in the Studio export
      mark's shape (thick shaft, broad chevron head) cut into the slate, entering through its left wall; the owner asked for
      it 12-10 (Fable 5.2). White on a 24 dp grid; the app tints it (zinc when off; cyan or the gradient when lit).

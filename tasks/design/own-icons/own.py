@@ -53,6 +53,7 @@ PAW = (G('<ellipse cx="0" cy="0" rx="2.1" ry="2.9" fill="currentColor"/>', 'tran
 FOLDER = 'M2.2 6 Q2.2 3.8 4.4 3.8 H8.6 Q9.6 3.8 10.2 4.6 L11.4 6.2 H19.6 Q21.8 6.2 21.8 8.4'
 CORNER = S('M3.6 8.8 V6 Q3.6 3.6 6 3.6 H8.8', 2.8)
 OUT = S('M9.2 9.2 L4.4 4.4', 2.6) + P('M3 3 H9.4 L3 9.4Z', soft=1)
+# Its top is after the Material icon "movie" (Google, Apache License 2.0): the four files say so in their first comment, keep that line when they are built anew.
 # The clapper (owner, 2027-01-01): the top of the plain film clapper as he circled it, kept whole (round upper left,
 # square upper right, three wide slots leaning back that stop short of the lower edge), only swung OPEN.
 # Only a thin strip is left under the slots, so the gap stays black right up to the hinge (his retouch). The box is sharp along its top and round below (his sketch, same day);

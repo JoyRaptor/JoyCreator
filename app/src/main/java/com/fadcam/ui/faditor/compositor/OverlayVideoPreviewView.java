@@ -487,7 +487,8 @@ public class OverlayVideoPreviewView extends FrameLayout {
     void setRefreshPausedFxFrame(boolean enabled) {
         boolean changed = refreshPausedFxFrame != enabled;
         refreshPausedFxFrame = enabled;
-        if (changed && fxRouted && player == fxRoutedPlayer) refreshPausedFxFrame();
+        // Not while the film plays: one that waits for the playhead is not paused, and its surface is the same (STU-pipwaits).
+        if (changed && !masterPlaying && fxRouted && player == fxRoutedPlayer) refreshPausedFxFrame();
     }
 
     /** Route the PiP into {@code s}, or pass null to hand it back to this view's own surface. */

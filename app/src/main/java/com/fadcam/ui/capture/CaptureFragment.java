@@ -427,7 +427,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     /** F2 + G3 as drawn: torch and flip 96 dp either side of the record button, photo at 162 dp; tighter if narrow. */
     private void placeRow() {
-        if (row == null) return;
+        if (row == null || !isAdded()) return;       // asked for a moment ago, and the page was closed since
         boolean down = full != null && full.rowRunsDown();
         float half = (down ? row.getHeight() : row.getWidth()) / 2f;
         if (half <= 0) return;

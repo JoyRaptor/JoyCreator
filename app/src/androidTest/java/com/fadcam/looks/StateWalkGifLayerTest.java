@@ -33,7 +33,10 @@ public final class StateWalkGifLayerTest extends StateWalkGifLayerHand {
             Bitmap[] seen = h.previews("opened", WHEN);
             h.look.step("one-sprite-no-step", () -> is("opened", 0, 1, 0));
             h.look.step("moves", () -> due("opened", seen, SEEN, true));
-            h.look.step("finished-film", () -> h.filmIsThePreview(h.export(), "opened", WHEN, seen));
+            h.look.step("finished-film", () -> {
+                StateWalkGifLiftTest.lateEnough(h, WHEN);
+                h.filmIsThePreview(h.export(), "opened", WHEN, seen);
+            });
             h.look.step("on-disk-as-before", () -> {
                 Map<String, Long> made = sheets();
                 h.look.info("made: " + made);

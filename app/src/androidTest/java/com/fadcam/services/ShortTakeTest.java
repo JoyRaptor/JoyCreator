@@ -56,19 +56,31 @@ public class ShortTakeTest {
 
     @Test public void byHandOld() throws Exception { byHand(true); }
 
+    @Test public void byHandOurs() throws Exception { byHand(false); }
+
     @Test public void carriedOnOld() throws Exception { carriedOn(true); }
+
+    @Test public void carriedOnOurs() throws Exception { carriedOn(false); }
 
     /** The person wants no sound. */
     @Test public void withoutSoundOld() throws Exception { withoutSound(true); }
 
+    @Test public void withoutSoundOurs() throws Exception { withoutSound(false); }
+
     /** Sound was wanted and the microphone gives none: the file never begins until the end. */
     @Test public void soundNeverComesOld() throws Exception { soundNeverComes(true); }
+
+    @Test public void soundNeverComesOurs() throws Exception { soundNeverComes(false); }
 
     /** Nothing slowed down: five takes of a second or two, five films. */
     @Test public void fiveQuickTakesOld() throws Exception { fiveQuickTakes(true); }
 
+    @Test public void fiveQuickTakesOurs() throws Exception { fiveQuickTakes(false); }
+
     /** The camera's first picture reaches the film late, while the microphone already hears: 2.5 s, as at a carry-on. */
     @Test public void firstPictureLateOld() throws Exception { firstPictureLate(true); }
+
+    @Test public void firstPictureLateOurs() throws Exception { firstPictureLate(false); }
 
     /** The encoder gives nothing for 2.5 s with three pictures waiting in it, and then works as always. */
     @Test public void encoderWakesLateOld() throws Exception { encoderWakesLate(true); }
@@ -76,7 +88,7 @@ public class ShortTakeTest {
     /** Not one picture ever comes: the end does not wait for anything, and the empty file goes. */
     @Test public void noPictureEndsInTimeOld() throws Exception { noPictureEndsInTime(true); }
 
-    /** Our camera recorder as it is today: what it counted no picture in goes, with seconds of sound in the file. */
+    /** A person stops a take that got no picture yet: three seconds of sound stay, as nobody but them can say what it is worth. */
     @Test public void noPictureEndsInTimeOurs() throws Exception { noPictureEndsInTime(false); }
 
     /** The old recorder: no piece of sound goes missing between its encoder and the file, in a short take and a long one. */
@@ -147,10 +159,18 @@ public class ShortTakeTest {
         SystemClock.sleep(3000);
         long stopped = SystemClock.elapsedRealtime();
         t.go(true, false);
-        boolean gone = t.until(20, () -> t.rig.fresh().isEmpty());
+        boolean gone = old && t.until(20, () -> t.rig.fresh().isEmpty());
+        if (!old) assertTrue("it does not end", t.until(20, () -> !t.rig.prefs.isRecordingInProgress()));
         long ms = SystemClock.elapsedRealtime() - stopped;
         Log.i(TAG, "no picture: over after " + ms + " ms, file gone " + gone);
-        assertTrue("a file with nothing in it stays", gone);
+        if (old) {
+            assertTrue("a file with nothing in it stays", gone);
+        } else {
+            SystemClock.sleep(8000);
+            List<TakeTrouble.Piece> all = t.kept();
+            assertEquals("the sound went: " + all, 1, all.size());
+            assertTrue("no sound in it: " + all, all.get(0).pictures == 0 && all.get(0).soundTo > 1);
+        }
         assertTrue("it took " + ms + " ms to end", ms < 8000);
     }
 

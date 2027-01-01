@@ -79,6 +79,58 @@ public final class FieldTakeProbe {
         }, "field-take").start();
     }
 
+    /**
+     * The storage stands still for so long in the next camera take: from its Stop on, or from {@code after} ms into it. Nothing
+     * in the app is changed for it: the line on which a take writes its file gets a step that only sleeps.
+     */
+    private static void slowStorage(Context app, int ms, int after) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(app);
+        new Thread(() -> {
+            try {
+                while (!p.isRecordingInProgress()) SystemClock.sleep(20);
+                Object line = null;
+                while (line == null) { SystemClock.sleep(100); line = lineOfTheTake(); }
+                say("slow-storage: the take's line is found");
+                while (after >= 0 && !filmBegan()) SystemClock.sleep(5);
+                long began = SystemClock.elapsedRealtime();
+                while (after < 0 ? p.isRecordingInProgress() : SystemClock.elapsedRealtime() - began < after) SystemClock.sleep(5);
+                ((com.fadcam.media.FileLine) line).then(() -> SystemClock.sleep(ms));
+                say("slow-storage: stands still for " + ms + " ms");
+            } catch (Throwable t) {
+                Log.w(TAG, "field: slow-storage did not work: " + t, t);
+            }
+        }, "slow-storage").start();
+    }
+
+    /** The file has its tracks: from here on film goes into it. */
+    private static boolean filmBegan() throws Exception {
+        Object file = fileOfTheTake();
+        return file != null && (boolean) of(com.fadcam.media.FragmentedMp4MuxerWrapper.class, file, "started");
+    }
+
+    private static Object lineOfTheTake() throws Exception {
+        Object file = fileOfTheTake();
+        return file == null ? null : of(com.fadcam.media.FragmentedMp4MuxerWrapper.class, file, "line");
+    }
+
+    private static Object fileOfTheTake() throws Exception {
+        Class<?> at = Class.forName("android.app.ActivityThread");
+        Object services = of(at, at.getMethod("currentActivityThread").invoke(null), "mServices");
+        for (Object s : ((Map<?, ?>) services).values()) {
+            if (!(s instanceof RecordingService)) continue;
+            Object work = of(RecordingService.class, s, "work");
+            Object film = work == null ? null : of(OldCameraWork.class, work, "glRecordingPipeline");
+            return film == null ? null : of(com.fadcam.opengl.GLRecordingPipeline.class, film, "mediaMuxer");
+        }
+        return null;
+    }
+
+    private static Object of(Class<?> c, Object o, String field) throws Exception {
+        java.lang.reflect.Field f = c.getDeclaredField(field);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
     private static void say(String s) { Log.i(TAG, "field: " + s); }
 
     private static void step(Context app, String what, Intent in) throws Exception {
@@ -90,6 +142,7 @@ public final class FieldTakeProbe {
             case "films": films(app); return;
             case "woke": say("woke " + OldRecorder.wokeForTest + ", camera work " + (!OldRecorder.camera() && CameraSession.chosen(app) ? "ours" : "old")); return;
             case "end": end(app, p); return;
+            case "slow-storage": slowStorage(app, in.getIntExtra("ms", 0), in.getIntExtra("after_ms", -1)); return;
             default: break;
         }
         if (before == null) throw new IllegalStateException("begin first");

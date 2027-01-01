@@ -2884,6 +2884,9 @@
     <string name="button_state_tint_title">Colore del pulsante flottante durante la registrazione</string>
     <string name="record_no_room_to_start">Non c\'è abbastanza spazio su questo telefono per registrare. Libera un po\' di spazio e riprova.</string>
     <string name="record_stopped_low_space">Il telefono è quasi pieno, quindi la registrazione si è fermata. Tutto quello registrato finora è salvato.</string>
+    <string name="record_saving">Salvataggio della registrazione</string>
+    <string name="record_next_waits">La prossima registrazione inizia quando questa è salvata.</string>
+    <string name="record_next_dark">Nessuna registrazione in corso. Lo schermo si è spento mentre si salvava la tua ultima registrazione.</string>
     <string name="record_stopped_write_problem">La registrazione non si poteva più salvare, quindi si è fermata. Tutto quello registrato fino a quel punto è al sicuro.</string>
     <string name="faditor_m12_select_clip_first">Scegli prima una clip sulla traccia principale</string>
     <string name="faditor_m12_select_object_first">Scegli prima un oggetto su un livello</string>

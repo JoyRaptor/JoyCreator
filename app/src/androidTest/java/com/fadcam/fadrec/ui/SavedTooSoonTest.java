@@ -181,18 +181,7 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
 
     /** The same with a film in a folder that the person chose, as on a card. */
     @Test public void p_stuckInAChosenFolder() throws Exception {
-        HoverRig.shell("mkdir -p /sdcard/JoyTest");
-        java.lang.reflect.Method choose = Class.forName("cc.joycreator.avatar.emu.AvatarSendToStudioTest")
-                .getDeclaredMethod("chooseFolder", android.content.Context.class, File.class, StringBuilder.class);
-        choose.setAccessible(true);
-        File out = new File(rig.app.getFilesDir(), "avatar-emu/folder");
-        out.mkdirs();
-        picker(true);           // the walk switches it off
-        choose.invoke(null, rig.app, out, new StringBuilder());
-        picker(false);
-        android.net.Uri tree = com.fadcam.joyfolder.android.JoyFolderHome.treeUri(rig.app);
-        prefs.setCustomStorageUri(String.valueOf(tree));
-        androidx.documentfile.provider.DocumentFile root = androidx.documentfile.provider.DocumentFile.fromTreeUri(rig.app, tree);
+        androidx.documentfile.provider.DocumentFile root = chosenFolder();
         java.util.List<android.net.Uri> there = PressWaitsTest.films(root);
         try {
             icon();
@@ -200,18 +189,7 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
             walkIn();
             mode(R.string.capture_ui_mode_camera_hint);
             int clock = stuck();
-            while (SystemClock.elapsedRealtime() - stopped < 45_000) sleep(200);
-            goesOn();
-            written(40_000);
-            sleep(4000);
-            java.util.List<android.net.Uri> made = PressWaitsTest.films(root);
-            made.removeAll(there);
-            Log.i(TAG, "STUCK | a chosen folder | files " + made + " | said " + said + " " + RecorderSays.saidForTest);
-            assertEquals("one new film in the folder", 1, made.size());
-            try (android.os.ParcelFileDescriptor in = rig.app.getContentResolver().openFileDescriptor(made.get(0), "r")) {
-                whole("stuck in a chosen folder", null, in.getFileDescriptor(), clock);
-            }
-            once("a chosen folder");
+            stoodStillIn(root, there, clock);
         } finally {
             prefs.setCustomStorageUri(null);
         }

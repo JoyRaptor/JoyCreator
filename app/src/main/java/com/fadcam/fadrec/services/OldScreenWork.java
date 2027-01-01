@@ -1378,8 +1378,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         if (recordingState == ScreenRecordingState.STOPPING) return;
 
         recordingState = ScreenRecordingState.STOPPING;
-        handleQueryRecordingState();        // the last pictures may take a moment: nobody is to think the press was lost
-        updateNotification();
+        updateNotification();       // the last pictures may take a moment; the widget goes on showing Stop until the film is closed
 
         Handler h = backgroundHandler;
         if (h != null) h.post(this::stopScreenRecording);
@@ -1508,10 +1507,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
             recordingState = ScreenRecordingState.NONE;
             releaseProjectionIfIdle();
-            mainHandler.post(() -> {
-                handleQueryRecordingState();
-                stopSelf();
-            });
+            mainHandler.post(() -> stopSelf());
         }
     }
 

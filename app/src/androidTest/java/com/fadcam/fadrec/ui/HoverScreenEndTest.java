@@ -1,16 +1,19 @@
 package com.fadcam.fadrec.ui;
 
-import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.tap;
 import static com.fadcam.fadrec.ui.HoverRig.until;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.fadrec.ui.HoverRig.C;
 import com.fadcam.media.OldRecorder;
@@ -26,9 +29,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * CAP-screentail: Record pressed on the widget while the last pictures of the take before are still waited for, here as long as the
- * recorder ever waits. That press does no harm, and the widget films again right afterwards. What the press is told is not asked here:
- * the widget keeps it to itself until CAP-startrefused.
+ * CAP-screentail: the widget while the last pictures of a take are still waited for, here as long as the recorder ever waits. It goes on
+ * showing Stop, a press on that does no harm, the notification says what is happening, and right afterwards the widget films again.
  */
 @RunWith(AndroidJUnit4.class)
 public class HoverScreenEndTest extends HoverCase {
@@ -59,15 +61,16 @@ public class HoverScreenEndTest extends HoverCase {
         for (File f : films()) f.delete();      // only what this test filmed
     }
 
-    @Test @Covers("R6") public void menu() throws Exception { pressedInTheWait(C.RECORD, C.STOP); }
+    @Test @Covers("R6") public void menu() throws Exception { pressedInTheWait(C.RECORD, C.STOP, C.STOP); }
 
     @Test @Covers({"R6", "B1"}) public void smallBar() throws Exception {
         rig.press(C.COMPACT);
         until("the bar", 4000, () -> rig.shown(C.BAR));
-        pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD);
+        pressedInTheWait(C.BAR_RECORD, C.BAR_RECORD, C.BAR_PAUSE);
     }
 
-    private void pressedInTheWait(C record, C stop) throws Exception {
+    /** @param take a button that is there only while the widget shows a take */
+    private void pressedInTheWait(C record, C stop, C take) throws Exception {
         rig.openMenu();
         tap(rig.find(record));
         films(1);
@@ -75,25 +78,37 @@ public class HoverScreenEndTest extends HoverCase {
         rig.openMenu();
         tap(rig.find(stop));
         long asked = SystemClock.elapsedRealtime();
-        until("LOST: the widget stops showing a take while it is saved", 3000, () -> !rig.shown(C.PAUSE) && !rig.shown(C.BAR_PAUSE));
-        tap(rig.find(record));
+        boolean shows = rig.shown(take);
+        boolean says = saving();
+        tap(rig.find(stop));
         long pressed = SystemClock.elapsedRealtime() - asked;
         assertTrue("the test came too late: pressed " + pressed + " ms after Stop", prefs.isScreenRecordingInProgress());
-        rig.shot("21_pressed_in_the_wait_" + record);
+        assertTrue("LOST: the widget shows Stop until the film is closed", shows && rig.shown(take));
+        assertTrue("the notification does not say that the end is being saved", says);
+        rig.shot("21_pressed_in_the_wait_" + stop);
         until("the take is saved", 15_000, () -> !prefs.isScreenRecordingInProgress());
-        Log.i(TAG, "widget, " + record + ": pressed " + pressed + " ms after Stop, saved after " + (SystemClock.elapsedRealtime() - asked)
+        Log.i(TAG, "widget, " + stop + ": pressed " + pressed + " ms after Stop, saved after " + (SystemClock.elapsedRealtime() - asked)
                 + " ms, words said: " + RecorderSays.saidForTest.size());
         EndlessEncoder.set(false);
-        assertEquals("the press in the wait began a take", 1, films().size());
+        assertEquals("said", 0, RecorderSays.saidForTest.size());
+        assertEquals("the press in the wait did something to the films", 1, films().size());
 
         rig.openMenu();
-        until("LOST: ready to record again", 4000, () -> shown(rig.find(record)) && !rig.shown(C.STOP) && !rig.shown(C.BAR_PAUSE));
+        until("LOST: ready to record again", 4000, () -> rig.shown(record) && !rig.shown(take));
         tap(rig.find(record));
         films(2);
         rig.openMenu();
         tap(rig.find(stop));
         until("the next take is saved", 15_000, () -> !prefs.isScreenRecordingInProgress());
         assertEquals("the recorder that filmed", "old", OldRecorder.wokeForTest);
+    }
+
+    private boolean saving() {
+        String want = rig.app.getString(R.string.sound_still_saving);
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (want.contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
+        }
+        return false;
     }
 
     /** Waits until so many films have film in them and the widget shows a take. */

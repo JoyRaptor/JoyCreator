@@ -8,6 +8,7 @@
 pub mod audio;
 pub mod browse;
 pub mod clipboard;
+pub mod drives;
 pub mod dropzone;
 pub mod field;
 pub mod files;

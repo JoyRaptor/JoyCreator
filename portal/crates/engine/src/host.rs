@@ -354,6 +354,15 @@ pub trait Host: Send + Sync {
     fn folders(&self) -> Vec<(String, PathBuf)> {
         Vec::new()
     }
+    /// Whole drives beside those folders, the system's folders in them that stay shut, and folders that stay where
+    /// they are. The ids of the drives are given by the engine. Asked often: it must answer at once.
+    fn around(&self) -> crate::Around {
+        crate::Around::default()
+    }
+    /// Whether the receive folder is one he looks into. On a phone it only holds what arrives for a moment.
+    fn shows_received(&self) -> bool {
+        true
+    }
     /// The system's own bin and shortcuts. `None`: this device's own file pages only show, and change nothing.
     fn file_shell(&self) -> Option<Arc<dyn crate::FileShell>> {
         None

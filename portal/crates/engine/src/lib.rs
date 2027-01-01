@@ -49,7 +49,11 @@ use std::sync::Arc;
 
 pub use core::{LOST, start_over};
 pub use explore::preview;
-pub use joyportal_explore::hands::Shell as FileShell;
+pub use joyportal_explore::{
+    bin::{Deleted, OwnBin},
+    hands::Shell as FileShell,
+    places::{Around, Place},
+};
 pub use power::Power;
 pub use joyportal_contract::messages::Hold;
 pub use host::{Button, FieldKind, Grab, Host, Input, Item, MediaAction, NOT_HERE, NowPlaying, OpenWindow, OpenWindows, Program};

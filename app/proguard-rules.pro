@@ -191,6 +191,7 @@
 
 # Joy Portal: the engine library calls these by name (portal/crates/android).
 -keep class cc.joycreator.portal.PortalShow { public *; }
+-keep class cc.joycreator.portal.PortalOwnFiles { public *; }
 -keep class cc.joycreator.portal.PortalNative { *; }
 -keep interface cc.joycreator.portal.PortalNative$Events { *; }
 -keepclassmembers class * implements cc.joycreator.portal.PortalNative$Events { void onEvent(java.lang.String); }

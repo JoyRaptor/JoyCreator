@@ -2,14 +2,14 @@
 
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
-    path::PathBuf,
+    path::{Path, PathBuf},
     ptr,
     sync::Arc,
 };
 
 use jni::{
     JNIEnv, JavaVM,
-    objects::{GlobalRef, JByteArray, JClass, JObject, JString, JValue},
+    objects::{GlobalRef, JByteArray, JClass, JObject, JObjectArray, JString, JValue},
     sys::{jboolean, jint, jlong, jstring},
 };
 use joyportal_engine::{EventFn, Vault, VaultError, VideoFormat, VideoPicture, VideoSink};
@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     engine::{SHELF, Slot, WALL_MAX},
+    files::Files,
     show::{Made, Phone},
 };
 
@@ -239,6 +240,82 @@ pub extern "system" fn Java_cc_joycreator_portal_PortalNative_show<'a>(
             show: env.new_global_ref(&show)?,
         };
         ENGINE.set_phone(Arc::new(phone));
+        Ok(())
+    }));
+}
+
+/// `PortalOwnFiles` in Java: this phone's storage.
+struct JavaFiles {
+    vm: JavaVM,
+    files: GlobalRef,
+}
+
+impl Files for JavaFiles {
+    fn volumes(&self) -> Vec<(String, PathBuf)> {
+        let all = in_java(&self.vm, |env| {
+            let got = env.call_method(&self.files, "volumes", "()[Ljava/lang/String;", &[])?.l()?;
+            let got = JObjectArray::from(got);
+            let long = env.get_array_length(&got)?;
+            let mut all = Vec::new();
+            // Name, path, name, path. At most a handful, so the frame's sixteen references are enough with these freed.
+            for i in 0..long {
+                let one = JString::from(env.get_object_array_element(&got, i)?);
+                all.push(text(env, &one)?);
+                env.delete_local_ref(one)?;
+            }
+            Ok(all)
+        })
+        .unwrap_or_default();
+        all.chunks_exact(2).map(|two| (two[0].clone(), PathBuf::from(&two[1]))).collect()
+    }
+
+    fn picture(&self, path: &Path, side: u16) -> Option<Vec<u8>> {
+        in_java(&self.vm, |env| {
+            let path = env.new_string(path.to_string_lossy())?;
+            let args = [JValue::Object(&path), JValue::Int(i32::from(side))];
+            let got = env.call_method(&self.files, "picture", "(Ljava/lang/String;I)[B", &args)?.l()?;
+            if got.is_null() { Ok(None) } else { env.convert_byte_array(JByteArray::from(got)).map(Some) }
+        })
+        .ok()
+        .flatten()
+    }
+
+    fn open(&self, path: &Path) -> bool {
+        in_java(&self.vm, |env| {
+            let path = env.new_string(path.to_string_lossy())?;
+            env.call_method(&self.files, "open", "(Ljava/lang/String;)Z", &[JValue::Object(&path)])?.z()
+        })
+        .unwrap_or(false)
+    }
+
+    fn changed(&self, paths: &[PathBuf]) {
+        let _ = in_java(&self.vm, |env| {
+            let none = JObject::null();
+            let all = env.new_object_array(paths.len() as i32, "java/lang/String", &none)?;
+            for (i, path) in paths.iter().enumerate() {
+                let one = env.new_string(path.to_string_lossy())?;
+                env.set_object_array_element(&all, i as i32, &one)?;
+                env.delete_local_ref(one)?;
+            }
+            env.call_method(&self.files, "changed", "([Ljava/lang/String;)V", &[JValue::Object(&all)])?;
+            Ok(())
+        });
+    }
+}
+
+/// `void files(PortalOwnFiles files)`: who reaches this phone's own files. Before `start`.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_cc_joycreator_portal_PortalNative_files<'a>(
+    env: JNIEnv<'a>,
+    _class: JClass<'a>,
+    files: JObject<'a>,
+) {
+    let _ = catch_unwind(AssertUnwindSafe(|| -> jni::errors::Result<()> {
+        let files = JavaFiles {
+            vm: env.get_java_vm()?,
+            files: env.new_global_ref(&files)?,
+        };
+        ENGINE.set_files(Arc::new(files));
         Ok(())
     }));
 }

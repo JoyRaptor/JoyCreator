@@ -170,7 +170,7 @@ public final class GifLift {
         Clip clip = t.getClip(index);
         for (Transition tr : t.getTransitions()) if (tr.clipIndex == index || tr.clipIndex == index - 1) return false;
         if (named(saved, clip.getId()) > 1) return false;   // something else is tied to it
-        FaditorProject empty = new FaditorProject(p.getId(), p.getName(), 0, 0);   // the same id: no folder of its own
+        FaditorProject empty = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.roomFilm("plain");   // saved nowhere: only to see a new clip as it is written
         Clip plain = new Clip(clip.getSourceUri(), clip.getSourceDurationMs());
         empty.getTimeline().addClip(plain);
         JsonObject is = find(saved, clip.getId()), none = find(JsonParser.parseString(storage.toCompactJson(empty)), plain.getId());

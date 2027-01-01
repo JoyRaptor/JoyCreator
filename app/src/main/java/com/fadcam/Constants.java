@@ -384,6 +384,9 @@ public abstract class Constants {
         "com.fadcam.EXTRA_SCREEN_RECORDING_MUTED";
     public static final String EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO =
         "com.fadcam.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO";
+    /** A Start pressed on the hover widget: closing the widget while it waits means no. Without it, it was pressed in the app. */
+    public static final String EXTRA_SCREEN_RECORDING_FROM_WIDGET =
+        "com.fadcam.EXTRA_SCREEN_RECORDING_FROM_WIDGET";
     public static final String PREF_SCREEN_RECORDING_ELAPSED_TIME_LABELS =
         "pref_screen_recording_elapsed_time_labels"; // true to show labels (d/h/m/s), false to hide
     // -------------- FadRec (Screen Recording) Constants End --------------

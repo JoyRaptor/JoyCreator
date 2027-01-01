@@ -104,7 +104,8 @@ public class TransparentPermissionActivity extends ComponentActivity {
     private boolean startHere(@NonNull Intent grant) {
         if (!getIntent().getBooleanExtra(EXTRA_START_HERE, false)) return false;
         new MediaProjectionHelper(getApplicationContext()).startScreenRecording(Activity.RESULT_OK, grant,
-                getIntent().getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, false));
+                getIntent().getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, false),
+                getIntent().getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FROM_WIDGET, false));
         return true;
     }
 

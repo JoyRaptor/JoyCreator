@@ -100,6 +100,11 @@ check_take() {
     ls -l "$1" | awk '{print "INFO take file size " $5}' | tee -a "$OUT/result.txt"
     kinds=$(ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$1" | sort | tr '\n' ' ')
     if [ ! -s "$OUT/take_$n.err" ] && [ "$kinds" = "audio video " ]; then say "PASS take file $n plays through, with $kinds"; else say "FAIL take file $n ($kinds; take_$n.err)"; fi
+    # The sound reaches as far as the pictures, at both ends (CAP-oldsound: a slow picture used to cost sound).
+    ends=$(for k in v a; do ffprobe -v error -select_streams $k:0 -show_entries packet=pts_time -of csv=p=0 "$1" 2>/dev/null | tr -d ',' | grep -E '^-?[0-9.]+$' | sort -n | sed -n '1p;$p'; done | tr '\n' ' ')
+    if echo "$ends" | awk 'NF == 4 { a = $3 - $1; b = $4 - $2; if (a < 0) a = -a; if (b < 0) b = -b; if (a <= 1 && b <= 1) ok = 1 } END { exit !ok }'; then
+        say "PASS take file $n: sound and pictures begin and end together (pictures, then sound, from and to: $ends)"
+    else say "FAIL take file $n: sound and pictures part (pictures, then sound, from and to: $ends)"; fi
 }
 while read -r f; do [ -n "$f" ] && adb pull "$f" "/tmp/take.mp4" >/dev/null 2>&1 < /dev/null && check_take /tmp/take.mp4 < /dev/null; done < "$OUT/takes.txt"
 while read -r f; do [ -n "$f" ] && adb exec-out "run-as $PKG cat '$f'" > /tmp/take.mp4 < /dev/null && check_take /tmp/take.mp4 < /dev/null; done < "$OUT/takes_inside.txt"

@@ -1286,8 +1286,7 @@ object JbArchive {
      * JB-newerfile: whether [file] says it was saved by an app newer than this one. Only its document is looked at, so the
      * rest may hold anything this app does not know. False for a file that is not there or is no drawing. Never throws.
      *
-     * The answer is read from the file itself: on older Androids ZipFile knows a file by its path and the second it was
-     * written in, and may answer for the one that lay there before, while that is still open.
+     * The answer is read through a stream, as [read] does, so that it is about the same file the drawing is opened from.
      */
     fun isNewer(file: File): Boolean = try {
         file.isFile && java.util.zip.ZipFile(file).use { it.getEntry(DOCUMENT_NAME) != null } && isNewer(FileInputStream(file))

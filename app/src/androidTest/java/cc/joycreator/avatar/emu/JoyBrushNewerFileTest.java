@@ -152,6 +152,61 @@ public class JoyBrushNewerFileTest extends JoyBrushHands {
         end();
     }
 
+    /** {@code to} gets {@code from} with one letter of its name another: the same size and date, as if made in the same second elsewhere. */
+    private static void othersTwin(File from, File to) throws Exception {
+        for (int pad = -1; pad < 200; pad++) {
+            try (ZipFile zip = new ZipFile(from); ZipOutputStream out = new ZipOutputStream(new FileOutputStream(to))) {
+                out.setLevel(9);
+                if (pad >= 0) out.setComment(new String(new char[pad]).replace((char) 0, (char) 46));
+                for (ZipEntry e : Collections.list(zip.entries())) {
+                    byte[] b = all(zip.getInputStream(e));
+                    if (e.getName().equals("document.json"))
+                        b = new String(b, StandardCharsets.UTF_8).replaceFirst("\"name\": \"[^\"]", "\"name\": \"Q").getBytes(StandardCharsets.UTF_8);
+                    ZipEntry put = new ZipEntry(e.getName());
+                    if (e.getMethod() == ZipEntry.STORED) {
+                        put.setMethod(ZipEntry.STORED);
+                        put.setSize(e.getSize());
+                        put.setCompressedSize(e.getSize());
+                        put.setCrc(e.getCrc());
+                    }
+                    out.putNextEntry(put);
+                    out.write(b);
+                    out.closeEntry();
+                }
+            }
+            if (to.length() >= from.length()) break;
+        }
+        check0(to.length() == from.length() && to.setLastModified(from.lastModified()) && to.lastModified() == from.lastModified(),
+            "the other file has the size and date of ours: " + to.length() + " and " + from.length());
+    }
+
+    private static void check0(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
+
+    /** Another device's drawing, of this same version, came onto our place in the second of our own save: our next save leaves it whole. */
+    @Test
+    public void anothersOfTheSameSecondAndSize_isKeptWhenOursIsSaved() throws Exception {
+        newDrawing("jb-same-second");
+        drag(.3, .4, .7, .4);
+        File file = (File) call(jb, "workingFile");
+        check(until(90_000, () -> file.isFile() && !owes()), "the drawing is saved");
+        check(until(60_000, JoyBrushNewerFileTest::settled), "and nothing is being written");
+        File made = new File(file.getPath() + ".made");
+        othersTwin(file, made);
+        byte[] theirs = Files.readAllBytes(made.toPath());
+        check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "and is another drawing");
+        check(made.renameTo(file), "it lies in our place");
+        drag(.3, .6, .7, .6);
+        check(until(90_000, () -> !owes()) && until(60_000, JoyBrushNewerFileTest::settled), "ours is saved again");
+        look("1-drawn");
+        check(!Arrays.equals(theirs, Files.readAllBytes(file.toPath())), "ours is in its place");
+        int kept = 0;
+        File[] versions = cc.joycreator.joybrush.androidkit.io.DrawingVersions.INSTANCE.directory(file).listFiles();
+        if (versions != null) for (File v : versions) if (Arrays.equals(theirs, Files.readAllBytes(v.toPath()))) kept++;
+        check(kept == 1, "and the other one is among its earlier versions, whole: " + kept);
+        leave();
+        end();
+    }
+
     @Test
     public void itSaysSoAndNothingIsWrittenOverIt() throws Exception {
         newDrawing("jb-newer-file");

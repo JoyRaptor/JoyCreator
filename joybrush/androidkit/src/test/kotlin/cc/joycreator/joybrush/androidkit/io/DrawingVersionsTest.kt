@@ -62,6 +62,47 @@ class DrawingVersionsTest {
         assertContentEquals(byteArrayOf(7), DrawingVersions.thumbnail(version))
     }
 
+    /** What lies on the path now is [content], moved there as a sync does. */
+    private fun movedOnto(at: Long, content: Int) {
+        val part = File(folder, "part").apply { writeBytes(whole(content)); setLastModified(at) }
+        Files.move(part.toPath(), drawing.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    private fun saves(content: Int) {
+        val from = File(folder, "ours").apply { writeBytes(whole(content)) }
+        JbArchive.copySaved(from, drawing)
+    }
+
+    /** Same second, same size: only which file it is tells them apart (a PC with Windows cannot say that, so there it is skipped). */
+    @Test fun anotherDevicesDrawingInOurPlaceIsKeptWhenWeSaveOverIt() {
+        val at = 1_700_000_000_000L
+        val ours = DrawingRecovery.mark(saved(at, 1))
+        movedOnto(at, 2)
+        org.junit.Assume.assumeTrue(DrawingRecovery.identity(drawing) != null)
+        saves(3)
+        DrawingVersions.keepOthers(drawing, ours)
+        assertContentEquals(whole(3), drawing.readBytes())
+        assertContentEquals(whole(2), kept().single().readBytes())
+    }
+
+    @Test fun oneOfAnotherDateIsKeptToo() {
+        val ours = DrawingRecovery.mark(saved(1_700_000_000_000L, 1))
+        movedOnto(1_700_000_009_000L, 2)
+        saves(3)
+        DrawingVersions.keepOthers(drawing, ours)
+        assertContentEquals(whole(2), kept().single().readBytes())
+    }
+
+    @Test fun ourOwnEarlierSaveIsNotKeptAtEverySave() {
+        var ours = DrawingRecovery.mark(saved(1_700_000_000_000L, 1))
+        for (i in 2..4) {
+            saves(i)
+            assertNull(DrawingVersions.keepOthers(drawing, ours))
+            ours = DrawingRecovery.mark(drawing)
+        }
+        assertNull(DrawingVersions.keepOthers(drawing, null), "nothing was known, nothing is claimed")
+        assertContentEquals(whole(3), File(drawing.path + ".bak").readBytes())
+    }
+
     @Test fun eachDrawingHasItsOwn() {
         DrawingVersions.keep(saved(1_700_000_000_000L, 1), gapMs = 0)
         val other = File(folder, "drawing-2.joybrush").apply { writeBytes(byteArrayOf(1)) }

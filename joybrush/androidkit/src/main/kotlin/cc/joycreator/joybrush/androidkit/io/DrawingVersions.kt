@@ -50,6 +50,22 @@ object DrawingVersions {
         null
     }
 
+    /**
+     * Right after a save of [drawing]: the file it moved aside is a version when it is not the one this screen knew
+     * ([ours], its [DrawingRecovery.mark]; null when it knew none). Another device's drawing that came onto the path while
+     * this one was open would otherwise be gone with the save after. Moved, not copied, so it needs no room; also one that
+     * came while the save was being written is found. Never throws.
+     */
+    fun keepOthers(drawing: File, ours: String?): File? = try {
+        val aside = File(drawing.path + ".bak")
+        val directory = directory(drawing)
+        if (ours == null || !aside.isFile || DrawingRecovery.mark(aside) == ours || !isWhole(aside)) null
+        else if (!directory.isDirectory && !directory.mkdirs()) null
+        else File(directory, "${aside.lastModified()}-${UUID.randomUUID()}.joybrush").takeIf { aside.renameTo(it) }
+    } catch (_: Exception) {
+        null
+    }
+
     /** Whether [file] has its end: a drawing cut off while being copied or written lacks it and will never open. */
     fun isWhole(file: File): Boolean = try {
         ZipFile(file).use { it.size() > 0 }

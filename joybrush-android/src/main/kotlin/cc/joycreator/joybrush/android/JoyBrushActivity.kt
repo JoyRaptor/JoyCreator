@@ -4374,6 +4374,8 @@ open class JoyBrushActivity : Activity() {
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
+                            cc.joycreator.joybrush.androidkit.io.DrawingVersions.keepOthers(file, savedStamp)?.let {
+                                android.util.Log.i("JoyBrushSave", "what lay there was not this screen's: kept as an earlier version") }
                             savedStamp = stampOf(file)
                             recovery.rememberWorking(file)
                             val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
@@ -4592,12 +4594,11 @@ open class JoyBrushActivity : Activity() {
     }
 
     /**
-     * The working file as this screen's last save left it (the file thread's own): which file it is, its size and date.
-     * Size and date alone took another app's file for this one's when both were written in the same second.
+     * The working file as this screen opened it or last saved it (the file thread's own). Size and date alone took
+     * another app's file for this one's when both were written in the same second.
      */
     private var savedStamp: String? = null
-    private fun stampOf(file: File) =
-        "${cc.joycreator.joybrush.androidkit.io.DrawingRecovery.identity(file)}|${file.length()}|${file.lastModified()}"
+    private fun stampOf(file: File) = cc.joycreator.joybrush.androidkit.io.DrawingRecovery.mark(file)
 
     /** Startup did not put the drawing on the canvas. Leaves the file alone and asks the person; see [drawingUnopened]. */
     private fun startupFailed(file: File?, detail: String?, lastSaveFailed: Boolean = false, newer: Boolean = false) {
@@ -4648,8 +4649,10 @@ open class JoyBrushActivity : Activity() {
 
     private fun readWorkingFile(file: File) {
         fileIo.execute {
+            val before = stampOf(file)
             val read = try {
                 DrawingHistory.readWorking(file).also {
+                    if (it != null && !it.recoveredBackup && stampOf(file) == before) savedStamp = before
                     if (it != null) recovery.rememberWorking(it.from)
                     // The next two saves would write over a newer file that only would not open this time: set it aside.
                     if (it != null && !benchMode) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(

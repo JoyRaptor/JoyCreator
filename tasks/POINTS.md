@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 528 points**
+**Total open: 529 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 151 |
+| Studio | 152 |
 | JoyBrush | 90 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
-| **Total** | **528** |
+| **Total** | **529** |
 
 **Owner (needs the owner): 177 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 281.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (151)
+## Studio (152)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -152,13 +152,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-undotitle | GROUP B. SEEN 1-1 on the landed app (53112554219): paused with the title's drawer open, after Undo the title is not drawn on the picture, its words are right; a short title does it. Not known: Redo, drawer closed, seek, play, EXPORT, since when. Likely the GL preview's hand-over that STU-openlook changes. Up if the film lacks it, 1 if the first touch brings it back | 2 | Surface, 1-1 | Surface |
 | STU-cleanholes | GROUP A, by reading: Clean closes the holes in a film's sound and puts all missing time as silence at the END, so a cleaned long screen film may run ahead of its picture, up to 19 s (the film of VOX-1f). Silence goes where the hole is; also whoever else reads a film's sound as one stream (words, waveform, silences, tape, Joybot), and cleaned files from before. Red first | 2 | Surface, 1-1 | Surface |
 | STU-exportholes | GROUP A, TOP. SHOWN 1-1 on the PC through the export's own sound code (not yet with real files): a plain EXPORT closes every hole in a film's sound and puts the missing time as silence at the clip's END, so the voice runs early by all holes before it (171 ms lost every 2 s: 5.1 s early after a minute); the length looks right. Every cut starts right again. Cause: AudioGraphInput takes only the first piece's time. Mend: silence where the hole is, before AudioGraphInput, one place for export, Clean, words, waveform, silences; ordinary uneven stamps are no holes | 3 | Surface, 1-1 | Surface |
+| STU-bunchcut | Films whose sound is stamped in bunches (our old recorders) are up to one bunch off at a CUT, 129 to 156 ms in the tests, with or without holes. Behind STU-exportholes | 1 | Surface, 1-1 | Surface |
+| STU-missingback | A lost file put back outside the app keeps its MISSING card until the catalog is opened, a relink or an export: onResume does not ask again (by reading) | 1 | Surface, 1-1 | Surface |
 | STU-strikeundo | GROUP A. SEEN 1-1 in a run: strike words, another clip becomes the chosen one, Undo: the words are back on the page but still cut out of the film. Striking by hand with another clip chosen is apart the same way. The step keeps its clip and cuts; rest: on opening such a clip's words, one line with Put back and Keep | 2 | Surface, 1-1 | Surface |
 | STU-botstrike | By reading: Joybot's word strike and restore change only the strikes and say the words are skipped; the film would still play them. Bench check first; group A if it shows | 1 | Surface, 1-1 | Surface |
 | STU-wordedit | Correcting a word in the transcript has no Undo step | 1 | Surface, 1-1 | Surface |
 | STU-opensaves | MENDED and landed 1-1 (4243c6bf94): a project opened and left unchanged is not written again, so it does not pass for newer; the lists go by the last edit or the last look on this phone. Left, Note 9: an older project opened and left keeps its date and is there; one thing changed, left, opened again is there; a returning person's first start | 1 | Surface, 12-31 | Surface |
 | STU-savecost | On a long project every edit holds the screen for its undo copy (133 to 160 ms) and again for the save (102 to 142 ms; emulator, 301 clips, 200 titles, 9000 words). Measure on the Note 9 first; then read off the main thread or only what changed, both alike, and never save a half-changed project | 2 | Surface, 12-31 | Surface |
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
-| STU-startdrag | Dragging a clip's START inward: titles over that same clip do not follow (known limit in applyAnchorShift), and regions and bookmarks will behave the same after STU-regioncut. Mend for both together | 2 | Surface, 12-31 | Surface |
+| STU-startdrag | MENDED and landed 1-1 (ec08bf1761): a film clip's start dragged in, titles, sounds, bookmarks and regions over it stay on their picture; Leave them is offered; one Undo. Left, Note 9: the same with a title, a sound and a bookmark over the clip, one Undo, in and out again; while playing | 1 | Surface, 12-31 | Surface |
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
 | STU-longtitle | STEP ONE LANDED 1-1 (f8dc05681d: only the fonts that changed are put back). Since STU-titleedge a letter typed into a long title is slow; now 500 letters in small capitals 233 ms (551 before step one), 50 letters 5.5, one font 0.55 (emulator). Left: step two, no fonts kept in the text. StateWalkTitleEdgeTest#aLetterInALongTitle (5,000 letters with line breaks, limit 16 ms: 15.0 to 39.2) is red now and then until then | 2 | Surface, 1-1 | Surface |
 | STU-endadd | A small video or a one-picture sprite added at the film's very END is seen on the screen but lies past the film, so the exported film does not have it (by reading). Ruled 12-31: the small video makes the film grow by its own length; such a sprite, there only, gets a new picture's length and the film grows; one Undo takes back both; saved projects unchanged; Joybot's own adds read too | 2 | Surface, 12-31 | Surface |
@@ -1606,3 +1608,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 new STU-exportholes +3, CAP-poweroff +1. Total 525
 - 2027-01-01 STU-pauseshift landed, 2 to 1; new CAP-startrefused +2, STU-undotitle +2. Total 528
 - 2027-01-01 STU-opensaves landed, stays 1 for the Note 9. Total 528
+- 2027-01-01 STU-startdrag landed, 2 to 1; new STU-bunchcut +1, STU-missingback +1. Total 529

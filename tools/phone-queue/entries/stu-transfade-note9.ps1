@@ -13,8 +13,9 @@ param([string]$Out)
 # The "blend-sound" lines: "made" is how long the picture's thread was held to make the second sound's player; over 16 ms (16000 us) is a
 # hitch to mend. "blend-turn" plays a 1080p film of 5 minutes with the second
 # sound and without it by turns: "holds" counts how often the picture's thread was held 16 ms or more.
-# "blend-sound stops: jumps=" is how often the sound jumped to catch up in one blend: 0 is right, each jump is a short silence, and after one the
-# sound may stay up to 500 ms late to the end of that blend. "where the blend ends" says what is left out or heard twice there.
+# "blend-sound stops: jumps=" is how often the sound jumped to catch up, or waited for the film, in one blend: 0 is right, each is a short
+# silence, and after one the sound may stay up to 500 ms off to the end of that blend. The ms on that line, and "where the blend ends", say how
+# far off it was there: behind, that much is left out; ahead, it is silent for that long. Nothing is heard twice. Under about 300 ms is right.
 # PASS = the second sound within 300 ms of both. Still for a person: one blend between two films of their own, by ear.
 $ErrorActionPreference = "Continue"
 $tree = "TREE_PATH"

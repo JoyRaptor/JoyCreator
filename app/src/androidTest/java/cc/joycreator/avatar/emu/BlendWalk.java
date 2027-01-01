@@ -149,7 +149,7 @@ abstract class BlendWalk {
     }
 
     /**
-     * Right wherever it was played, and played at two of these moments or more. The cloud's emulator does not play
+     * Right wherever it was played, and played at five of seven moments, or at two where fewer or others are asked. The cloud's emulator does not play
      * at full speed and keeps nothing in step, see {@link SoundWalkBlendStepTest}: the sound falls behind and jumps on. That it plays without a break is for a phone to show.
      */
     void secondIs(SoundWalkRig w, String what, double hz, double[] at, double[] want) {
@@ -164,7 +164,7 @@ abstract class BlendWalk {
             ok &= !there || Math.abs(got - want[i]) <= SoundWalkRig.LEVEL_TOLERANCE;
             s.append(there ? String.format(Locale.US, " %.2f s: %.2f (should be %.2f);", at[i], got, want[i]) : String.format(Locale.US, " %.2f s: not played;", at[i]));
         }
-        w.check(ok && played >= 2, what + ":" + s);
+        w.check(ok && played >= (at.length == 7 ? 5 : 2), what + ", at " + played + " of " + at.length + ":" + s);
     }
 
     /** The film's own player: at full outside the blend (3 to 7 s), {@code down} as the blend goes on, else at full in it too. */

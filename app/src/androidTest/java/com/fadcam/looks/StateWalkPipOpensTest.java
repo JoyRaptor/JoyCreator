@@ -253,26 +253,78 @@ public final class StateWalkPipOpensTest {
     @Test public void aHalfSeenTitleStays() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-half-title")) {
             new StateWalkEditHand(h).s.ownFilms();
-            h.open(StateWalkMaskHand.film("nothing small", 1000));
-            FaditorProject p = project("film", 1000, 0, 1000);
-            for (com.fadcam.ui.faditor.model.TextOverlayItem o : p.getTimeline().getTextOverlays()) o.setColorInt(0x80FFFFFF);
-            List<Bitmap> all = during(14_000, () -> h.open(p));
-            Rect c = h.canvas();
-            List<Bitmap> shots = opened(all, c);
-            int rest = brightest(shots.get(shots.size() - 1), c), twice = 0, most = 0;
-            StringBuilder line = new StringBuilder();
-            for (Bitmap b : shots) {
-                int is = brightest(b, c);
-                if (is > rest + 12) twice++;
-                most = Math.max(most, is);
-                line.append(is).append(' ');
-            }
-            h.look.info("half seen title: at rest " + rest + " of 255, denser on " + twice + " of " + shots.size() + " screens, " + most + " at the most: " + line);
-            if (rest < 60) throw new AssertionError("NOT TRIED: the title is not seen at rest, " + rest);
-            h.look.step("half-title-stays", () -> once(h, "half title", shots, b -> brightest(b, c) > rest * 2 / 3, false));
+            halfTitle(h, "film", "half title", () -> { });
             h.end();
         }
     }
+
+    /**
+     * The same where the preview draws slowly, as on a small phone: between two of its frames lie at least 400 ms, so a title that is
+     * nowhere until the next one is seen missing every time, not by luck.
+     */
+    @Test public void aHalfSeenTitleStaysWhereThePreviewIsSlow() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-slow")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            for (String as : new String[]{"film", "film-bent", "card"}) {
+                java.util.concurrent.atomic.AtomicBoolean end = new java.util.concurrent.atomic.AtomicBoolean();
+                java.util.concurrent.atomic.AtomicInteger held = new java.util.concurrent.atomic.AtomicInteger();
+                try {
+                    halfTitle(h, as, "slow " + as + " title", () -> slow(h.a, end, held));
+                } finally {
+                    end.set(true);
+                }
+                h.look.info("slow " + as + ": the preview's drawing thread was held " + held.get() + " times");
+                if (held.get() < 3) throw new AssertionError("NOT TRIED: the preview was not slowed");
+                Look.sleep(1000);
+            }
+            h.end();
+        }
+    }
+
+    /** From the next Studio's first moment on its preview's drawing thread rests 400 ms after each thing it does. */
+    private static void slow(FaditorEditorActivity before, java.util.concurrent.atomic.AtomicBoolean end, java.util.concurrent.atomic.AtomicInteger held) {
+        new Thread(() -> {
+            android.os.Handler gl = null;
+            while (gl == null && !end.get()) {
+                android.app.Activity now = Look.resumed();
+                View v = now == null || now == before ? null : now.findViewById(R.id.fx_preview_view);
+                if (v != null) gl = (android.os.Handler) Look.get(v, "glHandler");
+                if (gl == null) Look.sleep(2);
+            }
+            if (gl == null) return;
+            android.os.Handler on = gl;
+            on.post(new Runnable() {
+                @Override public void run() {
+                    if (end.get()) return;
+                    Look.sleep(400);
+                    held.incrementAndGet();
+                    on.post(this);
+                }
+            });
+        }).start();
+    }
+
+    private static void halfTitle(StateWalkMaskHand h, String as, String name, Runnable first) throws Exception {
+        h.open(StateWalkMaskHand.film("nothing small", 1000));
+        FaditorProject p = project(as, 1000, 0, 1000);
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : p.getTimeline().getTextOverlays()) o.setColorInt(0x80FFFFFF);
+        first.run();
+        List<Bitmap> all = during(14_000, () -> h.open(p));
+        Rect c = h.canvas();
+        List<Bitmap> shots = opened(all, c);
+        int rest = brightest(shots.get(shots.size() - 1), c), twice = 0, most = 0;
+        StringBuilder line = new StringBuilder();
+        for (Bitmap b : shots) {
+            int is = brightest(b, c);
+            if (is > rest + 12) twice++;
+            most = Math.max(most, is);
+            line.append(is).append(' ');
+        }
+        h.look.info(name + ": at rest " + rest + " of 255, denser on " + twice + " of " + shots.size() + " screens, " + most + " at the most: " + line);
+        if (rest < 60) throw new AssertionError("NOT TRIED: the title is not seen at rest, " + rest);
+        h.look.step(name.replace(' ', '-') + "-stays", () -> once(h, name, shots, b -> brightest(b, c) > rest * 2 / 3, false));
+    }
+
     @Test public void leftWhileItOpenedAndPlayedAcross() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-played")) {
             StateWalkEditHand e = new StateWalkEditHand(h);
@@ -328,7 +380,13 @@ public final class StateWalkPipOpensTest {
             try {
                 h.open(project("card", 1000, 0, 1000));
                 Look.sleep(4000);
+                boolean atOnce = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
+                if (!atOnce) {
+                    h.playhead(250);
+                    Look.sleep(1500);
+                }
                 boolean taken = Look.get(Look.get(h.a, "overlayVideoLayer"), "fxSurface") != null;
+                h.look.info("never drawn: the composite took the picture " + (atOnce ? "as the project opened" : "after the playhead was moved"));
                 h.look.info("never drawn: the composite has the picture: " + taken + ", it was quicker than the refusal: " + drew.get() + ", programs " + programs((View) composite(h)));
                 if (!taken || drew.get()) throw new AssertionError("NOT TRIED: the composite did not take the picture, or drew it before it was refused");
                 for (int i = 0; i < 2; i++) {

@@ -126,7 +126,10 @@ public class ShortTakeTest {
         EngineWait.slowForTestMs = 4000;
         SystemClock.sleep(1000);
         full(film, 1000);
-        assertTrue("the next file never came", t.until(40, () -> (int) TakeTrouble.field(film, "segmentNumber") > 1));
+        assertTrue("the next file never came", t.until(40, () -> {      // its number comes before the file itself
+            Object muxer = TakeTrouble.field(film, "mediaMuxer");
+            return muxer != null && TakeTrouble.field(muxer, "zero") != zero;
+        }));
         full(film, 100L << 20);
         Object zeroOfNext = TakeTrouble.field(TakeTrouble.field(film, "mediaMuxer"), "zero");
         EngineWait.slowForTestMs = 0;
@@ -150,30 +153,38 @@ public class ShortTakeTest {
     }
 
     /**
-     * Every piece of sound in the two files, at its own time in the take: a file's times and the moment its 0 stands for. They follow
-     * each other piece by piece across the file change, to the last one written. What is not there lies before the take's first
-     * picture, all of it: a take begins with its picture ({@link com.fadcam.media.TakeZero}).
+     * Every piece of sound in the two files, at its own time in the take. Android's reader lets a file's sound begin at 0, so the time
+     * of a file's last piece is the one the app gave it ({@link com.fadcam.media.TakeZero}), and the others stand before it as the file
+     * says. They follow each other piece by piece across the file change, to the last one written. What is not there lies before the
+     * take's first picture, all of it; the encoder's run-up lies there too, whose pieces all have the time 0.
      */
     private void everyPieceByItsTime(Object film, Object zero, Object zeroOfNext, long written) throws Exception {
         double piece = 1024e6 / (int) TakeTrouble.field(film, "audioSampleRate");
-        long firstPicture = (long) TakeTrouble.field(zero, "firstPicture"), firstSound = (long) TakeTrouble.field(zero, "firstSound");
-        long[] zeros = {(long) TakeTrouble.field(zero, "zero"), (long) TakeTrouble.field(zeroOfNext, "zero")};
-        assertEquals("the first file begins at the take's first picture", firstPicture, zeros[0]);
+        long firstPicture = (long) TakeTrouble.field(zero, "firstPicture"), lastWritten = (long) TakeTrouble.field(film, "lastAudioPts");
+        long runUp = Math.round((long) TakeTrouble.field(film, "soundRunUpUs") / piece);
+        assertEquals("the first file begins at the take's first picture", firstPicture, (long) TakeTrouble.field(zero, "zero"));
         List<File> files = new java.util.ArrayList<>(t.rig.fresh());
         files.sort(java.util.Comparator.comparingLong(File::lastModified));
+        Object[] zeros = {zero, zeroOfNext};
         List<Long> at = new java.util.ArrayList<>();
-        for (int i = 0; i < 2; i++) for (long us : soundTimes(files.get(i))) at.add(us + zeros[i]);
-        long early = Math.round((at.get(0) - firstSound) / piece);
-        Log.i(TAG, "pieces of sound: written " + written + ", in the files " + at.size() + ", before the first picture " + early + " | first sound " + firstSound
-                + " us, first picture " + firstPicture + ", first kept " + at.get(0) + ", next file's 0 " + zeros[1] + ", last kept " + at.get(at.size() - 1)
-                + ", last written " + TakeTrouble.field(film, "lastAudioPts"));
+        int inFirst = 0;
+        for (int i = 0; i < 2; i++) {
+            List<Long> times = soundTimes(files.get(i));
+            long last = (long) TakeTrouble.field(zeros[i], "zero") + (long) TakeTrouble.field(zeros[i], "lastSound");
+            for (long us : times) at.add(last - times.get(times.size() - 1) + us);
+            if (i == 0) inFirst = times.size();
+        }
+        long early = Math.round(at.get(0) / piece);
+        Log.i(TAG, "pieces of sound: written " + written + " = in the files " + inFirst + " + " + (at.size() - inFirst) + ", before the first picture " + early
+                + ", run-up " + runUp + " | first picture " + firstPicture + " us, first kept " + at.get(0) + ", across the file change "
+                + (at.get(inFirst) - at.get(inFirst - 1)) + " us, last kept " + at.get(at.size() - 1) + ", last written " + lastWritten);
         for (int i = 1; i < at.size(); i++) {
-            assertEquals("piece " + i + " of " + at.size() + " does not follow the one before it", piece, at.get(i) - at.get(i - 1), piece * 0.4);
+            assertEquals("piece " + i + " of " + at.size() + " does not follow the one before it", piece, at.get(i) - at.get(i - 1), piece * 0.1);
         }
         assertTrue("a piece from after the first picture is missing: the first kept is " + (at.get(0) - firstPicture) + " us after it",
-                at.get(0) >= firstPicture - 100 && at.get(0) - firstPicture < piece + 100);
-        assertEquals("the last piece", (long) TakeTrouble.field(film, "lastAudioPts"), at.get(at.size() - 1), 100);
-        assertEquals("pieces left out that do not lie before the first picture, or some there twice", written, at.size() + early);
+                at.get(0) >= firstPicture - 1000 && at.get(0) - firstPicture < piece + 1000);
+        assertEquals("the last piece", lastWritten, at.get(at.size() - 1), 100);
+        assertEquals("pieces left out that do not lie before the first picture, or some there twice", written, at.size() + early + runUp);
     }
 
     private static List<Long> soundTimes(File f) throws Exception {

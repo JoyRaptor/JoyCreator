@@ -10275,7 +10275,8 @@ class GlPaintEngine(
             android.util.Log.e("JoyBrushGl", "no mask outline on this phone", e)   // the picture is drawn without it
             outlineRefused = true
             return
-        }        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, over.targetFbo)
+        }
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, over.targetFbo)
         GLES30.glViewport(0, 0, w, h)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glClearColor(1f, 1f, 1f, 1f)

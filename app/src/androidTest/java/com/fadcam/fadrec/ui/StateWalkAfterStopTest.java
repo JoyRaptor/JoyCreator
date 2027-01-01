@@ -35,7 +35,7 @@ import java.io.File;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkAfterStopTest extends StateWalkMoreHands {
 
-    @After public void quickAgain() throws Exception { closesIn(0); }
+    @After public void quickAgain() { closesIn(0); }
 
     @Test public void a_anotherTakeAtOnce() throws Exception {
         Stop clock = takeThatClosesIn(6000);
@@ -143,7 +143,7 @@ public final class StateWalkAfterStopTest extends StateWalkMoreHands {
      */
     @Test public void g_aFilmThatTakesLongerThanAMinute() throws Exception {
         photosHere();
-        Stop clock = takeThatClosesIn(110_000);
+        Stop clock = takeThatClosesIn(150_000);
         File first = only();
         until("the notification says it too", 3000, () -> word(R.string.capture_ui_saving).equals(notice()));
         captureToLobby();
@@ -160,7 +160,10 @@ public final class StateWalkAfterStopTest extends StateWalkMoreHands {
         assertEquals("and the notification stays", still, notice());
         hit(R.id.capture_shot);
         until("a photo can be taken", 25_000, () -> !newPhotos().isEmpty());
-        until("the film is closed: the words go", 90_000, () -> says(still) == null && "none".equals(notice()));
+        String goesOn = word(R.string.capture_ui_saving_long);
+        until("two minutes after Stop it says what to do if it goes on", 90_000, () -> says(goesOn) != null && goesOn.equals(notice()));
+        rig.shot(shot("goes_on"));
+        until("the film is closed: the words go", 90_000, () -> says(still) == null && says(goesOn) == null && "none".equals(notice()));
         moves("the picture stays when the film is closed");
         finished(first, clock);
         closesIn(0);
@@ -233,9 +236,5 @@ public final class StateWalkAfterStopTest extends StateWalkMoreHands {
         return seen.size();
     }
 
-    private static void closesIn(long ms) throws Exception {
-        java.lang.reflect.Field f = Class.forName("com.fadcam.services.OldCameraWork").getDeclaredField("closesSlowlyForTest");
-        f.setAccessible(true);
-        f.setLong(null, ms);
-    }
+    private static void closesIn(long ms) { com.fadcam.opengl.EngineWait.closesLateForTestMs = ms; }
 }

@@ -242,6 +242,37 @@ public final class StateWalkPipOpensTest {
         }
     }
 
+    /** The brightest point where the title stands: half see-through on blue, and brighter where it lies there twice. */
+    private static int brightest(Bitmap quarter, Rect c) {
+        int top = 0;
+        for (int y = c.top / 4 + 1; y < (c.top + c.height() * 0.24) / 4; y++) for (int x = (int) (c.left + c.width() * 0.35) / 4; x < (c.left + c.width() * 0.65) / 4; x++) top = Math.max(top, Color.red(quarter.getPixel(x, y)));
+        return top;
+    }
+
+    /** A half see-through title over a small film: there on every screen as the project opens. On how many it lies there twice is told. */
+    @Test public void aHalfSeenTitleStays() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-half-title")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            h.open(StateWalkMaskHand.film("nothing small", 1000));
+            FaditorProject p = project("film", 1000, 0, 1000);
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : p.getTimeline().getTextOverlays()) o.setColorInt(0x80FFFFFF);
+            List<Bitmap> all = during(14_000, () -> h.open(p));
+            Rect c = h.canvas();
+            List<Bitmap> shots = opened(all, c);
+            int rest = brightest(shots.get(shots.size() - 1), c), twice = 0, most = 0;
+            StringBuilder line = new StringBuilder();
+            for (Bitmap b : shots) {
+                int is = brightest(b, c);
+                if (is > rest + 12) twice++;
+                most = Math.max(most, is);
+                line.append(is).append(' ');
+            }
+            h.look.info("half seen title: at rest " + rest + " of 255, denser on " + twice + " of " + shots.size() + " screens, " + most + " at the most: " + line);
+            if (rest < 60) throw new AssertionError("NOT TRIED: the title is not seen at rest, " + rest);
+            h.look.step("half-title-stays", () -> once(h, "half title", shots, b -> brightest(b, c) > rest * 2 / 3, false));
+            h.end();
+        }
+    }
     @Test public void leftWhileItOpenedAndPlayedAcross() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-small-played")) {
             StateWalkEditHand e = new StateWalkEditHand(h);

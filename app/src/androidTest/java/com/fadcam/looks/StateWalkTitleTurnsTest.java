@@ -23,6 +23,7 @@ import java.util.List;
  * and as now, in mixed order. How long a letter takes, and how long from Undo until the preview's picture has the title.
  */
 @RunWith(AndroidJUnit4.class)
+@org.junit.FixMethodOrder(org.junit.runners.MethodSorters.NAME_ASCENDING)
 public final class StateWalkTitleTurnsTest {
     /** Each way once to warm up, then ten times each: b as before, n as now. */
     private static final String ORDER = "bn" + "nbbnbnnbnbbnnbbnbnnb";
@@ -78,8 +79,15 @@ public final class StateWalkTitleTurnsTest {
             int not = 0;
             for (int turn = 0; turn < ORDER.length(); turn++) {
                 boolean asBefore = ORDER.charAt(turn) == 'b';
-                int b0 = field("askedToday").getInt(null), n0 = field("askedNew").getInt(null);
                 before.setBoolean(null, asBefore);
+                // The editor is made anew at the next change, and only then goes the new way: one letter and its Undo first.
+                h.touchPicture(0.5f, 0.5f);
+                Look.sleep(1500);
+                Look.ins().sendStringSync("x");
+                Look.sleep(1000);
+                for (int i = 0; i < 10 && !o.getText().equals(was); i++) { Look.main(undo::performClick); Look.sleep(600); }
+                Look.sleep(2000);
+                int b0 = field("askedToday").getInt(null), n0 = field("askedNew").getInt(null);
                 h.touchPicture(0.5f, 0.5f);
                 Look.sleep(2000);
                 Look.main(() -> { EditText e = (EditText) Look.get(Look.get(h.a, "overlayLayer"), "textEditor"); e.setSelection(e.length()); });
@@ -87,7 +95,6 @@ public final class StateWalkTitleTurnsTest {
                 Look.ins().sendStringSync(" My Mill");
                 double letter = (SystemClock.uptimeMillis() - typing) / 8.0;
                 Look.sleep(2500);
-                int bn = field("askedToday").getInt(null) - b0, nn = field("askedNew").getInt(null) - n0;
                 boolean[] typed = {false};
                 int[] left = {0};
                 Look.main(() -> {
@@ -102,6 +109,7 @@ public final class StateWalkTitleTurnsTest {
                 for (int i = 0; i < 60 && has[0] < 5; i++) { Look.sleep(200); Look.main(() -> has[0] = f.chained); }
                 Look.sleep(300);
                 f.stop(h, "turn " + turn);
+                int bn = field("askedToday").getInt(null) - b0, nn = field("askedNew").getInt(null) - n0;
                 // "chain 41 (1230-2040 ms), ": the first frame in which the preview's picture had it.
                 java.util.regex.Matcher c = java.util.regex.Pattern.compile("chain (\\d+) \\((\\d+)-(\\d+) ms\\)").matcher(f.said);
                 java.util.regex.Matcher w = java.util.regex.Pattern.compile("NONE \\d+ \\((\\d+)-(\\d+) ms\\)").matcher(f.said);

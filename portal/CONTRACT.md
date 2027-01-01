@@ -598,6 +598,10 @@ Portal's own. What can be asked (`do`), and nothing else:
 - `done {offer}`, then `report {offer}` the other way: what was done, with the size and SHA-256 of every file as read
   back. In a move the offering device reads each original again, compares, and only then puts it into its own bin.
   What changed meanwhile, or did not go whole, stays.
+- `put` with `again` (the cut job over there) and `gone` (places in the list not to ask for): goes on where that job was
+  cut. The device asked knows by its own diary what it has, reads those copies once more, and asks only for the rest. Only
+  for the device whose job it was, and not when it was taken back. The report names the sums of both, so that a move's
+  originals are compared as ever. `give` with `again` does the same for what was asked for.
 - `give {key, from, how, to}`: the device asking wants these things into that folder of its own. The device asked then does
   a `put` to it, exactly as above and with the same refusals, so a move's originals go into the bin where they lie, and only
   after the copy was compared. `given {key}`: how far that is, as `files_job` says it. `stop {offer}` ends it. Only for the
@@ -721,6 +725,40 @@ access key. The key is kept like a password and never logged. When both are off,
 iroh project's servers**; `net` must prove that with a test. No published message depends on a server, so they can change
 at any time. Which setting a fresh Portal begins with is the owner's to say; until then it is *off*. What the free servers are fit for:
 `LICENCES.md`.
+
+### The file pages' own calls
+
+Calls of this device's pages (`files_…`), not messages. An answer is `{ok, data}` or `{ok: false, error}`, the error in
+words for him. Another own device is named with `device`; where it is not said, a call is for this device only. What can
+be done is in `can` of `files_home`, and a page offers only that.
+
+| Call | What it does |
+|---|---|
+| `files_home {device?}` | `folders`, `recent`, `can`, and, of this device only, `unfinished` and `emptied` (below) |
+| `files_put {from, to, how}` | `how`: copy, move, link. Answers `{job, how}` at once. `from`: paths, or `{device, path}` all of one device; `to`: a path or `{device, path}`. One of the two is always this device |
+| `files_cancel {job}` | Ends it. What is whole stays and can be taken back |
+| `files_undo {undo}` | One step back for the whole job, on both devices, both tries of one that was carried on. Answers `{back, stayed}`. "cannot be reached right now" in the error: it may be tried later |
+| `files_unfinished {seen?: [id]}` | What closing the app cut: `[{id, what, first, count, to, from?, undo?, again}]`. Those in `seen` are not told any more. `from: {device}` when it was to come from there |
+| `files_again {id}` | Carries such a job on: the same kind, every refusal and comparing of the first time, nothing that has arrived is sent twice. Answers as `files_put`, with a new job; the old one can then be neither carried on nor taken back by itself |
+| `files_deleted {sort?: "size"}` | Recently deleted: `{items, count, bytes, as_of}`, the last first, or the largest. Each with `until`: when it goes by itself (ms) |
+| `files_restore {items: [id]}` | Back to where each lay |
+| `files_empty {items: [id]}` or `{all: true, as_of}` | **Gone for good, no way back: a page asks once before.** `all` is what was there at `as_of`. Answers `{gone, bytes, failed}` |
+| `files_emptied_seen {}` | He was told what `emptied` says |
+
+`can` of this device: `move`, `copy`, `rename`, `new_folder`, `undo`, `bin`, `deleted` (a bin of our own, which the calls
+above are for; Windows has its own), `open`, `link`, `drag`, `fetch` (things of another device can come into a folder
+here). `can` of another device: `copy` (things can be put there), `copy_out`, `move_out` (things can come from there; a
+move only where it has a bin).
+
+`unfinished[].again` is false while the other device is away or no longer his, and when none of the things is there any
+more. Things on another device are not looked at for this: `files_again` then says it.
+
+| Event | When |
+|---|---|
+| `files_job {job, what, from?, to, name, done, total, state}` | While it goes, and once at its end. `state` is `moving` until then: `done`, `stopped` or `failed`, with `count`, `kept_both`, `failed: [{path, why}]`, `undo?`, and `again?`: the id for `files_again` when the other device was lost |
+| `files_changed {device, path}` | What is in that folder is not what it was; an empty path: anywhere on that device |
+| `files_emptied {old?, room?}` | Something went out of Recently deleted by itself, each `{count, bytes}`: after 30 days, or the oldest because room was short (never what was deleted within the last day). The same is in `files_home.emptied` until `files_emptied_seen` |
+| `files_preview_ready {device, path, side, …}` | The small picture that `files_preview` said to wait for |
 
 ## 10. Safety
 

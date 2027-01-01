@@ -281,6 +281,9 @@ pub struct Offer {
     /// Dropped in from outside his folders, by the window itself.
     outside: Vec<bool>,
     sizes: Vec<Option<u64>>,
+    gone: Vec<Gone>,
+    /// The job that is carried on with this one.
+    old: Option<String>,
     total: u64,
     done: AtomicU64,
     told: Mutex<Option<Instant>>,
@@ -298,6 +301,8 @@ pub struct Wanted {
     how: How,
     stop: Arc<AtomicBool>,
     work: Arc<Work>,
+    /// The job that is carried on with this one.
+    old: Option<String>,
 }
 
 impl Wanted {
@@ -312,7 +317,22 @@ impl Wanted {
     }
 }
 
+/// Whether a thing of a job that is carried on is gone from its place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gone {
+    No,
+    /// It had arrived and went into the bin.
+    Done,
+    /// He, or something else, took it away.
+    Lost,
+}
+
 impl Offer {
+    /// The things that are not there any more, by their place in the list: the other device need not ask for them.
+    pub fn gone(&self) -> Vec<usize> {
+        (0..self.gone.len()).filter(|i| self.gone[*i] != Gone::No).collect()
+    }
+
     /// The size of each thing; `None` for a folder.
     pub fn sizes(&self) -> Vec<Option<u64>> {
         self.sizes.clone()
@@ -349,6 +369,9 @@ impl Offer {
     /// part is looked at: no way up, no link, nothing of the program's own.
     fn path(&self, disk: &dyn Disk, i: usize, rel: &str) -> io::Result<(PathBuf, Seen)> {
         let no = || io::Error::from(io::ErrorKind::NotFound);
+        if self.gone.get(i) != Some(&Gone::No) {
+            return Err(no());
+        }
         let mut path = self.sources.get(i).ok_or_else(no)?.clone();
         let mut seen = disk.seen(&path)?;
         for part in rel.split('/').filter(|_| !rel.is_empty()) {
@@ -462,6 +485,64 @@ impl Explore {
         let places = read(&inner.places);
         let sources = inner.given(args, &places)?;
         inner.may_go(&sources, &places, how)?;
+        let outside = sources.len() - args["from"].as_array().map_or(0, Vec::len);
+        let about = put::About {
+            from: sources.iter().map(|s| s.to_string_lossy().into_owned()).collect(),
+            outside,
+            to: json!({"device": device, "path": to}),
+            of: None,
+        };
+        self.offer_of_these(work, how, sources, Vec::new(), about, device, to, None, asked)
+    }
+
+    /// The same once more for a job `id` that was cut: with the same things in the same order, so that the other device
+    /// knows which it has. Also says what its job there was, if it ever began.
+    pub fn offer_again(&self, id: &str, asked: Option<Tell>) -> Result<(Arc<Offer>, Option<String>), Fault> {
+        let inner = &self.inner;
+        let work = inner.work()?;
+        let old = put::latest(&work, id);
+        let (how, about) = put::over(&work, &old)?;
+        let text = |key: &str| about.to[key].as_str().map(String::from);
+        let (Some(device), Some(to)) = (text("device"), text("path")) else {
+            return Err("That cannot be carried on any more".into());
+        };
+        let there = inner.given_again(&about, &read(&inner.places), how)?;
+        let done = put::done_with(&work, &old);
+        let gone = there
+            .iter()
+            .zip(&about.from)
+            .map(|(now, was)| match now {
+                Some(_) => Gone::No,
+                None if done.contains(was) => Gone::Done,
+                None => Gone::Lost,
+            })
+            .collect();
+        let sources = there
+            .into_iter()
+            .zip(&about.from)
+            .map(|(now, was)| now.unwrap_or_else(|| was.into()))
+            .collect();
+        let far = put::far_of(&work, &old).map(|(_, job)| job);
+        let offer = self.offer_of_these(work, how, sources, gone, about, &device, &to, Some(old), asked)?;
+        Ok((offer, far))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn offer_of_these(
+        &self,
+        work: Arc<Work>,
+        how: How,
+        sources: Vec<PathBuf>,
+        mut gone: Vec<Gone>,
+        about: put::About,
+        device: &str,
+        to: &str,
+        old: Option<String>,
+        asked: Option<Tell>,
+    ) -> Result<Arc<Offer>, Fault> {
+        let inner = &self.inner;
+        gone.resize(sources.len(), Gone::No);
+        let places = read(&inner.places);
         if how == How::Move {
             if work.shell.is_none() {
                 return Err("Nothing can be put in the bin here yet".into());
@@ -485,8 +566,10 @@ impl Explore {
         )?;
         if asked.is_some() {
             put::note(&work, &id, "asked")?;
-        } else {
-            put::about(&work, &id, &sources, &json!({"device": device, "path": to}));
+        }
+        put::about(&work, &id, &about)?;
+        if let Some(old) = &old {
+            put::carry(&work, old, &id, None)?;
         }
         let stop = Arc::new(AtomicBool::new(false));
         lock(&inner.running).insert(id.clone(), stop.clone());
@@ -502,6 +585,7 @@ impl Explore {
                 Err(_) => 0,
             })
             .sum();
+        drop(about);
         let outside = sources
             .iter()
             .map(|s| places.resolve(&*inner.disk, &s.to_string_lossy()).is_err())
@@ -514,6 +598,8 @@ impl Explore {
             how,
             sources,
             sizes: sources_sizes,
+            gone,
+            old,
             total,
             done: AtomicU64::new(0),
             told: Mutex::new(None),
@@ -525,12 +611,16 @@ impl Explore {
 
     /// The other device took the offer up as its job `far`: noted before anything is there, so that it can be taken back.
     pub fn offer_taken(&self, offer: &Offer, far: &str) -> Result<(), Fault> {
-        put::add_far(&offer.work, &offer.id, &offer.device, far)
+        put::add_far(&offer.work, &offer.id, &offer.device, far)?;
+        if let Some(old) = &offer.old {
+            put::went_on(&offer.work, old, &offer.id);
+        }
+        Ok(())
     }
 
     /// The other device did not take it up: nothing happened, and nothing is told.
     pub fn offer_dropped(&self, offer: &Offer) {
-        put::close(&offer.work, &offer.id, "stopped");
+        put::close(&offer.work, &offer.id, "stopped", 0);
         lock(&self.inner.running).remove(&offer.id);
     }
 
@@ -657,6 +747,9 @@ impl Explore {
         let inner = &self.inner;
         let mut failed = Vec::new();
         let (mut count, mut kept_both, mut state) = (0, json!([]), "failed");
+        for (source, _) in offer.sources.iter().zip(&offer.gone).filter(|(_, g)| **g == Gone::Lost) {
+            failed.push(json!({"path": source.to_string_lossy(), "why": "That is no longer there"}));
+        }
         match &report {
             Ok(report) => {
                 count = report["count"].as_u64().unwrap_or(0);
@@ -719,7 +812,7 @@ impl Explore {
                 failed.push(json!({"path": offer.to, "why": why}));
             }
         }
-        put::close(&offer.work, &offer.id, state);
+        put::close(&offer.work, &offer.id, state, failed.len());
         if state == "done" && failed.is_empty() {
             // What stays behind on purpose was weighed as well.
             offer.done.store(offer.total, Ordering::Relaxed);
@@ -729,6 +822,9 @@ impl Explore {
         // Also when nothing was heard: what had arrived by then can still be taken back.
         if put::far_of(&offer.work, &offer.id).is_some() && (count > 0 || report.is_err()) {
             end["undo"] = offer.id.clone().into();
+        }
+        if report.is_err() && !offer.stopped() {
+            end["again"] = offer.id.clone().into();
         }
         if let Some(tell) = &offer.tell {
             tell(
@@ -741,19 +837,21 @@ impl Explore {
 
     /// Which device and which job there a job of his went to, if it went to another device.
     pub fn offer_of(&self, id: &str) -> Option<(String, String)> {
-        put::far_of(&*read(&self.inner.work)?, id)
+        let work = read(&self.inner.work)?;
+        put::far_of(&work, &put::latest(&work, id))
     }
 
     /// Whether `device` itself asked for that job.
     pub fn offer_asked(&self, id: &str, device: &str) -> bool {
         read(&self.inner.work).is_some_and(|work| {
+            let id = &put::latest(&work, id);
             put::noted(&work, id, "asked")
                 && put::far_of(&work, id).is_some_and(|(to, _)| to == device)
         })
     }
 
     /// Begins the job here for things of another device that are to come into the folder `args.to`.
-    pub fn wanted(&self, args: &Value, from: &[String]) -> Result<Wanted, Fault> {
+    pub fn wanted(&self, args: &Value, device: &str, from: &[String]) -> Result<Wanted, Fault> {
         let inner = &self.inner;
         let work = inner.work()?;
         let how = match args["how"].as_str() {
@@ -773,13 +871,14 @@ impl Explore {
         let id = put::fresh_id();
         let stop = Arc::new(AtomicBool::new(false));
         Run::begin(&work, &id, how.word(), &stop, &mut |_, _| {})?;
-        // The other device's paths may be written in another way than those here.
-        let names: Vec<PathBuf> = from
-            .iter()
-            .map(|p| p.rsplit(['/', '\\']).next().unwrap_or_default().into())
-            .collect();
         let to = dest.to_string_lossy().into_owned();
-        put::about(&work, &id, &names, &to.as_str().into());
+        let about = put::About {
+            from: from.to_vec(),
+            outside: 0,
+            to: to.as_str().into(),
+            of: Some(device.into()),
+        };
+        put::about(&work, &id, &about)?;
         lock(&inner.running).insert(id.clone(), stop.clone());
         Ok(Wanted {
             id,
@@ -787,17 +886,46 @@ impl Explore {
             how,
             stop,
             work,
+            old: None,
         })
+    }
+
+    /// Where a cut job went: `Some` when another device has a part in it, and whether the things are on that one.
+    pub fn cut_with(&self, id: &str) -> Option<(String, bool)> {
+        let work = read(&self.inner.work)?;
+        let (_, about) = put::over(&work, &put::latest(&work, id)).ok()?;
+        match (about.of, about.to["device"].as_str()) {
+            (Some(of), _) => Some((of, true)),
+            (None, Some(to)) => Some((to.into(), false)),
+            _ => None,
+        }
+    }
+
+    /// Begins a cut job anew here for things of another device, and says what they are and its job there, if it ever
+    /// was told of it.
+    pub fn wanted_again(&self, id: &str) -> Result<(Wanted, Vec<String>, Option<String>), Fault> {
+        let work = self.inner.work()?;
+        let old = put::latest(&work, id);
+        let (how, about) = put::over(&work, &old)?;
+        let of = about.of.as_deref().ok_or("That cannot be carried on any more")?;
+        let far = put::far_of(&work, &old).map(|(_, job)| job);
+        let mut wanted = self.wanted(&json!({"how": how.word(), "to": {"path": about.to}}), of, &about.from)?;
+        wanted.old = Some(old);
+        Ok((wanted, about.from, far))
     }
 
     /// The other device's job for it is known: from now on it can be taken back.
     pub fn wanted_taken(&self, wanted: &Wanted, device: &str, job: &str) -> Result<(), Fault> {
-        put::add_far(&wanted.work, &wanted.id, device, job)
+        put::add_far(&wanted.work, &wanted.id, device, job)?;
+        if let Some(old) = &wanted.old {
+            put::went_on(&wanted.work, old, &wanted.id);
+        }
+        Ok(())
     }
 
-    /// It is over.
-    pub fn wanted_over(&self, wanted: &Wanted, state: &str) {
-        put::close(&wanted.work, &wanted.id, state);
+    /// It is over; `left` is how much of it could not be done.
+    pub fn wanted_over(&self, wanted: &Wanted, state: &str, left: usize) {
+        put::close(&wanted.work, &wanted.id, state, left);
         lock(&self.inner.running).remove(&wanted.id);
     }
 
@@ -805,6 +933,7 @@ impl Explore {
     /// did not. What is over there may only go when there are none, or he would have neither.
     pub fn offer_undo(&self, id: &str) -> Result<Vec<String>, Fault> {
         let work = self.inner.work()?;
+        let id = &put::latest(&work, id);
         if put::noted(&work, id, "stays") {
             return Err("That cannot be taken back any more".into());
         }
@@ -826,12 +955,14 @@ impl Explore {
     }
 
     /// Fetches what `by` offers into the folder `to` here: as many things as there are `sizes`, which
-    /// only help to fetch small ones together. Answers with the job's id at once.
+    /// only help to fetch small ones together. Answers with the job's id at once. With `again` it goes on where that
+    /// job of the same device was cut, and does not ask for the things named with it.
     pub fn receive(
         &self,
         to: &str,
         sizes: &[Option<u64>],
         by: &str,
+        again: Option<(&str, &[usize])>,
         source: Arc<dyn Source>,
     ) -> Result<String, Fault> {
         let inner = self.inner.clone();
@@ -843,14 +974,42 @@ impl Explore {
         if !inner.disk.seen(&dest).is_ok_and(|s| s.dir && !s.link) {
             return Err("That is not a folder".into());
         }
+        let gone = again.map_or(&[][..], |(_, gone)| gone).to_vec();
+        let old = match again {
+            Some((old, _)) => {
+                let old = put::latest(&work, old);
+                if put::what(&work, &old).as_deref() != Some(from_far(by).as_str())
+                    || put::noted(&work, &old, "undone")
+                {
+                    return Err("That cannot be carried on any more".into());
+                }
+                // It may not have noticed yet that the other device began anew.
+                if let Some(stop) = lock(&inner.running).get(&old) {
+                    stop.store(true, Ordering::Relaxed);
+                }
+                let begun = Instant::now();
+                while !put::noted(&work, &old, "end") {
+                    if begun.elapsed().as_secs() > 20 {
+                        return Err("That is still under way".into());
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                Some(old)
+            }
+            None => None,
+        };
         let id = put::fresh_id();
         let stop = Arc::new(AtomicBool::new(false));
         // The diary is there before the answer, so that it can always be taken back by this id.
         Run::begin(&work, &id, &from_far(by), &stop, &mut |_, _| {})?;
+        if let Some(old) = &old {
+            put::carry(&work, old, &id, Some((&top_of(old), &top_of(&id))))?;
+            put::went_on(&work, old, &id);
+        }
         lock(&inner.running).insert(id.clone(), stop.clone());
         let (job, sizes) = (id.clone(), sizes.to_vec());
         std::thread::spawn(move || {
-            let report = fetch(&inner, &work, &job, &dest, &sizes, &source, &stop);
+            let report = fetch(&inner, &work, &job, &dest, &sizes, &gone, &source, &stop);
             lock(&inner.running).remove(&job);
             inner.changed(&dest);
             source.done(report);
@@ -869,6 +1028,8 @@ impl Explore {
         if put::what(&work, id).as_deref() != Some(from_far(by).as_str()) {
             return Err("That cannot be taken back any more".into());
         }
+        // The other device may not have heard that it was carried on.
+        let id = &put::latest(&work, id);
         let places = put::did_in(&work, id);
         let answer = put::undo(&work, id)?;
         for dir in places {
@@ -876,6 +1037,11 @@ impl Explore {
         }
         Ok(answer)
     }
+}
+
+/// How things of another device are called here while a job fetches them.
+fn top_of(id: &str) -> String {
+    format!("far-{id}")
 }
 
 fn from_far(by: &str) -> String {
@@ -897,6 +1063,7 @@ fn sums(report: &Value) -> Sums {
         .collect()
 }
 
+#[allow(clippy::too_many_arguments)]
 /// The fetching itself. Gives the report for the other device.
 fn fetch(
     inner: &Inner,
@@ -904,10 +1071,11 @@ fn fetch(
     id: &str,
     dest: &Path,
     sizes: &[Option<u64>],
+    gone: &[usize],
     source: &Arc<dyn Source>,
     stop: &Arc<AtomicBool>,
 ) -> Value {
-    let top = PathBuf::from(format!("far-{id}"));
+    let top = PathBuf::from(top_of(id));
     let soon = sizes
         .iter()
         .enumerate()
@@ -933,8 +1101,9 @@ fn fetch(
     let mut quiet = |_: &str, _: u64| {};
     let mut run = Run::again(&work, id, stop, &mut quiet);
     run.sums = Some(Vec::new());
+    run.take_up();
     let mut whole = Vec::new();
-    for i in 0..sizes.len() {
+    for i in (0..sizes.len()).filter(|i| !gone.contains(i)) {
         let src = top.join(i.to_string());
         // The name it gets here is the one it has there, if that can be a name here.
         let named = both.seen(&src).map_err(|e| put::why(&e)).and_then(|seen| {

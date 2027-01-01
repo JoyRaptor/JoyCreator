@@ -117,7 +117,7 @@ impl Two {
         way.over = Some(Mutex::new(tx));
         let job = self
             .desk
-            .receive(&to, &offer.sizes(), "phone", Arc::new(way))
+            .receive(&to, &offer.sizes(), "phone", None, Arc::new(way))
             .unwrap();
         self.phone.offer_taken(&offer, &job).unwrap();
         let report = rx.recv_timeout(Duration::from_secs(60)).unwrap();
@@ -129,6 +129,24 @@ impl Two {
             .unwrap()
             .1
             .clone()
+    }
+
+    /// The same once more, for a job that was cut.
+    fn again(&self, id: &str, way: impl FnOnce(Arc<Offer>) -> Way) -> Value {
+        let (offer, far) = self.phone.offer_again(id, None).unwrap();
+        let (tx, rx) = mpsc::channel();
+        let mut way = way(offer.clone());
+        way.over = Some(Mutex::new(tx));
+        let gone = offer.gone();
+        let job = self
+            .desk
+            .receive(&offer.to, &offer.sizes(), "phone", far.as_deref().map(|f| (f, &gone[..])), Arc::new(way))
+            .unwrap();
+        self.phone.offer_taken(&offer, &job).unwrap();
+        let report = rx.recv_timeout(Duration::from_secs(60)).unwrap();
+        self.phone.offer_over(&offer, Ok(&report));
+        let told = self.told.lock().unwrap();
+        told.iter().rev().find(|(n, _)| n == "phone files_job").unwrap().1.clone()
     }
 
     fn back(&self, undo: &str) -> Value {
@@ -516,6 +534,7 @@ fn only_into_folders_shown_there_and_only_the_same_device_takes_it_back() {
                 &to,
                 &vec![None; n],
                 "phone",
+                None,
                 Arc::new(Way::straight(&two.phone, offer)),
             )
             .is_ok()
@@ -667,4 +686,104 @@ fn only_what_a_device_asked_for_can_it_have_taken_back() {
     );
     assert!(!two.phone.offer_asked(&asked.id, "other"));
     assert!(!two.phone.offer_asked("../x", "desk"));
+}
+
+#[test]
+fn a_cut_move_goes_on_wherever_it_was_cut_and_sends_nothing_twice() {
+    for cut in 0..6u64 {
+        let two = Two::new(&format!("again{cut}"));
+        for (n, name) in ["a.bin", "b.bin", "inner/c.bin", "inner/d.bin"].iter().enumerate() {
+            two.write(&format!("phone/shown/Trip/{name}"), &big(n as u8, 300_000));
+        }
+        let trip = two.at("phone/shown/Trip");
+        let film = two.write("phone/shown/film.bin", &big(9, 400_000));
+        two.write("desk/shown/in/film.bin", b"his own");
+        let pieces = Arc::new(AtomicU32::new(0));
+        let count = pieces.clone();
+        let first = two.put(&[&trip, &film], "move", |o| {
+            let mut way = Way::straight(&two.phone, o);
+            way.at_piece = Some(Box::new(move |from| {
+                // The pieces at the start of a file, one a file; the cut is before one of them.
+                if from == 0 && u64::from(count.fetch_add(1, Ordering::SeqCst)) >= cut {
+                    return Err(io::ErrorKind::ConnectionAborted.into());
+                }
+                Ok(())
+            }));
+            way
+        });
+        let id = first["job"].as_str().unwrap().to_string();
+        let whole = cut >= 5;
+        assert_eq!(trip.exists(), cut < 4, "{cut}: {first}");
+        assert_eq!(film.exists(), !whole, "{cut}: {first}");
+        if whole {
+            assert!(two.phone.offer_again(&id, None).is_err(), "nothing is left to go");
+            continue;
+        }
+        let pieces = Arc::new(AtomicU32::new(0));
+        let count = pieces.clone();
+        let end = two.again(&id, |o| {
+            let mut way = Way::straight(&two.phone, o);
+            way.at_piece = Some(Box::new(move |from| {
+                count.fetch_add(u32::from(from == 0), Ordering::SeqCst);
+                Ok(())
+            }));
+            way
+        });
+        assert_eq!((&end["state"], &end["failed"]), (&json!("done"), &json!([])), "{cut}: {end}");
+        assert_eq!(u64::from(pieces.load(Ordering::SeqCst)), 5 - cut, "{cut}: files fetched the second time");
+        assert_eq!(two.there(), ["Trip", "film (2).bin", "film.bin"], "{cut}");
+        for (n, name) in ["a.bin", "b.bin", "inner/c.bin", "inner/d.bin"].iter().enumerate() {
+            assert!(fs::read(two.at(&format!("desk/shown/in/Trip/{name}"))).unwrap() == big(n as u8, 300_000));
+        }
+        assert!(!trip.exists() && !film.exists(), "{cut}");
+        // The cut one is done with; one step takes back both tries.
+        assert!(two.phone.offer_again(&id, None).is_err());
+        let undo = end["undo"].as_str().unwrap();
+        assert_eq!(two.back(undo)["stayed"], json!([]), "{cut}");
+        assert!(trip.join("inner/d.bin").exists() && film.exists());
+        assert_eq!(two.there(), ["film.bin"], "{cut}");
+        assert_eq!(fs::read(two.at("desk/shown/in/film.bin")).unwrap(), b"his own");
+    }
+}
+
+#[test]
+fn what_changed_on_either_side_since_the_cut_is_noticed() {
+    let two = Two::new("againchanged");
+    let names = ["a.bin", "b.bin", "c.bin"];
+    for (n, name) in names.iter().enumerate() {
+        two.write(&format!("phone/shown/Trip/{name}"), &big(n as u8, 300_000));
+    }
+    let trip = two.at("phone/shown/Trip");
+    let n = AtomicU32::new(0);
+    let first = two.put(&[&trip], "move", |o| {
+        let mut way = Way::straight(&two.phone, o);
+        way.at_piece = Some(Box::new(move |from| {
+            if from == 0 && n.fetch_add(1, Ordering::SeqCst) >= 2 {
+                return Err(io::ErrorKind::ConnectionAborted.into());
+            }
+            Ok(())
+        }));
+        way
+    });
+    // He worked on a copy that had arrived, with the same length and the same time.
+    let his = two.at("desk/shown/in/Trip/a.bin");
+    let at = fs::metadata(&his).unwrap().modified().unwrap();
+    let mut worked = big(0, 300_000);
+    worked[7] ^= 1;
+    fs::write(&his, &worked).unwrap();
+    fs::File::options().write(true).open(&his).unwrap().set_modified(at).unwrap();
+    let end = two.again(first["job"].as_str().unwrap(), |o| Way::straight(&two.phone, o));
+    assert!(fs::read(&his).unwrap() == worked, "his work was written over");
+    assert!(trip.join("a.bin").exists() && trip.join("b.bin").exists(), "not all of it arrived, so all of it stays");
+    assert!(!end["failed"].as_array().unwrap().is_empty(), "{end}");
+    assert!(fs::read(two.at("desk/shown/in/Trip/c.bin")).unwrap() == big(2, 300_000));
+    // Another device, and a job that was taken back, get nowhere.
+    let to = two.at("desk/shown/in").to_string_lossy().into_owned();
+    let (_, far) = two.phone.offer_of(end["undo"].as_str().unwrap()).unwrap();
+    let offer = || two.phone.offer(&json!({"from": [trip.to_string_lossy()], "how": "copy"}), "desk", &to, None).unwrap();
+    let way = || Arc::new(Way::straight(&two.phone, offer()));
+    assert!(two.desk.receive(&to, &[None], "tablet", Some((&far, &[])), way()).is_err());
+    two.back(end["undo"].as_str().unwrap());
+    assert!(two.desk.receive(&to, &[None], "phone", Some((&far, &[])), way()).is_err());
+    assert!(two.phone.offer_again(end["undo"].as_str().unwrap(), None).is_err());
 }

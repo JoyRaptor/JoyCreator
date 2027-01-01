@@ -18,7 +18,7 @@ import java.util.Random;
  *
  * <p>Real: HeardClock, TakeClock, SoundFeed. Written again here: the reading loops of MicReader and of the recorders. Made, so
  * only assumed: a microphone whose store throws new sound away when it is full, encoders with four places that now and then stand
- * still, and how busy a phone is. Our recorder's SoundQueue (30 s, a thread of its own) is taken as never full: its own test is
+ * still, and how busy a phone is. Whether Android's count goes on for samples it threw away is not known, so both are tried. Our recorder's SoundQueue (30 s, a thread of its own) is taken as never full: its own test is
  * run-taketimes.sh.</p>
  */
 public final class ScreenSoundTest {
@@ -194,9 +194,12 @@ public final class ScreenSoundTest {
             return stamped(got, false);
         }
 
+        /** Whether Android's count goes on for the samples the full store threw away. Not known: both are tried. */
+        boolean countsThrown = true;
+
         private int stamped(int got, boolean fresh) {
             if (got <= 0) return got;
-            at = times.heard(got / 2, SystemClock.ns, fresh, heard, SystemClock.ns);
+            at = times.heard(got / 2, SystemClock.ns, fresh, countsThrown ? heard : heard - thrown, SystemClock.ns);
             long off = Math.round((at - BASE - last * (double) S / RATE) / 1e6);
             if (TRACE && off != was) System.out.printf(Locale.US, "      at %.3f s: a block is given a time %d ms off%s, %.3f s thrown away so far, %d ms wait behind it%n",
                     (SystemClock.ns - BASE) / 1e9, off, fresh ? " (the store was empty)" : "", thrown / (double) RATE, count * 1000L / RATE);
@@ -341,6 +344,9 @@ public final class ScreenSoundTest {
             whole(who + "the WEBCAM's encoder stands still for 1.2 to 1.9 s", look(t, today(ours, t, none, slow)));
             t = new Take(seconds, store, none, 0);
             whole(who + "the WEBCAM's encoder stands still for 2.5 to 4 s", look(t, today(ours, t, none, slower)));
+            t = new Take(seconds, store, none, 0);
+            t.countsThrown = false;
+            whole(who + "the WEBCAM's for 1.2 to 1.9 s, and Android does not count what was thrown away", look(t, today(ours, t, none, slow)));
         }
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

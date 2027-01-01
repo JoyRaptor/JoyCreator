@@ -95,7 +95,7 @@ public final class StateWalkWebcamTest {
     /**
      * With words jumped over (not {@code closed}) the moment after the last cut is not asked of the film: there the film's picture comes one
      * picture behind the webcam's, 33 ms, and where the emulator's decoder loses pictures after a cut that is 200 ms. A fault of its own, as
-     * old as the webcam over struck words: StateWalkStrikeTest asks every picture of such a film (STU-strikefreeze).
+     * old as the webcam over struck words: StateWalkStrikeCamTest asks every picture of such a film (STU-strikefreeze).
      */
     private void film(String film, boolean closed) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();

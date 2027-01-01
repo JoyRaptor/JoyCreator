@@ -86,10 +86,8 @@ public class RecordingService extends Service {
         last = id;
         String what = asked == null ? null : asked.getAction();
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
-        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) {
-            takeBack();             // the take that waits is meant; the film before it goes on closing
-            return START_STICKY;
-        }
+        // The take that waits is meant; the film before it goes on closing. The work hears it too: it may be about to start its own take again.
+        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) takeBack();
         boolean unseen = take && closing != null && !onScreen();
         if (going || unseen || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
             if (!unseen || going) return afresh(asked, take);

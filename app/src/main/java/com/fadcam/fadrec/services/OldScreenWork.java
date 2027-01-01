@@ -1320,13 +1320,17 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         }
     }
 
+    /** The film the webcam was already taken from. Each time it is, the camera's picture is built anew. */
+    private WebcamEncoderPipeline webcamLetGo;
+
     /** CAP-webcamtail: nothing more is filmed of the webcam. It does not wait, so the screen's film is ended meanwhile. */
     private void askWebcamToEnd() {
         WebcamEncoderPipeline pipeline;
         synchronized (webcamLock) {
             pipeline = webcamPipeline;
+            if (pipeline == null || pipeline == webcamLetGo) return;
+            webcamLetGo = pipeline;
         }
-        if (pipeline == null) return;
         try {
             if (recordingPipeline != null) recordingPipeline.setAudioTap(null);
             FloatingWebcamService.setOverlayLifecycleListener(null);
@@ -1339,10 +1343,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
     /** Stops + finalizes the webcam pipeline and detaches from the overlay. Idempotent. */
     private void stopDualStreamWebcam() {
+        askWebcamToEnd();
         WebcamEncoderPipeline pipeline;
         synchronized (webcamLock) {
             pipeline = webcamPipeline;
-            webcamPipeline = null;
+            webcamPipeline = webcamLetGo = null;
         }
         if (pipeline != null) webcamSilent |= pipeline.lostItsSound();
         if (pipeline == null) {
@@ -1352,17 +1357,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             closeWebcamPfd();
             return;
         }
-        try {
-            if (recordingPipeline != null) {
-                recordingPipeline.setAudioTap(null);
-            }
-        } catch (Exception ignore) {
-        }
-        try {
-            FloatingWebcamService.detachRecordingSurface();
-        } catch (Exception ignore) {
-        }
-        FloatingWebcamService.setOverlayLifecycleListener(null);
         webcamOverlayListener = null;
         try {
             pipeline.stopRecording();

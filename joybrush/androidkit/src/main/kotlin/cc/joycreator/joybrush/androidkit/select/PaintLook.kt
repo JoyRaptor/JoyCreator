@@ -10,17 +10,20 @@ import kotlin.math.max
 
 /**
  * DAY-13: a layer's tiles for somebody who looks at them on another thread. Only the drawing thread can read them, and it
- * must stay free for the pen: it reads for [TURN_NS] at a time, one [turn] a frame, and a few tiles ahead of what was asked
- * for, the nearest first. A tile the layer does not have is never asked of it.
+ * must stay free for the pen: it reads for [ALONE_NS] at a time while no picture of the page is due, for [TURN_NS] in a frame
+ * that is drawn anyway, and a few tiles ahead of what was asked for, the nearest first. A tile the layer does not have is
+ * never asked of it.
  */
 internal class PaintLook(
     keys: Collection<Long>,
     /** What was looked at is not there any more, or nobody waits for the answer. Any thread. */
     private val gone: () -> Boolean,
-    /** Runs this on the drawing thread, soon. */
-    private val turn: (() -> Unit) -> Unit,
+    /** Runs this on the drawing thread, soon; it is told whether that is within a frame. */
+    private val turn: ((Boolean) -> Unit) -> Unit,
     /** Reads a tile. Drawing thread. */
     private val read: (Long) -> ByteArray?,
+    /** A picture of the page became due: a turn beside the frames ends with the tile begun. */
+    private val due: () -> Boolean = { false },
     private val now: () -> Long = System::nanoTime,
 ) {
     /** [gone], while a tile was waited for. */
@@ -75,15 +78,16 @@ internal class PaintLook(
         }
     }
 
-    private fun readSome() {
+    private fun readSome(inFrame: Boolean) {
         val from = now()
+        val most = if (inFrame) TURN_NS else ALONE_NS
         try {
             do {
                 if (gone()) break
                 val key = synchronized(lock) { next()?.also { unread.remove(it); inHand = it } } ?: break
                 val t = read(key)
                 synchronized(lock) { ready[key] = t; inHand = null; lock.notifyAll() }
-            } while (now() - from < TURN_NS)
+            } while (now() - from < most && (inFrame || !due()))
         } catch (e: Throwable) {
             synchronized(lock) { failed = e }
         }
@@ -104,8 +108,9 @@ internal class PaintLook(
     }
 
     companion object {
-        /** How long the drawing thread reads in one go; a tile begun is finished. */
+        /** How long the drawing thread reads in one go, in a frame and beside them; a tile begun is finished. */
         const val TURN_NS = 6_000_000L
+        const val ALONE_NS = 30_000_000L
         /** So many tiles (256 KB each) may lie read and not looked at. */
         const val AHEAD = 16
         private const val RECENT = 6

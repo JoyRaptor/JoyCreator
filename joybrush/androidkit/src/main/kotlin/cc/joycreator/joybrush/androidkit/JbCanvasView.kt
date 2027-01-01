@@ -6291,21 +6291,26 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         fun otherwise() = mine != paintLooks || layer != activeLayer || drawingNo != lineEditEpoch || graphics != graphicsEpoch ||
             contentLost || viewPaused || surfaceGone || closing
         val dropped = cc.joycreator.joybrush.androidkit.select.SelectionHost.DROPPED
+        fun find(keys: List<Long>, read: (Long) -> ByteArray?): List<cc.joycreator.joybrush.core.shape.Pt>? {
+            val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+            val x0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val x1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
+            val y0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val y1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
+            return cc.joycreator.joybrush.core.select.ColourPick.near(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach, beside,
+                read = read)
+        }
         // [again]: a wash that dried meanwhile is not the person's doing, so the look begins once more, one time.
         fun look(keys: List<Long>, content: Long, dried: Long, again: Boolean) {
-            fun gone() = otherwise() || strokeInProgress || content != boardContentRevision
+            val stroke = java.util.concurrent.atomic.AtomicBoolean()   // pencil and oil are in the tiles before their stroke ends and is told
+            fun gone() = otherwise() || strokeInProgress || stroke.get() || content != boardContentRevision
             fun onlyDried() = !otherwise() && !strokeInProgress && boardContentRevision - content == washesDried - dried
-            val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, ::besideFrames,
-                { engine.readPaintTile(layer, it) })
+            val paint = cc.joycreator.joybrush.androidkit.select.PaintLook(keys, ::gone, ::besideFrames, { key ->
+                if (engine.strokeInProgress || engine.mediaStrokeInProgress) { stroke.set(true); null } else engine.readPaintTile(layer, key)
+            }, ::drawDue)
             cc.joycreator.joybrush.androidkit.select.PaintLook.looking.execute {
                 var why: String? = null
                 val from = android.os.SystemClock.uptimeMillis()
                 val loop = try {
-                    val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
-                    val x0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val x1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
-                    val y0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val y1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
-                    cc.joycreator.joybrush.core.select.ColourPick.near(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach, beside,
-                        read = paint::tile)
+                    find(keys, paint::tile)
                 } catch (_: cc.joycreator.joybrush.androidkit.select.PaintLook.Dropped) { why = dropped; null }
                 catch (_: OutOfMemoryError) { why = NO_ROOM; null } catch (e: Exception) {
                     android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
@@ -6323,7 +6328,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             onGl(allowLost = true) {
                 if (otherwise()) { post { done(null, dropped) }; return@onGl }
                 val keys = engine.tileKeys(layer)
-                if (keys.isEmpty()) post { done(null, null) } else look(keys, boardContentRevision, washesDried, again = false)
+                if (keys.isEmpty()) post { done(null, null) }
+                else if (mediaCanvas.runsInPaint) {
+                    // Water still running in the paint changes the tiles from frame to frame: all of it is looked at in this one.
+                    var why: String? = null
+                    val loop = try { find(keys) { engine.readPaintTile(layer, it) } } catch (_: OutOfMemoryError) { why = NO_ROOM; null } catch (e: Exception) {
+                        android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
+                    }
+                    post { if (otherwise()) done(null, dropped) else done(loop, why) }
+                } else look(keys, boardContentRevision, washesDried, again = false)
             }
         }
     }
@@ -6589,12 +6602,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * [block] on the GL thread without a new picture of the page, which [onGl] always asks for (DAY-13: on a large page that was
      * most of the wait). A picture that is due already goes first and takes the block with it, so the pen is never kept waiting.
      */
-    private fun besideFrames(block: () -> Unit) = queueEvent {
+    private fun besideFrames(block: (inFrame: Boolean) -> Unit) = queueEvent {
         val surface = android.opengl.EGL14.eglGetCurrentSurface(android.opengl.EGL14.EGL_DRAW)
         if (drawDue || surface == null || surface == android.opengl.EGL14.EGL_NO_SURFACE) {
-            frameWork.addLast(block)
+            frameWork.addLast { block(true) }
             requestRender()
-        } else block()
+        } else block(false)
     }
 
     /**

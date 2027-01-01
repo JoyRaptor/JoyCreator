@@ -39,9 +39,9 @@ class PaintLookTest {
 
     private val all = (0 until side * side).map { Tiles.key(it % side, it / side) }
 
-    private fun look(keys: List<Long> = all, onRead: (Int) -> Unit = {}) = PaintLook(keys, gone::get, { work ->
-        drawing.execute { turns.incrementAndGet(); val from = clock; work(); longest = maxOf(longest, clock - from) }
-    }, { key -> reads += key; clock += cost; onRead(reads.size); paint(key) }, { clock })
+    private fun look(keys: List<Long> = all, inFrame: Boolean = true, due: () -> Boolean = { false }, onRead: (Int) -> Unit = {}) = PaintLook(keys, gone::get, { work ->
+        drawing.execute { turns.incrementAndGet(); val from = clock; work(inFrame); longest = maxOf(longest, clock - from) }
+    }, { key -> reads += key; clock += cost; onRead(reads.size); paint(key) }, due, { clock })
 
     @Test fun theAnswerIsTheSameAsWithoutThePauses() {
         for (x in listOf(20f, 1001.5f, 1500f)) {
@@ -57,6 +57,24 @@ class PaintLookTest {
         assertEquals("no tile twice", reads.size, reads.toSet().size)
         assertTrue("one turn lasted ${longest / 1_000_000} ms", longest <= PaintLook.TURN_NS + cost)
         assertTrue("${turns.get()} turns", turns.get() >= reads.size / 4)
+    }
+
+    /** No picture is due: many tiles for the price of one turn, and still never long enough to be felt. */
+    @Test fun besideTheFramesATurnReadsMore() {
+        cost = 5_000_000L
+        val look = look(inFrame = false)
+        ColourPick.loop(page, 20f, 700f, .1f) { look.tile(it) }
+        drawing.submit {}.get()
+        assertEquals("no tile twice", reads.size, reads.toSet().size)
+        assertTrue("one turn lasted ${longest / 1_000_000} ms", longest in PaintLook.ALONE_NS..PaintLook.ALONE_NS + cost)
+    }
+
+    /** The pen came down in the middle of a turn: it waits for one tile, not for the turn. */
+    @Test fun aPictureThatIsDueEndsTheTurnAfterTheTileBegun() {
+        val look = look(inFrame = false, due = { true })
+        ColourPick.loop(page, 20f, 700f, .1f) { look.tile(it) }
+        drawing.submit {}.get()
+        assertEquals("one tile a turn", cost, longest)
     }
 
     /** It was asked for while it was being read ahead: read again, it cost the drawing thread twice and the look a place. */
@@ -101,7 +119,7 @@ class PaintLookTest {
     }
 
     @Test(timeout = 10_000) fun aFailedReadIsSaidToTheLooker() {
-        val look = PaintLook(all, gone::get, { drawing.execute(it) }, { throw IllegalStateException("no graphics") })
+        val look = PaintLook(all, gone::get, { work -> drawing.execute { work(true) } }, { throw IllegalStateException("no graphics") })
         try { look.tile(all[0]); fail("a tile that could not be read") } catch (e: IllegalStateException) { assertEquals("no graphics", e.message) }
     }
 }

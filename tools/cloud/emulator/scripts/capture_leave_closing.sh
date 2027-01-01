@@ -43,7 +43,7 @@ def inside(f):
         out[k] = (len(t), max(t) if t else 0.0)
     bad = subprocess.run(["ffmpeg", "-v", "error", "-i", "/tmp/film.mp4", "-f", "null", "-"], capture_output=True, text=True).stderr
     return out, len([l for l in bad.split("\n") if l and "non monoton" not in l and "Last message" not in l])
-def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60):
+def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60, dark=False):
     print("######## " + name, flush=True)
     j.sh("am force-stop " + j.PKG); time.sleep(2)
     j.sh("mkdir -p %s; touch %s/TEST_mark" % (FILES, FILES)); time.sleep(1); j.sh("logcat -c")
@@ -57,9 +57,9 @@ def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60):
     j.tap_xy(rec.cx, rec.cy)
     if not j.check(wait("stopRecording sequence initiated", 15), name + ": the take was stopped"): return
     time.sleep(2); before = adj()
-    if leave: j.key("KEYCODE_HOME"); time.sleep(3)
+    if leave: j.key("KEYCODE_SLEEP" if dark else "KEYCODE_HOME"); time.sleep(3)
     j.say("INFO", "%s: Android's number for the app, Capture on screen %s, %s later %s (900 and more: first to go); recorder's service there: %s"
-          % (name, before, "left" if leave else "still there,", adj(), service()))
+          % (name, before, "dark" if dark else "left" if leave else "still there,", adj(), service()))
     drained = wait("FINAL RECORDING STATS", 40)
     time.sleep(2); l = log()
     m = re.findall(r"Video: (\d+) samples, last pts=([0-9.]+)s", l); a = re.findall(r"Audio: (\d+) samples, last pts=([0-9.]+)s", l)
@@ -82,6 +82,7 @@ def case(name, secs, ms=0, after=None, leave=True, kill=False, rest=60):
         j.check(got["v"][0] >= want[0] > 0, "%s: every picture is in the film (missing at the end: %.2f s)" % (name, want[1] - got["v"][1]))
     if not f: j.check(False, name + ": there is no film on the card")
     j.sh("logcat -d > /sdcard/l.txt"); j.adb("pull", "/sdcard/l.txt", "%s/log_%s.txt" % (j.OUT, re.sub("[^a-z0-9]+", "_", name.lower())), timeout=120)
+    if dark: j.key("KEYCODE_WAKEUP"); j.sh("wm dismiss-keyguard"); time.sleep(2)
     if kill:
         j.sh("logcat -c"); capture(); time.sleep(6)
         told = "record_cut_short" in log() or "RecorderSays" in log()
@@ -98,6 +99,8 @@ case("slow 45 s, leave, lives on", 12, ms=45000, rest=75)
 case("slow, leave, ended", 12, ms=600000, kill=True)
 case("slow, leave, ended, 3 s take", 3, ms=600000, kill=True)
 case("storage stands from 4 s on, leave, ended", 16, ms=600000, after=4000, kill=True)
+case("slow 20 s, screen dark, lives on", 12, ms=20000, rest=40, dark=True)
+case("slow, screen dark, ended, 3 s take", 3, ms=600000, kill=True, dark=True)
 j.crashes("end")
 sys.exit(1 if j.counts["FAIL"] else 0)
 PY

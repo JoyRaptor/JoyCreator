@@ -48,6 +48,12 @@ import java.util.Map;
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkPipWaitsTest {
     /** As far off as the editor lets a playing small film be before it is sent to its place again. */
+    /** Looser bars for the emulator ONLY: it decodes some 15 to 20 pictures a second. A real phone must reach 90 % and 300 ms. */
+    private static final boolean EMULATOR = android.os.Build.HARDWARE.equals("ranchu") || android.os.Build.HARDWARE.equals("goldfish");
+    /** Of a hundred looks in which it is there and the playhead moves, it plays in so many. */
+    static final int PLAYS_OF_100 = EMULATOR ? 80 : 90;
+    /** The longest stop of a small film at a seam, while the playhead moves, in ms. */
+    static final long SEAM_STOP = EMULATOR ? 600 : 300;
     private static final long STEP = 150;
     /** "At once": some ticks of the playhead on a slow emulator. */
     private static final long AT_ONCE = 400;
@@ -445,13 +451,14 @@ public final class StateWalkPipWaitsTest {
                 if (since >= 0) wait = Math.max(wait, m.wall - since);
                 if (!stands) since = -1;
             }
+            if (there > 0) h.look.info(name + ": by the former bar (90 %): " + (goes < there * 9 / 10 ? "RED" : "green"));
             h.look.info(name + ": in its first two seconds sent on " + jumps + " times and waited " + soon + " times; waited " + waits + " times in all, " + wait + " ms at the longest");
             if (untold > looks / 10) throw new AssertionError("it was told that nothing plays in " + untold + " of " + looks + " looks while the project played");
             if (seen < 0) throw new AssertionError("it was not seen while it was due, sent " + all + " times");
             if (loading > 1 + loads) throw new AssertionError("it was sent " + loading + " times while it loaded");
             if (loads == 0 && (jumps > 1 || soon > 1)) throw new AssertionError("in its first two seconds it was sent on " + jumps + " times and waited " + soon + " times");
             if (middle < 0) throw new AssertionError("NOT TRIED: it did not play after it was seen");
-            if (goes < there * 8 / 10) throw new AssertionError("once there, it plays in " + goes + " of " + there + " looks only");
+            if (goes < there * PLAYS_OF_100 / 100) throw new AssertionError("once there, it plays in " + goes + " of " + there + " looks only");
             if (middle > Math.max(STEP, began0 + 50)) throw new AssertionError("it falls behind: off by " + began0 + " ms as it began, by " + middle + " at its end");
             // A quarter faster makes up 250 ms in a second.
             if (had > began0 * 4 + 1000 && middle > STEP) throw new AssertionError("it had " + had + " ms to make up " + began0 + " and is off by " + middle + " ms");

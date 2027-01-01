@@ -551,7 +551,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (prompter != null) prompter.onLeave();
         if (c == null) return;
         // Leaving lets the idle preview go.
-        if (!camera.live() && (camera.previewOnly || previewAsked)) {
+        if (!camera.live() && (camera.previewOnly || previewAsked || camera.closingFor(c, PREVIEW_AFTER_TAKE_MS))) {
             camera.stopPreview(c);
             previewAsked = false;
             CaptureCamera.torchOn = false;           // the light goes out with it
@@ -680,6 +680,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             return;
         }
         boolean want = shown() && mode == Mode.CAMERA && previewOn() && cameraAllowed(c);
+        if (want && camera.closing(c)) {           // it says when it is done; looked at too, for one that goes without a word
+            previewAsked = false;
+            main.removeCallbacks(previewAgain);
+            main.postDelayed(previewAgain, PREVIEW_AFTER_TAKE_MS);
+            return;
+        }
         if (want) {
             long now = SystemClock.elapsedRealtime();
             // An unanswered ask is repeated after a while (a start deferred for a surface may never answer);

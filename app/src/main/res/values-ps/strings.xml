@@ -2901,6 +2901,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="button_state_tint_title">د لامبو تڼۍ د ثبت رنګ</string>
     <string name="record_no_room_to_start">په دې تلیفون کې د ثبت لپاره بسنه ځای نشته. یو څه ځای خالي کړئ او بیا هڅه وکړئ.</string>
     <string name="record_stopped_low_space">تلیفون نژدې ډک دی، نو ثبت ودرېد. هر څه چې تر اوسه ثبت شوي خوندي دي.</string>
+    <string name="record_saving">ستاسو ثبت خوندي کېږي</string>
+    <string name="record_next_waits">بل ثبت به هغه وخت پیل شي چې دا خوندي شي.</string>
+    <string name="record_next_dark">ثبت نه کېږي. سکرین هغه وخت تیاره شو چې ستاسو وروستی ثبت خوندي کېده.</string>
     <string name="record_stopped_write_problem">ثبت نور نه شو خوندي کېدای، نو ودرېد. هر څه چې تر هغه وخته ثبت شوي ساتل شوي دي.</string>
     <string name="faditor_m12_select_clip_first">لومړی په اصلي ټراک کې یو کلیپ غوره کړئ</string>
     <string name="faditor_m12_select_object_first">لومړی په یوه پرت کې یو څیز غوره کړئ</string>

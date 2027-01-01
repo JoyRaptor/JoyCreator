@@ -494,6 +494,7 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         care.stop();
         CameraFilm f = film;
         long pictures = f == null ? 0 : f.picturesWritten();
+        if (began) empty.ended(service, (restingSince > 0 ? restingSince : SystemClock.elapsedRealtime()) - startedAt - rested);
         quietly("the film", () -> {
             if (f != null) f.stopRecording();
         });
@@ -519,6 +520,7 @@ final class OneCameraTake implements TwoCameras.Host, CameraFilm.Files {
         ages().edit().remove(Constants.PREF_RECORDING_START_TIME).remove(Constants.PREF_RECORDING_PAUSE_STARTED_AT)
                 .remove(Constants.PREF_RECORDING_ACCUMULATED_PAUSED_DURATION).apply();
         if (awake != null && awake.isHeld()) awake.release();
+        // The strip calls it saved from here on, which is too soon: it needs a ClosingFilm like the others before anybody films with this (CAP-savedtoosoon).
         tell(new Intent(Constants.BROADCAST_ON_RECORDING_STOPPED).putExtra(Constants.EXTRA_RECORDING_SUCCESS, began));
         if (began) isKept(kept, kept && to != null ? to.link() : null);
         FLog.i(TAG, "over after " + pictures + " pictures" + (kept && to != null ? ", kept as " + to.name : ""));

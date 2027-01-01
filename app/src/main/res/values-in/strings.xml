@@ -3107,6 +3107,13 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="button_state_tint_title">Warna tombol mengambang saat merekam</string>
     <string name="record_no_room_to_start">Ruang di ponsel ini tidak cukup untuk merekam. Kosongkan sedikit ruang lalu coba lagi.</string>
     <string name="record_stopped_low_space">Ponsel hampir penuh, jadi rekaman berhenti. Semua yang sudah terekam tersimpan.</string>
+    <string name="record_saving">Menyimpan rekamanmu</string>
+    <string name="record_next_waits">Rekaman berikutnya dimulai setelah yang ini tersimpan.</string>
+    <string name="record_next_dark">Tidak merekam. Layar mati saat rekaman terakhirmu sedang disimpan.</string>
+    <string name="record_lost">Rekamanmu dari pukul %1$s tidak dapat disimpan. Aplikasi atau ponsel berhenti sebelum ada bagian yang sampai ke penyimpanan.</string>
+    <string name="record_lost_long">Rekamanmu dari pukul %1$s (%2$s) tidak dapat disimpan. Aplikasi atau ponsel berhenti sebelum rekaman sampai ke penyimpanan.</string>
+    <string name="record_maybe_saved">Belum pasti rekaman ini tersimpan. Lihat di Library sebelum merekam lagi.</string>
+    <string name="record_refused_still_saving">Tidak merekam. Rekaman terakhirmu masih disimpan. Coba lagi sebentar lagi.</string>
     <string name="record_stopped_write_problem">Rekaman tidak bisa disimpan lagi, jadi berhenti. Semua yang terekam sampai saat itu aman.</string>
     <string name="faditor_m12_select_clip_first">Pilih klip di trek utama dulu</string>
     <string name="faditor_m12_select_object_first">Pilih objek di sebuah layer dulu</string>

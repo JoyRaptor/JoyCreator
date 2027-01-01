@@ -119,6 +119,7 @@ the change to stick — edit the flat lists (`clips`, `textOverlays`,
 | `inPointMs` | long | yes | 0 | Trim start (ms within source). |
 | `outPointMs` | long | yes | sourceDuration | Trim end (ms within source). |
 | `sourceDurationMs` | long | yes | — | Total duration of source media (ms). |
+| `gif` | string | no | — | The GIF this clip's film was made from (`project://` ref, beside the film in `assets/`). `sourceUri` is that film and is what plays, so an older app plays the clip and drops this note at its next save. |
 | `speedMultiplier` | float | no | 1.0 | Playback speed (0.1–10.0). |
 | `pitchCompensation` | bool | no | true | Whether pitch is corrected to normal when speed ≠ 1.0 (unchecked = "chipmunk"/"slow-mo drawl"). Written only when `false`. |
 | `audioMuted` | bool | no | false | Whether audio is muted. |
@@ -142,6 +143,7 @@ the change to stick — edit the flat lists (`clips`, `textOverlays`,
 | `displayName` | string | no | null | Friendly name for relink UI. |
 | `layerId` | string | no | null | If non-null, this clip is a **floating overlay clip** (PiP) living in `timeline.overlayClips` on the named track, not the master `clips` list. Never null for a genuine master-track clip. **(v8)** |
 | `overlayStartMs` | long | no (overlay clips only) | — | Absolute timeline position (ms) for an overlay clip. **(v8)** |
+| `holdsFilm` | bool | no (overlay clips only) | false | The clip was added at the film's very end, so the film lasts as long as it does (black is laid under it). Written only when true. |
 | `overlayTransform` | object | no | null | Keyframe-animatable position/scale/rotation for the overlay (same `KeyframeSet` shape as text overlay keyframes). **(v8)** |
 | `overlayBlendMode` | string | no | `"NORMAL"` | `NORMAL`, `MULTIPLY`, `SCREEN`, `OVERLAY`, `ADD` — GL blend mode composited against the accumulated frame. **(v8)** |
 | `compositing` | object | no | null | Masks / chroma-key / track-matte spec. See below. **(v8)** |

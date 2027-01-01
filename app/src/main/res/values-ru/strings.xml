@@ -3582,6 +3582,13 @@ Joy Creator использует фрагментированный формат
     <string name="button_state_tint_title">Цвет плавающей кнопки при записи</string>
     <string name="record_no_room_to_start">На телефоне не хватает места для записи. Освободи немного места и попробуй снова.</string>
     <string name="record_stopped_low_space">Телефон почти полон, поэтому запись остановилась. Всё, что успело записаться, сохранено.</string>
+    <string name="record_saving">Запись сохраняется</string>
+    <string name="record_next_waits">Следующая запись начнётся, когда эта сохранится.</string>
+    <string name="record_next_dark">Запись не идёт. Экран погас, пока сохранялась последняя запись.</string>
+    <string name="record_lost">Запись, начатая в %1$s, не сохранилась. Приложение или телефон остановились раньше, чем что-то из неё попало в память.</string>
+    <string name="record_lost_long">Запись, начатая в %1$s (%2$s), не сохранилась. Приложение или телефон остановились раньше, чем она попала в память.</string>
+    <string name="record_maybe_saved">Неизвестно, сохранилась ли эта запись. Загляни в Library, прежде чем снимать снова.</string>
+    <string name="record_refused_still_saving">Запись не идёт. Последняя запись ещё сохраняется. Попробуй ещё раз через минуту.</string>
     <string name="record_stopped_write_problem">Запись больше не удавалось сохранять, поэтому она остановилась. Всё записанное до этого сохранено.</string>
     <string name="faditor_m12_select_clip_first">Сначала выбери клип на основной дорожке</string>
     <string name="faditor_m12_select_object_first">Сначала выбери объект на слое</string>

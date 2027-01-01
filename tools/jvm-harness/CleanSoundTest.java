@@ -86,6 +86,10 @@ public class CleanSoundTest extends WorkLossStorageTest {
         CleanUpTarget st = CleanUpTarget.of(ac);
         // 12-22: up to 5 s past each edge, so an edge moved a little later still has clean sound under it (CleanSpan)
         check(st != null && st.bakeStartMs() == 0 && st.bakeEndMs() == 8000, "a sound clip's copy covers its trim and a little past it, never past the recording");
+        for (String n : new String[]{"voice_all-5000-9000-0123456789abcdef.m4a", "intime-voice_all-5000-9000-0123456789abcdef.m4a", "unlevelled-intime-voice_all-5000-9000-0123456789abcdef.m4a"}) {
+            com.fadcam.ui.faditor.audio.CleanSpan span = com.fadcam.ui.faditor.audio.CleanSpan.of("/p/audio_baked/" + n);
+            check(span != null && "voice_all".equals(span.chain) && span.startMs == 5000 && span.endMs == 9000, "the name says what the copy holds: " + n);
+        }
         check(st != null && st.playsFromMs() == 1000 && st.playsToMs() == 5000, "its preview is still taken from what it plays");
         AudioClip mid = new AudioClip(android.net.Uri.parse("file:///sdcard/Music/v.m4a"), 60_000L);
         mid.setInPointMs(20_000);
@@ -102,6 +106,21 @@ public class CleanSoundTest extends WorkLossStorageTest {
         st.apply(copy, "Fix audio");
         check(ac.getSourceUri().getPath() != null && new File(ac.getSourceUri().getPath()).getAbsoluteFile().equals(copy.getAbsoluteFile()) && "file:///sdcard/Music/v.m4a".equals(ac.getBakedFromUri()),
                 "a sound clip still swaps its source to the copy");
+        // "Put it right" (STU-cleanholes): another file, nothing else, and Undo gives the first back
+        File inTime = new File(root, "audio_baked/intime-denoise-0-10000-abc.m4a");
+        for (CleanUpTarget c : new CleanUpTarget[]{t, st}) {
+            if (c == t) c.setOn(true);
+            Object was = c.snapshot();
+            String kind = c.kind(), orig = c.original().toString();
+            check(copy.getAbsolutePath().equals(c.copy()), "it says which copy plays: " + c.copy());
+            c.replaceCopy(inTime);
+            check(inTime.getAbsolutePath().equals(c.copy()) && c.isOn() && kind.equals(c.kind()) && orig.equals(c.original().toString()), "put right: the other file plays, still from " + orig + " by " + kind);
+            c.restore(was);
+            check(copy.getAbsolutePath().equals(c.copy()) && c.isOn(), "Undo: the first one plays again");
+            c.setOn(false);
+            check(c.copy() == null, "Off: no copy plays");
+            c.setOn(true);
+        }
         check(st.setOn(false) && ac.getSourceUri().toString().equals("file:///sdcard/Music/v.m4a"), "a sound clip's Off still plays the original");
 
         // A picture clip has no sound to clean

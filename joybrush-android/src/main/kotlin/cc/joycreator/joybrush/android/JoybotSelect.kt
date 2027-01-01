@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.android
 
 import cc.joycreator.joybrush.androidkit.select.SelectTool
 import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.select.SelectionState
 import java.util.Locale
 import kotlin.math.cos
@@ -16,12 +17,12 @@ import kotlin.math.sin
 object JoybotSelect {
 
     @Throws(HandsException::class)
-    fun run(tool: SelectTool, lines: List<String>, pageW: Int, pageH: Int, brushes: List<BrushPreset>, newId: () -> String): String {
+    fun run(tool: SelectTool, lines: List<String>, page: RectPx, brushes: List<BrushPreset>, newId: () -> String): String {
         val said = ArrayList<String>()
         for (raw in lines) {
             val line = raw.trim()
             if (line.isEmpty()) continue
-            said += one(tool, line, pageW.toFloat(), pageH.toFloat(), brushes, newId)
+            said += one(tool, line, page, brushes, newId)
         }
         if (said.isEmpty()) throw HandsException("Give select lines like “all” then “recolour #FF0000”.")
         val n = count(tool)
@@ -36,7 +37,8 @@ object JoybotSelect {
 
     private fun numbers(s: String): List<Float> = Regex("-?\\d+(?:\\.\\d+)?").findAll(s).map { it.value.toFloat() }.toList()
 
-    private fun one(tool: SelectTool, line: String, w: Float, h: Float, brushes: List<BrushPreset>, newId: () -> String): String {
+    private fun one(tool: SelectTool, line: String, page: RectPx, brushes: List<BrushPreset>, newId: () -> String): String {
+        val w = page.w.toFloat(); val h = page.h.toFloat()
         val low = line.lowercase(Locale.US)
         val verb = low.substringBefore(' ')
         val rest = line.substring(verb.length).trim()
@@ -61,7 +63,7 @@ object JoybotSelect {
             }
             "inside", "within", "box" -> {
                 if (n.size < 4) throw HandsException("Say it as: inside x,y width,height (percent of the page).")
-                val x0 = n[0] / 100f * w; val y0 = n[1] / 100f * h; val x1 = x0 + n[2] / 100f * w; val y1 = y0 + n[3] / 100f * h
+                val x0 = page.x + n[0] / 100f * w; val y0 = page.y + n[1] / 100f * h; val x1 = x0 + n[2] / 100f * w; val y1 = y0 + n[3] / 100f * h
                 val hit = tool.benchActiveLines().filter { l ->
                     val g = l.geometry
                     g.xs.indices.all { i -> g.xs[i] in x0..x1 && g.ys[i] in y0..y1 }

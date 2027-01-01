@@ -1,5 +1,8 @@
 package com.fadcam.ui.faditor.gif;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Small pure-Java GIF89a decoder written for Joy Creator (no third-party code): all frames, per-frame delays,
  * disposal methods 0-3, transparency, interlace and the Netscape loop flag. Each frame is returned composed.
@@ -10,7 +13,24 @@ public final class GifDecoder {
     public static final int MIN_DELAY_MS = 20;      // browsers treat 0/10ms delays as 100ms; we use a floor
     public static final int DEFAULT_DELAY_MS = 100;
 
+    /** One picture after another, so a long GIF need not stand in memory whole. */
+    public interface Each {
+        /** {@code argb} is drawn on again for the next picture: copy what is to be kept. */
+        void picture(int[] argb, int delayMs);
+    }
+
     public static GifData decode(byte[] d) {
+        List<int[]> frames = new ArrayList<>();
+        List<Integer> delays = new ArrayList<>();
+        GifData out = decode(d, (argb, ms) -> { frames.add(argb.clone()); delays.add(ms); });
+        out.frames.addAll(frames);
+        out.delaysMs.addAll(delays);
+        return out;
+    }
+
+    /** As {@link #decode(byte[])}, its pictures handed to {@code each} and not kept: the answer has its size and its loops alone. */
+    public static GifData decode(byte[] d, Each each) {
+        int count = 0;
         if (d == null || d.length < 13 || d[0] != 'G' || d[1] != 'I' || d[2] != 'F')
             throw new IllegalArgumentException("not a GIF");
         GifData out = new GifData();
@@ -62,7 +82,7 @@ public final class GifDecoder {
                 while (true) { int s = d[q++] & 0xFF; if (s == 0) break; System.arraycopy(d, q, data, o, s); o += s; q += s; }
                 byte[] px = lzw(data, minCode, iw * ih);
                 // apply previous frame's disposal
-                if (!out.frames.isEmpty()) {
+                if (count > 0) {
                     if (lastDispose == 2) clear(canvas, w, h, lastX, lastY, lastW, lastH);
                     else if (lastDispose == 3 && prev != null) System.arraycopy(prev, 0, canvas, 0, canvas.length);
                 }
@@ -79,15 +99,15 @@ public final class GifDecoder {
                         canvas[y * w + x] = pal[idx];
                     }
                 }
-                out.frames.add(canvas.clone());
-                out.delaysMs.add(delay);
+                each.picture(canvas, delay);
+                count++;
                 lastX = ix; lastY = iy; lastW = iw; lastH = ih; lastDispose = dispose;
                 dispose = 0; transIdx = -1; delay = DEFAULT_DELAY_MS;
             } else {
                 break; // junk: stop with what we have
             }
         }
-        if (out.frames.isEmpty()) throw new IllegalArgumentException("GIF has no frames");
+        if (count == 0) throw new IllegalArgumentException("GIF has no frames");
         return out;
     }
 

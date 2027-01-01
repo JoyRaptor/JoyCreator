@@ -55,7 +55,6 @@ import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Locale;
 
 /** The screen recorder as it was before {@link ScreenSession}, one tick away ("The old recorder"). */
 final class OldScreenWork extends android.content.ContextWrapper implements ScreenWork {
@@ -146,10 +145,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
     private boolean screenFill;
     private int screenDensity;
     
-    // Notification update
-    private final Handler notificationHandler = new Handler(Looper.getMainLooper());
-    private Runnable notificationUpdateRunnable;
-
     private void onCreate() {
         FLog.d(TAG, "onCreate: ScreenRecordingService creating...");
         
@@ -861,9 +856,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 }
                 androidx.core.app.ServiceCompat.startForeground(host, NOTIFICATION_ID, createNotification(), fgTypes);
                 
-                // Start notification updates
-                startNotificationUpdates();
-                
                 // Broadcast recording started (FadRecHomeFragment will show toast)
                 broadcastRecordingStarted();
                 
@@ -1162,6 +1154,11 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             }
 
             pipeline.setWriteFailureListener(roomWatch::writeFailed);
+            pipeline.setSoundStoppedListener(() -> {
+                if (sharedPreferencesManager.isScreenRecordingMuted()) return false;
+                com.fadcam.media.RecorderSays.warn(this, com.fadcam.R.string.webcam_sound_stopped);
+                return true;
+            });
             pipeline.startRecording();
 
             // Tee the screen mic PCM into the webcam audio encoder (Decision 4).
@@ -1396,6 +1393,8 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
+        final com.fadcam.services.ClosingFilm film = new com.fadcam.services.ClosingFilm(this);
+        if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
             // Finalize the raw-webcam file first so its final drain still sees a
@@ -1436,9 +1435,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
             // Update UI on main thread
             mainHandler.post(() -> {
-                // Stop notification updates
-                stopNotificationUpdates();
-                
                 // Release WakeLock
                 releaseWakeLock();
                 
@@ -1481,13 +1477,16 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
 
                     // Show completion notification with action to view recording
                     // For SAF mode, pass null (notification still opens Records tab)
-                    showCompletionNotification(outputFile);
-                    // LIB-x1/x2: the Library shows it at once, and an open screen of the app gets Watch /
-                    // Show in Library.
-                    com.fadcam.ui.library.LibraryArrivals.recorded(OldScreenWork.this,
-                            outputFile != null ? outputFile.getAbsolutePath()
-                                    : safRecordingUri != null ? safRecordingUri.toString() : null,
-                            getString(R.string.library_recording_saved));
+                    final File saved = outputFile;
+                    final String link = outputFile != null ? outputFile.getAbsolutePath() : safRecordingUri.toString();
+                    film.closed(true, () -> {
+                        showCompletionNotification(saved);
+                        // LIB-x1/x2: the Library shows it at once, and an open screen of the app gets Watch /
+                        // Show in Library.
+                        com.fadcam.ui.library.LibraryArrivals.recorded(OldScreenWork.this, link, getString(R.string.library_recording_saved));
+                    });
+                } else {
+                    film.nothing();
                 }
 
                 // Clear SAF URI
@@ -1506,6 +1505,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             
         } catch (Exception e) {
             FLog.e(TAG, "Error stopping screen recording", e);
+            film.closed(false, null);
             sharedPreferencesManager.setScreenRecordingState(ScreenRecordingState.NONE.name());
             recordingState = ScreenRecordingState.NONE;
             releaseProjectionIfIdle();
@@ -1535,9 +1535,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 // Record when pause started
                 pauseStartTime = SystemClock.elapsedRealtime();
                 FLog.d(TAG, "Pause started at: " + pauseStartTime);
-                
-                // Stop notification updates while paused
-                stopNotificationUpdates();
                 
                 // Update notification
                 updateNotification();
@@ -1595,9 +1592,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
                 
                 // Update notification
                 updateNotification();
-                
-                // Restart notification updates
-                startNotificationUpdates();
                 
                 // Broadcast resumed
                 broadcastRecordingResumed();
@@ -1745,6 +1739,10 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(R.drawable.ic_notification_stop, getString(R.string.notification_action_stop), stopPendingIntent);
         
+        boolean films = recordingState == ScreenRecordingState.IN_PROGRESS && recordingStartTime > 0;
+        builder.setShowWhen(films).setUsesChronometer(films);
+        if (films) builder.setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - recordingStartTime));
+
         // Add pause/resume action if supported
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             if (recordingState == ScreenRecordingState.PAUSED) {
@@ -1812,61 +1810,21 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         FLog.d(TAG, "Completion notification shown");
     }
 
-    /**
-     * Gets notification text with recording duration.
-     */
+    /** While it films Android counts the time in the notification's head. That clock cannot stand still, so a pause has it here. */
     private String getNotificationText() {
-        if (recordingState == ScreenRecordingState.PAUSED) {
-            return "Recording paused";
-        }
-        
-        long elapsed = SystemClock.elapsedRealtime() - recordingStartTime;
-        long seconds = elapsed / 1000;
-        long minutes = seconds / 60;
-        long hours = minutes / 60;
-        
-        if (hours > 0) {
-            return String.format(Locale.US, "Recording: %02d:%02d:%02d", 
-                hours, minutes % 60, seconds % 60);
-        } else {
-            return String.format(Locale.US, "Recording: %02d:%02d", 
-                minutes, seconds % 60);
-        }
+        if (recordingState != ScreenRecordingState.PAUSED) return getString(R.string.notification_video_recording_progress_description);
+        return getString(R.string.livestrip_recording_paused,
+                android.text.format.DateUtils.formatElapsedTime((pauseStartTime - recordingStartTime) / 1000));
     }
 
     /**
-     * Updates the notification (called periodically).
+     * Sends the notification anew: when the take begins to pause or goes on, never while it films. Sent under a finger it loses the
+     * press (CAP-lostpress).
      */
     private void updateNotification() {
         NotificationManager notificationManager = getSystemService(NotificationManager.class);
         if (notificationManager != null) {
             notificationManager.notify(NOTIFICATION_ID, createNotification());
-        }
-    }
-
-    /**
-     * Starts periodic notification updates.
-     */
-    private void startNotificationUpdates() {
-        notificationUpdateRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (recordingState == ScreenRecordingState.IN_PROGRESS) {
-                    updateNotification();
-                    notificationHandler.postDelayed(this, 1000); // Update every second
-                }
-            }
-        };
-        notificationHandler.post(notificationUpdateRunnable);
-    }
-
-    /**
-     * Stops periodic notification updates.
-     */
-    private void stopNotificationUpdates() {
-        if (notificationUpdateRunnable != null) {
-            notificationHandler.removeCallbacks(notificationUpdateRunnable);
-            notificationUpdateRunnable = null;
         }
     }
 
@@ -1936,7 +1894,6 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         
         // Release resources
         releaseWakeLock();
-        stopNotificationUpdates();
         releasePreviewOnlyVirtualDisplay();
         forgetReady();
         if (displayToGoOnWith != null) displayToGoOnWith.release();

@@ -33,6 +33,7 @@
         <exclude domain="sharedpref" path="faditor_export.xml"/>
         <exclude domain="sharedpref" path="faditor_export_asked.xml"/>
         <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="late_take.xml"/>
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
@@ -65,6 +66,7 @@
         <exclude domain="sharedpref" path="joybrush_chrome.xml"/>
         <exclude domain="sharedpref" path="studio_asset_pins.xml"/>
         <exclude domain="sharedpref" path="player_edit_trail.xml"/>
+        <exclude domain="sharedpref" path="studio_last_looked.xml"/>
         <!-- only in a move to a new phone: they point at work that is not in this set -->
         <exclude domain="sharedpref" path="demo_project.xml"/>
         <exclude domain="sharedpref" path="studio_last_playhead.xml"/>
@@ -105,6 +107,7 @@
         <exclude domain="sharedpref" path="faditor_export.xml"/>
         <exclude domain="sharedpref" path="faditor_export_asked.xml"/>
         <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="late_take.xml"/>
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
@@ -137,6 +140,7 @@
         <exclude domain="sharedpref" path="joybrush_chrome.xml"/>
         <exclude domain="sharedpref" path="studio_asset_pins.xml"/>
         <exclude domain="sharedpref" path="player_edit_trail.xml"/>
+        <exclude domain="sharedpref" path="studio_last_looked.xml"/>
         <!-- The person's own work, folder by folder. Nothing else under files/ is taken. -->
         <include domain="file" path="faditor/projects"/>
         <include domain="file" path="faditor_audio"/>

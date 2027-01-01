@@ -54,6 +54,11 @@ public final class SoundSpanTest {
     public static void main(String[] args) throws Exception {
         // the film the phone showed it with: 12 s, the run-up FFmpeg writes, one packet over the end
         check(ClockFit.of(even(564, 48000, 1024), 48000, 0, 12_000) == 1f, "a whole ordinary film's sound is not sped up");
+        // our old recorders stamped eight packets at once, 3 ms apart: the last stamp is not where the sound ends
+        long[] eights = new long[2808];
+        for (int i = 0; i < eights.length; i++) eights[i] = (i - i % 8) * 1024L * 1_000_000L / 48000 + i % 8 * 3000;
+        float bunches = ClockFit.of(eights, 48000, 0, 60_000);
+        check(Math.abs(bunches - 1) * 59_904 < 5, "a minute stamped eight at a time is not squeezed: " + Math.round((bunches - 1) * 59_904) + " ms");
         int sped = 0, tried = 0;
         java.util.Random r = new java.util.Random(7);
         for (int rate : new int[]{44100, 48000}) for (int early : new int[]{0, 1024, 2112}) {

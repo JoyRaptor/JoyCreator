@@ -186,6 +186,9 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
         handOver = clip instanceof com.fadcam.ui.faditor.model.AudioClip ? ((com.fadcam.ui.faditor.model.AudioClip) clip).getHandOver() : null;
     }
 
+    /** The same for a film clip under a transition ({@code BlendSound}). */
+    void setHandOver(@androidx.annotation.Nullable com.fadcam.ui.faditor.model.SoundHandOver curve) { handOver = curve; }
+
     /** Fade handles on the clip's own clock (0 = none); see {@link #setFade}. */
     private long fadeInMs, fadeOutMs, fadeDurMs;
 

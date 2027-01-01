@@ -2801,6 +2801,13 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="button_state_tint_title">Yüzen düğme kayıt rengi</string>
     <string name="record_no_room_to_start">Bu telefonda kayıt için yeterli yer yok. Biraz yer aç ve tekrar dene.</string>
     <string name="record_stopped_low_space">Telefon neredeyse dolu olduğu için kayıt durdu. Şimdiye kadar kaydedilen her şey saklandı.</string>
+    <string name="record_saving">Kaydın saklanıyor</string>
+    <string name="record_next_waits">Sonraki kayıt, bu kayıt saklanınca başlar.</string>
+    <string name="record_next_dark">Kayıt yapılmıyor. Son kaydın saklanırken ekran karardı.</string>
+    <string name="record_lost">Saat %1$s kaydın saklanamadı. Uygulama ya da telefon, kaydın hiçbir bölümü depolamaya ulaşmadan durdu.</string>
+    <string name="record_lost_long">Saat %1$s kaydın (%2$s) saklanamadı. Uygulama ya da telefon, kayıt depolamaya ulaşmadan durdu.</string>
+    <string name="record_maybe_saved">Bu kaydın saklandığı kesin değil. Yeniden çekmeden önce Library\'ne bak.</string>
+    <string name="record_refused_still_saving">Kayıt yapılmıyor. Son kaydın hâlâ saklanıyor. Birazdan yeniden dene.</string>
     <string name="record_stopped_write_problem">Kayıt artık saklanamadığı için durdu. O ana kadar kaydedilen her şey korundu.</string>
     <string name="faditor_m12_select_clip_first">Önce ana kanalda bir klip seç</string>
     <string name="faditor_m12_select_object_first">Önce bir katmanda bir nesne seç</string>

@@ -37312,9 +37312,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
-        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
-        glPreview.setLook(under == null ? null
-                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 
@@ -45074,6 +45071,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Asked to type: the keyboard belongs to the Text tab, so open there even when the
         // drawer would otherwise keep its place on another tab.
         if (type) ensureObjectDrawer().openOnTab(0);
+        ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));   // before its tab is built: chips are painted with it
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
 

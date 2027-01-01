@@ -22,15 +22,18 @@ abstract class StateWalkGifLiftHand {
 
     Timeline timeline() { return h.project().getTimeline(); }
 
+    /** The film's clips without the black that the app lays at the end by itself, under a layer that lasts longer than the film. */
+    static int clips(Timeline t) { return com.fadcam.ui.faditor.model.SpineTail.realClipCount(t); }
+
     String told() {
         Timeline t = timeline();
-        return t.getClipCount() + " clips, " + t.getOverlayClips().size() + " film layers, " + t.getSpriteOverlays().size() + " sprites";
+        return clips(t) + " clips, " + t.getOverlayClips().size() + " film layers, " + t.getSpriteOverlays().size() + " sprites";
     }
 
     void is(int clips, int films, int sprites) {
         h.look.info(told());
         Timeline t = timeline();
-        if (t.getClipCount() != clips || t.getOverlayClips().size() != films || t.getSpriteOverlays().size() != sprites) throw new AssertionError(told());
+        if (clips(t) != clips || t.getOverlayClips().size() != films || t.getSpriteOverlays().size() != sprites) throw new AssertionError(told());
     }
 
     int sheets() {
@@ -69,7 +72,8 @@ abstract class StateWalkGifLiftHand {
             f = new StateWalkFilmHand(h);
             h.open(StateWalkShapeHand.films(group, "B4000"));
             putIn(gif, 2);
-            assets = new File(timeline().getClip(0).getGif().getPath()).getParentFile();
+            assets = new File(new com.fadcam.ui.faditor.project.ProjectStorage(Look.app()).projectDir(h.project().getId()), "assets");   // where the GIF's film lies, and its sheet will
+            if (!assets.equals(new File(timeline().getClip(0).getSourceUri().getPath()).getParentFile())) throw new AssertionError("the GIF's film lies in " + timeline().getClip(0).getSourceUri());
             walk.go();
             h.end();
         } finally { gif.delete(); }

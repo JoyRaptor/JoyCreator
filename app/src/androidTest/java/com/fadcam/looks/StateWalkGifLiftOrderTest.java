@@ -65,7 +65,7 @@ public final class StateWalkGifLiftOrderTest extends StateWalkGifLiftHand {
         with("walk-gif-keeps-title", 320, 180, 3, 400, () -> {
             File other = StateWalkGifLiftTest.gif("walk-gif-keeps-title-b", 320, 180, 3, 400);
             putIn(other, 3);
-            other.delete();
+            other.deleteOnExit();   // the project plays this very file
             arrow();
             for (int i = 0; i < 60 && timeline().getSpriteOverlays().isEmpty(); i++) Look.sleep(500);
             Look.sleep(3000);

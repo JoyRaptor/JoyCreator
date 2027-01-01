@@ -109,7 +109,7 @@ public final class StateWalkGifLiftTest {
 
     private String told() {
         Timeline t = timeline();
-        return t.getClipCount() + " clips, " + t.getOverlayClips().size() + " film layers, " + t.getSpriteOverlays().size() + " sprites";
+        return StateWalkGifLiftHand.clips(t) + " clips, " + t.getOverlayClips().size() + " film layers, " + t.getSpriteOverlays().size() + " sprites";
     }
 
     /** When what was lifted begins, as a film layer or as a sprite. */
@@ -205,13 +205,13 @@ public final class StateWalkGifLiftTest {
             });
             int steps = h.steps();
             lift.go();
-            for (int i = 0; i < 40 && timeline().getClipCount() == 2; i++) Look.sleep(500);
+            for (int i = 0; i < 40 && StateWalkGifLiftHand.clips(timeline()) == 2; i++) Look.sleep(500);
             Look.sleep(3000);
             h.look.shot("lifted");
             drawerAway();
             h.look.step("lifted", () -> {
                 h.look.info("lifted: " + told() + ", from " + begins() + " ms, " + (h.steps() - steps) + " steps");
-                if (timeline().getClipCount() != 1 || timeline().getOverlayClips().size() + timeline().getSpriteOverlays().size() != 1) throw new AssertionError(told());
+                if (StateWalkGifLiftHand.clips(timeline()) != 1 || timeline().getOverlayClips().size() + timeline().getSpriteOverlays().size() != 1) throw new AssertionError(told());
                 if (begins() > 60) throw new AssertionError("it begins at " + begins());
                 if (h.steps() != steps + 1) throw new AssertionError("it took " + (h.steps() - steps) + " steps");
             });

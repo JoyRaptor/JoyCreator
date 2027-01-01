@@ -88,6 +88,7 @@ public class WebcamSlowSoundTest {
     @Test public void besideOurs() throws Exception { film(false); }
 
     private void film(boolean old) throws Exception {
+        t.smallScreen();
         t.rig.shell("appops set " + t.rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, true).commit();
         DualEncoderCapabilityChecker.maxHardwareAvcEncoderInstances();

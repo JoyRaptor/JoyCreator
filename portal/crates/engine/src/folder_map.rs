@@ -201,6 +201,15 @@ impl Here {
     }
 }
 
+/// How much is in a folder, and until when that was so, ms since 1970.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Count {
+    files: u64,
+    bytes: u64,
+    behind: u64,
+    at: u64,
+}
+
 /// The last word of another device about its folders.
 #[derive(Clone, Default)]
 struct Word {
@@ -209,6 +218,30 @@ struct Word {
     all: Vec<Here>,
     /// What it does not keep yet, because its person is asked first. Not on the disk: it says so again when it is here.
     asks: Vec<(Fid, String)>,
+    /// What it had counted before, of those it counts again now. One that is not here was never counted to the end.
+    before: BTreeMap<Fid, Count>,
+}
+
+impl Word {
+    /// How much is there. `None` as long as nobody knows: what a device says while it counts is no number.
+    fn count(&self, f: &Here) -> Option<Count> {
+        if f.now == Is::Counting {
+            return self.before.get(&f.id).copied();
+        }
+        Some(Count { files: f.files, bytes: f.bytes, behind: f.behind, at: self.at })
+    }
+
+    /// Its next word. `same`: it was connected all the time since this one.
+    fn next(&self, all: Vec<Here>, asks: Vec<(Fid, String)>, same: bool, now: u64) -> Word {
+        let counts = all.iter().filter(|f| f.now == Is::Counting);
+        let before = counts.filter_map(|f| {
+            let old = self.all.iter().find(|o| o.id == f.id)?;
+            let c = self.count(old)?;
+            let at = if same && old.now != Is::Counting { now } else { c.at };
+            Some((f.id, Count { at, ..c }))
+        });
+        Word { at: now, before: before.collect(), all, asks }
+    }
 }
 
 /// What a device has been told on this conversation, or told us.
@@ -359,7 +392,12 @@ impl Inside {
         };
         let word = |w: &Value| -> Option<(DeviceId, Word)> {
             let all = w[2].as_array()?.iter().filter_map(here).collect();
-            Some((device_in(&w[0])?, Word { at: w[1].as_u64()?, all, asks: Vec::new() }))
+            let count = |c: &Value| -> Option<(Fid, Count)> {
+                let [files, bytes, behind, at] = [1, 2, 3, 4].map(|i| c[i].as_u64());
+                Some((unhex(c[0].as_str()?)?, Count { files: files?, bytes: bytes?, behind: behind?, at: at? }))
+            };
+            let before = w[3].as_array().into_iter().flatten().filter_map(count).collect();
+            Some((device_in(&w[0])?, Word { at: w[1].as_u64()?, all, asks: Vec::new(), before }))
         };
         Inside {
             wishes: each(&v, "wishes").filter_map(wish).collect(),
@@ -404,7 +442,8 @@ impl Inside {
     fn save_said(&mut self, dir: &Path) {
         let here = |f: &Here| json!([hex(&f.id), f.name, f.how as u8, f.now as u8, f.files, f.bytes, f.behind]);
         let said = self.said.iter().map(|(d, w)| {
-            json!([hex(&d.0), w.at, w.all.iter().map(here).collect::<Vec<_>>()])
+            let before = w.before.iter().map(|(f, c)| json!([hex(f), c.files, c.bytes, c.behind, c.at]));
+            json!([hex(&d.0), w.at, w.all.iter().map(here).collect::<Vec<_>>(), before.collect::<Vec<_>>()])
         });
         let _ = write(&dir.join(SAID), &json!({"said": said.collect::<Vec<_>>()}));
         self.heard = None;
@@ -1224,8 +1263,9 @@ pub(crate) fn here_came(inner: &Arc<Inner>, talk: &Arc<Talk>, m: &FoldersHere) {
     let news = {
         let mut s = lock(&inner.folder_map.inside);
         let news = s.said.get(&talk.peer()).is_none_or(|w| w.all != all || w.asks != asks);
-        s.said.insert(talk.peer(), Word { at: now_ms(), all, asks });
-        s.told(talk).said = true;
+        let same = std::mem::replace(&mut s.told(talk).said, true);
+        let next = s.said.get(&talk.peer()).cloned().unwrap_or_default().next(all, asks, same, now_ms());
+        s.said.insert(talk.peer(), next);
         s.heard.get_or_insert_with(Instant::now);
         news
     };
@@ -1263,7 +1303,8 @@ fn guessed(f: &Setup, s: &State, device: u64) -> Option<Here> {
         (false, _) => Is::Same,
         _ if w.resting => Is::Paused,
         _ if w.short > 0 => Is::Room,
-        _ if behind > 0 || w.lacks.is_none() => Is::Working,
+        _ if s.now == Now::Looking || w.lacks.is_none() => Is::Counting,
+        _ if behind > 0 => Is::Working,
         _ => Is::Same,
     };
     let files = s.files.saturating_sub(behind);
@@ -1326,11 +1367,19 @@ pub(crate) fn map(inner: &Inner, hub: &Hub) -> Value {
         } else {
             said.get(d).map_or(0, |w| now.saturating_sub(w.at))
         };
+        // Of a word that still holds, so does the count; one from before is as old as it is.
+        let count = word.as_ref().map(|f| match said.get(d).filter(|_| !here) {
+            Some(w) => w.count(f).map(|c| (c, if f.now == Is::Counting { now.saturating_sub(c.at) } else { age })),
+            None if f.now == Is::Counting => None,
+            None => Some((Count { files: f.files, bytes: f.bytes, behind: f.behind, at: now }, age)),
+        });
+        // Where it is not kept, nothing is there.
+        let count = count.unwrap_or(Some((Count { files: 0, bytes: 0, behind: 0, at: now }, age)));
         Some(json!({
             "device": if here { "here".to_owned() } else { hex(&d.0) },
             "how": word.as_ref().map_or("", |f| f.how.word()), "now": word.as_ref().map_or(if asks { "asks" } else { "" }, |f| f.now.word()),
-            "files": word.as_ref().map_or(0, |f| f.files), "bytes": word.as_ref().map_or(0, |f| f.bytes),
-            "behind": word.as_ref().map_or(0, |f| f.behind), "age_ms": age, "want": wanted.word(),
+            "files": count.map(|c| c.0.files), "bytes": count.map(|c| c.0.bytes), "behind": count.map(|c| c.0.behind),
+            "counted_ms": count.map(|c| c.1), "age_ms": age, "want": wanted.word(),
             "by": wish.and_then(|w| known_as(inner, &w.by)),
             "waits": word.as_ref().is_none_or(|f| wish.is_some() && !f.how.is(wanted)),
         }))
@@ -1527,6 +1576,38 @@ mod tests {
         assert_eq!(much(false, true, 2 * gb + 1, true), Some("big"));
         assert_eq!(much(true, true, 9 * gb, true), None);
         assert_eq!((much(false, false, 900 * gb, false), much(false, false, 1, true)), (None, Some("many")));
+    }
+
+    #[test]
+    fn a_device_that_counts_keeps_its_last_count_and_one_that_never_did_has_none() {
+        let f = |now, files| Here { id: [7; 16], name: "Art".into(), how: How::Same, now, files, bytes: files * 3, behind: 0 };
+        let count = |w: &Word| w.count(&w.all[0]).map(|c| (c.files, c.bytes, c.at));
+        let first = Word::default().next(vec![f(Is::Counting, 0)], Vec::new(), false, 10);
+        assert_eq!(count(&first), None);
+        // Whatever number comes with it, it is not the count.
+        assert_eq!(count(&first.next(vec![f(Is::Counting, 5)], Vec::new(), true, 20)), None);
+        let done = first.next(vec![f(Is::Same, 2)], Vec::new(), true, 30);
+        assert_eq!(count(&done), Some((2, 6, 30)));
+        // It was there until it began again: the old count was right up to then. After an absence, until it went.
+        let again = done.next(vec![f(Is::Counting, 0)], Vec::new(), true, 90);
+        assert_eq!(count(&again), Some((2, 6, 90)));
+        let back = done.next(vec![f(Is::Counting, 0)], Vec::new(), false, 90);
+        assert_eq!(count(&back), Some((2, 6, 30)));
+        assert_eq!(count(&back.next(vec![f(Is::Counting, 1)], Vec::new(), true, 95)), Some((2, 6, 30)));
+        assert_eq!(count(&back.next(vec![f(Is::Same, 0)], Vec::new(), true, 99)), Some((0, 0, 99)), "an empty folder is counted too");
+        // Not kept there any more, and then again.
+        let gone = back.next(Vec::new(), Vec::new(), true, 100);
+        assert_eq!(count(&gone.next(vec![f(Is::Counting, 0)], Vec::new(), true, 101)), None);
+        // On the disk as well, and a file from before this is read as ever.
+        let dir = std::env::temp_dir().join(format!("Claude test count {}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut s = Inside { said: [(DeviceId([1; 32]), back.clone())].into(), ..Inside::default() };
+        s.save_said(&dir);
+        let read = Inside::load(&dir).said.remove(&DeviceId([1; 32])).unwrap();
+        assert_eq!((count(&read), read.before), (Some((2, 6, 30)), back.before));
+        write(&dir.join(SAID), &json!({"said": [[hex(&[1; 32]), 5, [[hex(&[7; 16]), "Art", 1, 1, 4, 12, 0]]]]})).unwrap();
+        assert_eq!(count(&Inside::load(&dir).said[&DeviceId([1; 32])]), Some((4, 12, 5)));
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

@@ -89,6 +89,19 @@ test('a folder that has not arrived is never called the same, and he is told wha
   assert.equal(says([{ device: 'a', want: 'on', how: 'same', now: 'waits', files: 0, behind: 0 }], 'online')[0], 'comes to Desk when a device that has it is back.');
 });
 
+test('a device that counts, or went away while it did, is never said to have no files', () => {
+  const look = state => ({ here: 'phone', me: null, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, state, kind: 'computer', color: col }] });
+  const one = (x, state) => M.from({ folders: [{ id: 'f', name: 'F', on: [{ device: 'here', how: 'same', now: 'same', want: 'on', files: 12, bytes: 120, behind: 0, age_ms: 0, counted_ms: 0 }, { device: 'a', how: 'same', now: 'working', want: 'on', ...x }] }] }, look(state)).lines[1], says = (x, state) => M.told(one(x, state), look(state).devices[0]);
+  const never = { files: null, bytes: null, behind: null, counted_ms: null }, before = { files: 1200, bytes: 120, behind: 0, counted_ms: 2 * 36e5 };
+  assert.equal(says({ ...never, age_ms: 0 }, 'online'), 'is being counted on Desk. How many files it has there is not known yet.');
+  assert.equal(says({ ...never, age_ms: 6e4 }, 'offline'), 'was still being counted on Desk. How many files it has there is not known yet.');
+  assert.equal(says({ ...before, age_ms: 6e4 }, 'offline'), 'was still being counted on Desk. 1,200 files at the last count, 2 hours ago.');
+  assert.deepEqual([one({ ...never, age_ms: 6e4 }, 'offline').part, one({ ...never, age_ms: 6e4 }, 'offline').left], [0, 0]);
+  // Its last word was a finished count: as ever.
+  assert.equal(says({ now: 'same', files: 12, bytes: 120, behind: 0, age_ms: 6e4, counted_ms: 6e4 }, 'offline'), 'is the same on Desk.');
+  assert.equal(says({ files: 9, bytes: 90, behind: 3, age_ms: 0, counted_ms: 0 }, 'online'), 'is on its way to Desk, 1 KB to come.');
+});
+
 test('a line is as full as the bytes that are there, not as the number of files', () => {
   const look = { here: 'phone', me: null, walls: {}, devices: [{ id: 'a', name: 'Desk', mine: true, state: 'online', kind: 'computer', color: col }] };
   const l = x => M.from({ folders: [{ id: 'f', name: 'F', on: [{ device: 'here', how: 'same', now: 'same', want: 'on', files: 1140, bytes: 5.8e9, behind: 0 }, { device: 'a', how: 'same', now: 'working', want: 'on', ...x }] }] }, look).lines[1];

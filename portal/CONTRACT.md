@@ -548,6 +548,8 @@ keep it yet and asks its person first (only what an own device offered it), and 
 `now`: 1 all the same, 2 working, 3 waits, 4 asks its person, 5 no room, 6 paused, 7 not found, 8 something is stuck,
 9 still counting, so that nobody knows yet how much it is. `behind`: files still to come. There is no place in it and no
 name of a file. A device speaks only for itself; of one that is away the last word counts, with its age.
+Numbers that come with 9 are no count: until it is done the last finished one is shown, with its age, and if there was
+none, that it is not known yet.
 
 *What he wishes* is a `FolderWish`: this folder, on that device, yes, no, or only receiving. It is a state and not an
 order. For each folder and device every own device keeps the newest one, on its disk, and tells it to each other own

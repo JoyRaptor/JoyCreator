@@ -201,7 +201,12 @@ fn a_folder_lands_by_itself_and_both_see_where_it_is() {
     let nb = b.start();
     assert!(state(&nb, &id)["landed"].is_null());
     nb.other();
-    until("it said so again", || (on(&na, &id, &at_b)["age_ms"] == 0).then_some(()));
+    // It counts after a start, and what it had counted stands until it is done. Never is it nothing.
+    until("it counted again", || {
+        let e = on(&na, &id, &at_b);
+        assert!(e["files"] == 2 && e["bytes"] == 6, "{e}");
+        (e["age_ms"] == 0 && e["counted_ms"] == 0 && e["now"] == "same").then_some(())
+    });
 
     // Away: its last word stays, and says how old it is.
     drop(nb);
@@ -214,6 +219,62 @@ fn a_folder_lands_by_itself_and_both_see_where_it_is() {
     let na = a.start();
     let e = on(&na, &id, &at_b);
     assert!(e["age_ms"].as_u64() > Some(200) && e["files"] == 2 && e["how"] == "same", "{e}");
+}
+
+#[test]
+fn a_device_that_went_away_while_it_counted_is_never_shown_with_no_files() {
+    let (a, b) = (Device::new("Desk"), Device::new("Laptop"));
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (at_b, to_a) = (na.other(), bytes::<32>(&nb.other()));
+    // Said as the folder service would say it, so that it is surely still counting when it goes.
+    let id = hexed(&[0xC1; 16]);
+    let say = |n: &Node, now: u8, files: u64| {
+        let f = FolderHere { id: Id([0xC1; 16]), name: Line::tidy("Claude test"), how: 1, now, files, bytes: files * 10, behind: 0 };
+        let m: Message = FoldersHere { all: List::new(vec![f]).unwrap() }.into();
+        assert!(n.engine.send_as_is(to_a, &m));
+    };
+    let sees = |n: &Node, files: Value, online: bool| {
+        until("the count", || {
+            let e = on(n, &id, &at_b);
+            assert!(e.is_null() || e["files"] != 0, "{e}");
+            let fits = e["files"] == files && e["now"] == "working" && (e["age_ms"] == 0) == online;
+            fits.then_some(e)
+        })
+    };
+    // Its own word comes of itself after a start, and would replace what is said for it here. A folder it really has
+    // shows when that is over.
+    let own = give(&nb, &place(&b, "Claude test own"), "Claude test own", "same", &[]);
+    let settled = || {
+        until("its own word", || {
+            let e = on(&na, &own, &at_b);
+            (e["now"] == "same" && e["age_ms"] == 0).then_some(())
+        });
+        a_while();
+    };
+    settled();
+    // Never counted to the end: no number, here or away.
+    say(&nb, 9, 0);
+    let e = sees(&na, Value::Null, true);
+    assert!(e["bytes"].is_null() && e["behind"].is_null() && e["counted_ms"].is_null(), "{e}");
+    drop(nb);
+    sees(&na, Value::Null, false);
+    // Counted, and then away in the middle of the next count: the last one, and how old it is.
+    let nb = b.start();
+    settled();
+    say(&nb, 1, 12);
+    until("counted", || (on(&na, &id, &at_b)["counted_ms"] == 0).then_some(()));
+    say(&nb, 9, 0);
+    sees(&na, json!(12), true);
+    drop(nb);
+    let e = sees(&na, json!(12), false);
+    assert!(e["bytes"] == 120 && e["counted_ms"].as_u64() >= e["age_ms"].as_u64(), "{e}");
+    // Also when this one was started again.
+    drop(na);
+    let na = a.start();
+    let e = sees(&na, json!(12), false);
+    assert!(e["counted_ms"].as_u64() > Some(0), "{e}");
 }
 
 #[test]
@@ -1157,8 +1218,10 @@ fn the_page_and_the_engine_mean_the_same_words() {
     let folders = map["folders"].as_array_mut().unwrap();
     folders.sort_by_key(|f| f["name"].as_str().unwrap().to_owned());
     for e in folders.iter_mut().flat_map(|f| f["on"].as_array_mut().unwrap()) {
-        if e["age_ms"] != 0 {
-            e["age_ms"] = 60_000.into();
+        for age in ["age_ms", "counted_ms"] {
+            if e[age].as_u64() > Some(0) {
+                e[age] = 60_000.into();
+            }
         }
     }
     let every = |key: &str, words: &[&str]| {

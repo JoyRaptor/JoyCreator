@@ -516,20 +516,37 @@ public final class StateWalkPipWaitsTest {
         }
     }
 
-    /** One right after the other on one lane, without and with looks. Whether the second shows the first one's last picture is told. */
+    /**
+     * One right after the other: on one lane, without and with looks, and on two lanes where the film itself is cut. The second is there in
+     * its time, and the first one's last picture does not stand on into it: on today's app it stood for two seconds (run 53111836732).
+     */
     @Test public void oneRightAfterTheOther() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-waits-after")) {
             new StateWalkEditHand(h).s.ownFilms();
-            for (String as : new String[]{"plain", "looks"}) {
+            for (String as : new String[]{"plain", "looks", "over-a-cut"}) {
                 FaditorProject p = film("after " + as);
-                Clip first = small(p, 'A', "first", 0.5f, FROM, 3000, 1), second = small(p, 'B', "first", 0.5f, 3000, 6000, 1);
+                boolean cut = as.equals("over-a-cut");
+                Clip first = small(p, 'A', "first", cut ? 0.25f : 0.5f, FROM, 3000, 1), second = small(p, 'B', cut ? "second" : "first", cut ? 0.75f : 0.5f, 3000, 6000, 1);
+                if (cut) {
+                    p.getTimeline().getClip(0).setOutPointMs(3000);
+                    Clip rest = film("rest").getTimeline().getClip(0);
+                    rest.setOutPointMs(FILM - 3000);
+                    p.getTimeline().addClip(rest);
+                }
                 if (as.equals("looks")) { warm(first); warm(second); }
                 Watch w = play(h, p, 9000, null);
                 judge(h, w, "after-" + as + "-the-first", 0, true, 0, 0);
                 judge(h, w, "after-" + as + "-the-second", 1, false, 0, 0);
                 int still = 0;
                 for (Shot s : w.shots) if (s.a && s.clock >= 3150 && s.clock < 6000 && still++ < 2) h.save(s.is, "after-" + as + "-still-the-first-" + s.clock);
-                h.look.info("after-" + as + ": the first film's picture is on " + still + " screens more than 150 ms into the second");
+                long longest = 0;
+                for (Shot s : w.shots) if (s.a && s.clock >= 3000 && s.clock < 6000) longest = Math.max(longest, s.clock - 3000);
+                long stood = longest;
+                int on = still;
+                h.look.step("after-" + as + "-the-first-is-gone", () -> {
+                    h.look.info("after-" + as + ": the first film's picture is on " + on + " screens more than 150 ms into the second, the last " + stood + " ms into it");
+                    if (stood > AT_ONCE) throw new AssertionError("the first film's picture still stands " + stood + " ms after its end");
+                });
             }
             h.end();
         }

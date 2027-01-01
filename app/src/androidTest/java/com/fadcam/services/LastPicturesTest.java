@@ -58,6 +58,7 @@ public class LastPicturesTest {
 
     @After public void back() throws Exception {
         own.delete();
+        WebcamEncoderPipeline.endlessForTest = false;
         t.rig.app.stopService(new Intent(t.rig.app, FloatingWebcamService.class));
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, webcamWas).commit();
         if (encodersWere != -1) encoders().setInt(null, encodersWere);
@@ -65,10 +66,45 @@ public class LastPicturesTest {
     }
 
     /** An encoder that keeps up. */
-    @Test public void webcamFilmSmall() throws Exception { drawn(320, 240); }
+    @Test public void webcamFilmSmall() throws Exception { drawn(320, 240, (film, clock) -> { }); }
 
     /** One that does not. */
-    @Test public void webcamFilmLarge() throws Exception { drawn(1280, 960); }
+    @Test public void webcamFilmLarge() throws Exception { drawn(1280, 960, (film, clock) -> { }); }
+
+    /** Its end mark never comes: the film is closed after 3 s with what it has, which is all of it. */
+    @Test public void webcamWithoutAnEndMark() throws Exception {
+        WebcamEncoderPipeline.endlessForTest = true;
+        long took = drawn(320, 240, (film, clock) -> { });
+        assertTrue("it waits 3 s and no longer: " + took, took > 2500 && took < 5000);
+    }
+
+    /** Android ends the recorder, and the screen's film has left a second of the time there is. */
+    @Test public void webcamWithASecondLeft() throws Exception {
+        WebcamEncoderPipeline.endlessForTest = true;
+        long took = drawn(320, 240, (film, clock) -> film.endBy(SystemClock.elapsedRealtime() + 1000));
+        assertTrue("it takes more than what is left: " + took, took < 2500);
+    }
+
+    /** Told to end, and only then the clock stops, as our screen recorder stops it: nobody lets the encoder rest before it is done. */
+    @Test public void webcamToldBeforeTheScreen() throws Exception {
+        long took = drawn(1280, 960, (film, clock) -> {
+            film.askToEnd();
+            clock.pause();
+            SystemClock.sleep(500);
+        });
+        assertTrue("its end mark did not come: " + took, took < 2900);
+    }
+
+    /** Stopped in a pause: the encoder rests, and still comes to its end. */
+    @Test public void webcamStoppedInAPause() throws Exception {
+        long took = drawn(320, 240, (film, clock) -> {
+            clock.pause();
+            SystemClock.sleep(1500);
+        });
+        assertTrue("its end mark did not come: " + took, took < 4400);
+    }
+
+    private interface Before { void stop(WebcamEncoderPipeline film, RecordingClock clock); }
 
     @Test public void webcamInATake() throws Exception {
         t.rig.shell("appops set " + t.rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
@@ -107,7 +143,7 @@ public class LastPicturesTest {
     @Test public void oursCamera() throws Exception { cameraFilm(false); }
 
     /** Numbered pictures, 30 a second or as fast as they are taken, straight into the webcam's film. */
-    private void drawn(int w, int h) throws Exception {
+    private long drawn(int w, int h, Before before) throws Exception {
         RecordingClock clock = new RecordingClock();
         WebcamEncoderPipeline film = new WebcamEncoderPipeline.Builder().setSize(w, h).setVideoConfig(30, 4_000_000)
                 .setRecordingClock(clock).setOutputFile(own.getAbsolutePath()).build();
@@ -136,6 +172,7 @@ public class LastPicturesTest {
             if (rest > 0) SystemClock.sleep(rest);
         }
         long now = System.nanoTime();
+        before.stop(film, clock);
         film.stopRecording();
         long took = (System.nanoTime() - now) / 1_000_000;
         long last = (long) TakeTrouble.field(stream, "last");
@@ -147,6 +184,7 @@ public class LastPicturesTest {
                 w, h, given.size(), p.pictures, gone, (given.get(given.size() - 1) - last) / 1e6, given.size() - p.pictures - gone, took, p);
         Log.i(TAG, what);
         assertEquals("LOST at the end: " + what, 0, gone);
+        return took;
     }
 
     private ScreenFilm screen(boolean old) throws Exception {

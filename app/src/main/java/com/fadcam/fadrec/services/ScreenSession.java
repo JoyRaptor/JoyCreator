@@ -63,7 +63,7 @@ final class ScreenSession implements ScreenWork {
     }
 
     private static final String TAG = "ScreenSession";
-    private static final long OVER_AT_MOST_MS = 6000, SOUND_BITS = 192_000, REAL_FILM = 60;
+    private static final long OVER_AT_MOST_MS = 6000, TO_CLOSE_MS = 1000, SOUND_BITS = 192_000, REAL_FILM = 60;
 
     private final ScreenRecordingService service;
     private final SharedPreferencesManager prefs;
@@ -413,7 +413,8 @@ final class ScreenSession implements ScreenWork {
     private boolean putAway() {
         room.cancel();
         watch.cancel();
-        webcamClosed();         // first: it listens along with the other
+        WebcamFilm w = webcam;
+        if (w != null) w.askToEnd();        // first: it listens along with the other. Waited for only when the screen's film is whole.
         ScreenFilm f = film;
         // Still its film while it ends: a next file that the storage has not opened yet is asked for until the last moment,
         // and what was filmed since the cut goes into it.
@@ -424,6 +425,7 @@ final class ScreenSession implements ScreenWork {
         TakePlace p = place, b = first;
         if (p != null) p.close();
         if (b != null) b.close();
+        webcamClosed();
         EmptyTake e = empty;
         empty = null;
         // A file that got sound and not one picture is no take: it goes, and the person has been told.
@@ -503,6 +505,8 @@ final class ScreenSession implements ScreenWork {
         if (!thread.isAlive()) return;
         ScreenFilm f = film;
         if (f != null) f.hurry();       // the film is closed in the time there is; only sound that still waits can miss it
+        WebcamFilm w = webcam;
+        if (w != null) w.endBy(SystemClock.elapsedRealtime() + OVER_AT_MOST_MS - TO_CLOSE_MS);      // it gets what the screen's film leaves
         h.postAtFrontOfQueue(() -> {
             end(null);
             if (state != State.OVER) leave();

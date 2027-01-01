@@ -10,6 +10,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.fadrec.encoding.DualEncoderCapabilityChecker;
+import com.fadcam.fadrec.encoding.WebcamEncoderPipeline;
 import com.fadcam.fadrec.services.ScreenRecordingService;
 import com.fadcam.fadrec.ui.FloatingWebcamService;
 import com.fadcam.media.MicReader;
@@ -19,6 +20,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -75,6 +77,7 @@ public class WebcamSlowSoundTest {
 
     @After public void back() throws Exception {
         slow = false;
+        WebcamEncoderPipeline.endlessForTest = false;
         if (t == null) return;
         MicReader.feedForTest = null;
         t.rig.app.stopService(new Intent(t.rig.app, FloatingWebcamService.class));
@@ -87,7 +90,44 @@ public class WebcamSlowSoundTest {
 
     @Test public void besideOurs() throws Exception { film(false); }
 
-    private void film(boolean old) throws Exception {
+    /** CAP-webcamtail: the webcam's film is still waited for, and the next take is asked for. Ours begins it when the first is closed. */
+    @Test public void askedAgainBesideOurs() throws Exception { again(false); }
+
+    /** The old one does not hear Start until its take is over, as always; the one after that is a take like any other. */
+    @Test public void askedAgainBesideOld() throws Exception { again(true); }
+
+    private void again(boolean old) throws Exception {
+        webcam();
+        WebcamEncoderPipeline.endlessForTest = true;        // so that it is waited for, 3 s
+        begin(old);
+        t.go(false, false);
+        SystemClock.sleep(700);
+        assertEquals("the first take is over already", "STOPPING", t.rig.prefs.getScreenRecordingState());
+        t.go(false, true);
+        if (old) {
+            assertTrue("the first take does not end", t.until(30, () -> !t.rig.prefs.isScreenRecordingInProgress()));
+            SystemClock.sleep(3000);
+            assertEquals("the first take, two films", 2, t.rig.fresh().size());
+            t.go(false, true);
+        }
+        assertTrue("the second take was lost", t.until(40, () -> t.rig.fresh().size() == 4));
+        java.util.Map<File, Long> first = new java.util.HashMap<>();
+        List<File> byAge = new java.util.ArrayList<>(t.rig.fresh());
+        byAge.sort(java.util.Comparator.comparing(File::getName));
+        for (File f : byAge.subList(0, 2)) first.put(f, f.length());
+        move();
+        SystemClock.sleep(4000);
+        for (File f : first.keySet()) assertEquals("the first take's " + f.getName() + " went on after the second began", (long) first.get(f), f.length());
+        t.go(false, false);
+        assertTrue("the second take does not end", t.until(30, () -> !t.rig.prefs.isScreenRecordingInProgress()));
+        SystemClock.sleep(4000);
+        List<TakeTrouble.Piece> all = t.kept();
+        Log.i(TAG, (old ? "old" : "ours") + ", asked again while the webcam's film was waited for: " + all);
+        assertEquals("two takes of two films: " + all, 4, all.size());
+        for (TakeTrouble.Piece p : all) assertTrue("LOST: " + p + " of " + all, p.pictures > 3 && p.soundTo > 2);
+    }
+
+    private void webcam() throws Exception {
         t.rig.shell("appops set " + t.rig.app.getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         t.rig.prefs.sharedPreferences.edit().putBoolean(DualEncoderCapabilityChecker.PREF_DUAL_STREAM_WEBCAM, true).commit();
         DualEncoderCapabilityChecker.maxHardwareAvcEncoderInstances();
@@ -96,11 +136,19 @@ public class WebcamSlowSoundTest {
         t.rig.app.startForegroundService(new Intent(t.rig.app, FloatingWebcamService.class));
         assertTrue("no webcam", t.until(20, () -> FloatingWebcamService.isPlainWebcamActive() && FloatingWebcamService.getActivePreviewSize() != null));
         SystemClock.sleep(3000);
+    }
+
+    private void begin(boolean old) throws Exception {
         t.rig.recorder.want(old);
         t.go(false, true);
         t.filming();
         move();
         SystemClock.sleep(3000);
+    }
+
+    private void film(boolean old) throws Exception {
+        webcam();
+        begin(old);
         long before = mic.thrownMs;
         slowDown(old);
         slow = true;

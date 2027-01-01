@@ -30,12 +30,14 @@
   // ---------- parts
   const KIND = { btn: 'key', bar: 'slider', hbar: 'slider', dial: 'slider', stick: 'stick', ball: 'turn', touch: 'stick', mb: 'turn', ring: 'ring', shift: 'shift', giz: 'handle', txt: 'label', num: 'label' };
   // Since format 3. The engine knows what these do by their kind; what they are on the page stands in `form`.
-  const FORMS = { loop: 'slider', half: 'slider', vol: 'slider', word: 'slider', scr: 'key', mod: 'hold', ribbon: 'ring', tips: 'ring', pile: 'stick', cross: 'stick' };
+  const FORMS = { loop: 'slider', half: 'slider', vol: 'slider', word: 'slider', scr: 'key', mod: 'hold', ribbon: 'ring', tips: 'ring', brushes: 'key', pile: 'stick', cross: 'stick' };
   // What only the page reads: which way a half circle opens, the tool a button stands for, what it is there for, and so on.
   const OWN = ['side', 'thin', 'mid', 'mode', 'opens', 'role', 'during', 'needs', 'sub', 'lit', 'bare', 'per', 'plug', 'sec', 'does', 'abs', 'fit', 'fitw',
     // How a slider, a half circle or a ball is made. `len` and `turn` are drawn; the others are kept for a later version: notches, thickness,
     // taper, clicks, and which ball or handle.
-    'n', 'tk', 'tp', 'len', 'turn', 'sn', 'kind'];
+    'n', 'tk', 'tp', 'len', 'turn', 'sn', 'kind',
+    // ZBrush's brushes: `new` stands there when its computer tells them, `old` when not, and the `key` wears the one he has.
+    'brush'];
   const LIES = { bar: 'tall', hbar: 'wide', dial: 'dial', touch: 'touch', mb: 'mouse', num: 'number' }, STANDS = { tall: 'bar', wide: 'hbar', dial: 'dial' };
   // Fields this page does not change yet: they are carried through as they came.
   const OTHER = ['id'];
@@ -254,11 +256,15 @@
     const orbit = (x, y, w, h, more) => [P('half', x, y, w, h, [], { side: 'l', l: 'Zoom', job: 'Zoom', ...drag('right', 'ctrl'), ...DOTS, ...more }), P('half', x, y, w, h, [], { side: 'r', job: 'Undo steps', ...two('ctrl+shift+z', 'ctrl+z', 'Undo steps'), ...DOTS, ...more }),
       P('loop', x, y, w, h, [], { l: 'Rotate', job: 'Turn view', ...drag('right'), look: { style: 'ticks' }, ...more }), P('ball', x, y, w, h, [], { job: 'Turn view', button: 'right', ...more }), ...HUG(x, y, w, h, ['f', 'shift+f', 'ctrl+z', 'ctrl+shift+z'], more)];
     const mods = (x, y, w, h, gx, gy) => [['Shift', 'Smooth'], ['Ctrl', 'Mask'], ['Alt', 'Carve']].map(([l, sub], i) => mod(x + i * gx, y + i * gy, w, h, l, { sub, tab: 0, look: { shape: 'squircle' } }));
-    const tools = (x, y, w, h, gx, gy) => [P('btn', x, y, w, h, ['q'], { mode: 'q', tab: 0, ...MIA }), ...[['w', 'Move', 'move', drag('right', 'alt')], ['e', 'Scale', 'scale', drag('right', 'ctrl')], ['r', 'Turn view', 'turn', drag('right')]].map(([k, job, ic, d], i) => scrub(x + (i + 1) * gx, y + (i + 1) * gy, w, h, [k], job, { l: ['Move', 'Scale', 'Rotate'][i], ic, mode: k, tab: 0, ...d, ...SEA }))];
+    const tools = (x, y, w, h, gx, gy, brush) => [P('btn', x, y, w, h, ['q'], { mode: 'q', tab: 0, ...MIA, ...(brush ? { brush } : {}) }), ...[['w', 'Move', 'move', drag('right', 'alt')], ['e', 'Scale', 'scale', drag('right', 'ctrl')], ['r', 'Turn view', 'turn', drag('right')]].map(([k, job, ic, d], i) => scrub(x + (i + 1) * gx, y + (i + 1) * gy, w, h, [k], job, { l: ['Move', 'Scale', 'Rotate'][i], ic, mode: k, tab: 0, ...d, ...SEA }))];
+    const OLD = p => ({ ...p, brush: 'old' });
     const size = (t, x, y, w, h, more) => P(t, x, y, w, h, [], { ...two(']', '[', 'Size'), tab: 0, ...more }), power = (t, x, y, w, h) => P(t, x, y, w, h, [], { l: 'Power', needs: 1, tab: 0 });
+    // Its computer tells the brushes: they are a row under the tools, and the keys for Draw and Brushes are not needed.
+    const seen = [...tools(-.203, .525, .188, .125, .203, 0).slice(1), P('btn', .609, .525, .188, .125, ['x'], { tab: 0, ...LAG }), P('btn', .812, .525, .188, .125, ['l'], { tab: 0, l: 'Lazy', ...LAG }), P('brushes', 0, .665, 1, .105, ['q'], { l: 'Brushes', mode: 'q', tab: 0 })].map(p => ({ ...p, brush: 'new', only: 'tall' }));
     return { tabs: ['Sculpt', 'Model', 'Materials'], own: { 'both.CtrlShift': 'Select', 'both.AltCtrl': 'Unmask' }, parts: [
-      ...join([...orbit(.03, 0, .94, .5, { tab: 0 }), ...tools(0, .525, .235, .125, .255, 0), P('btn', 0, .67, .32, .1, ['b'], { tab: 0, ...GROW }), P('btn', .34, .67, .32, .1, ['x'], { tab: 0, ...VIEW }), P('btn', .68, .67, .32, .1, ['l'], { tab: 0, l: 'Lazy', ...VIEW }), size('hbar', 0, .785, .49, .09, DOTS), power('hbar', .51, .785, .49, .09), ...mods(0, .885, .32, .115, .34, 0)],
-        [...mods(0, 0, .142, .323, 0, .3385), size('bar', .15, 0, .09, 1), ...orbit(.245, 0, .51, 1, { tab: 0 }), power('bar', .77, 0, .1, 1), ...tools(.88, 0, .12, .235, 0, .255)]),
+      ...join([...orbit(.03, 0, .94, .5, { tab: 0 }), ...tools(0, .525, .235, .125, .255, 0).map(OLD), P('btn', 0, .67, .32, .1, ['b'], { tab: 0, brush: 'old', ...GROW }), P('btn', .34, .67, .32, .1, ['x'], { tab: 0, brush: 'old', ...VIEW }), P('btn', .68, .67, .32, .1, ['l'], { tab: 0, brush: 'old', l: 'Lazy', ...VIEW }), size('hbar', 0, .785, .49, .09, DOTS), power('hbar', .51, .785, .49, .09), ...mods(0, .885, .32, .115, .34, 0)],
+        [...mods(0, 0, .142, .323, 0, .3385), size('bar', .15, 0, .09, 1), ...orbit(.245, 0, .51, 1, { tab: 0 }), power('bar', .77, 0, .1, 1), ...tools(.88, 0, .12, .235, 0, .255, 'key')]),
+      ...seen,
       // The other pages have the ball too, as before.
       ...[1, 2].flatMap(tab => join([...orbit(.03, 0, .94, .5, { tab }), size('hbar', 0, .89, 1, .11, { ...DOTS, tab })], [...orbit(0, 0, .5, 1, { tab }), size('hbar', .53, .72, .47, .28, { ...DOTS, tab })])),
       ...[['w', GROW], ['e', GROW], ['r', GROW], ['shift+d', PICK], ['d', PICK], ['ctrl+d', PICK]].map(([s, m], i) => P('btn', .34 * (i % 3), i > 2 ? .71 : .53, .32, .155, [s], { tab: 1, ...m, wide: { x: .53 + .16 * (i % 3), y: i > 2 ? .355 : 0, w: .15, h: .33 } })),
@@ -364,7 +370,7 @@
   // A ready pad for a program or site, as a new one of his own.
   // Every ready pad there ever was, as a short print of its parts. A saved pad with one of these was never changed by him, only pressed,
   // so it takes the newest layout. Who changes a ready pad adds its new print here; a test asks for it.
-  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94', zbrush: '1rxbncm 7r8hm7 gfm5vd', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', afterfx: '2iw0pl 621m3d'};
+  const MADE = {krita: '906dp4 19wjnoj xi5rj0 1v0x6u0', photoshop: 'ne1m0t l0b60r 127kba7 1ic9w25', youtube: 'kpjzpo hv6q28 pv7g94', zbrush: '1rxbncm 7r8hm7 gfm5vd 1vot4ef', blender: 'p83vp7 cxbq0e 1crgdx8 1aw9btw 1m1j5nb t9ovzl', touchpad: 'x0viz4', 'media center': 'r896xi 1mq8mmq', vlc: '1pdr8js', afterfx: '2iw0pl 621m3d'};
   // A pad made from a ready one that was saved without its places being written down (another device, an older version): its round things
   // still stand exactly where the ready pad has them, all in one place, and are laid out as there. bake() moves every one of them or says `fit`.
   function unlaid(d, key) {

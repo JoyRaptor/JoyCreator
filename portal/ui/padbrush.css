@@ -1,0 +1,10 @@
+/* ZBrush's brushes (padbrush.js): the five of a held key, and the page with all of them. The ground and the edge are those of every fan. */
+#brushes{position:absolute;inset:0;z-index:9;pointer-events:none}#brushes>*{pointer-events:auto}#brushes button{cursor:pointer}
+#brushes img,#brushes i{display:block;width:48px;height:48px;object-fit:contain;flex:none}#brushes i{border-radius:14px;background:#ffffff12}#brushes i.bare{visibility:hidden}
+.fan.br button{top:6px;height:76px;gap:3px;white-space:normal;justify-content:flex-start;padding-top:3px}.fan.br .ic{margin:6px 0}.fan.br img,.fan.br i{width:42px!important;height:42px!important}.fan.br span,.all span{display:block;max-width:100%;overflow:hidden;max-height:2.45em;overflow-wrap:anywhere}.fan.br span{font-size:11.500px}
+.all{position:absolute;z-index:8;display:grid;grid-template:48px 1fr/1fr 48px;border-radius:24px;background:#17122a;box-shadow:0 0 24px #000c,inset 0 0 0 1.2px #ffffff30;overflow:hidden;color:#fff;font-family:Archivo,sans-serif}
+.all label{display:flex;align-items:center;gap:9px;padding:0 4px 0 16px;color:#b3adca}.all input{flex:1;min-width:0;height:44px;border:0;outline:0;background:none;color:#fff;font:650 16px Archivo,sans-serif}.all input::placeholder{color:#b3adca}.all input::-webkit-search-cancel-button{display:none}
+.all .shut{display:grid;place-items:center;border:0;background:none;color:#fff}
+.many{grid-column:1/3;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));align-content:start;gap:2px;padding:2px 8px 12px;scrollbar-width:thin;scrollbar-color:#ffffff40 #0000}
+.many button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;height:88px;padding:6px 2px 2px;border:0;border-radius:18px;background:none;color:#fff;font:700 11.500px/1.1 Archivo,sans-serif;text-align:center}
+.many .now{background:color-mix(in srgb,var(--c1) 24%,#0000);box-shadow:inset 0 0 0 1.8px var(--c1)}.many button:active{background:#ffffff1f}.many p{grid-column:1/-1;margin:22px 12px;color:#cfcbe4;font-size:15px;text-align:center}

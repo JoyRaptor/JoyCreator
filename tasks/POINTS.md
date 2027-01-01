@@ -22,14 +22,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 150 |
+| Studio | 149 |
 | JoyBrush | 90 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 109 |
+| FadCam freedom | 110 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (150)
+## Studio (149)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -171,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-botmarks | MENDED and landed 1-1: the same when Joybot edits, also with the editor closed (41 checks, walk, full run 53064678400). Left: when his cut takes a whole region, his answer names it, in the same words as the notice | 1 | Surface, 12-31 | Surface |
 | STU-startdrag | MENDED and landed 1-1 (ec08bf1761): a film clip's start dragged in, titles, sounds, bookmarks and regions over it stay on their picture; Leave them is offered; one Undo. Left, Note 9: the same with a title, a sound and a bookmark over the clip, one Undo, in and out again; while playing | 1 | Surface, 12-31 | Surface |
 | STU-titleedge | MENDED and landed 1-1: a title set to a width or to Fit under a mixed-in picture is drawn anew at once; a word with a sharp s keeps its last letter in capitals; the cursor stands on the letters drawn. Left: what a key press costs in a 5,000-letter title (running), and a phone | 1 | Surface, 12-31 | Surface |
-| STU-longtitle | STEP ONE LANDED 1-1 (f8dc05681d: only the fonts that changed are put back). Since STU-titleedge a letter typed into a long title is slow; now 500 letters in small capitals 233 ms (551 before step one), 50 letters 5.5, one font 0.55 (emulator). Left: step two, no fonts kept in the text. StateWalkTitleEdgeTest#aLetterInALongTitle (5,000 letters with line breaks, limit 16 ms: 15.0 to 39.2) is red now and then until then | 2 | Surface, 1-1 | Surface |
+| STU-longtitle | LANDED 1-1, both steps (afa3bbcbaa): no fonts kept in the text. A letter typed in the MIDDLE of 500 small capitals costs the editor 1.2 ms (155 before, emulator); no letter is lost (53142114160). In the whole app typing at the END was not quicker (529 to 510, 492 to 501 ms), the middle was not measured there; short titles the same. Left: the Note 9, the whole app's time a letter at the end and in the middle; Greek small capitals by reading only | 1 | Surface, 1-1 | Surface |
 | STU-endadd | MENDED and landed 1-1 (4443d6155a) with STU-botsound: a small video or one-picture sprite added at the film's very end is in the exported film, one Undo takes back both; Joybot's too, his small video with its sound. Left, Note 9: a small video at the very end, export, watch to the end, one Undo; the same with a sprite; Joybot's with sound, by ear. (One begun before the end and reaching past it is cut there, as ruled; an older app drops the mark at its next save) | 1 | Surface, 12-31 | Surface |
 | STU-joybotcuts | MEASURED 1-1: ONE cut by Joybot inside a clip is enough: titles and sounds later in the same clip stand off their word by the length cut out (five cuts: 4.7 s); bookmarks and the next clip are right, cuts by hand (struck words, Clean) and "cut the fillers" too. Mend written: the same map as Clean. Right after STU-startdrag | 2 | Surface, 1-1 | Surface |
 | STU-botwebcam | Joybot's cut leaves a webcam filmed with the screen uncut, so it is out of step (by reading); on the joybotcuts branch, its own commit | 1 | Surface, 1-1 | Surface |
@@ -219,7 +219,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-12 | MENDED and landed 1-1 (b7a6ceceba) with JB-croppaste and JB-cropbackdrop: on a page cropped at its left or top Joybot, pasted lines and the photo under Select go by where the page is now (red before, full run green; unit tests only). Left: a picture of a cropped page in the JoyBrush walks, then a phone | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | MENDED and landed 1-1 (368ca02721): a drawing saved by a newer Joy Creator says so and stays as it is, no older copy is opened in its place, and the folder copy sets the newer one aside or takes it, never loses either (emulator 18 of 18). Left: this app on ALL the owner's devices; only then may JB-maskselect land, the first to raise the number | 1 | Surface, 1-1 | Surface |
-| JB-newersays | GROUP A, by reading, red asked: another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 2 | Surface, 1-1 | Surface |
+| JB-newersays | GROUP A, RED 53144586529 (same version: the other device's drawing is in no file any more): another device's drawing is swapped in by the shared folder while the same drawing is being opened (the time its old copy is being kept): with a newer app there every save here is refused and the strokes since are gone on leaving, only "Save a copy" keeps them; with the SAME version the first save here writes over the other device's work, and no copy of it is on this phone. Mend: look again at the swap, swap and opening exclude each other, an open drawing is never swapped; the right sentence after a refused save, and "Save a copy" in the question at Back | 2 | Surface, 1-1 | Surface |
 | JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
 | JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
@@ -340,7 +340,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (109)
+## FadCam freedom (110)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -404,6 +404,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-startrefused | GROUP A, by reading: the old screen recorder refuses a Start while it still closes the last film, with a log line only, and until then its notification, the app and a hover widget opened during the take look as if it films: a person believes they film. It tells that it is stopping, keeps the press (10 s, as the camera's) and begins when the film is closed; the widget lets such a Start through (hover contract before and after). Behind CAP-screensound. RED 1-1 (53119713819), 22 of 24, both screen recorders: the old one goes on saying it records and drops the press in silence; ours keeps it and FILMS BY SURPRISE, after Stop, with the phone locked and after 10 s, and an error while stopping is uncaught | 3 | Surface, 1-1 | Surface |
 | CAP-homestart | Group A until a walk says otherwise, right behind CAP-startrefused: Android 9 to 11 hold back a page an app opens within 5 s of Home (12 and 13 do not; 8 and older, 14 and newer not read). Home and then Start on the hover widget: the film begins late, or never, and nobody says so; a Stop or a lock in the gap may not reach it. Part 1: the press is remembered, called off by Stop, lock or closing, asked once more after 5.5 s, and told when nothing films. Part 2 (starting without the page) only after a take WITH SOUND on a phone. Hover contract before and after | 2 | Surface, 1-1 | Surface |
 | CAP-twoclosing | Group A, directly behind CAP-leaveclose: Record by finger films at once beside a film that still closes (so it shall stay); when the second, short take is stopped and Capture left before the first is closed, the first closes on with nothing holding the app and may be lost. The list of closing films, the wake lock and the notification must live outside both services, by reading 30 to 40 lines. Red on surface/cap-twoclosing. NEW WITH CAP-leaveclose (before it, Record was refused while a film closed): NO PHONE BUILD carries the one without the other. Written, 8bd60bfb38, cases and full run asked | 2 | Surface, 1-1 | Surface |
+| CAP-savedtoosoon | GROUP A, seen in a picture of 53133133558: the banner says "Recording saved" while the middle of Capture still says "Saving your recording". Saved is said only when the film is closed: banner, notification, widget, Joybot, for our camera, the screen recorders and the webcam's film; which of them say it too soon today is being looked up. Behind CAP-lostfilm, on top of it | 1 | Surface, 1-1 | Surface |
 | CAP-filmfield | Old camera recorder: one field (glRecordingPipeline) serves the film and the live picture, so leaving the picture while a film closes on slow storage calls stop on the same film from the main thread (a NullPointerException seen, always after the film was whole): a fresh live picture may be thrown away, or the app stand still. No loss shown; red first, a finishing piece | 1 | Surface, 1-1 | Surface |
 | CAP-screensound | GROUP A. The owner's 54-minute screen film of 12-21 lacks 19 s of sound, likely small blocks dropped all along by the recorder of then. Today's keeps the length with silence; left by reading: with the webcam beside, both screen recorders may lose screen sound. Bench with a made clock, then 20 minutes on the emulator, both recorders | 2 | Surface, 1-1 | Surface |
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
@@ -1636,3 +1637,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-reorderstrip 2 to 1 and STU-maskwhere 2 to 1, landed; new STU-wordneighbour +1, STU-soundums +1. Total 527
 - 2027-01-01 STU-cleanholes part 2 landed (1 stays for the Note 9); new JB-newersays +2. Total 529
 - 2027-01-01 CAP-stillscreen landed, 1 stays for the Note 9. Total 529
+- 2027-01-01 STU-longtitle 2 to 1, landed; new CAP-savedtoosoon +1. Total 529

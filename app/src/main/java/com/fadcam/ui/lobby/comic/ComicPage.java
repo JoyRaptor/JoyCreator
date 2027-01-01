@@ -118,6 +118,9 @@ public final class ComicPage extends FrameLayout {
         this.host = host;
         d = getResources().getDisplayMetrics().density;
         depth = ComicDepth.read(c);
+        // drawn in the page's own unit and then scaled: widths rounded to a whole unit would space the letters unevenly
+        name.setFlags(name.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
+        small.setFlags(small.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
         name.setTypeface(Type.display(c, Type.BLACK));
         plain = Type.display(c, Type.MEDIUM);
         strong = Type.display(c, Type.BOLD);

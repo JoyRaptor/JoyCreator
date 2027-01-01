@@ -22,6 +22,7 @@ shot day_one
 for room in "Studio: Cut" "Capture: Film" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See" "Library: All"; do
     P=$(middle "$room"); [ -n "$P" ] || { echo "FAIL no panel $room"; continue; }
     adb shell input tap $P; settle 8
+    for _ in 1 2 3 4; do home || break; settle 5; done      # a slow machine still has the last room to put away
     home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"
     shot "in_$(echo "$room" | cut -d: -f1 | tr -d ' ')"; back_home
 done
@@ -29,7 +30,23 @@ shot after_rooms
 
 # Portal: no such room in this version, and then with a computer it once knew
 P=$(middle "Portal: "); [ -n "$P" ] && { adb shell input tap $P; sleep 1; shot portal_not_here; settle 3; back_home; }
-make_test_png /tmp/wall.png
+python3 - /tmp/wall.png <<'PY'          # a made-up wallpaper: an evening sky over three hills
+import math, struct, sys, zlib
+w, h = 640, 400
+rows = []
+for y in range(h):
+    row = bytearray([0])
+    for x in range(w):
+        t = y / h
+        p = (int(40 + 190 * t), int(40 + 70 * t), int(110 + 60 * t))
+        if (x - 430) ** 2 + (y - 170) ** 2 < 2300: p = (255, 214, 150)
+        for k, c in enumerate(((92, 52, 130), (54, 36, 98), (24, 20, 58))):
+            if y > 220 + k * 55 + 26 * math.sin(x / (70 - k * 14) + k * 2): p = c
+        row += bytes(p)
+    rows.append(bytes(row))
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+PY
 adb push /tmp/wall.png /data/local/tmp/wall.png >/dev/null; adb shell chmod 644 /data/local/tmp/wall.png
 adb shell "run-as $PKG sh -c 'mkdir -p no_backup/lobby_portal; cat /data/local/tmp/wall.png > no_backup/lobby_portal/wall.jpg; printf \"Claude test PC\" > no_backup/lobby_portal/name; ls -l no_backup/lobby_portal'"
 

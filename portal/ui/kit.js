@@ -68,16 +68,18 @@ function btn(c,shape,fin,x,y,w,h,o={}){const hot=o.hot||0,on=o.on||0,k=Math.max(
  if(fin=='double'){c.lineWidth=1.1;c.strokeStyle=W1(.3*E);c.stroke(P);const Q=sh(x+4.5,y+4.5,w-9,h-9);c.strokeStyle=k?g(.5+.5*k):W1(.5*E);c.stroke(Q);if(k){c.fillStyle=g(.28*k);c.fill(Q)}}
  const ink=o.ink||(dark?'#0b0714':'#fff'),cx=o.at?o.at[0]:x+w/2,cy=o.at?o.at[1]:y+h/2;if(o.ic)icon(c,o.ic,cx,cy,o.s||24,ink,dark?p[1]:'#0b0a12');if(o.t)T(c,o.t,cx,cy+.5,14.5,ink,'center',1);return P}
 
-// ---------- sliders and partial rings share one set of styles
-function bar(c,kind,M,len,th,v,on=0){v=clamp(v);const a=M(0,0),b=M(1,0),g=gr(c,a[0],a[1],b[0],b[1]),h=th/2,E=.2+LV.edge,A=.78+.22*on;c.save();c.lineJoin=c.lineCap='round';
- if(kind=='glow'){const t=band(M,len,0,1,h-1,h-1);c.fillStyle='rgba(255,255,255,.035)';c.fill(t);c.lineWidth=1.1;c.strokeStyle=W1(.26*E);c.stroke(t);const f=band(M,len,0,Math.max(.05,v),h-1,h-1);if(on)halo(c,f,g,on);inner(c,f,g,A)}
- if(kind=='flat'){c.fillStyle='rgba(255,255,255,.09)';c.fill(band(M,len,0,1,h,h,.32));c.fillStyle=g(.96);c.fill(band(M,len,0,Math.max(.04,v),h,h,.32))}
- if(kind=='line'){c.lineWidth=1.4;c.strokeStyle=W1(.3*E);c.stroke(cen(M,0,1,len));const f=cen(M,0,Math.max(.01,v),len);halo(c,f,g,.9);c.lineWidth=3;c.strokeStyle=g(1);c.stroke(f);const k=M(v,0);c.beginPath();c.arc(...k,6.5+2*on,0,TAU);c.fillStyle='#fff';c.fill();c.lineWidth=2.5;c.strokeStyle=PAL[1];c.stroke()}
- if(kind=='blocks'){const n=Math.max(5,Math.round(len/11));for(let i=0;i<n;i++){const l=(i+.5)/n<=v;c.fillStyle=l?g(.95):'rgba(255,255,255,.1)';c.fill(band(M,len,i/n,(i+.66)/n,h*.86,h*.86,.3))}}
- if(kind=='ticks'){const n=Math.max(9,Math.round(len/6.2));for(let i=0;i<=n;i++){const t=i/n,q=Math.exp(-(((t-v)*len/20)**2)),l=t<=v,s=h*(.36+.6*q);c.beginPath();c.moveTo(...M(t,-s));c.lineTo(...M(t,s));c.lineWidth=l?1.9:1.2;c.strokeStyle=l?g(.98):W1(.34*E+.4*q);c.stroke()}}
- if(kind=='wedge'){c.fillStyle='rgba(255,255,255,.09)';c.fill(band(M,len,0,1,1,h));const f=band(M,len,0,Math.max(.03,v),1,mix(1,h,v));c.fillStyle=g(.96);c.fill(f)}
- if(kind=='dots'){const n=Math.max(5,Math.round(len/(th*.66)));for(let i=0;i<n;i++){const t=(i+.5)/n,r=mix(1.5,h*.72,t),l=t<=v+.5/n,p=M(t,0);c.beginPath();c.arc(...p,r,0,TAU);if(l){c.fillStyle=g(.96);c.fill()}else{c.lineWidth=1.1;c.strokeStyle=W1(.34*E);c.stroke()}}}
- c.restore()}
+// ---------- sliders and partial rings share one set of styles. v null: nobody knows the value, so there is the outline and a mark in the middle
+function bar(c,kind,M,len,th,v,on=0){const no=v==null;v=clamp(no?-1:v);const a=M(0,0),b=M(1,0),g=gr(c,a[0],a[1],b[0],b[1]),h=th/2,E=.2+LV.edge,A=.78+.22*on;c.save();c.lineJoin=c.lineCap='round';
+ if(kind=='glow'){const t=band(M,len,0,1,h-1,h-1);c.fillStyle='rgba(255,255,255,.035)';c.fill(t);c.lineWidth=1.1;c.strokeStyle=W1(.26*E);c.stroke(t);if(!no){const f=band(M,len,0,Math.max(.05,v),h-1,h-1);if(on)halo(c,f,g,on);inner(c,f,g,A)}}
+ if(kind=='flat'){c.fillStyle='rgba(255,255,255,.09)';c.fill(band(M,len,0,1,h,h,.32));c.fillStyle=g(.96);if(!no)c.fill(band(M,len,0,Math.max(.04,v),h,h,.32))}
+ if(kind=='line'){c.lineWidth=1.4;c.strokeStyle=W1(.3*E);c.stroke(cen(M,0,1,len));if(!no){const f=cen(M,0,Math.max(.01,v),len);halo(c,f,g,.9);c.lineWidth=3;c.strokeStyle=g(1);c.stroke(f);const k=M(v,0);c.beginPath();c.arc(...k,6.5+2*on,0,TAU);c.fillStyle='#fff';c.fill();c.lineWidth=2.5;c.strokeStyle=PAL[1];c.stroke()}}
+ if(kind=='blocks'){const n=Math.max(5,Math.round(len/11));for(let i=0;i<n;i++){const l=!no&&(i+.5)/n<=v;c.fillStyle=l?g(.95):'rgba(255,255,255,.1)';c.fill(band(M,len,i/n,(i+.66)/n,h*.86,h*.86,.3))}}
+ if(kind=='ticks'){const n=Math.max(9,Math.round(len/6.2));for(let i=0;i<=n;i++){const t=i/n,q=no?0:Math.exp(-(((t-v)*len/20)**2)),l=!no&&t<=v,s=h*(.36+.6*q);c.beginPath();c.moveTo(...M(t,-s));c.lineTo(...M(t,s));c.lineWidth=l?1.9:1.2;c.strokeStyle=l?g(.98):W1(.34*E+.4*q);c.stroke()}}
+ if(kind=='wedge'){c.fillStyle='rgba(255,255,255,.09)';c.fill(band(M,len,0,1,1,h));if(!no){const f=band(M,len,0,Math.max(.03,v),1,mix(1,h,v));c.fillStyle=g(.96);c.fill(f)}}
+ if(kind=='dots'){const n=Math.max(5,Math.round(len/(th*.66)));for(let i=0;i<n;i++){const t=(i+.5)/n,r=mix(1.5,h*.72,t),l=!no&&t<=v+.5/n,p=M(t,0);c.beginPath();c.arc(...p,r,0,TAU);if(l){c.fillStyle=g(.96);c.fill()}else{c.lineWidth=1.1;c.strokeStyle=W1(.34*E);c.stroke()}}}
+ if(no)middle(c,M,h);c.restore()}
+// the mark in the middle of a slider whose value nobody knows
+function middle(c,M,h){const q=Math.max(3.5,h*.62);c.lineCap='round';c.lineWidth=2.6;c.strokeStyle='rgba(255,255,255,.92)';c.beginPath();c.moveTo(...M(.5,-q));c.lineTo(...M(.5,q));c.stroke()}
 
 // ---------- the turning ring: ang is where the finger is, lit is how awake it is
 function ring(c,kind,cx,cy,r0,r1,ang,lit){const m=(r0+r1)/2,w=r0-r1,E=.2+LV.edge,near=a=>{let d=Math.abs(a-ang)%TAU;d=Math.min(d,TAU-d);return Math.exp(-((d/.62)**2))};

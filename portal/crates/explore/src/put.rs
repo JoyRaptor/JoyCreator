@@ -33,7 +33,7 @@ const DEPTH: usize = 64;
 /// How many diaries are kept: that many jobs back can still be taken back.
 const KEPT: usize = 50;
 /// The most numbers tried for a name that is taken.
-const NUMBERS: u32 = 9_999;
+pub(crate) const NUMBERS: u32 = 9_999;
 /// The most things looked at to weigh a folder.
 const WEIGH: u64 = 200_000;
 
@@ -260,7 +260,7 @@ fn text(path: &Path) -> String {
 }
 
 /// `Name (2).txt` for a file, `Name (2)` for a folder.
-fn numbered(name: &str, n: u32, dir: bool) -> String {
+pub(crate) fn numbered(name: &str, n: u32, dir: bool) -> String {
     match name.rsplit_once('.') {
         Some((stem, ending)) if !dir && !stem.is_empty() => format!("{stem} ({n}).{ending}"),
         _ => format!("{name} ({n})"),
@@ -438,6 +438,9 @@ impl<'a> Run<'a> {
         )?;
         self.report.done += 1;
         self.report.last = Some(to.to_path_buf());
+        if let Some(shell) = &self.work.shell {
+            shell.changed(&[from.to_path_buf(), to.to_path_buf()]);
+        }
         Ok(())
     }
 
@@ -513,6 +516,7 @@ impl<'a> Run<'a> {
         }
         self.note(json!({"k": "did", "how": "bin", "from": text(path), "to": token, "stamp": Value::Null}))?;
         self.report.done += 1;
+        shell.changed(&[path.to_path_buf()]);
         Ok(())
     }
 
@@ -929,6 +933,9 @@ pub fn undo(work: &Work, id: &str) -> Result<Value, Fault> {
             });
             if went {
                 back += 1;
+                if let Some(shell) = &work.shell {
+                    shell.changed(&[from]);
+                }
             } else if let Some(name) = from.file_name() {
                 stayed.push(name.to_string_lossy().into_owned());
             }
@@ -950,6 +957,9 @@ pub fn undo(work: &Work, id: &str) -> Result<Value, Fault> {
             };
         if went {
             back += 1;
+            if let Some(shell) = &work.shell {
+                shell.changed(&[to]);
+            }
         } else if let Some(name) = to.file_name() {
             stayed.push(name.to_string_lossy().into_owned());
         }

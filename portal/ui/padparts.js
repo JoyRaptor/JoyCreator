@@ -14,6 +14,7 @@ IC.again='<path class="s" d="M4 10.500V9a3 3 0 0 1 3-3h11M15.300 3.300 18 6l-2.7
 IC.pipette='<path d="M20.600 3.400a2.900 2.900 0 0 0-4.100 0l-2.300 2.300-.9-.9a1.200 1.200 0 0 0-1.700 1.700l5.900 5.900a1.200 1.200 0 0 0 1.700-1.700l-.9-.9 2.300-2.300a2.900 2.900 0 0 0 0-4.100z"/><path class="s" d="m12.300 8.700-7.400 7.400c-.6.600-.9 1.400-.9 2.200v1.700h1.700c.8 0 1.600-.3 2.200-.9l7.400-7.400"/>';
 IC.handles='<path class="s" d="M6.500 6.500h11v11h-11z"/><rect x="3.600" y="3.600" width="5.400" height="5.400" rx="1.200"/><rect x="15" y="3.600" width="5.400" height="5.400" rx="1.200"/><rect x="3.600" y="15" width="5.400" height="5.400" rx="1.200"/><rect x="15" y="15" width="5.400" height="5.400" rx="1.200"/>';
 IC.trimin='<path class="s" d="M8.500 4.500H5v15h3.500M20 12h-8.500M15 8.300 11.300 12l3.700 3.700"/>';IC.trimout='<path class="s" d="M15.500 4.500H19v15h-3.500M4 12h8.500M9 8.300l3.700 3.700L9 15.700"/>';
+IC.layerplus='<path d="M10 6.500 18 11l-8 4.500L2 11z"/><path class="s" d="m2.500 15.300 7.500 4.200 7.500-4.200M19 2.500v6M16 5.500h6"/>';
 IC.key='<path d="M12 3.600 20.400 12 12 20.400 3.600 12z"/>';
 Object.assign(IC,{
  mask:'<path d="M3.500 6A1.500 1.500 0 0 1 5 4.500h14A1.500 1.500 0 0 1 20.500 6v12a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18zM12 7.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z" fill-rule="evenodd"/>',
@@ -190,9 +191,12 @@ function edgeOf(z) {
   }
   return P.map(([x, y]) => [c.X - z.at[0] + x, c.Y - z.at[1] + y]);
 }
+// How large a ball is drawn: one by itself leaves room for its name.
+const roundR = (nest, w, h) => nest ? Math.min(w, h) / 2 : Math.min(w - 4, h - 24) * .48;
 // Where a finger touches a round thing, as a line round its middle: [radius, width, from, to], in its own box. null: all of it.
 function bandOf(z) {
   const R = Math.min(z.at[2], z.at[3]) / 2, o = z.o;
+  if (o.t === 'ball') { const r = roundR(z.nest, z.at[2], z.at[3]); return [r / 2, r, 0, TAU]; }
   if (o.t === 'loop') { const r1 = loopG(R, o).in; return [(R + 5 + r1) / 2, R + 5 - r1, 0, TAU]; }
   if (o.t === 'half') { const g = halfG(R, { ...o, short: z.short }), a = g.in - 2; return [(R + 9 + a) / 2, R + 9 - a, midOf(o) - g.A / 2 - .14, midOf(o) + g.A / 2 + .14]; }
   return null;
@@ -227,12 +231,22 @@ function globe(c,x,y,R,C,ring_=1,own=0){const G_=own&&gr(c,x-R,y-R,x+R,y+R,own);
 const KEY = /^(btn|mod|scr|shift|mb)$/;
 // Draws one part into the box (x, y, w, h). `o` is the part with where it stands (v, a, dx, dy, m, nest, full, short, held); `E`:
 // {C: the pad's colors, own: its own colors or null, shape, fin, style, name, ic, hot, on, sub, subic, many, open, labels, none}.
+// The word on a key keeps clear of its sides: in its own size, a little smaller, then narrower letters, then its short form (`short`, only
+// where the pad lies small; '' there: the sign alone). '' when nothing of it fits.
+function word(c, t, short, most, big) {
+  const fits = (t, z, thin) => { c.font = (thin ? 'condensed ' : '') + bold(SMALL.archivo(z)); return c.measureText(t).width <= most; };
+  for (const [s, thin, least] of [[t, 0, short ? 12 : 11], [short, 0, 11], [t, 1, 10.5], [short, 1, 10], [t, 1, 10]]) if (s) for (let z = big; z >= least; z -= .5) if (fits(s, z, thin)) return { t: s, z, thin };
+  return null;
+}
+const say = (c, W_, x, y, ink) => { c.font = (W_.thin ? 'condensed ' : '') + bold(SMALL.archivo(W_.z)); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(W_.t, x, y); };
+// A dial whose value nobody knows: its two circles, and a mark on top.
+const plain = (c, x, y, r) => { const E = .2 + LV.edge; c.save(); c.lineWidth = 1.4; c.strokeStyle = W1(.42 * E); for (const q of [r, r * .7]) { c.beginPath(); c.arc(x, y, q, 0, TAU); c.stroke(); } middle(c, (t, n) => [x, y - r * .85 + n], r * .12); c.restore(); };
 function part(c, E, o, x, y, w, h) {
   const k = E.hot || 0, C = E.C, P_ = E.own, fin = E.fin, was = PAL, lit = E.on || 0;
   c.save(); PAL = C;
   if (E.dim) c.globalAlpha *= .42;
   const ink = (x0 = 3) => P_ && !k ? gr(c, 3, 2, 21, 22, P_)(1) : '#fff', name = E.labels === false ? '' : E.name;
-  const more_ = () => { if (!E.many) return; const e = h > 100 ? 15 : 9.5, X = x + w - e - (E.shape === 'hex' ? h * .24 : E.shape === 'slant' ? 7 : 0), Y = y + h - e; c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); const z = h > 100 ? 6.5 : 5; c.moveTo(X, Y - z); c.lineTo(X, Y); c.lineTo(X - z, Y); c.closePath(); c.fill(); };
+  const more_ = () => { if (!E.many) return; const e = h > 100 ? 15 : h < 72 ? 7.5 : 9.5, X = x + w - e - (E.shape === 'hex' ? h * .24 : E.shape === 'slant' ? 7 : 0), Y = y + h - e; c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); const z = h > 100 ? 6.5 : 5; c.moveTo(X, Y - z); c.lineTo(X, Y); c.lineTo(X - z, Y); c.closePath(); c.fill(); };
   const lab = (cx, cy, t = name) => t && T(c, t, cx, cy, w < 50 ? 11.5 : 12.5, k ? '#fff' : FAINT_, 'center', k ? 1 : 0, w + 44);
   const O = o.look || {}, style = E.style;
   if (E.corner && KEY.test(o.t)) { const q = E.corner, k_ = q.k || 0; if (k_) { c.save(); c.translate(q.X, q.Y); c.scale(k_, k_); } cornerBtn(c, q.kind, fin, q.q, k_ ? 0 : q.X, k_ ? 0 : q.Y, q.O, { ic: E.ic, ...(E.ic ? {} : { t: name }), s: 22, hot: k, on: lit }); if (k_) c.restore(); }
@@ -241,10 +255,11 @@ function part(c, E, o, x, y, w, h) {
     btn(c, sh, fin, X, Y, w_, h_, { hot: k, on: lit, p: C });
     const dark = fin === 'full' || fin === 'flat' && Math.max(k, lit) > .5, s = clamp(Math.min(w_ * .36, h_ * .36), 18, 44), big = h_ > 96 ? 15 : 13, ik = dark ? '#0b0714' : ink(), txt = dark ? '#0b0714' : '#fff';
     c.font = bold(SMALL.archivo(13.5));
-    const tw = t ? c.measureText(t).width : 0, two = t && t.split(' ').length === 2;
+    const tw = t ? c.measureText(t).width : 0, two = t && !E.short && t.split(' ').length === 2, room_ = w_ - (sh === 'hex' ? 12 + h_ * .12 : sh === 'pill' && h_ > w_ * .7 && h_ < w_ * 1.3 ? 20 : 12.5), W_ = ic && t && E.short !== '' && h_ >= 46 && word(c, t, E.short, room_, h_ < 54 ? 11.5 : big);
+    c.font = bold(SMALL.archivo(13.5));
     if (sh === 'round' && ic) icon(c, ic, x + w / 2, y + h / 2, Math.min(w_, h_) * .44, dark ? txt : ik);
     else if (ic && t && tw + s + 26 < w_ && (h_ < 50 || w_ / h_ > 2)) { const z = x + w / 2 - (s + 8 + tw) / 2; icon(c, ic, z + s / 2, y + h / 2, s, ik); T(c, t, z + s + 8, y + h / 2 + .5, 13.5, txt, 'left', 1); }
-    else if (ic && t && h_ >= 50 && tw * .74 + 4 < w_) { const z = (s + big + 7) / 2; icon(c, ic, x + w / 2, y + h / 2 - z + s / 2, s, ik); T(c, t, x + w / 2, y + h / 2 + z - big / 2 + 1, tw + 22 < w_ ? big : tw * .86 + 11 < w_ ? 11.5 : tw * .8 + 7 < w_ ? 10.5 : 10, txt, 'center', 1); }
+    else if (W_ && !(two && W_.thin && h_ >= 54)) { const z = (s + W_.z + 7) / 2, up = h < 72 ? 1.5 : 0; icon(c, ic, x + w / 2, y + h / 2 - z + s / 2 - up, s, ik); say(c, W_, x + w / 2, y + h / 2 + z - W_.z / 2 + 1 - up, txt); }
     else if (ic && two && h_ >= 54 && Math.max(...t.split(' ').map(k => c.measureText(k).width)) * .82 + 6 < w_) { const [a, b] = t.split(' '); icon(c, ic, x + w / 2, y + h / 2 - 13, Math.min(s, 20), ik); T(c, a, x + w / 2, y + h / 2 + 7, 11, txt, 'center', 1); T(c, b, x + w / 2, y + h / 2 + 19, 11, txt, 'center', 1); }
     else if (ic) icon(c, ic, x + w / 2, y + h / 2, s, ik);
     else if (t) {
@@ -258,14 +273,14 @@ function part(c, E, o, x, y, w, h) {
   }
   if (o.t === 'hbar') { const low = h >= 42 && name, th = Math.min(22, h * .5), cy = y + (low ? h / 2 - 8 : h / 2); bar(c, style, (t, n) => [x + 6 + t * (w - 12), cy + n], w - 12, style === 'dots' ? Math.min(34, h * .62) : th, o.v, k); if (low) lab(x + w / 2, cy + th / 2 + 14); }
   if (o.t === 'bar') { const t = name && h > 84, L = h - (t ? 26 : 8); bar(c, style, (t, n) => [x + w / 2 + n, y + 4 + L - t * L], L, Math.min(style === 'dots' ? 34 : 24, w * .62), o.v, k); if (t) lab(x + w / 2, y + h - 7); }
-  if (o.t === 'dial') { const t = name, R = Math.min(w / 2, (h - (t ? 20 : 0)) / 2) - 3; dial(c, style, x + w / 2, y + (h - (t ? 20 : 0)) / 2, R, o.v, o.a || 0, k, ''); if (t) lab(x + w / 2, y + (h - 20) / 2 + R + 15); }
+  if (o.t === 'dial') { const t = name, R = Math.min(w / 2, (h - (t ? 20 : 0)) / 2) - 3, X = x + w / 2, Y = y + (h - (t ? 20 : 0)) / 2; if (o.v == null) plain(c, X, Y, R); else dial(c, style, X, Y, R, o.v, o.a || 0, k, ''); if (t) lab(x + w / 2, y + (h - 20) / 2 + R + 15); }
   if (o.t === 'stick' || o.t === 'cross') { const t = name && h > 90, R = Math.min(w / 2, (h - (t ? 18 : 0)) / 2) - 4; stick(c, style, x + w / 2, y + (h - (t ? 18 : 0)) / 2, R, o.dx || 0, o.dy || 0, k); if (t) lab(x + w / 2, y + h - 7); }
   if (o.t === 'vol') {
-    const L = h - 34, H_ = Math.min(13, w * .3), M = (t, n) => [x + w / 2 + n, y + 3 + L - t * L], g = gr(c, x, y + L, x, y, C), v = Math.max(.05, o.v), off = o.off ? .22 : 1;
+    const L = h - 34, H_ = Math.min(13, w * .3), M = (t, n) => [x + w / 2 + n, y + 3 + L - t * L], g = gr(c, x, y + L, x, y, C), v = Math.max(.05, o.v || 0), off = o.off ? .22 : 1;
     c.save(); c.globalAlpha *= off;
     if (style && style !== 'own') bar(c, style, M, L, Math.min(26, w * .62), o.v, k); else {
       c.lineJoin = 'round'; const t = band(M, L, 0, 1, 3.5, H_); c.fillStyle = 'rgba(255,255,255,.035)'; c.fill(t); c.lineWidth = 1.1; c.strokeStyle = W1(.26 * (.2 + LV.edge)); c.stroke(t);
-      const f = band(M, L, 0, v, 3.5, mix(3.5, H_, v)); if (k) halo(c, f, g, k); inner(c, f, g, .78 + .22 * k);
+      if (o.v == null) middle(c, M, 9); else { const f = band(M, L, 0, v, 3.5, mix(3.5, H_, v)); if (k) halo(c, f, g, k); inner(c, f, g, .78 + .22 * k); }
     }
     c.restore(); icon(c, o.off ? 'mute' : 'speaker', x + w / 2, y + h - 12, 21, o.off ? FAINT_ : '#fff');
   }
@@ -278,17 +293,18 @@ function part(c, E, o, x, y, w, h) {
     else if (sub && h > 50) { T(c, l, X, Y - 8, w < 60 ? cz - 1 : 16, '#fff', 'center', 1); T(c, sub, X, Y + 9, w < 60 ? 10.5 : 12, k ? '#fff' : FAINT_, 'center', E.both ? 1 : 0, w - 4); } else T(c, l, X, Y + .5, w < 60 ? 14 : 16, '#fff', 'center', 1);
   }
   if (o.t === 'scr') {
-    const i = 3, t = name || '', big = h >= 62; btn(c, E.shape, fin, x + i, y + i, w - 2 * i, h - 2 * i, { hot: k, on: lit, p: C }); c.font = bold(SMALL.archivo(12.5));
-    const tl = c.measureText(t).width, fs = tl + 12 < w - 2 * i ? 12.5 : 10.8, fit = t && h >= 60 && tl * fs / 12.5 + 7 < w - 2 * i, ik = lit ? '#fff' : ink(), w_ = w - 6, h_ = h - 6, sc = h >= 76, S0 = clamp(Math.min(w_ * .36, h_ * .36), 18, 44), bg = h_ > 96 ? 15 : 13, Z0 = (S0 + bg + 7) / 2, B_ = sc ? S0 : 20, yi = sc ? y + h / 2 - Z0 + S0 / 2 : y + h / 2 - 15, yt = sc ? y + h / 2 + Z0 - bg / 2 + 1 : y + h / 2 + 7;
-    if (fit) { icon(c, E.ic || 'keys', x + w / 2, yi, B_, ik); T(c, t, x + w / 2, yt, fs * (bg > 13 ? 1.16 : 1), '#fff', 'center', 1); } else icon(c, E.ic || 'keys', x + w / 2, y + h / 2 - (big ? 6 : 4), clamp(Math.min(w, h) * .4, 17, 26), ik);
-    scrubMark(c, x + w / 2, fit ? Math.min(yt + 14, y + h - 9) : y + h - (big ? 18 : 14), Math.min(36, w * .44), o.m || 0, gr(c, x, y, x + w, y + h, C), Math.max(k, lit));
+    // Sign, word and notches stand inside the key's inner edge; where all three do not fit, the word goes.
+    const t = name || '', w_ = w - 6, h_ = h - 6, S0 = clamp(Math.min(w_ * .36, h_ * .36), 18, 44), low = y + h - 9; btn(c, E.shape, fin, x + 3, y + 3, w_, h_, { hot: k, on: lit, p: C });
+    const W_ = t && E.short !== '' && word(c, t, E.short, w_ - (E.shape === 'hex' ? 12 + h_ * .12 : 12.5), h_ > 96 ? 15 : h < 72 ? 11.5 : 13), wide_ = h >= 80, gap = wide_ ? 7 : 5, under = wide_ ? 9 : 8, s = W_ ? Math.min(S0, h - 18 - gap - under - W_.z) : 0, ik = lit ? '#fff' : ink(), g = gr(c, x, y, x + w, y + h, C), n = Math.min(36, w * .44);
+    if (s >= 15) { const top = Math.min(y + h / 2 - (s + gap + W_.z) / 2, low - under - W_.z - gap - s), yw = top + s + gap + W_.z / 2; icon(c, E.ic || 'keys', x + w / 2, top + s / 2, s, ik); say(c, W_, x + w / 2, yw, '#fff'); scrubMark(c, x + w / 2, yw + W_.z / 2 + under - 3, n, o.m || 0, g, Math.max(k, lit)); }
+    else { icon(c, E.ic || 'keys', x + w / 2, y + h / 2 - (h >= 62 ? 6 : 4), clamp(Math.min(w, h) * .4, 17, 26), ik); scrubMark(c, x + w / 2, y + h - (h >= 62 ? 18 : 14), n, o.m || 0, g, Math.max(k, lit)); }
   }
   if (o.t === 'ribbon') { if (E.many) { const X = x + w / 2 + 42, Y = y + h * .4 + 19; c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); c.moveTo(X, Y - 6); c.lineTo(X, Y); c.lineTo(X - 6, Y); c.closePath(); c.fill(); } ribbon(c, o, x, y, w, h, C, k); }
   if (o.t === 'pile') { pile(c, o, x, y, w, h, C, k); lab(x + w / 2, y + h - 8); }
   if (o.t === 'tips') { const n = 5, cw = w / n; for (let i = 0; i < n; i++) { const X = x + i * cw, R = SH.soft(X + 3, y + 3, cw - 6, h - 6); if (i === o.pick) { const g = gr(c, X, y, X + cw, y + h, C); halo(c, R, g, .9); c.fillStyle = g(.2); c.fill(R); c.lineWidth = 1.8; c.strokeStyle = g(1); c.stroke(R); } c.save(); c.globalAlpha *= i === o.pick ? 1 : .72; c.translate(X + cw / 2, y + h / 2); c.scale(.8, .8); tip(c, i, 4 - cw / 2, 4 - h / 2, cw - 8, h - 8, '#fff'); c.restore(); } }
   if (o.t === 'loop') { const R = Math.min(w, h) / 2, g = loopG(R - (o.nest ? 0 : 2), o); if (style === 'dial') dial(c, 'outline', x + w / 2, y + h / 2, g.r0, o.v, o.a || 0, k, ''); else ring(c, style, x + w / 2, y + h / 2, g.r0, g.r1, o.a || 0, .5 + .5 * k); if (o.mid && !o.full && R > 40 && name) T(c, name, x + w / 2, y + h / 2, 14, FAINT_, 'center', 1); }
   if (o.t === 'half') { const R = Math.min(w, h) / 2, cx = x + w / 2, cy = y + h / 2, g = halfG(R, o); bar(c, style, halfM(cx, cy, g.rr, g.A, o), g.rr * g.A, style === 'line' ? g.th * .7 : g.th, o.v, k); if (E.say) T(c, E.say, cx, cy + R - (R > 110 ? 13 : 8), R > 110 ? 15 : 12, '#fff', 'center', 1); }
-  if (o.t === 'ball') { const low = o.nest ? 0 : 20, R = low ? Math.min(w - 4, h - 24) * .48 : Math.min(w, h) / 2; globe(c, x + w / 2, y + (h - low) / 2, R, C, o.nest === 1 ? 0 : 1, P_); if (low && name) lab(x + w / 2, y + h - 8); }
+  if (o.t === 'ball') { const low = o.nest ? 0 : 20, R = roundR(o.nest, w, h); globe(c, x + w / 2, y + (h - low) / 2, R, C, o.nest === 1 ? 0 : 1, P_); if (low && name) lab(x + w / 2, y + h - 8); }
   PAL = was; c.restore();
 }
 

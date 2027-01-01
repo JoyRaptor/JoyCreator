@@ -352,3 +352,35 @@ fn a_moved_folder_is_not_a_deleted_one_and_goes_on_from_its_new_place() {
     until("it goes on", || (text(&y.join("after.md")).as_deref() == Some("two")).then_some(()));
     assert_eq!(text(&y.join("note.md")).as_deref(), Some("one"));
 }
+
+/// Before something is deleted in the file pages, they say on which of his devices it would go as well.
+#[test]
+fn the_file_pages_know_who_else_has_it() {
+    let (a, b) = (Device::new("Desk"), Device::new("Phone"));
+    for d in [&a, &b] {
+        let bin = d.dir.path().join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        *d.shell.bin.lock().unwrap() = Some(bin);
+    }
+    let (na, nb) = (a.start(), b.start());
+    pair(&na, &nb);
+    mine(&na, &nb);
+    let (both, given) = (a.shell.share.join("Both"), a.shell.share.join("Given"));
+    for dir in [&both, &given] {
+        fs::create_dir_all(dir).unwrap();
+        fs::write(dir.join("note.md"), "one").unwrap();
+    }
+    fs::write(a.shell.share.join("alone.md"), "one").unwrap();
+    share(&na, &nb, &both, &b.shell.share.join("Both"), "same");
+    share(&na, &nb, &given, &b.shell.share.join("Given"), "give");
+    let ask = |n: &Node, path: &Path| {
+        let said = n.ok("files_bin_ask", json!({"items": [path.to_string_lossy()]}));
+        (said["in_kept"].clone(), said["others"].clone(), said["reaches"].as_array().unwrap().len())
+    };
+    assert_eq!(ask(&na, &both.join("note.md")), (json!(true), json!(["Phone"]), 2));
+    assert_eq!(ask(&nb, &b.shell.share.join("Both/note.md")), (json!(true), json!(["Desk"]), 2));
+    assert_eq!(ask(&na, &given.join("note.md")).1, json!(["Phone"]));
+    // A safe copy of another's folder: what is deleted in it goes nowhere.
+    assert_eq!(ask(&nb, &b.shell.share.join("Given/note.md")), (json!(false), json!([]), 1));
+    assert_eq!(ask(&na, &a.shell.share.join("alone.md")).0, json!(false));
+}

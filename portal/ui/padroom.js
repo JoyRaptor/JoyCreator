@@ -154,13 +154,14 @@
     if (p.code) { if (taught(p)) dressed(l, 'finish', T_ => { btn(c, T_.shape, T_.finish, 3, 3, w - 6, h - 6, { hot, on: p.alt ? .5 : 0 }); el.classList.toggle('dk', T_.finish === 'full' || T_.finish === 'flat' && !!hot); }); return; }
     // A key shines in the pad's color and wears its own on its sign; everything else wears its own.
     const st = stateOf(d), key = PP.KEY.test(p.t), tint = o.look && COLORS[o.look.color] ? colorOf(d, o) : null, body = key ? colorOf(d, { t: p.t }) : colorOf(d, o), corner_ = z && z.corner, sub = p.t === 'mod' ? subOf(d, p) : '', was = small;
-    const now = { ...p, v: p.t === 'word' ? o.v == null ? .3 : o.v : p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : p.abs ? o.v == null ? 1 : o.v : vOf(o), a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot };
+    const time = p.t === 'half' && timeOf(d, p), name = named_(d, p, o), slim = tight(d);
+    const now = { ...p, v: p.t === 'word' || p.t === 'ribbon' || p.t === 'pile' ? o.v || 0 : o.v == null ? knows(d, p) : o.v, a: o.a == null ? -.85 : o.a, m: o.m, off: o.off, pick: o.pick, dx: el.u, dy: el.v, nest: z && z.nest, full: z && z.full, short: z && z.short, held: hot };
     if (p.t === 'ribbon') now.list = blends(p).map(i => i.l);
     small = 'archivo';
     dressed(l, STYLE[p.t], T_ => PP.part(c, {
-      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : T_.shape, fin: T_.finish, style: l.style, name: named_(d, p, o), ic: signOf(d, p, o), hot,
+      C: body, own: tint, shape: p.t === 'shift' && !(o.look && o.look.shape) ? 'pill' : slim && h > w * 1.2 && T_.shape !== 'round' ? 'squircle' : T_.shape, fin: T_.finish, style: l.style, name, short: slim ? B.BRIEF[name] : undefined, ic: signOf(d, p, o), hot,
       on: p.alt ? .5 : o.on || p.mode && st.mode === p.mode || p.opens && st.busy === p.opens || p.role > 0 && st.busy || p.does === 'snap' && window.PadHandle && window.PadHandle.snap() ? .8 : p.lit ? .55 : 0,
-      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot ? el.say : '', labels: !mini, dim: p.needs && !able(p),
+      sub: IC[sub] ? '' : sub, subic: IC[sub] ? sub : '', both: sub && heldOf().length > 1, many: p.more && p.t !== 'tips' && !p.abs || p.hold && p.hold.length, say: hot && el.say || time && clock(time[0]) || '', labels: !mini, dim: p.needs && !able(p),
       corner: corner_ && { ...corner_, X: corner_.X - z.at[0], Y: corner_.Y - z.at[1], O: corner_.k ? corner_.O : { ...corner_.O, x: corner_.O.x - z.at[0], y: corner_.O.y - z.at[1] } }
     }, now, 0, 0, w, h));
     small = was;
@@ -172,12 +173,12 @@
     const c = circle(p, o.offsetWidth, o.offsetHeight), x = o.offsetLeft + c.x - e.offsetLeft - e.offsetWidth / 2, y = o.offsetTop + c.y - e.offsetTop - e.offsetHeight / 2;
     if (Math.hypot(x, y) < c.R * .4) e.style.transform = `translate(${x}px,${y}px)`;
   }
-  // Ready pads that nobody changed are laid out by nest(). In every other pad each part stands where its own place says.
+  // Ready pads that nobody changed are laid out by nest(); so is one whose keys were changed and whose places were never written down. In every other pad each part stands where its own place says.
   const sizes = {}, untouched = new WeakMap();
   function loose(d) {
     if (d.set || d.controller) return true;
     if (!d.id) return false;
-    if (!untouched.has(d)) { const k = book(d) || (isPlain(d) ? 'touchpad' : ''); untouched.set(d, !!B.MADE[k] && B.MADE[k].split(' ').includes(B.print(d))); }
+    if (!untouched.has(d)) { const k = book(d) || (isPlain(d) ? 'touchpad' : ''); untouched.set(d, !!B.MADE[k] && (B.MADE[k].split(' ').includes(B.print(d)) || B.unlaid(d, k))); }
     return !untouched.get(d);
   }
   // As it is before he changes anything: every place written down, for the size he uses it in.
@@ -191,11 +192,12 @@
     const wide = broad(d);
     if (!wide) L.forEach(l => { l.q = { ...l.q, fit: l.o.fit }; }); else L.forEach(l => { l.q = { ...l.q, fit: l.o.fitw }; });
     (loose(d) ? PP.stand : PP.nest)(L, 0, 0, b.clientWidth, b.clientHeight).forEach((z, i) => {
-      const el = els[i], hit = $('.hit', el);
+      const el = els[i], hit = $(':scope > .hit', el);   // its own; the handle has some too
       el.geo = z; el.classList.toggle('crn', !!z.corner);
       const rnd = !!hit && (PP.HOL.test(z.o.t) || z.on || z.sm || z.nest && PP.isRound(z.o) || z.o.t === 'ball' || !!z.corner);
       el.classList.toggle('rnd', rnd);
       ['left', 'top', 'width', 'height'].forEach((k, j) => { el.style[k] = z.at[j].toFixed(1) + 'px'; });
+      if (z.o.t === 'ring') { const w = z.at[2] - 4, h = z.at[3] - 24, lb = $('.lb', el); if (lb && h > w) Object.assign(lb.style, { bottom: 'auto', top: (2 + (h + w) / 2 + 2).toFixed(1) + 'px' }); }
       if (z.corner && hit) hit.innerHTML = `<polygon points="${PP.edgeOf(z).map(p => p.map(v => v.toFixed(1)).join()).join(' ')}"/>`;
       else if (rnd) { const w = z.at[2], h = z.at[3] - (z.o.t === 'ball' && !z.nest ? 20 : 0), R = Math.min(w, h) / 2, g = PP.bandOf(z) || [R / 2, R, 0, 6.2832], at_ = a => `${(w / 2 + Math.cos(a) * g[0]).toFixed(1)} ${(h / 2 + Math.sin(a) * g[0]).toFixed(1)}`, m = (g[2] + g[3]) / 2; hit.innerHTML = `<path d="M${at_(g[2])}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(m)}A${g[0].toFixed(1)} ${g[0].toFixed(1)} 0 0 1 ${at_(g[3] - .001)}" stroke-width="${g[1].toFixed(1)}"/>`; }
     });
@@ -216,7 +218,7 @@
   // there he says which of its keys is which.
   let ways = {};
   try { ways = JSON.parse(localStorage.getItem('portalAxes')) || {}; } catch (e) { /* as each program has it */ }
-  const lookGiz = (d, p) => ({ fin: lookOf(d, p).style, edge: LV.edge, glow: LV.glow });
+  const lookGiz = (d, p) => ({ fin: lookOf(d, p).style, edge: LV.edge, glow: LV.glow, fat: p.bare && tight(d) });
   const wayOf = g => { const w = S.mode === 'edit' ? {} : ways[g.program] || {}; return { called: w.called || window.PadPlugs.own(g), view: w.view === 'world' && g.line && g.orbit || w.view === 'own' && g.own ? w.view : 'fixed' }; };
   const setWay = (g, k, v) => { (ways[g.program] = ways[g.program] || {})[k] = v; try { localStorage.setItem('portalAxes', JSON.stringify(ways)); } catch (e) { /* for this run */ } };
   // Where the far view stands, as far as it was turned from here.
@@ -267,9 +269,20 @@
   const SPAN = { Bigger: 'Size', Smaller: 'Size', Louder: 'Volume', Quieter: 'Volume', Stronger: 'Strength', Fainter: 'Strength' };
   const hard = (d, p) => B.hardName(d.controller && d.controller.kind, p.code);
   const label = (b, p) => p.l || (p.t === 'shift' ? 'Shift' : p.t === 'ring' ? 'Ring' : p.t === 'mb' ? { left: 'Left', right: 'Right' }[p.button || 'left'] || '' : p.t === 'mod' && p.keys ? MODKEY[p.keys] || '' : p.t === 'btn' ? p.s.length ? B.nameOf(b, p.s[0]) : '' : p.t === 'ball' ? '' : SPAN[(B.known(b, (p.up || p.down || [''])[0] || '') || [])[0]] || '');
+  // What the computer says itself: how loud it is, and where in it the player is that this pad belongs to. Nothing else is known here:
+  // null, and the slider claims nothing until a finger moves it.
+  const SOUNDS = p => /^(vol|bar|hbar)$/.test(p.t) && (p.up || [])[0] === 'media louder', timeOf = (d, p) => p.job === 'Time' && p.t !== 'loop' ? api.time(d) : null, clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), t = n => String(n).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${t(Math.floor(s / 60) % 60)}:${t(s % 60)}` : `${Math.floor(s / 60)}:${t(s % 60)}`; };
+  const knows = (d, p) => { if (SOUNDS(p)) return api.volume(); const t = timeOf(d, p); return t ? clamp(t[0] / t[1], 0, 1) : null; };
+  // A slider that knows its value starts from it. A time goes on by what each step is, not by how far the finger went.
+  const starts = q => { const v = q.o.v == null ? knows(q.d, q.p) : null; if (v == null) return; q.o.v = v; q.known = 1; q.time = timeOf(q.d, q.p); q.sum = 0; };
+  const timed = q => { if (!q.time || !q.p.sec) return; const ms = clamp(q.time[0] + Math.trunc(q.sum) * q.p.sec * 1000, 0, q.time[1]); q.o.v = ms / q.time[1]; if (q.p.t === 'half') q.el.say = clock(ms); };
+  // Let go, it keeps what he set until the computer has said the new one.
+  const rests = q => { const { o, el } = q; if (!q.known) { delete o.v; return; } setTimeout(() => { if (Object.values(at).some(k => k.o === o)) return; delete o.v; if (el.isConnected) ink(el); }, 900); };
   const vOf = p => p.v == null ? .5 : p.v, rate = p => p.rep > 1 ? p.rep : 8;
   const tabNow = d => d.tabs ? Math.min(S.tab[keyOf(d)] || 0, d.tabs.length - 1) : 0, here = (d, p) => (!d.tabs || p.tab == null || p.tab === tabNow(d)) && (p.during == null || (p.during === 'busy') === (S.mode === 'use' && !!stateOf(d).busy)) && p.only !== (broad(d) ? 'tall' : 'wide');
   // A page lies wide in a layout of its own when each of its parts has a place there; else it is opened like a book (sideways).
+  // The small layout in the drawer, on a phone held upright.
+  const tight = d => S.mode === 'use' && innerWidth < innerHeight && broad(d);
   const broad = d => lies(d) && d.parts.every(p => d.tabs && p.tab != null && p.tab !== tabNow(d) || p.only === 'tall' || p.wide) && d.parts.some(p => p.wide);
   const iconOf = (b, k) => (B.known(b, k) || [])[1] || '';
   // A place on a ring: the tool's picture, else its name, else a small dot where nothing lies yet.
@@ -280,7 +293,7 @@
   const KINS = () => `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.keys(CAT.color.o).map(k => { const was = PAL; setPal(k, LV.vivid); const c = PAL; PAL = was; return `<linearGradient id="kin-${k}" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="21" y2="22"><stop stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`; }).join('')}</defs></svg>`;
   // A number tells of the ring or slider it lies on, or of the nearest. How far that one stands, from 0 to 100, as it is drawn.
   const counts = (d, n) => { const x = n.x + n.w / 2, y = n.y + n.h / 2, far = p => Math.hypot(Math.max(p.x - x, 0, x - p.x - p.w), Math.max(p.y - y, 0, y - p.y - p.h)); return d.parts.filter(p => /^(dial|bar|hbar)$/.test(p.t) && (p.tab == null || n.tab == null || p.tab === n.tab)).sort((a, b) => far(a) - far(b))[0]; };
-  const numOf = (d, n) => { const p = counts(d, n); return p ? Math.round(vOf(p) * 100) : '\u2013'; };
+  const numOf = (d, n) => { const p = counts(d, n); const v = p && (p.v == null ? knows(d, p) : p.v); return v == null ? '\u2013' : Math.round(v * 100); };
   const tell = d => root.querySelectorAll('#pad .p.num').forEach(e => { const n = d.parts[+e.dataset.i], f_ = $('.f', e); if (n && f_) f_.textContent = numOf(d, n); });
   function face(d, p, o = p) {
     const b = book(d), l = X(label(b, p)), cv = STYLE[p.t] || drawn(p) ? '<canvas></canvas>' : '';
@@ -830,6 +843,8 @@
   }
   // A part without a key: what is missing, and the way to give it one.
   function lacks(d, i, p) { toast(`${d.name} has no key for ${label(book(d), p) || 'this'}. Give it one there, then set it here.`, 'Set it', () => { begin(d); Object.assign(S, { sel: i, side: 'does', extra: false }); }); S.late = 1; ends(); }
+  // One step of the computer's own volume is a twentieth of all of it.
+  const loud = q => q.known && SOUNDS(q.p) ? .8 : 1;
   const plays = { loop: 1, half: 1, vol: 1, word: 1, scr: 1, ribbon: 1, tips: 1, pile: 1, cross: 1 };
   const middle = (q, e) => Math.atan2(e.clientY - q.b.top - q.b.height / 2, e.clientX - q.b.left - q.b.width / 2), round_ = a => Math.atan2(Math.sin(a), Math.cos(a));
   // The words over a finger that slides.
@@ -843,7 +858,7 @@
   }
   function begins(q, e) {
     const { p, o, d } = q;
-    q.play = 1; q.v0 = o.v || 0; q.m = 0; q.sum = 0;
+    q.play = 1; q.v0 = o.v || 0; q.m = 0; q.sum = 0; starts(q);
     if (p.t === 'btn') press2(q); else if (p.t === 'loop') q.a = o.a = middle(q, e);
     if (p.t === 'vol') q.tap = e.clientY > q.b.bottom - 32;
     if (p.t === 'scr') { o.m = 0; ink(q.el); }
@@ -891,15 +906,15 @@
       const R = Math.min(q.b.width, q.b.height) / 2, g = PP.halfG(R, { ...p, short: el.geo && el.geo.short }), now = o.v == null ? .5 : o.v;
       let dv;
       if (p.side === 'o' || p.len || p.turn) { const a = middle(q, e); dv = (/[rb]/.test(p.side) ? -1 : 1) * round_(a - (q.a == null ? Math.atan2(q.y - q.b.top - q.b.height / 2, q.x - q.b.left - q.b.width / 2) : q.a)) / g.A; q.a = a; } else dv = (p.side === 'l' || p.side === 'r' ? -my : mx) / (2 * g.rr * Math.sin(g.A / 2));
-      o.v = clamp(now + dv, 0, 1); drags(q, 0, -dv * 260, dv);
+      o.v = clamp(now + dv, 0, 1); drags(q, 0, -dv * 260, dv); timed(q);
     }
-    if (p.t === 'vol' && !q.tap) { const v = vOf(o); o.off = 0; o.v = clamp(v - my / (q.b.height - 34), 0, 1); turn(q, o.v - v); }
+    if (p.t === 'vol' && !q.tap) { const v = vOf(o); o.off = 0; o.v = clamp(v - my / (q.b.height - 34), 0, 1); turn(q, (o.v - v) * loud(q)); }
     if (p.t === 'word') { const v = o.v == null ? .3 : o.v; o.v = clamp(v + mx / (q.b.width * 1.4), 0, 1); o.a = (o.a || 0) + mx; turn(q, (o.v - v) * .04 / (p.per || .04)); }
     if (p.t === 'scr') { o.m = (o.m || 0) + mx; if (/^Turn/.test(p.job) || p.t === 'ball') PP.rolled(mx * .014, my * .014); drags(q, mx * 1.6, my * 1.6, mx * .04 / (p.per || 14)); if (!p.sec && !p.plug) note(q, label(book(q.d), p)); all4(k => { if (k.classList.contains('ball')) ink(k); }); }
     if (p.t === 'ribbon') o.v = clamp((o.v || 0) - mx / 78, 0, blends(p).length - 1);
     if (p.t === 'pile') { o.v = (o.v || 0) - my / 26; q.m += my / 26; const c = heldOf().includes('Ctrl') && p.right; for (; q.m >= 1; q.m--) does(q, c ? 'right' : 'up'); for (; q.m <= -1; q.m++) does(q, c ? 'left' : 'down'); }
     if (p.t === 'cross') leans(q, e);
-    if (p.abs) { const w = q.b.width; o.v = clamp((o.v == null ? 1 : o.v) + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (w - 12)), .1, 1); note(q, `${Math.round(o.v * 10) * 10}%`); clearTimeout(q.t); q.t = setTimeout(() => tenth(q), 320); }
+    if (p.abs) { const w = q.b.width, there = p.t === 'bar' ? 1 - (e.clientY - q.b.top - 4) / (q.b.height - 32) : (e.clientX - q.b.left - 6) / (w - 12); if (o.v == null) o.v = there; else o.v = clamp(o.v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (w - 12)), 0, 1); o.v = clamp(o.v, .1, 1); note(q, `${Math.round(o.v * 10) * 10}%`); clearTimeout(q.t); q.t = setTimeout(() => tenth(q), 320); }
     ink(el);
   }
   function stops(q, up, e) {
@@ -916,7 +931,7 @@
       if (p.t === 'tips' && still_) { const i = clamp(Math.floor((q.x - q.b.left) / q.b.width * 5), 0, 4); o.pick = i; if (p.more[i].s.length) does(q, 'item' + i); else lacks(d, q.i, { l: p.more[i].l }); }
       if (p.abs && q.moved && up) tenth(q);
     }
-    if (/^(half|vol|loop)$/.test(p.t) || p.t === 'word') delete o.v;
+    if (/^(half|vol|loop|word)$/.test(p.t)) rests(q);
     el.u = el.v = 0; el.classList.remove('dn'); ink(el);
   }
   // A tool he took is lit until he takes another; tapped again it gives back the one before. What opens a window or handles waits for
@@ -988,7 +1003,7 @@
     if (p.t === 'ring') openRing(q, e);
     if (p.t === 'giz' && plugOf(d)) {
       const g = plugOf(d);
-      if (!plugs[plugKey(g)] && e.target.closest('[data-g]')) { S.ask = { l: '3D handle', say: plugSay(g), note: g.note, plug: plugKey(g) }; S.late = 1; return; }
+      if (!plugs[plugKey(g)] && e.target.closest('[data-g]')) { S.ask = { l: '3D handle', say: plugSay(g), note: g.note, plug: plugKey(g) }; S.askOf = d; S.late = 1; return; }
       window.PadHandle.down(q, e, canOf(g, p), window.PadPlugs.carry(g, out, (f, ms) => setTimeout(f, ms)), eyeOf(g), wayOf(g).view === 'own' ? 'own' : '');
       if (q.k === 'o') { el.classList.add('oh'); band(el, d, o); }
     }
@@ -999,6 +1014,7 @@
       if (q.eye) { q.per = g.orbit.per * 2 * Math.PI / 180; q.over = Math.cos(q.eye.pitch) < 0 ? -1 : 1; }
     }
     if (p.t === 'ball') { for (const k of p.keys ? B.engineKeys(p.keys) : []) keyDown(k); out.button(p.button || 'right', true); }
+    if (/^(bar|hbar)$/.test(p.t)) starts(q);
     if (p.mouse) q.t = setInterval(() => roam(q), 30);
     if (p.t === 'dial') q.a = Math.atan2(e.clientY - b.top - (b.height - 20) / 2, e.clientX - b.left - b.width / 2);
   });
@@ -1024,7 +1040,7 @@
     q.lx = e.clientX; q.ly = e.clientY;
     if (p.t === 'mod' || p.does) return;
     if (q.play) { goes(q, e, mx, my); return; }
-    if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, o.v - v); ink(el); tell(q.d); }
+    if (p.t === 'bar' || p.t === 'hbar') { const v = vOf(o); o.v = clamp(v + (p.t === 'bar' ? -my / (q.b.height - 32) : mx / (q.b.width - 12)), 0, 1); turn(q, (o.v - v) * loud(q)); if (q.time) { q.sum += (o.v - v) / .04; timed(q); } ink(el); tell(q.d); }
     if (p.t === 'dial') { const a = Math.atan2(e.clientY - q.b.top - (q.b.height - 20) / 2, e.clientX - q.b.left - q.b.width / 2), d = Math.atan2(Math.sin(a - q.a), Math.cos(a - q.a)); q.a = a; o.a = (o.a || 0) + d; o.v = clamp(vOf(o) + d / 6, 0, 1); turn(q, d / 6); ink(el); tell(q.d); }
     if (p.t === 'giz') window.PadHandle.move(q, e);
     if (p.t === 'ball') { PP.rolled(mx * .012, my * .012); ink(el); out.move(mx * 2, my * 2); if (q.eye) { q.eye.yaw -= mx * q.per * q.over; q.eye.pitch += my * q.per; turnHandles(); } }
@@ -1061,7 +1077,7 @@
       else { for (const k in at) if (at[k].p && at[k].p.t === 'shift') at[k].used = 1; if (S.once && p.t === 'btn') shift(0); }
       if (q.menu) { q.menu.remove(); if (q.pick < 0 && Date.now() - q.since < 350) q.pick = q.tap; if (up && (itemsOf(p)[q.pick] || []).length) does(q, 'item' + q.pick); }
       if (p.t === 'stick') { el.u = el.v = 0; }
-      if (STYLE[p.t] === 'bars' || p.t === 'dial') delete q.o.v;
+      if (STYLE[p.t] === 'bars' || p.t === 'dial') rests(q);
       if (p.t !== 'shift') { el.classList.toggle('dn', !!q.o.on); ink(el); }
     }
     ends();
@@ -1078,6 +1094,9 @@
     left() {}, orb() {}, first: null,
     // controls.js: something about the pads is not as it was.
     changed() {}, became() {}, light() {},
+    // live.js: how loud the computer is, 0 to 1, and [where, how long] for the player of a pad; null when it did not say.
+    volume: () => null, time: () => null,
+    heard() { if (shown && S.mode === 'use' && S.run && !S.shut) { const d = cur(); if (d) { all4(el => { const p = d.parts[+el.dataset.i]; if (p && (SOUNDS(p) || p.job === 'Time') && !Object.values(at).some(q => q.el === el)) ink(el); }); tell(d); } } },
     show(computer, way, now) {
       if (on.id !== computer.id) apps = [];
       on = computer; out = way; front = now || { app: '', title: '' }; pointing();

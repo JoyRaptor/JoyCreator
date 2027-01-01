@@ -44,6 +44,11 @@ final class RustPortalEngine implements PortalEngine {
         } catch (UnsatisfiedLinkError e) {
             FLog.w("Portal", "this engine cannot show the phone yet");
         }
+        try {
+            if (PortalNative.LOADED) PortalNative.files(new PortalOwnFiles(app));
+        } catch (UnsatisfiedLinkError e) {
+            FLog.w("Portal", "this engine has no file pages yet");
+        }
     }
 
     /** Engine data and vault: neither is ever backed up. */
@@ -55,6 +60,13 @@ final class RustPortalEngine implements PortalEngine {
     static File inbox(Context app) {
         File outside = app.getExternalFilesDir("portal-inbox");
         return outside != null ? outside : new File(app.getNoBackupFilesDir(), "portal/inbox");
+    }
+
+    /** A small picture the file pages asked for (files_preview), by the short name they got. Null for anything else. */
+    static File preview(Context app, String name) {
+        if (name == null || !name.matches("[0-9a-f]{32}\\.(jpg|png|webp)")) return null;
+        File f = new File(new File(app.getNoBackupFilesDir(), "portal/data/previews"), name);
+        return f.isFile() ? f : null;
     }
 
     /** The key that guards the paired devices is gone; only {@link #startOver} helps. */

@@ -128,11 +128,12 @@
   const learn = d => {
     if (d && d.volume != null && wanted == null) volume = d.volume / 100;
     if (d && 'position' in d) { heard = d; heardAt = Date.now(); plays(); }
+    if (window.PadRoom) window.PadRoom.heard();
     touch();
   };
   portal.on('media', d => { if (on && d.to === on.id) learn(d); });
   // The position counts on by itself while something plays and the drawer is open.
-  setInterval(() => { if (on && scr === 'room' && !document.hidden && heard && heard.playing && heard.length > 0) touch(); }, 1000);
+  setInterval(() => { if (on && scr === 'room' && !document.hidden && heard && heard.playing && heard.length > 0) { window.PadRoom.heard(); touch(); } }, 1000);
   // One volume message on its way at a time; only the newest wish follows it.
   function setVolume(v) {
     volume = wanted = Math.min(1, Math.max(0, v));
@@ -728,6 +729,9 @@
   const pads = window.PortalControls, room_ = window.PadRoom, out = { key: sender.key, scroll: sender.scroll, move: sender.move, button: sender.button, click: sender.click,
     pace: dx => sender.pace(dx), speed: fingers.pace, many: ev => on && on.id ? portal.cmd('input', { to: on.id, ev }) : Promise.resolve() };
   room_.left = () => up();
+  // Any player of the computer may be the one that is heard. It is this pad's only when its window in front carries the same title.
+  room_.volume = () => volume;
+  room_.time = d => PadBook.playsHere(d, fronts[on.id], heard) ? [Math.min(heard.length, heard.position + (heard.playing ? Date.now() - heardAt : 0)), heard.length] : null;
   room_.orb = () => window.PortalLive.left('joybot');
   // A finger on a pad's part has the page's own light too.
   room_.light = (kind, e) => { const [x, y] = at(e); if (kind === 'down') press(e.pointerId, x, y, null, e); else if (kind === 'move') slide(e.pointerId, x, y, e); else lift(e.pointerId, x, y, e); };

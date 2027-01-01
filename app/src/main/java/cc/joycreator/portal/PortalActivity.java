@@ -320,6 +320,9 @@ public final class PortalActivity extends AppCompatActivity {
                 case "app_pick_place":        // {path}, or {path: null, why: "no"|"not_allowed"|"elsewhere"|"card"}
                     pickPlace(r.id);
                     return;
+                case "app_files_access":      // {allowed, askable}: "All files access" for the file pages, asked for with {ask: true}
+                    filesAccess(r);
+                    return;
                 case "app_stop":              // the copies being made are the service's to stop
                     hub.startService(PortalService.cancel(this));
                     break;
@@ -574,23 +577,66 @@ public final class PortalActivity extends AppCompatActivity {
                 .setTitle(R.string.portal_folders_title)
                 .setMessage(R.string.portal_folders_words)
                 .setPositiveButton(R.string.portal_folders_open, (d, w) -> {
-                    try {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                            filesPage.launch(PortalFolders.page(this));
-                        } else {
-                            filesAsk.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
-                        }
-                    } catch (RuntimeException e) {
-                        com.fadcam.FLog.w("Portal", "the permission page did not open: " + e.getClass().getSimpleName());
-                        place(null, "not_allowed");
-                    }
+                    if (!openFilesPage()) place(null, "not_allowed");
                 })
                 .setNegativeButton(R.string.portal_cancel, (d, w) -> place(null, "no"))
                 .setOnCancelListener(d -> place(null, "no"))
                 .show();
     }
 
+    /** The page that waits to hear whether its file pages may show this phone; -1 when none does. */
+    private long accessFor = -1;
+
+    private void filesAccess(@NonNull PortalWire.Request r) throws JSONException {
+        boolean ask = new JSONObject(r.engineJson).getJSONObject("args").optBoolean("ask");
+        if (!ask || PortalFolders.allowed(this) || !PortalFolders.askable(this)) {
+            accessSaid(r.id);
+            return;
+        }
+        if (accessFor >= 0) accessSaid(accessFor);
+        accessFor = r.id;
+        StudioDialog.builder(this)
+                .setTitle(R.string.portal_folders_title)
+                .setMessage(R.string.portal_files_words)
+                .setPositiveButton(R.string.portal_folders_open, (d, w) -> {
+                    if (!openFilesPage()) accessDone();
+                })
+                .setNegativeButton(R.string.portal_cancel, (d, w) -> accessDone())
+                .setOnCancelListener(d -> accessDone())
+                .show();
+    }
+
+    private void accessDone() {
+        long id = accessFor;
+        accessFor = -1;
+        if (id >= 0) accessSaid(id);
+    }
+
+    private void accessSaid(long id) {
+        try {
+            answer(id, new JSONObject().put("allowed", PortalFolders.allowed(this)).put("askable", PortalFolders.askable(this)));
+        } catch (JSONException e) {
+            com.fadcam.FLog.w("Portal", "an answer could not be written");
+        }
+    }
+
+    /** Android's own page, or its question on older phones. False when neither opened. */
+    private boolean openFilesPage() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                filesPage.launch(PortalFolders.page(this));
+            } else {
+                filesAsk.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            }
+            return true;
+        } catch (RuntimeException e) {
+            com.fadcam.FLog.w("Portal", "the permission page did not open: " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     private void mayPlace() {
+        accessDone();
         if (placeFor < 0) return;
         if (PortalFolders.allowed(this)) placePicker.launch(null);
         else place(null, "not_allowed");
@@ -777,6 +823,8 @@ public final class PortalActivity extends AppCompatActivity {
 
         WebViewAssetLoader.AssetsPathHandler assets = new WebViewAssetLoader.AssetsPathHandler(this);
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                // The first that fits answers: the small pictures of the file pages, as on the computer.
+                .addPathHandler("/preview/", this::preview)
                 .addPathHandler("/", path -> path.contains("..") ? null : assets.handle("portalui/" + path))
                 .build();
         view.setWebViewClient(new WebViewClient() {
@@ -806,6 +854,17 @@ public final class PortalActivity extends AppCompatActivity {
                 return true;
             }
         });
+    }
+
+    @Nullable
+    private WebResourceResponse preview(@NonNull String name) {
+        java.io.File f = RustPortalEngine.preview(getApplicationContext(), name);
+        try {
+            return f == null ? null : new WebResourceResponse(name.endsWith("jpg") ? "image/jpeg"
+                    : name.endsWith("png") ? "image/png" : "image/webp", null, new java.io.FileInputStream(f));
+        } catch (java.io.FileNotFoundException e) {
+            return null;                // thrown out meanwhile: the page shows the sign of its kind
+        }
     }
 
     private static boolean local(@NonNull Uri url) {

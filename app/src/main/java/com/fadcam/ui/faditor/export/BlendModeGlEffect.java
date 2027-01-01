@@ -391,6 +391,7 @@ public final class BlendModeGlEffect implements GlEffect {
                             frameW, frameH, bentMaskShapes);
                 }
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);   // as LaneCompositor: left on another unit, the film came one picture late under a webcam
                 GlUtil.checkGlError();
             } catch (Exception e) {
                 throw new VideoFrameProcessingException(e);

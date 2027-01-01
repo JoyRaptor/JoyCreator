@@ -90,7 +90,7 @@ final class HeardReader {
             codec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME));
             codec.configure(f, null, null, 0);
             codec.start();
-            DecodedSound sound = new DecodedSound(f);
+            DecodedSound sound = new DecodedSound(f).inTime(context, uri);
             Bands bands = new Bands(from, to, some, into);
             List<AudioProcessor> chain = null;
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();

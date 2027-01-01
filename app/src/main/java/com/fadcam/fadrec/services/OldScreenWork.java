@@ -1443,6 +1443,7 @@ final class OldScreenWork extends android.content.ContextWrapper implements Scre
         filmWatch.cancel();
         phoneCare.stop();
         begunAgain = false;
+        if (recordingStartTime > 0) emptyTake.ended(this, (pauseStartTime > 0 ? pauseStartTime : SystemClock.elapsedRealtime()) - recordingStartTime);
         
         try {
             // Finalize the raw-webcam file first so its final drain still sees a

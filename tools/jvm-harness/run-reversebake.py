@@ -18,6 +18,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/ReversedSegmentCache.java"
+HOLES = ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/SoundHoles.java"
 PIECES = ROOT / "app/src/main/java/com/fadcam/ui/faditor/export/ReversePieces.java"
 OLD_REV = "cefc728d4"   # joy-creator before STU-8ad: one pass over the whole trim
 
@@ -35,6 +36,20 @@ STUBS = {
         public String getLastPathSegment(){return s.substring(s.lastIndexOf('/')+1);}
         public String getPath(){return s.startsWith("file://")?s.substring(7):null;}
         public String toString(){return s;}
+        public static Uri fromFile(java.io.File f){return new Uri("file://" + f.getPath());}
+    }""",
+    "androidx.annotation.WorkerThread": "public @interface WorkerThread {}",
+    # the film's index is read by Android; here ffprobe says when each piece of sound comes
+    "com.fadcam.ui.faditor.export.AacIndex": """public class AacIndex {
+        public static SoundHoles give; public static int asked = 0;
+        public static SoundHoles holes(android.content.Context c, android.net.Uri u) {
+            asked++;
+            if (!com.arthenica.ffmpegkit.FFmpegKit.real) return give;
+            String[] r = com.arthenica.ffmpegkit.FFmpegKit.host("ffprobe", new String[]{"-v", "error", "-select_streams", "a:0", "-show_entries", "packet=pts_time", "-of", "csv=p=0", u.getPath()});
+            long[] pts = java.util.Arrays.stream(r[1].split("\\\\s+")).filter(x -> !x.isEmpty()).mapToLong(x -> Math.round(Double.parseDouble(x.replace(",", "")) * 1e6)).toArray();
+            SoundHoles h = SoundHoles.in(pts, 48000);
+            return h.none() ? null : h;
+        }
     }""",
     "com.fadcam.FLog": "public class FLog {" + "".join(
         "public static void %s(String a,String b){ if (com.arthenica.ffmpegkit.FFmpegKit.real && \"we\".indexOf(\"%s\") >= 0) System.err.println(b); } public static void %s(String a,String b,Throwable t){ %s(a,b); }" % (a, a, a, a)
@@ -262,8 +277,63 @@ public class ReverseBakeTest {
         android.media.MediaMetadataRetriever.sizes.put("rev-", new int[] {640, 360, 0});
         cache.bakeSync(new Uri("file://" + exact.getPath()), exact, 0L, 1_900L);
         check(FFmpegKit.commands.isEmpty(), "a copy the clip's size is left as it is: " + FFmpegKit.commands);
+        before(cache, new File(a[0], "before.mp4"));
         System.out.println("ReverseBake: " + (ran - failed) + " passed, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    /** STU-holesread: a copy made before the holes were kept. Good and used on, or made anew; never touched while it is open. */
+    static void before(ReversedSegmentCache cache, File film) throws Exception {
+        java.nio.file.Files.write(film.toPath(), new byte[10]);
+        Uri u = new Uri("file://" + film.getPath());
+        java.lang.reflect.Method named = ReversedSegmentCache.class.getDeclaredMethod("fileFor", Uri.class, long.class, long.class, String.class);
+        named.setAccessible(true);
+        java.lang.reflect.Field kept = ReversedSegmentCache.class.getDeclaredField("KEPT");
+        kept.setAccessible(true);
+        long[] pts = new long[900];
+        for (int i = 0; i < pts.length; i++) pts[i] = (i + (i >= 200 ? 20 : 0)) * 1024 * 1_000_000L / 48000;      // 427 ms missing at 4.3 s
+        com.fadcam.ui.faditor.export.SoundHoles holes = com.fadcam.ui.faditor.export.SoundHoles.in(pts, 48000);
+        byte[] was = new byte[5000];
+        for (int end = 9000; end <= 9002; end++) java.nio.file.Files.write(((File) named.invoke(cache, u, 0L, (long) end, "v4")).toPath(), was);
+
+        // no holes, or an index that cannot be read (AacIndex says null for both)
+        File old = (File) named.invoke(cache, u, 0L, 9000L, "v4");
+        check(!cache.isCached(u, 0L, 9000L), "a copy from before is looked at first");
+        FFmpegKit.runs.clear();
+        com.fadcam.ui.faditor.export.AacIndex.give = null;
+        File used = cache.bakeSync(u, film, 0L, 9000L);
+        check(old.equals(used) && FFmpegKit.runs.isEmpty() && cache.isCached(u, 0L, 9000L) && old.equals(cache.fileFor(u, 0L, 9000L)), "no holes, or nothing known of them: it is used on, nothing is made");
+        ((java.util.Set<?>) kept.get(null)).clear();
+        int asked = com.fadcam.ui.faditor.export.AacIndex.asked;
+        check(cache.isCached(u, 0L, 9000L) && old.equals(cache.bakeSync(u, film, 0L, 9000L)) && com.fadcam.ui.faditor.export.AacIndex.asked == asked, "the other process, and the app opened again, know it without looking");
+
+        // the small file cannot be written: used all the same, and looked at another time
+        File old1 = (File) named.invoke(cache, u, 0L, 9001L, "v4"), full = new File(old1.getPath() + ".whole");
+        full.mkdir();
+        check(old1.equals(cache.bakeSync(u, film, 0L, 9001L)) && old1.equals(cache.fileFor(u, 0L, 9001L)), "that cannot be noted: used on in this sitting");
+        ((java.util.Set<?>) kept.get(null)).clear();
+        check(!cache.isCached(u, 0L, 9001L) && old1.equals(cache.bakeSync(u, film, 0L, 9001L)) && FFmpegKit.runs.isEmpty(), "and looked at again the next time");
+
+        // holes, while somebody reads it
+        com.fadcam.ui.faditor.export.AacIndex.give = holes;
+        File old2 = (File) named.invoke(cache, u, 0L, 9002L, "v4");
+        try (java.io.FileInputStream open = new java.io.FileInputStream(old2)) {
+            open.read(new byte[1000]);
+            FFmpegKit.runs.clear(); FFmpegKit.failRuns = 1000;
+            check(old2.equals(cache.bakeSync(u, film, 0L, 9002L)) && old2.equals(cache.fileFor(u, 0L, 9002L)), "holes, and no new one can be made: the old one goes on in this sitting");
+            ((java.util.Set<?>) kept.get(null)).clear();
+            check(!cache.isCached(u, 0L, 9002L), "and the next one tries again");
+            FFmpegKit.runs.clear(); FFmpegKit.failRuns = 0;
+            File made = cache.bakeSync(u, film, 0L, 9002L);
+            check(made != null && made.getName().startsWith("rev-v5-") && made.equals(cache.fileFor(u, 0L, 9002L)) && cache.isCached(u, 0L, 9002L), "holes: a new one under its own name");
+            check(open.readAllBytes().length == 4000 && old2.length() == 5000, "the old one lies there whole for whoever has it open");
+        }
+        String[] last = FFmpegKit.runs.get(FFmpegKit.runs.size() - 1);
+        check(String.join(" ", last).contains("apad=pad_len=20480"), "20 pieces of silence go in");
+        cache.bakeSync(u, film, 5000L, 9000L);
+        last = FFmpegKit.runs.get(FFmpegKit.runs.size() - 1);
+        check(String.join(" ", last).contains("-ss 5.000 -to 9.000") && String.join(" ", last).contains("-af areverse,asetpts=PTS-STARTPTS -c:v"), "a piece of it without a hole is read as ever");
+        com.fadcam.ui.faditor.export.AacIndex.give = null;
     }
 
     /** Real ffmpeg: bake each "film|inMs|outMs" and print where the copy went. */
@@ -298,6 +368,7 @@ def main() -> int:
         else:
             shutil.copy(SRC, prod / SRC.name)
         shutil.copy(PIECES, prod / PIECES.name)
+        shutil.copy(HOLES, prod / HOLES.name)
         (work / "ReverseBakeTest.java").write_text(TEST, encoding="utf-8")
         out = work / "out"
         out.mkdir()
@@ -316,7 +387,7 @@ def main() -> int:
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
             print("NOT RUN: real films, frame for frame: no ffmpeg on this machine")
             return fake_rc
-        return max(fake_rc, real_films(work, out, cache))
+        return max(fake_rc, holed_films(work, out, cache), 0 if "--holes" in sys.argv else real_films(work, out, cache))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -336,6 +407,49 @@ def frames(path):
                         "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout.split()
     times = sorted(float(x.strip(",")) for x in t if x.strip(",") not in ("", "N/A"))
     return list(zip(times, sums))
+
+
+def holed_films(work, out, cache):
+    """STU-holesread: a film whose recorder lost blocks of its sound, played backward. A click each second of the film
+    has to come where the picture shows that second, and a film without holes as it always did."""
+    films = work / "holed"
+    films.mkdir()
+    click = "0.05*sin(2*PI*300*t)+0.5*sin(2*PI*1000*t)*gte(t,0.5)*lt(mod(t,1),0.03)"
+    whole = films / "whole.mp4"
+    ff("-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30", "-f", "lavfi", "-i", f"aevalsrc='{click}':s=48000", "-t", "40",
+       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", str(whole))
+    drops = {"whole": None, "small": r"gte(mod(n\,94)\,70)*lt(mod(n\,94)\,78)", "large": r"gte(n\,586)*lt(n\,606)"}
+    for name, drop in drops.items():
+        if drop:
+            ff("-i", str(whole), "-c", "copy", "-bsf:a", f"noise=drop='{drop}'", str(films / f"{name}.mp4"))
+    cases = [(f, i, o) for f in drops for (i, o) in ((0, 20000), (10300, 39700))]
+    args = [f"{films / f}.mp4|{i}|{o}" for f, i, o in cases]
+    r = subprocess.run(["java", "-cp", str(out), "ReverseBakeTest", str(cache), "real", *args], capture_output=True, text=True)
+    baked = dict(l[6:].split(" -> ") for l in r.stdout.splitlines() if l.startswith("BAKED "))
+    failed = 0
+    for (f, i, o), key in zip(cases, args):
+        got = baked.get(key, "null")
+        if got == "null":
+            print(f"FAIL {f} [{i},{o}] ms: no copy made\n{r.stdout[-800:]}{r.stderr[-800:]}")
+            failed += 1
+            continue
+        raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", got, "-vn", "-af", "highpass=f=700,aresample=48000", "-ac", "1", "-f", "s16le", "-"],
+                             capture_output=True).stdout
+        pcm = memoryview(raw).cast("h")
+        at, last = [], -48000
+        for n in range(0, len(pcm)):
+            if abs(pcm[n]) > 4000:
+                if n - last > 4800:
+                    at.append(n / 48.0)
+                last = n
+        want = [o - s * 1000 - 30 for s in range(1, 40) if i <= s * 1000 and s * 1000 + 30 <= o]
+        off = [min((a - w for a in at), key=abs) for w in want]
+        worst = max(off, key=abs)
+        ok = len(at) >= len(want) and abs(worst) <= 30 and abs(len(pcm) / 48 - (o - i)) < 60
+        print(f"{'PASS' if ok else 'FAIL'} backward, {f} holes [{i},{o}] ms: {len(at)} clicks of {len(want)}, off by {off[0]:.1f} at its start and "
+              f"{off[-1]:.1f} at its end, at most {worst:.1f} ms; {len(pcm) // 48} ms of sound for {o - i}")
+        failed += 0 if ok else 1
+    return 1 if failed else 0
 
 
 def real_films(work, out, cache):

@@ -33,6 +33,7 @@
         <exclude domain="sharedpref" path="faditor_export.xml"/>
         <exclude domain="sharedpref" path="faditor_export_asked.xml"/>
         <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="late_take.xml"/>
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>
@@ -106,6 +107,7 @@
         <exclude domain="sharedpref" path="faditor_export.xml"/>
         <exclude domain="sharedpref" path="faditor_export_asked.xml"/>
         <exclude domain="sharedpref" path="open_take.xml"/>
+        <exclude domain="sharedpref" path="late_take.xml"/>
         <exclude domain="sharedpref" path="handoff.xml"/>
         <exclude domain="sharedpref" path="joybot_carried_ask.xml"/>
         <exclude domain="sharedpref" path="fadrec_screenshot_shortcut.xml"/>

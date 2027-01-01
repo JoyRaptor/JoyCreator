@@ -196,17 +196,25 @@
     room.off(dead);
     const end = full ? W - (land ? 126 : 70) : box[0] + box[2], tw = tabs && !dead ? Math.min((end - n.x) * .62, tabs.length * 78) : 0;
     // While it is changed: a pen behind the name, and room for the magnet, Undo and Done.
-    title(d || byKey(run) || { name: 'AutoX' }, n, (bd ? W - 244 - (land ? tw : 0) : full && !land ? end : end - tw - 12) - n.x, a);
+    const why = dead && closed(d), ow = why && why[1] ? 88 : 0;
+    title(d || byKey(run) || { name: 'AutoX' }, why ? { ...n, y: n.y - 7 } : n, (why ? end - ow - 12 : bd ? W - 244 - (land ? tw : 0) : full && !land ? end : end - tw - 12) - n.x, a);
     if (bd) { c.save(); c.globalAlpha = a; icon(c, 'pen', n.x + nameW + 15, n.y, 17, '#cfc9ea'); c.restore(); }
     if (run === 'auto' && d) { c.save(); c.globalAlpha = a; T(c, 'AutoX', n.x + 1, n.y - n.s * .5 - 7, 11.5, PAL[0], 'left', 1); c.restore(); }
+    // Its program is not open: that is said in the head, with Open beside it, so that the pad below is free to be seen.
+    if (why && a > .01) {
+      c.save(); c.globalAlpha = a;
+      T(c, why[0], n.x + 1, n.y + n.s * .5 + 7, 13, '#e6e2f6', 'left', 0, end - ow - 12 - n.x);
+      if (ow) { button = { q: [end - ow, n.y - 20, ow, 42], f: why[2] }; btn(c, S.shape, S.finish, ...button.q, { t: why[1], on: .7 }); }
+      c.restore();
+    }
     const top = tabs && full && !land ? 124 : 88, b = bd && bd.small && !land ? [box[0], 184, box[2], Math.max(40, box[3] - 54)] : !full ? [box[0], box[1] + 50, box[2], Math.max(40, box[3] - 54)] : land ? [26, 68, W - 52, H - 78] : [14, top, W - 28, H - 48 - top];
     const seen = full ? f > .6 || land : f < .4, z = mix(.3, 1, E), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
     room.seat(b, wide, full && !land ? [18, 98, W - 36] : [bd ? W - 210 - tw : end - tw, full ? 35 : box[1] + 25, tw], z, mix(src.x, cx, E) - cx, mix(src.y, cy, E) - cy, seen ? clamp(E * 1.6 - .6) : 0);
-    if ((!d && rT || dead) && a > .01) instead(c, b, a, dead ? closed(d) : run === 'auto' ? nothing() : null);
+    if (!d && rT && a > .01) instead(c, b, a, run === 'auto' ? nothing() : null);
   }
   // In place of a pad: a line, and one button.
   const nothing = () => { const n = room.frontName(); return n ? ['No pad for ' + n + ' yet', 'Make one', () => room.add(1)] : ['No program is in front on ' + env.computer(), '', null]; };
-  const closed = d => env.opening(d) ? ['Opening ' + d.name, '', null] : env.lacks(d) ? [d.name + ' is not installed on ' + env.computer(), '', null] : [d.name + ' is not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
+  const closed = d => env.opening(d) ? ['Opening', '', null] : env.lacks(d) ? ['Not installed on ' + env.computer(), '', null] : ['Not open on ' + env.computer(), env.opens() ? 'Open' : '', () => env.open(d)];
   function instead(c, b, a, says) {
     if (!says) return;
     const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
@@ -232,9 +240,13 @@
   form.innerHTML = '<input aria-label="Name" maxlength="40" autocomplete="off" enterkeyhint="done"><button>Save</button>';
   stage.append(form);
   let naming = null;
-  function rename(p) { naming = keyOf(p); form.hidden = false; form.firstChild.value = p.name; form.firstChild.focus(); form.firstChild.select(); }
-  const unname = () => { naming = null; form.hidden = true; form.firstChild.blur(); };
+  function rename(p) { naming = keyOf(p); form.hidden = false; if (ed) room.typing(1); form.firstChild.value = p.name; form.firstChild.focus(); form.firstChild.select(); }
+  const unname = () => { naming = null; room.typing(0); form.hidden = true; form.firstChild.blur(); };
   form.onsubmit = e => { e.preventDefault(); const p = byKey(naming), n = form.firstChild.value.trim(), now = ed && room.cur(); unname(); if (now) { if (n && n !== now.name) room.named(n); } else if (p && n && n !== p.name) room.rename(p, n); };
+
+  // The keyboard's own Done is Save. Some keyboards send it as a new line and not as Enter.
+  form.firstChild.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (naming) form.onsubmit(e); } });
+  form.firstChild.addEventListener('beforeinput', e => { if (e.inputType === 'insertLineBreak') { e.preventDefault(); if (naming) form.onsubmit(e); } });
 
   // ---------- in and out
   function into(p) {

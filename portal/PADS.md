@@ -79,7 +79,7 @@ brought forward or opened from here.
   only the keyboard's sound keys stay behind; a second quick tap brings them forward.
 - Not open: the pad says so and offers Open, also for a program never seen open. Not installed: it says that instead.
 - AutoX brings nothing forward.
-- "Comes up with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
+- "Opens by itself with", while a pad is changed, is its list of programs: at most eight, and the first is the one Open starts.
 
 **ZBrush's brushes** (contract 1.25, CONTRACT.md "Brushes"). `brushes {to}` gives the event `brushes {to, all:[{id, name}], now:null, error?}`
 and then `brush_now {to, now, error?}`. `brush_pics {to, ids}` (at most 40) gives `brush_pic {to, id, png}` for each, `png` null without one;
@@ -291,6 +291,12 @@ place in the engine, a file for each program beside the pads. Programs where the
 - The magnet (kept on the phone as `portalMagnet`): tap on or off, hold for Fine 4 pt and 5°, Medium 8 and 15°, Coarse 16 and 45°.
 - A part of a kind this editor does not know is a box: it is moved, sized and deleted, and its data is left alone.
 - While a finger moves something only the moved parts are shifted (CSS `translate`); they are drawn again when it lifts.
+- The frame and the magnet go by what is drawn (`drawn`), not by the empty place round it. The size dot and the X lie outside the corners, each
+  takes a finger over 44 points, lies above the other parts and stays on the screen.
+- "Style" and "Parts" at the right of the drawer's top row go from the list of parts to the looks of the chosen one and back. While nothing is
+  chosen "Opens by itself with" stands there.
+- While the name is typed the drawer, the magnet, Undo and the check are away. The keyboard's Done is Save.
+- A pad whose program is not open is shown dim and takes no finger; its head says so, with Open beside it.
 - "More" opens the older sheet with everything else a part can do: hold, double tap, conditions, letters. The PC's page keeps the older editor.
 
 ## The editor, as the owner described it (2026-12-26)

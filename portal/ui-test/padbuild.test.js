@@ -68,3 +68,20 @@ test('everything in the drawer is a part the engine knows, and comes back as it 
 test('the jobs of a button are the keys its program knows, each once, with a picture', () => {
   for (const b of ['krita', 'photoshop', 'zbrush', '']) { const L = B.jobsOf(b); assert.ok(L.length >= 6, b); assert.equal(new Set(L.map(j => j[0])).size, L.length); assert.ok(L.every(j => j[1] && j[2])); }
 });
+test('the frame goes round what is drawn: a dial with its name is less than its place', () => {
+  const near_ = (a, b) => a.forEach((v, i) => near(v, b[i]));
+  near_(E.drawn({ t: 'mod' }, [10, 20, 100, 80]), [10, 20, 100, 80]);
+  near_(E.drawn({ t: 'dial' }, [0, 0, 100, 200], 1), [0, 40, 100, 124]);
+  near_(E.drawn({ t: 'dial' }, [0, 0, 200, 100], 0), [50, 0, 100, 100]);
+  near_(E.drawn({ t: 'ball' }, [0, 0, 200, 100], 0), [50, 0, 100, 100]);
+  for (const t of ['dial', 'stick', 'cross', 'ring', 'ball']) for (const at of [[0, 0, 90, 200], [0, 0, 200, 110], [5, 5, 120, 120]]) for (const named of [0, 1]) { const d = E.drawn({ t }, at, named); assert.ok(d[0] >= at[0] - .01 && d[1] >= at[1] - .01 && d[0] + d[2] <= at[0] + at[2] + .01 && d[1] + d[3] <= at[1] + at[3] + 4.01, t + at + named + ' ' + d); }
+});
+test('the magnet lines up with what is drawn, not with the empty place round it', () => {
+  const Z = lay([{ t: 'dial', x: 0, y: 0, w: 200 / W, h: 100 / H, s: [] }, { t: 'btn', x: .5, y: .5, w: 60 / W, h: 40 / H, s: [] }]);
+  const [x] = E.guide(Z, 1, { x: 153 / W, y: .6, w: 60 / W, h: 40 / H }, false, W, H);
+  near(x[0], -3); near(x[1], 150);
+});
+test('clicks say in words what they do', () => {
+  const o = { t: 'dial' }, c = () => E.tunes(o, 'outline', 100, 100, 15).find(t => t[0] === 'Clicks');
+  assert.equal(c()[1], 'Turns freely'); c()[3](4); assert.equal(c()[1], 'Every 15\u00b0'); c()[3](0); assert.equal(c()[1], 'Turns freely');
+});

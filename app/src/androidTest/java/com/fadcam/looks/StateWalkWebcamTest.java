@@ -81,6 +81,19 @@ public final class StateWalkWebcamTest {
         if (Math.abs(off) > 100) throw new AssertionError(what + ": the webcam is " + off + " ms off the film");
     }
 
+    /** The preview at this moment; the webcam's decoder may still be at work, so without one it is looked at again for eight seconds: slow is not wrong. */
+    private Bitmap shown(String name, long at) throws Exception {
+        Bitmap b = h.preview(at, name);
+        for (int i = 0; i < 4; i++) {
+            int w = b.getWidth(), high = b.getHeight();
+            if (StateWalkFilmHand.read(Bitmap.createBitmap(b, Math.round(w * (0.5f - SIZE / 2)), Math.round(high * (DOWN - SIZE / 2)), Math.round(w * SIZE), Math.round(high * SIZE) - 1)).film == 'A') break;
+            h.look.info(name + " at " + at + " ms: no webcam yet");
+            Look.sleep(2000);
+            b = h.preview(at, name + "-later-" + (i + 1));
+        }
+        return b;
+    }
+
     private static long before(long ms) {
         long gone = 0;
         for (long[] c : CUTS) if (c[1] <= ms) gone += c[1] - c[0];
@@ -139,7 +152,7 @@ public final class StateWalkWebcamTest {
             h.look.step("4-one-undo", () -> {
                 h.undoTo(before);
                 if (f.timeline().getOverlayClips().size() != 1 || f.timeline().findLinkedClip(f.timeline().getClip(0)) != f.timeline().getOverlayClips().get(0)) throw new AssertionError("the webcam is not one with the film again; " + f.told());
-                inStep("undone", h.preview(MOMENTS[2], "4-undone"));
+                inStep("undone", shown("4-undone", MOMENTS[2]));
                 h.redoTo(before + 1);
             });
             Look.sleep(4000);

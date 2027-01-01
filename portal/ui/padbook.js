@@ -479,7 +479,16 @@
 
   // The words of a search as they go over: at most 400 bytes, cut between letters.
   const short = t => { let s = String(t).trim(); while (new TextEncoder().encode(s).length > 400) s = [...s].slice(0, -1).join(''); return s.trim(); };
-  const api = { short, standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
+  // Whether all that this part presses is what a ready pad of ours presses in that program: then nobody has to be asked. What Joybot,
+  // a friend or a file brings along is asked about as before.
+  const stepLists = (v, out = []) => {
+    if (Array.isArray(v)) { if (v.length && v.every(s => typeof s === 'string')) out.push(v.join('\n')); else v.forEach(q => stepLists(q, out)); }
+    else if (v && typeof v === 'object') for (const k in v) if (k !== 'say') stepLists(v[k], out);
+    return out;
+  };
+  const oursOf = {};
+  const ours = (k, p) => { if (!READY[k]) return false; const L = oursOf[k] || (oursOf[k] = new Set(stepLists(READY[k].parts))); return stepLists(p).every(l => L.has(l)); };
+  const api = { ours, short, standing, unseen, keyOf, settle, arrange, moved, MADE, print, unlaid, playsHere, BRIEF, renew, readyId, isPlain, standsFor, saveReady, installed, shelve, sideways, toPad, fromPad, toStep, fromStep, engineKeys, pageKeys, match, program, join, spot, ready, READY, NAMES, SHAPES, BOARD, SIGN, MODS, HARDWARE, hardName, hardPart, known, jobsOf, keysOf, nameOf };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PadBook = api;
 })(typeof window === 'undefined' ? globalThis : window);

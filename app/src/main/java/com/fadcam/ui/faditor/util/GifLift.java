@@ -30,7 +30,6 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.PipPlacement;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.sprite.FrameTrack;
 import com.fadcam.ui.faditor.sprite.SequenceTiming;
@@ -38,7 +37,6 @@ import com.fadcam.ui.faditor.sprite.SheetPng;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import com.fadcam.ui.faditor.sprite.SpriteSheet;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -48,11 +46,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
@@ -65,21 +59,13 @@ import cc.joycreator.lanes.OnTop;
  * it becomes a sprite of the GIF itself, and what lies under it shows through. {@link #first} makes the sprite's pictures ready behind the
  * card with Cancel, before anything is moved; {@link #onLayer} puts the sprite where the lifted clip came to lie.
  *
- * <p>A clip that has anything a sprite is not KNOWN to carry stays the film it is, with a note: {@link #carried} reads it as it would be
+ * <p>A clip that has anything a sprite is not KNOWN to carry stays the film it is, with a note: {@link GifCarried} reads it as it would be
  * saved, so whatever clips learn later is unknown here by itself.</p>
  */
 @UiThread
 public final class GifLift {
     private static final String TAG = "GifLift";
     private static final int MOST_BYTES = 64 * 1024 * 1024;
-
-    /** Carried along, or nothing to a film without sound. All else must be as it is on a new clip. */
-    private static final Set<String> CARRIED = new HashSet<>(Arrays.asList("id", "sourceUri", "gif", "inPointMs", "outPointMs", "sourceDurationMs",
-            "speedMultiplier", "overlayTransform", "name", "displayName", "objHidden", "objLocked",
-            "audioMuted", "volumeLevel", "overlayAudioEnabled", "pitchCompensation"));
-    /** Of captions that are not shown. */
-    private static final Set<String> CAPTIONS = new HashSet<>(Arrays.asList("captionStyleId", "captionCenterX", "captionCenterY", "captionSizeFraction"));
-    private static final Set<String> MOVES = new HashSet<>(Arrays.asList(KeyframeSet.X, KeyframeSet.Y, KeyframeSet.SCALE, KeyframeSet.ROTATION, KeyframeSet.OPACITY));
 
     /** What came of a GIF: its sheet, or none and perhaps a word to the person. */
     private static final class Ready {
@@ -118,7 +104,7 @@ public final class GifLift {
         drop(ready);
         ready = null;
         JsonElement was = JsonParser.parseString(storage.toCompactJson(p));
-        boolean carried = carried(p, index, was);
+        boolean carried = GifCarried.is(p, index, was, storage);
         File dir = new File(storage.projectDir(p.getId()), "assets");
         boolean[] stop = {false};
         LinearProgressIndicator bar = new LinearProgressIndicator(a);
@@ -161,66 +147,8 @@ public final class GifLift {
     private static void drop(@Nullable Ready r) { if (r != null && r.file != null) r.file.delete(); }
 
     private static boolean same(JsonElement a, JsonElement b, String clip) {
-        JsonObject then = find(a, clip), now = find(b, clip);
+        JsonObject then = GifCarried.find(a, clip), now = GifCarried.find(b, clip);
         return then != null && then.equals(now);
-    }
-
-    // ---- what a sprite can carry
-
-    private boolean carried(FaditorProject p, int index, JsonElement saved) {
-        Timeline t = p.getTimeline();
-        Clip clip = t.getClip(index);
-        for (Transition tr : t.getTransitions()) if (tr.clipIndex == index || tr.clipIndex == index - 1) return false;
-        if (named(saved, clip.getId()) > 1) return false;   // something else is tied to it
-        FaditorProject empty = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.roomFilm("plain");   // saved nowhere: only to see a new clip as it is written
-        Clip plain = new Clip(clip.getSourceUri(), clip.getSourceDurationMs());
-        empty.getTimeline().addClip(plain);
-        JsonObject is = find(saved, clip.getId()), none = find(JsonParser.parseString(storage.toCompactJson(empty)), plain.getId());
-        if (is == null || none == null) return false;
-        Set<String> keys = new HashSet<>(is.keySet());
-        keys.addAll(none.keySet());
-        for (String k : keys) {
-            if (CARRIED.contains(k) || CAPTIONS.contains(k) && !clip.isCaptionsEnabled()) continue;
-            if (is.has(k) && is.get(k).equals(none.get(k))) continue;
-            FLog.i(TAG, "a GIF stays a film on its layer: " + k);
-            return false;
-        }
-        KeyframeSet moves = clip.getOverlayTransform();
-        if (moves != null) for (KeyframeTrack m : moves.tracks()) if (!m.isEmpty() && !MOVES.contains(m.property)) return false;
-        return true;
-    }
-
-    /** The clip as it is saved. */
-    @Nullable
-    private static JsonObject find(JsonElement in, String clip) {
-        if (in.isJsonObject()) {
-            JsonObject o = in.getAsJsonObject();
-            if (o.has("sourceUri") && o.has("inPointMs") && o.has("id") && clip.equals(o.get("id").getAsString())) return o;
-            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
-                JsonObject found = find(e.getValue(), clip);
-                if (found != null) return found;
-            }
-        } else if (in.isJsonArray()) {
-            for (JsonElement e : in.getAsJsonArray()) {
-                JsonObject found = find(e, clip);
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    /** How often a clip is named in the project; what rides on it does not count, the move itself hands that to the film under it. */
-    private static int named(JsonElement in, String clip) {
-        int n = 0;
-        if (in.isJsonObject()) {
-            for (Map.Entry<String, JsonElement> e : in.getAsJsonObject().entrySet()) if (!"hostClipId".equals(e.getKey())) n += named(e.getValue(), clip);
-        } else if (in.isJsonArray()) {
-            JsonArray all = in.getAsJsonArray();
-            for (JsonElement e : all) n += named(e, clip);
-        } else if (in.isJsonPrimitive() && clip.equals(in.getAsString())) {
-            n = 1;
-        }
-        return n;
     }
 
     // ---- its pictures

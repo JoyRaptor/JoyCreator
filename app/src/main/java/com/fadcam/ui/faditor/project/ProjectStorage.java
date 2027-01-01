@@ -2934,6 +2934,10 @@ public class ProjectStorage {
             for (com.fadcam.ui.faditor.model.TextOverlayItem part : src.getTimeline().getTextOverlays()) {
                 if (part.getWikiSource() != null) stampedVersion = Math.max(stampedVersion, FaditorProject.WIKI_CARD_SCHEMA_VERSION);
             }
+            // A mask on a visualizer (see the constant): an older build would drop it without a word.
+            for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : src.getTimeline().getWaveformOverlays()) {
+                if (w.getCompositing() != null && !w.getCompositing().isEmpty()) stampedVersion = Math.max(stampedVersion, FaditorProject.MASKED_LAYER_SCHEMA_VERSION);
+            }
             json.addProperty("schemaVersion", stampedVersion);
             json.addProperty("id", src.getId());
             json.addProperty("name", src.getName());
@@ -3331,6 +3335,7 @@ public class ProjectStorage {
                     if (!"NORMAL".equals(wo.getOverlayBlendMode())) {
                         wj.addProperty("overlayBlendMode", wo.getOverlayBlendMode());
                     }
+                    if (wo.getCompositing() != null && !wo.getCompositing().isEmpty()) wj.add("compositing", wo.getCompositing().toJson());   // its mask
                     // Its keyframable VisLab values (look keys, Reactivity, Fade); absent = defaults.
                     if (!wo.getVisKeys().isDefault()) wj.add("vis", wo.getVisKeys().toJson());
                     // Look layers following other objects (R8); absent = none.
@@ -4345,6 +4350,13 @@ public class ProjectStorage {
                         // Blend against what is beneath (tolerant read, absent = NORMAL).
                         if (hasValue(wj, "overlayBlendMode")) {
                             wo.setOverlayBlendMode(wj.get("overlayBlendMode").getAsString());
+                        }
+                        if (hasValue(wj, "compositing")) {
+                            try {
+                                wo.setCompositing(com.fadcam.ui.faditor.model.CompositingSpec.fromJson(wj.getAsJsonObject("compositing")));
+                            } catch (Exception ignored) {
+                                // Tolerant: lose the mask, keep the visualizer.
+                            }
                         }
                         // G5 attach/detach (tolerant, absent = detached)
                         if (hasValue(wj, "attachedClipId")) {

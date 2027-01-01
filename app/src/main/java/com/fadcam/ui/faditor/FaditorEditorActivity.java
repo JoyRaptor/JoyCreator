@@ -37095,6 +37095,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (overlayLayer != null) overlayLayer.invalidate();
         // The layer under the film's effects draws the aids too: left alone it kept the outline after Close (12-31).
         if (overlayLayerBelow != null) overlayLayerBelow.invalidate();
+        if (waveformOverlayView != null) waveformOverlayView.invalidate();
         if (project != null) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         if (fxLivePreview != null) fxLivePreview.drawAgain();
     };
@@ -37412,7 +37413,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     wf.animatedHeightFraction(playheadMs) / 2f,
                                     -wf.animatedRotation(playheadMs),
                                     Math.max(0f, Math.min(1f, waveformOverlayView.glAlphaFor(wf.getId()))),
-                                    null, playheadMs, null,
+                                    null, playheadMs, wf.compositingAt(playheadMs, frameW, frameH),
                                     com.fadcam.ui.faditor.model.BlendModes.modeCode(wf.getOverlayBlendMode()),
                                     frameW, frameH, "viz:" + wf.getId(), still, 1f)
                                     // A Bitmap's colour is premultiplied (a VisLab glow is mostly
@@ -40612,6 +40613,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // W1-P011: its only way to move in time was the old sheet, which nothing opens any more.
         tabs.add(moveTab(getString(R.string.drawer_title_visualizer),
                 com.fadcam.ui.faditor.layers.TimedItem.ofWaveform(wf)).fitAbove(vizFloor));
+        tabs.add(maskTabOf(getString(R.string.drawer_title_visualizer), "viz:" + wf.getId(), wf.getCompositing(), wf::setCompositing, wf::timelinePose).fitAbove(vizFloor));
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         final Runnable afterToggle = () -> { refreshVizAfterMenuWrite(); scheduleAutoSave(); };
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
@@ -40623,6 +40625,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VISUALIZER);
         drawer.show(tabs, toggles, false);
+        drawer.setAlsoOnClose(endOf(compSession));   // the mask of one visit is one Undo step
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.VISUALISER, wf.getId(), wf);
         offerItemRename(drawer, wf.getName(), wf::setName);
     }
@@ -46837,11 +46840,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @NonNull
     private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab overlayMaskTab(
             @NonNull String name, @NonNull final com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        return maskTabOf(name, o.getId(), o.getCompositing(), o::setCompositing, o::timelinePose);
+    }
+
+    /** The Mask tab of anything that stores a mask. {@code drawnAs}: the name its picture has in the preview's GPU chain. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab maskTabOf(@NonNull String name, @NonNull String drawnAs,
+            @Nullable com.fadcam.ui.faditor.model.CompositingSpec has,
+            @NonNull java.util.function.Consumer<com.fadcam.ui.faditor.model.CompositingSpec> keep,
+            @NonNull com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource pose) {
         commitPendingCompUndo();
-        final com.fadcam.ui.faditor.model.CompositingSpec spec = o.getCompositing() != null
-                ? o.getCompositing() : new com.fadcam.ui.faditor.model.CompositingSpec();
+        final com.fadcam.ui.faditor.model.CompositingSpec spec = has != null ? has : new com.fadcam.ui.faditor.model.CompositingSpec();
         final Runnable apply = () -> {
-            o.setCompositing(spec.isEmpty() ? null : spec);
+            keep.accept(spec.isEmpty() ? null : spec);
             refreshAfterMarqueeBatchDelete();
             if (overlayLayer != null) overlayLayer.invalidate();   // the cut is made as the layer draws its children
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
@@ -46851,8 +46862,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 name, getString(R.string.faditor_mask_title), R.drawable.ic_pip_mask_24,
                 ctx -> com.fadcam.ui.faditor.tools.MaskAids.own(com.fadcam.ui.faditor.tools.PipDrawerTabs.maskTab(
-                        ctx, (com.fadcam.ui.faditor.tools.PipDrawerTabs.LinkSource) o::timelinePose,
-                        spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), o.getId()));
+                        ctx, pose, spec, apply, () -> Math.max(0, lastPlayheadAbsoluteMs)), drawnAs));
     }
 
     /** The text drawer's Transform tab: the shared rows, with one undo step per drag. */

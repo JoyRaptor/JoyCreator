@@ -3889,7 +3889,7 @@ public class ExportManager {
                 androidx.media3.common.util.GlUtil.MAX_BITMAP_DECODING_SIZE);
         return new androidx.media3.transformer.DefaultAssetLoaderFactory(
                 context, decoderFactory, androidx.media3.common.util.Clock.DEFAULT,
-                com.fadcam.ui.faditor.audio.CleanSoundSource.create(context), bitmapLoader);
+                com.fadcam.ui.faditor.audio.CleanSoundSource.forExport(context), bitmapLoader);
     }
 
     /** Media3's own gap marker (EditedMediaItem.GAP_MEDIA_ID, package-private there). */
@@ -5193,7 +5193,7 @@ public class ExportManager {
         String copy = plays == null ? null : com.fadcam.ui.faditor.audio.CleanSoundSource.markOf(plays);
         if (ix == null) PieceSpan.addTo(aps, speed, 1f, outMs - inMs);
         else if (copy != null && new File(copy).isFile()) PieceSpan.addTo(aps, speed, ClockFit.of(ix.pts, ix.sampleRate, inMs, outMs), outMs - inMs);
-        else PieceSpan.addTo(aps, speed, ix.pts, ix.sampleRate, ix.holes(), inMs, outMs);
+        else PieceSpan.addTo(aps, speed, ix.right(), ix.sampleRate, ix.rightHoles(), inMs, outMs);
     }
 
     /** Frame timestamps of a source's AAC track, read once from the file's index; null when it has none that can be used. */

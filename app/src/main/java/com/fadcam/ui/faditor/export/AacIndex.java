@@ -27,10 +27,35 @@ public final class AacIndex {
     final int sampleRate;
     /** Where sound is missing; reckoned at the first asking, from the times alone. */
     @Nullable private SoundHoles holes;
+    /** The sound is stamped in bunches ({@link SoundStamps}): the file's times and the right ones. The export alone goes by these so far. */
+    @Nullable final BunchReader.Times bunch;
+    @Nullable private SoundHoles rightHoles;
 
-    private AacIndex(long[] pts, int sampleRate) {
+    private AacIndex(long[] pts, int sampleRate) { this(pts, sampleRate, null); }
+
+    private AacIndex(long[] pts, int sampleRate, @Nullable BunchReader.Times bunch) {
         this.pts = pts;
         this.sampleRate = sampleRate;
+        this.bunch = bunch;
+    }
+
+    /** When each piece is heard: {@link #pts}, but for a bunched file. */
+    @NonNull
+    long[] right() { return bunch == null ? pts : bunch.right; }
+
+    /** {@link #holes} by {@link #right}. */
+    @NonNull
+    synchronized SoundHoles rightHoles() {
+        if (bunch == null) return holes();
+        if (rightHoles == null) rightHoles = SoundHoles.in(bunch.right, sampleRate);
+        return rightHoles;
+    }
+
+    /** What {@link #of} found for this file, or null. Never reads. */
+    @Nullable
+    static AacIndex known(@NonNull Uri uri) {
+        AacIndex ix = READ.get(uri.toString());
+        return ix == NONE ? null : ix;
     }
 
     @NonNull
@@ -96,7 +121,8 @@ public final class AacIndex {
                 if (n >= 2 && rate > 0) {
                     pts = Arrays.copyOf(pts, n);
                     Arrays.sort(pts);
-                    result = new AacIndex(pts, rate);
+                    result = new AacIndex(pts, rate, bunch(ex, i, pts, rate));
+                    if (result.bunch != null) trace.accept("AUDIO_CLOCK " + uri.getLastPathSegment() + ": stamped in bunches, a piece up to " + result.bunch.most / 1000 + " ms before it is heard");
                     double heldS = n * 1024.0 / rate, spanS = (pts[n - 1] - pts[0]) / 1e6 + 1024.0 / rate;
                     trace.accept(String.format(Locale.US, "AUDIO_CLOCK %s: %d frames = %.3f s of sound over %.3f s of timestamps (%+.4f%%), read in %d ms",
                             uri.getLastPathSegment(), n, heldS, spanS, (heldS / spanS - 1) * 100, System.currentTimeMillis() - t0));
@@ -110,5 +136,22 @@ public final class AacIndex {
         }
         READ.put(key, result);
         return result == NONE ? null : result;
+    }
+
+    @Nullable
+    private static BunchReader.Times bunch(MediaExtractor ex, int track, long[] pts, int rate) {
+        long[] right = SoundStamps.right(pts, rate);
+        if (right == pts) return null;
+        // The sample table does not say when the sound begins later than the picture; Android's reader does.
+        ex.selectTrack(track);
+        ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
+        long first = ex.getSampleTime(), late = first < 0 ? 0 : first - pts[0];
+        if (late == 0) return new BunchReader.Times(pts, right);
+        long[] file = pts.clone();
+        for (int k = 0; k < file.length; k++) {
+            file[k] += late;
+            right[k] += late;
+        }
+        return new BunchReader.Times(file, right);
     }
 }

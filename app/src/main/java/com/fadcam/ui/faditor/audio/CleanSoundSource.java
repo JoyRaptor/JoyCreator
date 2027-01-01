@@ -16,6 +16,7 @@ import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy;
 import androidx.media3.extractor.DefaultExtractorsFactory;
 
+import com.fadcam.ui.faditor.export.BunchReader;
 import com.fadcam.ui.faditor.model.Clip;
 
 import java.io.File;
@@ -40,6 +41,8 @@ public final class CleanSoundSource implements MediaSource.Factory {
     public static final String EXTRA = "jc.cleanSound";
 
     @NonNull private final MediaSource.Factory base;
+    /** The export's: a film whose sound is stamped in bunches gets a reader that hands it on in time. */
+    @Nullable private Context bunches;
 
     public CleanSoundSource(@NonNull MediaSource.Factory base) {
         this.base = base;
@@ -59,6 +62,21 @@ public final class CleanSoundSource implements MediaSource.Factory {
     @NonNull
     public static CleanSoundSource create(@NonNull Context context) {
         return new CleanSoundSource(new DefaultMediaSourceFactory(context, exactExtractors()));
+    }
+
+    /** {@link #create} for the export, where a cut in a film stamped in bunches must not throw a bunch away ({@link BunchReader}). */
+    @NonNull
+    public static CleanSoundSource forExport(@NonNull Context context) {
+        CleanSoundSource s = create(context);
+        s.bunches = context;
+        return s;
+    }
+
+    @NonNull
+    private MediaSource own(@NonNull MediaItem item) {
+        MediaSource.Factory f = bunches == null || item.localConfiguration == null ? null
+                : BunchReader.sources(bunches, item.localConfiguration.uri, exactExtractors());
+        return (f == null ? base : f).createMediaSource(item);
     }
 
     /** Mark {@code b} with {@code clip}'s clean copy when it has one that is On; a no-op otherwise. */
@@ -108,9 +126,9 @@ public final class CleanSoundSource implements MediaSource.Factory {
     @Override
     public MediaSource createMediaSource(@NonNull MediaItem item) {
         String path = markOf(item);
-        if (path == null) return base.createMediaSource(item);
+        if (path == null) return own(item);
         MediaItem plain = item.buildUpon().setRequestMetadata(MediaItem.RequestMetadata.EMPTY).build();
-        if (!new File(path).isFile()) return base.createMediaSource(plain);
+        if (!new File(path).isFile()) return own(plain);
         MediaSource picture = new FilteringMediaSource(base.createMediaSource(plain), C.TRACK_TYPE_VIDEO);
         MediaSource sound = new FilteringMediaSource(base.createMediaSource(soundItem(item, path)), C.TRACK_TYPE_AUDIO);
         return new MergingMediaSource(picture, sound);

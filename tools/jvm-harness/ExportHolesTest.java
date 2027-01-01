@@ -30,6 +30,8 @@ public final class ExportHolesTest {
     static final int PIECE = 1024;
     static final String APP = "com.fadcam.ui.faditor.export.";
     static int RATE = 48000, LENGTH = 60;
+    /** A click every so many seconds. */
+    static int EVERY = 1;
     static final double MAY = 25;   // ms, about a piece
     static int pass, fail;
 
@@ -79,7 +81,7 @@ public final class ExportHolesTest {
     /** The true sound: a quiet hum, and at every whole second by the clock 20 ms of 3 kHz. */
     static short sample(long n, Source s) {
         double t = n / (double) s.rate / (1 + s.fast), in = t - Math.floor(t);
-        double x = 0.02 * Math.sin(2 * Math.PI * 200 * t) + (t >= 0.5 && in < 0.02 ? 0.5 * Math.sin(2 * Math.PI * 3000 * in) : 0);
+        double x = 0.02 * Math.sin(2 * Math.PI * 200 * t) + (t >= 0.5 && in < 0.02 && Math.round(Math.floor(t)) % EVERY == 0 ? 0.5 * Math.sin(2 * Math.PI * 3000 * in) : 0);
         return (short) Math.round(32767 * x);
     }
 

@@ -11,6 +11,7 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView;
 import com.fadcam.ui.faditor.gif.GifEncoder;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -28,7 +29,7 @@ import java.util.List;
 /**
  * STATE walk, a moving GIF lifted from the film's track to a layer (STU-giflift): a square that is red, green and yellow for 400 ms each,
  * and nothing round it. On the layer the film under it shows round the square, paused, in the finished film and after the project is
- * opened again; the square is as large as on the track and where it was, and one Undo puts the GIF back on the track.
+ * opened again. It stands where every lifted clip stands, small at the top right, and one Undo puts the GIF back on the track.
  */
 @RunWith(AndroidJUnit4.class)
 public final class StateWalkGifLiftTest {
@@ -70,8 +71,15 @@ public final class StateWalkGifLiftTest {
         return a != null && b != null && Math.abs(a.left - b.left) < 9 && Math.abs(a.top - b.top) < 9 && Math.abs(a.right - b.right) < 9 && Math.abs(a.bottom - b.bottom) < 9;
     }
 
-    /** The square as it was on the track, and round it the film as it is without the GIF. */
-    private void due(String when, Bitmap seen, int n, RectF was, Bitmap bare) {
+    /** Where the square is once its clip was lifted: the clip gets the place and the size of a picture in the picture. */
+    private static RectF lifted() {
+        float x = OverlayVideoPreviewView.DEFAULT_X * W, y = OverlayVideoPreviewView.DEFAULT_Y * H, w = OverlayVideoPreviewView.DEFAULT_SCALE * W / 6, high = OverlayVideoPreviewView.DEFAULT_SCALE * H / 6;
+        return new RectF(x - w, y - high, x + w, y + high);
+    }
+
+    /** The square where it is due, and round it the film as it is without the GIF. */
+    private void due(String when, Bitmap seen, int n, Bitmap bare) {
+        RectF was = lifted();
         RectF is = square(seen, COLOURS[n]);
         int all = 0, other = 0;
         for (int y = 0; y < H; y += 2) for (int x = 0; x < W; x += 2) {
@@ -80,8 +88,8 @@ public final class StateWalkGifLiftTest {
             if (apart(seen.getPixel(x, y), bare.getPixel(x, y)) > 90) other++;
         }
         double share = other / (double) all;
-        h.look.info(when + ": the square " + is + ", on the track " + was + "; round it " + Math.round(share * 1000) / 10.0 + "% is not the film");
-        if (!near(is, was)) throw new AssertionError(when + " the square is " + is + ", on the track it was " + was);
+        h.look.info(when + ": the square " + is + ", due " + was + "; round it " + Math.round(share * 1000) / 10.0 + "% is not the film");
+        if (!near(is, was)) throw new AssertionError(when + " the square is " + is + ", due " + was);
         if (share > 0.03) throw new AssertionError(when + " the film does not show round the square: " + Math.round(share * 100) + "% is something else");
     }
 
@@ -175,7 +183,7 @@ public final class StateWalkGifLiftTest {
             Bitmap[] seen = h.previews("lifted", at);
             for (int i = 0; i < at.length; i++) {
                 int k = i;
-                h.look.step("paused-" + AT[i], () -> due("paused at " + AT[k], seen[k], k % 3, was[k % 3], bare[k]));
+                h.look.step("paused-" + AT[i], () -> due("paused at " + AT[k], seen[k], k % 3, bare[k]));
             }
             h.look.step("one-undo", () -> {
                 h.letGo();
@@ -185,14 +193,14 @@ public final class StateWalkGifLiftTest {
                 if (!near(square(h.preview(AT[0], "undone"), COLOURS[0]), was[0])) throw new AssertionError("after Undo the GIF is not as it was");
                 h.redoTo(steps + 1);
                 Look.sleep(1500);
-                due("done again", h.preview(at[1], "redone"), 1, was[1], bare[1]);
+                due("done again", h.preview(at[1], "redone"), 1, bare[1]);
             });
             h.look.step("finished-film", () -> {
                 h.filmIsThePreview(h.export(), "lifted", at, seen);
             });
             h.look.step("opened-again", () -> {
                 h.leaveAndReopen();
-                for (int i = 0; i < 2; i++) due("opened again at " + AT[i], h.preview(at[i], "again"), i, was[i], bare[i]);
+                for (int i = 0; i < 2; i++) due("opened again at " + AT[i], h.preview(at[i], "again"), i, bare[i]);
             });
             h.end();
         } finally { gif.delete(); }

@@ -4536,6 +4536,9 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="button_state_tint_title">Teinte du bouton flottant pendant l\'enregistrement</string>
     <string name="record_no_room_to_start">Il n\'y a pas assez de place sur ce téléphone pour enregistrer. Libère de la place et réessaie.</string>
     <string name="record_stopped_low_space">Le téléphone est presque plein, l\'enregistrement s\'est donc arrêté. Tout ce qui a été enregistré jusque-là est sauvegardé.</string>
+    <string name="record_saving">Sauvegarde de ton enregistrement</string>
+    <string name="record_next_waits">Le prochain enregistrement commence dès que celui-ci est sauvegardé.</string>
+    <string name="record_next_dark">Pas d\'enregistrement. L\'écran s\'est éteint pendant la sauvegarde de ton dernier enregistrement.</string>
     <string name="record_stopped_write_problem">L\'enregistrement n\'a plus pu être sauvegardé, il s\'est donc arrêté. Tout ce qui a été enregistré jusque-là est conservé.</string>
     <string name="faditor_m12_select_clip_first">Sélectionne d\'abord un clip sur la piste principale</string>
     <string name="faditor_m12_select_object_first">Sélectionne d\'abord un objet sur un calque</string>

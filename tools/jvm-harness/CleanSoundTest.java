@@ -86,6 +86,10 @@ public class CleanSoundTest extends WorkLossStorageTest {
         CleanUpTarget st = CleanUpTarget.of(ac);
         // 12-22: up to 5 s past each edge, so an edge moved a little later still has clean sound under it (CleanSpan)
         check(st != null && st.bakeStartMs() == 0 && st.bakeEndMs() == 8000, "a sound clip's copy covers its trim and a little past it, never past the recording");
+        for (String n : new String[]{"voice_all-5000-9000-0123456789abcdef.m4a", "intime-voice_all-5000-9000-0123456789abcdef.m4a", "unlevelled-intime-voice_all-5000-9000-0123456789abcdef.m4a"}) {
+            com.fadcam.ui.faditor.audio.CleanSpan span = com.fadcam.ui.faditor.audio.CleanSpan.of("/p/audio_baked/" + n);
+            check(span != null && "voice_all".equals(span.chain) && span.startMs == 5000 && span.endMs == 9000, "the name says what the copy holds: " + n);
+        }
         check(st != null && st.playsFromMs() == 1000 && st.playsToMs() == 5000, "its preview is still taken from what it plays");
         AudioClip mid = new AudioClip(android.net.Uri.parse("file:///sdcard/Music/v.m4a"), 60_000L);
         mid.setInPointMs(20_000);

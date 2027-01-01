@@ -16,10 +16,13 @@ import java.nio.ByteBuffer;
  * the sample too. Both or neither: with only this one, a clip split in two would skip a little at the split.</p>
  */
 final class SpanEnd extends BaseAudioProcessor {
-    private final long spanUs;
+    private long spanUs;
     private long left;
 
     SpanEnd(long spanUs) { this.spanUs = spanUs; }
+
+    /** The piece begins {@code us} after its place does. */
+    void later(long us) { spanUs = Math.max(0, spanUs - us); }
 
     @NonNull
     @Override protected AudioFormat onConfigure(@NonNull AudioFormat f) { return f; }

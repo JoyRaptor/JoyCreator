@@ -166,6 +166,7 @@ public final class JoyDialog extends AlertDialog {
             w.setGravity(Gravity.FILL);
             WindowCompat.setDecorFitsSystemWindows(w, false);
             com.fadcam.ui.window.DarkBars.clear(w);
+            com.fadcam.ui.window.SameBars.asUnder(w, c);
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             w.setDimAmount(blur ? 0.55f : 0.74f);
             if (blur && Build.VERSION.SDK_INT >= 31) {

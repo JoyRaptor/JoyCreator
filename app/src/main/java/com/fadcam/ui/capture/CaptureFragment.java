@@ -818,7 +818,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             return;
         }
         if (camera.closing || camera.filmLeft) {
-            JoyToast.warn(c, camera.filmLeft ? R.string.capture_ui_still_saving : R.string.camera_resources_cooldown, Toast.LENGTH_LONG).show();
+            JoyToast.warn(c, camera.filmLeft ? camera.leftWords() : R.string.camera_resources_cooldown, Toast.LENGTH_LONG).show();
             return;
         }
         photoAskedAt = 0L;                         // the take comes first
@@ -885,7 +885,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private void paintSaving() {
         boolean says = mode == Mode.CAMERA && !camera.live() && (camera.filmLeft
                 || CaptureRule.saysSaving(camera.closing, SystemClock.elapsedRealtime() - camera.closingSince));
-        saving.setText(camera.filmLeft ? R.string.capture_ui_still_saving : R.string.capture_ui_saving);
+        saving.setText(camera.filmLeft ? camera.leftWords() : R.string.capture_ui_saving);
         saving.setVisibility(says ? View.VISIBLE : View.GONE);
     }
 

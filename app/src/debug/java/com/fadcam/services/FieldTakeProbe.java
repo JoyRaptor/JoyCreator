@@ -97,7 +97,7 @@ public final class FieldTakeProbe {
             case "cam-on": ContextCompat.startForegroundService(app, camera(app, Constants.INTENT_ACTION_START_RECORDING)); return;
             case "cam-off":
                 if (in.hasExtra("closes_ms")) {     // a phone that is slow to close the film; only until the app is ended
-                    OldCameraWork.closesSlowlyForTest = in.getIntExtra("closes_ms", 0);
+                    com.fadcam.opengl.EngineWait.closesLateForTestMs = in.getIntExtra("closes_ms", 0);
                     say(String.format(Locale.US, "stopped when %.1f s were counted", (SystemClock.elapsedRealtime()
                             - p.getLong(Constants.PREF_RECORDING_START_TIME, SystemClock.elapsedRealtime())) / 1000.0));
                 }

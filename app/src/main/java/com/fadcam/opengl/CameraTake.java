@@ -398,6 +398,7 @@ public final class CameraTake implements CameraFilm {
             if (pictures != null) pictures.finish(lastAt >= 0);
             if (s != null) s.finish();
             if (route != null) route.giveBack();
+            EngineWait.closing();
             if (f != null) f.end();
 
             if (d != null) d.free(pictures);

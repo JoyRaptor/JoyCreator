@@ -110,6 +110,9 @@ public interface ScreenFilm {
     /** Waits until the film is whole and in its file. */
     void stopRecording();
 
+    /** Android wants the recorder gone: the end of the film may not be waited for as long as usual. It does not wait. */
+    default void hurry() { }
+
     /** Lets go of everything, also of a take that never began. */
     void release();
 

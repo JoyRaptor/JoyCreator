@@ -148,8 +148,10 @@ public final class SoundWalkHolesTest {
             n++;
         }
         x.release();
-        w.check(n == m.us.size() && off < 1000, String.format(Locale.US, "%s: the file holds %d pieces, %.1f s missing, the longest step from one to the next %d ms; times as given to %d us",
-                name, n, m.missing, most / 1000, off));
+        String s = String.format(Locale.US, "%s: the file holds %d pieces, %.1f s missing, the longest step from one to the next %d ms; times as given to %d us",
+                name, n, m.missing, most / 1000, off);
+        if (lost.at(0)) w.say("MEASURED  " + s);      // a late start: what Android's reader makes of it is the question (STU-latesound)
+        else w.check(n == m.us.size() && off < 1000, s);
         return m;
     }
 
@@ -184,6 +186,19 @@ public final class SoundWalkHolesTest {
         MediaFormat f = sound(pieces);
         double block = n * (double) PIECE / RATE;
         return film(w, n + " at once with holes", new File(w.app.getFilesDir(), "TEST_holes_silent.mp4"), f, pieces, n, t -> ((long) (t / block + 0.01)) % 9 == 4);
+    }
+
+    /** STU-latesound: written by Android's own muxer: a whole sound, one that begins 0.34 s late, and the same with holes. */
+    static List<Made> late(SoundWalkRig w) throws Exception {
+        File silent = new File(w.app.getFilesDir(), "TEST_holes_silent.mp4");
+        StateWalkFilmMaker.make(silent, FPS, SECONDS * FPS, false, i -> i >= FPS && i % FPS < FPS / 5 ? 220 : 0);
+        List<byte[]> pieces = new ArrayList<>();
+        MediaFormat f = sound(pieces);
+        List<Made> l = new ArrayList<>();
+        l.add(film(w, "in time", silent, f, pieces, 1, t -> false));
+        l.add(film(w, "0.34 s late", silent, f, pieces, 1, t -> t < 0.34));
+        l.add(film(w, "0.34 s late with holes", silent, f, pieces, 1, t -> t < 0.34 || t > 2 && t % 2 >= 0.3 && t % 2 < 0.47));
+        return l;
     }
 
     /** Each click by its pitch: second -> sample it begins at. */

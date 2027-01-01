@@ -6874,6 +6874,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         resolvableCache.clear();
         unreadableSources.clear();   // a file put back in place is read again
         Timeline tl = project.getTimeline();
+        final java.util.List<Clip> had = new java.util.ArrayList<>(tl.getClips());
         int sameFile = 0;
 
         if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
@@ -6969,6 +6970,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
         syncTimelineOverlays();
+        refreshTotalTimeDisplay();   // the file found may be shorter, a sound or a small film past the film's end too
+        if (editorTimeline.getPlayheadPositionMs() > totalEffectiveMs()) restAtFilmsEnd();
+        // Once, whatever was replaced: a layer's film or a sound can take clips of the film along. When it took none, the film plays on.
+        // Compared by the object: Clip has no equals of its own.
+        if (!had.equals(tl.getClips())) playerAnew();
 
         // Continue relinking if more are missing
         if (countMissingMedia() > 0 && relinkCatalogSheet != null) {
@@ -6996,16 +7002,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.util.GifRelink.note(tl, film, kept);
             relinkSameFile(was, kept, name, 0, true);   // no clip has the lost file any more: the picture layers
             if (relinkCatalogSheet != null) relinkCatalogSheet.setEntries(buildMediaCatalog());
-            int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
-            if (at >= 0) {   // the player still held the stand-ins of the lost pieces; the playhead and what is selected stay
-                boolean none = selectedClipIndex < 0;
-                commitClipSpeedToGaplessEngine(tl.getClip(at));
-                if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
-                if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
-            }
             syncTimelineOverlays();
             saveProjectNow();
         }, null);
+    }
+
+    /** A file was replaced, and the player still holds the stand-ins of the lost clips (STU-relinkplays). The playhead and what is selected stay. */
+    private void playerAnew() {
+        Timeline tl = project.getTimeline();
+        int at = PreviewClock.clipAt(tl, editorTimeline.getPlayheadPositionMs());
+        if (at < 0) return;
+        boolean none = selectedClipIndex < 0;
+        commitClipSpeedToGaplessEngine(tl.getClip(at));
+        if (none) selectSegment(-1);   // the player, put on this clip anew, selects it
+        if (isSourceResolvable(tl.getClip(at).getSourceUri())) hideMissingOverlay();
     }
 
     /** The relinked piece plays the part of the new file it played of the old one ({@code SiblingRelink.trim}). */

@@ -106,6 +106,21 @@ public class CleanSoundTest extends WorkLossStorageTest {
         st.apply(copy, "Fix audio");
         check(ac.getSourceUri().getPath() != null && new File(ac.getSourceUri().getPath()).getAbsoluteFile().equals(copy.getAbsoluteFile()) && "file:///sdcard/Music/v.m4a".equals(ac.getBakedFromUri()),
                 "a sound clip still swaps its source to the copy");
+        // "Put it right" (STU-cleanholes): another file, nothing else, and Undo gives the first back
+        File inTime = new File(root, "audio_baked/intime-denoise-0-10000-abc.m4a");
+        for (CleanUpTarget c : new CleanUpTarget[]{t, st}) {
+            if (c == t) c.setOn(true);
+            Object was = c.snapshot();
+            String kind = c.kind(), orig = c.original().toString();
+            check(copy.getAbsolutePath().equals(c.copy()), "it says which copy plays: " + c.copy());
+            c.replaceCopy(inTime);
+            check(inTime.getAbsolutePath().equals(c.copy()) && c.isOn() && kind.equals(c.kind()) && orig.equals(c.original().toString()), "put right: the other file plays, still from " + orig + " by " + kind);
+            c.restore(was);
+            check(copy.getAbsolutePath().equals(c.copy()) && c.isOn(), "Undo: the first one plays again");
+            c.setOn(false);
+            check(c.copy() == null, "Off: no copy plays");
+            c.setOn(true);
+        }
         check(st.setOn(false) && ac.getSourceUri().toString().equals("file:///sdcard/Music/v.m4a"), "a sound clip's Off still plays the original");
 
         // A picture clip has no sound to clean

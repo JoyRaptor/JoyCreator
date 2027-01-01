@@ -163,7 +163,7 @@ public final class StateWalkPipHoldsTest {
                             at[0] = SystemClock.uptimeMillis();
                             h.a.findViewById(com.fadcam.R.id.btn_play_pause).performClick();
                             pressed[0] = true;
-                        } else if (SystemClock.uptimeMillis() < until) on.postAtFrontOfQueue(this);
+                        } else if (SystemClock.uptimeMillis() < until) on.post(this);
                     }
                 });
                 while (!pressed[0] && SystemClock.uptimeMillis() < until) Look.sleep(20);
@@ -333,6 +333,8 @@ public final class StateWalkPipHoldsTest {
                 FaditorProject p = StateWalkShapeHand.films("holds under " + n, "A4000 B3500");
                 String[] lanes = {"first", "second", "third"};
                 for (int i = 0; i < n; i++) StateWalkPipWaitsTest.small(p, i == 1 ? 'B' : 'A', lanes[i], 0.2f + 0.3f * i, FROM, TO, 1);
+                // One that never comes in this time: without any the small films have no clock to look at.
+                if (n == 0) StateWalkPipWaitsTest.small(p, 'A', lanes[0], 0.5f, 6500, 7000, 1);
                 int[][] is = new int[2][];
                 long[] at = new long[2];
                 Watch w = StateWalkPipWaitsTest.play(h, p, 9000, x -> {

@@ -55,6 +55,9 @@ public class VoiceRenderCacheTest {
         last = FFmpegKitConfig.decodes;
         render(unknown,0,16000);
         check(FFmpegKitConfig.decodes > last, "unknown revision must be analyzed again");
+        boolean right = inTime(new File("whole.mp4"), 0, 20000) & inTime(new File("whole.mp4"), 10300, 39700)
+                & inTime(new File("holed.mp4"), 0, 20000) & inTime(new File("holed.mp4"), 10300, 39700);
+        check(right, "the cleaned voice runs away from its film");
         if (noisy.isFile()) {
             File clean = render(noisy,0,8000);
             check(clean != null && clean.isFile(), "rain should produce processed audio");
@@ -85,6 +88,29 @@ public class VoiceRenderCacheTest {
             check(work.length == 0 && baked.list().length == bakedBefore, "low storage left files behind");
             System.out.println("low storage (8 MB free): refused before work, nothing left behind");
         }
+    }
+
+    /** STU-holesread: each click of the film in the cleaned copy, where the film has it. */
+    static boolean inTime(File film, long start, long end) throws Exception {
+        File made = render(film, start, end);
+        check(made != null && made.equals(render(film, start, end)), film + " should be cleaned, once");
+        float[] x = decode(made);
+        int last = -48000, n = 0;
+        double first = Double.NaN, off = 0, worst = 0;
+        for (int i = 0; i < x.length; i++) {
+            if (Math.abs(x[i]) < 0.08) continue;
+            if (i - last > 4800) {
+                double ms = i / 48.0;
+                long want = (start + 999) / 1000 + n + (start == 0 ? 1 : 0);
+                off = ms - 1000 * want;
+                if (n++ == 0) first = off;
+                if (Math.abs(off) > Math.abs(worst)) worst = off;
+            }
+            last = i;
+        }
+        boolean ok = Math.abs(worst) <= 30;
+        System.out.printf(java.util.Locale.US, "%s %s, %d-%d ms cleaned: %d clicks, off by %.1f ms at its start, %.1f at its end%n", ok ? "PASS" : "FAIL", film, start, end, n, first, off);
+        return ok;
     }
 
     static float[] decode(File f) throws Exception {

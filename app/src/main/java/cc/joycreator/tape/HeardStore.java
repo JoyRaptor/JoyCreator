@@ -23,7 +23,7 @@ import java.util.Arrays;
  * again. In the cache folder: they can all be made anew, and the phone may take them. Never more than {@link #ALL} together.
  */
 final class HeardStore {
-    private static final int EACH = 3, FORMAT = 1;
+    private static final int EACH = 3, FORMAT = 2;      // 2: holes in a film's sound are kept
     private static final long ALL = 96L << 20;
     private final File dir;
 

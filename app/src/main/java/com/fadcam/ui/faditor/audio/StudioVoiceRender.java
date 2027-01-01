@@ -14,6 +14,8 @@ import com.arthenica.ffmpegkit.FFprobeKit;
 import com.arthenica.ffmpegkit.MediaInformation;
 import com.arthenica.ffmpegkit.ReturnCode;
 import com.arthenica.ffmpegkit.StreamInformation;
+import com.fadcam.ui.faditor.export.AacIndex;
+import com.fadcam.ui.faditor.export.SoundHoles;
 import com.fadcam.FLog;
 
 import java.io.*;
@@ -60,8 +62,11 @@ public final class StudioVoiceRender {
         cancel.throwIfCanceled();
         if (start < 0 || end <= start) throw new IOException("Invalid audio range");
         String revision = identity(app, source);
+        // FFmpeg would lay the sound of a film with holes end to end, and the cleaned voice ran ahead of its picture (STU-holesread)
+        SoundHoles holes = AacIndex.holes(app, source);
+        if (holes != null && holes.of(Math.max(0, start - 250), end).none()) holes = null;
         String key = VERSION + "|" + MODEL_HASH + "|" + source + "|"
-                + (revision != null ? revision : UUID.randomUUID()) + "|" + start + "|" + end;
+                + (revision != null ? revision : UUID.randomUUID()) + "|" + start + "|" + end + (holes == null ? "" : "|in time");
         String digest = hex(MessageDigest.getInstance("SHA-256")
                 .digest(key.getBytes(java.nio.charset.StandardCharsets.UTF_8))).substring(0, 32);
         File quiet = new File(app.getCacheDir(), VERSION + "-" + digest + ".quiet");
@@ -122,9 +127,10 @@ public final class StudioVoiceRender {
         File tmp = File.createTempFile("voice-render-", ".part", dir);
         try {
             String from = StudioVoiceRecipe.seconds(start - preroll);
-            run(new String[]{"-nostdin","-v","error","-y","-ss",from,"-i",input(app,source),
+            SoundHoles.Read read = holes == null || surround ? null : holes.read(start - preroll, end, 2000);      // (no recorder of ours makes 5.1)
+            run(new String[]{"-nostdin","-v","error","-y","-ss",read == null ? from : String.format(java.util.Locale.US, "%.6f", read.fromS),"-i",input(app,source),
                     "-filter_complex_threads","1","-filter_complex",
-                    StudioVoiceRecipe.prepareGraph(layout, start, end, preroll),"-map","[out]",
+                    StudioVoiceRecipe.prepareGraph(layout, start, end, preroll, read),"-map","[out]",
                     "-c:a","pcm_f32le","-f","f32le",raw.getPath()},cancel,listener,end,0,30);
             cancel.throwIfCanceled();
             StudioVoiceDenoiser.processFile(raw, cleanChannels, weights, StudioVoiceRecipe.mix(strength), cancel,

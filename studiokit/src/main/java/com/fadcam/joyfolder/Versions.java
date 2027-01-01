@@ -154,7 +154,7 @@ public final class Versions {
     }
 
     /** Versions beyond {@link #KEEP} go to Trash. */
-    static void prune(JoyFolder jf, String rel, long now) throws IOException {
+    public static void prune(JoyFolder jf, String rel, long now) throws IOException {
         List<Version> all = list(jf.fs, rel);
         for (int i = KEEP; i < all.size(); i++) jf.trash(all.get(i).rel, now);
     }
@@ -183,13 +183,14 @@ public final class Versions {
 
     /**
      * Keep a copy the app held elsewhere (JoyBrush's own versions of a drawing) as a version of {@code rel}, by the
-     * time of the work in it. Never over one that is there.
+     * time of the work in it. Never over one that is there. Returns its path.
      */
-    public static void add(JoyFolder jf, String rel, long at, InputStream in) throws IOException {
+    public static String add(JoyFolder jf, String rel, long at, InputStream in) throws IOException {
         String dir = dirFor(rel);
         jf.fs.mkdirs(dir);
-        String name = ReadableNames.stamp(at, zone) + " " + Placement.nameOf(rel);
-        jf.writeAtomicFrom(Placement.join(dir, jf.freeName(dir, name)), in);
+        String kept = Placement.join(dir, jf.freeName(dir, ReadableNames.stamp(at, zone) + " " + Placement.nameOf(rel)));
+        jf.writeAtomicFrom(kept, in);
+        return kept;
     }
 
     /** The versions folder {@code from} becomes {@code to}, joining any versions already there. False if some stayed. */

@@ -118,6 +118,15 @@ public final class SoundHoles {
             this.lead = lead;
         }
 
+        /** How many samples of silence belong behind the own samples past {@code after}, up to and with {@code to}. */
+        public long between(long after, long to) {
+            long all = 0;
+            for (int i = 0; i < at.length && at[i] <= to; i++) if (at[i] > after) all += length[i];
+            return all;
+        }
+
+        public int rate() { return rate; }
+
         public boolean none() { return at.length == 0 && lead == 0; }
 
         public long silenceMs() { return silenceUs() / 1000; }

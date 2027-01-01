@@ -367,10 +367,13 @@ public final class StateWalkTitleFramesTest {
             Frames f = w.frames().start();
             w.hold(9000);
             w.press(R.id.btn_redo);
-            Look.sleep(1000);
+            Look.sleep(700);
+            // Large, so the finger finds the words and not one of the handles around them.
+            Look.main(() -> { for (TextOverlayItem i : w.h.project().getTimeline().getTextOverlays()) if (w.id.equals(i.getId())) i.setSizeFraction(0.25f); });
+            Look.call(w.h.a, "refreshOverlayPreview");
             w.h.touchPicture(0.5f, 0.5f);
             Look.sleep(1200);
-            w.h.dragPicture(0.5f, 0.5f, 0.6f, 0.55f);
+            w.h.dragPicture(0.42f, 0.5f, 0.54f, 0.53f);
             w.until(f, 30);
             f.stop(w.h, "dragged");
             w.h.save(w.h.glance(), "dragged");

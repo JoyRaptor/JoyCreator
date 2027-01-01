@@ -26,6 +26,35 @@ public final class StateWalkFilmEndOneClipTest {
         });
     }
 
+    /** The film is loaded anew while the playhead is at its end: closed and opened again, back from behind another app, and Undo of a cut. */
+    @Test public void loadedAnew() throws Exception {
+        w.walk("walk-end-one-anew", () -> {
+            w.open("anew", "A2000", c -> { });
+            w.jumped("anew-before", 2000, 1997);
+            w.h.leaveAndReopen();
+            w.h.letGo();
+            w.h.look.info("opened again the playhead stands at " + w.e.s.head() + " of " + w.total());
+            w.jumped("anew-opened-again", 2000, 1997);
+
+            w.h.awayAndBack();
+            w.noted(() -> w.shows("anew-back-from-behind", 1997));
+            w.noted(() -> w.stands("anew-back-from-behind", 2000));
+
+            int steps = w.h.steps();
+            w.e.s.choose(0);
+            w.h.playhead(1000);
+            w.h.tool("Split");
+            if (w.e.s.clips() != 2) throw new AssertionError("Split left " + w.e.s.clips() + " clips");
+            w.h.letGo();
+            w.jumped("anew-in-two", 2000, 1997);
+            w.h.undoTo(steps);
+            if (w.e.s.clips() != 1) throw new AssertionError("Undo left " + w.e.s.clips() + " clips");
+            Look.sleep(1500);
+            w.noted(() -> w.shows("anew-undone", 1997));
+            w.noted(() -> w.stands("anew-undone", 2000));
+            w.noted(() -> w.playsAnew("anew-undone"));
+        });
+    }
     /** The trim's end is the file's: nothing after it could be shown. */
     @Test public void theWholeFile() throws Exception {
         w.walk("walk-end-one-whole", () -> {

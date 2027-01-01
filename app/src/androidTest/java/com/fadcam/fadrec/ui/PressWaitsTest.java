@@ -218,6 +218,16 @@ public final class PressWaitsTest extends LeftAndBackCase {
         notFilming("after the Stop");
     }
 
+    /** Somebody opens Capture while it waits, and Capture asks for its picture: nobody pressed Stop, so it still films. */
+    @Test public void s_captureOpenedWhileAPressWaits() throws Exception {
+        waits("Capture opened", true, null, () -> { }, () -> {
+            boolean waited = com.fadcam.services.RecordingService.takeWaits();
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+            return waited ? null : "no press waited";
+        });
+    }
+
     private static java.util.List<android.net.Uri> films(androidx.documentfile.provider.DocumentFile in) {
         java.util.List<android.net.Uri> out = new java.util.ArrayList<>();
         for (androidx.documentfile.provider.DocumentFile f : in.listFiles()) {

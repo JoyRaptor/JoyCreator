@@ -6645,7 +6645,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // Kept in a local: selectSegment(-1) sets the field to -1, so passing the field back in
                     // deselected a second time and the relinked clip was never reloaded.
                     final boolean none = selectedClipIndex < 0;
-                    final int back = Math.max(0, Math.min(selectedClipIndex,
+                    final long head = editorTimeline.getPlayheadPositionMs();   // with nothing selected: the clip under it, if any
+                    final int back = none ? head < totalEffectiveMs() ? PreviewClock.clipAt(project.getTimeline(), head) : -1
+                            : Math.max(0, Math.min(selectedClipIndex,
                             project.getTimeline().getClipCount() - 1));
                     selectSegment(-1);
                     selectSegment(back);

@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.gif.GifEncoder;
+import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
@@ -194,10 +195,22 @@ public final class StateWalkGifRelinkTest {
         } finally { found.delete(); }
     }
 
-    /** With a layer chosen, and with nothing, the playhead on the first clip and on a later one: that stays so, and nothing opens. */
+    /** With a layer chosen, and with nothing: that stays so, the playhead stays, and nothing opens. */
     @Test public void whatIsChosenStays() throws Exception {
-        for (String which : new String[]{"layer", "nothing", "nothing-later"}) {
-            boolean layer = which.equals("layer"), later = which.equals("nothing-later");
+        stays(new String[]{"layer", "nothing"}, new int[]{1000, 1000}, null);
+    }
+
+    /** With nothing chosen and the playhead inside a later clip, on the very place where two meet, at the film's very end, and past it, where only a sound runs on. */
+    @Test public void nothingChosenFurtherOn() throws Exception {
+        stays(new String[]{"nothing-later", "nothing-seam", "nothing-end", "nothing-past"},
+                new int[]{BEFORE + 600, BEFORE + PIECE, BEFORE + 3 * PIECE, BEFORE + 3 * PIECE + 1000}, new int[]{COLOURS[1], COLOURS[0], COLOURS[2], Color.BLACK});
+    }
+
+    private void stays(String[] cases, int[] at, int[] seen) throws Exception {
+        for (int n = 0; n < cases.length; n++) {
+            String which = cases[n];
+            boolean layer = which.equals("layer");
+            int stands = at[n], colour = seen == null ? 0 : seen[n];
             String group = "walk-gif-relink-" + which;
             File found = gif(group, 320, 180, 3, EACH);
             try (StateWalkMaskHand hand = new StateWalkMaskHand(group)) {
@@ -205,17 +218,27 @@ public final class StateWalkGifRelinkTest {
                 e = new StateWalkEditHand(h);
                 FaditorProject p = project(group);
                 String id = p.getTimeline().getTextOverlays().get(0).getId();
+                if (which.equals("nothing-past")) {
+                    AudioClip s = new AudioClip(StateWalkShapeHand.clip('A', 2000).getSourceUri(), 2000);
+                    s.setLabel("runs on");
+                    s.setLayerId("audio");
+                    s.setOffsetMs(BEFORE + 3 * PIECE);
+                    p.getTimeline().addAudioClip(s, false);
+                }
                 h.open(p);
                 h.letGo();
-                h.playhead(later ? BEFORE + 600 : 1000);
+                h.playhead(stands);
                 if (layer) Look.main(() -> ((com.fadcam.ui.faditor.timeline.EditorTimelineView) Look.get(h.a, "editorTimeline")).selectLayerItemById(id));
                 else Look.call(h.a, "selectSegment", -1);
                 Look.sleep(1000);
                 String chosen = h.chosen();
                 int clip = selected();
                 long head = e.s.head();
-                h.look.info("before: chosen " + (chosen != null) + ", clip " + clip + ", playhead " + head);
-                h.look.step("before", () -> { if (layer ? !id.equals(chosen) : clip != -1) throw new AssertionError("the walk chose nothing it meant to"); });
+                h.look.info("before: chosen " + (chosen != null) + ", clip " + clip + ", playhead " + head + ", clips " + e.s.timeline().getClipCount() + ", the film " + e.s.timeline().getVideoTrackDurationMs());
+                h.look.step("before", () -> {
+                    if (Math.abs(head - stands) > 1) throw new AssertionError("the playhead is at " + head + ", not " + stands);
+                    if (layer ? !id.equals(chosen) : clip != -1) throw new AssertionError("the walk chose nothing it meant to");
+                });
                 replaceAndClose(found);
                 h.look.shot("replaced");
                 h.look.step("as-before", () -> {
@@ -226,7 +249,7 @@ public final class StateWalkGifRelinkTest {
                     com.fadcam.ui.faditor.tools.ObjectDrawer d = (com.fadcam.ui.faditor.tools.ObjectDrawer) Look.get(h.a, "objectDrawer");
                     if (d != null && d.isShowing()) throw new AssertionError("a drawer opened");
                 });
-                if (later) h.look.step("the-gif-is-seen", () -> shows("with nothing chosen", false, COLOURS[1]));
+                if (seen != null) h.look.step("the-gif-is-seen", () -> shows("with nothing chosen", false, colour));
                 h.end();
             } finally { found.delete(); }
         }

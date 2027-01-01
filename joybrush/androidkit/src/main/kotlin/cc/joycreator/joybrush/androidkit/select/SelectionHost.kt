@@ -19,7 +19,7 @@ import cc.joycreator.joybrush.core.brush.BrushPreset
  */
 interface SelectionHost {
     companion object {
-        /** [paintLike] has no answer because what it looked at is not there any more. Never said to the person. */
+        /** [paintLike] has no answer because a newer tap took its place. Never said to the person. */
         const val DROPPED = "dropped"
     }
 
@@ -134,7 +134,7 @@ interface SelectionHost {
 
     /**
      * DAY-9: the outline of the paint round a point in close to its colour, on the UI thread; null = none, or [why] not
-     * ([DROPPED]: the paint changed, or the point was given up, before there was an answer). It may take a second.
+     * ([DROPPED]: a newer tap took its place). It may take a second.
      */
     fun paintLike(docX: Float, docY: Float, reach: Float, done: (loop: List<cc.joycreator.joybrush.core.shape.Pt>?, why: String?) -> Unit) = done(null, null)
 

@@ -318,8 +318,6 @@ class MediaCanvas(
     }
     /** Water is running somewhere in the window: keep drawing frames. */
     val running: Boolean get() = engine?.wetActive == true || sheet?.wet == true
-    /** Water runs in the layer's own paint, not on the wet sheet: its tiles change with every frame, and the history is not told. */
-    val runsInPaint: Boolean get() = engine?.wetActive == true
 
     /**
      * The refusal a frame made, waiting to be said (the view reads it and shows it): a frame that

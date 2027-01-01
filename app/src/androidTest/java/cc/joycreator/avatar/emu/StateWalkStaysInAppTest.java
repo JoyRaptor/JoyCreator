@@ -83,15 +83,14 @@ public class StateWalkStaysInAppTest {
         assertFalse("a release build does not know the mark", TestProject.staysInARelease(app, marked.getId()));
 
         FaditorProject normal = normal("beside");
-        until("the normal one is copied", () -> says(there(), normal.getName()));
-        until("and owed no more", () -> !owed.contains(normal.getId()));
+        copied(normal);
         assertFalse("the marked one is not", says(there(), marked.getName()));
         nowhere(marked);
     }
 
     @Test public void owedFromBeforeAndAllSaved() throws Exception {
         FaditorProject normal = normal("owed beside"), marked = marked("owed");
-        until("the normal one is copied", () -> says(there(), normal.getName()));
+        copied(normal);
         owed.edit().putBoolean(marked.getId(), true).putBoolean(normal.getId(), true).commit();
         Field once = StudioMirror.class.getDeclaredField("CAUGHT_UP");
         once.setAccessible(true);
@@ -106,7 +105,7 @@ public class StateWalkStaysInAppTest {
 
     @Test public void deletedForGood() throws Exception {
         FaditorProject normal = normal("deleted beside"), marked = marked("deleted");
-        until("the normal one is copied", () -> says(there(), normal.getName()));
+        copied(normal);
         TreeSet<String> before = there();
         assertTrue("the marked one is deleted", storage.delete(marked.getId()));
         assertFalse("from the app too", storage.projectFolder(marked.getId()).exists());
@@ -125,13 +124,13 @@ public class StateWalkStaysInAppTest {
         same("a marked project was open in the editor", before);
         FaditorProject normal = normal("editor beside");
         bookmark(normal);
-        until("the normal one is copied", () -> says(there(), normal.getName()));
+        copied(normal);
         nowhere(marked);
     }
 
     @Test public void exported() throws Exception {
         FaditorProject marked = marked("exported"), normal = normal("exported beside");
-        until("the normal one is copied", () -> says(there(), normal.getName()));
+        copied(normal);
         Emu.sleep(3000);
         for (String kind : new String[]{"film", "sound", "picture"}) {
             TreeSet<String> before = there();
@@ -286,6 +285,12 @@ public class StateWalkStaysInAppTest {
             return;
         }
         throw new AssertionError("not refused: " + what);
+    }
+
+    /** Copied whole: while it is written the file has another name, which {@link #says} would take for the copy. */
+    private void copied(FaditorProject p) throws Exception {
+        until("the normal one is copied", () -> { TreeSet<String> f = there(); return says(f, p.getName()) && f.stream().noneMatch(x -> x.endsWith(".joytmp")); });
+        until("and owed no more", () -> !owed.contains(p.getId()));
     }
 
     private static void until(String what, Callable<Boolean> is) throws Exception {

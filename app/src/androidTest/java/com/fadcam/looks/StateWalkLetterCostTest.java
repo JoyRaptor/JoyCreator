@@ -121,6 +121,8 @@ public final class StateWalkLetterCostTest {
             int had = e.length();
             next(false);
             for (int i = 0; i < WARM + LETTERS; i++) {
+                // Else the letter takes the place of the word the keyboard is still at.
+                Look.main(() -> keys[0].finishComposingText());
                 Look.main(() -> timed("the letter, all calls and the field's own work", () -> keys[0].commitText("a", 1)));
                 Look.sleep(AFTER);
                 next(i >= WARM);
@@ -212,7 +214,7 @@ public final class StateWalkLetterCostTest {
         });
         eye.start();
         for (int i = 0; i < 20; i++) {
-            Look.main(() -> keys[0].commitText("a", 1));
+            Look.main(() -> { keys[0].finishComposingText(); keys[0].commitText("a", 1); });
             Look.sleep(AFTER);
         }
         over[0] = true;

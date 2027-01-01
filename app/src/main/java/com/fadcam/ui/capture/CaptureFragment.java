@@ -817,7 +817,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             camera.stop(c);
             return;
         }
-        if (camera.closing || camera.filmLeft) {
+        if (camera.closing || camera.filmLeft && !camera.filmLong) {
+            camera.query(c);                        // it may have changed without a word: another film left behind was closed
             JoyToast.warn(c, camera.filmLeft ? camera.leftWords() : R.string.camera_resources_cooldown, Toast.LENGTH_LONG).show();
             return;
         }

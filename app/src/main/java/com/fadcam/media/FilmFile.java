@@ -49,6 +49,9 @@ public interface FilmFile {
     /** This is the camera: browsers signed in to Remote may watch it. */
     void showOnRemote();
 
+    /** Not any more: another take is on its page. Never waits. */
+    void offRemote();
+
     /** How a player turns the film: 0, 90, 180 or 270. */
     void setOrientationHint(int degrees);
 

@@ -64,7 +64,7 @@ final class CaptureCamera {
     long closingSince;
     /** That film takes very long: the picture and photos are free again, Record is not yet. */
     boolean filmLeft;
-    /** Two minutes and more: the words say what a person can do. */
+    /** Two minutes and more: Record works again, and the words say so. */
     boolean filmLong;
 
     /** The take that is running, or being started, films with both cameras. */
@@ -383,6 +383,7 @@ final class CaptureCamera {
         Intent i = new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
         i.putExtra(Constants.INTENT_EXTRA_INITIAL_TORCH_STATE, torchOn);
         i.putExtra("SURFACE", s != null && s.isValid() ? s : null);
+        filmLeft = filmLong = false;            // another recorder takes this one; turned away, it says so again
         state = RecordingState.STARTING;
         startAskedAt = android.os.SystemClock.elapsedRealtime();
         send(c, i);

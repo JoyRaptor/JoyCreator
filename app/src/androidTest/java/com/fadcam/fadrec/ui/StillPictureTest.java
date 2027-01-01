@@ -87,12 +87,19 @@ public final class StillPictureTest extends StateWalkMoreHands {
         back("a second Stop");
     }
 
+    /** Record while the film still closes: the recorder turns that press away and says so (as it always has). The picture comes back all the same, and a press films. */
     @Test public void f_recordAgainRightAfter() throws Exception {
         cameraRoom();
         film(12_000);
         sleep(1500);
         hit(R.id.capture_record);
-        until("the second take films", 45_000, () -> prefs.isRecordingInProgress() && clock() >= 3);
+        sleep(2000);
+        assertTrue("the film was closed too soon for this case", closes());
+        says();
+        back("Record pressed while it closed");
+        assertFalse("the press that was turned away films after all", prefs.isRecordingInProgress());
+        hit(R.id.capture_record);
+        until("the second take films", 30_000, () -> prefs.isRecordingInProgress() && clock() >= 3);
         assertFalse("Capture says that it saves, over a take that runs", main(() -> shown(byId(R.id.capture_saving))));
         moves("the picture moves during the second take");
         work = SlowFilmCaptureOpenTest.work();

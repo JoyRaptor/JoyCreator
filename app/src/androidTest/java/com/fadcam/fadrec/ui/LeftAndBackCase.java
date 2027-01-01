@@ -64,12 +64,12 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
             Log.i(TAG, "OUTSIDE | " + (button ? "home screen button" : "out of sight") + " | film closes " + slow + " ms late | asked " + (asked - stopped) + " ms after Stop | " + (films ? "films " + after + " ms after that"
                     : "does not film"));
             sleep(Math.max(0, 32_000 - (SystemClock.elapsedRealtime() - stopped)));
-            boolean said = RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) || turnedAway() > turnedAway;
-            Log.i(TAG, "OUTSIDE | said: dropped " + RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown) + ", turned away " + (turnedAway() - turnedAway));
+            boolean said = RecorderSays.saidForTest.contains(R.string.record_refused_still_saving) || turnedAway() > turnedAway;
+            Log.i(TAG, "OUTSIDE | said: dropped " + RecorderSays.saidForTest.contains(R.string.record_refused_still_saving) + ", turned away " + (turnedAway() - turnedAway));
             assertTrue("more than one take: " + fresh(), fresh().size() <= 1);
             assertEquals("a take begins long after the press", films, !fresh().isEmpty());
             assertTrue("nothing films and nothing is said", films || said);
-            if (RecorderSays.saidForTest.contains(R.string.camera_resources_cooldown)) {
+            if (RecorderSays.saidForTest.contains(R.string.record_refused_still_saving)) {
                 notFilming("after the press was dropped");
                 assertTrue("the word stands in no notification", toldInANotification());
                 shade("press_dropped");
@@ -173,7 +173,7 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
 
     boolean toldInANotification() {
         for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications()) {
-            if (rig.app.getString(R.string.camera_resources_cooldown).contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
+            if (rig.app.getString(R.string.record_refused_still_saving).contentEquals(String.valueOf(n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
         }
         return false;
     }
@@ -355,5 +355,68 @@ abstract class LeftAndBackCase extends StateWalkTakeCase {
             } catch (NoSuchFieldException e) { /* further up */ }
         }
         throw new NoSuchFieldException(name);
+    }
+
+    /** Away for a moment and back, so that Capture asks for its picture again. */
+    void covered() {
+        shell("input keyevent 3");
+        sleep(1200);
+        icon();
+        until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+    }
+
+    static boolean closes(Object work) { return main(() -> (Boolean) field(work, "puttingAway")); }
+
+    interface Look { String wrong(); }
+
+    /** Looks again and again until the film is closed; what went wrong first, or null. */
+    String whileItCloses(Object work, long stopped, Look look) {
+        String wrong = null;
+        int looks = 0;
+        while (closes(work)) {
+            assertTrue("the film is never closed", SystemClock.elapsedRealtime() - stopped < 50_000);
+            String now = look.wrong();
+            if (wrong == null && now != null && closes(work)) wrong = now + ", " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop, and the film was not closed yet";
+            looks++;
+            sleep(200);
+        }
+        android.util.Log.i(TAG, "COVERED | closed " + (SystemClock.elapsedRealtime() - stopped) + " ms after Stop | looked " + looks + " times | wrong: " + wrong);
+        assertTrue("the film was closed too soon for this case: " + looks, looks > 10);
+        return wrong;
+    }
+
+    void byFinger(boolean shortTake) throws Exception {
+        String how = shortTake ? "by finger, short" : "by finger";
+        begin();
+        Object work = work();
+        int clock = end(25_000);
+        long stopped = SystemClock.elapsedRealtime();
+        java.io.File first = only();
+        before.add(first);
+        mine.add(first);
+        covered();
+        sleep(1000);
+        tap(byId(com.fadcam.R.id.capture_record));
+        long pressed = SystemClock.elapsedRealtime();
+        until("the second films", 40_000, () -> prefs.isRecordingInProgress() && !fresh().isEmpty());
+        android.util.Log.i(TAG, "BY FINGER | pressed " + (pressed - stopped) + " ms after Stop | films " + (SystemClock.elapsedRealtime() - pressed) + " ms after that | the first still closes " + closes(work));
+        sleep(4000);
+        int second = -1;
+        if (shortTake) {
+            second = end(0);
+            shell("input keyevent 3");
+        }
+        String wrong = whileItCloses(work, stopped, () -> !com.fadcam.utils.ServiceUtils.isServiceRunning(rig.app, com.fadcam.services.RecordingService.class) ? "no service"
+                : notice().equals("none") ? "no notification" : null);
+        if (shortTake) {
+            icon();
+            until("the app is back", 15_000, () -> main(() -> activity().hasWindowFocus()));
+        } else second = end(0);
+        sleep(15_000);
+        mine.addAll(fresh());
+        assertEquals("takes made by the finger", 1, fresh().size());
+        whole(how + ", first", first, clock);
+        whole(how + ", second", fresh().iterator().next(), second);
+        assertEquals("nothing went wrong on the way", null, wrong);
     }
 }

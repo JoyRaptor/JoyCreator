@@ -3010,6 +3010,9 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="record_saving">Guardando tu grabación</string>
     <string name="record_next_waits">La próxima grabación empieza cuando se guarde esta.</string>
     <string name="record_next_dark">No se está grabando. La pantalla se apagó mientras se guardaba tu última grabación.</string>
+    <string name="record_lost">Tu grabación de las %1$s no se pudo guardar. La aplicación o el teléfono se detuvo antes de que llegara nada al almacenamiento.</string>
+    <string name="record_lost_long">Tu grabación de las %1$s (%2$s) no se pudo guardar. La aplicación o el teléfono se detuvo antes de que llegara al almacenamiento.</string>
+    <string name="record_refused_still_saving">No se está grabando. Tu última grabación todavía se está guardando. Inténtalo de nuevo en un momento.</string>
     <string name="record_stopped_write_problem">La grabación ya no se podía guardar, así que se detuvo. Todo lo grabado hasta ese momento se conserva.</string>
     <string name="faditor_m12_select_clip_first">Elige primero un clip de la pista principal</string>
     <string name="faditor_m12_select_object_first">Elige primero un objeto de una capa</string>

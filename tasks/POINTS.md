@@ -23,13 +23,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Wing | Points |
 |---|---|
 | Studio | 147 |
-| JoyBrush | 89 |
+| JoyBrush | 90 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 32 |
 | Joybot | 29 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 106 |
+| FadCam freedom | 105 |
 | Library/files/safety | 24 |
 | App-wide UI | 24 |
 | Play build | 3 |
@@ -167,7 +167,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-gifpaste | A pasted GIF becomes a still picture on a layer; it should be a moving sprite, as by Add > Sprite | 1 | Surface, 1-1 | Surface |
 | STU-giftrack | GROUP A. SHOWN on plain 1-1 (53102544258): a GIF on the film's OWN track stops Play at 0 and EXPORT FAILS every time, with no word that the GIF is why; nothing is lost. Mend under way: the GIF becomes a small silent film in the project (the original kept), saved projects turned at opening, no export ever fails for a GIF; then lifting to a layer gives a moving sprite | 3 | Surface, 12-31 | Surface |
 
-## JoyBrush (89)
+## JoyBrush (90)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -207,6 +207,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DAY-13 | Select by colour looks at every few pixels on a large layer, so a tap on a thin line can say there is no paint there (read in the code, not run) | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 | JB-newerfile | GROUP A. An older Joy Creator refuses a drawing saved by a newer one but then opens its backup, and the next save goes over the newer one; the folder copy can do it too. The newer file is left alone or set aside, in plain words. Lands before JB-maskselect, which waits until his phones have this | 2 | Surface, 1-1 | Surface |
 | JB-undohidden | Hide a layer, delete it, Undo: it comes back SHOWN and so goes into an export (seen 1-1); Undo of Flatten with hidden layers discarded and Redo of Duplicate the same, by reading. Nothing else of the layer is forgotten. Mend written, behind DAY-13 | 1 | Surface, 1-1 | Surface |
+| JB-boardicon | After reopening a drawing an Animation board may show no icon, so no way to frames, play or export but Tools, Boards: the icon of a board not selected is left out when it would touch the strip or the layer column (JBW-6), and which board was selected is not saved. It steps aside to a free place instead; nothing new on the canvas | 1 | Surface, 1-1 | Surface |
 | JB-maskaids | JoyBrush's masks as ruled for Studio: a hairline along the mask and the hidden part faint while a mask is edited, a tick each | 1 | owner 12-30 | Surface |
 | JB-maskselect | "Add mask" with a selection shows what is INSIDE it (without one it starts showing everything, as today). A mark in the saved drawing, "where nothing is painted, it hides", file version 19 only for such a drawing; canvas, PNG, layered file, PSD, merge, duplicate, invert, clear, recovery and a page made larger all agree. After the crop rows, the walk's saving part and JB-maskaids | 3 | owner's ruling carried over, 1-1 | Surface |
 | DAY-phone | One Note 9 walk of the everyday jobs: photo from the picker, quick pinch, crop, highlighter, select by colour, blur and sharpen, layers together, an arrow, pausing a recording | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
@@ -325,7 +326,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (106)
+## FadCam freedom (105)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -390,7 +391,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CAP-micstop | The microphone runs on up to 0.3 s after Stop (up to 10 s if the picture encoder never answers, by reading): tell it at the moment of Stop. After CAP-oldsound has filmed on the Note 9, before launch | 1 | Surface, 1-1 | Surface |
 | CAP-latesound | If a film's first two parts (about 4 s) hold no sound, Android's own reader finds NONE of its sound though it is all in the file (Media3 and ffprobe find it, 53098484461, made-up films; no real take seen so). (a) neither recorder ever begins a film so; (b) two such films tried in Studio (waveform, cut, export) and the Library, and what misses the sound reads it by Media3. Low | 2 | Surface, 1-1 | Surface |
 | CAP-noteorder | When only one of two cameras opens, two notes "About your recording" lie above the take's own notification, so Stop needs one more touch: the take's own stands first and open while it films | 1 | Surface, 12-31 | Surface |
-| CAP-lostpress | TODAY'S app, old SCREEN recorder: Pause pressed on its notification never reaches the recorder, 3 of 10 presses on slow emulators (53055479698, 53061002134); the app's own button always took, ours lost none. Likely the notification is rebuilt every second and the button swapped under the finger (OldScreenWork 1848-1858), so Stop could be lost too. Let Android count the time and send the notice only when its state changes; the other old notices looked at for the same; the hover contract. Right after CAP-stillafter's neighbour (ii) | 2 | Surface, 12-31 | Surface |
+| CAP-lostpress | MENDED and landed 1-1 (5adf65ef7b): the old screen recorder sends its notification only when its state changes, Android counts the time; 20 of 20 presses held 400 ms counted with each recorder, hover contract 51 of 51. Left, Note 9 with the old recorder: hold Pause half a second ten times with Resume between, every press counts; the time runs, stands in a pause, goes on; the same started from the hover widget | 1 | Surface, 12-31 | Surface |
 
 ## Library/files/safety (24)
 
@@ -1597,3 +1598,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2027-01-01 STU-giftrack 2 to 3, STU-longtitle 1 to 2; new STU-pipwaits +1, JB-newerfile +2, SPR-newersheet +1. Total 509
 - 2027-01-01 STU-longtitle step one landed, stays 2; new STU-strikeundo +2, STU-botstrike +1, STU-wordedit +1, CAP-micstop +1. Total 514
 - 2027-01-01 DAY-12 landed, stays 1, JB-croppaste and JB-cropbackdrop closed into it -2; new JB-undohidden +1, STU-exportback +1, STU-titleblink +1, STU-cleanholes +2, CAP-webcamtail +1, CAP-screentail +1, CAP-screensound +2. Total 521
+- 2027-01-01 CAP-lostpress landed, 2 to 1; new JB-boardicon +1. Total 521

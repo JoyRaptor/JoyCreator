@@ -285,6 +285,46 @@ public final class StateWalkPipHoldsTest {
         }
     }
 
+    /** Three small films with a sound, over a photo and over a film: the preview shows the lowest as stills, and its sound alone is played. */
+    @Test public void theThirdOnesSound() throws Exception {
+        try (StateWalkMaskHand h = new StateWalkMaskHand("walk-holds-third")) {
+            new StateWalkEditHand(h).s.ownFilms();
+            for (boolean still : new boolean[]{true, false}) {
+                FaditorProject p = still ? StateWalkPipWaitsTest.still("holds third still") : StateWalkPipWaitsTest.film("holds third film");
+                String[] lanes = {"first", "third", "second"};
+                for (int i = 0; i < 3; i++) StateWalkPipWaitsTest.small(p, 'S', lanes[i], 0.2f + 0.3f * i, FROM, TO, 1);
+                Watch w = StateWalkPipWaitsTest.play(h, p, 9000, null);
+                String name = still ? "third-over-a-photo" : "third-over-a-film";
+                h.look.step(name, () -> {
+                    StringBuilder said = new StringBuilder();
+                    List<String> wrong = new ArrayList<>();
+                    int unseen = 0;
+                    for (int i = 0; i < 3; i++) {
+                        Clip c = StateWalkPipWaitsTest.its(h, i);
+                        long due = -1, first = -1;
+                        int all = 0, heard = 0, live = 0;
+                        for (Moment m : w.moments) {
+                            if (!m.plays || m.clock < FROM || m.clock >= TO) continue;
+                            if (due < 0) due = m.wall;
+                            if (first < 0 && m.loud.containsKey(c)) first = m.wall;
+                            if (m.state.containsKey(c)) live++;
+                            if (m.clock < FROM + 2000) continue;
+                            all++;
+                            if (m.loud.containsKey(c)) heard++;
+                        }
+                        if (live == 0) unseen++;
+                        said.append(i).append(live == 0 ? " (sound only)" : "").append(": heard after ").append(first < 0 ? "never" : first - due + " ms").append(", from 2 s on in ").append(heard).append(" of ").append(all).append(" looks; ");
+                        if (all < 8) wrong.add("NOT TRIED: " + all + " looks");    // three small films leave the main thread some eight a second
+                        else if (heard < all / 2) wrong.add("small film " + i + " is heard in " + heard + " of " + all + " looks");
+                    }
+                    h.look.info(name + ": " + said);
+                    if (unseen != 1) wrong.add("NOT TRIED: " + unseen + " of them are played by their sound alone");
+                    if (!wrong.isEmpty()) throw new AssertionError(String.join("; ", wrong));
+                });
+            }
+            h.end();
+        }
+    }
     /** Numbers only: how the film under them plays, with none, one, two and three small films that come to play. */
     @Test public void theFilmUnderThem() throws Exception {
         try (StateWalkMaskHand h = new StateWalkMaskHand("walk-holds-under")) {

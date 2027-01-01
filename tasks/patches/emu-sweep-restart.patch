@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/avatar-emulator.yml b/.github/workflows/avatar-emulator.yml
-index efb2e8a7e2..1d285bff81 100644
+index 9dcf60e0de..4aa0476f21 100644
 --- a/.github/workflows/avatar-emulator.yml
 +++ b/.github/workflows/avatar-emulator.yml
 @@ -4,7 +4,10 @@
@@ -14,17 +14,6 @@ index efb2e8a7e2..1d285bff81 100644
  # Pictures (phone, pilot difference, room screenshots), the instrument output and logcat are the run's artifact.
  #
  # Started by:  .\tools\cloud-build.ps1 avatar-emu <ref> [tests] [fault] [device] [gpu] [msaa]   (or the Actions tab, "Run workflow"),
-@@ -73,8 +76,8 @@ on:
-     paths:
-       - .github/workflows/avatar-emulator.yml
-   schedule:
--    # every six hours on joy-creator's newest commit: "all", eight parts
--    - cron: '17 */6 * * *'
-+    # once a night on joy-creator's newest commit: "all", eight parts (UTC)
-+    - cron: '17 6 * * *'
- 
- run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
- 
 @@ -102,7 +105,7 @@ env:
  jobs:
    emulator:

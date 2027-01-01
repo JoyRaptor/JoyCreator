@@ -10,15 +10,17 @@ import java.io.File;
 import java.io.InterruptedIOException;
 
 /**
- * STU-1tl: the length Studio used to believe a film from ffmpeg or OBS had. It cut clips to that length as they were
+ * STU-1tl: the length Studio used to believe a film from ffmpeg or OBS had; and CAP-lengthback: the one it believed a take had
+ * that stopped on the first picture of a piece. It cut clips to that length as they were
  * opened, so a clip whose saved source length is exactly this one was cut by the fault, not by the person.
  */
 public final class OldFilmLength {
-    public final long oldMs;
+    final long oldMs, shortMs;      // 0 where that one was right, or too long
     public final long trueMs;
 
-    OldFilmLength(long oldMs, long trueMs) {
+    private OldFilmLength(long oldMs, long shortMs, long trueMs) {
         this.oldMs = oldMs;
+        this.shortMs = shortMs;
         this.trueMs = trueMs;
     }
 
@@ -33,12 +35,15 @@ public final class OldFilmLength {
     @Nullable
     static OldFilmLength from(@NonNull FilmPieces index) {
         if (index.count == 0 || !index.complete) return null;
-        long old = index.oldDurationUs / 1000, real = index.durationUs / 1000;
-        return real - old > 500 ? new OldFilmLength(old, real) : null;   // Studio let half a second pass
+        long real = index.durationUs / 1000, old = lost(index.oldDurationUs / 1000, real), one = lost(index.shortUs / 1000, real);
+        return old > 0 || one > 0 ? new OldFilmLength(old, one, real) : null;
     }
 
-    /** Whether a clip's saved source length is the old one (rounding aside). */
+    /** Studio let half a second pass. */
+    private static long lost(long saidMs, long realMs) { return realMs - saidMs > 500 ? saidMs : 0; }
+
+    /** Whether a clip's saved source length is one of the wrong ones (rounding aside). */
     public boolean cut(long savedSourceMs) {
-        return Math.abs(savedSourceMs - oldMs) <= 2;
+        return oldMs > 0 && Math.abs(savedSourceMs - oldMs) <= 2 || shortMs > 0 && Math.abs(savedSourceMs - shortMs) <= 2;
     }
 }

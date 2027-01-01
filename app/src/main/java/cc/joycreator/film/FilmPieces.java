@@ -17,6 +17,8 @@ public final class FilmPieces {
     final long ticks;
     /** The length this app gave before 12-23, when it guessed 2 s for a piece that lists no lengths ({@link OldFilmLength}). */
     final long oldDurationUs;
+    /** The length it gave before 12-31 when the last piece holds a single picture (CAP-lengthlie); 0 for any other film. */
+    final long shortUs;
     /** Where the film's own clock starts (PLAY-g3). Every time here is counted from there, as ffmpeg, and so the film's words
      *  and its copies, count; the reader takes it off each picture and sound. */
     final long clockUs;
@@ -24,7 +26,7 @@ public final class FilmPieces {
     final boolean complete;
 
     FilmPieces(int count, @NonNull long[] at, @NonNull long[] bytes, @NonNull long[] startUs, @NonNull long[] lengthUs,
-               long oldDurationUs, long ticks, boolean complete, long clockUs) {
+               long oldDurationUs, long shortUs, long ticks, boolean complete, long clockUs) {
         this.count = count;
         this.at = Arrays.copyOf(at, count);
         this.bytes = Arrays.copyOf(bytes, count);
@@ -32,6 +34,7 @@ public final class FilmPieces {
         this.lengthUs = Arrays.copyOf(lengthUs, count);
         this.durationUs = count == 0 ? 0 : this.startUs[count - 1] + this.lengthUs[count - 1];
         this.oldDurationUs = oldDurationUs;
+        this.shortUs = shortUs;
         this.ticks = ticks;
         this.complete = complete;
         this.clockUs = clockUs;

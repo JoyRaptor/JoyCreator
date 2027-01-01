@@ -61,14 +61,10 @@ public class ExportOnceMoreReturnTest extends ExportWalk {
         sc.moveToState(Lifecycle.State.RESUMED);
         if (secondTryProgress() == 0) assertFalse("back in the rest: the preview still rests", playerThere());
         // Play says why nothing plays, and a drag is kept
-        boolean resting = !playerThere();
-        main(() -> { ed.findViewById(com.fadcam.R.id.btn_play_pause).performClick(); return null; });
-        Thread.sleep(300);
-        if (resting) {
-            shot("play-in-the-rest");
-            String shown = ExportSnapshotFailTest.screenText();
-            assertTrue("the words (got: " + shown + ")", shown.contains("The picture is back in a moment"));
-        }
+        String answer = playPressed();
+        boolean resting = answer != null;
+        MotionEmu.log("once-more back while the preview rests: " + resting);
+        if (resting) assertTrue("the words (got: " + answer + ")", answer.contains(WHY));
         main(() -> { timeline().seekToTimelineMs(3000L); return null; });
         waitUntil("the second try moves on", 60, () -> secondTryProgress() > 0);
         waitUntil("the preview is back", 10, this::playerThere);
@@ -77,6 +73,44 @@ public class ExportOnceMoreReturnTest extends ExportWalk {
         assertEquals("where the drag left it", 3000L, main(() -> timeline().getPlayheadPositionMs()), 120);
         assertEquals("and the picture with it", 3000L, main(() -> manager().getCurrentPosition()), 120);
         waitFor(COMPLETED, 120);
+    }
+
+    /** The case above comes back too late for it on most machines: here Play is pressed as soon as the preview has let go. */
+    @Test public void playInTheRestSaysWhyNothingPlays() throws Exception {
+        export(STOPS_AT, true);
+        waitFor(STARTED, 60);
+        madeSmall();
+        waitFor(ONCE_MORE, 90);
+        waitUntil("the preview lets its players go", 5, () -> !playerThere());
+        String answer = playPressed();
+        assertTrue("Play was pressed in the rest, or this shows nothing", answer != null);
+        assertTrue("the words (got: " + answer + ")", answer.contains(WHY));
+        shot("play-in-the-rest");
+        waitUntil("the preview is back", 60, this::playerThere);
+        Thread.sleep(1500);
+        assertPausedAtHead();   // the press is not kept for later
+        waitFor(COMPLETED, 120);
+    }
+
+    private static final String WHY = "The picture is back in a moment";
+
+    /**
+     * Presses Play while the preview rests and gives the words of the message that answers, empty for none; null when the
+     * preview was back already. In one piece on the main thread: the rest cannot end between the press and the look, and a
+     * message that was up before does not count.
+     */
+    private String playPressed() throws Exception {
+        return main(() -> {
+            boolean resting = manager().activeVideoPlayer() == null;
+            View before = com.fadcam.ui.dialogkit.JoyBanner.showing();
+            ed.findViewById(com.fadcam.R.id.btn_play_pause).performClick();
+            if (!resting) return null;
+            View after = com.fadcam.ui.dialogkit.JoyBanner.showing();
+            if (after == null || after == before) return "";
+            ArrayList<View> with = new ArrayList<>();
+            after.findViewsWithText(with, WHY, View.FIND_VIEWS_WITH_TEXT);
+            return with.isEmpty() ? "another message" : ((android.widget.TextView) with.get(0)).getText().toString();
+        });
     }
 
     @Test public void endedWhileTheAppIsInTheBackThePreviewIsThereOnReturn() throws Exception {

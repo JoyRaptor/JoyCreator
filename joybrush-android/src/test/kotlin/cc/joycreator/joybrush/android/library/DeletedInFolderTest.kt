@@ -56,7 +56,16 @@ class DeletedInFolderTest {
         pass = GonePass(GoneHome.notes(app), DrawingLibrary.goneShelf(app, dir))
     }
 
-    private fun phoneFolder() = object : FileJoyFs(folder) { override fun pickedAt() = 1L }
+    /** Done once, as the folder is next given an earlier version of a drawing (a big one takes seconds). */
+    private var meanwhile: (() -> Unit)? = null
+
+    private fun phoneFolder() = object : FileJoyFs(folder) {
+        override fun pickedAt() = 1L
+        override fun create(rel: String): java.io.OutputStream {
+            if (rel.startsWith(Versions.DIR)) meanwhile?.also { meanwhile = null }?.invoke()
+            return super.create(rel)
+        }
+    }
 
     /** An app that has never kept notes, over the same folder and list. */
     private fun withoutNotes() {
@@ -231,6 +240,32 @@ class DeletedInFolderTest {
         assertTrue(listed(dino) && File(dir, dino).isFile && trash().isEmpty())
         DrawingLibrary.held(screen, null)
         goesToTheTrash()
+    }
+
+    /** It went to the Trash at the look before, was open then, and is opened again while its versions are taken to the folder. */
+    @Test fun openedWhileItsVersionsAreTakenAway_itStaysWithItsNameAndVersions() {
+        val screen = Any()
+        val version = { at: Long -> File(DrawingVersions.directory(File(dir, dino)).apply { mkdirs() }, "$at-x.joybrush").writeText("earlier $at") }
+        val open = { DrawingLibrary.held(screen, dino) }
+        version(1_765_000_000_000L)
+        away("Dino.joybrush")
+        look()
+        meanwhile = open
+        later()
+        assertTrue("open, so it stays", listed(dino) && File(dir, dino).isFile)
+        DrawingLibrary.held(screen, null)
+        version(1_766_000_000_000L)
+        meanwhile = open
+        later()
+        assertNull("it was opened while a version was being copied", meanwhile)
+        assertTrue("still on the list", listed(dino))
+        assertTrue("and its file is there", File(dir, dino).isFile)
+        assertEquals("Dino", JSONObject(File(dir, "library.json").readText()).getJSONObject("drawings").getJSONObject(dino).getString("name"))
+        assertTrue("with its earlier version", DrawingVersions.directory(File(dir, dino)).listFiles().orEmpty().any { it.readText() == "earlier 1766000000000" })
+        DrawingLibrary.held(screen, null)
+        later()
+        assertFalse("closed again and not drawn on, it goes", listed(dino) || File(dir, dino).exists())
+        assertEquals(1, trash().size)
     }
 
     @Test fun drawnOnSinceItIsWrittenAgain() {

@@ -149,18 +149,21 @@ class TwoPhonesTest {
         assertEquals("start", paintIn(File(dir, file)))
     }
 
-    @Test fun steppedBackForAnOpenDrawing_itComesInLaterAndOneCopyIsKept() {
+    @Test fun steppedBackForAnOpenDrawing_onlyThatLooksCopyGoes_andItComesInAtTheNextLook() {
         aRenameHereReplaces()
+        for (n in 1..Versions.KEEP) Versions.add(jf, "Dino.joybrush", 1_791_000_000_000L + n * 60_000L, drawing("older $n").inputStream())
+        val older = Versions.list(jf.fs, "Dino.joybrush").map { it.rel }
         val screen = Any()
         put(inFolder, drawing("the other phone's evening"))
         whileItKeepsOurs { DrawingLibrary.held(screen, file) }
         look()
         look()
         assertEquals("start", paintIn(File(dir, file)))
+        assertEquals("the older ones are all there, and no more", older, Versions.list(jf.fs, "Dino.joybrush").map { it.rel })
         DrawingLibrary.held(screen, null)
         look()
         assertEquals("the other phone's evening", paintIn(File(dir, file)))
-        assertEquals(1, Versions.list(jf.fs, "Dino.joybrush").size)
+        assertEquals("start", paintIn(File(folder, Versions.list(jf.fs, "Dino.joybrush").first().rel)))
         assertTrue(others().isEmpty())
     }
 

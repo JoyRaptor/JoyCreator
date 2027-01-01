@@ -192,7 +192,8 @@ public final class EarlyCleanLine {
             close(busy);
             if (gone() || host.timeline() != of) return;
             if (end != ClosedCopy.End.MADE) {
-                JoyToast.error(a, end == ClosedCopy.End.NO_ROOM ? R.string.early_clean_no_room : R.string.early_clean_failed, JoyToast.LENGTH_LONG).show();
+                int why = end == ClosedCopy.End.NO_ROOM ? R.string.early_clean_no_room : R.string.early_clean_failed;
+                JoyToast.error(a, why, JoyToast.LENGTH_LONG).show();
                 return;
             }
             int n = take(all);

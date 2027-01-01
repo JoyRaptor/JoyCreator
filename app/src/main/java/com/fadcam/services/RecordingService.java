@@ -86,10 +86,8 @@ public class RecordingService extends Service {
         last = id;
         String what = asked == null ? null : asked.getAction();
         boolean take = Constants.INTENT_ACTION_START_RECORDING.equals(what);
-        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) {
-            takeBack();             // the take that waits is meant; the film before it goes on closing
-            return START_STICKY;
-        }
+        // The take that waits is meant; the film before it goes on closing. The work hears it too: it may be about to start its own take again.
+        if (Constants.INTENT_ACTION_STOP_RECORDING.equals(what) && next != null) takeBack();
         boolean unseen = take && closing != null && !onScreen();
         if (going || unseen || closing != null && ends && (take || Constants.INTENT_ACTION_START_PREVIEW_ONLY.equals(what))) {
             if (!unseen || going) return afresh(asked, take);
@@ -206,6 +204,12 @@ public class RecordingService extends Service {
     /** Somebody is back while the film closes: this service ends and a new one films, as it is after every take that was left. */
     private int afresh(@Nullable Intent asked, boolean take) {
         if (!going) {
+            if (!take && next != null && wasOpen && !open()) dropNext(R.string.record_next_dark);
+            if (!take && next != null) {        // Capture wants its picture while a take waits: one start, the take with that place to draw in
+                asked = new Intent(next).putExtras(asked);
+                take = true;
+            }
+            forgetNext();
             if (take) answer();
             going = true;
             forgetClosing();
@@ -216,6 +220,10 @@ public class RecordingService extends Service {
             else if (asked != null) startService(asked);
         } catch (RuntimeException e) {
             FLog.e("RecordingService", "what was asked could not be passed on", e);
+            if (take) {
+                takeBack();
+                RecorderSays.warn(this, R.string.camera_resources_cooldown);
+            }
         }
         return START_NOT_STICKY;
     }

@@ -19,7 +19,7 @@ for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 shot day_one
 
 # each room, in and out
-for room in "Studio: Cut" "Capture: Film" "JoyBrush: Paint" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See" "Library: All"; do
+for room in "Studio: Cut" "Capture: Film" "JoyBrush: Flowing" "Avatar: Bring" "TitleScreen: Film" "Sprite Lab: Make" "MusicScape: See" "Library: All"; do
     P=$(middle "$room"); [ -n "$P" ] || { echo "FAIL no panel $room"; continue; }
     adb shell input tap $P; settle 8
     home && echo "FAIL $room opened nothing" || echo "ok   $room -> $(where)"

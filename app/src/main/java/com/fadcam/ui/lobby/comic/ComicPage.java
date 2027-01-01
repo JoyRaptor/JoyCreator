@@ -138,7 +138,8 @@ public final class ComicPage extends FrameLayout {
             if (mouse) return;
             wantX = x;
             wantY = y;
-            if (Math.abs(x - eyeX) > .004f || Math.abs(y - eyeY) > .004f) postInvalidateOnAnimation();
+            // a hand is never still: less than a pixel's worth of it draws nothing
+            if (Math.abs(x - eyeX) > .014f || Math.abs(y - eyeY) > .014f) postInvalidateOnAnimation();
         });
         tuned();
     }
@@ -520,7 +521,7 @@ public final class ComicPage extends FrameLayout {
             host.away(ease(gone));
         }
         float k = 1 - (float) Math.exp(-dt * 11);
-        if (Math.abs(wantX - eyeX) > .002f || Math.abs(wantY - eyeY) > .002f) {
+        if (Math.abs(wantX - eyeX) > .005f || Math.abs(wantY - eyeY) > .005f) {
             eyeX += (wantX - eyeX) * k;
             eyeY += (wantY - eyeY) * k;
             more = true;

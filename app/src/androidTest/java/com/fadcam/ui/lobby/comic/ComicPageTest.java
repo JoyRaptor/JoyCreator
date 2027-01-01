@@ -44,7 +44,7 @@ public class ComicPageTest {
 
     private static final int W = 1080, H = 2078;
     private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
-    private final List<String> said = new ArrayList<>();
+    private final List<String> said = new java.util.concurrent.CopyOnWriteArrayList<>();
     private Activity screen;
     private FrameLayout over;
     private ComicPage page;
@@ -68,7 +68,7 @@ public class ComicPageTest {
             screen.setContentView(over);
             page.setFront(true);
         });
-        ins.waitForIdleSync();
+        SystemClock.sleep(1500);                           // not "until idle": a page that moves is never idle
     }
 
     @After
@@ -158,6 +158,44 @@ public class ComicPageTest {
         ins.runOnMainSync(() -> { page.depth().back(); page.tuned(); });
     }
 
+    /** What a frame costs, at rest and flying: in the log and in frames.txt, to hold against the next build. */
+    @Test
+    public void whatAFrameCosts() throws Exception {
+        StringBuilder all = new StringBuilder();
+        List<long[]> got = new java.util.concurrent.CopyOnWriteArrayList<>();
+        android.os.HandlerThread t = new android.os.HandlerThread("frames");
+        t.start();
+        android.view.Window.OnFrameMetricsAvailableListener ear = (w, m, lost) -> got.add(new long[]{
+                m.getMetric(android.view.FrameMetrics.TOTAL_DURATION), m.getMetric(android.view.FrameMetrics.DRAW_DURATION),
+                m.getMetric(android.view.FrameMetrics.SYNC_DURATION), m.getMetric(android.view.FrameMetrics.COMMAND_ISSUE_DURATION), m.getMetric(android.view.FrameMetrics.SWAP_BUFFERS_DURATION)});
+        ins.runOnMainSync(() -> screen.getWindow().addOnFrameMetricsAvailableListener(ear, new android.os.Handler(t.getLooper())));
+        SystemClock.sleep(2000);
+        got.clear();
+        SystemClock.sleep(4000);
+        all.append("at rest, ").append(got.size()).append(" frames in 4 s\n");
+        float[] at = {0, 0, .2f, .5f, .8f, 1};
+        for (int k = 0; k < at.length; k++) {
+            final int n = k;
+            got.clear();
+            for (int i = 0; i < 6; i++) {
+                final float x = (i % 2 == 0 ? -1 : 1) * .5f;
+                ins.runOnMainSync(() -> page.pose(n == 0 ? -1 : 3, at[n], x, 0));
+                SystemClock.sleep(700);
+            }
+            all.append(n == 0 ? "the page" : "flying " + at[n]).append(": ").append(got.size()).append(" frames, ms total/draw/sync/issue/swap");
+            for (long[] f : got) {
+                all.append("  ");
+                for (long v : f) all.append(v / 1_000_000).append('/');
+            }
+            all.append('\n');
+        }
+        Log.i("ComicPageTest", all.toString());
+        File dir = new File(ins.getTargetContext().getFilesDir(), "avatar-emu/lobby");
+        assertTrue(dir.isDirectory() || dir.mkdirs());
+        try (FileOutputStream f = new FileOutputStream(new File(dir, "frames.txt"))) { f.write(all.toString().getBytes()); }
+        t.quitSafely();
+    }
+
     private static int compare(Bitmap a, Bitmap b) {
         int[] p = new int[W * H], q = new int[W * H];
         a.getPixels(p, 0, W, 0, 0, W, H);
@@ -176,7 +214,6 @@ public class ComicPageTest {
         SystemClock.sleep(700);
         send(t, 750, MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT, 300, 900, 700, 900);
         send(t, 760, MotionEvent.ACTION_UP, 300, 900);
-        ins.waitForIdleSync();
         assertEquals("[tune]", said.toString());
         View bench = over.findViewById(R.id.lobby_comic_tuner);
         assertNotNull(bench);
@@ -269,7 +306,6 @@ public class ComicPageTest {
     private void until(String what) {
         long end = SystemClock.uptimeMillis() + 15_000;
         while (SystemClock.uptimeMillis() < end) {
-            ins.waitForIdleSync();
             if (said.contains(what)) return;
             SystemClock.sleep(50);
         }

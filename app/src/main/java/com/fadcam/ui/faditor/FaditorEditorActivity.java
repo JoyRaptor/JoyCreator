@@ -11836,6 +11836,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         setMoveButtonEnabled(moveClipLeft, canLeft);
         setMoveButtonEnabled(moveClipRight, canRight);
         setMoveButtonEnabled(moveClipEnd, canRight);
+        // Grey, but not disabled: a disabled button shows no words when it is held, and could not say why.
+        View reorderAll = findViewById(R.id.move_clip_reorder_all);
+        if (reorderAll == null) return;
+        String says = getString(count > 1 ? R.string.studio_reorder_all_clips : R.string.studio_toast_reorder_needs_two_clips);
+        reorderAll.setAlpha(count > 1 ? 1f : 0.3f);
+        reorderAll.setContentDescription(says);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(reorderAll, says);
     }
 
     private void setMoveButtonEnabled(@Nullable TextView btn, boolean enabled) {

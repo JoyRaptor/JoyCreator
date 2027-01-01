@@ -142,4 +142,30 @@ public final class SavedTooSoonTest extends SavedTooSoonCase {
         for (File f : fresh()) Log.i(TAG, "VERY SLOW AND FULL | " + f.getName() + " " + f.length() + " bytes");
         nothingKept();
     }
+
+    /** Two films in a row, each longer with the storage than the recorder waits, and nothing of either fits: each is told as lost, neither as kept. */
+    @Test public void m_twoVerySlowAndNothingFits() throws Exception {
+        walkIn();
+        mode(R.string.capture_ui_mode_camera_hint);
+        until("the camera's picture", 30_000, CameraRoomCase::live);
+        hit(R.id.capture_record);
+        until("its file line", 30_000, () -> prefs.isRecordingInProgress() && line(field(work(), "glRecordingPipeline"), 4) != null);
+        Object work = work();
+        fullOnceStopped(line(field(work, "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        File one = mineToo();
+        until("the recorder waits no longer for the older film", 50_000, () -> !closes(work));
+        next();
+        until("the next one's file line", 30_000, () -> line(field(work(), "glRecordingPipeline"), 4) != null);
+        fullOnceStopped(line(field(work(), "glRecordingPipeline"), 4));
+        until("filming", 30_000, () -> clock() >= 4);
+        stop(0);
+        sleep(34_000);
+        Log.i(TAG, "TWO VERY SLOW | said before the storage answers " + RecorderSays.saidForTest.size() + " | " + one.getName() + " " + one.length() + " bytes, and " + fresh());
+        fullNow();
+        written(40_000);
+        nothingKept(2);
+        assertTrue("the older film's empty file is still there", !one.exists());
+    }
 }

@@ -26,8 +26,13 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/ExportHolesTest.java app/src/main/java/com/fadcam/ui/faditor/export/ClockFit.java \
+javac @"$ARGS" tools/jvm-harness/ExportHolesTest.java tools/jvm-harness/LateSoundTest.java tools/jvm-harness/PickedTest.java app/src/main/java/com/fadcam/ui/faditor/export/ClockFit.java \
+  app/src/main/java/com/fadcam/ui/faditor/export/Mp4AudioTimes.java app/src/main/java/com/fadcam/ui/faditor/export/AacIndex.java tools/jvm-harness/exportholes/android/media/MediaExtractor.java \
   tools/jvm-harness/exportholes/android/media/MediaCodec.java tools/jvm-harness/exportholes/android/util/SparseArray.java \
   tools/jvm-harness/stubs/android/os/SystemClock.java || exit 1
 [ -f "$OUT/androidx/media3/transformer/ExportHolesTest.class" ] || { echo "no ExportHolesTest class — compile did not run"; exit 1; }
-java @"$RUNARGS" androidx.media3.transformer.ExportHolesTest || exit 1
+BAD=0
+java @"$RUNARGS" androidx.media3.transformer.ExportHolesTest || BAD=1
+java @"$RUNARGS" androidx.media3.transformer.LateSoundTest || BAD=1     # STU-latesound: a sound that begins later than its picture
+java @"$RUNARGS" androidx.media3.transformer.PickedTest || BAD=1     # STU-aacindex: a picked film whose sound begins before 0
+exit $BAD

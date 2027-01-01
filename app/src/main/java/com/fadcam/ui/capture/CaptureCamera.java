@@ -59,7 +59,7 @@ final class CaptureCamera {
     /** When a start was asked for (elapsed clock), so a start that never answers can be checked on. */
     long startAskedAt;
 
-    /** Since when our recorder has been closing the last take's film (elapsed clock), 0 when it is not: till then it gives no picture. */
+    /** Since when the recorder has been closing the last take's film (elapsed clock), 0 when it is not: till then it gives no picture. */
     private long closingSince;
 
     /** The take that is running, or being started, films with both cameras. */
@@ -168,9 +168,8 @@ final class CaptureCamera {
                     break;
                 case Constants.BROADCAST_ON_RECORDING_STOPPED:
                     ended();
-                    // The recorder that was there before ours is asked after a moment, as ever. A take that never filmed closes nothing,
-                    // and a film still being closed before it goes on.
-                    if (!com.fadcam.media.OldRecorder.camera() && intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)) {
+                    // A take that never filmed closes nothing, and a film still being closed before it goes on.
+                    if (intent.getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, false)) {
                         closingSince = android.os.SystemClock.elapsedRealtime();
                     }
                     break;
@@ -212,7 +211,7 @@ final class CaptureCamera {
         }
     };
 
-    /** Asked now for its picture, our recorder would show the last one of the film for good. One that is gone has nothing to close. */
+    /** Asked now for its picture, the recorder would show the last one of the film for good. One that is gone has nothing to close. */
     boolean closing(@NonNull Context c) {
         if (closingSince > 0L && !serviceRunning(c)) closingSince = 0L;
         return closingSince > 0L;

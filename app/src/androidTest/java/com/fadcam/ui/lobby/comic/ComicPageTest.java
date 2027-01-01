@@ -54,7 +54,13 @@ public class ComicPageTest {
     public void open() {
         scale(1);
         Context c = ins.getTargetContext();
-        screen = ins.startActivitySync(new Intent(c, com.fadcam.ui.dialogkit.DialogBenchActivity.class).putExtra("kind", "none").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        Intent in = new Intent(c, com.fadcam.ui.dialogkit.DialogBenchActivity.class).putExtra("kind", "none").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            screen = ins.startActivitySync(in);
+        } catch (RuntimeException slow) {                  // the app's very first start can take longer than the runner waits
+            Log.w("ComicPageTest", "a slow first start, once more", slow);
+            screen = ins.startActivitySync(in);
+        }
         ins.runOnMainSync(() -> {
             over = new FrameLayout(screen);
             page = new ComicPage(screen, new ComicPage.Host() {

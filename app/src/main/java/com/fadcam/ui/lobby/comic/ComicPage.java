@@ -655,7 +655,7 @@ public final class ComicPage extends FrameLayout {
             float y = b[1] - mx - (a.of.getHeight() * s - b[3] - 2 * mx) * (a.still ? .36f : .5f);
             float x = b[0] + b[2] / 2 - a.of.getWidth() * s / 2;
             if (r.wide) {                                  // whole, in the middle of what the name and the corner leave free
-                s = Math.min(b[2] * .96f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
+                s = Math.min(b[2] * .82f / a.of.getWidth(), b[3] * 1.5f / a.of.getHeight());
                 x = b[0] + b[2] * (leftHand ? .54f : .46f) - a.of.getWidth() * s / 2;
                 y = b[1] + b[3] * .58f - a.of.getHeight() * s / 2;
             }

@@ -1315,8 +1315,7 @@ public class ExportManager {
      * separate {@link AudioClip} track is mixed in as a second sequence.
      *
      * <p><b>v1 limitations (device/ffmpeg verification owed):</b> loop-extension segments
-     * export as silence (timing preserved, looped audio not repeated); a transition overlap
-     * is treated as a continuation of the outgoing clip's audio (no audio crossfade).</p>
+     * export as silence (timing preserved, looped audio not repeated).</p>
      */
     public void exportAudioOnly(@NonNull FaditorProject project) {
         soundFile = project.getExportSettings() == null ? null : SoundFile.of(project.getExportSettings().getSoundFile());
@@ -3537,10 +3536,13 @@ public class ExportManager {
      * One master clip's sound, source window [{@code clipInMs}, {@code endMs}), as an audio-only
      * item with its speed, volume and volume curve (the curve read from where the window starts
      * on the clip's own clock: after a transition's head, or past a jump, STU-5 D6 / STU-B3).
+     *
+     * @param crossing how it crosses over with its neighbour under a transition ({@code BlendSound}), or null
      */
     @NonNull
     private EditedMediaItem masterAudioItem(@NonNull Clip clip, long clipInMs, long endMs,
-                                            int projectSampleRate) {
+                                            int projectSampleRate,
+                                            @Nullable com.fadcam.ui.faditor.model.SoundHandOver crossing) {
         float speed = clip.getSpeedMultiplier();
         long srcDurMs = Math.max(1L, endMs - clipInMs);
         long timelineDurMs = Math.max(1L, (long) (srcDurMs / Math.max(0.1f, speed)));
@@ -3560,6 +3562,7 @@ public class ExportManager {
         // this pass had no voice chain, so a long or sound-only export lost it everywhere).
         ClipPieceSound.addTo(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs),
                 fxBypassedSnapshot, projectSampleRate, filmBusGain());
+        ClipPieceSound.addCrossing(aps, crossing, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs));
         addSoundLayers(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs));
         if (!aps.isEmpty()) {
             eb.setEffects(new Effects(aps, Collections.emptyList()));
@@ -3603,6 +3606,7 @@ public class ExportManager {
         final com.fadcam.ui.faditor.model.CutJumps cuts =
                 com.fadcam.ui.faditor.model.CutJumps.of(timeline);
         final com.fadcam.ui.faditor.model.TimeMap masterStarts = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
+        final List<long[]> blends = new ArrayList<>();   // {seam, where the blend is over in the film}
         for (int ci = 0; ci < timeline.getClipCount(); ci++) {
             Clip clip = timeline.getClip(ci);
             long clipInMs = clip.getInPointMs();
@@ -3612,8 +3616,9 @@ public class ExportManager {
 
             // Mirror buildComposition's HEAD-overlap trim: a clip that is the SECOND in a
             // transition has its head covered by the previous clip's transition tail, so its
-            // audio starts later. We keep each clip's FULL tail (the transition is a
-            // video-only crossfade), so total audio length still matches the video export.
+            // audio starts later. We keep each clip's FULL tail, so total audio length still
+            // matches the video export; the covered head is laid on a row of its own below
+            // (buildBlendHeadSequences).
             Transition prevTrans = ci > 0 ? findTransitionAtSeam(timeline, ci - 1) : null;
             if (prevTrans != null) {
                 // ⚠ effectiveTransitionMs, NOT prevTrans.durationMs. The VIDEO path clamps a
@@ -3661,7 +3666,7 @@ public class ExportManager {
                     long pOut = Math.min(Math.min(clipOutMs, clip.getSourceDurationMs()),
                             clip.getInPointMs() + Math.round((kr[1] - passEditorStart) * rate));
                     if ((long) ((pOut - pIn) / rate) < MIN_EXPORT_SEGMENT_MS) continue;
-                    master.add(masterAudioItem(clip, pIn, pOut, projectSampleRate));
+                    master.add(masterAudioItem(clip, pIn, pOut, projectSampleRate, crossingOut(timeline, ci)));
                 }
             } else if (clip.isImageClip()) {
                 addSilence(master, silenceUri, Math.max(1L, clipOutMs - clipInMs));
@@ -3678,8 +3683,13 @@ public class ExportManager {
                 if (silent) {
                     addSilence(master, silenceUri, timelineDurMs);
                 } else {
-                    master.add(masterAudioItem(clip, clipInMs, endMs, projectSampleRate));
+                    master.add(masterAudioItem(clip, clipInMs, endMs, projectSampleRate, crossingOut(timeline, ci)));
                 }
+            }
+            if (findTransitionAtSeam(timeline, ci) != null) {
+                long overUs = 0;
+                for (EditedMediaItem it : master) overUs += Math.max(0L, it.durationUs);
+                blends.add(new long[]{ci, overUs / 1000});
             }
 
             if (clip.hasLoopExtension() && !clip.isImageClip() && clip.getLoopAfterMs() > 0) {
@@ -3746,6 +3756,7 @@ public class ExportManager {
         }
         // SPEC_PIP_AUDIO: an opted-in PiP contributes audio to the audio-only export too.
         if (takesFilm) sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
+        if (takesFilm) sequences.addAll(buildBlendHeadSequences(timeline, blends, projectSampleRate));
         // W1-P020: in the normal mix, each pre-rendered group sub-mix plays as one more lane.
         if (stem == null) sequences.addAll(buildGroupSubmixSequences());
         if (sequences.isEmpty()) {
@@ -4536,6 +4547,7 @@ public class ExportManager {
         // untouched — only the bounds move. Full range when chunkClipEnd < 0 (legacy).
         final int clipEndExclusive = chunkClipEnd < 0
                 ? timeline.getClipCount() : Math.min(chunkClipEnd, timeline.getClipCount());
+        final List<long[]> blends = new ArrayList<>();   // {seam, where the blend is over in the film}
         for (int ci = Math.max(0, chunkClipStart); ci < clipEndExclusive; ci++) {
             Clip clip = timeline.getClip(ci);
             // SPEC_C_SINGLE_FRAME: editor-span inputs for this clip (record/clamp passes).
@@ -4774,6 +4786,7 @@ public class ExportManager {
                         }
                         items.add(transItem);
                         timelineCursorMs += transItem.durationUs / 1000;
+                        blends.add(new long[]{ci, timelineCursorMs});
                     } else if (frameDirective != null && frameDirective.isClampPass()
                             && frameDirective.isCoveringItem()) {
                         throw new IllegalStateException(
@@ -5043,6 +5056,7 @@ public class ExportManager {
         // the overlay pass above). Null unless a PiP opted in → composition unchanged.
         if (frameDirective == null && !chunkVideoOnly) {
             sequences.addAll(buildOverlayAudioSequences(timeline, projectSampleRate));
+            sequences.addAll(buildBlendHeadSequences(timeline, blends, projectSampleRate));
             // W1-P020: each pre-rendered sound-group sub-mix plays as one more lane.
             sequences.addAll(buildGroupSubmixSequences());
         }
@@ -5378,16 +5392,16 @@ public class ExportManager {
     @Nullable
     private int[] inferSourceDims(@NonNull Timeline timeline) {
         for (Clip c : timeline.getClips()) {
-            if (c.isImageClip()) continue;
+            if (c.isImageClip() || c.getGif() != null) continue;   // a GIF is a picture, though a film plays it (STU-giftrack)
             int[] seen = films.size(c);
             int w = seen[0], h = seen[1];
             if (w > 0 && h > 0) return new int[]{w, h};
         }
         for (Clip c : timeline.getClips()) {
-            if (!c.isImageClip()) continue;
+            if (!c.isImageClip() && c.getGif() == null) continue;
             // A real picture decides the shape, as it does in the preview (resolveCanvasAspect takes the first clip
             // that is not the black spacer). Before 12-09 every picture was letterboxed into 1080x1920 (DR4-d).
-            android.net.Uri u = c.getSourceUri();
+            android.net.Uri u = c.getGif() != null ? c.getGif() : c.getSourceUri();
             if (u != null && !com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) {
                 int[] wh = pictureDisplayDims(u);
                 int[] fit = com.fadcam.ui.faditor.model.SolidColour.isStill(String.valueOf(u))
@@ -5678,6 +5692,8 @@ public class ExportManager {
             ClipPieceSound.addTo(aps, clip,
                     com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs),
                     fxBypassedSnapshot, projectSampleRate, filmBusGain());
+            ClipPieceSound.addCrossing(aps, crossingOut(project.getTimeline(), transition.clipIndex),
+                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
             addSoundLayers(aps, clip, com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
         }
 
@@ -6924,6 +6940,58 @@ public class ExportManager {
     private void addSoundLayers(@NonNull List<AudioProcessor> aps, @NonNull Clip clip, long clipLocalMs) {
         Long at = filmStartMs.get(clip.getId());
         if (at != null) com.fadcam.ui.faditor.audio.bus.SoundLayers.addTo(aps, soundLayers, at + clipLocalMs, clip.getVisualDurationMs());
+    }
+
+    // ── The sound under a transition (STU-transfade); the curve itself is BlendSound ───────────
+
+    /** What the clip before a seam is turned down by under the transition there; null when nothing. */
+    @Nullable
+    private com.fadcam.ui.faditor.model.SoundHandOver crossingOut(@NonNull Timeline timeline, int seam) {
+        Transition t = seam + 1 < timeline.getClipCount() ? findTransitionAtSeam(timeline, seam) : null;
+        return t == null ? null : com.fadcam.ui.faditor.model.BlendSound.first(timeline.getClip(seam),
+                effectiveTransitionMs(timeline, t, seam), headHeard(timeline.getClip(seam + 1)));
+    }
+
+    /** Whether a clip has sound where it starts, in the composition being built. */
+    private boolean headHeard(@NonNull Clip clip) {
+        return com.fadcam.ui.faditor.model.BlendSound.heard(clip) && filmBusGain() > 0f
+                && clip.getInPointMs() < audioDurationMsOf(resolveSeekableSourceUri(clip)) - AUDIO_COVERAGE_EPS_MS;
+    }
+
+    /**
+     * The start of every clip that a transition blends in, on one row beside the film's. The piece of film under a blend is
+     * made of the first clip and carries that one's sound; the second clip's own piece begins where the blend is over.
+     *
+     * @param blends {seam, where the blend is over in the film}, in the film's order
+     */
+    @NonNull
+    private List<EditedMediaItemSequence> buildBlendHeadSequences(@NonNull Timeline timeline, @NonNull List<long[]> blends,
+                                                                  int projectSampleRate) {
+        List<EditedMediaItem> items = new ArrayList<>();
+        long cursorMs = 0;
+        for (long[] b : blends) {
+            int seam = (int) b[0];
+            Transition t = seam + 1 < timeline.getClipCount() ? findTransitionAtSeam(timeline, seam) : null;
+            Clip next = t == null ? null : timeline.getClip(seam + 1);
+            if (next == null || !headHeard(next)) continue;
+            long blendMs = effectiveTransitionMs(timeline, t, seam);
+            long[] head = com.fadcam.ui.faditor.model.BlendSound.head(next, blendMs, b[1], cursorMs);
+            if (head == null || (head[1] - head[0]) / Math.max(0.1f, next.getSpeedMultiplier()) < MIN_EXPORT_SEGMENT_MS) continue;
+            if (head[2] > cursorMs) {
+                File silence = SilentSound.file(context);
+                if (silence == null && items.isEmpty()) {
+                    FLog.e(TAG, "buildBlendHeadSequences: no silence source, the start of a clip under a transition is left out");
+                    return Collections.emptyList();
+                }
+                addSilence(items, silence == null ? null : Uri.fromFile(silence), head[2] - cursorMs);
+            }
+            EditedMediaItem item = masterAudioItem(next, head[0], head[1], projectSampleRate,
+                    com.fadcam.ui.faditor.model.BlendSound.second(next, blendMs));
+            items.add(item);
+            cursorMs = Math.max(cursorMs, head[2]) + item.durationUs / 1000;
+        }
+        if (items.isEmpty()) return Collections.emptyList();
+        return Collections.singletonList(new EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(true).build());
     }
 
     // ── W1-P020 sound groups ───────────────────────────────────────────────────────

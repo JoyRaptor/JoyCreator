@@ -37313,9 +37313,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                     });
         }
-        Clip under = clipUnderPlayhead();   // the clip the grade is taken from
-        glPreview.setLook(under == null ? null
-                : com.fadcam.ui.faditor.effects.LookTablePass.Look.of(under.getEffectStack()));
         fxLivePreview.sync(project.getTimeline(), absoluteMs);
     }
 
